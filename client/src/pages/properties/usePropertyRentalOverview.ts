@@ -2,13 +2,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
-import { API } from "@/lib/api/endpoints";
 
-const BALANCE_VIEW = "warehouse-balance-summary";
+/** One cache entry per company for the warehouse rent and cash balance card. */
+const currentBalanceKey = (companyId?: number) => [
+  API.properties.rentalPayments.path,
+  { companyId, view: "warehouse-balance-summary" },
+];
 
 export function usePropertyRentalOverview(
   {
@@ -79,10 +83,10 @@ export function usePropertyRentalOverview(
   const scopedSnapshot =
     showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: [API.properties.rentalPayments.path, { companyId: selectedCompany?.id, view: BALANCE_VIEW }],
+    queryKey: currentBalanceKey(selectedCompany?.id),
     enabled: showHistoricalPaid && !!selectedCompany?.id,
     queryFn: async () => {
-      const response = await apiRequest("GET", `${API.properties.rentalPayments.path}?view=${BALANCE_VIEW}`);
+      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
       return response.json();
     },
     staleTime: 0,

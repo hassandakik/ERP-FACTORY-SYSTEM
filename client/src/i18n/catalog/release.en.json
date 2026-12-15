@@ -1,5 +1,5 @@
 {
-  "release.versionLabel": "Version {version}, release history",
+  "release.versionLabel": "v{version}, release history",
   "release.title": "Dakzo Systems · v{version}",
   "release.description": "Release history and build information for this installed version.",
   "release.commit": "Git commit",

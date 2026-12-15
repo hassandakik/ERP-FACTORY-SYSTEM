@@ -137,8 +137,7 @@ async function seedRent(q: Q, companyId: number, one: (t: string, p?: unknown[])
 async function seedCalendarAndAnniversaryDecemberRent(
   q: Q,
   companyId: number,
-  one: (t: string, p?: unknown[]) => Promise<number>,
-  year = 2026
+  one: (t: string, p?: unknown[]) => Promise<number>
 ) {
   for (const [suffix, billingPolicy] of [
     ["CAL", "CALENDAR_MONTH"],
@@ -146,22 +145,22 @@ async function seedCalendarAndAnniversaryDecemberRent(
   ] as const) {
     const unitId = await one(
       `INSERT INTO property_units (company_id, unit_number, unit_type, location_group, module, active, created_at)
-       VALUES ($1, $2, 'SHOP', 'Main', 'FACTORY', TRUE, $3::date) RETURNING id`,
-      [companyId, `D-${suffix}`, `${year}-11-01`]
+       VALUES ($1, $2, 'SHOP', 'Main', 'FACTORY', TRUE, '2026-11-01') RETURNING id`,
+      [companyId, `D-${suffix}`]
     );
     const contractId = await one(
       `INSERT INTO property_contracts
          (company_id, unit_id, tenant_name, start_date, status, module, billing_policy, opening_proration, created_at)
-       VALUES ($1, $2, $3, $5::date, 'ACTIVE', 'FACTORY', $4, 'ACTUAL_DAYS', $6::date)
+       VALUES ($1, $2, $3, '2026-11-15', 'ACTIVE', 'FACTORY', $4, 'ACTUAL_DAYS', '2026-11-01')
        RETURNING id`,
-      [companyId, unitId, `${suffix} Tenant`, billingPolicy, `${year}-11-15`, `${year}-11-01`]
+      [companyId, unitId, `${suffix} Tenant`, billingPolicy]
     );
     await q(
       `INSERT INTO property_monthly_ledger
          (company_id, contract_id, unit_id, year, month, expected_amount, module, created_at)
-       VALUES ($1, $2, $3, $4, 11, 50, 'FACTORY', $5::date),
-              ($1, $2, $3, $4, 12, 100, 'FACTORY', $5::date)`,
-      [companyId, contractId, unitId, year, `${year}-11-01`]
+       VALUES ($1, $2, $3, 2026, 11, 50, 'FACTORY', '2026-11-01'),
+              ($1, $2, $3, 2026, 12, 100, 'FACTORY', '2026-11-01')`,
+      [companyId, contractId, unitId]
     );
   }
 }
@@ -268,12 +267,19 @@ describe("historical net position assets from recorded row history", () => {
   it("uses recorded calendar terms in early December while preserving anniversary timing", async () => {
     await world(async (q, companyId, one) => {
       await baselines(q);
-      // Rows are recorded at the real current time and the history is
-      // append-only, so the scenario runs in next year: its Dec 14 is always
-      // after the recorded-at timestamp and before the Dec 15 anniversary due date.
-      const year = new Date().getUTCFullYear() + 1;
-      await seedCalendarAndAnniversaryDecemberRent(q, companyId, one, year);
-      const result = await computeHistoricalFactoryAssetLiabilityOperations(companyId, scope(`${year}-12-14`));
+      await seedCalendarAndAnniversaryDecemberRent(q, companyId, one);
+      // The row-history triggers stamp the wall clock, which is after Dec 14
+      // once that date has passed. Record the same rows as known on Nov 1
+      // (their created_at), so the Dec 14 cut-off sees them on any run date
+      // while still falling before the anniversary contract's Dec 15 due date.
+      await q(
+        `INSERT INTO factory_row_history (table_name, record_id, company_id, op, recorded_at, actor, old_values, new_values)
+         SELECT table_name, record_id, company_id, op, '2026-11-01', actor, old_values, new_values
+           FROM factory_row_history
+          WHERE company_id = $1 AND table_name IN ('property_units', 'property_contracts', 'property_monthly_ledger')`,
+        [companyId]
+      );
+      const result = await computeHistoricalFactoryAssetLiabilityOperations(companyId, scope("2026-12-14"));
       // Calendar: Nov 50 + Dec 100. Anniversary: Nov 50 only; Dec is due Dec 15.
       expect(result).toEqual({ workerAdvancesValue: 0, prepaidRent: 0, rentPayable: 200, warnings: [] });
     });

@@ -24,11 +24,11 @@ export function useDaybookLinkedVoucherIds(companyId: number | undefined, displa
   const { data: linkedDaybookVouchers } = useQuery<{
     linked: Record<number, { tradeId: number; version: number }>;
   }>({
-    queryKey: [API.intercompanyContainerTrading.daybookLinkedVouchers.path, companyId, daybookVoucherIds.join(",")],
+    queryKey: ["/api/intercompany-container-trading/daybook-linked-vouchers", companyId, daybookVoucherIds.join(",")],
     enabled: !!companyId && daybookVoucherIds.length > 0,
     queryFn: async () => {
       const response = await fetch(
-        `${API.intercompanyContainerTrading.daybookLinkedVouchers.path}?ids=${daybookVoucherIds.join(",")}`,
+        "/api/intercompany-container-trading/daybook-linked-vouchers?ids=" + daybookVoucherIds.join(","),
         { credentials: "include" }
       );
       if (!response.ok) {
@@ -42,12 +42,8 @@ export function useDaybookLinkedVoucherIds(companyId: number | undefined, displa
   return useMemo(() => new Set(Object.keys(linkedDaybookVouchers?.linked ?? {}).map(Number)), [linkedDaybookVouchers]);
 }
 
-/**
- * Daybook voucher delete. Intercompany-linked vouchers are deleted in both
- * companies through the linked endpoint; ownership is re-checked at delete time.
- */
-/** Queries a deleted retail stock transfer changes. */
-const RETAIL_TRANSFER_QUERY_KEYS = [
+/** Retail stock lists a deleted transfer changes. */
+const RETAIL_TRANSFER_KEYS = [
   "retail-pos-items",
   "retail-products",
   "retail-catalog-facets",
@@ -58,22 +54,34 @@ const RETAIL_TRANSFER_QUERY_KEYS = [
   "/api/net-position",
 ];
 
-/** Refresh ownership at deletion time. Never silently fall back to a
- * single-company voucher delete when link lookup is stale or fails. */
-async function readCurrentDaybookLink(id: number) {
-  const linkResponse = await fetch(`${API.intercompanyContainerTrading.daybookLinkedVouchers.path}?ids=${id}`, {
-    credentials: "include",
-  });
-  if (!linkResponse.ok) {
-    const issue = await linkResponse.json().catch(() => ({}));
-    throw new Error(issue.message || "Cannot verify whether this voucher belongs to another company");
+/** Lists any Daybook delete can change. */
+const DELETE_KEYS = [
+  "/api/intercompany-container-trading/daybook-linked-vouchers",
+  "/api/intercompany-container-trading/lifecycle",
+  "/api/purchase-orders",
+  API.containers.list.path,
+  API.suppliers.list.path,
+];
+
+function deleteToast(result: { linked: boolean; retailTransfer?: boolean; removedFromDaybook?: boolean }) {
+  if (result.removedFromDaybook) {
+    return {
+      title: "Removed from Daybook",
+      description: "This local payment was already reversed. Its audit history is preserved.",
+    };
   }
-  const currentLinks = (await linkResponse.json()) as {
-    linked: Record<number, { tradeId: number; version: number }>;
-  };
-  return currentLinks.linked[id];
+  const description = result.linked
+    ? "Linked POs and original vouchers deleted in both companies. No reversals created."
+    : result.retailTransfer
+      ? "Stock transfer deleted and original inventory restored"
+      : "Voucher deleted";
+  return { title: "Deleted", description };
 }
 
+/**
+ * Daybook voucher delete. Intercompany-linked vouchers are deleted in both
+ * companies through the linked endpoint; ownership is re-checked at delete time.
+ */
 export function useDaybookDeleteMutation({
   recordChanges,
   voucherToDelete,
@@ -102,7 +110,19 @@ export function useDaybookDeleteMutation({
         });
         return { linked: false, retailTransfer: true };
       }
-      const linked = await readCurrentDaybookLink(id);
+      // Refresh ownership at deletion time. Never silently fall back to a
+      // single-company voucher delete when link lookup is stale or fails.
+      const linkResponse = await fetch("/api/intercompany-container-trading/daybook-linked-vouchers?ids=" + id, {
+        credentials: "include",
+      });
+      if (!linkResponse.ok) {
+        const issue = await linkResponse.json().catch(() => ({}));
+        throw new Error(issue.message || "Cannot verify whether this voucher belongs to another company");
+      }
+      const currentLinks = (await linkResponse.json()) as {
+        linked: Record<number, { tradeId: number; version: number }>;
+      };
+      const linked = currentLinks.linked[id];
       const localRemoval =
         voucherToDelete?.optional &&
         voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER" &&
@@ -119,38 +139,19 @@ export function useDaybookDeleteMutation({
         throw new Error("Locked voucher cannot be deleted individually; refresh and review.");
       }
       if (localRemoval) {
-        const response = await apiRequest("DELETE", `/api/vouchers/${id}?daybook=1`);
+        const response = await apiRequest("DELETE", `${API.vouchers.root.path}/${id}?daybook=1`);
         return { linked: false, removedFromDaybook: (await response.json()).removedFromDaybook === true };
       }
-      await apiRequest("DELETE", `/api/vouchers/${id}`);
+      await apiRequest("DELETE", `${API.vouchers.root.path}/${id}`);
       return { linked: false };
     },
     onSuccess: ({ linked, retailTransfer, removedFromDaybook }) => {
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-      if (retailTransfer) {
-        for (const key of RETAIL_TRANSFER_QUERY_KEYS) void queryClient.invalidateQueries({ queryKey: [key] });
-      }
-      for (const key of [
-        API.intercompanyContainerTrading.daybookLinkedVouchers.path,
-        API.intercompanyContainerTrading.lifecycle.path,
-        "/api/purchase-orders",
-        API.containers.list.path,
-        API.suppliers.list.path,
-      ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
-      }
+      const keys = retailTransfer ? [...RETAIL_TRANSFER_KEYS, ...DELETE_KEYS] : DELETE_KEYS;
+      for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
       refreshBalances();
-      toast({
-        title: removedFromDaybook ? "Removed from Daybook" : "Deleted",
-        description: removedFromDaybook
-          ? "This local payment was already reversed. Its audit history is preserved."
-          : linked
-            ? "Linked POs and original vouchers deleted in both companies. No reversals created."
-            : retailTransfer
-              ? "Stock transfer deleted and original inventory restored"
-              : "Voucher deleted",
-      });
+      toast(deleteToast({ linked, retailTransfer, removedFromDaybook }));
       setDeleteDialogOpen(false);
     },
     onError: (error: Error) => {

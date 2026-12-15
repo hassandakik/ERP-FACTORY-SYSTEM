@@ -9,10 +9,35 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { getRetailDashboard, runRetailAudit } from "../services/retail/retail/retailReporting";
 import {
   getRetailStockReport,
+  getRetailStockReportFacet,
   getRetailVariantSalesReport,
+  getRetailVariantSalesReportFacet,
   toCsv,
   type RetailVariantReportFilters,
 } from "../services/retail/retailVariantReports";
+import { retailSalesReportContract, retailStockReportContract } from "@shared/retailVariantReportHeaders";
+import { parseFacetRequest } from "../lib/columnHeaderSql";
+import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
+import { validHistoryTimeZone } from "./pos/retailSalesHistoryHeaderQuery";
+
+type VariantContract<Field extends string> = {
+  parse: (value: unknown) => ColumnHeaderFilters<Field> | null;
+  isField: (value: unknown) => value is Field;
+};
+
+/**
+ * Header rules, facet request and browser time zone of a variant report call.
+ * CSV keeps exporting the unruled report, as it did before header rules existed.
+ */
+function variantHeaderRequest<Field extends string>(req: Request, contract: VariantContract<Field>) {
+  const query = req.query as Record<string, unknown>;
+  const headers = contract.parse(query.headerFilters);
+  const facet = parseFacetRequest(query, contract.isField);
+  const timeZone = validHistoryTimeZone(query.timeZone);
+  if (!headers || facet === "invalid" || !timeZone) return null;
+  if (query.format === "csv") return { timeZone };
+  return { headers, facet: facet ?? undefined, timeZone };
+}
 
 const STOCK_REPORT_COLUMNS = [
   { key: "brand", label: "Brand" },
@@ -123,6 +148,51 @@ async function reportLocation(req: Request, res: Response, companyId: number, co
   return { locationId: scope.locations?.[0] ?? requested };
 }
 
+/** Stock by Variant: JSON rows, one header facet page, or the toolbar-scoped CSV. */
+async function sendStockReport(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const scope = await reportLocation(req, res, companyId);
+    if (!scope) return;
+    const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
+    const headerRequest = variantHeaderRequest(req, retailStockReportContract);
+    if (!headerRequest) return res.status(400).json({ code: "INVALID_COLUMN_FILTERS" });
+    await validateLocation(companyId, filters.locationId);
+    const { facet } = headerRequest;
+    if (facet) return res.json(await getRetailStockReportFacet(filters, { ...headerRequest, facet }));
+    const rows = await getRetailStockReport(filters, headerRequest);
+    if (req.query.format === "csv") return sendCsv(res, "retail-stock", toCsv(rows, STOCK_REPORT_COLUMNS));
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+/** Sales by Variant: JSON rows, one header facet page, or the toolbar-scoped CSV. */
+async function sendVariantSalesReport(req: Request, res: Response) {
+  try {
+    const companyId = await requireRetailCompany(req, res);
+    if (!companyId) return;
+    const scope = await reportLocation(req, res, companyId);
+    if (!scope) return;
+    const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
+    if (filters.from && filters.to && filters.from >= filters.to) {
+      return res.status(400).json({ message: "Report start date must be before end date" });
+    }
+    const headerRequest = variantHeaderRequest(req, retailSalesReportContract);
+    if (!headerRequest) return res.status(400).json({ code: "INVALID_COLUMN_FILTERS" });
+    await validateLocation(companyId, filters.locationId);
+    const { facet } = headerRequest;
+    if (facet) return res.json(await getRetailVariantSalesReportFacet(filters, { ...headerRequest, facet }));
+    const rows = await getRetailVariantSalesReport(filters, headerRequest);
+    if (req.query.format === "csv") return sendCsv(res, "retail-variant-sales", toCsv(rows, SALES_REPORT_COLUMNS));
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
 export function registerRetailReportingRoutes(app: Express): void {
   app.get("/api/retail/reporting/dashboard", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -148,40 +218,8 @@ export function registerRetailReportingRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/retail/reporting/stock", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
-      const scope = await reportLocation(req, res, companyId);
-      if (!scope) return;
-      const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
-      await validateLocation(companyId, filters.locationId);
-      const rows = await getRetailStockReport(filters);
-      if (req.query.format === "csv") return sendCsv(res, "retail-stock", toCsv(rows, STOCK_REPORT_COLUMNS));
-      res.json(rows);
-    } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
-  app.get("/api/retail/reporting/variant-sales", requireAuth, requireNonPOS, async (req, res) => {
-    try {
-      const companyId = await requireRetailCompany(req, res);
-      if (!companyId) return;
-      const scope = await reportLocation(req, res, companyId);
-      if (!scope) return;
-      const filters = { ...variantReportFilters(req, companyId), locationId: scope.locationId };
-      if (filters.from && filters.to && filters.from >= filters.to) {
-        return res.status(400).json({ message: "Report start date must be before end date" });
-      }
-      await validateLocation(companyId, filters.locationId);
-      const rows = await getRetailVariantSalesReport(filters);
-      if (req.query.format === "csv") return sendCsv(res, "retail-variant-sales", toCsv(rows, SALES_REPORT_COLUMNS));
-      res.json(rows);
-    } catch (error) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/retail/reporting/stock", requireAuth, requireNonPOS, sendStockReport);
+  app.get("/api/retail/reporting/variant-sales", requireAuth, requireNonPOS, sendVariantSalesReport);
 
   app.get("/api/retail/reporting/audit", requireAuth, requireNonPOS, async (req, res) => {
     try {

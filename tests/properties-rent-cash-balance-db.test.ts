@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
-import { readPropertiesRentCashBalance } from "../server/services/rental/propertiesRentCashBalance";
+import { readPropertiesRentCashBalance } from "../server/services/accounting/balances/propertiesRentCashBalance";
 
 describe("live Properties rent + cash KPI", () => {
   it("includes subsequent rental receipts once, preserves transfers, and excludes unrelated or unposted activity", async () => {

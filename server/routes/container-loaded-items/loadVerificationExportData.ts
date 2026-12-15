@@ -8,7 +8,7 @@ import { containers, supplierProformaLines, supplierProformas, suppliers } from 
 import { verifyContainerOwnership } from "./_helpers";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 import { diff, times } from "./reportsTimes";
-import { readVerificationDestinationCodes } from "../../services/containers/readVerificationDestinationCodes";
+import { readVerificationDestinationCodes } from "../../services/container-loaded-items/readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { apiError } from "@shared/i18n/serverMessages";
 

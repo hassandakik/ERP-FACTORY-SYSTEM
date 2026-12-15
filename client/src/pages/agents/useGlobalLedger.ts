@@ -9,16 +9,11 @@ import {
   type GlobalLedgerSelections,
 } from "@shared/globalLedgerPolicy";
 import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
-import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { apiGet, apiSend } from "@/lib/api/request";
-import type { PeriodFilterValue } from "@/components/ui/period-filter";
-import {
-  transactionsIncludingCustomerMemo,
-  withPartyDisplayBalance,
-  type Account,
-  type Transaction,
-} from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
+import type { PeriodFilterValue } from "@/components/ui/period-filter";
+import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
+import { useGlobalLedgerStatement } from "./useGlobalLedgerStatement";
 
 type CatalogAccount = Account & { subType?: string | null; parentId?: number | null };
 export interface LedgerCompany {
@@ -46,6 +41,7 @@ export function fetchGlobalLedger<T>(url: string, signal?: AbortSignal): Promise
 
 const PINS_URL = API.globalLedger.pins.path;
 const GROUPS_URL = API.globalLedger.groups.path;
+const catalogUrl = (companyId: number) => `${API.globalLedger.root.path}/${companyId}/accounts`;
 
 function storedLegacyPins(key: string): string[] {
   try {
@@ -64,33 +60,24 @@ function storedLegacyPins(key: string): string[] {
   }
 }
 
-type SharedChange =
-  | { kind: "pin"; accountKey: string; pinned: boolean; groupId?: string | null }
-  | { kind: "move"; accountKey: string; groupId: string | null }
-  | { kind: "group"; change: GlobalLedgerGroupAction };
+type CatalogResult = { data?: AccountsAllPayload<CatalogAccount>; isError: boolean };
 
-type CatalogQuery = { data?: AccountsAllPayload<CatalogAccount>; isError: boolean };
-
-function sortAccounts(a: GlobalAccount, b: GlobalAccount) {
-  return (
-    compareGlobalLedgerNames(a.name, b.name) ||
-    compareGlobalLedgerNames(a.sourceCompanyName, b.sourceCompanyName) ||
-    a.id.localeCompare(b.id)
-  );
-}
-
-/** Every readable account of the required companies, keyed and labelled for the Global Ledger. */
-function buildGlobalAccounts(
-  requiredIds: number[],
-  catalogs: CatalogQuery[],
-  context: {
-    companies: LedgerCompany[];
-    pinGroups: Map<string, string | null>;
-    groupNames: Map<string, string>;
-    canManage: boolean;
-  }
-): GlobalAccount[] {
-  const { companies, pinGroups, groupNames, canManage } = context;
+/** Joins each required company's catalog with the shared pins and groups; failed catalogs contribute nothing. */
+function buildGlobalAccounts({
+  requiredIds,
+  catalogs,
+  companies,
+  pinGroups,
+  groupNames,
+  canManage,
+}: {
+  requiredIds: number[];
+  catalogs: CatalogResult[];
+  companies: LedgerCompany[];
+  pinGroups: Map<string, string | null>;
+  groupNames: Map<string, string>;
+  canManage: boolean;
+}): GlobalAccount[] {
   return requiredIds.flatMap((id, i) => {
     const source = companies.find((c) => c.id === id);
     const query = catalogs[i];
@@ -117,7 +104,25 @@ function buildGlobalAccounts(
   });
 }
 
-function useSharedSelectionMutation() {
+type SharedChange =
+  | { kind: "pin"; accountKey: string; pinned: boolean; groupId?: string | null }
+  | { kind: "move"; accountKey: string; groupId: string | null }
+  | { kind: "group"; change: GlobalLedgerGroupAction };
+
+function useGlobalLedgerPins(activeCompanyId: number, userId: string) {
+  return useQuery({
+    queryKey: [PINS_URL, activeCompanyId, userId],
+    queryFn: ({ signal }) => fetchGlobalLedger<GlobalLedgerSelections>(PINS_URL, signal),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    refetchInterval: 10_000,
+  });
+}
+
+function useSharedLedgerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (change: SharedChange) => {
@@ -142,121 +147,48 @@ function useSharedSelectionMutation() {
   });
 }
 
-type StatementRow = { kind: "posted" | "memo"; row: Transaction; memoIndex: number | null };
-type StatementMetadata = {
-  opening: { balance: number; notInLedgerBefore?: string };
-  postedCount: number;
-  memoCount: number;
-};
-
-function statementRowKey(entry: StatementRow) {
-  if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0)
-    return "memo:" + entry.memoIndex;
-  if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0)
-    return "posted:" + entry.row.entryId;
-  throw new Error("Invalid statement row");
-}
-
-/** The selected account's complete statement for the period, read from its source company. */
-function useGlobalLedgerStatement(
-  selected: GlobalAccount | null,
-  activeCompanyId: number,
-  userId: string,
-  period: PeriodFilterValue
+/** Companies whose catalogs are needed: every pinned account's company plus the open picker's, sorted. */
+function requiredCompanyIds(
+  pins: { accountKey: string }[],
+  companies: LedgerCompany[],
+  pickerCompanyId: number | null
 ) {
-  const type = selected?.type === "fixedAsset" ? "fixed-asset" : selected?.type;
-  const statementUrl = selected
-    ? `${API.globalLedger.root.path}/${selected.sourceCompanyId}/${type}/${selected.accountId}/transactions`
-    : "";
-  return useQuery({
-    queryKey: [statementUrl, activeCompanyId, userId, period.fromDate, period.toDate, "complete"],
-    enabled: !!selected,
-    queryFn: async ({ signal }) => {
-      if (!selected) throw new Error("Select an account");
-      const params = new URLSearchParams();
-      if (period.fromDate) params.set("startDate", period.fromDate);
-      if (period.toDate) params.set("endDate", period.toDate);
-      const { items, metadata } = await readCompleteHistory<StatementRow, StatementMetadata>(
-        statementUrl + "?" + params,
-        selected.sourceCompanyId,
-        statementRowKey,
-        signal
-      );
-      const posted = items.filter((entry) => entry.kind === "posted").map((entry) => entry.row);
-      const memo = items.filter((entry) => entry.kind === "memo").map((entry) => entry.row);
-      if (
-        !metadata ||
-        !Number.isFinite(metadata.opening?.balance) ||
-        metadata.postedCount !== posted.length ||
-        metadata.memoCount !== memo.length
-      )
-        throw new Error("Incomplete statement totals");
-      return {
-        transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }),
-        opening: metadata.opening,
-      };
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchInterval: 30_000,
-  });
-}
-
-/** Only account identifiers are saved; financial data is always fetched from
- * the source company after the server checks current permissions. */
-export function useGlobalLedger(
-  activeCompanyId: number,
-  access: GlobalLedgerAccess,
-  pickerCompanyId: number,
-  pickerOpen: boolean,
-  selectedId: string | null,
-  period: PeriodFilterValue
-) {
-  const storageKey = "erp:global-ledger:pins:v1:" + access.userId;
-  const [legacyPins, setLegacyPins] = useState(() => storedLegacyPins(storageKey));
-  const pinsQuery = useQuery({
-    queryKey: [PINS_URL, activeCompanyId, access.userId],
-    queryFn: ({ signal }) => fetchGlobalLedger<GlobalLedgerSelections>(PINS_URL, signal),
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-    refetchInterval: 10_000,
-  });
-  const selections = pinsQuery.isError ? undefined : pinsQuery.data;
-  const pins = selections?.pins ?? [];
-  const groups = selections?.groups ?? [];
-  const pinGroups = new Map(pins.map((pin) => [pin.accountKey, pin.groupId]));
-  const groupNames = new Map(groups.map((group) => [group.id, group.name]));
-  const companies = access.companies;
-  const canManage = access.canManage && !!selections;
-  const mutableCompanies = new Set(companies.filter((company) => company.canManage).map((company) => company.id));
   const companyIds = new Set(companies.map((c) => c.id));
-  const requiredIds = [
-    ...new Set([...pins.map((pin) => Number(pin.accountKey.split(":")[0])), ...(pickerOpen ? [pickerCompanyId] : [])]),
-  ]
-    .filter((id) => companyIds.has(id))
-    .sort((a, b) => a - b);
+  const wanted = [
+    ...pins.map((pin) => Number(pin.accountKey.split(":")[0])),
+    ...(pickerCompanyId === null ? [] : [pickerCompanyId]),
+  ];
+  return [...new Set(wanted)].filter((id) => companyIds.has(id)).sort((a, b) => a - b);
+}
 
-  const catalogs = useQueries({
+const sortAccounts = (a: GlobalAccount, b: GlobalAccount) =>
+  compareGlobalLedgerNames(a.name, b.name) ||
+  compareGlobalLedgerNames(a.sourceCompanyName, b.sourceCompanyName) ||
+  a.id.localeCompare(b.id);
+
+function useGlobalLedgerCatalogs(requiredIds: number[], activeCompanyId: number, userId: string) {
+  return useQueries({
     queries: requiredIds.map((id) => ({
-      queryKey: [`${API.globalLedger.root.path}/${id}/accounts`, activeCompanyId, access.userId],
+      queryKey: [catalogUrl(id), activeCompanyId, userId],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        fetchGlobalLedger<AccountsAllPayload<CatalogAccount>>(`${API.globalLedger.root.path}/${id}/accounts`, signal),
+        fetchGlobalLedger<AccountsAllPayload<CatalogAccount>>(catalogUrl(id), signal),
       refetchOnMount: "always" as const,
       refetchInterval: 30_000,
       staleTime: 0,
       gcTime: 0,
     })),
   });
+}
 
-  const accounts = buildGlobalAccounts(requiredIds, catalogs, { companies, pinGroups, groupNames, canManage });
-  const pinSet = new Set(pins.map((pin) => pin.accountKey));
+/** Pinned accounts (A–Z) with the selected one, and the picker company's accounts still available to add. */
+function splitGlobalAccounts(
+  accounts: GlobalAccount[],
+  pinSet: Set<string>,
+  pickerCompanyId: number,
+  selectedId: string | null
+) {
   const pinned = accounts.filter((account) => pinSet.has(account.id)).sort(sortAccounts);
   const selected = pinned.find((account) => account.id === selectedId) ?? null;
-  const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];
   // Hide chart-of-accounts group headings only from new selections. Keep all
   // previously saved pins (including legacy headings) and their group assignments.
   const available = accounts
@@ -268,8 +200,18 @@ export function useGlobalLedger(
         !pinSet.has(account.id)
     )
     .sort(sortAccounts);
+  return { pinned, selected, available };
+}
 
-  const mutation = useSharedSelectionMutation();
+/** Saves shared pin, move and group changes, and imports this browser's earlier private pins on request. */
+function useSharedLedgerChanges(
+  storageKey: string,
+  pinSet: Set<string>,
+  canManage: boolean,
+  mutableCompanies: Set<number>
+) {
+  const [legacyPins, setLegacyPins] = useState(() => storedLegacyPins(storageKey));
+  const mutation = useSharedLedgerMutation();
 
   function forgetLegacyPin(id: string) {
     const next = storedLegacyPins(storageKey).filter((pin) => pin !== id);
@@ -306,6 +248,45 @@ export function useGlobalLedger(
     await mutation.mutateAsync({ kind: "group", change });
   }
 
+  return {
+    saving: mutation.isPending,
+    updatePin,
+    movePin,
+    changeGroup,
+    legacyCount: importablePins.length,
+    importPreviousSelections,
+  };
+}
+
+/** Only account identifiers are saved; financial data is always fetched from
+ * the source company after the server checks current permissions. */
+export function useGlobalLedger(
+  activeCompanyId: number,
+  access: GlobalLedgerAccess,
+  pickerCompanyId: number,
+  pickerOpen: boolean,
+  selectedId: string | null,
+  period: PeriodFilterValue
+) {
+  const storageKey = "erp:global-ledger:pins:v1:" + access.userId;
+  const pinsQuery = useGlobalLedgerPins(activeCompanyId, access.userId);
+  const selections = pinsQuery.isError ? undefined : pinsQuery.data;
+  const pins = selections?.pins ?? [];
+  const groups = selections?.groups ?? [];
+  const pinGroups = new Map(pins.map((pin) => [pin.accountKey, pin.groupId]));
+  const groupNames = new Map(groups.map((group) => [group.id, group.name]));
+  const companies = access.companies;
+  const canManage = access.canManage && !!selections;
+  const mutableCompanies = new Set(companies.filter((company) => company.canManage).map((company) => company.id));
+  const requiredIds = requiredCompanyIds(pins, companies, pickerOpen ? pickerCompanyId : null);
+
+  const catalogs = useGlobalLedgerCatalogs(requiredIds, activeCompanyId, access.userId);
+  const accounts = buildGlobalAccounts({ requiredIds, catalogs, companies, pinGroups, groupNames, canManage });
+  const pinSet = new Set(pins.map((pin) => pin.accountKey));
+  const { pinned, selected, available } = splitGlobalAccounts(accounts, pinSet, pickerCompanyId, selectedId);
+  const pickerQuery = catalogs[requiredIds.indexOf(pickerCompanyId)];
+
+  const shared = useSharedLedgerChanges(storageKey, pinSet, canManage, mutableCompanies);
   const statement = useGlobalLedgerStatement(selected, activeCompanyId, access.userId, period);
 
   return {
@@ -315,13 +296,8 @@ export function useGlobalLedger(
     selected,
     available,
     statement,
-    updatePin,
-    movePin,
-    changeGroup,
+    ...shared,
     canManage,
-    saving: mutation.isPending,
-    legacyCount: importablePins.length,
-    importPreviousSelections,
     loading: pinsQuery.isLoading || catalogs.some((query) => query.isLoading),
     loadError: pinsQuery.isError || catalogs.some((query) => query.isError),
     retry: () => {

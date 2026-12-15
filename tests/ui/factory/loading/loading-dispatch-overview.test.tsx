@@ -54,6 +54,25 @@ describe("Loading Dispatch overview", () => {
     expect(page.path()).toBe("/factory/sales/loading/dispatch/42/8");
   });
 
+  it("filters the trips by column inside the status tab, keeping the tab counts and without operator facets", async () => {
+    const page = openDispatch({ role: "Normal User" });
+    await screen.findByTestId("dispatch-trips-table");
+    expect(screen.queryByTestId("dispatch-trips-desktop-operator")).toBeNull();
+    await page.user.click(screen.getByTestId("dispatch-trips-desktop-trip"));
+    const picker = await screen.findByRole("dialog", { name: "Trip column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Trip #002" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+    expect(screen.queryByText("Trip #001")).toBeNull();
+    expect(screen.getByText("Trip #002")).toBeInTheDocument();
+    expect(screen.getByTestId("dispatch-trips-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(screen.getByRole("tab", { name: "All (2)" })).toBeInTheDocument();
+
+    await page.user.click(screen.getByRole("tab", { name: "Open (1)" }));
+    expect(screen.queryByTestId("dispatch-trips-filtered")).toBeNull();
+    expect(screen.getByText("Trip #001")).toBeInTheDocument();
+  });
+
   it("says when no trip matches the chosen filter", async () => {
     const page = openDispatch({
       role: "Normal User",

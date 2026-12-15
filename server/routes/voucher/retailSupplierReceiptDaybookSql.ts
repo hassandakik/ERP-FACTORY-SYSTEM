@@ -8,11 +8,9 @@ export function retailSupplierReceiptDaybookCteForUser(
   user: { role: string; userId: string | number },
   bind: (value: unknown) => string
 ): string {
-  const locationCondition = isRetailManagerRole(user.role)
-    ? "TRUE"
-    : "EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id AND ul.user_id = " +
-      bind(user.userId) +
-      " AND ul.location_id = l.id)";
+  const locationCondition = isRetailManagerRole(user.role) ? "TRUE" :
+    "EXISTS (SELECT 1 FROM user_locations ul WHERE ul.company_id = o.company_id AND ul.user_id = " +
+    bind(user.userId) + " AND ul.location_id = l.id)";
   return `
     retail_receipt_rows AS (
       SELECT 'voucher'::text AS row_type, v.voucher_date AS sort_date, 11 AS type_rank, -v.id AS sort_id,
@@ -28,7 +26,7 @@ export function retailSupplierReceiptDaybookCteForUser(
           'RETAIL-SUP-' || o.id AS voucher_number, 'Stock Receipt'::text AS voucher_type,
           CASE WHEN o.metadata->>'invoiceDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
             THEN (o.metadata->>'invoiceDate')::date ELSE o.created_at::date END AS voucher_date,
-          o.created_at, false AS optional, 0::numeric AS total_amount, NULL::text AS source_module,
+          o.created_at, false AS optional, 0::numeric AS total_amount,
           l.id AS location_id, l.name AS location_name,
           COALESCE(o.metadata->>'currency', 'USD') AS currency,
           'Supplier stock receipt · ' || COALESCE(o.metadata->>'invoiceReference', o.reference_id, o.id::text) ||
@@ -56,7 +54,7 @@ export function retailSupplierReceiptDaybookCteForUser(
             WHERE apr.company_id = o.company_id AND apr.source_type = 'retail-supplier-purchase'
               AND apr.source_id = o.id::text AND live.deleted_at IS NULL)
       ) v
-      WHERE ${conditions.filter((condition) => condition !== "v.deleted_at IS NULL").join(" AND ")}
+      WHERE ${conditions.filter(condition => condition !== "v.deleted_at IS NULL").join(" AND ")}
     )
   `;
 }

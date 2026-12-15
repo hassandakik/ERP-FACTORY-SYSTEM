@@ -3,7 +3,7 @@
  * and its exports: names for code-only rows, code matching that ignores case
  * and spaces, and averaged prices when a code appears on several rows.
  */
-import { eurogulfComparisonCodes } from "../server/services/containers/eurogulfComparisonCodes";
+import { eurogulfComparisonCodes } from "../server/services/container-loaded-items/eurogulfComparisonCodes";
 import { describe, expect, it } from "vitest";
 import {
   compareProformaToLoaded,

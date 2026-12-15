@@ -1,11 +1,29 @@
 [
   {
-    "version": "3.3.9",
+    "version": "3.4.2",
     "date": "2026-12-15",
     "changes": [
-      "Global Ledger uses the shared theme colours for selected accounts and status badges, and its page code is split into smaller parts with no change in behaviour.",
-      "Restore the failing PR checks on main: API addresses go through the shared endpoint list, a container verification reader moves out of the route layer, and the new raw SQL sites are reviewed.",
-      "Fix two tests that depended on the current date or reused one query parameter for two column types, and update the Properties checks for the pinned Global Ledger page and its four new translated phrases."
+      "Re-pin the architecture regression baseline to the current route list and report snapshot, with owner approval.",
+      "Clear the dispatch batch scan feedback timer when the page closes, which fixes an error at the end of the frontend test run."
+    ]
+  },
+  {
+    "version": "3.4.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Reduce the Properties workspace startup bundle to restore production builds without changing bundle-size limits."
+    ]
+  },
+  {
+    "version": "3.4.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
+      "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
+      "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
+      "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
+      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger.",
+      "Fix the Daybook error when Retail transfer and supplier receipt documents are shown alongside retired local payments."
     ]
   },
   {

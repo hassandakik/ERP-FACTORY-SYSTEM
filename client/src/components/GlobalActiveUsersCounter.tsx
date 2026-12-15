@@ -3,9 +3,9 @@ import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import { API } from "@/lib/api/endpoints";
 
 type ActiveUser = { name: string | null; companyName: string | null };
 
@@ -67,7 +67,7 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           className="h-10 shrink-0 gap-1 px-1.5 sm:h-8 sm:px-2"
         >
           <Users className="h-4 w-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
-          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>
+          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>{" "}
           <span className="hidden text-xs xl:inline">Active users</span>
         </Button>
       </PopoverTrigger>

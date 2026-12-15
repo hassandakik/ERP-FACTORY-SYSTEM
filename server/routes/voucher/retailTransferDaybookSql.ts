@@ -38,7 +38,7 @@ export function retailTransferDaybookCte(conditions: string[], locationCondition
           'RETAIL-TRANSFER-' || o.id AS voucher_number, 'Stock Transfer'::text AS voucher_type,
           CASE WHEN o.metadata->>'voucherDate' ~ '^\\d{4}-\\d{2}-\\d{2}$'
             THEN (o.metadata->>'voucherDate')::date ELSE o.created_at::date END AS voucher_date,
-          o.created_at, false AS optional, 0::numeric AS total_amount, NULL::text AS source_module,
+          o.created_at, false AS optional, 0::numeric AS total_amount,
           COALESCE((o.metadata->>'revision')::int, 0) AS revision,
           CASE WHEN o.operation_type = 'transfer' THEN 'received' ELSE COALESCE(o.metadata->>'status', 'unknown') END AS transfer_status,
           src.id AS location_id, src.name AS location_name,

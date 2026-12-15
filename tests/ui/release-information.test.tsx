@@ -11,7 +11,7 @@ describe("ERP release information", () => {
   it("displays the current Git-tracked version and opens its release history", async () => {
     const current = releaseHistory[0];
     render(<ReleaseInformation />);
-    const trigger = screen.getByRole("button", { name: `Version ${current.version}, release history` });
+    const trigger = screen.getByRole("button", { name: `v${current.version}, release history` });
     expect(trigger).toHaveTextContent(`v${current.version}`);
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: `Dakzo Systems · v${current.version}` });

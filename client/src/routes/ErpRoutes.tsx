@@ -1,5 +1,4 @@
 import { Switch, Route, Redirect } from "wouter";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { legacyErpIntercompanyPaymentDestination } from "@/pages/intercompany/intercompanyLegacyNavigation";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 const LinkedTradesEditor = lazy(() => import("@/pages/intercompany/LinkedTradesEditor"));
@@ -66,9 +65,6 @@ import {
   Vouchers,
 } from "@/lazyPages";
 import { erpStockReportAndAdminRoutes } from "./erpStockReportAndAdminRoutes";
-
-/** The POS terminal role, which never sees the Global Ledger. */
-const isPos = (role: unknown) => hasRolePermission(role, "pos.terminal");
 
 interface ErpRoutesProps {
   user: ErpRouteUser;
@@ -198,7 +194,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {R("/ai-command-center", true, AICommandCenter)}
       {G("/pos-import", "pos", POSImport)}
       <Route path="/agents" component={Agents} />
-      {canAccess("accounts") && !isPos(effectiveRole) && <Route path="/global-ledger" component={GlobalLedger} />}
+      {G("/global-ledger", "accounts", GlobalLedger)}
       {G("/analytics", "analytics", Analytics)}
 
       {R("/accounts/historical-openings", canAccess("accounts"), HistoricalOpenings)}

@@ -14,7 +14,7 @@ import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
-import { readVerificationDestinationCodes } from "../../services/containers/readVerificationDestinationCodes";
+import { readVerificationDestinationCodes } from "../../services/container-loaded-items/readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
