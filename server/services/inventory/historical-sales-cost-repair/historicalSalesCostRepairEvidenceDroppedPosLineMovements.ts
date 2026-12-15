@@ -22,6 +22,30 @@ import {
   type CanonicalSaleEvidence,
 } from "./proposalFromRecordedRate";
 
+function canonicalPosByVoucher(canonical: HistoricalSalesRepairMovement[]) {
+  const posByVoucher = new Map<string, HistoricalSalesRepairMovement[]>();
+  const deletedVouchers = new Set<string>();
+  for (const movement of canonical) {
+    if (movement.sourceType === "voucher_delete_pos_sale") deletedVouchers.add(String(movement.sourceId));
+    if (movement.sourceType !== "pos-sale") continue;
+    const rows = posByVoucher.get(String(movement.sourceId)) ?? [];
+    rows.push(movement);
+    posByVoucher.set(String(movement.sourceId), rows);
+  }
+  return { posByVoucher, deletedVouchers };
+}
+
+function saleLinesByVoucherItem(sales: SaleRow[]) {
+  const linesByVoucherItem = new Map<string, SaleRow[]>();
+  for (const sale of sales) {
+    const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
+    const rows = linesByVoucherItem.get(key) ?? [];
+    rows.push(sale);
+    linesByVoucherItem.set(key, rows);
+  }
+  return linesByVoucherItem;
+}
+
 /**
  * V41: restore POS sale lines whose canonical issue row was lost.
  *
@@ -50,22 +74,8 @@ export function droppedPosLineMovements(
 ): { movements: HistoricalSalesRepairMovement[]; checks: RepairCheck[] } {
   const movements: HistoricalSalesRepairMovement[] = [];
   const checks: RepairCheck[] = [];
-  const posByVoucher = new Map<string, HistoricalSalesRepairMovement[]>();
-  const deletedVouchers = new Set<string>();
-  for (const movement of canonical) {
-    if (movement.sourceType === "voucher_delete_pos_sale") deletedVouchers.add(String(movement.sourceId));
-    if (movement.sourceType !== "pos-sale") continue;
-    const rows = posByVoucher.get(String(movement.sourceId)) ?? [];
-    rows.push(movement);
-    posByVoucher.set(String(movement.sourceId), rows);
-  }
-  const linesByVoucherItem = new Map<string, SaleRow[]>();
-  for (const sale of sales) {
-    const key = `${sale.voucher_id}:${sale.location_id}:${sale.stock_item_id}`;
-    const rows = linesByVoucherItem.get(key) ?? [];
-    rows.push(sale);
-    linesByVoucherItem.set(key, rows);
-  }
+  const { posByVoucher, deletedVouchers } = canonicalPosByVoucher(canonical);
+  const linesByVoucherItem = saleLinesByVoucherItem(sales);
 
   for (const [voucherId, rows] of posByVoucher) {
     const voucherEdited = rows.some((row) => EDIT_LEG_REVISION_KEY.test(row.idempotencyKey ?? ""));

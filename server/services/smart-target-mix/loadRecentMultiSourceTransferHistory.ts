@@ -22,12 +22,8 @@ import {
 } from "./smartTransferHistoryAnalysisTypes";
 import { defined } from "@shared/defined";
 
-export async function loadRecentMultiSourceTransferHistory(
-  companyId: number,
-  sourceLocationIds: number[],
-  destinationLocationId: number,
-  options: SmartTransferHistoryOptions
-) {
+/** Validates the company and destination and returns the distinct sources other than the destination. */
+function validatedSourceIds(companyId: number, sourceLocationIds: number[], destinationLocationId: number): number[] {
   if (!Number.isInteger(companyId) || companyId <= 0) throw new Error("A valid company is required");
   if (!Number.isInteger(destinationLocationId) || destinationLocationId <= 0) {
     throw new Error("A valid destination location is required");
@@ -36,6 +32,16 @@ export async function loadRecentMultiSourceTransferHistory(
   const uniqueSourceIds = uniquePositiveIds(sourceLocationIds).filter((id) => id !== destinationLocationId);
   if (uniqueSourceIds.length === 0)
     throw new Error("At least one source location different from the destination is required");
+  return uniqueSourceIds;
+}
+
+export async function loadRecentMultiSourceTransferHistory(
+  companyId: number,
+  sourceLocationIds: number[],
+  destinationLocationId: number,
+  options: SmartTransferHistoryOptions
+) {
+  const uniqueSourceIds = validatedSourceIds(companyId, sourceLocationIds, destinationLocationId);
 
   const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
   assertIsoDate(asOfDate, "asOfDate");

@@ -16,22 +16,39 @@ type Controls = readonly {
   ledger: readonly { id: number | null; kind: string; historicalBaseClosing: string }[];
 }[];
 
+function balanceIndex(controls: Controls) {
+  const rows = new Map<string, bigint>();
+  for (const c of controls)
+    for (const r of c.ledger) {
+      if (r.id === null || !["ledger", "supplier"].includes(r.kind)) continue;
+      const key = c.companyId + ":" + r.kind + ":" + r.id;
+      if (rows.has(key)) throw new Error(`Duplicate canonical balance identity: ${key}`);
+      rows.set(key, supplierCents(r.historicalBaseClosing));
+    }
+  return rows;
+}
+
+type PairBalances = { left: string; right: string; a: bigint; b: bigint; oldA: bigint; oldB: bigint };
+
+function legacyCreditChanged(before: Map<string, bigint>, balances: PairBalances) {
+  const { left, right, a, b, oldA, oldB } = balances;
+  return !before.has(left) || !before.has(right) || a !== oldA || b !== oldB;
+}
+
+function assertPairKindBalance(kind: string, before: Map<string, bigint>, balances: PairBalances) {
+  const { a, b, oldA, oldB } = balances;
+  if (kind === "legacy-credit" && legacyCreditChanged(before, balances))
+    throw new Error("Legacy credit balance changed");
+  if (kind === "new-credit" && (a !== 0n || b !== 0n)) throw new Error("New parent credit account is not zero");
+  if (kind === "migration-clearing" && a + b !== 0n) throw new Error("Migration clearing is not matched");
+  if (kind === "resale" && a + b !== oldA + oldB) throw new Error("New unmatched resale difference");
+}
+
 /** Independent cent-exact check of the enrolled reporting identities against
  * canonical company balance rows. Distinct pair residuals never cancel here. */
 export function buildPropertiesCutoverWorkpaper(pairs: readonly Pair[], original: Controls, current: Controls) {
-  const index = (controls: Controls) => {
-    const rows = new Map<string, bigint>();
-    for (const c of controls)
-      for (const r of c.ledger) {
-        if (r.id === null || !["ledger", "supplier"].includes(r.kind)) continue;
-        const key = c.companyId + ":" + r.kind + ":" + r.id;
-        if (rows.has(key)) throw new Error(`Duplicate canonical balance identity: ${key}`);
-        rows.set(key, supplierCents(r.historicalBaseClosing));
-      }
-    return rows;
-  };
-  const before = index(original),
-    after = index(current);
+  const before = balanceIndex(original),
+    after = balanceIndex(current);
   const used = new Set<string>(),
     identities = new Set<number>(),
     types = new Set<string>();
@@ -71,11 +88,7 @@ export function buildPropertiesCutoverWorkpaper(pairs: readonly Pair[], original
       b = defined(after.get(right), `reporting account ${right}`),
       oldA = before.get(left) ?? 0n,
       oldB = before.get(right) ?? 0n;
-    if (p.pairKind === "legacy-credit" && (!before.has(left) || !before.has(right) || a !== oldA || b !== oldB))
-      throw new Error("Legacy credit balance changed");
-    if (p.pairKind === "new-credit" && (a !== 0n || b !== 0n)) throw new Error("New parent credit account is not zero");
-    if (p.pairKind === "migration-clearing" && a + b !== 0n) throw new Error("Migration clearing is not matched");
-    if (p.pairKind === "resale" && a + b !== oldA + oldB) throw new Error("New unmatched resale difference");
+    assertPairKindBalance(p.pairKind, before, { left, right, a, b, oldA, oldB });
     const debit = (a > 0n ? a : 0n) + (b > 0n ? b : 0n),
       credit = (a < 0n ? -a : 0n) + (b < 0n ? -b : 0n);
     const applied = debit < credit ? debit : credit;

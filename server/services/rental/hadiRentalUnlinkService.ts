@@ -11,29 +11,16 @@ import {
   voucherEntries,
 } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
-import { MoneyDecimal, toMoney } from "../../lib/money";
-import { writeAuditEvent } from "../audit";
+import { toMoney } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { runWithAutoTransferCounterparties } from "./autoTransferScope";
 import { getDuePeriods, getRentalBillingDay } from "./rentalPeriodService";
-import {
-  HADI_UNLINK_CONTRACT_IDS,
-  historyGroupId,
-  isReviewedHadiLegacyPayment,
-  RENTAL_HISTORY_STATUS,
-} from "./hadiRentalUnlinkPolicy";
-import { defined } from "@shared/defined";
+import { HADI_UNLINK_CONTRACT_IDS, isReviewedHadiLegacyPayment } from "./hadiRentalUnlinkPolicy";
+import { check, copySourceRentalTx, RentalUnlinkConflict, sum } from "./hadiRentalUnlinkCopy";
 
-export class RentalUnlinkConflict extends Error {
-  readonly status = 409;
-}
+export { RentalUnlinkConflict } from "./hadiRentalUnlinkCopy";
 const ids = [...HADI_UNLINK_CONTRACT_IDS];
-function check(condition: unknown, message: string): void {
-  if (!condition) throw new RentalUnlinkConflict(message);
-}
 const normalizeUnit = (s: string) => s.trim().replace(/\s+/g, " ").toUpperCase();
-const sum = (values: (string | null)[]) =>
-  values.reduce((total, value) => total.plus(toMoney(value ?? 0)), new MoneyDecimal(0));
 
 async function loadPlan(tx: DbTransaction, lock: boolean) {
   if (lock) {
@@ -289,139 +276,7 @@ export async function applyHadiRentalUnlink(
       const plan = await loadPlan(tx, true);
       check(plan.planHash === planHash, "Rental history changed after review. Refresh the unlink preview.");
       const created: Array<{ sourceContractId: number; contractId: number; unitId: number }> = [];
-      for (const { contract, unit } of plan.source) {
-        const { id: sourceUnitId, ...unitData } = unit;
-        const { id: sourceContractId, ...contractData } = contract;
-        const [newUnit] = await tx
-          .insert(propertyUnits)
-          .values({ ...unitData, companyId: 1, module: "ERP", unitType: "SHOP" })
-          .returning();
-        const [newContract] = await tx
-          .insert(propertyContracts)
-          .values({ ...contractData, companyId: 1, module: "ERP", unitId: newUnit.id, linkedCompanyId: null })
-          .returning();
-        const newMonths = new Map<number, number>();
-        const sourceMonths = plan.months.filter((m) => m.contractId === sourceContractId);
-        for (const m of sourceMonths) {
-          const { id: originalId, ...data } = m;
-          const v = m.accrualVoucherId === null ? undefined : plan.proof.get(m.accrualVoucherId);
-          const [newMonth] = await tx
-            .insert(propertyMonthlyLedger)
-            .values({
-              ...data,
-              companyId: 1,
-              module: "ERP",
-              contractId: newContract.id,
-              unitId: newUnit.id,
-              accrualVoucherId: v && !v.deletedAt && !v.optional ? v.id : null,
-            })
-            .returning();
-          newMonths.set(originalId, newMonth.id);
-        }
-        const sourcePayments = plan.payments.filter((p) => p.contractId === sourceContractId);
-        if (sourcePayments.length)
-          await tx.insert(propertyPayments).values(
-            sourcePayments.map((p) => {
-              const { id: originalId, ...data } = p;
-              return {
-                ...data,
-                companyId: 1,
-                module: "ERP",
-                contractId: newContract.id,
-                unitId: newUnit.id,
-                ledgerRowId: defined(newMonths.get(defined(p.ledgerRowId, "payment ledger row")), "copied ledger row"),
-                voucherId: null,
-                cashAccountId: null,
-                postingStatus: RENTAL_HISTORY_STATUS,
-                postedAt: null,
-                paymentGroupId: historyGroupId(originalId, defined(p.voucherId, "payment voucher")),
-              };
-            })
-          );
-        for (const doc of plan.documents.filter((d) => d.unitId === sourceUnitId)) {
-          await tx
-            .insert(propertyUnitDocuments)
-            .values({ ...doc, id: undefined, companyId: 1, module: "ERP", unitId: newUnit.id });
-        }
-        // Only the original contract's sharing relationship changes. Its
-        // original history, voucher pointers and all accounting journals stay.
-        const detached = await tx
-          .update(propertyContracts)
-          .set({ linkedCompanyId: null })
-          .where(
-            and(
-              eq(propertyContracts.id, sourceContractId),
-              eq(propertyContracts.companyId, 13),
-              eq(propertyContracts.linkedCompanyId, 1)
-            )
-          )
-          .returning({ id: propertyContracts.id });
-        check(detached.length === 1, "Source rental changed while unlinking.");
-        const savedMonths = await tx
-          .select()
-          .from(propertyMonthlyLedger)
-          .where(eq(propertyMonthlyLedger.contractId, newContract.id));
-        const savedHistory = await tx
-          .select()
-          .from(propertyPayments)
-          .where(eq(propertyPayments.contractId, newContract.id));
-        check(
-          savedMonths.length === sourceMonths.length &&
-            savedHistory.length === sourcePayments.length &&
-            sum(savedMonths.map((m) => m.expectedAmount)).eq(sum(sourceMonths.map((m) => m.expectedAmount))) &&
-            sum(savedMonths.map((m) => m.paidAmount)).eq(sum(sourceMonths.map((m) => m.paidAmount))) &&
-            sum(savedHistory.map((p) => p.amount)).eq(sum(sourcePayments.map((p) => p.amount))) &&
-            savedHistory.every(
-              (p) => p.postingStatus === RENTAL_HISTORY_STATUS && p.voucherId === null && p.cashAccountId === null
-            ),
-          "Historical statement verification failed. Nothing changed."
-        );
-        await writeAuditEvent(
-          {
-            ...actor,
-            companyId: 1,
-            action: "create",
-            tableName: "property_contracts",
-            recordId: newContract.id,
-            recordIdentifier: unit.unitNumber,
-            changes: {
-              unlink: {
-                new: {
-                  sourceContractId,
-                  sourceUnitId,
-                  sourceCompany: 13,
-                  planHash,
-                  sourceMonths: sourceMonths.map((m) => ({
-                    id: m.id,
-                    accrualVoucherId: m.accrualVoucherId,
-                    newId: newMonths.get(m.id),
-                  })),
-                  sourcePaymentIds: sourcePayments.map((p) => p.id),
-                  originalVoucherIds: sourcePayments.map((p) => p.voucherId),
-                  nonPosting: true,
-                },
-              },
-            },
-          },
-          tx
-        );
-        await writeAuditEvent(
-          {
-            ...actor,
-            companyId: 13,
-            action: "update",
-            tableName: "property_contracts",
-            recordId: sourceContractId,
-            recordIdentifier: unit.unitNumber,
-            changes: {
-              linkedCompanyId: { old: 1, new: null },
-              detachedContract: { new: { companyId: 1, contractId: newContract.id, planHash } },
-            },
-          },
-          tx
-        );
-        created.push({ sourceContractId, contractId: newContract.id, unitId: newUnit.id });
-      }
+      for (const source of plan.source) created.push(await copySourceRentalTx(tx, plan, source, { actor, planHash }));
       return { ok: true, created, contracts: plan.summaries };
     })
   );

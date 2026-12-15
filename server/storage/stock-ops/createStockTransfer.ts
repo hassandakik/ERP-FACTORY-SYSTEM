@@ -21,6 +21,11 @@ import {
   type TransferMovementItem,
 } from "./applyStockTransferInventoryTx";
 
+/** The one source location every item comes from, or null for a multi-source transfer. */
+function sharedSourceLocationId(items: TransferMovementItem[]): number | null {
+  return new Set(items.map((item) => item.sourceLocationId)).size === 1 ? items[0].sourceLocationId : null;
+}
+
 export async function createStockTransfer(
   voucherId: number,
   destinationLocationId: number,
@@ -74,10 +79,7 @@ export async function createStockTransfer(
       .insert(schema.stockTransferVouchers)
       .values({
         voucherId,
-        sourceLocationId:
-          new Set(costedTransferItems.map((item) => item.sourceLocationId)).size === 1
-            ? costedTransferItems[0].sourceLocationId
-            : null,
+        sourceLocationId: sharedSourceLocationId(costedTransferItems),
         destinationLocationId,
         notes,
         inventoryApplied: !isOptional,

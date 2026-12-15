@@ -20,21 +20,39 @@ const reject = (status: number, message: string): never => {
   throw new StockTransferOrderDeliveryReconciliationError(status, message);
 };
 
-export async function reconcileStockTransferOrderWaDelivery(params: {
+type ReconciliationParams = {
   companyId: number;
   batchId: number;
   recipientKind: DeliveryRecipientKind;
   actorId: string;
   payload: unknown;
-}): Promise<{
+};
+type ReconciliationResult = {
   ok: true;
   status: string;
   recipientKind: DeliveryRecipientKind;
   batchId: number;
   sameChatReconciled: boolean;
   manualRetryCount: number;
-}> {
-  const { companyId, batchId, recipientKind, actorId } = params;
+};
+type ReconciliationInput = ReturnType<typeof parseStockTransferOrderDeliveryReconciliation>;
+type BatchHeader = {
+  id: string | number;
+  status: string;
+  approval_group_chat_id: string;
+  whatsapp_instance_id: string | null;
+};
+type DeliveryRecord = {
+  id: number | string;
+  recipient_kind: DeliveryRecipientKind;
+  recipient_chat_id: string;
+  status: string;
+  attempt_count: number;
+  manual_retry_count: number;
+  provider_message_id: string | null;
+};
+
+function assertValidReconciliationParams({ companyId, batchId, recipientKind, actorId }: ReconciliationParams): void {
   if (
     !Number.isSafeInteger(companyId) ||
     companyId < 1 ||
@@ -44,18 +62,99 @@ export async function reconcileStockTransferOrderWaDelivery(params: {
     !actorId ||
     actorId.length > 255
   ) {
-    return reject(400, "Invalid company, approval batch, recipient or administrator.");
+    reject(400, "Invalid company, approval batch, recipient or administrator.");
   }
+}
+
+/** The locked delivery record to reconcile, its group/destination pair, and whether both share one chat. */
+function reconcilableDelivery(
+  records: DeliveryRecord[],
+  recipientKind: DeliveryRecipientKind,
+  input: ReconciliationInput
+) {
+  const row = records.find((x) => x.recipient_kind === recipientKind);
+  const primary = records.find((x) => x.recipient_kind === "approval_group");
+  const other = records.find((x) => x.recipient_kind === "destination");
+  if (!row || !primary || !other) return reject(409, "Both frozen WhatsApp delivery records must exist.");
+  const sameChat = primary.recipient_chat_id === other.recipient_chat_id;
+  assertDeliveryReconcilable({ row, other, sameChat }, recipientKind, input);
+  return { row, primary, other, sameChat };
+}
+
+function assertDeliveryReconcilable(
+  { row, other, sameChat }: { row: DeliveryRecord; other: DeliveryRecord; sameChat: boolean },
+  recipientKind: DeliveryRecipientKind,
+  input: ReconciliationInput
+): void {
+  if (sameChat && recipientKind === "destination") {
+    reject(409, "These recipients are the same chat. Reconcile the approval-group record only.");
+  }
+  if (row.status !== input.expectedStatus) {
+    reject(409, "Delivery status changed. Refresh and review the latest outcome before proceeding.");
+  }
+  if (row.provider_message_id) {
+    reject(409, "GREEN API already returned a message ID. Do not retry or override this file.");
+  }
+  if (sameChat && other.status === "sending") {
+    reject(409, "A same-chat delivery is being processed; retry after its outcome is known.");
+  }
+  if (input.action === "authorize_retry" && Number(row.manual_retry_count) >= 3) {
+    reject(409, "Manual retry authorization limit reached. This delivery needs engineering review.");
+  }
+}
+
+function assertFrozenRecipients(
+  frozenDest: string | null | undefined,
+  header: BatchHeader,
+  pair: { primary: DeliveryRecord; other: DeliveryRecord }
+): void {
+  if (
+    !frozenDest ||
+    pair.other.recipient_chat_id !== frozenDest ||
+    pair.primary.recipient_chat_id !== header.approval_group_chat_id ||
+    !header.whatsapp_instance_id
+  ) {
+    reject(
+      409,
+      "Original approval recipient or WhatsApp instance differs from the frozen batch; manual reconciliation refused."
+    );
+  }
+}
+
+function reconciliationDetail(
+  input: ReconciliationInput,
+  recipientKind: DeliveryRecipientKind,
+  row: DeliveryRecord,
+  actor: string,
+  sameChat: boolean
+) {
+  return {
+    action: input.action,
+    recipientKind,
+    recipientChatId: row.recipient_chat_id,
+    deliveryId: Number(row.id),
+    priorStatus: row.status,
+    reason: input.reason,
+    administratorId: actor,
+    checkedWhatsApp: true,
+    checkedProvider: true,
+    confirmedDelivered: input.confirmedDelivered,
+    confirmedNotDelivered: input.confirmedNotDelivered,
+    acknowledgeDuplicateRisk: input.acknowledgeDuplicateRisk,
+    sameChat,
+  };
+}
+
+export async function reconcileStockTransferOrderWaDelivery(
+  params: ReconciliationParams
+): Promise<ReconciliationResult> {
+  const { companyId, batchId, recipientKind, actorId } = params;
+  assertValidReconciliationParams(params);
   const input = parseStockTransferOrderDeliveryReconciliation(params.payload);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const batch = await client.query<{
-      id: string | number;
-      status: string;
-      approval_group_chat_id: string;
-      whatsapp_instance_id: string | null;
-    }>(
+    const batch = await client.query<BatchHeader>(
       "SELECT id,status,approval_group_chat_id,whatsapp_instance_id " +
         "FROM stock_transfer_order_approval_batches WHERE company_id=$1 AND id=$2 FOR UPDATE",
       [companyId, batchId]
@@ -67,75 +166,23 @@ export async function reconcileStockTransferOrderWaDelivery(params: {
 
     // Lock both records in a stable order, protecting against concurrent
     // administration and avoiding two overlapping actions on the same batch.
-    const records = await client.query<{
-      id: number | string;
-      recipient_kind: DeliveryRecipientKind;
-      recipient_chat_id: string;
-      status: string;
-      attempt_count: number;
-      manual_retry_count: number;
-      provider_message_id: string | null;
-    }>(
+    const records = await client.query<DeliveryRecord>(
       "SELECT id,recipient_kind,recipient_chat_id,status,attempt_count,manual_retry_count,provider_message_id " +
         "FROM stock_transfer_order_approval_deliveries " +
         "WHERE company_id=$1 AND batch_id=$2 ORDER BY recipient_kind FOR UPDATE",
       [companyId, batchId]
     );
-    const row = records.rows.find((x) => x.recipient_kind === recipientKind);
-    const primary = records.rows.find((x) => x.recipient_kind === "approval_group");
-    const other = records.rows.find((x) => x.recipient_kind === "destination");
-    if (!row || !primary || !other) return reject(409, "Both frozen WhatsApp delivery records must exist.");
-    const sameChat = primary.recipient_chat_id === other.recipient_chat_id;
-    if (sameChat && recipientKind === "destination") {
-      return reject(409, "These recipients are the same chat. Reconcile the approval-group record only.");
-    }
-    if (row.status !== input.expectedStatus) {
-      return reject(409, "Delivery status changed. Refresh and review the latest outcome before proceeding.");
-    }
-    if (row.provider_message_id) {
-      return reject(409, "GREEN API already returned a message ID. Do not retry or override this file.");
-    }
-    if (sameChat && other.status === "sending") {
-      return reject(409, "A same-chat delivery is being processed; retry after its outcome is known.");
-    }
-    if (input.action === "authorize_retry" && Number(row.manual_retry_count) >= 3) {
-      return reject(409, "Manual retry authorization limit reached. This delivery needs engineering review.");
-    }
+    const { row, primary, other, sameChat } = reconcilableDelivery(records.rows, recipientKind, input);
     const original = await client.query<{ chat_id: string | null }>(
       "SELECT details->>'destinationRecipientChatId' AS chat_id " +
         "FROM stock_transfer_order_approval_events " +
         "WHERE company_id=$1 AND batch_id=$2 AND event_type='draft_created' ORDER BY id LIMIT 1",
       [companyId, batchId]
     );
-    const frozenDest = original.rows[0]?.chat_id;
-    if (
-      !frozenDest ||
-      other.recipient_chat_id !== frozenDest ||
-      primary.recipient_chat_id !== header.approval_group_chat_id ||
-      !header.whatsapp_instance_id
-    ) {
-      return reject(
-        409,
-        "Original approval recipient or WhatsApp instance differs from the frozen batch; manual reconciliation refused."
-      );
-    }
+    assertFrozenRecipients(original.rows[0]?.chat_id, header, { primary, other });
 
     const actor = String(actorId);
-    const detail = {
-      action: input.action,
-      recipientKind,
-      recipientChatId: row.recipient_chat_id,
-      deliveryId: Number(row.id),
-      priorStatus: row.status,
-      reason: input.reason,
-      administratorId: actor,
-      checkedWhatsApp: true,
-      checkedProvider: true,
-      confirmedDelivered: input.confirmedDelivered,
-      confirmedNotDelivered: input.confirmedNotDelivered,
-      acknowledgeDuplicateRisk: input.acknowledgeDuplicateRisk,
-      sameChat,
-    };
+    const detail = reconciliationDetail(input, recipientKind, row, actor, sameChat);
     const next = input.action === "verify_delivered" ? "verified" : "pending";
     const updated = await client.query<{ manual_retry_count: number }>(
       input.action === "verify_delivered"

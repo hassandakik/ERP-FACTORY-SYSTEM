@@ -155,6 +155,88 @@ function snapshot(currency: string, acc: Accumulator): BonusMoneyTotals {
   };
 }
 
+type WorkerAccumulator = {
+  workerId: number;
+  workerName: string;
+  workerCode: string | null;
+  currency: string;
+  totals: Accumulator;
+};
+
+/** Award ids are unique positive integers and every award belongs to one company. */
+function assertRowIdentity(row: ProductionTargetBonusHistoryRow, seen: Set<number>, expectedCompanyId: number | null) {
+  if (!Number.isSafeInteger(row.id) || row.id <= 0 || seen.has(row.id)) {
+    throw new Error("Duplicate or invalid bonus award id");
+  }
+  seen.add(row.id);
+  if (
+    !Number.isSafeInteger(row.companyId) ||
+    row.companyId <= 0 ||
+    (expectedCompanyId !== null && row.companyId !== expectedCompanyId)
+  ) {
+    throw new Error("Bonus history contains mixed or invalid company IDs");
+  }
+}
+
+/** The worker, date, currency, bale and rate snapshots of an award in the requested period. */
+function assertRowSnapshot(row: ProductionTargetBonusHistoryRow, start: string, end: string): void {
+  if (!Number.isSafeInteger(row.workerId) || row.workerId <= 0 || !row.workerNameSnapshot.trim()) {
+    throw new Error("Bonus award has no valid worker snapshot");
+  }
+  if (!isBonusReportDate(row.productionDate) || row.productionDate < start || row.productionDate > end) {
+    throw new Error("Bonus award is outside requested production dates");
+  }
+  if (!/^[A-Z]{3}$/.test(row.currency)) throw new Error("Invalid bonus currency");
+  if (![row.targetBales, row.creditedBales, row.excessBales].every((n) => Number.isFinite(n) && n >= 0)) {
+    throw new Error("Invalid bonus bale snapshot");
+  }
+  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(row.bonusPerExtraBale)) {
+    throw new Error("Invalid historical bonus rate");
+  }
+}
+
+/** A posted award carries its payment voucher and account snapshot; an unposted one carries no payment fields. */
+function assertPaymentFields(row: ProductionTargetBonusHistoryRow): void {
+  if (row.status === "POSTED") {
+    if (
+      !Number.isSafeInteger(row.paymentVoucherId) ||
+      (row.paymentVoucherId ?? 0) <= 0 ||
+      !row.postedAt ||
+      !row.paymentAccountNameSnapshot?.trim()
+    ) {
+      throw new Error("Posted bonus lacks verifiable payment voucher/account snapshot");
+    }
+  } else if (row.paymentVoucherId != null || row.postedAt) {
+    throw new Error("Unposted bonus has payment fields");
+  }
+}
+
+function accumulateRow(
+  currencies: Map<string, Accumulator>,
+  workers: Map<string, WorkerAccumulator>,
+  row: ProductionTargetBonusHistoryRow
+): void {
+  let currencyTotals = currencies.get(row.currency);
+  if (!currencyTotals) {
+    currencyTotals = empty();
+    currencies.set(row.currency, currencyTotals);
+  }
+  add(currencyTotals, row);
+  const key = `${row.workerId}:${row.currency}`;
+  let worker = workers.get(key);
+  if (!worker) {
+    worker = {
+      workerId: row.workerId,
+      workerName: row.workerNameSnapshot,
+      workerCode: row.workerCodeSnapshot,
+      currency: row.currency,
+      totals: empty(),
+    };
+    workers.set(key, worker);
+  }
+  add(worker.totals, row);
+}
+
 /**
  * Report is scoped to awards earned in [start, end]. "Paid" is the CURRENT
  * posting state of those awards, even if their payment happened later.
@@ -173,71 +255,17 @@ export function buildProductionTargetBonusReport(
   const seen = new Set<number>();
   let expectedCompanyId: number | null = null;
   const currencies = new Map<string, Accumulator>();
-  const workers = new Map<
-    string,
-    { workerId: number; workerName: string; workerCode: string | null; currency: string; totals: Accumulator }
-  >();
+  const workers = new Map<string, WorkerAccumulator>();
   const validated: ProductionTargetBonusHistoryRow[] = [];
 
   for (const row of rows) {
-    if (!Number.isSafeInteger(row.id) || row.id <= 0 || seen.has(row.id)) {
-      throw new Error("Duplicate or invalid bonus award id");
-    }
-    seen.add(row.id);
-    if (
-      !Number.isSafeInteger(row.companyId) ||
-      row.companyId <= 0 ||
-      (expectedCompanyId !== null && row.companyId !== expectedCompanyId)
-    ) {
-      throw new Error("Bonus history contains mixed or invalid company IDs");
-    }
+    assertRowIdentity(row, seen, expectedCompanyId);
     expectedCompanyId = row.companyId;
-    if (!Number.isSafeInteger(row.workerId) || row.workerId <= 0 || !row.workerNameSnapshot.trim()) {
-      throw new Error("Bonus award has no valid worker snapshot");
-    }
-    if (!isBonusReportDate(row.productionDate) || row.productionDate < start || row.productionDate > end) {
-      throw new Error("Bonus award is outside requested production dates");
-    }
-    if (!/^[A-Z]{3}$/.test(row.currency)) throw new Error("Invalid bonus currency");
-    if (![row.targetBales, row.creditedBales, row.excessBales].every((n) => Number.isFinite(n) && n >= 0)) {
-      throw new Error("Invalid bonus bale snapshot");
-    }
-    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(row.bonusPerExtraBale)) {
-      throw new Error("Invalid historical bonus rate");
-    }
+    assertRowSnapshot(row, start, end);
     bonusMoneyToCents(row.amount);
-    if (row.status === "POSTED") {
-      if (
-        !Number.isSafeInteger(row.paymentVoucherId) ||
-        (row.paymentVoucherId ?? 0) <= 0 ||
-        !row.postedAt ||
-        !row.paymentAccountNameSnapshot?.trim()
-      ) {
-        throw new Error("Posted bonus lacks verifiable payment voucher/account snapshot");
-      }
-    } else if (row.paymentVoucherId != null || row.postedAt) {
-      throw new Error("Unposted bonus has payment fields");
-    }
+    assertPaymentFields(row);
     validated.push(row);
-    let currencyTotals = currencies.get(row.currency);
-    if (!currencyTotals) {
-      currencyTotals = empty();
-      currencies.set(row.currency, currencyTotals);
-    }
-    add(currencyTotals, row);
-    const key = `${row.workerId}:${row.currency}`;
-    let worker = workers.get(key);
-    if (!worker) {
-      worker = {
-        workerId: row.workerId,
-        workerName: row.workerNameSnapshot,
-        workerCode: row.workerCodeSnapshot,
-        currency: row.currency,
-        totals: empty(),
-      };
-      workers.set(key, worker);
-    }
-    add(worker.totals, row);
+    accumulateRow(currencies, workers, row);
   }
 
   validated.sort(

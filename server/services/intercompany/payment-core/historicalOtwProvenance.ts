@@ -15,21 +15,69 @@ export async function isHistoricalOtwTradeTx(tx: DbTransaction, tradeId: number)
     .where(eq(intercompanyImportBatchContainers.tradeId, tradeId));
   return origin?.kind === "historical-po";
 }
-export async function verifyHistoricalOtwManifestTx(
-  tx: DbTransaction,
-  input: {
-    tradeId: number;
-    containerId: number;
-    sourceCompanyId: number;
-    sourcePoId: number;
-    destinationPoId: number;
-    manifestDigest: string;
-    landedCost: string | null;
-    lineIds: number[];
-    policy: Parameters<typeof historicalPolicySnapshot>[0];
-    destinationPurchaseVoucherId: number | null;
-  }
-) {
+type HistoricalOtwManifestInput = {
+  tradeId: number;
+  containerId: number;
+  sourceCompanyId: number;
+  sourcePoId: number;
+  destinationPoId: number;
+  manifestDigest: string;
+  landedCost: string | null;
+  lineIds: number[];
+  policy: Parameters<typeof historicalPolicySnapshot>[0];
+  destinationPurchaseVoucherId: number | null;
+};
+type HistoricalOtwManifest = {
+  version?: string;
+  accountingPolicy?: unknown;
+  destinationPurchaseVoucherId?: number;
+  container?: { id?: number };
+  sourcePoId?: number;
+  destinationPoId?: number;
+  confirmedLandedCost?: string;
+  lineLinks?: Array<{ originalPoLineId: number }>;
+  periodicEvidence?: { mode?: string; purchaseAccountId?: number } | null;
+  capitalization?: { mode?: string } | null;
+};
+type HistoricalOtwPayload = {
+  manifestDigest?: string;
+  tradeId?: number;
+  noNewExternalLiability?: boolean;
+  technicalProfitNetting?: boolean;
+  manifest?: HistoricalOtwManifest;
+};
+
+function sameLineIds(m: HistoricalOtwManifest, lineIds: number[]) {
+  return (
+    Array.isArray(m.lineLinks) &&
+    m.lineLinks
+      .map((l) => l.originalPoLineId)
+      .sort((a, b) => a - b)
+      .join(",") === [...lineIds].sort((a, b) => a - b).join(",")
+  );
+}
+
+function isLegacyPeriodicMode(mode: string | undefined): boolean {
+  return mode === "legacy-periodic" || mode === "legacy-subsidiary-periodic";
+}
+
+function historicalOtwAccountingBasis(m: HistoricalOtwManifest) {
+  const periodic = m.periodicEvidence;
+  if (
+    periodic &&
+    isLegacyPeriodicMode(periodic.mode) &&
+    typeof periodic.purchaseAccountId === "number" &&
+    Number.isSafeInteger(periodic.purchaseAccountId) &&
+    periodic.purchaseAccountId > 0 &&
+    !m.capitalization
+  )
+    return { mode: "historical-periodic" as const, accountId: periodic.purchaseAccountId };
+  if (!periodic && (m.capitalization?.mode === "direct-git" || m.capitalization?.mode === "purchase-and-git"))
+    return { mode: "git" as const, accountId: null };
+  throw new Error("Historical conversion accounting basis is missing or conflicting");
+}
+
+export async function verifyHistoricalOtwManifestTx(tx: DbTransaction, input: HistoricalOtwManifestInput) {
   const [event] = await tx
     .select()
     .from(intercompanyAuditEvents)
@@ -41,24 +89,7 @@ export async function verifyHistoricalOtwManifestTx(
     event.sourceReference !== String(input.tradeId)
   )
     throw new Error("Historical conversion evidence missing");
-  const payload = event.payload as {
-    manifestDigest?: string;
-    tradeId?: number;
-    noNewExternalLiability?: boolean;
-    technicalProfitNetting?: boolean;
-    manifest?: {
-      version?: string;
-      accountingPolicy?: unknown;
-      destinationPurchaseVoucherId?: number;
-      container?: { id?: number };
-      sourcePoId?: number;
-      destinationPoId?: number;
-      confirmedLandedCost?: string;
-      lineLinks?: Array<{ originalPoLineId: number }>;
-      periodicEvidence?: { mode?: string; purchaseAccountId?: number } | null;
-      capitalization?: { mode?: string } | null;
-    };
-  };
+  const payload = event.payload as HistoricalOtwPayload;
   const m = payload.manifest;
   if (
     !m ||
@@ -72,11 +103,7 @@ export async function verifyHistoricalOtwManifestTx(
     m.destinationPoId !== input.destinationPoId ||
     !m.confirmedLandedCost ||
     !input.landedCost ||
-    !Array.isArray(m.lineLinks) ||
-    m.lineLinks
-      .map((l) => l.originalPoLineId)
-      .sort((a, b) => a - b)
-      .join(",") !== [...input.lineIds].sort((a, b) => a - b).join(",")
+    !sameLineIds(m, input.lineIds)
   )
     throw new Error("Historical conversion evidence failed integrity checks");
   if (
@@ -90,17 +117,5 @@ export async function verifyHistoricalOtwManifestTx(
   );
   if (chain.rows[0]?.ok !== true)
     throw new Error("Historical landed cost revision chain failed exact accounting verification");
-  const periodic = m.periodicEvidence;
-  if (
-    periodic &&
-    (periodic.mode === "legacy-periodic" || periodic.mode === "legacy-subsidiary-periodic") &&
-    typeof periodic.purchaseAccountId === "number" &&
-    Number.isSafeInteger(periodic.purchaseAccountId) &&
-    periodic.purchaseAccountId > 0 &&
-    !m.capitalization
-  )
-    return { mode: "historical-periodic" as const, accountId: periodic.purchaseAccountId };
-  if (!periodic && (m.capitalization?.mode === "direct-git" || m.capitalization?.mode === "purchase-and-git"))
-    return { mode: "git" as const, accountId: null };
-  throw new Error("Historical conversion accounting basis is missing or conflicting");
+  return historicalOtwAccountingBasis(m);
 }

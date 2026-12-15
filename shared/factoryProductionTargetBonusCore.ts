@@ -50,21 +50,23 @@ export function resolveProductionTargetBonusRate(
   );
 }
 
+type WorkerShare = {
+  credited: number;
+  linkId: number | null;
+  partnerIds: number[];
+  issues: ProductionTargetBonusIssue[];
+};
+
+/** Bales above a positive target; no target (null or 0) earns no extra bales. */
+function extraBalesOverTarget(targetBales: number | null, credited: number): number {
+  return validBales(targetBales) && targetBales > 0 ? Math.max(0, credited - targetBales) : 0;
+}
+
 function groupBales(
   workers: ProductionTargetBonusWorker[],
   links: ProductionTargetBonusLink[]
-): {
-  shares: Map<
-    number,
-    { credited: number; linkId: number | null; partnerIds: number[]; issues: ProductionTargetBonusIssue[] }
-  >;
-  produced: number;
-  warnings: ProductionTargetBonusIssue[];
-} {
-  const shares = new Map<
-    number,
-    { credited: number; linkId: number | null; partnerIds: number[]; issues: ProductionTargetBonusIssue[] }
-  >();
+): { shares: Map<number, WorkerShare>; produced: number; warnings: ProductionTargetBonusIssue[] } {
+  const shares = new Map<number, WorkerShare>();
   const warnings: ProductionTargetBonusIssue[] = [];
   const byId = new Map(workers.map((worker) => [worker.workerId, worker]));
   const linkedWorkers = new Set<number>();
@@ -156,8 +158,7 @@ export function calculateProductionTargetBonusDay(
     else if (!new Decimal(rate.ratePerExtraBale).greaterThan(0)) issues.push("NO_RATE");
 
     const credited = share?.credited ?? 0;
-    const extra =
-      validBales(worker.targetBales) && worker.targetBales > 0 ? Math.max(0, credited - worker.targetBales) : 0;
+    const extra = extraBalesOverTarget(worker.targetBales, credited);
     const blocking = issues.some((issue) => issue !== "ODD_LINKED_BALES");
     const bonusUsd =
       blocking || !rate

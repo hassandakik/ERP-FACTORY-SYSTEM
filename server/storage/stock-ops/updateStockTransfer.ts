@@ -22,6 +22,7 @@ import {
 } from "../../services/inventory/conservedStockTransfer";
 import { assertNoBaleMirrorMovementTx } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { defined } from "@shared/defined";
+import { unchangedOriginalItem } from "./stockTransferUnchangedLine";
 
 export const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 
@@ -170,13 +171,7 @@ export async function updateStockTransfer(
       // turning qty × rounded average_rate into a new cost basis.
       const unchangedOldItem =
         existingTransfer.destinationLocationId === destinationLocationId
-          ? existingItems.find(
-              (oldItem) =>
-                oldItem.sourceLocationId === item.sourceLocationId &&
-                oldItem.stockItemId === item.stockItemId &&
-                sameDecimal(toInventoryDecimal(oldItem.quantity).abs(), quantity) &&
-                sameDecimal(toInventoryDecimal(oldItem.rate), requestedRate)
-            )
+          ? unchangedOriginalItem(existingItems, item, quantity, requestedRate)
           : undefined;
       const totalAmount = unchangedOldItem
         ? toInventoryDecimal(unchangedOldItem.totalAmount).abs()

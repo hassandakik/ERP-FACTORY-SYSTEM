@@ -35,6 +35,26 @@ export interface SpecializedWorkbookStyleOptions {
   appearance?: UniversalExcelAppearance;
 }
 
+/** Applies the shared accent to the existing, non-empty cells of a validated report header row. */
+function brandHeaderRow(row: ExcelJS.Row, design: ReturnType<typeof resolveUniversalExcelAppearance>): void {
+  row.height = Math.max(row.height || 0, 23);
+  for (let col = 1; col <= row.cellCount; col += 1) {
+    const cell = row.getCell(col);
+    if (cell.value === null || cell.value === undefined) continue;
+    cell.font = {
+      ...cell.font,
+      name: "Aptos",
+      bold: true,
+      color: { argb: design.palette.onPrimary },
+    };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: design.palette.primary },
+    };
+  }
+}
+
 export function styleSpecializedWorkbook(
   workbook: ExcelJS.Workbook,
   options: SpecializedWorkbookStyleOptions = {}
@@ -85,23 +105,7 @@ export function styleSpecializedWorkbook(
     // Existing report colors are intentionally preserved by default. Table
     // reports use the regular engine, not this specialized adapter.
     if (settings.brandHeader) {
-      const row = ws.getRow(defined(settings.headerRow, "validated report header row"));
-      row.height = Math.max(row.height || 0, 23);
-      for (let col = 1; col <= row.cellCount; col += 1) {
-        const cell = row.getCell(col);
-        if (cell.value === null || cell.value === undefined) continue;
-        cell.font = {
-          ...cell.font,
-          name: "Aptos",
-          bold: true,
-          color: { argb: design.palette.onPrimary },
-        };
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: design.palette.primary },
-        };
-      }
+      brandHeaderRow(ws.getRow(defined(settings.headerRow, "validated report header row")), design);
     }
     if (
       settings.printBrand !== false &&

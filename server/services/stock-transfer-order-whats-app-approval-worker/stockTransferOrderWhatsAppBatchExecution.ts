@@ -40,6 +40,26 @@ import {
 import { defined } from "@shared/defined";
 export type { StockTransferOrderWaBatchExecution } from "./stockTransferOrderWhatsAppBatchExecutionHelpers";
 
+/** The stored verified decision must come from the original group, instance and sender, quoting the request. */
+function assertDecisionMatchesBatch(header: Header, decisionEvent: DecisionEvent): void {
+  const senderChat = decisionEvent.sender_chat_id;
+  const expectedSender = header.authorized_phone_e164.slice(1) + "@c.us";
+  if (
+    senderChat !== expectedSender ||
+    !decisionEvent.provider_message_id ||
+    !header.whatsapp_instance_id ||
+    !header.request_message_id ||
+    decisionEvent.whatsapp_instance_id !== header.whatsapp_instance_id ||
+    decisionEvent.approval_group_chat_id !== header.approval_group_chat_id ||
+    decisionEvent.quoted_message_id !== header.request_message_id
+  ) {
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_AUTH_CHANGED",
+      "The stored verified decision does not match the original group, WhatsApp instance, sender, or quoted request."
+    );
+  }
+}
+
 // prettier-ignore
 async function executeWithinTransaction(tx: DbTransaction, batchId: number): Promise<StockTransferOrderWaBatchExecution> {
   const raw = await tx.execute(sql`
@@ -69,16 +89,7 @@ async function executeWithinTransaction(tx: DbTransaction, batchId: number): Pro
   if (rows.length !== 1) return { outcome: "waiting", batchId, reason: "verified_decision_not_unique" };
   const decisionEvent = defined(rows[0], "verified decision event");
   const decision = decisionEvent.event_type === "done_received" ? "DONE" : "DECLINE";
-  const senderChat = decisionEvent.sender_chat_id;
-  const expectedSender = header.authorized_phone_e164.slice(1) + "@c.us";
-  if (senderChat !== expectedSender || !decisionEvent.provider_message_id ||
-      !header.whatsapp_instance_id || !header.request_message_id ||
-      decisionEvent.whatsapp_instance_id !== header.whatsapp_instance_id ||
-      decisionEvent.approval_group_chat_id !== header.approval_group_chat_id ||
-      decisionEvent.quoted_message_id !== header.request_message_id) {
-    throw new StockTransferOrderApprovalError("STO_WA_AUTH_CHANGED",
-      "The stored verified decision does not match the original group, WhatsApp instance, sender, or quoted request.");
-  }
+  assertDecisionMatchesBatch(header, decisionEvent);
 
   // Hold the parent approval batch row lock while checking every frozen order,
   // all pending revisions, and every stock movement below.

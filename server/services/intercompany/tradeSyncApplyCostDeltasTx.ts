@@ -38,25 +38,44 @@ type CostDeltaTradeData = {
   physical: Pick<TradeData["physical"], "id" | "itemsTotal" | "chargesTotal">;
 };
 
-export async function applyCostDeltasTx(
-  tx: DbTransaction,
-  data: CostDeltaTradeData,
-  input: {
-    revisionId: number;
-    postingDate: string;
-    reason: string;
-    actorUserId: string;
-    /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
-    chargeEvidenceReference?: string | null;
-    historicalAdjustmentEvidence?: string;
-    poDeltas: {
-      poId: number;
-      goods: Decimal;
-      charge: Decimal;
-      chargeField?: "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
-    }[];
+type CostDeltaInput = {
+  revisionId: number;
+  postingDate: string;
+  reason: string;
+  actorUserId: string;
+  /** Invoice evidence recorded on the import row when a charge change confirms its charges. */
+  chargeEvidenceReference?: string | null;
+  historicalAdjustmentEvidence?: string;
+  poDeltas: {
+    poId: number;
+    goods: Decimal;
+    charge: Decimal;
+    chargeField?: "freight" | "surcharge" | "fumigation" | "documentCharges" | "otherCharges";
+  }[];
+};
+type PoDelta = CostDeltaInput["poDeltas"][number];
+
+type SourcePo = CostDeltaTradeData["source"][number]["po"];
+
+function sourcePoUpdate(po: SourcePo, change: PoDelta) {
+  const update: Partial<typeof purchaseOrders.$inferInsert> = {};
+  if (!change.goods.isZero()) {
+    const goods = cents(po.itemsTotal ?? "0").plus(change.goods);
+    if (goods.lt(0)) rejectEdit("Original supplier PO items cannot become negative");
+    update.itemsTotal = goods.toFixed(2);
   }
-) {
+  if (!change.charge.isZero()) {
+    const field = change.chargeField;
+    if (!field) rejectEdit("Confirmed charge has no mapped charge type");
+    const value = cents(po[field] ?? "0").plus(change.charge);
+    if (value.lt(0)) rejectEdit("Confirmed source PO charge cannot become negative");
+    update[field] = value.toFixed(2);
+    update.chargesEdited = true;
+  }
+  return update;
+}
+
+export async function applyCostDeltasTx(tx: DbTransaction, data: CostDeltaTradeData, input: CostDeltaInput) {
   const p = data.policy,
     original = new Map(data.source.map((g) => [g.po.id, g.po]));
   const goodsDelta = sumMoney(input.poDeltas.map((x) => x.goods));
@@ -124,20 +143,7 @@ export async function applyCostDeltasTx(
     });
     if (historical && voucher.replayed) rejectEdit("Historical adjustment already posted without revision evidence");
     vouchers.push(voucher.voucher.id);
-    const update: Partial<typeof purchaseOrders.$inferInsert> = {};
-    if (!change.goods.isZero()) {
-      const goods = cents(po.itemsTotal ?? "0").plus(change.goods);
-      if (goods.lt(0)) rejectEdit("Original supplier PO items cannot become negative");
-      update.itemsTotal = goods.toFixed(2);
-    }
-    if (!change.charge.isZero()) {
-      const field = change.chargeField;
-      if (!field) rejectEdit("Confirmed charge has no mapped charge type");
-      const value = cents(po[field] ?? "0").plus(change.charge);
-      if (value.lt(0)) rejectEdit("Confirmed source PO charge cannot become negative");
-      update[field] = value.toFixed(2);
-      update.chargesEdited = true;
-    }
+    const update = sourcePoUpdate(po, change);
     if (historical) await assertTransactionCompanyScope(tx, data.trade.sourceCompanyId);
     await tx.update(purchaseOrders).set(update).where(eq(purchaseOrders.id, po.id));
   }

@@ -35,6 +35,25 @@ const id = (x: number | null) => Number.isSafeInteger(x) && Number(x) > 0;
 function money(value: bigint) {
   return (value / 100n).toString() + "." + (value % 100n).toString().padStart(2, "0");
 }
+function receivedStockValue(items: LinkedContainerSaleFacts["items"]) {
+  const seenStock = new Set<number>(),
+    seenMovements = new Set<number>();
+  let value = 0n;
+  for (const item of items) {
+    if (
+      !id(item.stockItemId) ||
+      !id(item.movementId) ||
+      seenStock.has(item.stockItemId) ||
+      seenMovements.has(item.movementId) ||
+      amount(item.quantity, 3) <= 0n
+    )
+      throw new Error("Invalid or duplicate received stock evidence");
+    seenStock.add(item.stockItemId);
+    seenMovements.add(item.movementId);
+    value += amount(item.value, 2);
+  }
+  return value;
+}
 export function planLinkedContainerSale(f: LinkedContainerSaleFacts) {
   if (
     ![f.tradeId, f.receiptId, f.companyId, f.destinationCompanyId, f.expectedTradeVersion, f.currentTradeVersion].every(
@@ -54,22 +73,7 @@ export function planLinkedContainerSale(f: LinkedContainerSaleFacts) {
     commission = amount(f.commission, 2),
     cost = landed + local;
   if (landed <= 0n || cost <= 0n || !f.items.length) throw new Error("Verified receipt cost required");
-  const seenStock = new Set<number>(),
-    seenMovements = new Set<number>();
-  let value = 0n;
-  for (const item of f.items) {
-    if (
-      !id(item.stockItemId) ||
-      !id(item.movementId) ||
-      seenStock.has(item.stockItemId) ||
-      seenMovements.has(item.movementId) ||
-      amount(item.quantity, 3) <= 0n
-    )
-      throw new Error("Invalid or duplicate received stock evidence");
-    seenStock.add(item.stockItemId);
-    seenMovements.add(item.movementId);
-    value += amount(item.value, 2);
-  }
+  const value = receivedStockValue(f.items);
   if (value !== cost) throw new Error("Received stock value does not reconcile to the full landed cost");
   const accountIds = [
     f.customerLedgerId,

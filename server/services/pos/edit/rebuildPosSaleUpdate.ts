@@ -31,6 +31,28 @@ import { phase9PosFollowUpCaptureActive } from "../../../edge/posOutbox";
 import type { preparePosSaleUpdate } from "./preparePosSaleUpdate";
 import { defined } from "@shared/defined";
 
+type RebuildPosSaleUpdateInput = Pick<
+  Extract<Awaited<ReturnType<typeof preparePosSaleUpdate>>, { done: false }>,
+  | "isSpCompanyEdit"
+  | "targetLocationId"
+  | "voucherId"
+  | "lockedVoucher"
+  | "currentCompanyId"
+  | "items"
+  | "canSellNegativeStock"
+  | "description"
+  | "locationChanged"
+  | "oldLocationId"
+  | "voucherDate"
+  | "isCreditSale"
+  | "rawPaymentAccountType"
+  | "rawPaymentAccountId"
+  | "editSpPayableAccountId"
+  | "editSpDeductionClrAccountId"
+  | "userId"
+  | "username"
+>;
+
 export async function rebuildPosSaleUpdate(
   {
     isSpCompanyEdit,
@@ -51,27 +73,7 @@ export async function rebuildPosSaleUpdate(
     editSpDeductionClrAccountId,
     userId,
     username,
-  }: Pick<
-    Extract<Awaited<ReturnType<typeof preparePosSaleUpdate>>, { done: false }>,
-    | "isSpCompanyEdit"
-    | "targetLocationId"
-    | "voucherId"
-    | "lockedVoucher"
-    | "currentCompanyId"
-    | "items"
-    | "canSellNegativeStock"
-    | "description"
-    | "locationChanged"
-    | "oldLocationId"
-    | "voucherDate"
-    | "isCreditSale"
-    | "rawPaymentAccountType"
-    | "rawPaymentAccountId"
-    | "editSpPayableAccountId"
-    | "editSpDeductionClrAccountId"
-    | "userId"
-    | "username"
-  >,
+  }: RebuildPosSaleUpdateInput,
   tx: DbTransaction
 ) {
   const editSpDeductionPerQty = await fetchSpEditDeductionPerQty(isSpCompanyEdit, targetLocationId, tx);

@@ -21,52 +21,21 @@ const norm = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLo
 const usable = (item: Item) =>
   item.active && !item.deletedAt && !!norm(item.code) && !!norm(item.name) && !!norm(item.uom);
 
-/** A selection in either company resolves to exactly one verified pair. Never
- * guess by a similar name, or change an original master record in place. */
-export async function resolveHistoricalArticleCorrectionTx(
-  tx: DbTransaction,
-  data: TradeData,
-  actor: EditIdentity,
-  input: {
-    lineLinkId: number;
-    sourceId: number;
-    destId: number;
-    sourceBefore: number;
-    destinationBefore: number;
-    nameBefore: string;
-    selectedId: number;
-    itemName: string;
-  }
-): Promise<HistoricalArticleCorrection> {
-  const source = data.trade.sourceCompanyId,
-    destination = data.trade.destinationCompanyId;
-  const local = actor.initiatingCompanyId,
-    other = local === source ? destination : source;
-  if (![source, destination].includes(local)) rejectEdit("Article correction must originate in the linked pair");
-  const [selected] = await tx
-    .select()
-    .from(stockItems)
-    .where(
-      and(
-        eq(stockItems.id, input.selectedId),
-        eq(stockItems.companyId, local),
-        eq(stockItems.active, true),
-        isNull(stockItems.deletedAt)
-      )
-    )
-    .for("update");
-  if (!selected || !usable(selected) || input.itemName !== selected.name)
-    rejectEdit("Select an active article from the initiating company");
-  const originals = await tx
-    .select()
-    .from(stockItems)
-    .where(inArray(stockItems.id, [input.sourceBefore, input.destinationBefore]))
-    .for("update");
-  const a = originals.find((x) => x.id === input.sourceBefore && x.companyId === source);
-  const b = originals.find((x) => x.id === input.destinationBefore && x.companyId === destination);
-  if (!a || !b || norm(a.uom) !== norm(b.uom) || norm(selected.uom) !== norm(a.uom))
-    rejectEdit("Article correction cannot change the booked unit of measure");
-  // Distinct scoped historical identities are authoritative when present.
+type ArticleCorrectionInput = {
+  lineLinkId: number;
+  sourceId: number;
+  destId: number;
+  sourceBefore: number;
+  destinationBefore: number;
+  nameBefore: string;
+  selectedId: number;
+  itemName: string;
+};
+
+type ArticlePair = { source: number; destination: number; local: number; other: number };
+
+async function scopedArticleMapping(tx: DbTransaction, pair: ArticlePair, selected: Item) {
+  const { source, destination, local } = pair;
   const mapped = await tx
     .select({ payload: intercompanyAuditEvents.payload })
     .from(intercompanyAuditEvents)
@@ -89,6 +58,16 @@ export async function resolveHistoricalArticleCorrectionTx(
   });
   if (mapped.length > 1 || mappedIds.some((id) => !Number.isSafeInteger(id) || Number(id) < 1))
     rejectEdit("Ambiguous scoped article mapping");
+  return mappedIds;
+}
+
+async function counterpartCandidatesTx(
+  tx: DbTransaction,
+  pair: ArticlePair,
+  match: { mappedIds: (number | undefined)[]; selected: Item }
+) {
+  const { other } = pair;
+  const { mappedIds, selected } = match;
   const candidates = mappedIds.length
     ? await tx
         .select()
@@ -125,6 +104,49 @@ export async function resolveHistoricalArticleCorrectionTx(
     rejectEdit(
       "No unique verified counterpart article. Create or review the matching master in the other company first."
     );
+  return candidates;
+}
+
+/** A selection in either company resolves to exactly one verified pair. Never
+ * guess by a similar name, or change an original master record in place. */
+export async function resolveHistoricalArticleCorrectionTx(
+  tx: DbTransaction,
+  data: TradeData,
+  actor: EditIdentity,
+  input: ArticleCorrectionInput
+): Promise<HistoricalArticleCorrection> {
+  const source = data.trade.sourceCompanyId,
+    destination = data.trade.destinationCompanyId;
+  const local = actor.initiatingCompanyId,
+    other = local === source ? destination : source;
+  if (![source, destination].includes(local)) rejectEdit("Article correction must originate in the linked pair");
+  const [selected] = await tx
+    .select()
+    .from(stockItems)
+    .where(
+      and(
+        eq(stockItems.id, input.selectedId),
+        eq(stockItems.companyId, local),
+        eq(stockItems.active, true),
+        isNull(stockItems.deletedAt)
+      )
+    )
+    .for("update");
+  if (!selected || !usable(selected) || input.itemName !== selected.name)
+    rejectEdit("Select an active article from the initiating company");
+  const originals = await tx
+    .select()
+    .from(stockItems)
+    .where(inArray(stockItems.id, [input.sourceBefore, input.destinationBefore]))
+    .for("update");
+  const a = originals.find((x) => x.id === input.sourceBefore && x.companyId === source);
+  const b = originals.find((x) => x.id === input.destinationBefore && x.companyId === destination);
+  if (!a || !b || norm(a.uom) !== norm(b.uom) || norm(selected.uom) !== norm(a.uom))
+    rejectEdit("Article correction cannot change the booked unit of measure");
+  // Distinct scoped historical identities are authoritative when present.
+  const pair = { source, destination, local, other };
+  const mappedIds = await scopedArticleMapping(tx, pair, selected);
+  const candidates = await counterpartCandidatesTx(tx, pair, { mappedIds, selected });
   const counterpart = candidates[0],
     sourceAfter = local === source ? selected : counterpart,
     destAfter = local === destination ? selected : counterpart;

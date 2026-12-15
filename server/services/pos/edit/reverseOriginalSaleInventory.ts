@@ -206,6 +206,16 @@ export async function restorePosSaleInventoryForReversal(
   };
 }
 
+type ReversedSaleLine = Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
+  Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>;
+
+/** The value the old sale line recorded as issued (value_moved, else total_cost or qty × cost_price). */
+function originalDocumentValue(oldItem: ReversedSaleLine): Decimal {
+  return oldItem.valueMoved != null
+    ? decimal(oldItem.valueMoved)
+    : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
+}
+
 /**
  * Restore the old POS issue without treating the reversal as new stock.
  *
@@ -216,10 +226,7 @@ export async function restorePosSaleInventoryForReversal(
 export async function reverseOriginalSaleInventory(
   tx: DbTransaction,
   existingVoucher: Pick<VoucherRow, "id" | "companyId" | "locationId">,
-  oldSalesItems: Array<
-    Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
-      Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>
-  >,
+  oldSalesItems: ReversedSaleLine[],
   canonicalRevision?: number,
   onRestatementResidual?: (item: { stockItemId: number; locationId: number; value: Decimal }) => void
 ): Promise<Decimal> {
@@ -249,11 +256,7 @@ export async function reverseOriginalSaleInventory(
     // Only restoration in excess of the old recorded issue is an additional
     // movement when the sale lines are rewritten at their effective date.
     if (onRestatementResidual && existingVoucher.locationId != null) {
-      const originalDocumentValue =
-        oldItem.valueMoved != null
-          ? decimal(oldItem.valueMoved)
-          : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
-      const value = actualRestore.minus(originalDocumentValue).toDecimalPlaces(VALUE_DP);
+      const value = actualRestore.minus(originalDocumentValue(oldItem)).toDecimalPlaces(VALUE_DP);
       if (!value.isZero())
         onRestatementResidual({
           stockItemId: oldItem.stockItemId,

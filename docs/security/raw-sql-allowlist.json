@@ -3025,27 +3025,27 @@
       "dynamicInputs": [
         {
           "expression": "nextMovement?.movementId ?? movement.movementId",
-          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:215 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :153)",
+          "source": "server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:216 movement ids from in-memory replay (nextMovement from nextMovementAtKey at :154)",
           "validation": "value is part of a check.detail data string, not SQL; persisted via bound param in persistChecks (historicalSalesCostRepairPersistProposalRows.ts:99 check.detail ?? null)"
         },
         {
           "expression": "defined(costMemoryReset, \"cost memory reset\").movementId",
-          "source": "historicalSalesCostRepairRewind.ts:216 costMemoryReset from costMemoryResetByKey.get(key) at :186; defined() from shared/defined.ts only asserts non-null",
+          "source": "historicalSalesCostRepairRewind.ts:217 costMemoryReset from costMemoryResetByKey.get(key) at :187; defined() from shared/defined.ts only asserts non-null",
           "validation": "same: becomes bound $n value"
         },
         {
           "expression": "movement.movementId",
-          "source": "historicalSalesCostRepairRewind.ts:217 movement.movementId",
+          "source": "historicalSalesCostRepairRewind.ts:218 movement.movementId",
           "validation": "same: becomes bound $n value"
         },
         {
           "expression": "recorded.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:131)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         },
         {
           "expression": "inferred.toFixed(2)",
-          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:132)",
+          "source": "MoneyDecimal / Decimal.js / number computed locally in rewindCheckpointToLegacySales (server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairRewind.ts:133)",
           "validation": "Decimal#toFixed / Number#toFixed render only digits, '-' and '.'; the text is a log/console line, never executed as SQL"
         }
       ],

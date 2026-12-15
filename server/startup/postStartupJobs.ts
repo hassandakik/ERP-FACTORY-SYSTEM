@@ -15,6 +15,31 @@ function unrefTimer(timer: ReturnType<typeof setTimeout> | ReturnType<typeof set
   timer.unref?.();
 }
 
+type CountResult = { rows: Array<{ n?: string | null }> };
+type MigrationCounts = [CountResult, CountResult, CountResult, CountResult, CountResult];
+
+/** Logs the role-migration counts (POS, POS with station, Normal User, old roles, can_delete_records column). */
+function logMigrationDiagnostic([
+  posRows,
+  posWithStation,
+  normalUserRows,
+  oldRoleRows,
+  canDeleteCol,
+]: MigrationCounts): void {
+  const posCount = parseInt(posRows.rows[0]?.n ?? "0", 10);
+  const posWithStn = parseInt(posWithStation.rows[0]?.n ?? "0", 10);
+  const normalCount = parseInt(normalUserRows.rows[0]?.n ?? "0", 10);
+  const oldRoleCount = parseInt(oldRoleRows.rows[0]?.n ?? "0", 10);
+  const canDeleteOk = parseInt(canDeleteCol.rows[0]?.n ?? "0", 10) > 0;
+  logger.info(
+    `[MigrationDiag] POS roles: ${posCount} (${posWithStn} with pos_station set) | Normal User roles: ${normalCount} | Old roles remaining: ${oldRoleCount} | can_delete_records column: ${canDeleteOk ? "✓ present" : "✗ MISSING"}`
+  );
+  if (oldRoleCount > 0)
+    logger.warn(
+      `[MigrationDiag] ⚠️  ${oldRoleCount} row(s) still have old roles (POS1–POS6 or User) — check /api/admin/deployment-diagnostics`
+    );
+}
+
 export function runPostStartupJobs(): void {
   if (installed) return;
   installed = true;
@@ -50,7 +75,7 @@ export function runPostStartupJobs(): void {
   const migrationDiagTimer = setTimeout(
     voidAsync(async () => {
       try {
-        const [posRows, posWithStation, normalUserRows, oldRoleRows, canDeleteCol] = await Promise.all([
+        const counts = await Promise.all([
           pool.query(`SELECT COUNT(*) AS n FROM user_company_roles WHERE role = 'POS'`),
           pool.query(`SELECT COUNT(*) AS n FROM user_company_roles WHERE role = 'POS' AND pos_station IS NOT NULL`),
           pool.query(`SELECT COUNT(*) AS n FROM user_company_roles WHERE role = 'Normal User'`),
@@ -61,18 +86,7 @@ export function runPostStartupJobs(): void {
             `SELECT COUNT(*) AS n FROM information_schema.columns WHERE table_name = 'user_company_roles' AND column_name = 'can_delete_records'`
           ),
         ]);
-        const posCount = parseInt(posRows.rows[0]?.n ?? "0", 10);
-        const posWithStn = parseInt(posWithStation.rows[0]?.n ?? "0", 10);
-        const normalCount = parseInt(normalUserRows.rows[0]?.n ?? "0", 10);
-        const oldRoleCount = parseInt(oldRoleRows.rows[0]?.n ?? "0", 10);
-        const canDeleteOk = parseInt(canDeleteCol.rows[0]?.n ?? "0", 10) > 0;
-        logger.info(
-          `[MigrationDiag] POS roles: ${posCount} (${posWithStn} with pos_station set) | Normal User roles: ${normalCount} | Old roles remaining: ${oldRoleCount} | can_delete_records column: ${canDeleteOk ? "✓ present" : "✗ MISSING"}`
-        );
-        if (oldRoleCount > 0)
-          logger.warn(
-            `[MigrationDiag] ⚠️  ${oldRoleCount} row(s) still have old roles (POS1–POS6 or User) — check /api/admin/deployment-diagnostics`
-          );
+        logMigrationDiagnostic(counts);
       } catch (e: unknown) {
         logger.warn("[MigrationDiag] Could not run startup diagnostic:", { error: getErrorMessage(e) });
       }

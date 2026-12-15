@@ -1,15 +1,8 @@
 /** Phase 2: read-only identity and original-parent evidence, never posting authority. */
 import { type Entry, type Documents, type Balance } from "./phase2ReviewTypes";
-import {
-  norm,
-  cents,
-  amount,
-  live,
-  booked,
-  signed,
-  exactContainerToken,
-  legacyParentNumberMatches,
-} from "./phase2ReviewMath";
+import { norm, cents, live, booked, exactContainerToken, legacyParentNumberMatches } from "./phase2ReviewMath";
+
+import { reviewChildPoParentJournal } from "./phase2ParentJournalCandidates";
 
 export { exactContainerToken, legacyParentNumberMatches };
 
@@ -37,171 +30,10 @@ export function buildPhase2ParentReview(d: Documents, formerParentId: number, as
     (v) =>
       v.companyId === formerParentId && v.voucherType === "Journal" && v.currency === "USD" && live(v, asOf, reversed)
   );
+  const ctx = { d, formerParentId, asOf, reversed, journals, entries, vouchers, physical };
   const rows = d.pos
     .filter((p) => p.companyId !== formerParentId && owners.get(p.supplierId) === formerParentId)
-    .map((po) => {
-      const local = po.voucherId === null ? undefined : vouchers.get(po.voucherId);
-      const container = physical.get(po.containerId);
-      const key = po.companyId + ":" + po.poNumber + ":parent-intercompany";
-      const markers = d.parentMarkers.filter((m) => m.sourceId === key);
-      const candidates: Array<{
-        voucherId: number;
-        receivableAccountId: number;
-        entryIds: number[];
-        recorded: boolean;
-        containerEvidence: boolean;
-      }> = [];
-      let landed: string | null = null;
-      const reasons: string[] = [];
-      if (
-        !container ||
-        container.companyId !== po.companyId ||
-        !local ||
-        local.companyId !== po.companyId ||
-        local.voucherType !== "Purchase" ||
-        !live(local, asOf, reversed) ||
-        po.currency !== "USD" ||
-        local.currency !== "USD"
-      )
-        reasons.push("original-child-document-unresolved");
-      else {
-        try {
-          const gross =
-            cents(po.itemsTotal) +
-            cents(po.freight) +
-            cents(po.surcharge) +
-            cents(po.fumigation) +
-            cents(po.documentCharges) +
-            cents(po.otherCharges) -
-            cents(po.discount);
-          landed = amount(gross);
-          const freight = po.freightPaidBy === "parent" ? cents(po.freight) : 0n;
-          const freightId = freight > 0n ? po.freightParentAccountId : null;
-          if (
-            gross <= 0n ||
-            freight < 0n ||
-            freight >= gross ||
-            po.freightOwnAccountId ||
-            !["supplier", "parent"].includes(po.freightPaidBy ?? "") ||
-            (freight > 0n && !freightId) ||
-            (freight === 0n && po.freightParentAccountId !== null)
-          )
-            throw new Error("Unsupported PO costs");
-          for (const v of journals) {
-            if (booked(v) !== booked(local) || cents(v.totalAmount) !== gross) continue;
-            const recorded =
-              markers.length === 1 &&
-              markers[0].companyId === formerParentId &&
-              markers[0].voucherId === v.id &&
-              markers[0].sourceType === "po-import" &&
-              markers[0].idempotencyKey === "infra:po-import:" + key;
-            if (markers.length && !recorded) continue;
-            if (d.parentMarkers.some((m) => m.voucherId === v.id && m.sourceId !== key)) continue;
-            const legs = entries.get(v.id) ?? [];
-            const containerEvidence =
-              exactContainerToken(v.description, container.containerNumber) ||
-              legs.some((e) => exactContainerToken(e.narration, container.containerNumber));
-            const manualNumber =
-              /^JOURNAL-\d+$/.test(v.voucherNumber) &&
-              container.status === "OTW" &&
-              !container.deleted &&
-              !container.offloadDate &&
-              d.physical.filter(
-                (c) => c.containerNumber.trim().toUpperCase() === container.containerNumber.trim().toUpperCase()
-              ).length === 1;
-            if (
-              !recorded &&
-              (!containerEvidence ||
-                (!legacyParentNumberMatches(v.voucherNumber, po.companyId, po.poNumber) && !manualNumber))
-            )
-              continue;
-            if (legs.length !== (freightId === null ? 2 : 3) || legs.some((e) => e.companyId !== formerParentId))
-              continue;
-            try {
-              const values = legs.map((e) => ({ e, s: signed(e) }));
-              const debit = values.filter((e) => e.s > 0n);
-              const ar = debit.length === 1 ? debit[0].e.ledgerAccountId : null;
-              if (
-                ar === null ||
-                debit[0].s !== gross ||
-                !d.ledgerMasters.some(
-                  (a) =>
-                    a.id === ar &&
-                    a.companyId === formerParentId &&
-                    a.active &&
-                    !a.deletedAt &&
-                    /asset|intercompany/i.test(a.accountType)
-                )
-              )
-                continue;
-              if (manualNumber && !recorded) {
-                const childSettings = d.settings.filter((s) => s.companyId === po.companyId),
-                  credit = childSettings.length === 1 ? childSettings[0].parentCreditAccountId : null;
-                if (
-                  !credit ||
-                  !d.links.some(
-                    (l) =>
-                      l.active &&
-                      ((l.sourceCompanyId === formerParentId &&
-                        l.sourceLedgerAccountId === ar &&
-                        l.destCompanyId === po.companyId &&
-                        l.destLedgerAccountId === credit) ||
-                        (l.destCompanyId === formerParentId &&
-                          l.destLedgerAccountId === ar &&
-                          l.sourceCompanyId === po.companyId &&
-                          l.sourceLedgerAccountId === credit))
-                  )
-                )
-                  continue;
-              }
-              if (!values.some(({ e, s }) => e.supplierId === po.supplierId && s === -(gross - freight))) continue;
-              if (
-                freightId !== null &&
-                (!d.ledgerMasters.some(
-                  (a) => a.id === freightId && a.companyId === formerParentId && a.active && !a.deletedAt
-                ) ||
-                  !values.some(({ e, s }) => e.ledgerAccountId === freightId && s === -freight))
-              )
-                continue;
-              // A reused marker key is never definitive. Require the exact
-              // container too, then hold any candidate shared across actual POs.
-              if (
-                recorded &&
-                d.pos.filter((p) => p.companyId === po.companyId && p.poNumber === po.poNumber).length !== 1 &&
-                !containerEvidence
-              )
-                continue;
-              candidates.push({
-                voucherId: v.id,
-                receivableAccountId: ar,
-                entryIds: legs.map((e) => e.id).sort((a, b) => a - b),
-                recorded,
-                containerEvidence,
-              });
-            } catch {
-              continue;
-            }
-          }
-        } catch {
-          reasons.push("unresolved-parent-accounting-basis");
-        }
-      }
-      if (candidates.length !== 1)
-        reasons.push(candidates.length ? "ambiguous-parent-journal" : "missing-exact-parent-journal");
-      return {
-        poId: po.id,
-        companyId: po.companyId,
-        poNumber: po.poNumber,
-        containerId: po.containerId,
-        containerNumber: container?.containerNumber ?? null,
-        otw: Boolean(container && container.status === "OTW" && !container.deleted && !container.offloadDate),
-        localVoucherId: po.voucherId,
-        localVoucherTotal: local?.totalAmount ?? null,
-        landed,
-        candidates,
-        heldReasons: reasons,
-      };
-    })
+    .map((po) => reviewChildPoParentJournal(ctx, po))
     .sort((a, b) => a.poId - b.poId);
   const counts = new Map<number, number>();
   for (const row of rows) for (const c of row.candidates) counts.set(c.voucherId, (counts.get(c.voucherId) ?? 0) + 1);

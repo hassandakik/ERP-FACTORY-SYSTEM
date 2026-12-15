@@ -1,5 +1,4 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 import { activeLinkedReceipt } from "./activeLinkedReceipt";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
@@ -31,7 +30,16 @@ import {
 import { cents, fullPoCost, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { isHistoricalOtwTradeTx, verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
-import { defined } from "@shared/defined";
+import {
+  excelLineProvenanceInconsistent,
+  historicalLifecycleHeld,
+  historicalLineProvenanceInconsistent,
+  historicalManifestInput,
+  lineMappingCrossesTrade,
+  lineMappingIncomplete,
+  sourcePosInconsistent,
+  tradeOwnershipMismatch,
+} from "./tradeSyncTradeConsistency";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -183,74 +191,35 @@ export async function loadTradeTx(
   if (!batch) rejectEdit("Trade provenance is missing");
   let historicalReceiptBasis: TradeData["historicalReceiptBasis"];
   if (batch.originKind === "historical-po") {
-    if (links.some((l) => l.originalExcelRow !== null || l.originalPoLineId !== l.destinationLineId))
-      rejectEdit("Historical PO line provenance is inconsistent");
-    // The original supplier liability was transferred through a migration
-    // clearing pair, not a fresh external invoice. Ordinary mutation/reversal
-    // paths must not assume a pristine workbook import.
-    if (
-      lock &&
-      (!historicalReceiptRehearsal ||
-        (process.env.NODE_ENV !== "test" && !hasCommittedHistoricalLifecycleAuthority(tx, trade.id)))
-    )
+    if (historicalLineProvenanceInconsistent(links)) rejectEdit("Historical PO line provenance is inconsistent");
+    if (historicalLifecycleHeld(tx, trade.id, { lock, historicalReceiptRehearsal }))
       rejectEdit(
         "Historical PO conversion requires its dedicated lifecycle reconciliation",
         "IC_HISTORICAL_LIFECYCLE_HELD"
       );
-    historicalReceiptBasis = await verifyHistoricalOtwManifestTx(tx, {
-      tradeId: trade.id,
-      containerId: physical.id,
-      sourceCompanyId: trade.sourceCompanyId,
-      sourcePoId: defined(trade.originalSupplierPoId, "original supplier PO"),
-      destinationPoId: dest.id,
-      manifestDigest: batch.fileSha256,
-      landedCost: imported.confirmedLandedCost,
-      lineIds: links.map((l) => l.destinationLineId),
-      policy,
-      destinationPurchaseVoucherId: dest.voucherId,
-    });
-  } else if (
-    batch.originKind !== "excel" ||
-    links.some((l) => l.originalExcelRow === null || l.originalPoLineId !== null)
-  ) {
+    historicalReceiptBasis = await verifyHistoricalOtwManifestTx(
+      tx,
+      historicalManifestInput({ trade, physical, dest, batch, imported, links, policy })
+    );
+  } else if (excelLineProvenanceInconsistent(batch, links)) {
     rejectEdit("Trade line provenance is inconsistent");
   }
-  if (
-    physical.companyId !== trade.sourceCompanyId ||
-    dest.companyId !== trade.destinationCompanyId ||
-    dest.containerId !== physical.id ||
-    dest.supplierId !== policy.destinationSupplierId ||
-    policy.sourceCompanyId !== trade.sourceCompanyId ||
-    policy.destinationCompanyId !== trade.destinationCompanyId ||
-    policy.relationshipType !== "container_trade" ||
-    policy.baseCurrency !== "USD"
-  ) {
+  if (tradeOwnershipMismatch({ trade, physical, dest, policy })) {
     rejectEdit("Trade ownership and financial mapping do not match");
   }
   const poIds = sourceLinks.map((link) => link.sourcePoId);
   const sourcePos = await tx.select().from(purchaseOrders).where(inArray(purchaseOrders.id, poIds));
-  if (
-    sourcePos.length !== poIds.length ||
-    sourcePos.some(
-      (po) =>
-        po.companyId !== trade.sourceCompanyId ||
-        po.containerId !== physical.id ||
-        po.supplierId !== physical.supplierId ||
-        po.currency !== "USD"
-    )
-  ) {
+  if (sourcePosInconsistent(sourcePos, poIds, { trade, physical })) {
     rejectEdit("Original supplier POs are no longer consistent");
   }
   const [srcLines, dstLines] = await Promise.all([
     tx.select().from(poLineItems).where(inArray(poLineItems.poId, poIds)),
     tx.select().from(poLineItems).where(eq(poLineItems.poId, dest.id)),
   ]);
-  if (!links.length || links.length !== srcLines.length || links.length !== dstLines.length) {
+  if (lineMappingIncomplete(links, srcLines, dstLines)) {
     rejectEdit("Full source-to-destination line mapping is missing");
   }
-  const sourceIds = new Set(srcLines.map((l) => l.id)),
-    destinationIds = new Set(dstLines.map((l) => l.id));
-  if (links.some((l) => !sourceIds.has(l.sourceLineId) || !destinationIds.has(l.destinationLineId))) {
+  if (lineMappingCrossesTrade(links, srcLines, dstLines)) {
     rejectEdit("A mapped purchase line belongs to the wrong trade");
   }
   const source = sourcePos.map((po) => ({ po, lines: srcLines.filter((l) => l.poId === po.id) }));

@@ -254,20 +254,18 @@ async function recordPayrollCorrectionTx(
   });
   return { revision, changed: true, voucherId: posted?.voucher.id ?? null, date, ...payload };
 }
+type ClosedPayrollCorrectionInput = {
+  companyId: number;
+  runId: number;
+  actor: SourceActor;
+  reason: string;
+  expectedRevision: number;
+  items: CorrectionItemInput[];
+  paymentAccountId?: number;
+};
 /** Correct net pay/base salary on an existing paid run. Historical advances are retained. Run-linked one-time deductions can be refunded
  * against exact original source rows; no monthly allocation is inferred. */
-export async function correctClosedPayrollTx(
-  tx: DbTransaction,
-  p: {
-    companyId: number;
-    runId: number;
-    actor: SourceActor;
-    reason: string;
-    expectedRevision: number;
-    items: CorrectionItemInput[];
-    paymentAccountId?: number;
-  }
-) {
+export async function correctClosedPayrollTx(tx: DbTransaction, p: ClosedPayrollCorrectionInput) {
   const { companyId, runId, actor, reason, expectedRevision } = p;
   const { through, date } = await beginSourceCorrection(tx, {
     companyId,

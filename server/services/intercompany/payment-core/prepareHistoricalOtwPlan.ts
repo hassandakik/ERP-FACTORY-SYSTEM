@@ -4,18 +4,8 @@ import {
   type CutoverBaseline,
   type SupplierTransferRequest,
 } from "./supplierTransferPlan";
-import {
-  historicalStockAssignments,
-  type HistoricalStockAssignment,
-  type HistoricalStockOverride,
-} from "./historicalOtwStockMapping";
-import { verifyOriginalOtwCapitalization } from "./historicalOtwCapitalization";
-import {
-  verifyLegacyPeriodicPurchase,
-  verifyLegacySubsidiaryPurchase,
-  type HistoricalParentProof,
-} from "./historicalPeriodicPurchaseEvidence";
-import { lineTotal } from "./tradeRevisionMath";
+import { type HistoricalStockOverride } from "./historicalOtwStockMapping";
+import { type HistoricalParentProof } from "./historicalPeriodicPurchaseEvidence";
 import { planHistoricalSourcePoNumbers } from "./historicalSourcePoNumbers";
 import { projectHistoricalGroupBridge } from "./historicalGroupBridge";
 import { reviewRetainedPartnerSuppliers, type RetainedPartnerDecision } from "./retainedPartnerSuppliers";
@@ -24,6 +14,17 @@ import { unresolvedRetainedPartnerPoIds } from "./receivedPartnerHistory";
 import { defined } from "@shared/defined";
 import { holdHistoricalGroupConflicts } from "./historicalOtwGroupConflicts";
 import { exactHistoricalPoCost, historicalParentProofProposal } from "./historicalOtwPoCostEvidence";
+import {
+  containerHoldReasons,
+  containerScope,
+  emptyCostState,
+  originalPoReasons,
+  postingScopeReasons,
+  type ContainerScope,
+  type CostState,
+  type HistoricalOtwReviewContext,
+} from "./historicalOtwContainerReview";
+import { reviewOriginalPoEvidence } from "./historicalOtwCostReview";
 
 export { exactHistoricalPoCost, historicalParentProofProposal };
 
@@ -38,25 +39,64 @@ export type HistoricalOtwRequest = SupplierTransferRequest & {
   confirmations: Array<{ containerId: number; cost: string; evidence: string; parentProof?: HistoricalParentProof }>;
 };
 
-export function prepareHistoricalOtwPlan(
-  baseline: CutoverBaseline,
-  request: HistoricalOtwRequest,
-  priorSupplierIds: readonly number[] = [],
-  priorContainerIds: readonly number[] = []
-) {
-  if (baseline.digest !== request.baselineDigest) throw new Error("Stale OTW baseline");
-  if (!validCutoverDate(request.postingDate) || request.postingDate !== baseline.data.asOf)
-    throw new Error("Posting date differs from reviewed baseline");
-  const data = baseline.data,
-    d = data.documents,
-    erp = data.erpCompanyId,
-    properties = data.propertiesCompanyId;
+type OtwRowParts = {
+  scope: ContainerScope;
+  pos: HistoricalOtwReviewContext["d"]["pos"][number][];
+  po: HistoricalOtwReviewContext["d"]["pos"][number] | null;
+  state: CostState;
+  reasons: string[];
+};
+
+function historicalOtwRow(ctx: HistoricalOtwReviewContext, parts: OtwRowParts) {
+  const { scope, pos, po, state } = parts;
+  const { confirmation } = state;
+  return {
+    containerId: scope.containerId,
+    destinationCompanyId: scope.destination,
+    containerNumber: scope.c?.containerNumber ?? null,
+    originalPoIds: pos.map((p) => p.id),
+    originalSupplierId: po?.supplierId ?? null,
+    originalPoNumber: po?.poNumber ?? null,
+    sourcePoNumber: po ? (ctx.sourceNumbers.get(po.id) ?? po.poNumber) : null,
+    policyId: scope.policy?.id ?? null,
+    policyVersion: scope.policy?.version ?? null,
+    cost: state.cost,
+    capitalization: state.capitalization,
+    periodicEvidence: state.periodicEvidence,
+    stock: state.stock,
+    parentProofProposal: state.parentProofProposal,
+    confirmation: confirmation ? { ...confirmation, evidence: confirmation.evidence.trim() } : null,
+    heldReasons: [...new Set(parts.reasons)].sort(),
+  };
+}
+
+function reviewHistoricalOtwContainer(ctx: HistoricalOtwReviewContext, containerId: number) {
+  const reasons: string[] = [];
+  const scope = containerScope(ctx, containerId);
+  const pos = ctx.d.pos.filter((p) => p.containerId === containerId);
+  const po = pos.length === 1 ? pos[0] : null;
+  const state = emptyCostState(ctx.confirmations.get(containerId));
+  containerHoldReasons(ctx, scope, reasons);
+  if (!po) reasons.push("multi-or-missing-po-group-needs-separate-mapping");
+  postingScopeReasons(ctx, scope, reasons);
+  if (po) {
+    originalPoReasons(ctx, { ...scope, po }, reasons);
+    reviewOriginalPoEvidence(ctx, { ...scope, po }, state, reasons);
+  }
+  return historicalOtwRow(ctx, { scope, pos, po, state, reasons });
+}
+
+function validatedMatchedParentReview(request: HistoricalOtwRequest) {
   const matchedParentReview = request.matchedParentEvidenceReview?.trim();
   if (
     request.matchedParentEvidenceReview !== undefined &&
     (!matchedParentReview || matchedParentReview.length < 8 || matchedParentReview.length > 2000)
   )
     throw new Error("Document the explicit review of original parent evidence");
+  return matchedParentReview;
+}
+
+function validatedContainerIds(request: HistoricalOtwRequest) {
   const ids = [...new Set(request.containerIds)].sort((a, b) => a - b);
   if (
     !ids.length ||
@@ -65,6 +105,10 @@ export function prepareHistoricalOtwPlan(
     ids.some((id) => !Number.isSafeInteger(id) || id <= 0)
   )
     throw new Error("Choose 1–200 distinct canonical containers");
+  return ids;
+}
+
+function validatedConfirmations(request: HistoricalOtwRequest, ids: number[]) {
   const confirmations = new Map(request.confirmations.map((c) => [c.containerId, c]));
   const priorNumbers = request.confirmations.flatMap((c) =>
     c.parentProof?.previousContainerNumber === undefined
@@ -78,6 +122,10 @@ export function prepareHistoricalOtwPlan(
     request.confirmations.some((c) => !ids.includes(c.containerId))
   )
     throw new Error("Cost evidence must identify a selected container once");
+  return confirmations;
+}
+
+function validatedStockOverrides(request: HistoricalOtwRequest) {
   const stockOverrides = new Map<number, HistoricalStockOverride>();
   for (const override of request.stockMappings ?? []) {
     if (
@@ -89,6 +137,31 @@ export function prepareHistoricalOtwPlan(
     stockOverrides.set(override.sourceStockItemId, override);
   }
   if (stockOverrides.size > 3000) throw new Error("Too many reviewed article mappings");
+  return stockOverrides;
+}
+
+function validatedOtwSelection(request: HistoricalOtwRequest) {
+  const matchedParentReview = validatedMatchedParentReview(request);
+  const ids = validatedContainerIds(request);
+  const confirmations = validatedConfirmations(request, ids);
+  const stockOverrides = validatedStockOverrides(request);
+  return { matchedParentReview, ids, confirmations, stockOverrides };
+}
+
+export function prepareHistoricalOtwPlan(
+  baseline: CutoverBaseline,
+  request: HistoricalOtwRequest,
+  priorSupplierIds: readonly number[] = [],
+  priorContainerIds: readonly number[] = []
+) {
+  if (baseline.digest !== request.baselineDigest) throw new Error("Stale OTW baseline");
+  if (!validCutoverDate(request.postingDate) || request.postingDate !== baseline.data.asOf)
+    throw new Error("Posting date differs from reviewed baseline");
+  const data = baseline.data,
+    d = data.documents,
+    erp = data.erpCompanyId,
+    properties = data.propertiesCompanyId;
+  const { matchedParentReview, ids, confirmations, stockOverrides } = validatedOtwSelection(request);
   // Preserving distinct originals does not equate a display name with an article identity.
   // Primary codes and aliases still share the same unambiguous Properties namespace.
   const preserveDistinctCodes = request.stockIdentityMode === "preserve-original-identities";
@@ -108,246 +181,22 @@ export function prepareHistoricalOtwPlan(
   const phase2Parents = new Map(data.phase2Review.parentReview.map((r) => [r.poId, r]));
   const supplierPlan = prepareSupplierTransferPlan(baseline, request, priorSupplierIds);
   const supplierRows = new Map(supplierPlan.data.rows.map((r) => [r.sourceSupplierId, r]));
-  const ledger = (id: number | null | undefined, companyId: number, kind: RegExp) =>
-    id
-      ? d.ledgerMasters.find(
-          (a) => a.id === id && a.companyId === companyId && a.active && !a.deletedAt && kind.test(a.accountType)
-        )
-      : undefined;
-  const rows = ids.map((containerId) => {
-    const reasons: string[] = [];
-    const c = d.physical.find((x) => x.id === containerId);
-    const destination = c?.companyId ?? erp;
-    const destinationTopology = data.topology.find((t) => t.id === destination);
-    const child = destination !== erp;
-    const authorizedDestination =
-      !!destinationTopology &&
-      destinationTopology.active &&
-      destinationTopology.companyType === "erp" &&
-      destinationTopology.baseCurrency === "USD" &&
-      (!child || destinationTopology.parentCompanyId === erp);
-    const pair = d.policies.filter(
-      (p) =>
-        p.sourceCompanyId === properties &&
-        p.destinationCompanyId === destination &&
-        p.relationshipType === "container_trade" &&
-        p.tradeEnabled &&
-        p.baseCurrency === "USD"
-    );
-    const policy = pair.length === 1 ? pair[0] : null;
-    const pos = d.pos.filter((p) => p.containerId === containerId);
-    const po = pos.length === 1 ? pos[0] : null;
-    let confirmation = confirmations.get(containerId);
-    let parentProofProposal: HistoricalParentProof | null = null;
-    let cost: ReturnType<typeof exactHistoricalPoCost> | null = null;
-    let capitalization: ReturnType<typeof verifyOriginalOtwCapitalization> | null = null;
-    let stock: HistoricalStockAssignment[] = [];
-    let periodicEvidence:
-      ReturnType<typeof verifyLegacyPeriodicPurchase> | ReturnType<typeof verifyLegacySubsidiaryPurchase> | null = null;
-    if (!c || !authorizedDestination || c.deleted || c.status !== "OTW" || c.offloadDate)
-      reasons.push("not-owned-unreceived-otw");
-    if (
-      d.receipts.some((r) => r.containerId === containerId) ||
-      d.sales.some((r) => r.containerId === containerId) ||
-      d.voucherRows.some(
-        (v) =>
-          v.companyId === destination &&
-          (v.voucherNumber === "STOCK-IN-" + containerId || v.voucherNumber.startsWith("STOCK-IN-" + containerId + "-"))
-      )
-    )
-      reasons.push("historical-receipt-or-sale-evidence");
-    if (d.trades.some((t) => t.physicalContainerId === containerId) || priorContainerIds.includes(containerId))
-      reasons.push("already-linked-or-converted");
-    if (d.attachedDocuments.some((doc) => doc.containerId === containerId))
-      reasons.push("attached-documents-require-ownership-mapping");
-    if (
-      d.freight.some((f) => f.containerId === containerId) ||
-      d.freightPayments.some((f) => f.containerId === containerId)
-    )
-      reasons.push("separate-freight-requires-reconciliation");
-    if (!po) reasons.push("multi-or-missing-po-group-needs-separate-mapping");
-    if (
-      !policy ||
-      !ledger(policy.sourceReceivableAccountId, properties, /asset/i) ||
-      !ledger(policy.sourcePurchaseAccountId, properties, /expense|cost/i) ||
-      !ledger(policy.sourceSalesAccountId, properties, /income|sales|revenue/i) ||
-      !ledger(policy.sourceCostAccountId, properties, /expense|cost/i) ||
-      !ledger(policy.destinationGitAccountId, destination, /asset/i) ||
-      !policy.destinationSupplierId ||
-      !d.supplierMasters.some(
-        (s) => s.id === policy.destinationSupplierId && s.companyId === destination && s.active && !s.deleted
-      )
-    )
-      reasons.push("trading-account-mapping-unavailable");
-    if (
-      data.analysis.closedCompanyIds.includes(erp) ||
-      data.analysis.closedCompanyIds.includes(destination) ||
-      data.analysis.closedCompanyIds.includes(properties)
-    )
-      reasons.push("closed-posting-period");
-    if (po) {
-      if (
-        po.companyId !== destination ||
-        po.status !== "Open" ||
-        po.currency !== "USD" ||
-        po.nativeLineCount !== null ||
-        po.historicalExchangeRate !== null ||
-        c?.supplierId !== po.supplierId
-      )
-        reasons.push("unsupported-original-po-accounting");
-      if (!d.supplierMasters.some((s) => s.id === po.supplierId && s.companyId === erp && s.active && !s.deleted))
-        reasons.push("original-supplier-not-owned-by-reviewed-parent");
-      if (
-        !child &&
-        (d.parentMarkers.some((m) => m.sourceId === po.companyId + ":" + po.poNumber + ":parent-intercompany") ||
-          destinationTopology?.parentCompanyId)
-      )
-        reasons.push("legacy-parent-posting-review");
-      const supplier = supplierRows.get(po.supplierId);
-      if (!supplier || supplier.heldReasons.length || supplier.mapping.action === "hold")
-        reasons.push("supplier-centralization-not-ready");
-      if (po.supplierId === policy?.destinationSupplierId) reasons.push("already-intercompany-supplier");
-      if (!sourceNumbers.has(po.id) && d.pos.some((p) => p.companyId === properties && p.poNumber === po.poNumber))
-        reasons.push("original-po-number-collision");
-      try {
-        cost = exactHistoricalPoCost(po);
-        if (child) {
-          parentProofProposal = historicalParentProofProposal(
-            d,
-            po,
-            phase2Parents.get(po.id),
-            erp,
-            cost.landed,
-            request.postingDate,
-            "Unapproved original parent and container-specific accounting evidence"
-          );
-          if (confirmation && !confirmation.parentProof && matchedParentReview && parentProofProposal)
-            confirmation = { ...confirmation, parentProof: { ...parentProofProposal, evidence: matchedParentReview } };
-          if (
-            confirmation?.parentProof &&
-            (confirmation.parentProof.localCorrectionVoucherIds?.length ?? 0) > 1 &&
-            (!parentProofProposal ||
-              parentProofProposal.localCorrectionVoucherIds
-                ?.slice()
-                .sort((a, b) => a - b)
-                .join(",") !==
-                confirmation.parentProof.localCorrectionVoucherIds
-                  ?.slice()
-                  .sort((a, b) => a - b)
-                  .join(","))
-          )
-            throw new Error(
-              "Reviewed local correction journals must match the unique original container-specific correction chain"
-            );
-        }
-        const lines = d.lines.filter((l) => l.line.poId === po.id);
-        if (
-          !lines.length ||
-          lines.some(
-            ({ line }) =>
-              line.nativeRate !== null ||
-              line.nativeLineTotal !== null ||
-              !lineTotal(line.quantity, line.rate).eq(exactAmount(line.lineTotal))
-          )
-        )
-          throw new Error("Original PO line totals do not reconcile");
-        const goods = lines.reduce((s, { line }) => s.plus(exactAmount(line.lineTotal)), exactAmount("0"));
-        if (!goods.eq(exactAmount(cost.goods))) throw new Error("Goods total differs from original PO");
-        if (
-          !c ||
-          !exactAmount(c.itemsTotal ?? "0").eq(exactAmount(cost.goods)) ||
-          !exactAmount(c.chargesTotal ?? "0").eq(exactAmount(cost.charges)) ||
-          !exactAmount(c.grandTotal ?? "0").eq(exactAmount(cost.landed))
-        )
-          throw new Error("Container and PO totals do not reconcile");
-        const charges = d.charges.filter((r) => r.containerId === containerId);
-        // Extra charge ledgers may have been paid outside the PO; no guessing.
-        if (
-          charges.some((r) => r.ledgerAccountId !== null) ||
-          charges.reduce((s, r) => s.plus(exactAmount(r.amount)), exactAmount("0")).eq(exactAmount(cost.charges)) ===
-            false
-        )
-          throw new Error("Separate container charges do not match confirmed PO cost");
-        if (
-          !confirmation ||
-          confirmation.evidence.trim().length < 8 ||
-          confirmation.evidence.length > 2000 ||
-          !exactAmount(confirmation.cost).eq(exactAmount(cost.landed))
-        )
-          throw new Error("Explicit landed cost and documentary evidence are required");
-        // Prefer existing, exact GIT evidence. Absence of an inventory cutover
-        // alone does not disprove a direct GIT posting.
-        let gitFailure: unknown;
-        if (!child && policy?.destinationGitAccountId) {
-          try {
-            capitalization = verifyOriginalOtwCapitalization(
-              d,
-              po,
-              policy.destinationGitAccountId,
-              cost.landed,
-              request.postingDate
-            );
-          } catch (error) {
-            gitFailure = error;
-          }
-        }
-        if (capitalization) {
-          if (po.freightPaidBy !== "supplier" || po.freightOwnAccountId || po.freightParentAccountId)
-            reasons.push("capitalized-freight-account-review");
-        } else {
-          const periodic =
-            d.inventoryCutovers.some((x) => x.companyId === po.companyId && x.cutover === null) &&
-            !d.voucherRows.some((v) => v.companyId === po.companyId && v.voucherNumber === "GIT-PO-" + po.id) &&
-            !d.postingMarkers.some(
-              (m) => m.companyId === po.companyId && m.sourceType === "perpetual-po-git" && m.sourceId === String(po.id)
-            );
-          if (periodic) {
-            periodicEvidence = child
-              ? verifyLegacySubsidiaryPurchase(
-                  d,
-                  po,
-                  erp,
-                  cost.landed,
-                  request.postingDate,
-                  confirmation.parentProof,
-                  phase2Parents.get(po.id)
-                )
-              : verifyLegacyPeriodicPurchase(d, po, cost.landed, request.postingDate);
-            if (periodicEvidence.mode === "legacy-subsidiary-periodic" && periodicEvidence.needsExplicitParentProof)
-              reasons.push("original-parent-journal-and-account-confirmation-required");
-            if (!ledger(periodicEvidence.purchaseAccountId, destination, /expense|cost/i))
-              reasons.push("periodic-purchases-account-mapping-unavailable");
-          } else if (gitFailure) throw gitFailure;
-          else reasons.push("original-accounting-basis-unresolved");
-        }
-      } catch (error) {
-        reasons.push(error instanceof Error ? error.message : "Cost evidence unresolved");
-      }
-      try {
-        stock = historicalStockAssignments(d, po.id, destination, properties, stockOverrides, preserveDistinctCodes);
-      } catch (error) {
-        reasons.push(error instanceof Error ? error.message : "Stock mapping unresolved");
-      }
-    }
-    return {
-      containerId,
-      destinationCompanyId: destination,
-      containerNumber: c?.containerNumber ?? null,
-      originalPoIds: pos.map((p) => p.id),
-      originalSupplierId: po?.supplierId ?? null,
-      originalPoNumber: po?.poNumber ?? null,
-      sourcePoNumber: po ? (sourceNumbers.get(po.id) ?? po.poNumber) : null,
-      policyId: policy?.id ?? null,
-      policyVersion: policy?.version ?? null,
-      cost,
-      capitalization,
-      periodicEvidence,
-      stock,
-      parentProofProposal,
-      confirmation: confirmation ? { ...confirmation, evidence: confirmation.evidence.trim() } : null,
-      heldReasons: [...new Set(reasons)].sort(),
-    };
-  });
+  const ctx: HistoricalOtwReviewContext = {
+    data,
+    d,
+    erp,
+    properties,
+    postingDate: request.postingDate,
+    matchedParentReview,
+    priorContainerIds,
+    confirmations,
+    stockOverrides,
+    preserveDistinctCodes,
+    sourceNumbers,
+    phase2Parents,
+    supplierRows,
+  };
+  const rows = ids.map((containerId) => reviewHistoricalOtwContainer(ctx, containerId));
   holdHistoricalGroupConflicts(d, properties, rows, preserveDistinctCodes);
   const ready = rows.filter((r) => !r.heldReasons.length && r.cost && (r.capitalization || r.periodicEvidence));
   const total = ready

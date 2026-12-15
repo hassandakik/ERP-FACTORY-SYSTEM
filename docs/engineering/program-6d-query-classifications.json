@@ -7564,7 +7564,7 @@
       "falsePositiveReason": "There can be at most three fiscal-date checks; each database guard takes the accounting shared lock. This is a fixed-size date validation, not a lookup per journal line."
     },
     {
-      "id": "P6D-d5ecec7c3322",
+      "id": "P6D-9c4ddb047504",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "Properties credit handover validates enrolled companies and then switches transaction company scope for each enrolled child's settings and original balance checks.",

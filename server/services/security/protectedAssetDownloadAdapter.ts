@@ -55,6 +55,18 @@ export async function authorizeContainerDocumentDownload(
   });
 }
 
+/** Access refusals answer 404 (or 403 when forbidden); any other error goes to the next handler. */
+function sendDownloadRefusal(error: unknown, res: Response, next: NextFunction) {
+  if (error instanceof AuthorizationDeniedError) {
+    return res.status(404).json({ message: "Not found" });
+  }
+  if (error instanceof ProtectedAssetAccessError) {
+    const forbidden = error.message === "Forbidden";
+    return res.status(forbidden ? 403 : 404).json({ message: forbidden ? "Forbidden" : "Not found" });
+  }
+  return next(error);
+}
+
 /**
  * Serves container documents through the Program 3 protected-asset boundary.
  * Other legacy upload folders are delegated to the existing route.
@@ -119,14 +131,7 @@ export function createContainerDocumentDownloadHandler(db: Pick<Database, "selec
       if (!asset.fileData) return res.status(404).json({ message: "Not found" });
       return res.send(Buffer.from(asset.fileData, "base64"));
     } catch (error) {
-      if (error instanceof AuthorizationDeniedError) {
-        return res.status(404).json({ message: "Not found" });
-      }
-      if (error instanceof ProtectedAssetAccessError) {
-        const forbidden = error.message === "Forbidden";
-        return res.status(forbidden ? 403 : 404).json({ message: forbidden ? "Forbidden" : "Not found" });
-      }
-      return next(error);
+      return sendDownloadRefusal(error, res, next);
     }
   };
 }

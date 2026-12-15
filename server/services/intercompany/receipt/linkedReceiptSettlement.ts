@@ -16,6 +16,20 @@ type SettlementLine = {
   cogsVariance: string;
 };
 
+export type LinkedReceiptSettlementInput = {
+  companyId: number;
+  receiptId: number;
+  tradeId: number;
+  inventoryAccountId: number;
+  locationId: number;
+  postingDate: string;
+  containerNumber: string;
+  accountingBasis: "git" | "historical-periodic";
+  actorUserId: string;
+  reason: string;
+  rows: SettlementLine[];
+};
+
 /**
  * A linked receipt's immutable item rows and canonical stock movements retain
  * the full landed receipt cost. Like ordinary offloads, covering existing
@@ -23,22 +37,7 @@ type SettlementLine = {
  * Record actual net inventory value and quantity for dated stock replay;
  * periodic accounting already recognizes this through closing stock.
  */
-export async function postLinkedReceiptSettlementTx(
-  tx: DbTransaction,
-  input: {
-    companyId: number;
-    receiptId: number;
-    tradeId: number;
-    inventoryAccountId: number;
-    locationId: number;
-    postingDate: string;
-    containerNumber: string;
-    accountingBasis: "git" | "historical-periodic";
-    actorUserId: string;
-    reason: string;
-    rows: SettlementLine[];
-  }
-) {
+export async function postLinkedReceiptSettlementTx(tx: DbTransaction, input: LinkedReceiptSettlementInput) {
   await assertTransactionCompanyScope(tx, input.companyId);
   const gross = cents(sumMoney(input.rows.map((row) => row.grossValue)));
   const net = cents(sumMoney(input.rows.map((row) => row.valueDelta)));

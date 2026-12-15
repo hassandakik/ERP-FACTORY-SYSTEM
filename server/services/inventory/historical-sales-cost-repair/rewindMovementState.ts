@@ -115,9 +115,7 @@ export function rewindMovementState({
     const primaryHistory = primaryHistoryByKey.get(key) ?? new Map<number, HistoricalSalesRepairProposal>();
     const withSale = (history: Map<number, HistoricalSalesRepairProposal>, state: HistoricalInventoryState) => {
       if (!movement.sale || forwardResetProvenSaleIds.has(movement.sale.salesItemId)) return history;
-      const copy = new Map(history);
-      copy.set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, state));
-      return copy;
+      return new Map(history).set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, state));
     };
     const next: RewindAlternate[] = [];
     const finished = finishedAlternates.get(key) ?? [];

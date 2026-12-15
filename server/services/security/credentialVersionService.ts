@@ -29,6 +29,11 @@ export async function loadCredentialVersion(db: DatabaseOrTransaction, userId: s
   return Number(created?.credentialVersion) || 0;
 }
 
+/** A stored credential version is a non-negative integer. */
+function isCredentialVersion(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
 export async function hydrateActiveCredentialVersion(
   db: DatabaseOrTransaction,
   session: CredentialVersionSession,
@@ -41,13 +46,7 @@ export async function hydrateActiveCredentialVersion(
   const refreshMs = options.refreshMs ?? DEFAULT_REFRESH_MS;
   const checkedAt = Number(session.credentialVersionCheckedAt) || 0;
 
-  if (
-    typeof session.activeCredentialVersion === "number" &&
-    Number.isInteger(session.activeCredentialVersion) &&
-    session.activeCredentialVersion >= 0 &&
-    checkedAt > 0 &&
-    now - checkedAt < refreshMs
-  ) {
+  if (isCredentialVersion(session.activeCredentialVersion) && checkedAt > 0 && now - checkedAt < refreshMs) {
     return session.activeCredentialVersion;
   }
 
@@ -57,11 +56,7 @@ export async function hydrateActiveCredentialVersion(
 
   // One-time deployment bridge for sessions created before credential versions existed.
   // After the first refresh, all sessions carry an explicit version and fail closed on mismatch.
-  if (
-    typeof session.credentialVersion !== "number" ||
-    !Number.isInteger(session.credentialVersion) ||
-    session.credentialVersion < 0
-  ) {
+  if (!isCredentialVersion(session.credentialVersion)) {
     session.credentialVersion = active;
   }
 

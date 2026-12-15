@@ -13,6 +13,11 @@ export function isBlankTrackingValue(value: string | null | undefined): boolean 
   return !value || value.trim().length === 0;
 }
 
+/** The resolved value when the current one is blank and the resolved one is not; otherwise undefined. */
+function blankFilledBy(current: string | null | undefined, resolved: string | null | undefined): string | undefined {
+  return isBlankTrackingValue(current) && resolved && !isBlankTrackingValue(resolved) ? resolved : undefined;
+}
+
 export function resolveTrackingDefaults(
   current: { shopName?: string | null; agent?: string | null },
   defaults: { locationName?: string | null; agentName?: string | null }
@@ -207,12 +212,14 @@ export async function backfillSupplierTrackingDefaults(companyId: number) {
       const resolvedDutyFee = resolveTrackingDutyFee(row.dutyFee, row.defaultDutyFee);
       const patch: { shopName?: string; agent?: string; dutyFee?: string } = {};
 
-      if (isBlankTrackingValue(row.shopName) && resolved.shopName && !isBlankTrackingValue(resolved.shopName)) {
-        patch.shopName = resolved.shopName;
+      const shopName = blankFilledBy(row.shopName, resolved.shopName);
+      if (shopName) {
+        patch.shopName = shopName;
         shopsFilled++;
       }
-      if (isBlankTrackingValue(row.agent) && resolved.agent && !isBlankTrackingValue(resolved.agent)) {
-        patch.agent = resolved.agent;
+      const agent = blankFilledBy(row.agent, resolved.agent);
+      if (agent) {
+        patch.agent = agent;
         agentsFilled++;
       }
       if (row.dutyFee == null && resolvedDutyFee != null) {

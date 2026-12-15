@@ -97,6 +97,117 @@ export function supplierTransferHoldReasons(input: SafetyInput): string[] {
   return [...new Set(reasons)].sort();
 }
 
+type Data = CutoverBaseline["data"];
+type SupplierMaster = Data["documents"]["supplierMasters"][number];
+type SupplierBalanceRow = Data["analysis"]["supplierRows"][number];
+type MappingResult = ReturnType<typeof validateSupplierMappings>["mappings"][number];
+type SupplierRowContext = {
+  data: Data;
+  request: SupplierTransferRequest;
+  transferredIds: readonly number[];
+  target: SupplierMaster[];
+  ambiguousMergeIds: Set<number>;
+  byId: Map<number, SupplierBalanceRow>;
+  master: Map<number, SupplierMaster>;
+  voucherById: Map<number, Data["documents"]["voucherRows"][number]>;
+  duplicateIds: Set<number>;
+  closed: boolean;
+};
+
+function ambiguousMergeSupplierIds(
+  mappings: readonly MappingResult[],
+  source: SupplierMaster[],
+  target: SupplierMaster[]
+) {
+  const realTax = (v: string | null) =>
+    (v ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+  const ambiguousMergeIds = new Set<number>();
+  for (const targetId of new Set(
+    mappings.flatMap((m) => (m.action === "merge" && m.targetSupplierId !== null ? [m.targetSupplierId] : []))
+  )) {
+    const members = mappings.filter((m) => m.action === "merge" && m.targetSupplierId === targetId);
+    const taxIds = new Set(
+      [
+        realTax(target.find((s) => s.id === targetId)?.taxId ?? null),
+        ...members.map((m) => realTax(source.find((s) => s.id === m.sourceSupplierId)?.taxId ?? null)),
+      ].filter(Boolean)
+    );
+    if (taxIds.size > 1) for (const m of members) ambiguousMergeIds.add(m.sourceSupplierId);
+  }
+  return ambiguousMergeIds;
+}
+
+function supplierTransferRow(ctx: SupplierRowContext, m: MappingResult) {
+  const { data, request, transferredIds, target, ambiguousMergeIds, byId, master, voucherById, duplicateIds, closed } =
+    ctx;
+  const d = data.documents;
+  const currency = (id: number) => data.topology.find((c) => c.id === id)?.baseCurrency ?? null;
+  const s = defined(master.get(m.sourceSupplierId), `source supplier ${m.sourceSupplierId}`);
+  const t =
+    m.targetSupplierId === null
+      ? null
+      : defined(master.get(m.targetSupplierId), `target supplier ${m.targetSupplierId}`);
+  const sb = byId.get(s.id);
+  const tb = t ? byId.get(t.id) : null;
+  if (!sb || (t && !tb)) throw new Error("Missing supplier balance evidence");
+  const supplierIds = new Set([s.id, ...(t ? [t.id] : [])]);
+  const tagged = d.entries.filter((e) => e.supplierId !== null && supplierIds.has(e.supplierId));
+  const relevantVouchers = tagged.map((e) => voucherById.get(e.voucherId));
+  const ledgerBasisMismatch = data.controls.some((c) =>
+    c.ledger.some(
+      (l) => l.kind === "supplier" && l.id !== null && supplierIds.has(l.id) && l.closing !== l.historicalBaseClosing
+    )
+  );
+  const reasons = supplierTransferHoldReasons({
+    source: s,
+    target: t,
+    sourceBalances: sb.balanceByPostingCompany,
+    targetBalances: tb?.balanceByPostingCompany ?? [],
+    postingDate: request.postingDate,
+    sourceCurrency: currency(data.erpCompanyId),
+    targetCurrency: currency(data.propertiesCompanyId),
+    sourceOpeningCurrency: s.openingCurrency,
+    targetOpeningCurrency: t?.openingCurrency ?? null,
+    issues: data.analysis.issues
+      .filter((i) => i.supplierId !== undefined && supplierIds.has(i.supplierId))
+      .map((i) => i.code),
+    futureOrOptional: relevantVouchers.some(
+      (v) => !v || (!v.deletedAt && (v.optional || (v.effectiveDate ?? v.voucherDate) > request.postingDate))
+    ),
+    duplicates: tagged.some((e) => duplicateIds.has(e.voucherId)),
+    closed,
+    previouslyTransferred: transferredIds.includes(s.id),
+    ledgerBasisMismatch,
+  });
+  // Internal/deleted masters may only be held. Never infer an external creditor from a label.
+  if (m.action === "hold") reasons.push("operator-hold");
+  if (!s.active && m.action !== "hold") reasons.push("inactive-source-supplier-review");
+  if (ambiguousMergeIds.has(s.id)) reasons.push("conflicting-tax-identities-in-merge-group");
+  if (
+    m.action === "create" &&
+    target.some((candidate) => candidate.code.trim().toLowerCase() === s.code.trim().toLowerCase())
+  )
+    reasons.push("target-supplier-code-collision");
+  if (m.action === "create" && sb.matchCandidates.length)
+    reasons.push("existing-supplier-candidate-needs-merge-review");
+  const balance = sb.balanceByPostingCompany.find((c) => c.companyId === data.erpCompanyId)?.canonical ?? "0.00";
+  const targetBefore =
+    tb?.balanceByPostingCompany.find((c) => c.companyId === data.propertiesCompanyId)?.canonical ?? "0.00";
+  return {
+    mapping: m,
+    sourceSupplierId: s.id,
+    sourceName: s.name,
+    targetSupplierId: t?.id ?? null,
+    balance,
+    targetBefore,
+    heldReasons: [...new Set(reasons)].sort(),
+    legs: supplierTransferLegs(balance),
+  };
+}
+
 export function prepareSupplierTransferPlan(
   baseline: CutoverBaseline,
   request: SupplierTransferRequest,
@@ -112,24 +223,7 @@ export function prepareSupplierTransferPlan(
   const source = d.supplierMasters.filter((s) => s.companyId === data.erpCompanyId);
   const target = d.supplierMasters.filter((s) => s.companyId === data.propertiesCompanyId);
   const mapping = validateSupplierMappings(source, target, request.mappings, data.analysis.internalSupplierIds);
-  const realTax = (v: string | null) =>
-    (v ?? "")
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "");
-  const ambiguousMergeIds = new Set<number>();
-  for (const targetId of new Set(
-    mapping.mappings.flatMap((m) => (m.action === "merge" && m.targetSupplierId !== null ? [m.targetSupplierId] : []))
-  )) {
-    const members = mapping.mappings.filter((m) => m.action === "merge" && m.targetSupplierId === targetId);
-    const taxIds = new Set(
-      [
-        realTax(target.find((s) => s.id === targetId)?.taxId ?? null),
-        ...members.map((m) => realTax(source.find((s) => s.id === m.sourceSupplierId)?.taxId ?? null)),
-      ].filter(Boolean)
-    );
-    if (taxIds.size > 1) for (const m of members) ambiguousMergeIds.add(m.sourceSupplierId);
-  }
+  const ambiguousMergeIds = ambiguousMergeSupplierIds(mapping.mappings, source, target);
   const byId = new Map(data.analysis.supplierRows.map((s) => [s.supplierId, s]));
   const master = new Map(d.supplierMasters.map((s) => [s.id, s]));
   const voucherById = new Map(d.voucherRows.map((v) => [v.id, v]));
@@ -139,70 +233,19 @@ export function prepareSupplierTransferPlan(
   const closed =
     data.analysis.closedCompanyIds.includes(data.erpCompanyId) ||
     data.analysis.closedCompanyIds.includes(data.propertiesCompanyId);
-  const currency = (id: number) => data.topology.find((c) => c.id === id)?.baseCurrency ?? null;
-  const rows = mapping.mappings.map((m) => {
-    const s = defined(master.get(m.sourceSupplierId), `source supplier ${m.sourceSupplierId}`);
-    const t =
-      m.targetSupplierId === null
-        ? null
-        : defined(master.get(m.targetSupplierId), `target supplier ${m.targetSupplierId}`);
-    const sb = byId.get(s.id);
-    const tb = t ? byId.get(t.id) : null;
-    if (!sb || (t && !tb)) throw new Error("Missing supplier balance evidence");
-    const supplierIds = new Set([s.id, ...(t ? [t.id] : [])]);
-    const tagged = d.entries.filter((e) => e.supplierId !== null && supplierIds.has(e.supplierId));
-    const relevantVouchers = tagged.map((e) => voucherById.get(e.voucherId));
-    const ledgerBasisMismatch = data.controls.some((c) =>
-      c.ledger.some(
-        (l) => l.kind === "supplier" && l.id !== null && supplierIds.has(l.id) && l.closing !== l.historicalBaseClosing
-      )
-    );
-    const reasons = supplierTransferHoldReasons({
-      source: s,
-      target: t,
-      sourceBalances: sb.balanceByPostingCompany,
-      targetBalances: tb?.balanceByPostingCompany ?? [],
-      postingDate: request.postingDate,
-      sourceCurrency: currency(data.erpCompanyId),
-      targetCurrency: currency(data.propertiesCompanyId),
-      sourceOpeningCurrency: s.openingCurrency,
-      targetOpeningCurrency: t?.openingCurrency ?? null,
-      issues: data.analysis.issues
-        .filter((i) => i.supplierId !== undefined && supplierIds.has(i.supplierId))
-        .map((i) => i.code),
-      futureOrOptional: relevantVouchers.some(
-        (v) => !v || (!v.deletedAt && (v.optional || (v.effectiveDate ?? v.voucherDate) > request.postingDate))
-      ),
-      duplicates: tagged.some((e) => duplicateIds.has(e.voucherId)),
-      closed,
-      previouslyTransferred: transferredIds.includes(s.id),
-      ledgerBasisMismatch,
-    });
-    // Internal/deleted masters may only be held. Never infer an external creditor from a label.
-    if (m.action === "hold") reasons.push("operator-hold");
-    if (!s.active && m.action !== "hold") reasons.push("inactive-source-supplier-review");
-    if (ambiguousMergeIds.has(s.id)) reasons.push("conflicting-tax-identities-in-merge-group");
-    if (
-      m.action === "create" &&
-      target.some((candidate) => candidate.code.trim().toLowerCase() === s.code.trim().toLowerCase())
-    )
-      reasons.push("target-supplier-code-collision");
-    if (m.action === "create" && sb.matchCandidates.length)
-      reasons.push("existing-supplier-candidate-needs-merge-review");
-    const balance = sb.balanceByPostingCompany.find((c) => c.companyId === data.erpCompanyId)?.canonical ?? "0.00";
-    const targetBefore =
-      tb?.balanceByPostingCompany.find((c) => c.companyId === data.propertiesCompanyId)?.canonical ?? "0.00";
-    return {
-      mapping: m,
-      sourceSupplierId: s.id,
-      sourceName: s.name,
-      targetSupplierId: t?.id ?? null,
-      balance,
-      targetBefore,
-      heldReasons: [...new Set(reasons)].sort(),
-      legs: supplierTransferLegs(balance),
-    };
-  });
+  const ctx = {
+    data,
+    request,
+    transferredIds,
+    target,
+    ambiguousMergeIds,
+    byId,
+    master,
+    voucherById,
+    duplicateIds,
+    closed,
+  };
+  const rows = mapping.mappings.map((m) => supplierTransferRow(ctx, m));
   const ready = rows.filter((r) => r.heldReasons.length === 0);
   const total = ready.reduce((sum, row) => sum.plus(exactAmount(row.balance)), exactAmount("0")).toFixed(2);
   const plan = {

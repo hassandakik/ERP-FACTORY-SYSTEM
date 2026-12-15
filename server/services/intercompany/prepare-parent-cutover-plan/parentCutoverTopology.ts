@@ -41,6 +41,66 @@ export function assertAcyclicCompanyTopology(companies: readonly ParentCompany[]
   }
 }
 
+type TopologyInput = Parameters<typeof planPropertiesParentTopology>[0];
+type TopologyChange = { companyId: number; oldParentId: number | null; newParentId: number | null };
+
+function activeUsdCompany(company: ParentCompany, companyType: string) {
+  return company.companyType === companyType && company.active && company.baseCurrency === "USD";
+}
+
+function verifiedParentPair(input: TopologyInput) {
+  const { companies, formerParentId, propertiesId } = input;
+  const formerParent = companies.find((c) => c.id === formerParentId);
+  const properties = companies.find((c) => c.id === propertiesId);
+  if (
+    !formerParent ||
+    !properties ||
+    formerParentId === propertiesId ||
+    !activeUsdCompany(formerParent, "erp") ||
+    !activeUsdCompany(properties, "properties")
+  ) {
+    throw new Error("Active USD ERP and Properties parent pair required");
+  }
+  if (formerParent.parentCompanyId !== null || input.globalParentValue !== String(formerParentId)) {
+    throw new Error("Explicit and global original parent must agree before cutover");
+  }
+  if (properties.parentCompanyId !== null && properties.parentCompanyId !== formerParentId) {
+    throw new Error("Properties belongs to a different hierarchy; separate review required");
+  }
+  return properties;
+}
+
+function validatedChildDecisions(children: ParentCompany[], childDecisions: readonly ParentChildDecision[]) {
+  const decisions = new Map<number, ParentChildDecision>();
+  for (const d of childDecisions) {
+    if (
+      !children.some((c) => c.id === d.companyId) ||
+      decisions.has(d.companyId) ||
+      !["keep", "reparent"].includes(d.action) ||
+      !documented(d.evidence)
+    ) {
+      throw new Error("Unknown, repeated or undocumented former-child decision");
+    }
+    decisions.set(d.companyId, { ...d, evidence: d.evidence.trim() });
+  }
+  return decisions;
+}
+
+function topologyAfterChanges(companies: readonly ParentCompany[], changes: TopologyChange[]) {
+  const next = companies.map((c) => ({
+    ...c,
+    parentCompanyId: changes.find((x) => x.companyId === c.id)?.newParentId ?? c.parentCompanyId,
+  }));
+  // Null is a deliberate detach, not a missing value.
+  for (const change of changes) {
+    defined(
+      next.find((c) => c.id === change.companyId),
+      `company ${change.companyId}`
+    ).parentCompanyId = change.newParentId;
+  }
+  return next;
+}
+
 export function planPropertiesParentTopology(input: {
   companies: readonly ParentCompany[];
   formerParentId: number;
@@ -53,42 +113,11 @@ export function planPropertiesParentTopology(input: {
   assertAcyclicCompanyTopology(companies);
   const allowed = new Set(input.authorizedCompanyIds);
   if (companies.some((c) => !allowed.has(c.id))) throw new Error("Complete authorized company topology required");
-  const formerParent = companies.find((c) => c.id === formerParentId);
-  const properties = companies.find((c) => c.id === propertiesId);
-  if (
-    !formerParent ||
-    !properties ||
-    formerParentId === propertiesId ||
-    formerParent.companyType !== "erp" ||
-    properties.companyType !== "properties" ||
-    !formerParent.active ||
-    !properties.active ||
-    formerParent.baseCurrency !== "USD" ||
-    properties.baseCurrency !== "USD"
-  ) {
-    throw new Error("Active USD ERP and Properties parent pair required");
-  }
-  if (formerParent.parentCompanyId !== null || input.globalParentValue !== String(formerParentId)) {
-    throw new Error("Explicit and global original parent must agree before cutover");
-  }
-  if (properties.parentCompanyId !== null && properties.parentCompanyId !== formerParentId) {
-    throw new Error("Properties belongs to a different hierarchy; separate review required");
-  }
+  const properties = verifiedParentPair(input);
   const children = companies
     .filter((c) => c.parentCompanyId === formerParentId && c.id !== propertiesId)
     .sort((a, b) => a.id - b.id);
-  const decisions = new Map<number, ParentChildDecision>();
-  for (const d of input.childDecisions) {
-    if (
-      !children.some((c) => c.id === d.companyId) ||
-      decisions.has(d.companyId) ||
-      !["keep", "reparent"].includes(d.action) ||
-      !documented(d.evidence)
-    ) {
-      throw new Error("Unknown, repeated or undocumented former-child decision");
-    }
-    decisions.set(d.companyId, { ...d, evidence: d.evidence.trim() });
-  }
+  const decisions = validatedChildDecisions(children, input.childDecisions);
   const heldReasons: string[] = [];
   const changes = [
     { companyId: formerParentId, oldParentId: null as number | null, newParentId: propertiesId as number | null },
@@ -117,17 +146,7 @@ export function planPropertiesParentTopology(input: {
       decision: decision ?? null,
     };
   });
-  const next = companies.map((c) => ({
-    ...c,
-    parentCompanyId: changes.find((x) => x.companyId === c.id)?.newParentId ?? c.parentCompanyId,
-  }));
-  // Null is a deliberate detach, not a missing value.
-  for (const change of changes) {
-    defined(
-      next.find((c) => c.id === change.companyId),
-      `company ${change.companyId}`
-    ).parentCompanyId = change.newParentId;
-  }
+  const next = topologyAfterChanges(companies, changes);
   assertAcyclicCompanyTopology(next);
   return {
     formerParentId,

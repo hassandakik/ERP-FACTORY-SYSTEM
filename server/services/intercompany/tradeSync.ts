@@ -108,6 +108,26 @@ export async function completeRevisionTx(
   await tx.execute(sql.raw("SELECT set_config('erp.ic_edit_revision','',true)"));
   return updated.version;
 }
+type LinkedProductReplacement = {
+  lineLinkId: number;
+  sourceId: number;
+  destId: number;
+  sourceBeforeId: number | null;
+  destBeforeId: number | null;
+  sourceAfterId: number;
+  destAfterId: number;
+  sourceBeforeName: string;
+  destBeforeName: string;
+  newName: string;
+};
+type LinkedLineUpdate = {
+  sourceId: number;
+  destId: number;
+  quantity: string;
+  rate: string;
+  lineTotal: string;
+  itemName: string;
+};
 /** Line prices can be edited from either involved company, with a mandatory version check. */
 export async function editLinkedTrade(input: LinkedTradeEditInput, identity: EditIdentity) {
   const trade = await assertTradeAccess(input.tradeId, identity);
@@ -167,26 +187,8 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       const dst = new Map(data.destination.lines.map((l) => [l.id, l] as const));
       const link = new Map(data.links.map((l) => [l.id, l] as const));
       const goodsByPo = new Map<number, Decimal>();
-      const productReplacements: {
-        lineLinkId: number;
-        sourceId: number;
-        destId: number;
-        sourceBeforeId: number | null;
-        destBeforeId: number | null;
-        sourceAfterId: number;
-        destAfterId: number;
-        sourceBeforeName: string;
-        destBeforeName: string;
-        newName: string;
-      }[] = [];
-      const updates: {
-        sourceId: number;
-        destId: number;
-        quantity: string;
-        rate: string;
-        lineTotal: string;
-        itemName: string;
-      }[] = [];
+      const productReplacements: LinkedProductReplacement[] = [];
+      const updates: LinkedLineUpdate[] = [];
       let changed = false;
       for (const edited of input.lines) {
         const paired = link.get(edited.lineLinkId);

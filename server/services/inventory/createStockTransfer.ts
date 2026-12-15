@@ -35,6 +35,18 @@ export interface CreateStockTransferInput {
   workflowOrigin?: "stock_transfer_order";
 }
 
+/** Each line's movement source (line or header), sorted so locks are taken in a stable order. */
+function normalizedTransferItems(items: CreateStockTransferInput["items"], sourceLocationId: unknown) {
+  return [...items]
+    .map((item) => ({
+      sourceLocationId: Number(item.sourceLocationId || sourceLocationId),
+      stockItemId: Number(item.stockItemId),
+      quantity: String(item.quantity),
+      rate: item.rate == null ? "0" : String(item.rate),
+    }))
+    .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
+}
+
 export async function createStockTransferTx(tx: DbTransaction, input: CreateStockTransferInput) {
   const {
     companyId,
@@ -86,14 +98,7 @@ export async function createStockTransferTx(tx: DbTransaction, input: CreateStoc
     }
   }
 
-  const normalizedMovementItems = [...items]
-    .map((item) => ({
-      sourceLocationId: Number(item.sourceLocationId || sourceLocationId),
-      stockItemId: Number(item.stockItemId),
-      quantity: String(item.quantity),
-      rate: item.rate == null ? "0" : String(item.rate),
-    }))
-    .sort((a, b) => a.sourceLocationId - b.sourceLocationId || a.stockItemId - b.stockItemId);
+  const normalizedMovementItems = normalizedTransferItems(items, sourceLocationId);
 
   await assertTransferCompanyScopeTx(tx, companyId, Number(destinationLocationId), normalizedMovementItems);
 

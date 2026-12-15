@@ -132,26 +132,20 @@ async function hasVerifiedPartnerLink(tx: DbTransaction, policy: Policy, supplie
   );
 }
 
-export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
-  const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
-  // Partner settings may have changed while the request awaited the source lock.
-  // Never post under a stale account map or a now-disabled relationship.
-  const freshPolicies = await tx
-    .select()
-    .from(intercompanyRelationshipPolicies)
-    .where(inArray(intercompanyRelationshipPolicies.id, ids))
-    .for("update");
-  const postingKeys = [
-    "sourceReceivableAccountId",
-    "destinationPayableAccountId",
-    "sourceSalesAccountId",
-    "sourcePurchaseAccountId",
-    "sourceCostAccountId",
-    "sourceChargeAccrualAccountId",
-    "destinationGitAccountId",
-    "destinationSupplierId",
-  ] as const;
+const postingKeys = [
+  "sourceReceivableAccountId",
+  "destinationPayableAccountId",
+  "sourceSalesAccountId",
+  "sourcePurchaseAccountId",
+  "sourceCostAccountId",
+  "sourceChargeAccrualAccountId",
+  "destinationGitAccountId",
+  "destinationSupplierId",
+] as const;
+
+/** Partner settings may have changed while the request awaited the source lock.
+ * Never post under a stale account map or a now-disabled relationship. */
+function assertPoliciesUnchanged(policies: readonly Policy[], freshPolicies: Policy[], sourceCompanyId: number) {
   for (const selected of policies) {
     const current = freshPolicies.find((p) => p.id === selected.id);
     assert(
@@ -164,6 +158,37 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       "Partner account mapping changed during import. Preview again before confirming."
     );
   }
+}
+
+function assertSheetSupplierCodes(
+  preview: WorkbookPreview,
+  external: Pick<typeof companyScopedSuppliers.$inferSelect, "code" | "legalName">
+) {
+  for (const container of preview.containers) {
+    const sheetCode = container.supplierCode?.trim();
+    if (sheetCode) {
+      assert(
+        normalizedName(sheetCode) === normalizedName(external.code) ||
+          normalizedName(sheetCode) === normalizedName(external.legalName),
+        "External supplier code in container " +
+          container.containerNumber +
+          " does not match the selected Properties supplier"
+      );
+    }
+  }
+}
+
+export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: IntercompanyImportTxContext) {
+  const { sourceCompanyId, userId, username, preview, input, ids, destinations, plans, policies } = ctx;
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
+  // Partner settings may have changed while the request awaited the source lock.
+  // Never post under a stale account map or a now-disabled relationship.
+  const freshPolicies = await tx
+    .select()
+    .from(intercompanyRelationshipPolicies)
+    .where(inArray(intercompanyRelationshipPolicies.id, ids))
+    .for("update");
+  assertPoliciesUnchanged(policies, freshPolicies, sourceCompanyId);
   const [existing] = await tx
     .select({ id: intercompanyImportBatches.id })
     .from(intercompanyImportBatches)
@@ -212,18 +237,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       )
     );
   assert(external, "External supplier must belong to the Properties company");
-  for (const container of preview.containers) {
-    const sheetCode = container.supplierCode?.trim();
-    if (sheetCode) {
-      assert(
-        normalizedName(sheetCode) === normalizedName(external.code) ||
-          normalizedName(sheetCode) === normalizedName(external.legalName),
-        "External supplier code in container " +
-          container.containerNumber +
-          " does not match the selected Properties supplier"
-      );
-    }
-  }
+  assertSheetSupplierCodes(preview, external);
   const accounts = await tx
     .select()
     .from(ledgerAccounts)
