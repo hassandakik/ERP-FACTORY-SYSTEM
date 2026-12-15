@@ -1,10 +1,9 @@
 [
   {
-    "version": "3.4.2",
+    "version": "3.5.0",
     "date": "2026-12-15",
     "changes": [
-      "Re-pin the architecture regression baseline to the current route list and report snapshot, with owner approval.",
-      "Clear the dispatch batch scan feedback timer when the page closes, which fixes an error at the end of the frontend test run."
+      "Restrict Ignore Proforma to Factory Admins and Owners or individual, container-specific approvals, with in-app notifications and server enforcement for scanning and Excel imports."
     ]
   },
   {

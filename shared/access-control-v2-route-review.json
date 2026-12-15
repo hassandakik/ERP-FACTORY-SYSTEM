@@ -337,6 +337,16 @@
       "action": "edit",
       "status": "candidate"
     },
+    "GET /api/factory/customer-orders/:id/ignore-proforma": {
+      "resource": "factory.customer_orders",
+      "action": "view",
+      "status": "candidate"
+    },
+    "POST /api/factory/customer-orders/:id/ignore-proforma": {
+      "resource": "factory.customer_orders",
+      "action": "edit",
+      "status": "candidate"
+    },
     "POST /api/factory/customer-orders/:id/bales": {
       "resource": "factory.customer_orders",
       "action": "edit",
