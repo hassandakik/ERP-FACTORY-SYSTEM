@@ -171,8 +171,11 @@ export function useProformaAddLineState() {
       void queryClient.invalidateQueries({
         queryKey: [`/api/factory/customer-proformas?customerId=${customerId}`, customerId],
       });
-      setAddedCodes((prev) => new Set([...prev, selectedItem!.code]));
-      toast({ title: "Added", description: `${selectedItem!.name} added to proforma` });
+      if (selectedItem) {
+        const added = selectedItem;
+        setAddedCodes((prev) => new Set([...prev, added.code]));
+        toast({ title: "Added", description: `${added.name} added to proforma` });
+      }
       setSelectedItem(null);
       setQty("1");
       setPrice("");

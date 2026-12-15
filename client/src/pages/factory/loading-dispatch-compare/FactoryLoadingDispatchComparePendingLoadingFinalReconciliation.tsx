@@ -88,29 +88,32 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
                   </tr>
                 </thead>
                 <tbody>
-                  {missingFromLoading.map((bale) => (
-                    <tr key={bale.orderBaleId} className="border-t dark:border-slate-700">
-                      <td className="px-3 py-2">
-                        <Checkbox
-                          checked={selectedCurrent.includes(bale.orderBaleId!)}
-                          disabled={!canReconcile || removing}
-                          onCheckedChange={(value) =>
-                            setSelectedMissing((ids) =>
-                              value === true
-                                ? [...ids.filter((id) => id !== bale.orderBaleId), bale.orderBaleId!]
-                                : ids.filter((id) => id !== bale.orderBaleId)
-                            )
-                          }
-                          aria-label={"Select missing bale " + bale.baleReference}
-                        />
-                      </td>
-                      <td className="px-3 py-2 font-mono font-semibold">{bale.baleReference}</td>
-                      <td className="px-3 py-2">
-                        {bale.articleCode} <span className="text-muted-foreground">{bale.productName}</span>
-                      </td>
-                      <td className="px-3 py-2 text-end font-mono">{printNumber(bale.weightKg, 3)}</td>
-                    </tr>
-                  ))}
+                  {missingFromLoading.map(
+                    ({ orderBaleId, ...bale }) =>
+                      orderBaleId !== undefined && (
+                        <tr key={orderBaleId} className="border-t dark:border-slate-700">
+                          <td className="px-3 py-2">
+                            <Checkbox
+                              checked={selectedCurrent.includes(orderBaleId)}
+                              disabled={!canReconcile || removing}
+                              onCheckedChange={(value) =>
+                                setSelectedMissing((ids) =>
+                                  value === true
+                                    ? [...ids.filter((id) => id !== orderBaleId), orderBaleId]
+                                    : ids.filter((id) => id !== orderBaleId)
+                                )
+                              }
+                              aria-label={"Select missing bale " + bale.baleReference}
+                            />
+                          </td>
+                          <td className="px-3 py-2 font-mono font-semibold">{bale.baleReference}</td>
+                          <td className="px-3 py-2">
+                            {bale.articleCode} <span className="text-muted-foreground">{bale.productName}</span>
+                          </td>
+                          <td className="px-3 py-2 text-end font-mono">{printNumber(bale.weightKg, 3)}</td>
+                        </tr>
+                      )
+                  )}
                 </tbody>
               </MobileCardsTable>
             </div>

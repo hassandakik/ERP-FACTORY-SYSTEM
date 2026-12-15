@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Search, UserPlus, X } from "lucide-react";
@@ -57,7 +58,10 @@ export function RetailCustomerPicker({
   const balanceQuery = useQuery<{ customerId: number; balance: number }>({
     queryKey: ["retail-pos-customer-balance", selectedCompany?.id, customer?.id],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/pos/retail/customers/${customer!.id}/balance`);
+      const response = await apiRequest(
+        "GET",
+        `/api/pos/retail/customers/${defined(customer, "selected customer").id}/balance`
+      );
       return (await response.json()) as { customerId: number; balance: number };
     },
     enabled: selectedCompany?.companyType === "retail" && Boolean(customer?.id),

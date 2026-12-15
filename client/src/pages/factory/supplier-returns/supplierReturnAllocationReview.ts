@@ -52,7 +52,7 @@ export function validateSupplierReturnAllocations<T extends AllocationSource>(
         candidate.currency === "USD";
       const valid = !!candidate && eligible && qtyValid && !seen.has(allocation.offloadItemId);
       seen.add(allocation.offloadItemId);
-      if (eligible && candidate?.supplierId !== null) suppliers.add(candidate!.supplierId!);
+      if (eligible && candidate && candidate.supplierId !== null) suppliers.add(candidate.supplierId);
       if (qtyValid) allocated = allocated.plus(allocation.quantity);
       if (valid && candidate) {
         const qty = new Decimal(allocation.quantity);

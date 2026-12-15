@@ -100,7 +100,8 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
       setScanning(true);
       try {
         while (pendingBarcodes.current.length) {
-          const nextBarcode = pendingBarcodes.current.shift()!;
+          const nextBarcode = pendingBarcodes.current.shift();
+          if (nextBarcode === undefined) break;
           try {
             const result = await lookupRetailBarcode(nextBarcode, sourceId);
             if (result.kind === "unknown") {
@@ -177,13 +178,16 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
         fromLocationId: sourceId,
         toLocationId: destinationId,
         notes: notes.trim() || undefined,
-        items: lines.map(line => ({ variantId: line.item.variantId, quantity: line.quantity })),
+        items: lines.map((line) => ({ variantId: line.item.variantId, quantity: line.quantity })),
       });
-      const result = await response.json() as { operationId: number };
+      const result = (await response.json()) as { operationId: number };
       transferKey.current = makeKey("retail-voucher-transfer");
       setLines([]);
       setNotes("");
-      toast({ title: "Transfer saved", description: "RETAIL-TRANSFER-" + result.operationId + " · " + lines.length + " items" });
+      toast({
+        title: "Transfer saved",
+        description: "RETAIL-TRANSFER-" + result.operationId + " · " + lines.length + " items",
+      });
     } catch (error) {
       toast({
         title: "Transfer not saved",

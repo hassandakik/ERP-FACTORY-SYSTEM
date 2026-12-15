@@ -66,7 +66,7 @@ export default function LedgerMonthlySummary() {
   });
 
   const chartData =
-    (Array.isArray(data?.months) ? data!.months : []).map((m) => ({
+    (data && Array.isArray(data.months) ? data.months : []).map((m) => ({
       name: m.monthName.substring(0, 3),
       debit: m.debit,
       credit: m.credit,

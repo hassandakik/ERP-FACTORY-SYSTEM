@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { isCompanySessionQueryKey } from "@/lib/companyQueryScope";
@@ -86,14 +87,14 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         if (externalChangeObservedRef.current) {
           const serverCompany = companiesRef.current.find((company) => company.id === sessionCompanyId);
           if (serverCompany) {
-            await switchQueueRef.current!.enqueue(async () => {
+            await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
               if (!selectedCompanyRef.current) adoptServerCompany(serverCompany, companyRevision);
             });
             return;
           }
         }
         if (sessionCompanyId === target.id) {
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             adoptServerCompany(target, companyRevision);
           });
           return;
@@ -106,7 +107,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         if (serverCompany) {
           // The switch was refused, so the session still points where it did
           // and the requests already in flight were made against it.
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             adoptServerCompany(serverCompany, companyRevision);
           });
           return;

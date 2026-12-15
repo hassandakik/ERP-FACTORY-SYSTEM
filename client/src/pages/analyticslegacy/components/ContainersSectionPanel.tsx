@@ -82,17 +82,18 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
                 }
               >();
               for (const c of visibleContainers) {
-                if (!supplierMap.has(c.supplierId)) {
-                  supplierMap.set(c.supplierId, {
+                let g = supplierMap.get(c.supplierId);
+                if (!g) {
+                  g = {
                     supplierId: c.supplierId,
                     supplierName: c.supplierName,
                     containers: [],
                     grandTotal: 0,
                     offloadingCharges: 0,
                     totalContainerCost: 0,
-                  });
+                  };
+                  supplierMap.set(c.supplierId, g);
                 }
-                const g = supplierMap.get(c.supplierId)!;
                 g.containers.push(c);
                 g.grandTotal += parseFloat(c.grandTotal || "0");
                 g.offloadingCharges += parseFloat(c.offloadingCharges || "0");

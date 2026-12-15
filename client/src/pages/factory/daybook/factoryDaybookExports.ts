@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 /**
  * Excel export builders for the Factory Daybook.
@@ -150,8 +151,8 @@ export async function exportFactoryDaybookDetailed(
       ...viewingValue(entry, projection),
       Optional: entry.optional ? "Yes" : "No",
     };
-    if (isVoucherBacked) {
-      const rows = voucherLines.get(entry.referenceId!)!;
+    if (isVoucherBacked && entry.referenceId) {
+      const rows = defined(voucherLines.get(entry.referenceId), "loaded voucher lines");
       for (const ve of rows) {
         detailedData.push({
           ...baseRow,

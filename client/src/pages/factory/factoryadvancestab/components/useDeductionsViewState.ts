@@ -1,4 +1,5 @@
 // Extracted from ./DeductionsView.tsx
+import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -51,7 +52,8 @@ export function useDeductionsViewState() {
   const { data, isLoading, isError, error, refetch } = useQuery<DeductionRecord[]>({
     queryKey: ["/api/factory/worker-deductions", selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id,
-    queryFn: ({ signal }) => readCompleteWorkerDeductions<DeductionRecord>(selectedCompany!.id, signal),
+    queryFn: ({ signal }) =>
+      readCompleteWorkerDeductions<DeductionRecord>(defined(selectedCompany, "selected company").id, signal),
   });
   const deductions = useMemo(() => (isError ? [] : (data ?? [])), [isError, data]);
 

@@ -60,7 +60,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     (s) =>
       s.supplierId !== null &&
       getSupplierRate(s) > 0 &&
-      !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId!)
+      !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId)
   );
 
   const availableBatchesForSource = existingBatches?.filter((b) => {

@@ -91,11 +91,11 @@ export function useSupplierProfitCheckResults({
       const costProfit = sell != null && landingCost != null ? sell - landingCost : null;
       const costProfitPct = costProfit != null && sell != null && sell > 0 ? (costProfit / sell) * 100 : null;
       const computedStatus =
-        sell == null || poPrice == null
+        sell == null || poPrice == null || costProfit == null
           ? "no_sales_data"
-          : costProfit! > 0
+          : costProfit > 0
             ? "gaining"
-            : costProfit! < 0
+            : costProfit < 0
               ? "losing"
               : "break_even";
       return {

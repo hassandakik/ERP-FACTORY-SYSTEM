@@ -68,7 +68,8 @@ export function FactoryLostBaleList({
                 size="sm"
                 disabled={data.nextAfterId === null}
                 onClick={() => {
-                  if (data.nextAfterId !== null) setCursors((previous) => [...previous, data.nextAfterId!]);
+                  const nextAfterId = data.nextAfterId;
+                  if (nextAfterId !== null) setCursors((previous) => [...previous, nextAfterId]);
                 }}
               >
                 Next

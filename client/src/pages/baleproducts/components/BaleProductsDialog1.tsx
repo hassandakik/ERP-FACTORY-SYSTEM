@@ -196,7 +196,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               data-testid="input-edit-product-source"
             />
             <datalist id="edit-product-sources">
-              {sources.map((source) => <option key={source} value={source} />)}
+              {sources.map((source) => (
+                <option key={source} value={source} />
+              ))}
             </datalist>
           </div>
           <div className="space-y-2">
@@ -272,7 +274,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             <Button
               variant="destructive"
               onClick={() => {
-                setPendingDelete(() => () => deleteProductMutation.mutate(editingProduct!.id));
+                if (!editingProduct) return;
+                const productId = editingProduct.id;
+                setPendingDelete(() => () => deleteProductMutation.mutate(productId));
               }}
               disabled={deleteProductMutation.isPending}
               data-testid="button-delete-edit-product"

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -49,8 +50,12 @@ function postedMovement(statement: LedgerStatement | undefined, side: "debit" | 
   );
 }
 
-
-export function useRentalReconciliation({ payments, companyId, isLoading, isError = false }: {
+export function useRentalReconciliation({
+  payments,
+  companyId,
+  isLoading,
+  isError = false,
+}: {
   payments: ReconciliationPayment[];
   companyId: number | undefined;
   isLoading: boolean;
@@ -72,7 +77,7 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
 
   const { withdrawal, deposits, ali, cashbox, cashboxAmbiguous } = resolveHistoricalRentalLedgerAccounts(
     companyId,
-    accountsError ? [] : accounts ?? []
+    accountsError ? [] : (accounts ?? [])
   );
 
   const {
@@ -84,7 +89,10 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     enabled: !!companyId && !!withdrawal,
     queryFn: async () => {
       const response = await fetch(
-        "/api/accounts/ledger/" + withdrawal!.id + "/transactions?endDate=" + HISTORICAL_RENT_CUTOFF,
+        "/api/accounts/ledger/" +
+          defined(withdrawal, "rent withdrawal account").id +
+          "/transactions?endDate=" +
+          HISTORICAL_RENT_CUTOFF,
         { credentials: "include" }
       );
       if (!response.ok) throw new Error("Cannot load HP Rental Withdrawal statement");
@@ -99,9 +107,12 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     queryKey: ["/api/accounts/ledger", deposits?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!deposits,
     queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + deposits!.id + "/transactions", {
-        credentials: "include",
-      });
+      const response = await fetch(
+        "/api/accounts/ledger/" + defined(deposits, "rent deposits account").id + "/transactions",
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Cannot load Tenant Deposits statement");
       return response.json();
     },
@@ -114,7 +125,10 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     queryKey: ["/api/accounts/ledger", ali?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!ali,
     queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + ali!.id + "/transactions", { credentials: "include" });
+      const response = await fetch(
+        "/api/accounts/ledger/" + defined(ali, "ALI rent cash account").id + "/transactions",
+        { credentials: "include" }
+      );
       if (!response.ok) throw new Error("Cannot load ALI KOLWEZI RENT CASH statement");
       return response.json();
     },
@@ -128,7 +142,10 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     queryKey: ["/api/accounts/ledger", cashbox?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!cashbox,
     queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + cashbox!.id + "/transactions", { credentials: "include" });
+      const response = await fetch(
+        "/api/accounts/ledger/" + defined(cashbox, "rent cashbox account").id + "/transactions",
+        { credentials: "include" }
+      );
       if (!response.ok) throw new Error("Cannot load Properties Rent Cashbox statement");
       return response.json();
     },
@@ -150,9 +167,12 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
   const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
   const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
-  const cashboxAmount = accountsError || !accounts || cashboxAmbiguous || cashboxError
-    ? null
-    : cashbox ? postedMovement(cashboxStatement, "debit") : 0;
+  const cashboxAmount =
+    accountsError || !accounts || cashboxAmbiguous || cashboxError
+      ? null
+      : cashbox
+        ? postedMovement(cashboxStatement, "debit")
+        : 0;
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(

@@ -208,9 +208,9 @@ export function useCombinedInventoryData() {
         const fallbackKey = nameKey(inv.stockItemName);
         let key = primaryKey ?? fallbackKey;
 
-        if (primaryKey && !map.has(primaryKey) && map.has(fallbackKey)) {
+        const otwEntry = primaryKey && !map.has(primaryKey) ? map.get(fallbackKey) : undefined;
+        if (primaryKey && otwEntry) {
           // The OTW entry exists under the name key — promote it to the ID key.
-          const otwEntry = map.get(fallbackKey)!;
           otwEntry.stockItemId = inv.stockItemId;
           if (!otwEntry.stockGroupId && inv.stockGroupId) {
             otwEntry.stockGroupId = inv.stockGroupId;

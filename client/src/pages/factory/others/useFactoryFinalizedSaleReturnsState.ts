@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFinalizedSaleReturns.tsx
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -113,7 +114,7 @@ export function useFactoryFinalizedSaleReturnsState() {
       (
         await readCompleteHistory<ReturnHistory>(
           api + "/history",
-          selectedCompany!.id,
+          defined(selectedCompany, "selected company").id,
           (row) =>
             JSON.stringify([
               row.returnBatch,

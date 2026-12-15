@@ -25,8 +25,12 @@ export function useStockRateVisibility(companyId: number | undefined) {
 function buildAliasMap(aliases: { stockItemId: number; aliasCode: string }[]) {
   const aliasMap = new Map<number, string[]>();
   for (const alias of aliases) {
-    if (!aliasMap.has(alias.stockItemId)) aliasMap.set(alias.stockItemId, []);
-    aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
+    let aliases = aliasMap.get(alias.stockItemId);
+    if (!aliases) {
+      aliases = [];
+      aliasMap.set(alias.stockItemId, aliases);
+    }
+    aliases.push(alias.aliasCode);
   }
   return aliasMap;
 }

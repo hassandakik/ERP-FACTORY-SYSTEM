@@ -54,9 +54,9 @@ export function useLocationStock({ posUser, companyId, selection, filters, perio
     opening.isSuccess && closing.isSuccess && Array.isArray(opening.data) && Array.isArray(closing.data);
 
   const summaries = useStockGroupSummaries({
-    openingInventoryData: movementReady ? opening.data! : [],
+    openingInventoryData: movementReady ? (opening.data ?? []) : [],
     inventoryData: current.data ?? [],
-    closingInventoryData: movementReady ? closing.data! : [],
+    closingInventoryData: movementReady ? (closing.data ?? []) : [],
     openingInventoryLoading: opening.isLoading,
     closingInventoryLoading: closing.isLoading,
     inventoryLoading: current.isLoading,

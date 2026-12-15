@@ -139,7 +139,8 @@ export function useFactoryLoadingDispatchScannerState({
     processingRef.current = true;
     try {
       while (pendingRef.current.length) {
-        const code = pendingRef.current.shift()!;
+        const code = pendingRef.current.shift();
+        if (code === undefined) break;
         setPendingCount(pendingRef.current.length + 1);
         try {
           const response = await apiRequest("POST", scansUrl, { scanCode: code });

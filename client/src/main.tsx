@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import "./lib/zodJitless";
 import "./lib/requestStormGuard";
 import "./lib/forcedApiRefresh";
@@ -271,7 +272,7 @@ if ("serviceWorker" in navigator) {
 installClientObservability();
 installWebVitals();
 
-createRoot(document.getElementById("root")!).render(
+createRoot(defined(document.getElementById("root"), "#root element")).render(
   <ObservabilityErrorBoundary>
     <App />
   </ObservabilityErrorBoundary>

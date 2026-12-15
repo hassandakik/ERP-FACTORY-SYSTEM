@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -88,13 +89,22 @@ export function useAccountDisplayOrder(enabled = true) {
       target.type === "group" && source.type === "ledger" ? -1 : siblings.findIndex((n) => n.key === targetKey);
     siblings.splice(before < 0 ? siblings.length : before, 0, { ...source, parentKey: nextParent });
     const indices = new Map(siblings.map((n, i) => [n.key, i]));
-    let next = remaining.map((n) => (indices.has(n.key) ? { ...n, order: indices.get(n.key)! } : n));
-    const appended = siblings.find((n) => n.key === key)!;
-    next.push({ ...appended, order: indices.get(key)! });
+    let next = remaining.map((n) => {
+      const order = indices.get(n.key);
+      return order === undefined ? n : { ...n, order };
+    });
+    const appended = defined(
+      siblings.find((n) => n.key === key),
+      "moved account node"
+    );
+    next.push({ ...appended, order: defined(indices.get(key), "moved account position") });
     if (source.parentKey !== nextParent) {
       const oldSiblings = next.filter((n) => n.parentKey === source.parentKey).sort(sort);
       const oldOrder = new Map(oldSiblings.map((n, i) => [n.key, i]));
-      next = next.map((n) => (oldOrder.has(n.key) ? { ...n, order: oldOrder.get(n.key)! } : n));
+      next = next.map((n) => {
+        const order = oldOrder.get(n.key);
+        return order === undefined ? n : { ...n, order };
+      });
     }
     save.mutate(next);
   };

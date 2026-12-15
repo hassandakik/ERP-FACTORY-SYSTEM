@@ -128,7 +128,10 @@ export async function createMixBatchCostAnalysisWorkbook(
   const sourceReview = `'Mix Batch Details'!$I$5:$I$${sourceEnd}`;
 
   const batchById = new Map(rows.map((row) => [row.id, row]));
-  const validSources = sources.filter((source) => batchById.has(Number(source.mixBatchId)));
+  const validSources = sources.flatMap((source) => {
+    const batch = batchById.get(Number(source.mixBatchId));
+    return batch ? [{ source, batch }] : [];
+  });
   banner(
     sourceDetails,
     "MIX BATCH SOURCE DETAILS",
@@ -150,8 +153,7 @@ export async function createMixBatchCostAnalysisWorkbook(
   [18, 24, 37, 26, 22, 19, 20, 23, 19, 25].forEach((width, i) => {
     sourceDetails.getColumn(i + 1).width = width;
   });
-  for (const source of validSources) {
-    const batch = batchById.get(Number(source.mixBatchId))!;
+  for (const { source, batch } of validSources) {
     const kg = numeric(source.weightKg);
     const cost = numeric(source.totalCost);
     const row = sourceDetails.addRow([

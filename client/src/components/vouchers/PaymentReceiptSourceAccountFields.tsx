@@ -129,10 +129,10 @@ export function PaymentReceiptSourceAccountFields({
         />
       )}
 
-      {m.isFxPayment && paymentAccountId > 0 && !m.editingSource && (
+      {m.isFxPayment && fxWallet && paymentAccountId > 0 && !m.editingSource && (
         <FxWalletSourceCard
           accountName={paymentAccountName}
-          eurAvailable={fxWallet!.state.eur}
+          eurAvailable={fxWallet.state.eur}
           onChange={() => m.setEditingSource(true)}
         />
       )}

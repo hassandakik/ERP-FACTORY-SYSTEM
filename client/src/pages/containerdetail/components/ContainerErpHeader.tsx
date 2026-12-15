@@ -149,7 +149,7 @@ export function ContainerErpHeader({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() =>
-                    m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId!)))
+                    m.setPendingDelete(() => () => m.reverseOffloadMutation.mutate(parseInt(m.containerId ?? "")))
                   }
                   disabled={m.reverseOffloadMutation.isPending}
                   data-testid="button-reverse-offload"

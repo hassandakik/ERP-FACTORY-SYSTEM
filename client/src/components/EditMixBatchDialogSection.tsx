@@ -84,12 +84,15 @@ export function EditMixBatchDialogSection({
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
-              {availableSuppliers?.map((stock) => (
-                <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
-                  {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}/kg)
-                </SelectItem>
-              ))}
+              {availableSuppliers?.map(
+                (stock) =>
+                  stock.supplierId !== null && (
+                    <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
+                      {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
+                      {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}/kg)
+                    </SelectItem>
+                  )
+              )}
               {(!availableSuppliers || availableSuppliers.length === 0) && (
                 <SelectItem value="__none__" disabled>
                   No supplier stock available

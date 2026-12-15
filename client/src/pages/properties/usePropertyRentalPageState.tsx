@@ -86,15 +86,16 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
     : summaryMoney(totals.totalGuarantee);
+  const reconciled = reconciledAccountTotalsReady ? historyReconciliation : null;
   const historicalAccountMismatch =
-    reconciledAccountTotalsReady &&
-    historyReconciliation!.reconciled !== null &&
-    historyReconciliation!.difference !== null &&
-    Math.abs(historyReconciliation!.difference) > 1;
+    !!reconciled &&
+    reconciled.reconciled !== null &&
+    reconciled.difference !== null &&
+    Math.abs(reconciled.difference) > 1;
   const guaranteeLedgerMismatch =
     contractTotalsAreUsd &&
-    reconciledAccountTotalsReady &&
-    Math.abs(historyReconciliation!.depositBalance! - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
+    reconciled?.depositBalance != null &&
+    Math.abs(reconciled.depositBalance - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
 
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),

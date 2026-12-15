@@ -104,7 +104,8 @@ function ImportDialog({ model }: { model: ProfitModel }) {
 
 function ImportPreview({ model }: { model: ProfitModel }) {
   const formatDisplayUsd = useDisplayUsdFormatter();
-  const preview = model.importPreview!;
+  const preview = model.importPreview;
+  if (!preview) return null;
   return (
     <div className="space-y-3">
       {preview.notFound.length > 0 && (

@@ -64,9 +64,10 @@ export function FactoryPendingInvoiceVerifyDialog5({ model }: { model: Model }) 
         <div className="rounded-md border p-3 space-y-1 max-h-48 overflow-y-auto">
           <p className="text-xs font-medium text-muted-foreground mb-2">Price lines in this proforma:</p>
           {selectedProforma.lines.map((l, i) => {
-            const isPerKg = l.pricingMode === "per_kg" && l.pricePerKg;
+            const perKgPrice = l.pricingMode === "per_kg" ? l.pricePerKg : null;
+            const isPerKg = !!perKgPrice;
             const wt = parseFloat(l.weightPerBaleKg ?? "0");
-            const pkgKgRate = isPerKg ? parseFloat(l.pricePerKg!) : 0;
+            const pkgKgRate = perKgPrice ? parseFloat(perKgPrice) : 0;
             // Show weight × rate when weight is known; otherwise just show the rate
             const effectivePrice = isPerKg ? (wt > 0 ? wt * pkgKgRate : 0) : parseFloat(l.pricePerBale) || 0;
             return (

@@ -197,12 +197,12 @@ export function CurrencyPools({
                               onClick={() => {
                                 const hasBalance = netPay > 0;
                                 const netPayStr = hasBalance ? group.netPayable : "0";
-                                const toSupId = statementData.supplier.parentId || statementSupplierId!;
+                                const toSupId = statementData.supplier.parentId || statementSupplierId;
                                 let form: FxConversionForm;
                                 let sourceType: string;
                                 if (isCrossFreightPool) {
                                   form = {
-                                    fromSupplierId: statementSupplierId!,
+                                    fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
                                     amount: netPayStr,
@@ -217,7 +217,7 @@ export function CurrencyPools({
                                   sourceType = hasCommission ? "both" : "supplier";
                                 } else {
                                   form = {
-                                    fromSupplierId: statementSupplierId!,
+                                    fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
                                     amount: hasBalance ? group.netPayable : group.totalCommission,

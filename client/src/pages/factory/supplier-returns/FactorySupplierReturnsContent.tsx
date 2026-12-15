@@ -43,7 +43,8 @@ export function FactorySupplierReturnsContent({
       </thead>
       <tbody>
         {combined.entries.map((entry) => {
-          const row = preview.find((item) => item.row === entry.row.row)!;
+          const row = preview.find((item) => item.row === entry.row.row);
+          if (!row) return null;
           const first = entry.lines.find((line) => line.candidate)?.candidate;
           const overLimit = entry.lines.some(
             ({ candidate }) =>

@@ -47,7 +47,8 @@ export function ContainerExtraItemsArticleSearch({
       />
       <div className="max-h-44 space-y-1 overflow-y-auto rounded-md border p-1">
         {matchingProducts.map((p) => {
-          const code = p.articleCode!.trim().toUpperCase();
+          if (!p.articleCode) return null;
+          const code = p.articleCode.trim().toUpperCase();
           const agreed = Number(priceByCode.get(code) ?? 0);
           const selling = Number(p.sellingPrice ?? 0);
           return (

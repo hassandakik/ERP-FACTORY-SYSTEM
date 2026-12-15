@@ -92,10 +92,12 @@ export function useFactoryPayrollDataModel() {
     const map = new Map<string, PayrollGroup>();
     for (const p of payrolls || []) {
       const key = `${p.periodStart}|${p.periodEnd}`;
-      if (!map.has(key)) {
-        map.set(key, { key, periodStart: p.periodStart, periodEnd: p.periodEnd, records: [] });
+      let group = map.get(key);
+      if (!group) {
+        group = { key, periodStart: p.periodStart, periodEnd: p.periodEnd, records: [] };
+        map.set(key, group);
       }
-      map.get(key)!.records.push(p);
+      group.records.push(p);
     }
     return Array.from(map.values());
   }, [payrolls]);

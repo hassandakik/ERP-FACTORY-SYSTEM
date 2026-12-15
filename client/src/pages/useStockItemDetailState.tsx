@@ -1,4 +1,5 @@
 // Extracted from ./StockItemDetail.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
@@ -166,10 +167,13 @@ export function useStockItemDetailState() {
       navigate(`/pos-daybook?date=${sale.saleDate.split(" ")[0]}&voucherId=${sale.voucherId}`);
     else
       navigate(
-        voucherEditPath(
-          { id: sale.voucherId, voucherType: "Sales" },
-          isProperties ? "/properties/vouchers" : "/vouchers"
-        )!
+        defined(
+          voucherEditPath(
+            { id: sale.voucherId, voucherType: "Sales" },
+            isProperties ? "/properties/vouchers" : "/vouchers"
+          ),
+          "sales voucher edit path"
+        )
       );
   };
   return {

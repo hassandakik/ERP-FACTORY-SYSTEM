@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { HeaderKind, HeaderCondition } from "@shared/columnHeaderConditions";
 import type { ColumnHeaderFilters, HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 import type { DataTableColumn, DataTableProps } from "./data-table";
@@ -31,7 +32,12 @@ export type ExcelFilterConfig =
       resultState: ScopedHeaderResult | null;
       onChange: (state: ScopedHeaderState) => void;
       loadOptions: (request: {
-        scope: string; encoded: string; field: string; search: string; offset: number; signal: AbortSignal;
+        scope: string;
+        encoded: string;
+        field: string;
+        search: string;
+        offset: number;
+        signal: AbortSignal;
       }) => Promise<ColumnFilterOptionsPage>;
       /** Enable strict comparisons only when the endpoint implements and validates them. */
       strictComparisons?: boolean;
@@ -39,7 +45,8 @@ export type ExcelFilterConfig =
     };
 
 export type ExcelDataTableProps<Row> = Omit<
-  DataTableProps<Row>, "columns" | "sort" | "onSortChange" | "defaultSort"
+  DataTableProps<Row>,
+  "columns" | "sort" | "onSortChange" | "defaultSort"
 > & {
   columns: ReadonlyArray<ExcelColumnInput<NoInfer<Row>>>;
   filtering: ExcelFilterConfig;
@@ -56,13 +63,18 @@ export function scopedHeaderEncoded(scope: string, state: ScopedHeaderState | nu
 }
 
 export function serverResultMatches(
-  scope: string, encoded: string, requestKey: string, result: ScopedHeaderResult | null
+  scope: string,
+  encoded: string,
+  requestKey: string,
+  result: ScopedHeaderResult | null
 ): boolean {
   return result?.scope === scope && result.encoded === encoded && result.requestKey === requestKey;
 }
 
 export function withHeaderSelection(
-  query: ColumnHeaderFilters<string>, field: string, selection?: HeaderSelection
+  query: ColumnHeaderFilters<string>,
+  field: string,
+  selection?: HeaderSelection
 ): ColumnHeaderFilters<string> {
   const next = { ...query, filters: { ...query.filters }, conditions: { ...query.conditions } };
   delete next.conditions[field];
@@ -72,32 +84,46 @@ export function withHeaderSelection(
 }
 
 export function withHeaderCondition(
-  query: ColumnHeaderFilters<string>, field: string, condition: HeaderCondition
+  query: ColumnHeaderFilters<string>,
+  field: string,
+  condition: HeaderCondition
 ): ColumnHeaderFilters<string> {
   const next = { ...query, filters: { ...query.filters }, conditions: { ...query.conditions, [field]: condition } };
   delete next.filters[field];
   return next;
 }
 
+type FilterableExcelColumn<Row> = ExcelColumn<Row> & { excelFilter: NonNullable<ExcelColumn<Row>["excelFilter"]> };
+
 export function excelColumnSchema<Row>(columns: ReadonlyArray<ExcelColumnInput<Row>>, mode: ExcelFilterConfig["mode"]) {
   const visible = columns.filter((column): column is ExcelColumn<Row> => Boolean(column));
   // Row-spans can depend on adjacent source rows. Require a separately qualified projection.
   const grouped = visible.some((column) => Boolean(column.rowSpan));
-  const enabled = visible.filter((column) =>
-    column.excelFilter && column.phone !== "actions" && column.phone !== "hidden"
+  const enabled = visible.filter(
+    (column): column is FilterableExcelColumn<Row> =>
+      Boolean(column.excelFilter) && column.phone !== "actions" && column.phone !== "hidden"
   );
   const fields = enabled.map((column) => column.id);
-  const valid = !grouped &&
+  const valid =
+    !grouped &&
     new Set(visible.map((column) => column.id)).size === visible.length &&
-    fields.every((field) => field !== "__proto__" && field !== "constructor" && field !== "prototype" && field.length > 0) &&
+    fields.every(
+      (field) => field !== "__proto__" && field !== "constructor" && field !== "prototype" && field.length > 0
+    ) &&
     (mode !== "loaded" || enabled.every((column) => typeof column.excelFilter?.value === "function"));
   return {
-    visible, enabled, fields, valid,
-    signature: JSON.stringify(enabled.map((column) => [column.id, column.excelFilter!.kind])),
-    labels: Object.fromEntries(enabled.map((column) => [column.id, column.excelFilter!.label])),
-    kinds: Object.fromEntries(enabled.map((column) => [column.id, column.excelFilter!.kind])),
-    values: Object.fromEntries(enabled.map((column) => [
-      column.id, (row: Row) => excelHeaderValue(column.excelFilter!.value!(row)),
-    ])),
+    visible,
+    enabled,
+    fields,
+    valid,
+    signature: JSON.stringify(enabled.map((column) => [column.id, column.excelFilter.kind])),
+    labels: Object.fromEntries(enabled.map((column) => [column.id, column.excelFilter.label])),
+    kinds: Object.fromEntries(enabled.map((column) => [column.id, column.excelFilter.kind])),
+    values: Object.fromEntries(
+      enabled.map((column) => [
+        column.id,
+        (row: Row) => excelHeaderValue(defined(column.excelFilter.value, "Excel filter value reader")(row)),
+      ])
+    ),
   };
 }

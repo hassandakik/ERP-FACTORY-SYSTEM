@@ -281,7 +281,10 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    if (deletingId) wrapAdminAction(() => deleteMutation.mutate(deletingId!), "Delete Category");
+                    if (deletingId) {
+                      const categoryId = deletingId;
+                      wrapAdminAction(() => deleteMutation.mutate(categoryId), "Delete Category");
+                    }
                   }}
                 >
                   Delete

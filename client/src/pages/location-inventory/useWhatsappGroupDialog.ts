@@ -141,8 +141,12 @@ export function useWhatsappGroupDialog(
       selectedName,
       enabled,
       setEnabled,
-      onTest: () => testMutation.mutate({ id: location!.id, whatsappGroupChatId: chatId }),
-      onSave: () => saveMutation.mutate({ id: location!.id, whatsappGroupChatId: chatId, enabled: linkedEnabled }),
+      onTest: () => {
+        if (location) testMutation.mutate({ id: location.id, whatsappGroupChatId: chatId });
+      },
+      onSave: () => {
+        if (location) saveMutation.mutate({ id: location.id, whatsappGroupChatId: chatId, enabled: linkedEnabled });
+      },
       testPending: testMutation.isPending,
       savePending: saveMutation.isPending,
     },

@@ -1,4 +1,5 @@
 // Extracted from ./useRetailPOSState.ts
+import { defined } from "@shared/defined";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -68,7 +69,7 @@ export function useRetailPOSCatalog({
     queryKey: ["retail-pos-items", selectedCompany?.id, selectedLocation?.id, search, "in-stock"],
     queryFn: () =>
       readJson<RetailPosItem[]>(
-        `/api/pos/retail/items?locationId=${selectedLocation!.id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
+        `/api/pos/retail/items?locationId=${defined(selectedLocation, "selected location").id}&search=${encodeURIComponent(search)}&limit=60&inStockOnly=true`
       ),
     enabled: selectedCompany?.companyType === "retail" && Boolean(selectedLocation?.id),
     placeholderData: keepSameScopeResults<RetailPosItem[]>(selectedCompany?.id, selectedLocation?.id),

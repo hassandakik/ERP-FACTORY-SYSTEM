@@ -1,4 +1,5 @@
 // Extracted from ./IntercompanyLifecycle.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -59,7 +60,9 @@ export function useIntercompanyLifecycleContentState({
       (selectedCompany?.companyType !== "properties" || ["Owner", "Developer"].includes(selectedCompany?.role ?? ""))
     ),
     queryFn: async () => {
-      const response = await fetch(API + "/" + trade!.tradeId + "/receiving-options", { credentials: "include" });
+      const response = await fetch(API + "/" + defined(trade, "intercompany trade").tradeId + "/receiving-options", {
+        credentials: "include",
+      });
       const value = await response.json().catch(() => ({ message: copy.receivingOptionsFailed }));
       if (!response.ok) throw new Error(value.message || copy.receivingOptionsFailed);
       return value;

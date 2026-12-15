@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderModel.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
@@ -119,11 +120,20 @@ export function useStockTransferOrderQueries() {
   });
 
   const { data: revisions = [] } = useQuery<StockTransferRevision[]>({
-    queryKey: [API.stockTransfers.root.path, existingTransfer?.id, "revisions", selectedCompany?.id, selectedCompany?.role],
+    queryKey: [
+      API.stockTransfers.root.path,
+      existingTransfer?.id,
+      "revisions",
+      selectedCompany?.id,
+      selectedCompany?.role,
+    ],
     queryFn: async () => {
-      const response = await fetch(`/api/stock-transfers/${existingTransfer!.id}/revisions`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/stock-transfers/${defined(existingTransfer, "existing transfer").id}/revisions`,
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Failed to fetch revisions");
       return (await response.json()) as StockTransferRevision[];
     },

@@ -1,4 +1,5 @@
 // Extracted from ./DaybookFiltersModel.ts
+import { defined } from "@shared/defined";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -91,7 +92,10 @@ export function useDaybookVoucherDetails({
           )
         : [],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${selectedVoucher!.id}/revisions`);
+      const response = await apiRequest(
+        "GET",
+        `/api/stock-transfers/by-voucher/${defined(selectedVoucher, "selected voucher").id}/revisions`
+      );
       if (!response.ok) throw new Error("Could not load revision history");
       const data = await response.json();
       return Array.isArray(data) ? data : (data?.revisions ?? []);

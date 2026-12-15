@@ -113,10 +113,10 @@ export function RetailScanFeedback({ outcome }: { outcome: ScanOutcome | null })
           )}
         </div>
         {outcome.status === "added" && outcome.warning && <div className="text-xs">{outcome.warning}</div>}
-        {outcome.status === "out" && Boolean(item.otherLocations?.length) && (
+        {outcome.status === "out" && item.otherLocations && item.otherLocations.length > 0 && (
           <div className="text-xs">
             <span data-i18n-ui>Available at</span>:{" "}
-            {item.otherLocations!.map((entry) => `${entry.locationName} (${entry.quantity})`).join(", ")}
+            {item.otherLocations.map((entry) => `${entry.locationName} (${entry.quantity})`).join(", ")}
           </div>
         )}
       </div>

@@ -339,8 +339,9 @@ function groupStockOtwItems(stockItems: StockItem[]): GroupedStockItem[] {
     const name = item.stockItemName;
     const qty = parseFloat(item.quantity || "0");
     const cost = parseFloat(item.totalCost || "0");
-    if (!grouped.has(name)) {
-      grouped.set(name, {
+    let group = grouped.get(name);
+    if (!group) {
+      group = {
         stockItemName: name,
         totalQuantity: 0,
         totalCost: 0,
@@ -348,9 +349,9 @@ function groupStockOtwItems(stockItems: StockItem[]): GroupedStockItem[] {
         gradeName: item.gradeName ?? null,
         categoryName: item.categoryName ?? null,
         containers: [],
-      });
+      };
+      grouped.set(name, group);
     }
-    const group = grouped.get(name)!;
     if (!group.gradeName && item.gradeName) group.gradeName = item.gradeName;
     if (!group.categoryName && item.categoryName) group.categoryName = item.categoryName;
     group.totalQuantity += isNaN(qty) ? 0 : qty;

@@ -94,7 +94,10 @@ function allocatePayment(amounts: Record<string, string>, remaining: Record<stri
   const allocations = Object.entries(amounts).filter(([, value]) => value.trim() !== "" && cents(value) !== 0n);
   const valid =
     allocations.length > 0 &&
-    allocations.every(([id, v]) => cents(v) !== null && cents(v)! <= (cents(remaining[id] ?? "0") ?? 0n));
+    allocations.every(([id, v]) => {
+      const amount = cents(v);
+      return amount !== null && amount <= (cents(remaining[id] ?? "0") ?? 0n);
+    });
   const total = format(allocations.reduce((n, [, v]) => n + (cents(v) ?? 0n), 0n));
   return { allocations, valid, total };
 }

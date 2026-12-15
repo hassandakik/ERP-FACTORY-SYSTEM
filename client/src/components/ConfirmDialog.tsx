@@ -137,10 +137,11 @@ export function ConfirmDialog({
   };
 
   const ResolvedIcon = Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
-  const showSecond = doubleConfirm && stage === 2;
-  const headerTitle = showSecond ? doubleConfirm!.title : title;
-  const headerDescription = showSecond ? doubleConfirm!.description : description;
-  const primaryLabel = showSecond ? (doubleConfirm!.confirmText ?? confirmText) : confirmText;
+  const second = stage === 2 ? doubleConfirm : undefined;
+  const showSecond = !!second;
+  const headerTitle = second ? second.title : title;
+  const headerDescription = second ? second.description : description;
+  const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
 
   const primaryClassName =
     tone === "destructive" || showSecond

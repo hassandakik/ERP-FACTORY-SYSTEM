@@ -1,4 +1,5 @@
 // Extracted from ./useEditMixBatchDialogState.ts
+import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -23,7 +24,8 @@ export function useEditMixBatchFormState(
   const { toast } = useToast();
   // Read-only company roles always get the view-only form of this dialog.
   const recordChanges = useExistingRecordChangeAccess();
-  const initiallyReadOnly = readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
+  const initiallyReadOnly =
+    readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
   const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
   const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
@@ -57,14 +59,17 @@ export function useEditMixBatchFormState(
     staleTime: 0,
     refetchOnMount: "always",
     queryFn: async () => {
-      const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
+      const response = await fetch(`/api/factory/mix-batches/${defined(batch, "mix batch").id}/sources`, {
+        credentials: "include",
+      });
       if (!response.ok) throw new Error("Unable to load mix batch sources");
       return response.json();
     },
     enabled: open && !!batch,
   });
 
-  const costsUnavailable = sourcesFetching || sourcesError || !currentSources || currentSources.some(source => source.costVisible === false);
+  const costsUnavailable =
+    sourcesFetching || sourcesError || !currentSources || currentSources.some((source) => source.costVisible === false);
   const readOnly = Boolean(initiallyReadOnly || costsUnavailable);
 
   // Pre-load fields when batch + sources are ready

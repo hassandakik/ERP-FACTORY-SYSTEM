@@ -23,8 +23,7 @@ export interface GroundArticleReconciliation {
 
 const referenceKey = (reference: string | null | undefined) => normalizeGroundScanReference(reference ?? "");
 
-const articleKey = (article: string | null | undefined) =>
-  article?.trim().toUpperCase() || "UNKNOWN";
+const articleKey = (article: string | null | undefined) => article?.trim().toUpperCase() || "UNKNOWN";
 
 const weight = (value: string | number | null | undefined) => {
   const parsed = Number(value ?? 0);
@@ -38,10 +37,7 @@ const weight = (value: string | number | null | undefined) => {
  *
  * The expected list comes from the Ground Scan-specific available-stock API.
  */
-export function reconcileGroundScan(
-  expected: GroundExpectedBale[],
-  observations: ScannedBale[],
-) {
+export function reconcileGroundScan(expected: GroundExpectedBale[], observations: ScannedBale[]) {
   const expectedByRef = new Map<string, GroundExpectedBale>();
   expected.forEach((bale, index) => {
     const key = referenceKey(bale.referenceNumber) || `__NO_REFERENCE_EXPECTED_${index}`;
@@ -56,18 +52,15 @@ export function reconcileGroundScan(
 
   const systemBales = [...expectedByRef.values()];
   const scannedBales = [...scannedByRef.values()];
-  const missingBales = [...expectedByRef.entries()]
-    .filter(([ref]) => !scannedByRef.has(ref))
-    .map(([, bale]) => bale);
-  const extraBales = [...scannedByRef.entries()]
-    .filter(([ref]) => !expectedByRef.has(ref))
-    .map(([, bale]) => bale);
+  const missingBales = [...expectedByRef.entries()].filter(([ref]) => !scannedByRef.has(ref)).map(([, bale]) => bale);
+  const extraBales = [...scannedByRef.entries()].filter(([ref]) => !expectedByRef.has(ref)).map(([, bale]) => bale);
 
   const articleMap = new Map<string, GroundArticleReconciliation>();
   const ensure = (code: string, name: string) => {
     const key = articleKey(code);
-    if (!articleMap.has(key)) {
-      articleMap.set(key, {
+    let row = articleMap.get(key);
+    if (!row) {
+      row = {
         articleCode: key,
         productName: name,
         systemQty: 0,
@@ -76,9 +69,9 @@ export function reconcileGroundScan(
         scannedWt: 0,
         missingQty: 0,
         missingWt: 0,
-      });
+      };
+      articleMap.set(key, row);
     }
-    const row = articleMap.get(key)!;
     if (!row.productName && name) row.productName = name;
     return row;
   };

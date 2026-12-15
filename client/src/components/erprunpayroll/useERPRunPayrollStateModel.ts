@@ -164,14 +164,20 @@ export function useERPRunPayrollStateModel() {
         const salary = parseFloat(w.monthlySalary || "0");
         const deduction = Math.min(advanceBalanceByEmployee[id] || 0, salary);
         const pendingDeductions = pendingDeductionsByEmployee[id] || 0;
+        const nativeSalaryZmw = w.monthlySalaryZmw;
+        const salaryRate = salaryFx.rate;
         const native =
-          w.monthlySalaryZmw != null && salaryFx.rate != null
-            ? nativePayrollAmounts(
-                w.monthlySalaryZmw,
-                salaryFx.rate,
-                deduction.toFixed(2),
-                pendingDeductions.toFixed(2)
-              )
+          nativeSalaryZmw != null && salaryRate != null
+            ? {
+                nativeSalaryZmw,
+                salaryRate,
+                ...nativePayrollAmounts(
+                  nativeSalaryZmw,
+                  salaryRate,
+                  deduction.toFixed(2),
+                  pendingDeductions.toFixed(2)
+                ),
+              }
             : null;
         items.push({
           employeeId: id,
@@ -183,8 +189,8 @@ export function useERPRunPayrollStateModel() {
           netPay: native ? Number(native.netPay) : Math.max(0, salary - deduction - pendingDeductions),
           ...(native
             ? {
-                nativeSalaryZmw: w.monthlySalaryZmw!,
-                salaryExchangeRate: salaryFx.rate!,
+                nativeSalaryZmw: native.nativeSalaryZmw,
+                salaryExchangeRate: native.salaryRate,
                 nativeNetPayZmw: native.nativeNetPayZmw,
               }
             : {}),

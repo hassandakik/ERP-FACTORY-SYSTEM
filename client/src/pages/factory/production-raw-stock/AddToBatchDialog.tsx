@@ -111,11 +111,14 @@ export function AddToBatchDialog({
                   <SelectValue placeholder="Select supplier..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {supplierOptions.map((r) => (
-                    <SelectItem key={r.supplierId!} value={r.supplierId!.toString()}>
-                      {r.supplierName} — {formatNumber(parseFloat(r.freeKg || "0"))} kg free
-                    </SelectItem>
-                  ))}
+                  {supplierOptions.map(
+                    (r) =>
+                      r.supplierId != null && (
+                        <SelectItem key={r.supplierId} value={r.supplierId.toString()}>
+                          {r.supplierName} — {formatNumber(parseFloat(r.freeKg || "0"))} kg free
+                        </SelectItem>
+                      )
+                  )}
                   {supplierOptions.length === 0 && (
                     <SelectItem value="__none__" disabled>
                       No free stock available

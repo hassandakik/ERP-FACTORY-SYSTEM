@@ -103,7 +103,9 @@ export function createStockEntryHistoryReports({
     // Build detail rows (grouped by worker, bales sorted by product)
     let detailRowsHtml = "";
     for (const worker of sortedWorkers) {
-      const bales = byWorker.get(worker)!.sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+      const bales = (byWorker.get(worker) ?? []).sort((a, b) =>
+        (a.productName || "").localeCompare(b.productName || "")
+      );
       const workerBaleCount = bales.length;
       const workerTotalKg = bales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0);
 
@@ -129,7 +131,7 @@ export function createStockEntryHistoryReports({
     // Summary — sorted by bale count descending
     const summaryRows = sortedWorkers
       .map((w) => {
-        const bales = byWorker.get(w)!;
+        const bales = byWorker.get(w) ?? [];
         const count = bales.length;
         const totalKg = bales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0);
         return { worker: w, count, totalKg };

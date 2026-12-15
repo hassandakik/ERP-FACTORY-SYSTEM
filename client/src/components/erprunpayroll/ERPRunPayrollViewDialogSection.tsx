@@ -37,10 +37,28 @@ export function ERPRunPayrollViewDialogSection({
 >) {
   const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
   const { formatTransactionAmount } = useCurrencyContext();
-  const hasNative = payDialogRun?.items.some(item => item.nativeSalaryZmw != null) ?? false;
-  const nativeInput = hasNative && fx.currency === "ZMW" && fx.rate != null;
-  const staleNativeRate = hasNative && (fx.rate == null || payDialogRun!.items.some(item => item.nativeSalaryZmw != null && (item.salaryExchangeRate == null || !new Decimal(item.salaryExchangeRate).eq(fx.rate!))));
-  const nativeTotal = nativeInput ? payDialogRun!.items.reduce((sum, item) => sum.plus(item.nativeNetPayZmw ?? new Decimal(item.netPay).times(fx.rate!).toFixed(2)), new Decimal(0)).toFixed(2) : null;
+  const hasNative = payDialogRun?.items.some((item) => item.nativeSalaryZmw != null) ?? false;
+  const fxRate = fx.rate;
+  const nativeRate = hasNative && fx.currency === "ZMW" ? fxRate : null;
+  const nativeInput = nativeRate != null;
+  const staleNativeRate =
+    hasNative &&
+    (fxRate == null ||
+      (payDialogRun?.items.some(
+        (item) =>
+          item.nativeSalaryZmw != null &&
+          (item.salaryExchangeRate == null || !new Decimal(item.salaryExchangeRate).eq(fxRate))
+      ) ??
+        false));
+  const nativeTotal =
+    nativeRate != null && payDialogRun
+      ? payDialogRun.items
+          .reduce(
+            (sum, item) => sum.plus(item.nativeNetPayZmw ?? new Decimal(item.netPay).times(nativeRate).toFixed(2)),
+            new Decimal(0)
+          )
+          .toFixed(2)
+      : null;
   return (
     <Dialog
       open={!!payDialogRun}
@@ -53,7 +71,13 @@ export function ERPRunPayrollViewDialogSection({
           <DialogTitle>Pay Payroll Draft</DialogTitle>
           <DialogDescription>
             This will create ledger entries and mark the payroll as paid. Net total:{" "}
-            <strong>{payDialogRun ? nativeTotal != null ? formatTransactionAmount(nativeTotal, "ZMW") : formatTransactionAmount(payDialogRun.totalNet, "USD") : ""}</strong>
+            <strong>
+              {payDialogRun
+                ? nativeTotal != null
+                  ? formatTransactionAmount(nativeTotal, "ZMW")
+                  : formatTransactionAmount(payDialogRun.totalNet, "USD")
+                : ""}
+            </strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -76,8 +100,16 @@ export function ERPRunPayrollViewDialogSection({
               )}
             </div>
 
-            <PayrollCurrencyControl fx={fx} amount={nativeTotal ?? payDialogRun.totalNet} input={nativeInput ? "native" : "usd"} />
-            {staleNativeRate && <p className="text-sm text-destructive">The approved rate changed or is unavailable. Regenerate this draft before paying.</p>}
+            <PayrollCurrencyControl
+              fx={fx}
+              amount={nativeTotal ?? payDialogRun.totalNet}
+              input={nativeInput ? "native" : "usd"}
+            />
+            {staleNativeRate && (
+              <p className="text-sm text-destructive">
+                The approved rate changed or is unavailable. Regenerate this draft before paying.
+              </p>
+            )}
             <div className="space-y-2">
               <Label>Payment Account (Cash)</Label>
               <UnifiedAccountPicker
@@ -106,7 +138,12 @@ export function ERPRunPayrollViewDialogSection({
                     <TableRow key={idx}>
                       <TableCell className="text-sm py-2">{it.employeeName}</TableCell>
                       <TableCell className="text-end text-sm py-2">
-                        {nativeInput ? formatTransactionAmount(it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.baseSalary, "USD")}
+                        {nativeRate != null
+                          ? formatTransactionAmount(
+                              it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(nativeRate).toFixed(2),
+                              "ZMW"
+                            )
+                          : formatTransactionAmount(it.baseSalary, "USD")}
                       </TableCell>
                       <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
                         {parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"}
@@ -117,7 +154,12 @@ export function ERPRunPayrollViewDialogSection({
                           : "—"}
                       </TableCell>
                       <TableCell className="text-end text-sm py-2 font-semibold">
-                        {nativeInput ? formatTransactionAmount(it.nativeNetPayZmw ?? new Decimal(it.netPay).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.netPay, "USD")}
+                        {nativeRate != null
+                          ? formatTransactionAmount(
+                              it.nativeNetPayZmw ?? new Decimal(it.netPay).times(nativeRate).toFixed(2),
+                              "ZMW"
+                            )
+                          : formatTransactionAmount(it.netPay, "USD")}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -132,7 +174,9 @@ export function ERPRunPayrollViewDialogSection({
             Cancel
           </Button>
           <Button
-            onClick={() => payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })}
+            onClick={() =>
+              payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })
+            }
             disabled={payRunMutation.isPending || !payAccountId || fx.blocked || staleNativeRate}
             data-testid="button-confirm-pay"
           >

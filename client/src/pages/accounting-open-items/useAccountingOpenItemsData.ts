@@ -1,4 +1,5 @@
 // Extracted from ./AccountingOpenItems.tsx
+import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ export function useAccountingOpenItemsData() {
   }, [ready, domain, rentalModule, id, asOfDate]);
   const query = useQuery<Result>({
     queryKey: ["/api/accounting/open-items/view", url],
-    queryFn: () => fetchView(url!),
+    queryFn: () => fetchView(defined(url, "open items URL")),
     enabled: !!url,
     retry: false,
   });

@@ -110,7 +110,9 @@ export function useFinalizedSaleReturnImportState() {
       const mapped = await postJson<Preview>(endpoint + "/import-preview", { references, customerId });
       if (mapped.customerId !== customerId) throw new Error(copy.importCustomerRequired);
       setPreview(mapped);
-      setSelectedOrders([...new Set(mapped.rows.filter((r) => r.status === "matched").map((r) => r.orderId!))]);
+      setSelectedOrders([
+        ...new Set(mapped.rows.flatMap((r) => (r.status === "matched" && r.orderId != null ? [r.orderId] : []))),
+      ]);
     } catch (error) {
       toast({
         title: copy.importReadFailed,

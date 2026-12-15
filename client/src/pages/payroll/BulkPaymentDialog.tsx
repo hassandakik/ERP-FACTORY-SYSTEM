@@ -50,7 +50,7 @@ export function BulkPaymentDialog({
         ? new Decimal(payment.nativeSalary)
         : new Decimal(payment.nativeSalary).div(fx.rate).toDecimalPlaces(2);
     const base = new Decimal(payment.amount || "0");
-    return nativeInput ? base.times(fx.rate!).toDecimalPlaces(2) : base;
+    return nativeInput && fx.rate != null ? base.times(fx.rate).toDecimalPlaces(2) : base;
   };
   const displayTotal = hasNative
     ? selectedPayments.reduce((sum, p) => sum.plus(amountFor(p)), new Decimal(0)).toNumber()

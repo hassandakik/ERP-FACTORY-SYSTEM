@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -100,14 +101,13 @@ function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupProps, "s
   );
   const candidates = useQuery<Candidate[]>({
     queryKey: ["retail-sack-factory-candidates", companyId, search],
-    queryFn: () =>
-      getJson(
+    queryFn: () => {
+      const lookup = defined(search, "factory sack search");
+      return getJson(
         "/api/retail/sack-intake/factory-candidates?" +
-          new URLSearchParams({
-            factoryCompanyId: String(search!.factoryCompanyId),
-            reference: search!.reference,
-          })
-      ),
+          new URLSearchParams({ factoryCompanyId: String(lookup.factoryCompanyId), reference: lookup.reference })
+      );
+    },
     enabled: active && factoryAllowed && search !== null,
   });
   const link = useMutation<{ destinationReservationId: number }>({

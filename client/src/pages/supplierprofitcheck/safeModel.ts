@@ -98,11 +98,11 @@ export function deriveProfitCheckState({
     const costProfitPct =
       costProfit != null && sellPrice != null && sellPrice > 0 ? (costProfit / sellPrice) * 100 : null;
     const computedStatus =
-      sellPrice == null || poPrice == null
+      sellPrice == null || poPrice == null || costProfit == null
         ? "no_sales_data"
-        : costProfit! > 0
+        : costProfit > 0
           ? "gaining"
-          : costProfit! < 0
+          : costProfit < 0
             ? "losing"
             : "break_even";
     const hasManualPo = positiveNumber(manualPoPrices[row.stockItemId]) != null;

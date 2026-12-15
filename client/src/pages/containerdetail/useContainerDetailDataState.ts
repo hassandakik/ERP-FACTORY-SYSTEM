@@ -126,7 +126,7 @@ export function useContainerDetailDataState(
     enabled: !!companyId,
   });
 
-  const containerSale = containerSales.find((sale: ContainerSale) => sale.containerId === parseInt(containerId!));
+  const containerSale = containerSales.find((sale: ContainerSale) => sale.containerId === parseInt(containerId ?? ""));
 
   const { data: docsData } = useQuery<{
     documents: (typeof containerDocumentsTable.$inferSelect & { isGhost: boolean })[];

@@ -117,9 +117,9 @@ export function PaymentReceiptTabFields({
         )}
       />
 
-      {m.isFxPayment && (
+      {m.isFxPayment && fxWallet && (
         <FxWalletPaymentSection
-          fxWallet={fxWallet!}
+          fxWallet={fxWallet}
           directEurPayment={m.directEurPayment}
           showPayoutToggle={entries[0]?.accountType === "factorySupplier"}
           fxPayoutCurrency={fxPayoutCurrency}

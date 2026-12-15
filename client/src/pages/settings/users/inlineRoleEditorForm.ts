@@ -1,4 +1,5 @@
 // Extracted from ./useInlineRoleEditorState.ts: loading, resetting and saving the inline role form.
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Dispatch, SetStateAction } from "react";
 import { apiRequest } from "@/lib/queryClient";
@@ -166,7 +167,7 @@ export async function saveRoleAssignment(input: RoleSaveInput) {
   const payload = roleAssignmentPayload(input);
 
   if (input.isEditing) {
-    await apiRequest("PATCH", `/api/user-company-roles/${input.editingRole!.id}`, payload);
+    await apiRequest("PATCH", `/api/user-company-roles/${defined(input.editingRole, "edited role").id}`, payload);
   } else {
     await apiRequest("POST", "/api/user-company-roles", payload);
   }

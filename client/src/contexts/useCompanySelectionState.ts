@@ -1,4 +1,5 @@
 // Extracted from ./CompanyContext.tsx
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -162,22 +163,25 @@ export function useCompanySelectionState() {
   const companiesRef = useRef(companies);
   companiesRef.current = companies;
 
-  const commitCompanySelection = useCallback((company: Company, options: CompanyCommitOptions) => {
-    const previousCompany = selectedCompanyRef.current;
-    activateCompanyCacheScope(company.id);
-    if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
-    setAppTimezone(null);
-    lastSyncedCompanyId.current = options.serverSynced ? company.id : null;
-    selectedCompanyRef.current = company;
-    setSelectedCompany(company);
-    if (options.persist !== false) localStorage.setItem("selectedCompanyId", company.id.toString());
-    // Do not carry the previous company's document/detail URL into Retail.
-    // Do this only on a real company change, not initial boot or a deep link.
-    if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
-      navigate(retailWorkspaceLandingPath(company.role), { replace: true });
-    }
-    if (options.prefetch) prefetchReferenceData(company.id, company.role);
-  }, [navigate]);
+  const commitCompanySelection = useCallback(
+    (company: Company, options: CompanyCommitOptions) => {
+      const previousCompany = selectedCompanyRef.current;
+      activateCompanyCacheScope(company.id);
+      if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
+      setAppTimezone(null);
+      lastSyncedCompanyId.current = options.serverSynced ? company.id : null;
+      selectedCompanyRef.current = company;
+      setSelectedCompany(company);
+      if (options.persist !== false) localStorage.setItem("selectedCompanyId", company.id.toString());
+      // Do not carry the previous company's document/detail URL into Retail.
+      // Do this only on a real company change, not initial boot or a deep link.
+      if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
+        navigate(retailWorkspaceLandingPath(company.role), { replace: true });
+      }
+      if (options.prefetch) prefetchReferenceData(company.id, company.role);
+    },
+    [navigate]
+  );
 
   /**
    * Adopts the company the server session already points at.
@@ -261,7 +265,7 @@ export function useCompanySelectionState() {
 
   const selectCompany = useCallback(
     (company: Company, options: CompanySelectionOptions = {}) =>
-      switchQueueRef.current!.enqueue(() => performCompanySelection(company, options)),
+      defined(switchQueueRef.current, "company switch queue").enqueue(() => performCompanySelection(company, options)),
     [performCompanySelection]
   );
 

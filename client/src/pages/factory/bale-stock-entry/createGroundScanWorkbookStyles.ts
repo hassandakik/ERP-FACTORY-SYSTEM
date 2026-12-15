@@ -110,15 +110,13 @@ export async function createGroundScanWorkbookStyles(
       ? (stockLocations?.find((l) => String(l.id) === selectedLocationId)?.name ?? `Location ${selectedLocationId}`)
       : "All Locations";
 
-  ws1.addRow([`Ground Stock Verification Report — ${locationLabel}`]);
-  const titleRow = ws1.lastRow!;
+  const titleRow = ws1.addRow([`Ground Stock Verification Report — ${locationLabel}`]);
   titleRow.height = 30;
   titleRow.getCell(1).font = { bold: true, size: 16, name: "Calibri", color: { argb: NAVY } };
   titleRow.getCell(1).alignment = { vertical: "middle" };
   ws1.mergeCells("A1:H1");
 
-  ws1.addRow([`Date: ${dateStr}   Time: ${timeStr}   |   Location: ${locationLabel}`]);
-  const subRow = ws1.lastRow!;
+  const subRow = ws1.addRow([`Date: ${dateStr}   Time: ${timeStr}   |   Location: ${locationLabel}`]);
   subRow.height = 16;
   subRow.getCell(1).font = { size: 10, name: "Calibri", color: { argb: GRAY } };
   subRow.getCell(1).alignment = { vertical: "middle" };

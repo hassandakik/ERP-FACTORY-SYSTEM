@@ -70,10 +70,9 @@ export function groupTruckRows(rows: readonly EnrichedContainerApi[]) {
     if (existing) existing.push(row);
     else byShop.set(shop, [row]);
   }
-  return [...byShop.keys()].sort(naturalOrder).map((shop) => {
-    const rows = byShop.get(shop)!;
-    return { shop, count: rows.length, supplierGroups: groupBySupplier(rows) };
-  });
+  return [...byShop.entries()]
+    .sort(([left], [right]) => naturalOrder(left, right))
+    .map(([shop, shopRows]) => ({ shop, count: shopRows.length, supplierGroups: groupBySupplier(shopRows) }));
 }
 
 // The API has a 2 MB JSON body limit. Base64 expands binary data by ~33%,

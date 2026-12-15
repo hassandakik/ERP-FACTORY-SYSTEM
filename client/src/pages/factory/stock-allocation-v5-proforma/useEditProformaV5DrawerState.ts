@@ -215,7 +215,8 @@ export function useEditProformaV5DrawerState({ open, onClose, proformaId, articl
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const pf = proformaQuery.data!;
+      const pf = proformaQuery.data;
+      if (!pf) throw new Error("The proforma is still loading. Try again in a moment.");
       if (!destination.trim()) throw new Error("Select a destination before saving this proforma");
       const lineMap = new Map<string, ExistingLine>();
       for (const l of pf.lines) lineMap.set(l.articleCode, l);

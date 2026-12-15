@@ -89,12 +89,12 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
               { header: "Description", value: (e) => e.narration || e.description },
               {
                 header: "Credit (USD)",
-                value: (e) => (parseFloat(e.creditAmount || "0") > 0 ? parseFloat(e.creditAmount!) : null),
+                value: (e) => (parseFloat(e.creditAmount || "0") > 0 ? parseFloat(e.creditAmount || "0") : null),
                 type: "number",
               },
               {
                 header: "Debit (USD)",
-                value: (e) => (parseFloat(e.debitAmount || "0") > 0 ? parseFloat(e.debitAmount!) : null),
+                value: (e) => (parseFloat(e.debitAmount || "0") > 0 ? parseFloat(e.debitAmount || "0") : null),
                 type: "number",
               },
             ]}
@@ -143,11 +143,13 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                         </TableCell>
                         <TableCell className="text-end font-mono">
                           {parseFloat(e.creditAmount || "0") > 0
-                            ? formatDisplayUsd(parseFloat(e.creditAmount!), 2)
+                            ? formatDisplayUsd(parseFloat(e.creditAmount || "0"), 2)
                             : "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono">
-                          {parseFloat(e.debitAmount || "0") > 0 ? formatDisplayUsd(parseFloat(e.debitAmount!), 2) : "—"}
+                          {parseFloat(e.debitAmount || "0") > 0
+                            ? formatDisplayUsd(parseFloat(e.debitAmount || "0"), 2)
+                            : "—"}
                         </TableCell>
                       </TableRow>
                     ))

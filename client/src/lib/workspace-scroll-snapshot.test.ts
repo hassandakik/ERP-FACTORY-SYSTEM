@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { captureWorkspaceScroll, restoreWorkspaceScroll } from "./workspace-scroll-snapshot";
 
@@ -37,7 +38,7 @@ describe("workspace scroll snapshots", () => {
   it("captures separate table offsets on both axes and a visible stable row", () => {
     document.body.innerHTML =
       '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
-    const main = document.querySelector("main")!;
+    const main = defined(document.querySelector("main"), "main element");
     const panel = main.firstElementChild as HTMLElement;
     const row = panel.firstElementChild as HTMLElement;
     box(main, 0, 500);
@@ -55,7 +56,7 @@ describe("workspace scroll snapshots", () => {
 
   it("uses saved pixels to materialize a missing virtual row", () => {
     document.body.innerHTML = '<main id="main-content"><div data-history-scroll-region="ledger"></div></main>';
-    const main = document.querySelector("main")!;
+    const main = defined(document.querySelector("main"), "main element");
     const panel = main.firstElementChild as HTMLElement;
     box(main, 0, 500);
     box(panel, 100, 200);
@@ -78,7 +79,7 @@ describe("workspace scroll snapshots", () => {
   it("corrects for a row moving after data refresh", () => {
     document.body.innerHTML =
       '<main id="main-content"><div data-history-scroll-region="ledger"><div data-history-row="record-17"></div></div></main>';
-    const main = document.querySelector("main")!;
+    const main = defined(document.querySelector("main"), "main element");
     const panel = main.firstElementChild as HTMLElement;
     const row = panel.firstElementChild as HTMLElement;
     box(main, 0, 500);

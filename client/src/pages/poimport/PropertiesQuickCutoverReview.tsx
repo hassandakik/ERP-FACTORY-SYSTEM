@@ -331,11 +331,10 @@ export function PropertiesQuickCutoverReview(props: Props) {
         reason = draft.reason.trim();
       if (evidence.length < 8 || reason.length < 10)
         throw new Error("Document the reviewed original purchase and journal evidence");
-      if (
-        data.containers.length < 1 ||
-        data.containers.length > 200 ||
-        data.containers.some((c) => c.cost === null || c.mixedOrMultiplePos)
-      )
+      const priced = data.containers.flatMap((c) =>
+        c.cost === null || c.mixedOrMultiplePos ? [] : [{ ...c, cost: c.cost }]
+      );
+      if (data.containers.length < 1 || data.containers.length > 200 || priced.length !== data.containers.length)
         throw new Error("Complete group has missing, mixed or unsupported original PO costs; use detailed review");
       if (unresolvedSupplierProposals.length) throw new Error("Resolve supplier identity holds in detailed review");
       const mappings = suppliers.map((s) => ({
@@ -385,10 +384,10 @@ export function PropertiesQuickCutoverReview(props: Props) {
           },
         ];
       });
-      const confirmations = data.containers.map((c) => {
+      const confirmations = priced.map((c) => {
         const raw = draft.proofs[keyFor(c)];
         if (!raw || !proofFields.some((f) => raw[f].trim()))
-          return { containerId: c.containerId, cost: c.cost!, evidence };
+          return { containerId: c.containerId, cost: c.cost, evidence };
         const localCorrectionVoucherIds = raw.correctionIds.trim()
           ? raw.correctionIds.split(",").map((v) => positive(v.trim(), "correction voucher ID"))
           : [];
@@ -406,7 +405,7 @@ export function PropertiesQuickCutoverReview(props: Props) {
         if (raw.evidence.trim().length < 8) throw new Error(`Review evidence required for ${c.containerNumber}`);
         return {
           containerId: c.containerId,
-          cost: c.cost!,
+          cost: c.cost,
           evidence,
           parentProof: {
             voucherId: positive(raw.voucherId, "parent voucher ID"),
@@ -851,8 +850,8 @@ export function PropertiesQuickCutoverReview(props: Props) {
         erpCompanyId={props.erpCompanyId}
         asOf={asOf}
         baselineDigest={baseline?.digest}
-        otw={clear ? result!.otw : null}
-        parent={clear ? result!.parent : null}
+        otw={clear && result ? result.otw : null}
+        parent={clear && result ? result.parent : null}
         phase2Frozen={!!v}
         mappingVerified={!!v}
       />

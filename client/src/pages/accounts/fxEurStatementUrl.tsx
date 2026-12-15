@@ -265,7 +265,7 @@ export function FxAgentEurStatementAlertDialogSection({
             disabled={deleteMutation.isPending || selectedPayments.length === 0}
             onClick={(event) => {
               event.preventDefault();
-              deleteMutation.mutate(selectedPayments.map((op) => op.voucherId!));
+              deleteMutation.mutate(selectedPayments.flatMap((op) => (op.voucherId == null ? [] : [op.voucherId])));
             }}
             data-testid="fx-agent-eur-confirm-delete"
           >

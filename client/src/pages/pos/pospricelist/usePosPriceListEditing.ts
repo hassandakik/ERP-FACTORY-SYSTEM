@@ -181,9 +181,10 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
         for (const col of locationCols) {
           const raw = row[col];
           const parsed = parseFloat(String(raw));
-          if (!isNaN(parsed) && parsed > 0) {
+          const locationId = nameToId.get(col.toLowerCase().trim());
+          if (locationId !== undefined && !isNaN(parsed) && parsed > 0) {
             changes.push({
-              locationId: nameToId.get(col.toLowerCase().trim())!,
+              locationId,
               locationName: col,
               price: parsed.toFixed(2),
             });

@@ -194,7 +194,7 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
         <OffloadDialog
           open={m.showOffloadDialog}
           onOpenChange={m.setShowOffloadDialog}
-          containerId={parseInt(m.containerId!)}
+          containerId={parseInt(m.containerId ?? "")}
           containerNumber={v.container.containerNumber}
           totalBales={v.totalBales}
           linkedTrade={containerData.linkedTrade?.destinationView ? containerData.linkedTrade : undefined}
@@ -241,9 +241,10 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
               </Button>
               <Button
                 disabled={!m.uploadDocTypeId || !m.uploadFile || m.uploadDocMutation.isPending}
-                onClick={() =>
-                  m.uploadDocMutation.mutate({ docTypeId: Number(m.uploadDocTypeId), file: m.uploadFile! })
-                }
+                onClick={() => {
+                  if (m.uploadFile)
+                    m.uploadDocMutation.mutate({ docTypeId: Number(m.uploadDocTypeId), file: m.uploadFile });
+                }}
                 data-testid="button-submit-upload"
               >
                 {m.uploadDocMutation.isPending ? "Uploading..." : "Upload"}

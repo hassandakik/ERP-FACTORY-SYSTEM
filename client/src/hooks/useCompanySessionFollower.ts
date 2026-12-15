@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, type RefObject } from "react";
 import type { Company } from "@/contexts/CompanyContext";
 import type { CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -89,7 +90,7 @@ export function useCompanySessionFollower({
           // A resume probe detected an actual change: unmount all old-company
           // UI before admitting any newly scoped business responses.
           onTransitionStart("selection");
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             if (disposed) return;
             // Another local switch may have completed while waiting in the
             // queue; always re-read after obtaining the session boundary.

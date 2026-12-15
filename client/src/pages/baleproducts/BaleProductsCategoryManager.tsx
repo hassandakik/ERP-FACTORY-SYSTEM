@@ -232,7 +232,7 @@ export function BaleProductsCategoryManager({
                                 {!hideAvgRate && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.productionPrice || "0") > 0 ? (
-                                      <ViewUsd value={parseFloat(p.productionPrice!)} precision={2} />
+                                      <ViewUsd value={parseFloat(p.productionPrice || "0")} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
@@ -241,7 +241,7 @@ export function BaleProductsCategoryManager({
                                 {!hideSellingPriceBP && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.sellingPrice || "0") > 0 ? (
-                                      <ViewUsd value={parseFloat(p.sellingPrice!)} precision={2} />
+                                      <ViewUsd value={parseFloat(p.sellingPrice || "0")} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}

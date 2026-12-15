@@ -103,9 +103,8 @@ export function useFactoryInvoicesData() {
   const showBookingInfo =
     accessReady &&
     ["admin", "owner", "developer"].includes(String(authUser?.currentRole || authUser?.role || "").toLowerCase());
-  const hidden: string[] = accessReady
-    ? myAccess!.hiddenCostFields
-    : ["hide_invoicing_proforma_col", "hide_invoicing_totals_usd"];
+  const hidden: string[] =
+    accessReady && myAccess ? myAccess.hiddenCostFields : ["hide_invoicing_proforma_col", "hide_invoicing_totals_usd"];
   const hideProformaCol = !isAdmin || hidden.includes("hide_invoicing_proforma_col");
   const hideTotalsUsd = hidden.includes("hide_invoicing_totals_usd");
 

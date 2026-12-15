@@ -30,7 +30,6 @@ export default function UnifiedRentalAccounting() {
     setVoidReason,
     setVoucher,
     showPayments,
-    totals,
     voidLink,
     voidReason,
     voucher,
@@ -66,14 +65,17 @@ export default function UnifiedRentalAccounting() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {(
                   [
-                    ["Due rent (native)", totals!.expectedDue],
-                    ["Posted rent applied (native)", totals!.postedAgainstDue],
-                    [detail.data.perspective === "LANDLORD" ? "Rent receivable" : "Rent payable", totals!.outstanding],
-                    ["Advance / overpaid rent (native)", totals!.advanceFuturePeriods],
-                    ["Scheduled, not posted (native)", totals!.scheduledNotPosted],
-                    ["Property expenses allocated (USD)", totals!.maintenanceExpensesBaseUsd],
-                    ["Contract deposit pledge (native)", totals!.depositPledgeNative],
-                    ["Deposit book evidence (USD)", totals!.depositBalanceEvidenceUsd],
+                    ["Due rent (native)", detail.data.totals.expectedDue],
+                    ["Posted rent applied (native)", detail.data.totals.postedAgainstDue],
+                    [
+                      detail.data.perspective === "LANDLORD" ? "Rent receivable" : "Rent payable",
+                      detail.data.totals.outstanding,
+                    ],
+                    ["Advance / overpaid rent (native)", detail.data.totals.advanceFuturePeriods],
+                    ["Scheduled, not posted (native)", detail.data.totals.scheduledNotPosted],
+                    ["Property expenses allocated (USD)", detail.data.totals.maintenanceExpensesBaseUsd],
+                    ["Contract deposit pledge (native)", detail.data.totals.depositPledgeNative],
+                    ["Deposit book evidence (USD)", detail.data.totals.depositBalanceEvidenceUsd],
                   ] as Array<[string, string]>
                 ).map(([label, v]) => (
                   <div key={label}>

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const zxingBrowser = vi.hoisted(() => ({
@@ -57,13 +58,13 @@ describe("factory camera decoder", () => {
     expect(hasNativeBarcodeDetector()).toBe(false);
     expect(await createNativeCameraDecoder()).toBeNull();
     zxingBrowser.decodeFromCanvas.mockReturnValue({ getText: () => "REF300208" });
-    const decoder = await createCameraDecoder();
-    expect(decoder?.engine).toBe("zxing");
+    const decoder = defined(await createCameraDecoder(), "camera decoder");
+    expect(decoder.engine).toBe("zxing");
     expect(zxingBrowser.constructed).toHaveBeenCalledTimes(1);
     const hints = zxingBrowser.constructed.mock.calls[0][0] as Map<number, unknown>;
     expect(hints.get(2)).toEqual([4, 2, 7, 6, 14, 15, 11]);
     expect(hints.get(3)).toBe(false);
-    expect(await decoder!.detect(fakeVideo())).toEqual([{ rawValue: "REF300208" }]);
+    expect(await decoder.detect(fakeVideo())).toEqual([{ rawValue: "REF300208" }]);
     expect(drawImage).toHaveBeenCalledTimes(1);
   });
 
@@ -72,8 +73,8 @@ describe("factory camera decoder", () => {
     zxingBrowser.decodeFromCanvas.mockImplementation(() => {
       throw new Error("NotFoundException");
     });
-    const decoder = await createBundledCameraDecoder();
-    expect(await decoder!.detect(fakeVideo(2560, 1440))).toEqual([]);
+    const decoder = defined(await createBundledCameraDecoder(), "bundled camera decoder");
+    expect(await decoder.detect(fakeVideo(2560, 1440))).toEqual([]);
     const canvas = zxingBrowser.decodeFromCanvas.mock.calls[0][0] as HTMLCanvasElement;
     // ZXING_MAX_EDGE is 1024: a 2560px frame is scaled by 0.4.
     expect(canvas.width).toBe(1024);
@@ -81,20 +82,20 @@ describe("factory camera decoder", () => {
     expect(canvas.height).toBe(322);
     expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 316, 2560, 806, 0, 0, 1024, 322);
     // A frame without dimensions (video not ready) is skipped, never decoded.
-    expect(await decoder!.detect(fakeVideo(0, 0))).toEqual([]);
+    expect(await decoder.detect(fakeVideo(0, 0))).toEqual([]);
     expect(zxingBrowser.decodeFromCanvas).toHaveBeenCalledTimes(1);
-    decoder!.dispose();
-    expect(await decoder!.detect(fakeVideo())).toEqual([]);
+    decoder.dispose();
+    expect(await decoder.detect(fakeVideo())).toEqual([]);
   });
 
   it("occasionally reads the full frame for off-centre barcodes", async () => {
     vi.stubGlobal("BarcodeDetector", undefined);
     zxingBrowser.decodeFromCanvas.mockReturnValue(null);
-    const decoder = await createBundledCameraDecoder();
+    const decoder = defined(await createBundledCameraDecoder(), "bundled camera decoder");
     const video = fakeVideo(2560, 1440);
-    for (let i = 0; i < 5; i++) await decoder!.detect(video);
+    for (let i = 0; i < 5; i++) await decoder.detect(video);
     expect(drawImage).toHaveBeenLastCalledWith(video, 0, 0, 2560, 1440, 0, 0, 1024, 576);
-    decoder!.dispose();
+    decoder.dispose();
   });
 
   it("falls back to ZXing when the native detector only supports QR and cannot read Code 128 labels", async () => {
@@ -132,11 +133,11 @@ describe("factory camera decoder", () => {
     }
     vi.stubGlobal("BarcodeDetector", MockDetector);
     expect(hasNativeBarcodeDetector()).toBe(true);
-    const decoder = await createCameraDecoder();
-    expect(decoder?.engine).toBe("native");
+    const decoder = defined(await createCameraDecoder(), "camera decoder");
+    expect(decoder.engine).toBe("native");
     expect(constructor).toHaveBeenCalledWith({ formats: ["code_128", "qr_code"] });
     expect(zxingBrowser.constructed).not.toHaveBeenCalled();
-    expect(await decoder!.detect(fakeVideo())).toEqual([{ rawValue: "REF300208" }]);
+    expect(await decoder.detect(fakeVideo())).toEqual([{ rawValue: "REF300208" }]);
   });
 
   it("skips a native detector that exposes no usable formats (desktop Linux Chrome)", async () => {

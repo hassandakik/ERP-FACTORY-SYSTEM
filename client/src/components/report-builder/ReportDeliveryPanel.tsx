@@ -212,7 +212,14 @@ export function ReportDeliveryPanel(props: Props) {
           Refresh recipients{target.kind === "manual" ? " and delivery status" : ""}
         </Button>
         {data.next && (
-          <Button type="button" variant="outline" onClick={() => void panel.work(() => data.list(data.next!))}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const next = data.next;
+              if (next) void panel.work(() => data.list(next));
+            }}
+          >
             Next recipients
           </Button>
         )}

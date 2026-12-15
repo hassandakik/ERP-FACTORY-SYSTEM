@@ -99,8 +99,8 @@ export function AccountStatementViewSection({
           {!hideBalances && (
             <>
               <span className="text-muted-foreground text-xs shrink-0">|</span>
-              {showNativeBalance ? (
-                <FxAgentNativeBalance wallet={nativeWallet!} compact />
+              {showNativeBalance && nativeWallet ? (
+                <FxAgentNativeBalance wallet={nativeWallet} compact />
               ) : (
                 <span
                   className={`text-sm font-mono tabular-nums shrink-0 ${drCrClass(balSide(displayClosingBalance))}`}

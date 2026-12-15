@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CameraBarcodeDecoder } from "./pressing-scanner/cameraDecoder";
@@ -78,8 +79,9 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     camera.frames.push("REF300208", "REF300208", "REF300208", "REF300209");
     await waitFor(() => expect(onBarcode).toHaveBeenCalledTimes(2), { timeout: 3000 });
     expect(onBarcode.mock.calls.map(([c]) => c.barcode)).toEqual(["REF300208", "REF300209"]);
-    expect(onBarcode.mock.calls[0]![0]).toMatchObject({ assignmentId: 4, machineId: 2 });
-    expect(Date.parse(onBarcode.mock.calls[0]![0].deviceCapturedAt)).not.toBeNaN();
+    const [firstRead] = defined(onBarcode.mock.calls[0], "first barcode call");
+    expect(firstRead).toMatchObject({ assignmentId: 4, machineId: 2 });
+    expect(Date.parse(firstRead.deviceCapturedAt)).not.toBeNaN();
     // The stream was never torn down between the two reads.
     expect(stopTrack).not.toHaveBeenCalled();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
@@ -137,7 +139,7 @@ describe("ContinuousPressingScanner camera lifecycle", () => {
     fireEvent.change(screen.getByLabelText("Manual item barcode"), { target: { value: "  ref300210 " } });
     fireEvent.click(screen.getByRole("button", { name: /read barcode/i }));
     await waitFor(() => expect(onBarcode).toHaveBeenCalledTimes(1));
-    expect(onBarcode.mock.calls[0]![0].barcode).toBe("ref300210");
+    expect(onBarcode.mock.calls[0]?.[0].barcode).toBe("ref300210");
     await waitFor(() => expect(screen.getByText("This reference is not an active factory bale")).toBeInTheDocument());
   });
 

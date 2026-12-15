@@ -135,8 +135,9 @@ export default function MergeBaleProducts() {
             </Button>
             <Button
               onClick={() => {
+                if (targetId == null) return;
                 const sourceIds = Array.from(selected).filter((id) => id !== targetId);
-                mergeMutation.mutate({ targetId: targetId!, sourceIds });
+                mergeMutation.mutate({ targetId, sourceIds });
               }}
               disabled={mergeMutation.isPending}
               data-testid="button-merge-confirm"

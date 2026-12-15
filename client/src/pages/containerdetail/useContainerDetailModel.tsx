@@ -87,7 +87,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
       const totalAmount = containerCost + commission;
 
       await apiRequest("POST", "/api/container-sales", {
-        containerId: parseInt(d.containerId!),
+        containerId: parseInt(d.containerId ?? ""),
         customerId: parseInt(data.customerId),
         saleDate: data.saleDate,
         containerCost: containerCost.toString(),
@@ -123,7 +123,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
   };
 
   const handleDeleteContainer = async () => {
-    d.setPendingDelete(() => () => deleteContainerMutation.mutate(parseInt(d.containerId!)));
+    d.setPendingDelete(() => () => deleteContainerMutation.mutate(parseInt(d.containerId ?? "")));
   };
 
   const handleSellSubmit = async (data: z.infer<typeof saleFormSchema>) => {

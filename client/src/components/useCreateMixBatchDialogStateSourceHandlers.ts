@@ -72,6 +72,7 @@ export function buildCreateMixBatchDialogSourceHandlers({
     if (addSourceType === "supplier") {
       const stock = supplierStock?.find((s) => s.supplierId?.toString() === selectedSourceId);
       if (!stock || !stock.supplierId) return;
+      const supplierId = stock.supplierId;
 
       const available = parseFloat(stock.remainingKg);
       // Over-use allowed: no guard on weight > available
@@ -83,7 +84,7 @@ export function buildCreateMixBatchDialogSourceHandlers({
         ...prev,
         {
           type: "supplier",
-          sourceId: stock.supplierId!,
+          sourceId: supplierId,
           label: stock.supplierName,
           weightKg: weight,
           costPerKg,

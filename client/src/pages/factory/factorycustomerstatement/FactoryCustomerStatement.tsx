@@ -197,7 +197,7 @@ export default function FactoryCustomerStatement() {
                     variant="secondary"
                     className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
                   >
-                    {priceListQuery.data!.length}
+                    {priceListQuery.data?.length}
                   </Badge>
                 )}
               </TabsTrigger>

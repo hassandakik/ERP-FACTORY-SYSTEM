@@ -101,7 +101,8 @@ export function PropertiesCreditHandoverPanel({ erpCompanyId }: { erpCompanyId: 
           <>
             <p className="font-medium">Total receivables to carry: USD {p.data.plan.signedTransferTotal}</p>
             {p.data.mappings.map((m) => {
-              const row = p.data.plan.rows.find((r) => r.companyId === m.companyId)!;
+              const row = p.data.plan.rows.find((r) => r.companyId === m.companyId);
+              if (!row) return null;
               return (
                 <p key={m.companyId}>
                   {m.name}: retain child #{m.originalChildAccountId}, former parent #{m.formerReceivableId} → Properties

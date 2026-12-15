@@ -288,7 +288,9 @@ export default function FactoryAttendance() {
           testId="dialog-range-language"
           buttonTestIdPrefix="button-range"
           isExport={rangePrintDialog === "excel"}
-          onChoose={voidAsync((lang) => handleRangeExport(lang, rangePrintDialog!))}
+          onChoose={voidAsync(async (lang) => {
+            if (rangePrintDialog) await handleRangeExport(lang, rangePrintDialog);
+          })}
         />
       </div>
     </div>

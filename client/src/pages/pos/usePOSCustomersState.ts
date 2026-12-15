@@ -1,4 +1,5 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { searchIncludes } from "@shared/searchNormalization";
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -93,7 +94,10 @@ export function usePOSCustomersState() {
   // Fetch transactions when a customer is selected — uses POS-specific endpoint
   const { data: ledgerTxnsRaw, isLoading: txnsLoading } = useQuery<unknown>({
     queryKey: ["/api/pos/customers", statementCustomer?.id, "transactions"],
-    queryFn: () => fetch(`/api/pos/customers/${statementCustomer!.id}/transactions`).then((r) => r.json()),
+    queryFn: () =>
+      fetch(`/api/pos/customers/${defined(statementCustomer, "statement customer").id}/transactions`).then((r) =>
+        r.json()
+      ),
     enabled: !!statementCustomer?.id,
   });
   const ledgerTxns: POSCustomerLedgerRow[] = Array.isArray(ledgerTxnsRaw) ? ledgerTxnsRaw : [];

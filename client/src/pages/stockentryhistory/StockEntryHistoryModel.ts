@@ -1,4 +1,5 @@
 // Extracted from ./StockEntryHistory.tsx: state, queries and handlers for StockEntryHistory.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -11,11 +12,7 @@ import { fetchProduction, type ProductionResponse } from "../factory/factoryProd
 import type { StockEntryWorker } from "./derived";
 import type { GroupRow, StockEntryHistoryPage, StockEntryHistoryProps } from "./types";
 import { buildStockEntryWorkerGroups, buildStockEntryWorkerTargets } from "./stockEntryHistoryWorkerGroups";
-import {
-  createStockEntryHistoryGroupBaleHelpers,
-  groupBalesQuery,
-  groupKey,
-} from "./groupBaleHelpers";
+import { createStockEntryHistoryGroupBaleHelpers, groupBalesQuery, groupKey } from "./groupBaleHelpers";
 import { useStockEntryHistoryMutations } from "./useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -141,7 +138,10 @@ export function useStockEntryHistoryModel({
   const { data: productionTargets } = useQuery<ProductionResponse>({
     // prettier-ignore
     queryKey: companyQueryKey("/api/factory/staff-tracking", selectedCompany?.id, "production", "daily", targetDate, targetDate),
-    queryFn: () => fetchProduction("daily", targetDate!, targetDate!),
+    queryFn: () => {
+      const day = defined(targetDate, "production target date");
+      return fetchProduction("daily", day, day);
+    },
     enabled: canReadProductionTargets && Boolean(targetDate),
     staleTime: 30_000,
     refetchOnWindowFocus: false,

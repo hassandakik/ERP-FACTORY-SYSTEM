@@ -80,10 +80,12 @@ function filterAndSortLoads(loads: PendingLoad[], customerFilter: string, search
 function groupLoadsByCustomer(visibleLoads: PendingLoad[]) {
   const groups = new Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>();
   for (const load of visibleLoads) {
-    if (!groups.has(load.customerId)) {
-      groups.set(load.customerId, { customerId: load.customerId, customerName: customerLabel(load), loads: [] });
+    let group = groups.get(load.customerId);
+    if (!group) {
+      group = { customerId: load.customerId, customerName: customerLabel(load), loads: [] };
+      groups.set(load.customerId, group);
     }
-    groups.get(load.customerId)!.loads.push(load);
+    group.loads.push(load);
   }
   return groups;
 }

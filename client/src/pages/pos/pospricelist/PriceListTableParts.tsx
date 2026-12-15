@@ -27,6 +27,8 @@ function PriceEditor({
 }) {
   const { t } = useModuleTranslation(posCatalog);
 
+  const editingItem = model.editingItem;
+  if (!editingItem) return null;
   const isSaving = model.updatePriceMutation.isPending;
   return (
     <div className="flex items-center justify-end gap-1">
@@ -36,7 +38,7 @@ function PriceEditor({
         aria-label={t("pos.priceListTableParts.sellingPrice")}
         step="0.01"
         className={cn(width, "h-8 text-end tabular-nums")}
-        defaultValue={model.editingItem!.value}
+        defaultValue={editingItem.value}
         onChange={(e) => {
           // Keep the browser in charge of the draft value while typing. Updating
           // `editingItem` state on every keystroke retriggers the model's focus/
@@ -45,7 +47,7 @@ function PriceEditor({
           // lifetime of the active cell, so mutating its draft value keeps save,
           // blur, and keyboard navigation reading the latest value without a
           // rerender/select cycle.
-          model.editingItem!.value = e.target.value;
+          editingItem.value = e.target.value;
         }}
         onKeyDown={model.handleKeyDown}
         onBlur={model.handleBlur}
@@ -130,7 +132,10 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
           )}
           data-testid={`cell-price-${item.stockItemId}`}
           {...activationProps(
-            () => canEdit && model.startEdit(item.stockItemId, selectedLocationId!, item.sellingPrice)
+            () =>
+              canEdit &&
+              selectedLocationId != null &&
+              model.startEdit(item.stockItemId, selectedLocationId, item.sellingPrice)
           )}
           title={canEdit ? "Click to edit price" : undefined}
         >

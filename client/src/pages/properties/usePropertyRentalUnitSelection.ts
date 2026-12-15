@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import {
   eligibleRentalContracts,
+  type ContractedUnit,
   propertyRentalHeaderFields,
   propertyRentalHeaderKinds,
   propertyRentalHeaderLabels,
@@ -59,7 +60,7 @@ export function usePropertyRentalUnitSelection({
     [groups, units, visible]
   );
   const contractedUnits = useMemo(() => eligibleRentalContracts(visible), [visible]);
-  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract!.id)), [contractedUnits]);
+  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract.id)), [contractedUnits]);
   const visibleSelectedIds = useMemo(
     () =>
       usePropertiesFilters
@@ -86,7 +87,7 @@ export function usePropertyRentalUnitSelection({
   const selectedUnits = useMemo(
     () =>
       (usePropertiesFilters ? contractedUnits : units).filter(
-        (u) => u.contract && visibleSelectedIds.has(u.contract.id)
+        (u): u is ContractedUnit => !!u.contract && visibleSelectedIds.has(u.contract.id)
       ),
     [contractedUnits, units, visibleSelectedIds, usePropertiesFilters]
   );

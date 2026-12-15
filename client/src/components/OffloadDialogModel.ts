@@ -223,7 +223,7 @@ export function useOffloadDialogModel({
           const payload = {
             action: "reverse",
             expectedVersion: linkedTrade.version,
-            receiptId: receiptId!,
+            receiptId,
             postingDate: offloadDate,
             reason: correctionReason.trim(),
             confirmedLocalChargeCorrection,
@@ -288,7 +288,7 @@ export function useOffloadDialogModel({
           ? {
               action: "replace",
               expectedVersion: linkedTrade.version,
-              receiptId: receiptId!,
+              receiptId,
               postingDate: offloadDate,
               reason: correctionReason.trim(),
               confirmedLocalChargeCorrection,

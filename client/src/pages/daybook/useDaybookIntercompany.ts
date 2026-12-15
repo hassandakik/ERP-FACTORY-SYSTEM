@@ -1,4 +1,5 @@
 // Extracted from ./Daybook.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { Dispatch, SetStateAction } from "react";
 import { useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -64,9 +65,11 @@ export function useDaybookDeleteMutation({
   return useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      if (voucherToDelete?.retailPurchaseId) throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
+      if (voucherToDelete?.retailPurchaseId)
+        throw new Error("Stock receipt is not a ledger voucher; use the source inventory workflow.");
       if (voucherToDelete?.retailTransferId) {
-        if (voucherToDelete.retailTransferRevision === undefined) throw new Error("Refresh the Daybook before deleting this transfer");
+        if (voucherToDelete.retailTransferRevision === undefined)
+          throw new Error("Refresh the Daybook before deleting this transfer");
         await apiRequest("DELETE", `/api/daybook/retail-transfers/${voucherToDelete.retailTransferId}`, {
           expectedRevision: voucherToDelete.retailTransferRevision,
         });
@@ -102,8 +105,16 @@ export function useDaybookDeleteMutation({
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       if (retailTransfer) {
-        for (const key of ["retail-pos-items", "retail-products", "retail-catalog-facets", "retail-voucher-transfer-items",
-          "retail-transfer-options", "retail-variant-movements", "retail-transfer-edit-items", "/api/net-position"]) {
+        for (const key of [
+          "retail-pos-items",
+          "retail-products",
+          "retail-catalog-facets",
+          "retail-voucher-transfer-items",
+          "retail-transfer-options",
+          "retail-variant-movements",
+          "retail-transfer-edit-items",
+          "/api/net-position",
+        ]) {
           void queryClient.invalidateQueries({ queryKey: [key] });
         }
       }
@@ -121,7 +132,9 @@ export function useDaybookDeleteMutation({
         title: "Deleted",
         description: linked
           ? "Linked POs and original vouchers deleted in both companies. No reversals created."
-          : retailTransfer ? "Stock transfer deleted and original inventory restored" : "Voucher deleted",
+          : retailTransfer
+            ? "Stock transfer deleted and original inventory restored"
+            : "Voucher deleted",
       });
       setDeleteDialogOpen(false);
     },
@@ -143,7 +156,7 @@ export function openDaybookVoucherEditor(
 ) {
   // Purchase lock icon → navigate directly to the container page for that PO
   if (v.voucherType === "Purchase") {
-    const fallback = voucherEditPath(v, vouchersBase)!;
+    const fallback = defined(voucherEditPath(v, vouchersBase), "purchase voucher edit path");
     fetch(`/api/vouchers/${v.id}/view-entries`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {

@@ -1,4 +1,5 @@
 // Extracted from ./useCreditNoteTabState.ts
+import { defined } from "@shared/defined";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -94,7 +95,7 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", noteDate, "credit-note"],
     queryFn: async () => {
       const query = new URLSearchParams({
-        companyId: String(selectedCompany!.id),
+        companyId: String(defined(selectedCompany, "selected company").id),
         fromCurrency: "USD",
         toCurrency: "ZMW",
         asOf: noteDate,

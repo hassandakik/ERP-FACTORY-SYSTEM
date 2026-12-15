@@ -55,7 +55,7 @@ export function netProfitAccountRows(accts: NetProfitAccount[], expanded: Readon
   const visibleById = new Map<number, NetProfitAccount>();
   [...activityAccounts, ...payrollChildren].forEach((account) => visibleById.set(account.id, account));
   const visibleAccounts = [...visibleById.values()];
-  const visibleParentIds = new Set(visibleAccounts.filter((a) => a.parentId).map((a) => a.parentId!));
+  const visibleParentIds = new Set(visibleAccounts.flatMap((a) => (a.parentId ? [a.parentId] : [])));
   const groupParents = accts.filter(
     (a) => visibleParentIds.has(a.id) && Number(a.debit) === 0 && Number(a.credit) === 0
   );
@@ -67,8 +67,10 @@ export function netProfitAccountRows(accts: NetProfitAccount[], expanded: Readon
   allVisible
     .filter((a) => a.parentId && acctIds.has(a.parentId))
     .forEach((child) => {
-      if (!childMap.has(child.parentId!)) childMap.set(child.parentId!, []);
-      childMap.get(child.parentId!)!.push(child);
+      if (!child.parentId) return;
+      const siblings = childMap.get(child.parentId);
+      if (siblings) siblings.push(child);
+      else childMap.set(child.parentId, [child]);
     });
   return allVisible
     .filter((a) => !a.parentId || !acctIds.has(a.parentId))

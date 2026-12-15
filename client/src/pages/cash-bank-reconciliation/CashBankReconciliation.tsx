@@ -187,7 +187,9 @@ export default function CashBankReconciliation() {
                             variant="ghost"
                             size="sm"
                             disabled={!voidReason.trim() || unmatchMutation.isPending}
-                            onClick={() => unmatchMutation.mutate(line.matchId!)}
+                            onClick={() => {
+                              if (line.matchId !== null) unmatchMutation.mutate(line.matchId);
+                            }}
                           >
                             Unmatch
                           </Button>

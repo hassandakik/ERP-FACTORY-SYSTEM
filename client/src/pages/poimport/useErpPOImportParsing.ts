@@ -1,4 +1,5 @@
 // Extracted from ./useErpPOImportActions.ts
+import { defined } from "@shared/defined";
 import { useCallback, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { draftStorageKey, type POImportContainer } from "./poImportShared";
@@ -134,31 +135,31 @@ export function useErpPOImportParsing({
   const hasValidationErrors = Boolean(validationResult?.errors?.length);
   const isValidated = validationResult !== null;
 
-  const buildPayload = useCallback(
-    () => ({
-      fileHash: preview!.fileHash,
-      fileName: preview!.fileName,
+  const buildPayload = useCallback(() => {
+    const parsed = defined(preview, "parsed import preview");
+    return {
+      fileHash: parsed.fileHash,
+      fileName: parsed.fileName,
       containerNumber,
       supplierId: Number.parseInt(selectedSupplier, 10),
       importDate,
       exchangeRate: lockedRate,
       currency: requiresImportCurrency ? importCurrency || undefined : undefined,
-      preview: preview!.preview,
+      preview: parsed.preview,
       freightPaidBy,
       freightParentAccountId: freightParentAccountId ? Number.parseInt(freightParentAccountId, 10) : null,
-    }),
-    [
-      preview,
-      containerNumber,
-      selectedSupplier,
-      importDate,
-      lockedRate,
-      requiresImportCurrency,
-      importCurrency,
-      freightPaidBy,
-      freightParentAccountId,
-    ]
-  );
+    };
+  }, [
+    preview,
+    containerNumber,
+    selectedSupplier,
+    importDate,
+    lockedRate,
+    requiresImportCurrency,
+    importCurrency,
+    freightPaidBy,
+    freightParentAccountId,
+  ]);
 
   const refreshStockItemsMutate = refreshStockItemsMutation.mutate;
   return {

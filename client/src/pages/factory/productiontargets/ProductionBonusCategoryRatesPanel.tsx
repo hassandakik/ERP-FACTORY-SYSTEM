@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
@@ -84,13 +85,36 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
   const history = useQuery({
     queryKey: [endpoint, "complete-history", companyId, asOf],
     enabled: historyOpen && !!companyId && isBonusCategoryDate(asOf),
-    queryFn: ({ signal }) => readCompleteHistory<CategoryRate>(
-      endpoint + "?" + new URLSearchParams({ asOf }), companyId!,
-      row => { if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid rate version"); return String(row.id); }, signal),
+    queryFn: ({ signal }) =>
+      readCompleteHistory<CategoryRate>(
+        endpoint + "?" + new URLSearchParams({ asOf }),
+        defined(companyId, "company id"),
+        (row) => {
+          if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid rate version");
+          return String(row.id);
+        },
+        signal
+      ),
   });
-  const matchingHistory = useMemo(() => history.isError ? [] : (history.data?.items ?? []).filter(row =>
-    [row.categoryLabel, row.effectiveFrom, row.ratePerExtraBale, row.note, row.enabled ? "enabled" : "disabled"].some(value =>
-      String(value ?? "").toLowerCase().includes(historySearch.trim().toLowerCase()))), [history.data, history.isError, historySearch]);
+  const matchingHistory = useMemo(
+    () =>
+      history.isError
+        ? []
+        : (history.data?.items ?? []).filter((row) =>
+            [
+              row.categoryLabel,
+              row.effectiveFrom,
+              row.ratePerExtraBale,
+              row.note,
+              row.enabled ? "enabled" : "disabled",
+            ].some((value) =>
+              String(value ?? "")
+                .toLowerCase()
+                .includes(historySearch.trim().toLowerCase())
+            )
+          ),
+    [history.data, history.isError, historySearch]
+  );
   const historyPages = Math.max(1, Math.ceil(matchingHistory.length / 100));
   const activeHistoryPage = Math.min(historyPage, historyPages);
   useEffect(() => setHistoryPage(1), [companyId, asOf, historySearch]);
@@ -222,27 +246,67 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
           </MobileCardsTable>
         </div>
         {data && (
-          <details className="text-xs" onToggle={event => setHistoryOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-muted-foreground">Rate change history {history.data ? "(" + history.data.items.length + ")" : ""}</summary>
+          <details className="text-xs" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+            <summary className="cursor-pointer text-muted-foreground">
+              Rate change history {history.data ? "(" + history.data.items.length + ")" : ""}
+            </summary>
             {history.isFetching && <p role="status">Loading complete rate history…</p>}
-            {history.isError && <div role="alert">{history.error.message} <Button type="button" size="sm" onClick={() => void history.refetch()}>Retry</Button></div>}
-            {history.data && !history.isError && <>
-              <Input aria-label="Search rate history" value={historySearch} onChange={event => setHistorySearch(event.target.value)} placeholder="Category, date, amount, status or note" className="mt-2" />
-              <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
-                {matchingHistory.slice((activeHistoryPage - 1) * 100, activeHistoryPage * 100).map(version => (
-                  <div key={version.id} className="flex flex-wrap justify-between gap-3 border-b py-1">
-                    <span>{version.categoryLabel} · {version.effectiveFrom}{version.note ? " · " + version.note : ""}</span>
-                    <span className="tabular-nums">{version.enabled ? "$" + version.ratePerExtraBale : "Disabled"}</span>
-                  </div>
-                ))}
-                {!matchingHistory.length && <p>No matching rate versions.</p>}
+            {history.isError && (
+              <div role="alert">
+                {history.error.message}{" "}
+                <Button type="button" size="sm" onClick={() => void history.refetch()}>
+                  Retry
+                </Button>
               </div>
-              <div className="flex items-center justify-between gap-2 py-2">
-                <Button type="button" variant="outline" size="sm" disabled={activeHistoryPage <= 1} onClick={() => setHistoryPage(activeHistoryPage - 1)}>Previous</Button>
-                <span>{matchingHistory.length} matches · Page {activeHistoryPage} / {historyPages}</span>
-                <Button type="button" variant="outline" size="sm" disabled={activeHistoryPage >= historyPages} onClick={() => setHistoryPage(activeHistoryPage + 1)}>Next</Button>
-              </div>
-            </>}
+            )}
+            {history.data && !history.isError && (
+              <>
+                <Input
+                  aria-label="Search rate history"
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                  placeholder="Category, date, amount, status or note"
+                  className="mt-2"
+                />
+                <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+                  {matchingHistory.slice((activeHistoryPage - 1) * 100, activeHistoryPage * 100).map((version) => (
+                    <div key={version.id} className="flex flex-wrap justify-between gap-3 border-b py-1">
+                      <span>
+                        {version.categoryLabel} · {version.effectiveFrom}
+                        {version.note ? " · " + version.note : ""}
+                      </span>
+                      <span className="tabular-nums">
+                        {version.enabled ? "$" + version.ratePerExtraBale : "Disabled"}
+                      </span>
+                    </div>
+                  ))}
+                  {!matchingHistory.length && <p>No matching rate versions.</p>}
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={activeHistoryPage <= 1}
+                    onClick={() => setHistoryPage(activeHistoryPage - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <span>
+                    {matchingHistory.length} matches · Page {activeHistoryPage} / {historyPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={activeHistoryPage >= historyPages}
+                    onClick={() => setHistoryPage(activeHistoryPage + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </>
+            )}
           </details>
         )}
         <Dialog

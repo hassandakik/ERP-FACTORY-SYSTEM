@@ -49,10 +49,11 @@ function applyFilePatchDrafts(data: ChatResponse, state: ChatActionsState) {
 }
 
 function rememberReadFiles(data: ChatResponse, state: ChatActionsState) {
-  if (data.readFiles && data.readFiles.length > 0) {
+  const readFiles = data.readFiles;
+  if (readFiles && readFiles.length > 0) {
     state.setSessionReadFiles((prev) => {
       const next = [...prev];
-      for (const f of data.readFiles!) {
+      for (const f of readFiles) {
         if (!next.includes(f)) next.push(f);
       }
       return next;

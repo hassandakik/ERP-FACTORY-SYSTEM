@@ -1,4 +1,5 @@
 // Extracted from ./useEditMixBatchDialogState.ts
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -48,7 +49,7 @@ export function useEditMixBatchMutations(
 ) {
   const availableSuppliers = supplierStock?.filter(
     (s) =>
-      s.supplierId !== null && !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId!)
+      s.supplierId !== null && !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId)
   );
 
   const availableBatchesForSource = existingBatches?.filter((b) => {
@@ -105,7 +106,7 @@ export function useEditMixBatchMutations(
       if (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash)) {
         throw new Error("Review and approve the proposed material changes before saving.");
       }
-      const res = await fetch(`/api/factory/mix-batches/${batch!.id}`, {
+      const res = await fetch(`/api/factory/mix-batches/${defined(batch, "mix batch").id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -117,7 +118,7 @@ export function useEditMixBatchMutations(
             ? {
                 ...sourcePayload(),
                 sourceEditReason,
-                sourceEditReviewHash: sourceReview!.reviewHash,
+                sourceEditReviewHash: sourceReview?.reviewHash,
                 confirmSourceEdit: true,
               }
             : {}),

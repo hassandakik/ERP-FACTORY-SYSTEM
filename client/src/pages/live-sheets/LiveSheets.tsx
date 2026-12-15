@@ -67,8 +67,8 @@ function SheetFormDialog({
 
   const mutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      if (isEdit) {
-        return apiRequest("PATCH", `/api/live-spreadsheets/${existing!.id}`, values);
+      if (existing) {
+        return apiRequest("PATCH", `/api/live-spreadsheets/${existing.id}`, values);
       }
       return apiRequest("POST", "/api/live-spreadsheets", values);
     },

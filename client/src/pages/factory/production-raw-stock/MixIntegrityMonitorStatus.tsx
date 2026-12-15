@@ -49,7 +49,7 @@ export function MixIntegrityMonitorStatus({
               : "Automatic checking disabled in server settings"}
             .{" "}
             {phase7Monitor.initialized
-              ? "Last successful check: " + new Date(phase7Monitor.lastSuccessAt!).toLocaleString()
+              ? "Last successful check: " + new Date(phase7Monitor.lastSuccessAt ?? 0).toLocaleString()
               : "Awaiting the first successful scan to establish a historical baseline."}
           </p>
           {phase7Monitor.stale && (

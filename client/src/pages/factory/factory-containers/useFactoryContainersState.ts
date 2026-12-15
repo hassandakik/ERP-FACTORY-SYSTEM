@@ -92,16 +92,17 @@ export function useFactoryContainersState() {
     >();
     for (const c of otwContainers) {
       const key = String(c.supplierId ?? "none");
-      if (!map.has(key)) {
-        map.set(key, {
+      let group = map.get(key);
+      if (!group) {
+        group = {
           supplierId: c.supplierId ?? null,
           supplierName: c.supplierName || "No Supplier",
           containers: [],
           totalKg: 0,
           totalsByCurrency: {},
-        });
+        };
+        map.set(key, group);
       }
-      const group = map.get(key)!;
       group.containers.push(c);
       group.totalKg += otwNum(c.totalKg);
       otwMergeCurrencyMaps(group.totalsByCurrency, otwContainerByCurrency(c));

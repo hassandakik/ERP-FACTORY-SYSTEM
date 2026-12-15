@@ -138,9 +138,7 @@ export function computeEstimatedAvgCostKg(inputs: EstimatedAvgCostKgInputs): num
   const hasSameCurrencyFreight =
     parseFloat(inputs.freight || "0") > 0 && freightCcy === containerCcy && sameCurrencyFreightFx !== null;
   const hasSameCurrencyOtherCharges =
-    parseFloat(inputs.otherCharges || "0") > 0 &&
-    otherChargesCcy === containerCcy &&
-    sameCurrencyOtherFx !== null;
+    parseFloat(inputs.otherCharges || "0") > 0 && otherChargesCcy === containerCcy && sameCurrencyOtherFx !== null;
 
   // A manually-entered same-currency charge is just as authoritative as a
   // prefilled one. The previous guard required the entered amount to equal the
@@ -149,10 +147,10 @@ export function computeEstimatedAvgCostKg(inputs: EstimatedAvgCostKgInputs): num
   const materialFx =
     containerCcy === "USD"
       ? 1
-      : hasSameCurrencyFreight
-        ? sameCurrencyFreightFx!
-        : hasSameCurrencyOtherCharges
-          ? sameCurrencyOtherFx!
+      : hasSameCurrencyFreight && sameCurrencyFreightFx !== null
+        ? sameCurrencyFreightFx
+        : hasSameCurrencyOtherCharges && sameCurrencyOtherFx !== null
+          ? sameCurrencyOtherFx
           : storedMaterialFx;
 
   const materialUsd = parseFloat(inputs.costPerKg || "0") * materialFx * valuationKg;

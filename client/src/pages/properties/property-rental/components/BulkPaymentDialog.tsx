@@ -15,7 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/hooks/use-toast";
 import { CreditCard } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import type { CashAccount, Unit } from "../types";
+import type { CashAccount } from "../types";
+import type { ContractedUnit } from "../../propertyRentalUnitFilterModel";
 import { fmtMoneyCurrency } from "../utils";
 import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
@@ -42,7 +43,7 @@ function BulkPaymentDialog({
   onClose,
   onSuccess,
 }: {
-  units: Unit[];
+  units: ContractedUnit[];
   cashAccounts: CashAccount[];
   testIdPrefix: string;
   onClose: () => void;
@@ -67,7 +68,7 @@ function BulkPaymentDialog({
     const init: Record<number, string> = {};
     units.forEach((u) => {
       const outstanding = u.outstanding ?? 0;
-      init[u.contract!.id] = outstanding > 0 ? String(outstanding) : "";
+      init[u.contract.id] = outstanding > 0 ? String(outstanding) : "";
     });
     return init;
   });
@@ -82,10 +83,10 @@ function BulkPaymentDialog({
       const items = units
         .filter((u) => u.contract && parseFloat(amounts[u.contract.id] || "0") > 0)
         .map((u) => ({
-          contractId: u.contract!.id,
+          contractId: u.contract.id,
           cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
-          amount: amounts[u.contract!.id],
-          currency: u.contract!.currency || "USD",
+          amount: amounts[u.contract.id],
+          currency: u.contract.currency || "USD",
           paymentDate,
           notes: notes || undefined,
           scheduleFuturePayment,
@@ -146,7 +147,7 @@ function BulkPaymentDialog({
   });
 
   const currencies = new Set(
-    units.filter((u) => Number(amounts[u.contract!.id]) > 0).map((u) => u.contract!.currency || "USD")
+    units.filter((u) => Number(amounts[u.contract.id]) > 0).map((u) => u.contract.currency || "USD")
   );
   const canSubmit =
     Object.values(amounts).some((v) => parseFloat(v) > 0) &&
@@ -222,14 +223,14 @@ function BulkPaymentDialog({
             </thead>
             <tbody>
               {units.map((u, idx) => {
-                const cId = u.contract!.id;
+                const cId = u.contract.id;
                 const outstanding = u.outstanding ?? 0;
                 return (
                   <tr key={u.id} className={`border-t ${idx % 2 === 0 ? "" : "bg-muted/30"}`}>
                     <td className="px-3 py-2 font-mono text-xs font-bold">{u.unitNumber}</td>
-                    <td className="px-3 py-2">{u.contract!.tenantName}</td>
+                    <td className="px-3 py-2">{u.contract.tenantName}</td>
                     <td className="px-3 py-2 text-end tabular-nums text-muted-foreground">
-                      {fmtMoneyCurrency(u.contract!.rentalAmount, u.contract!.currency)}
+                      {fmtMoneyCurrency(u.contract.rentalAmount, u.contract.currency)}
                     </td>
                     <td
                       className={`px-3 py-2 text-end tabular-nums font-semibold ${

@@ -112,8 +112,12 @@ export function TabAgentDuty() {
     for (const section of sections) {
       for (const agent of section.agents) {
         const key = agent.agentName.trim().toLowerCase();
-        if (!agentMap.has(key)) agentMap.set(key, []);
-        agentMap.get(key)!.push(agent);
+        let group = agentMap.get(key);
+        if (!group) {
+          group = [];
+          agentMap.set(key, group);
+        }
+        group.push(agent);
       }
     }
     const merged: AgentDutySummary[] = [];
@@ -134,11 +138,11 @@ export function TabAgentDuty() {
         ledgerAccountId: null,
         ledgerAccountName: accountNames.length > 0 ? accountNames.join(" / ") : null,
         matchConfidence: worstConf,
-        ledgerBalance: hasNullBalance ? null : group.reduce((s, a) => s + a.ledgerBalance!, 0),
+        ledgerBalance: hasNullBalance ? null : group.reduce((s, a) => s + (a.ledgerBalance ?? 0), 0),
         containerDutyTotal: group.reduce((s, a) => s + a.containerDutyTotal, 0),
         offloadedDutyTotal: group.reduce((s, a) => s + a.offloadedDutyTotal, 0),
         clearedByPayments: group.reduce((s, a) => s + a.clearedByPayments, 0),
-        openBalance: hasNullOpen ? null : group.reduce((s, a) => s + a.openBalance!, 0),
+        openBalance: hasNullOpen ? null : group.reduce((s, a) => s + (a.openBalance ?? 0), 0),
         warnings: [...new Set(group.flatMap((a) => a.warnings))],
         clearedRows: group.flatMap((a) => a.clearedRows),
         partialRows: group.flatMap((a) => a.partialRows),

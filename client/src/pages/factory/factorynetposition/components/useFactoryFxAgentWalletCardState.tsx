@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -108,9 +109,12 @@ export function useFactoryFxAgentWalletCardState({
     queryKey: ["/api/factory/fx-agent-wallets", active?.wallet.id, "conversions"],
     enabled: Boolean(active) && open,
     queryFn: async () => {
-      const res = await fetch("/api/factory/fx-agent-wallets/" + active!.wallet.id + "/conversions", {
-        credentials: "include",
-      });
+      const res = await fetch(
+        "/api/factory/fx-agent-wallets/" + defined(active, "active FX wallet").wallet.id + "/conversions",
+        {
+          credentials: "include",
+        }
+      );
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },

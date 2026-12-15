@@ -162,9 +162,9 @@ export function AccountStatementViewAccountStatementPhoneHeader({
           />
         </div>
         {!hideBalances &&
-          (showNativeBalance ? (
+          (showNativeBalance && nativeWallet ? (
             <div className="mt-2">
-              <FxAgentNativeBalance wallet={nativeWallet!} compact />
+              <FxAgentNativeBalance wallet={nativeWallet} compact />
             </div>
           ) : (
             <p

@@ -39,17 +39,17 @@ export function StockOTWContentContent({
   const [saved, setSaved] = useState(() => ({ scope: ruleScope, rules: new Map<string, string | null>() }));
   if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, rules: new Map() });
   const containerRules = (itemName: string) => ({
-    encoded: saved.scope === ruleScope ? saved.rules.get(itemName) ?? null : null,
-    onChange: (encoded: string | null) => setSaved((previous) => {
-      if (previous.scope !== ruleScope) return previous;
-      const rules = new Map(previous.rules);
-      if (encoded === null) rules.delete(itemName);
-      else rules.set(itemName, encoded);
-      return { scope: ruleScope, rules };
-    }),
+    encoded: saved.scope === ruleScope ? (saved.rules.get(itemName) ?? null) : null,
+    onChange: (encoded: string | null) =>
+      setSaved((previous) => {
+        if (previous.scope !== ruleScope) return previous;
+        const rules = new Map(previous.rules);
+        if (encoded === null) rules.delete(itemName);
+        else rules.set(itemName, encoded);
+        return { scope: ruleScope, rules };
+      }),
   });
   const visible = filteredItems;
-  const originalIndexes = new Map(filteredItems.map((r, index) => [r, index]));
   return (
     <>
       {/* Desktop table — borderless card, full-width */}
@@ -67,8 +67,7 @@ export function StockOTWContentContent({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => {
-              const index = originalIndexes.get(item)!;
+            {visible.map((item, index) => {
               const isExpanded = expandedItems.has(item.stockItemName);
               return (
                 <Fragment key={item.stockItemName}>
@@ -127,14 +126,23 @@ export function StockOTWContentContent({
                     <TableCell className="text-end font-mono font-semibold">
                       {Math.round(item.totalQuantity).toLocaleString()}
                     </TableCell>
-                    {columnCostFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
+                    {columnCostFieldsAllowed && (
+                      <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>
+                    )}
                     <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
                   </TableRow>
                   {isExpanded && (
                     <TableRow className="bg-muted/30">
                       <TableCell colSpan={columnCostFieldsAllowed ? 5 : 4}>
-                        <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                          costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
+                        <OtwContainerDetails
+                          item={item}
+                          itemIndex={index}
+                          formatAmount={formatAmount}
+                          ready={columnFiltersReady}
+                          costFieldsAllowed={columnCostFieldsAllowed}
+                          scope={columnFilterScope}
+                          controlledRules={containerRules(item.stockItemName)}
+                        />
                       </TableCell>
                     </TableRow>
                   )}
@@ -149,9 +157,11 @@ export function StockOTWContentContent({
               <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
-              {columnCostFieldsAllowed && <TableCell className="text-end font-mono" data-testid="text-summary-value">
-                {formatAmount(displayTotal)}
-              </TableCell>}
+              {columnCostFieldsAllowed && (
+                <TableCell className="text-end font-mono" data-testid="text-summary-value">
+                  {formatAmount(displayTotal)}
+                </TableCell>
+              )}
               <TableCell></TableCell>
             </TableRow>
           </TableFooter>
@@ -160,8 +170,7 @@ export function StockOTWContentContent({
 
       {/* Mobile cards */}
       <div className="md:hidden phone-land:block space-y-2">
-        {visible.map((item) => {
-              const index = originalIndexes.get(item)!;
+        {visible.map((item, index) => {
           const isExpanded = expandedItems.has(item.stockItemName);
           return (
             <div key={item.stockItemName} data-testid={`row-item-${index}`}>
@@ -198,7 +207,9 @@ export function StockOTWContentContent({
                     </div>
                   </div>
                   <div className="text-end shrink-0">
-                    {columnCostFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>}
+                    {columnCostFieldsAllowed && (
+                      <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>
+                    )}
                     <p className="text-xs text-muted-foreground font-mono">
                       {Math.round(item.totalQuantity).toLocaleString()} units
                     </p>
@@ -207,8 +218,15 @@ export function StockOTWContentContent({
               </div>
               {isExpanded && (
                 <div className="ms-4 mt-1">
-                  <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                    costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
+                  <OtwContainerDetails
+                    item={item}
+                    itemIndex={index}
+                    formatAmount={formatAmount}
+                    ready={columnFiltersReady}
+                    costFieldsAllowed={columnCostFieldsAllowed}
+                    scope={columnFilterScope}
+                    controlledRules={containerRules(item.stockItemName)}
+                  />
                 </div>
               )}
             </div>

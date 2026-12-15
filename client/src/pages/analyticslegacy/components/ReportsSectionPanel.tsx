@@ -21,6 +21,10 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
     setActiveSection,
     toggleNetProfitSection,
   } = analytics;
+  const directIncomes = netProfitData?.rightPane?.directIncomes;
+  const activeDirectIncomes = (directIncomes?.accounts ?? []).filter(
+    (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
+  );
   return (
     <>
       {activeSection === "reports" && (
@@ -88,9 +92,7 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                       />
 
                       {/* Direct Incomes - Moved to Right Pane (Credit side) */}
-                      {(netProfitData.rightPane?.directIncomes?.accounts?.filter(
-                        (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
-                      ).length ?? 0) > 0 && (
+                      {directIncomes && activeDirectIncomes.length > 0 && (
                         <div>
                           <div
                             className="flex justify-between items-center p-3 cursor-pointer hover-elevate"
@@ -104,37 +106,23 @@ export function ReportsSectionPanel({ analytics }: { analytics: AnalyticsLegacyS
                                 <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                               )}
                               Direct Incomes
-                              <span className="text-xs text-muted-foreground">
-                                (
-                                {
-                                  netProfitData.rightPane!.directIncomes.accounts.filter(
-                                    (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
-                                  ).length
-                                }
-                                )
-                              </span>
+                              <span className="text-xs text-muted-foreground">({activeDirectIncomes.length})</span>
                             </span>
-                            <span className="font-mono">
-                              {formatAmount(netProfitData.rightPane!.directIncomes.total)}
-                            </span>
+                            <span className="font-mono">{formatAmount(directIncomes.total)}</span>
                           </div>
                           {expandedNetProfitSections.has("directIncomes") && (
                             <div className="bg-muted/30 divide-y">
-                              {netProfitData
-                                .rightPane!.directIncomes.accounts.filter(
-                                  (a) => Number(a.debit) !== 0 || Number(a.credit) !== 0
-                                )
-                                .map((acc) => (
-                                  <div
-                                    key={acc.id}
-                                    className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground"
-                                  >
-                                    <span>{acc.name}</span>
-                                    <span className="font-mono">
-                                      Dr: {formatAmount(acc.debit)} | Cr: {formatAmount(acc.credit)}
-                                    </span>
-                                  </div>
-                                ))}
+                              {activeDirectIncomes.map((acc) => (
+                                <div
+                                  key={acc.id}
+                                  className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground"
+                                >
+                                  <span>{acc.name}</span>
+                                  <span className="font-mono">
+                                    Dr: {formatAmount(acc.debit)} | Cr: {formatAmount(acc.credit)}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
                           )}
                         </div>

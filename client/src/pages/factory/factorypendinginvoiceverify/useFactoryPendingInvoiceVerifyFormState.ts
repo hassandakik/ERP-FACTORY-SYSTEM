@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryPendingInvoiceVerifyModel.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -143,9 +144,12 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   }>({
     queryKey: ["/api/factory/customer-proformas", orderDetail?.proformaIdUsed, "master-view"],
     queryFn: async () => {
-      const response = await fetch(`/api/factory/customer-proformas/${orderDetail!.proformaIdUsed}`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/factory/customer-proformas/${defined(orderDetail, "order detail").proformaIdUsed}`,
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Could not load the original proforma");
       return response.json();
     },

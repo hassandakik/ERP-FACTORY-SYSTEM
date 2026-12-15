@@ -68,7 +68,7 @@ export function useAccountRenderers(deps: {
       );
 
     // Include group-parent accounts (zero-balance containers) when they have visible children.
-    const visibleParentIds = new Set(visibleAccounts.filter((a) => a.parentId).map((a) => a.parentId!));
+    const visibleParentIds = new Set(visibleAccounts.flatMap((a) => (a.parentId ? [a.parentId] : [])));
     const groupParents = accts.filter(
       (a) => visibleParentIds.has(a.id) && Number(a.debit) === 0 && Number(a.credit) === 0
     );
@@ -81,8 +81,10 @@ export function useAccountRenderers(deps: {
     const childrenList = allVisible.filter((a) => a.parentId && acctIds.has(a.parentId));
     const childMap = new Map<number, NetProfitAccount[]>();
     childrenList.forEach((c) => {
-      if (!childMap.has(c.parentId!)) childMap.set(c.parentId!, []);
-      childMap.get(c.parentId!)!.push(c);
+      if (!c.parentId) return;
+      const siblings = childMap.get(c.parentId);
+      if (siblings) siblings.push(c);
+      else childMap.set(c.parentId, [c]);
     });
 
     return parents.map((acc) => {

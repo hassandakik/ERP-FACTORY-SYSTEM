@@ -10,7 +10,15 @@ interface ImportResultBannerProps {
     errors: string[];
     importId: string | null;
   } | null;
-  setImportResult: React.Dispatch<React.SetStateAction<{ updated: number; skipped: number; notFound: number; errors: string[]; importId: string | null; } | null>>;
+  setImportResult: React.Dispatch<
+    React.SetStateAction<{
+      updated: number;
+      skipped: number;
+      notFound: number;
+      errors: string[];
+      importId: string | null;
+    } | null>
+  >;
   undoImportMutation: {
     mutate: (id: string) => void;
     isPending: boolean;
@@ -46,7 +54,9 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
               variant="outline"
               size="sm"
               className="h-8 text-xs bg-white dark:bg-slate-900 border-success-soft-border"
-              onClick={() => undoImportMutation.mutate(importResult.importId!)}
+              onClick={() => {
+                if (importResult.importId) undoImportMutation.mutate(importResult.importId);
+              }}
               disabled={undoImportMutation.isPending}
               data-testid="button-undo-import"
             >

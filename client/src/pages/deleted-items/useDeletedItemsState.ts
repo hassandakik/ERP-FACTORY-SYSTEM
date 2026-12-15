@@ -1,4 +1,5 @@
 // Extracted from ./DeletedItems.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -79,7 +80,7 @@ export function useDeletedItemsState() {
     queryKey: [API.vouchers.root.path, detailItem?.id, "view-entries"],
     queryFn: async () => {
       try {
-        const res = await apiRequest("GET", `/api/vouchers/${detailItem!.id}/view-entries`);
+        const res = await apiRequest("GET", `/api/vouchers/${defined(detailItem, "deleted item").id}/view-entries`);
         return res.json();
       } catch {
         return [];

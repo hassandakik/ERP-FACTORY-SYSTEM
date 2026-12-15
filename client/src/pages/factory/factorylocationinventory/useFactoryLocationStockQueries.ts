@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryLocationInventoryViewState.ts to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct, Location } from "./types";
@@ -30,9 +31,12 @@ export function useFactoryLocationStockQueries({
   const { data: inventoryData = [], isLoading: inventoryLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId),
     queryFn: async () => {
-      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}`,
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Failed to fetch factory inventory");
       return response.json();
     },
@@ -47,9 +51,12 @@ export function useFactoryLocationStockQueries({
   } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}`, companyId, "book"),
     queryFn: async () => {
-      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}?view=book`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}?view=book`,
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Failed to fetch owned factory inventory");
       return response.json();
     },
@@ -59,9 +66,12 @@ export function useFactoryLocationStockQueries({
   const { data: availableInventoryData = [], isLoading: availableLoading } = useQuery<FactoryBaleProduct[]>({
     queryKey: companyQueryKey(`/api/factory/location-inventory/${selectedLocation?.id ?? "none"}/available`, companyId),
     queryFn: async () => {
-      const response = await fetch(`/api/factory/location-inventory/${selectedLocation!.id}/available`, {
-        credentials: "include",
-      });
+      const response = await fetch(
+        `/api/factory/location-inventory/${defined(selectedLocation, "selected location").id}/available`,
+        {
+          credentials: "include",
+        }
+      );
       if (!response.ok) throw new Error("Failed to fetch available inventory");
       return response.json();
     },
@@ -77,5 +87,16 @@ export function useFactoryLocationStockQueries({
     },
     enabled: Boolean(companyId) && (proformaMode || showZeroStock),
   });
-  return { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts, catalogReady };
+  return {
+    inventoryData,
+    inventoryLoading,
+    bookInventoryData,
+    bookInventoryLoading,
+    bookInventoryError,
+    refetchBookInventory,
+    availableInventoryData,
+    availableLoading,
+    catalogBaleProducts,
+    catalogReady,
+  };
 }

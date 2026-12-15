@@ -234,7 +234,14 @@ export default function UnifiedAccountingRollout() {
                     <p className="text-xs text-muted-foreground">Source committed · pending verification</p>
                   </div>
                   {pageForPhase(entry.phase, entry.erpPath) ? (
-                    <Button size="sm" variant="outline" onClick={() => go(pageForPhase(entry.phase, entry.erpPath)!)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const page = pageForPhase(entry.phase, entry.erpPath);
+                        if (page) go(page);
+                      }}
+                    >
                       Open page
                     </Button>
                   ) : (

@@ -107,17 +107,17 @@ export default function RawStockRecalculate() {
             {t.label}
             {t.id === "sources" && (sourceMismatches?.length ?? 0) > 0 && (
               <span className="ms-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive">
-                {sourceMismatches!.length}
+                {sourceMismatches?.length}
               </span>
             )}
             {t.id === "audit" && (fullAudit?.summary.safeRepairsAvailable ?? 0) > 0 && (
               <span className="ms-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
-                {fullAudit!.summary.safeRepairsAvailable}
+                {fullAudit?.summary.safeRepairsAvailable}
               </span>
             )}
             {t.id === "partialfix" && (partialOffloadScan?.affected.length ?? 0) > 0 && (
               <span className="ms-1 rounded-full bg-info/10 px-1.5 py-0.5 text-[11px] text-info">
-                {partialOffloadScan!.affected.length}
+                {partialOffloadScan?.affected.length}
               </span>
             )}
           </PillTabButton>

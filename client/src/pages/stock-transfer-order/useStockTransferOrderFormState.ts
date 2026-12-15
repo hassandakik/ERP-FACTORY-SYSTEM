@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderQueries.ts
+import { defined } from "@shared/defined";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -106,18 +107,28 @@ export function useStockTransferOrderFormState() {
 
   const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
 
-  const { data: loadedHistoryData, isLoading: historyPending, isFetching: historyFetching, isError: historyError } = useQuery<unknown>({
+  const {
+    data: loadedHistoryData,
+    isLoading: historyPending,
+    isFetching: historyFetching,
+    isError: historyError,
+  } = useQuery<unknown>({
     queryKey: [
       API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
       "monthly-summary",
-      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
+      {
+        companyId: selectedCompany?.id,
+        role: selectedCompany?.role,
+        startDate: historyPeriod.fromDate,
+        endDate: historyPeriod.toDate,
+      },
     ],
     queryFn: async ({ signal }) => {
       const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
+        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
         { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch history");
@@ -128,7 +139,12 @@ export function useStockTransferOrderFormState() {
     refetchOnMount: "always",
   });
 
-  const { data: loadedDetailData, isLoading: detailPending, isFetching: detailFetching, isError: detailError } = useQuery<unknown>({
+  const {
+    data: loadedDetailData,
+    isLoading: detailPending,
+    isFetching: detailFetching,
+    isError: detailError,
+  } = useQuery<unknown>({
     queryKey: [
       API.locations.list.path,
       historyLocation?.id,
@@ -139,7 +155,7 @@ export function useStockTransferOrderFormState() {
     ],
     queryFn: async ({ signal }) => {
       const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
+        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
         { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch detail");

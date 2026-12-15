@@ -150,13 +150,15 @@ export const utils = {
     rows: SpreadsheetRow[],
     options?: { origin?: string | { r: number; c: number } }
   ) => {
-    if (!sheet.aoa) sheet.aoa = [];
+    const aoa = sheet.aoa ?? [];
+    sheet.aoa = aoa;
     const { r: r0, c: c0 } = parseOrigin(options?.origin);
     rows.forEach((row, ri) => {
       const target = r0 + ri;
-      if (!sheet.aoa![target]) sheet.aoa![target] = [];
+      const targetRow = aoa[target] ?? [];
+      aoa[target] = targetRow;
       row.forEach((val, ci) => {
-        sheet.aoa![target][c0 + ci] = val;
+        targetRow[c0 + ci] = val;
       });
     });
     return sheet;

@@ -47,7 +47,7 @@ export function RetailSupplierImportPreview({
   showProblemsOnly,
   onToggleProblemsOnly,
 }: RetailSupplierImportPreviewProps) {
-const { t, tNode } = useModuleTranslation(retailCatalog);
+  const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const catalogByRow = useMemo(
     () => new Map((catalogPreview?.decisions ?? []).map((decision) => [decision.rowNumber, decision])),
@@ -98,10 +98,17 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
           <Package className="me-1 inline h-4 w-4" />
           {tNode("retail.retailSupplierImportPreview.lines", { totalRows: summary.totalRows })}
         </span>
-        <span className="rounded-md border px-2 py-1">{tNode("retail.retailSupplierImportPreview.valid", { validRows: summary.validRows })}</span>
-        <span className="rounded-md border px-2 py-1">{tNode("retail.retailSupplierImportPreview.validUnits", { totalUnits: summary.totalUnits })}</span>
         <span className="rounded-md border px-2 py-1">
-          {tNode("retail.retailSupplierImportPreview.estimatedCostValidLines", { currency, totalCost: formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 }) })}
+          {tNode("retail.retailSupplierImportPreview.valid", { validRows: summary.validRows })}
+        </span>
+        <span className="rounded-md border px-2 py-1">
+          {tNode("retail.retailSupplierImportPreview.validUnits", { totalUnits: summary.totalUnits })}
+        </span>
+        <span className="rounded-md border px-2 py-1">
+          {tNode("retail.retailSupplierImportPreview.estimatedCostValidLines", {
+            currency,
+            totalCost: formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
+          })}
         </span>
         {summary.invalidRows > 0 && (
           <span className="text-destructive">
@@ -111,7 +118,9 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
         )}
       </div>
       {rows.some((row) => row.mainImage || row.extraImages.length > 0) && (
-        <p className="text-xs text-muted-foreground">{t("retail.retailSupplierImportPreview.imageColumnsInThisSpreadsheetAre")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("retail.retailSupplierImportPreview.imageColumnsInThisSpreadsheetAre")}
+        </p>
       )}
       {catalogChecking && (
         <p className="text-xs text-muted-foreground">
@@ -131,22 +140,37 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
       {catalogPreview && (
         <div className="space-y-1">
           <p className="text-xs font-medium">
-            {tNode("retail.retailSupplierImportPreview.catalogNewStylesNewVariantsExisting", { newProducts: catalogPreview.summary.newProducts, newVariants: catalogPreview.summary.newVariants, existingVariants: catalogPreview.summary.existingVariants, conflicts: catalogPreview.summary.conflicts })}
+            {tNode("retail.retailSupplierImportPreview.catalogNewStylesNewVariantsExisting", {
+              newProducts: catalogPreview.summary.newProducts,
+              newVariants: catalogPreview.summary.newVariants,
+              existingVariants: catalogPreview.summary.existingVariants,
+              conflicts: catalogPreview.summary.conflicts,
+            })}
           </p>
           <p className="text-xs text-muted-foreground">
-            {t("retail.retailSupplierImportPreview.barcodes")} {catalogPreview.barcodePlans.filter((plan) => plan.action === "reuse").length} {t("retail.retailSupplierImportPreview.existingRetained")}{" "}
-            {catalogPreview.barcodePlans.filter((plan) => plan.action === "supplier").length} {t("retail.retailSupplierImportPreview.supplierCodesKept")}{" "}
-            {catalogPreview.barcodePlans.filter((plan) => plan.action === "generate").length} {t("retail.retailSupplierImportPreview.toGenerateOnConfirmation")}
+            {t("retail.retailSupplierImportPreview.barcodes")}{" "}
+            {catalogPreview.barcodePlans.filter((plan) => plan.action === "reuse").length}{" "}
+            {t("retail.retailSupplierImportPreview.existingRetained")}{" "}
+            {catalogPreview.barcodePlans.filter((plan) => plan.action === "supplier").length}{" "}
+            {t("retail.retailSupplierImportPreview.supplierCodesKept")}{" "}
+            {catalogPreview.barcodePlans.filter((plan) => plan.action === "generate").length}{" "}
+            {t("retail.retailSupplierImportPreview.toGenerateOnConfirmation")}
           </p>
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        {tNode("retail.retailSupplierImportPreview.supplierLocationDate", { legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected", name: knownLocation?.name || "not selected", invoiceDate: invoiceDate || "not selected" })}
+        {tNode("retail.retailSupplierImportPreview.supplierLocationDate", {
+          legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected",
+          name: knownLocation?.name || "not selected",
+          invoiceDate: invoiceDate || "not selected",
+        })}
         {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
       </p>
       {issueRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-destructive">{tNode("retail.retailSupplierImportPreview.rowsNeedCorrections", { count: issueRows.length })}</span>
+          <span className="text-xs text-destructive">
+            {tNode("retail.retailSupplierImportPreview.rowsNeedCorrections", { count: issueRows.length })}
+          </span>
           <Button type="button" size="sm" variant="outline" onClick={onToggleProblemsOnly}>
             {showProblemsOnly ? "Show all rows" : "Show only error rows"}
           </Button>
@@ -181,19 +205,18 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
             header: "Barcode",
             cell: (row) => (
               <>
-
-          {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
-          {barcodeByRow.get(row.rowNumber) && (
-            <div className="text-muted-foreground">
-              {barcodeByRow.get(row.rowNumber)?.action === "reuse"
-                ? "Existing · unchanged"
-                : barcodeByRow.get(row.rowNumber)?.action === "supplier"
-                  ? "Supplier code"
-                  : barcodeByRow.get(row.rowNumber)?.action === "conflict"
-                    ? "Barcode conflict"
-                    : "New EAN-13 (not reserved)"}
-            </div>
-          )}
+                {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
+                {barcodeByRow.get(row.rowNumber) && (
+                  <div className="text-muted-foreground">
+                    {barcodeByRow.get(row.rowNumber)?.action === "reuse"
+                      ? "Existing · unchanged"
+                      : barcodeByRow.get(row.rowNumber)?.action === "supplier"
+                        ? "Supplier code"
+                        : barcodeByRow.get(row.rowNumber)?.action === "conflict"
+                          ? "Barcode conflict"
+                          : "New EAN-13 (not reserved)"}
+                  </div>
+                )}
               </>
             ),
           },
@@ -203,30 +226,29 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
             phone: "wide",
             cell: (row) => (
               <>
-
-          {row.errors.length ||
-          catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
-            <span className="text-destructive">
-              {[
-                ...row.errors,
-                ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
-                  ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
-                  : []),
-              ].join("; ")}
-            </span>
-          ) : (
-            <span className="text-success-soft-foreground">
-              {catalogByRow.get(row.rowNumber)
-                ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
-                : "Local validation passed"}
-            </span>
-          )}
-          {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
-            catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
-              <div key={index} className="text-muted-foreground">
-                {msg}
-              </div>
-            ))}
+                {row.errors.length || catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
+                  <span className="text-destructive">
+                    {[
+                      ...row.errors,
+                      ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
+                        ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
+                        : []),
+                    ].join("; ")}
+                  </span>
+                ) : (
+                  <span className="text-success-soft-foreground">
+                    {(() => {
+                      const catalogRow = catalogByRow.get(row.rowNumber);
+                      return catalogRow ? catalogLabels[catalogRow.status] : "Local validation passed";
+                    })()}
+                  </span>
+                )}
+                {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
+                  catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
+                    <div key={index} className="text-muted-foreground">
+                      {msg}
+                    </div>
+                  ))}
               </>
             ),
           },
@@ -237,7 +259,9 @@ const { t, tNode } = useModuleTranslation(retailCatalog);
       />
       {previewRows.length > 100 && (
         <p className="text-xs text-muted-foreground">
-          {tNode("retail.retailSupplierImportPreview.displayingFirst100Of", { count: previewRows.length })} {showProblemsOnly ? "problem" : "total"} {t("retail.retailSupplierImportPreview.rowsAllRowsWereCheckedDownload")}
+          {tNode("retail.retailSupplierImportPreview.displayingFirst100Of", { count: previewRows.length })}{" "}
+          {showProblemsOnly ? "problem" : "total"}{" "}
+          {t("retail.retailSupplierImportPreview.rowsAllRowsWereCheckedDownload")}
         </p>
       )}
     </div>

@@ -143,7 +143,10 @@ export const DailyScanContent = memo(function DailyScanContent({
                   header: "Scanned At",
                   align: "end",
                   className: "text-sm text-muted-foreground",
-                  cell: (b) => formatDatePattern(scannedRefMap.get(b.reference_number)!.scanned_at, "HH:mm:ss"),
+                  cell: (b) => {
+                    const scan = scannedRefMap.get(b.reference_number);
+                    return scan ? formatDatePattern(scan.scanned_at, "HH:mm:ss") : "—";
+                  },
                 },
                 {
                   id: "actions",
@@ -152,7 +155,8 @@ export const DailyScanContent = memo(function DailyScanContent({
                   phone: "actions",
                   className: "w-10",
                   cell: (b) => {
-                    const scanRow = scannedRefMap.get(b.reference_number)!;
+                    const scanRow = scannedRefMap.get(b.reference_number);
+                    if (!scanRow) return null;
                     return (
                       <Button
                         variant="ghost"

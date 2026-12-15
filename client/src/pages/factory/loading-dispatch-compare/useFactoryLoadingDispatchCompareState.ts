@@ -84,11 +84,15 @@ export function useFactoryLoadingDispatchCompareState() {
     financialReconciliation.data?.summary.duplicateScans === 0 &&
     financialReconciliation.data?.summary.unexpectedScans === 0;
   const selectedCurrent = selectedMissing.filter((id) => missingFromLoading.some((bale) => bale.orderBaleId === id));
-  const selectedBales = missingFromLoading.filter((bale) => selectedCurrent.includes(bale.orderBaleId!));
+  const selectedBales = missingFromLoading.filter(
+    (bale) => bale.orderBaleId !== undefined && selectedCurrent.includes(bale.orderBaleId)
+  );
   const selectedKg = selectedBales.reduce((sum, bale) => sum + (Number(bale.weightKg) || 0), 0);
   const selectAllMissing = () => {
     setSelectedMissing(
-      selectedCurrent.length === missingFromLoading.length ? [] : missingFromLoading.map((bale) => bale.orderBaleId!)
+      selectedCurrent.length === missingFromLoading.length
+        ? []
+        : missingFromLoading.flatMap((bale) => (bale.orderBaleId === undefined ? [] : [bale.orderBaleId]))
     );
   };
   const removeSelected = async () => {

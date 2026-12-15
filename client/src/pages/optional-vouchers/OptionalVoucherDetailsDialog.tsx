@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -103,7 +104,10 @@ export function OptionalVoucherDetailsDialog({
           )
         : [],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${voucher!.id}/revisions`);
+      const response = await apiRequest(
+        "GET",
+        `/api/stock-transfers/by-voucher/${defined(voucher, "voucher").id}/revisions`
+      );
       if (!response.ok) throw new Error("Could not load revision history");
       const data = await response.json();
       return Array.isArray(data) ? data : (data?.revisions ?? []);
@@ -121,7 +125,10 @@ export function OptionalVoucherDetailsDialog({
         )
       : [],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/suppliers/${purchaseOrderData!.supplierId}/balance`);
+      const response = await apiRequest(
+        "GET",
+        `/api/suppliers/${defined(purchaseOrderData, "purchase order").supplierId}/balance`
+      );
       if (!response.ok) return null;
       const data = await response.json();
       return data?.balance?.toString() ?? null;

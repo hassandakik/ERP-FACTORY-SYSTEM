@@ -197,7 +197,7 @@ export function usePurchaseOrderEditData() {
           quantity: item.quantity,
           rate: item.rate,
           itemName: changed && historical ? item.itemName : old.itemName,
-          ...(changed ? { replacementStockItemId: item.stockItemId! } : {}),
+          ...(changed && item.stockItemId ? { replacementStockItemId: item.stockItemId } : {}),
         };
       });
       if (

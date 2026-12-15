@@ -111,7 +111,12 @@ export function useAgentLedger(
         url,
         selectedCompany.id,
         (entry) => {
-          if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0)
+          if (
+            entry.kind === "memo" &&
+            entry.memoIndex != null &&
+            Number.isSafeInteger(entry.memoIndex) &&
+            entry.memoIndex >= 0
+          )
             return "memo:" + entry.memoIndex;
           if (
             entry.kind === "posted" &&

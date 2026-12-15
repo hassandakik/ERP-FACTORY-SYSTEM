@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const html2canvas = vi.fn();
@@ -98,6 +99,7 @@ function captureOnce(fetchMock: ReturnType<typeof vi.fn>, fast = false) {
   });
 }
 
+const byId = (doc: Document, id: string) => defined(doc.getElementById(id), "#" + id + " element");
 describe("screen feed capture engine", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -369,8 +371,8 @@ describe("screen feed capture engine", () => {
       (document.getElementById("flag") as HTMLInputElement).checked = false;
       (document.getElementById("note") as HTMLTextAreaElement).value = "Line";
       (document.getElementById("pick") as HTMLSelectElement).value = "b";
-      document.getElementById("rich")!.innerHTML = "<b>Bold</b>";
-      const list = document.getElementById("list")!;
+      byId(document, "rich").innerHTML = "<b>Bold</b>";
+      const list = byId(document, "list");
       list.scrollTop = 120;
       let clone: Document | null = null;
       html2canvas.mockImplementation(async (_element, options: { onclone?: (doc: Document) => void }) => {
@@ -382,13 +384,13 @@ describe("screen feed capture engine", () => {
 
       await captureAndUploadScreenFrame({ ...base(), scrollElements: [list] });
 
-      const copy = clone!;
+      const copy = defined<Document>(clone, "rendered clone document");
       expect((copy.getElementById("name") as HTMLInputElement).value).toBe("Typed");
-      expect(copy.getElementById("flag")!.hasAttribute("checked")).toBe(false);
-      expect(copy.getElementById("note")!.textContent).toBe("Line");
+      expect(byId(copy, "flag").hasAttribute("checked")).toBe(false);
+      expect(byId(copy, "note").textContent).toBe("Line");
       expect((copy.getElementById("pick") as HTMLSelectElement).value).toBe("b");
-      expect(copy.getElementById("rich")!.innerHTML).toBe("<b>Bold</b>");
-      expect(copy.getElementById("list")!.scrollTop).toBe(120);
+      expect(byId(copy, "rich").innerHTML).toBe("<b>Bold</b>");
+      expect(byId(copy, "list").scrollTop).toBe(120);
       // The original page keeps no capture bookkeeping.
       expect(list.getAttributeNames().some((name) => name.startsWith("data-") && name !== "contenteditable")).toBe(
         false

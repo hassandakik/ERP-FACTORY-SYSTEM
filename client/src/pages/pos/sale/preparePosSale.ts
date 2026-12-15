@@ -147,7 +147,7 @@ function buildPayload(input: PosSaleInput, editingAsPos: boolean, pricing: SaleP
       ? undefined
       : isCreditSale
         ? parseInt(input.selectedCustomerId)
-        : parseInt(input.paymentAccountId!),
+        : parseInt(input.paymentAccountId ?? ""),
     isCreditSale,
     notes: input.notes,
     voucherDate: input.saleDate,

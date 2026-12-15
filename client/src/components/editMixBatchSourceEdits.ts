@@ -39,7 +39,7 @@ function newSupplierSource(
   return {
     source: {
       type: "supplier",
-      sourceId: stock.supplierId!,
+      sourceId: stock.supplierId,
       label: stock.supplierName,
       weightKg: weight,
       costPerKg,

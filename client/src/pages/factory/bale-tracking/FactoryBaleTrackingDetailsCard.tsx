@@ -82,6 +82,7 @@ export function FactoryBaleTrackingDetailsCard({
   result: BaleSearchResult;
   navigate: ReturnType<typeof useLocation>[1];
 }) {
+  const dispatch = result.dispatch;
   return (
     <div className="space-y-4">
       {/* Status header card */}
@@ -128,7 +129,7 @@ export function FactoryBaleTrackingDetailsCard({
       </Card>
 
       {/* Dispatch info */}
-      {result.dispatch && (
+      {dispatch && (
         <Card>
           <CardHeader className="pb-2 pt-4">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -142,76 +143,76 @@ export function FactoryBaleTrackingDetailsCard({
                 <p className="text-xs text-muted-foreground">Batch</p>
                 <button
                   className="max-w-full break-all text-start font-mono font-semibold text-blue-600 hover:underline dark:text-blue-400"
-                  onClick={() => navigate(`/factory/dispatch-batches/${result.dispatch!.batchId}`)}
+                  onClick={() => navigate(`/factory/dispatch-batches/${dispatch.batchId}`)}
                   data-testid="link-batch"
                 >
-                  {result.dispatch.batchNumber}
+                  {dispatch.batchNumber}
                 </button>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Batch Status</p>
                 <Badge className={STATUS_CONFIG[result.status as keyof typeof STATUS_CONFIG]?.color || ""}>
-                  {result.dispatch.batchStatus}
+                  {dispatch.batchStatus}
                 </Badge>
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Customer</p>
                 <p className="wrap-break-word" data-testid="text-dispatch-customer">
-                  {result.dispatch.customerName || "—"}
+                  {dispatch.customerName || "—"}
                 </p>
               </div>
-              {result.dispatch.proformaName && (
+              {dispatch.proformaName && (
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Proforma</p>
-                  <p className="wrap-break-word">{result.dispatch.proformaName}</p>
+                  <p className="wrap-break-word">{dispatch.proformaName}</p>
                 </div>
               )}
               <div>
                 <p className="text-xs text-muted-foreground">Truck Ride</p>
-                <p className="font-mono">#{result.dispatch.rideNumber}</p>
+                <p className="font-mono">#{dispatch.rideNumber}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Ride Status</p>
                 <Badge variant="outline" className="text-xs">
-                  {result.dispatch.rideStatus}
+                  {dispatch.rideStatus}
                 </Badge>
               </div>
-              {result.dispatch.truckPlate && (
+              {dispatch.truckPlate && (
                 <div>
                   <p className="text-xs text-muted-foreground">Truck Plate</p>
-                  <p className="font-mono">{result.dispatch.truckPlate}</p>
+                  <p className="font-mono">{dispatch.truckPlate}</p>
                 </div>
               )}
-              {result.dispatch.driverName && (
+              {dispatch.driverName && (
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Driver</p>
-                  <p className="wrap-break-word">{result.dispatch.driverName}</p>
+                  <p className="wrap-break-word">{dispatch.driverName}</p>
                 </div>
               )}
-              {result.dispatch.amount && (
+              {dispatch.amount && (
                 <div>
                   <p className="text-xs text-muted-foreground">Amount</p>
                   <p className="font-mono font-medium">
-                    {result.dispatch.currency} {fmtNum(result.dispatch.amount)}
+                    {dispatch.currency} {fmtNum(dispatch.amount)}
                   </p>
                 </div>
               )}
             </div>
 
             {/* Invoice info if sold */}
-            {result.dispatch.invoiceNumber && result.dispatch.orderId && (
+            {dispatch.invoiceNumber && dispatch.orderId && (
               <div className="mt-4 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Invoice</p>
                   <p className="break-all font-mono font-semibold" data-testid="text-invoice-number">
-                    {result.dispatch.invoiceNumber}
+                    {dispatch.invoiceNumber}
                   </p>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
                   className="w-full sm:w-auto"
-                  onClick={() => navigate(`/factory/sales/invoices/${result.dispatch!.orderId}`)}
+                  onClick={() => navigate(`/factory/sales/invoices/${dispatch.orderId}`)}
                   data-testid="button-view-invoice"
                 >
                   <FileText className="w-3.5 h-3.5 me-1.5" />
@@ -225,7 +226,7 @@ export function FactoryBaleTrackingDetailsCard({
                 size="sm"
                 variant="outline"
                 className="w-full sm:w-auto"
-                onClick={() => navigate(`/factory/dispatch-batches/${result.dispatch!.batchId}`)}
+                onClick={() => navigate(`/factory/dispatch-batches/${dispatch.batchId}`)}
                 data-testid="button-view-batch"
               >
                 <ArrowRight className="w-3.5 h-3.5 me-1.5 rtl:-scale-x-100" />

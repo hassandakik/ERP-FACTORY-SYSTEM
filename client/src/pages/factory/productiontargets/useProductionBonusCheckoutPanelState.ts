@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -174,7 +175,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     mutationFn: (rate?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request("POST", "/api/factory/staff-tracking/production-bonuses/rate", {
-        workerId: editingRate!.workerId,
+        workerId: defined(editingRate, "edited bonus rate").workerId,
         effectiveFrom: localDateStr(new Date()),
         ratePerBale: rate ?? newRate,
       });
@@ -191,7 +192,9 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request(
         "POST",
-        "/api/factory/staff-tracking/production-bonuses/payments/" + reverse!.paymentId + "/reverse",
+        "/api/factory/staff-tracking/production-bonuses/payments/" +
+          defined(reverse, "bonus payment to reverse").paymentId +
+          "/reverse",
         {
           confirm: true,
           reversalDate: paymentDate,

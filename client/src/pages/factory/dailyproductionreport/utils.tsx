@@ -237,8 +237,12 @@ export function groupByCategory<Row extends { categoryName: string | null }>(
   const map = new Map<string, Row[]>();
   for (const row of rows) {
     const cat = row.categoryName || "—";
-    if (!map.has(cat)) map.set(cat, []);
-    map.get(cat)!.push(row);
+    let bucket = map.get(cat);
+    if (!bucket) {
+      bucket = [];
+      map.set(cat, bucket);
+    }
+    bucket.push(row);
   }
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }

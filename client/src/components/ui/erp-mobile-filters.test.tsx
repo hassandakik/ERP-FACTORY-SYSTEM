@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErpMobileFilters } from "./erp-mobile-filters";
@@ -53,7 +54,8 @@ describe("useErpPhoneLayout", () => {
     media = mockMatchMedia(false);
     const { result } = renderHook(() => useErpPhoneLayout());
     expect(result.current).toBe(false);
-    act(() => media!.set(true));
+    const phoneMedia = defined(media, "mocked phone media query");
+    act(() => phoneMedia.set(true));
     expect(result.current).toBe(true);
   });
 });
