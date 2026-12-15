@@ -1,10 +1,115 @@
 [
   {
-    "version": "3.2.3",
-    "date": "2026-12-14",
+    "version": "3.3.6",
+    "date": "2026-12-15",
     "changes": [
       "Open Stock Query in a new tab from Sales Report MHD item names, keeping the current report open.",
       "Global Ledger account and group dialogs and the sack invoice import table now use the shared table and form dialogs, with Arabic and French translations for the new Global Ledger and sack invoice messages."
+    ]
+  },
+  {
+    "version": "3.3.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Permanently reversed linked offload charges now leave Optional Vouchers and Daybook automatically, including earlier reversals."
+    ]
+  },
+  {
+    "version": "3.3.4",
+    "date": "2026-12-15",
+    "changes": [
+      "Reconcile By Location stock values and exports to saved inventory costs instead of recalculating from rounded unit rates."
+    ]
+  },
+  {
+    "version": "3.3.3",
+    "date": "2026-12-15",
+    "changes": [
+      "Show the container number and Container Offload for linked receipts in Stock Movement."
+    ]
+  },
+  {
+    "version": "3.3.2",
+    "date": "2026-12-15",
+    "changes": [
+      "Hide fully canceled linked offloads from Stock Movement without hiding their corrected replacements or changing stock balances."
+    ]
+  },
+  {
+    "version": "3.3.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Include the latest edited sale in the reviewed offload recalculation."
+    ]
+  },
+  {
+    "version": "3.3.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Show or hide zero-stock items in the By Location inventory table and its export."
+    ]
+  },
+  {
+    "version": "3.2.11",
+    "date": "2026-12-15",
+    "changes": [
+      "Register the reviewed offload correction for deployment."
+    ]
+  },
+  {
+    "version": "3.2.10",
+    "date": "2026-12-15",
+    "changes": [
+      "Recalculate reviewed original linked receipts, transfers, sold costs and remaining stock by bale quantity while retaining voucher numbers and audit history."
+    ]
+  },
+  {
+    "version": "3.2.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Spread freight and other landed charges by bale quantity on new linked container offloads without changing the total container cost."
+    ]
+  },
+  {
+    "version": "3.2.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Match Eurogulf -LSHI codes to requested base codes in cross-company container comparisons and Excel exports even when PO links are missing."
+    ]
+  },
+  {
+    "version": "3.2.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Remove optional local payments from Daybook after a permanent offload reversal while retaining the audit history."
+    ]
+  },
+  {
+    "version": "3.2.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Match linked Eurogulf Lubumbashi stock codes to the original proforma codes in container comparisons and exports without changing stock records."
+    ]
+  },
+  {
+    "version": "3.2.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore Global Ledger and Agent Ledger customer statements by returning the actual voucher entry IDs for customer and customer-linked ledger rows. No balances, vouchers or permissions are changed."
+    ]
+  },
+  {
+    "version": "3.2.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix the same-day linked periodic offload reversal and corrected-receipt check so it reconciles the replacement receipt the way production does (at commit), instead of failing on an internal timing detail of the test harness. No change to app behaviour; the underlying posting logic was already correct."
+    ]
+  },
+  {
+    "version": "3.2.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Keep the engineering documentation index accurate: register the layering/i18n/list-limit status note, link it from the docs index, and correct the registered-route count in the system-quality program page to match the live route manifest (2,618). Documentation only; no change to the application."
     ]
   },
   {

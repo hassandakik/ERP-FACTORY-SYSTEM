@@ -1,3 +1,4 @@
+import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
@@ -23,6 +24,8 @@ export function CombinedStockView(props: CombinedStockViewProps) {
 }
 
 function CombinedStockViewScoped({
+  showZeroStock,
+  setShowZeroStock,
   allInventoryLoading,
   filteredCombinedRows: baseRows,
   allInventoryData,
@@ -181,6 +184,15 @@ function CombinedStockViewScoped({
               Clear column filters
             </Button>
           )}
+          <Button
+            type="button"
+            variant={showZeroStock ? "default" : "outline"}
+            aria-pressed={showZeroStock}
+            onClick={() => setShowZeroStock(!showZeroStock)}
+            data-testid="button-combined-zero-stock"
+          >
+            {showZeroStock ? "Hide 0 Stock" : "Show 0 Stock"}
+          </Button>
           <CombinedStockExcelExport
             rows={filteredCombinedRows}
             visibleLocations={visibleLocations}
@@ -261,7 +273,7 @@ function CombinedStockStatsBar({
       {!posUser && (
         <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
           <span className="text-sm font-semibold font-mono text-primary">
-            {formatAmount(rows.reduce((s, r) => s + r.totalValue, 0))}
+            {formatAmount(sumFinancialInventoryRows(rows))}
           </span>
           <span className="text-xs text-muted-foreground">{filtersActive ? "filtered value" : "total value"}</span>
         </div>

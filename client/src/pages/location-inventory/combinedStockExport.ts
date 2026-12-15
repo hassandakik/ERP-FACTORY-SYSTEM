@@ -1,3 +1,4 @@
+import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 import type { RowsExportColumn, RowsExportValue } from "@/components/export/RowsExportMenu";
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import type { CombinedStockRow, InventoryLocationOption } from "./locationInventoryTypes";
@@ -40,7 +41,7 @@ export function buildCombinedStockExport(
       { header: "Avg Cost", type: "unit-price", value: (row) => (row.avgCost > 0 ? project(row.avgCost) : null) },
       { header: "Total Value", type: "money", value: (row) => project(row.totalValue) }
     );
-    footer.push(null, project(rows.reduce((sum, row) => sum + row.totalValue, 0)));
+    footer.push(null, project(sumFinancialInventoryRows(rows)));
   }
 
   return { columns, footer, currencyCode: resolveUsdDisplayAmount(currency, 0).currency };
