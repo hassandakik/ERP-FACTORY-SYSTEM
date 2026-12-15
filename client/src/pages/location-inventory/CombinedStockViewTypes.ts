@@ -11,6 +11,8 @@ import type {
 type StockCategory = { id: number; name: string; active: boolean };
 
 export interface CombinedStockViewProps {
+  showZeroStock: boolean;
+  setShowZeroStock: (show: boolean) => void;
   allInventoryLoading: boolean;
   filteredCombinedRows: CombinedStockRow[];
   allInventoryData: InventoryItem[];
