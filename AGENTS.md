@@ -15,6 +15,6 @@ These instructions apply to every human or AI contributor, including ChatGPT, Co
 
 ## HMD AI connector compatibility
 
-- Read `config/hmd-connector-compatibility.json` and the pinned connector audit before changing API contracts, permissions, navigation or applicable business operations.
+- Read `.github/hmd-connector-compatibility.json` and the pinned connector audit before changing API contracts, permissions, navigation or applicable business operations.
 - Any applicable feature must update the matching connector operation/service contract, permission and tests, or document a reviewed non-tool exclusion. Refresh the pinned connector audit and update this repository's connector reference when contract evidence changes. Static evidence is not authorization; do not enable connector operations before their own security and rollout gates.
 - The HMD connector compatibility job is part of the aggregate PR check. Do not bypass it or alter the pin solely to silence drift. Keep the two repository changes coordinated and independently reviewable.

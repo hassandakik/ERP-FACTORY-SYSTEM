@@ -746,7 +746,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            config/hmd-connector-compatibility.json
+            .github/hmd-connector-compatibility.json
             config/route-manifest.json
             config/route-access-manifest.json
             config/ratchets.json
@@ -760,7 +760,7 @@ jobs:
       - name: Validate immutable connector reference
         id: connector
         run: |
-          node -e 'const p=require("./config/hmd-connector-compatibility.json");if(p.repository!=="hassandakik/hmd-system-connector"||!/^[a-f0-9]{40}$/.test(p.connectorCommit))process.exit(1);console.log("sha="+p.connectorCommit)' >> "$GITHUB_OUTPUT"
+          node -e 'const p=require("./.github/hmd-connector-compatibility.json");if(p.repository!=="hassandakik/hmd-system-connector"||!/^[a-f0-9]{40}$/.test(p.connectorCommit))process.exit(1);console.log("sha="+p.connectorCommit)' >> "$GITHUB_OUTPUT"
       - name: Checkout connector audit data only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

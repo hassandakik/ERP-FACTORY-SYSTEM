@@ -110,7 +110,7 @@ if want static; then
   step ci-node-tests 'node --test tests/ci-*.node.test.mjs'
   step pr-protection-policy 'node scripts/verify-pr-protection-policy.mjs'
   # Mirrors the hmd-connector-contract job: fetch only the pinned connector commit, then check.
-  step hmd-connector-contract 'sha=$(node -p "require(\"./config/hmd-connector-compatibility.json\").connectorCommit") \
+  step hmd-connector-contract 'sha=$(node -p "require(\"./.github/hmd-connector-compatibility.json\").connectorCommit") \
     && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && rm -rf "$OUT/hmd-connector" && git init -q "$OUT/hmd-connector" \
     && git -C "$OUT/hmd-connector" fetch -q --depth 1 https://github.com/hassandakik/hmd-system-connector "$sha" \
     && git -C "$OUT/hmd-connector" checkout -q FETCH_HEAD \

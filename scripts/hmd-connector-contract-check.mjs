@@ -8,7 +8,7 @@ const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
 const read = (dir, name) => JSON.parse(readFileSync(path.join(dir, name), "utf8"));
-const pin = read(erp, "config/hmd-connector-compatibility.json");
+const pin = read(erp, ".github/hmd-connector-compatibility.json");
 assert.equal(git(connector, "rev-parse", "HEAD"), pin.connectorCommit, "Wrong connector checkout");
 assert.equal(git(erp, "status", "--porcelain", "--untracked-files=no"), "", "ERP tracked files changed during checkout");
 assert.equal(git(connector, "status", "--porcelain", "--untracked-files=no"), "", "Connector tracked files changed during checkout");
