@@ -1,8 +1,10 @@
+import { financialErpStockRowValue } from "@shared/financialErpStockValue";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo } from "react";
 import type { CombinedStockRow, InventoryItem } from "./locationInventoryTypes";
 
 interface UseCombinedStockRowsParams {
+  showZeroStock?: boolean;
   allInventoryData: InventoryItem[];
   allStockGroupFilter: string;
   allStockCategoryFilter: string[];
@@ -11,6 +13,7 @@ interface UseCombinedStockRowsParams {
 }
 
 export function useCombinedStockRows({
+  showZeroStock = false,
   allInventoryData,
   allStockGroupFilter,
   allStockCategoryFilter,
@@ -41,10 +44,9 @@ export function useCombinedStockRows({
     const itemMap = new Map<number, CombinedStockAccumulator>();
     allInventoryData.forEach((item) => {
       const qty = parseFloat(item.quantity || "0");
-      if (qty === 0) return;
-      let row = itemMap.get(item.stockItemId);
-      if (!row) {
-        row = {
+      if (!showZeroStock && qty === 0) return;
+      if (!itemMap.has(item.stockItemId)) {
+        itemMap.set(item.stockItemId, {
           stockItemId: item.stockItemId,
           stockItemName: item.stockItemName || "",
           stockItemCode: item.stockItemCode || "",
@@ -56,23 +58,23 @@ export function useCombinedStockRows({
           totalQty: 0,
           weightedCostSum: 0,
           totalValue: 0,
-        };
-        itemMap.set(item.stockItemId, row);
+        });
       }
+      const row = itemMap.get(item.stockItemId)!;
       const locName = item.locationName || "";
       row.qtyByLocationName[locName] = (row.qtyByLocationName[locName] || 0) + qty;
       row.totalQty += qty;
-      const avgRate = parseFloat(item.averageRate || "0");
-      const signedValue = qty * avgRate;
-      row.weightedCostSum += signedValue;
-      // Match Net Position: negative stock must reduce stock value, not add to it.
-      row.totalValue += signedValue;
+      const value = financialErpStockRowValue(qty, item.totalValue, item.excludedFromFinancialStock);
+      // Net Position counts the saved value, including signed shortage cost.
+      // Average rate is a display value, not the source of stock valuation.
+      row.totalValue = value.plus(row.totalValue).toNumber();
+      row.weightedCostSum = row.totalValue;
     });
     return [...itemMap.values()].map((row) => ({
       ...row,
       avgCost: row.totalQty > 0 ? row.weightedCostSum / row.totalQty : 0,
     }));
-  }, [allInventoryData]);
+  }, [allInventoryData, showZeroStock]);
 
   const filteredCombinedRows = useMemo(() => {
     return combinedStockRows
@@ -89,7 +91,8 @@ export function useCombinedStockRows({
           if (!allStockCategoryFilter.includes(rowCatId)) return false;
         }
         if (allStockLocationFilter) {
-          if ((row.qtyByLocationName[allStockLocationFilter] || 0) === 0) return false;
+          const quantity = row.qtyByLocationName[allStockLocationFilter];
+          if (quantity == null || (!showZeroStock && quantity === 0)) return false;
         }
         if (allStockSearchTerm) {
           return searchAny(allStockSearchTerm, row.stockItemName, row.stockItemCode);
@@ -99,7 +102,14 @@ export function useCombinedStockRows({
       .sort(
         (a, b) => a.stockGroupName.localeCompare(b.stockGroupName) || a.stockItemName.localeCompare(b.stockItemName)
       );
-  }, [combinedStockRows, allStockGroupFilter, allStockCategoryFilter, allStockLocationFilter, allStockSearchTerm]);
+  }, [
+    combinedStockRows,
+    showZeroStock,
+    allStockGroupFilter,
+    allStockCategoryFilter,
+    allStockLocationFilter,
+    allStockSearchTerm,
+  ]);
 
   return { allInventoryLocations, allInventoryGroups, filteredCombinedRows };
 }

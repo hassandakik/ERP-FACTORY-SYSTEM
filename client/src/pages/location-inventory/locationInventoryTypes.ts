@@ -28,6 +28,7 @@ export interface InventoryItem {
   quantity: string;
   averageRate: string | null;
   totalValue: string | null;
+  excludedFromFinancialStock?: boolean;
   stockItemCode: string;
   stockItemName: string;
   stockItemUom: string;

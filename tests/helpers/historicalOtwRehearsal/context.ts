@@ -1,8 +1,3 @@
-import {
-  buildPhase2ParentReview,
-  buildPhase2SupplierReview,
-  buildPhase2CreditReview,
-} from "../../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import { expect } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -13,27 +8,29 @@ import {
   intercompanyPaymentAllocations,
   intercompanyTradeLineLinks,
   intercompanyAuditEvents,
-  inventory,
   poLineItems,
   purchaseOrders,
   vouchers,
 } from "@shared/schema";
-import { createIntercompanyTradeWorld } from "./intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../../server/services/intercompany/payment-core/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
-import { auditDigest, BASELINE_VERSION } from "../../server/services/intercompany/payment-core/cutoverAuditCore";
-import type { CutoverBaseline } from "../../server/services/intercompany/payment-core/supplierTransferPlan";
+import {
+  buildPhase2ParentReview,
+  buildPhase2SupplierReview,
+  buildPhase2CreditReview,
+} from "../../../server/services/intercompany/payment-core/phase2ReviewEvidence";
+import type { db } from "../../../server/db";
+import type { IntercompanyTradeWorld } from "../intercompanyTradeFixture";
+import { collectCutoverDocuments } from "../../../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../../../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../../../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest, BASELINE_VERSION } from "../../../server/services/intercompany/payment-core/cutoverAuditCore";
+import type { CutoverBaseline } from "../../../server/services/intercompany/payment-core/supplierTransferPlan";
 import {
   prepareHistoricalOtwPlan,
   type HistoricalOtwRequest,
-} from "../../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
-import { applyHistoricalOtwRehearsalTx } from "../../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
-import { loadTradeTx } from "../../server/services/intercompany/tradeSyncLoadTradeTx";
-import { historicalOtwKey } from "../../server/services/intercompany/payment-core/historicalOtwProvenance";
-import { rehearseHistoricalLinkedReceiptTx } from "../../server/services/intercompany/receipt";
-import type { DbTransaction } from "../../server/db";
-import type { PoolClient } from "pg";
+} from "../../../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
+import { applyHistoricalOtwRehearsalTx } from "../../../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
+import { loadTradeTx } from "../../../server/services/intercompany/tradeSyncLoadTradeTx";
+import { historicalOtwKey } from "../../../server/services/intercompany/payment-core/historicalOtwProvenance";
 
 export type HistoricalOtwMode = "direct-git" | "periodic-supplier" | "periodic-freight";
 export type HistoricalOtwOperation =
@@ -47,9 +44,19 @@ export type HistoricalOtwOperation =
   | "shortage-plan"
   | "old-hold-stock"
   | "reverse-receive";
+export type RehearsalTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type LoadedTrade = Awaited<ReturnType<typeof loadTradeTx>>["trade"];
 
-export async function seedHistoricalOtwWorld(client: PoolClient, mode: HistoricalOtwMode) {
-  const w = await createIntercompanyTradeWorld(client);
+/** Values that the receipt-side phases update after an earlier correction phase. */
+export interface RehearsalState {
+  verifiedTrade: LoadedTrade;
+  expectedCost: string;
+  expectedQty: number;
+  expectedStockItemId: number;
+}
+
+/** Seeds the original ERP OTW container, purchase, payment and PO on the rolled-back client. */
+export async function seedHistoricalOtw(w: IntercompanyTradeWorld, mode: HistoricalOtwMode) {
   const erp = w.destinationCompanyId,
     properties = w.sourceCompanyId,
     asOf = "2026-06-02";
@@ -131,6 +138,7 @@ export async function seedHistoricalOtwWorld(client: PoolClient, mode: Historica
   const ids = [erp, properties].sort((a, b) => a - b);
   return {
     w,
+    mode,
     erp,
     properties,
     asOf,
@@ -149,15 +157,15 @@ export async function seedHistoricalOtwWorld(client: PoolClient, mode: Historica
     poId,
     lineId,
     ids,
-    mode,
   };
 }
+export type HistoricalOtwSeed = Awaited<ReturnType<typeof seedHistoricalOtw>>;
 
-export type HistoricalOtwSeed = Awaited<ReturnType<typeof seedHistoricalOtwWorld>>;
-
-export async function convertHistoricalOtw(tx: DbTransaction, s: HistoricalOtwSeed) {
+/** Captures the cutover baseline, plans and applies the conversion and checks the converted books. */
+export async function convertHistoricalOtw(tx: RehearsalTx, seed: HistoricalOtwSeed) {
   const {
     w,
+    mode,
     erp,
     properties,
     asOf,
@@ -172,8 +180,7 @@ export async function convertHistoricalOtw(tx: DbTransaction, s: HistoricalOtwSe
     poId,
     lineId,
     ids,
-    mode,
-  } = s;
+  } = seed;
   const topology = await tx
     .select({
       id: companies.id,
@@ -378,53 +385,17 @@ export async function convertHistoricalOtw(tx: DbTransaction, s: HistoricalOtwSe
       role: "Developer",
     })
   ).rejects.toThrow();
-  return { ...s, baseline, result, trade, link };
+  return { baseline, request, plan, result, trade, link, dest };
 }
+export type HistoricalOtwConverted = Awaited<ReturnType<typeof convertHistoricalOtw>>;
+export type RehearsalContext = HistoricalOtwSeed & HistoricalOtwConverted & { tx: RehearsalTx };
 
-export type HistoricalOtwContext = Awaited<ReturnType<typeof convertHistoricalOtw>>;
-export type HistoricalOtwTrade = Awaited<ReturnType<typeof loadTradeTx>>["trade"];
-export interface HistoricalOtwState {
-  verifiedTrade: HistoricalOtwTrade;
-  expectedCost: string;
-  expectedQty: number;
-  expectedStockItemId: number;
-}
-
-export function historicalReceiptInput(
-  c: HistoricalOtwContext,
-  state: HistoricalOtwState,
-  localAccount: number | null
-) {
-  const { w, locationId, inventoryAccountId, trade } = c;
-  const verifiedTrade = state.verifiedTrade;
+/** Starting receipt expectations for a freshly converted trade. */
+export async function initialRehearsalState(ctx: RehearsalContext): Promise<RehearsalState> {
   return {
-    tradeId: trade.tradeId,
-    expectedVersion: verifiedTrade.version,
-    requestKey: w.tag + "-receipt",
-    postingDate: "2026-06-20",
-    locationId,
-    inventoryAccountId,
-    arrivalEvidence: "Verified physical arrival for historical receipt test",
-    reason: "Verified stock receipt",
-    confirmPhysicalArrival: true,
-    confirmNoAdditionalUnpostedCharges: true,
-    ...(localAccount === null
-      ? {}
-      : {
-          localCharges: [
-            { kind: "duties" as const, description: "Duties", amount: "8.50", creditAccountId: localAccount },
-            {
-              kind: "transport" as const,
-              description: "Transport",
-              amount: "11.50",
-              creditAccountId: localAccount,
-            },
-          ],
-        }),
+    verifiedTrade: (await loadTradeTx(ctx.tx, ctx.trade.tradeId, false)).trade,
+    expectedCost: "100.00",
+    expectedQty: 1,
+    expectedStockItemId: ctx.w.stockItemId,
   };
 }
-
-export type HistoricalReceiptInput = ReturnType<typeof historicalReceiptInput>;
-export type HistoricalReceiver = ReturnType<HistoricalOtwContext["w"]["identity"]>;
-export type HistoricalPostedReceipt = Awaited<ReturnType<typeof rehearseHistoricalLinkedReceiptTx>>;
-export type HistoricalInventoryRow = typeof inventory.$inferSelect;

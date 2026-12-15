@@ -4,25 +4,44 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
-import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
 import { money } from "./retailInventoryTypes";
 import type { ReportKind, StockRow, SalesRow } from "./RetailVariantReportsParts";
+import type { ServerHeaderState } from "@/pages/stock-ledger/ServerHeaderFilterMenu";
 import {
-  salesVariantColumns,
-  stockVariantColumns,
-  useVariantReportColumnRules,
-} from "./RetailVariantReportColumnRules";
+  retailSalesReportContract,
+  retailSalesReportFields,
+  retailSalesReportKinds,
+  retailSalesReportLabels,
+  retailStockReportContract,
+  retailStockReportFields,
+  retailStockReportKinds,
+  retailStockReportLabels,
+} from "@shared/retailVariantReportHeaders";
+import { useVariantReportColumnRules } from "./RetailVariantReportColumnRules";
+
+const stockColumns = {
+  fields: retailStockReportFields,
+  labels: retailStockReportLabels,
+  kinds: retailStockReportKinds,
+  contract: retailStockReportContract,
+};
+const salesColumns = {
+  fields: retailSalesReportFields,
+  labels: retailSalesReportLabels,
+  kinds: retailSalesReportKinds,
+  contract: retailSalesReportContract,
+};
 
 export function VariantReportRows({
   kind,
-  scope,
+  headerState,
   isLoading,
   isError,
   stockRows,
   salesRows,
 }: {
   kind: ReportKind;
-  scope: string;
+  headerState: ServerHeaderState;
   isLoading: boolean;
   isError: boolean;
   stockRows: StockRow[];
@@ -37,27 +56,19 @@ export function VariantReportRows({
         <p role="alert" className="text-sm text-destructive">
           Could not load the variant report.
         </p>
-      ) : !stockRows.length && !salesRows.length ? (
+      ) : !stockRows.length && !salesRows.length && !headerState.query ? (
         <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
       ) : kind === "stock" ? (
-        <StockReportTable
-          key={String(stockRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)}
-          scope={scope}
-          rows={stockRows}
-        />
+        <StockReportTable headerState={headerState} rows={stockRows} />
       ) : (
-        <SalesReportTable
-          key={String(salesRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)}
-          scope={scope}
-          rows={salesRows}
-        />
+        <SalesReportTable headerState={headerState} rows={salesRows} />
       )}
     </CardContent>
   );
 }
 
-function SalesReportTable({ rows, scope }: { rows: SalesRow[]; scope: string }) {
-  const rules = useVariantReportColumnRules(rows, salesVariantColumns, scope, "retail-variant-sales");
+function SalesReportTable({ rows, headerState }: { rows: SalesRow[]; headerState: ServerHeaderState }) {
+  const rules = useVariantReportColumnRules(salesColumns, headerState, rows.length, "retail-variant-sales");
   return (
     <>
       {rules.controls}
@@ -95,7 +106,7 @@ function SalesReportTable({ rows, scope }: { rows: SalesRow[]; scope: string }) 
           { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
           { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
         ]}
-        rows={rules.rows}
+        rows={rows}
         rowKey={(row) => row.variantId}
         emptyMessage="No rows match the column filters."
       />
@@ -103,8 +114,8 @@ function SalesReportTable({ rows, scope }: { rows: SalesRow[]; scope: string }) 
   );
 }
 
-function StockReportTable({ rows, scope }: { rows: StockRow[]; scope: string }) {
-  const rules = useVariantReportColumnRules(rows, stockVariantColumns, scope, "retail-variant-stock");
+function StockReportTable({ rows, headerState }: { rows: StockRow[]; headerState: ServerHeaderState }) {
+  const rules = useVariantReportColumnRules(stockColumns, headerState, rows.length, "retail-variant-stock");
   return (
     <>
       {rules.controls}
@@ -153,7 +164,7 @@ function StockReportTable({ rows, scope }: { rows: StockRow[]; scope: string }) 
             cell: (row) => (row.lastSaleAt ? formatDate(row.lastSaleAt) : "—"),
           },
         ]}
-        rows={rules.rows}
+        rows={rows}
         rowKey={(row) => row.variantId}
         emptyMessage="No rows match the column filters."
       />

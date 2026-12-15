@@ -17,6 +17,7 @@ import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
 import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -63,8 +64,8 @@ function GuaranteeForm({
   // ── Move to Cash state ──
   const [moveAmount, setMoveAmount] = useState(remainingGuarantee.toFixed(2));
   const [moveAccountId, setMoveAccountId] = useState<string>("");
-  const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+  const propertiesBase = apiBase === API.properties.rental.path;
+  const defaultCashboxId = propertiesBase ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (!defaultCashboxId) return;
     setPostAccountId((old) => old || String(defaultCashboxId));
@@ -83,12 +84,10 @@ function GuaranteeForm({
   const rentAmountNum = parseFloat(rentAmount || "0");
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    if (apiBase === "/api/properties/rental") {
-      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-    }
+    queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+    queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+    queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+    if (propertiesBase) queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
   };
 
   const resetGuarantee = useMutation({

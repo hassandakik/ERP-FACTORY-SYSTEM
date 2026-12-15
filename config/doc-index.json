@@ -605,6 +605,7 @@
     "docs/audits/erp-phase3-navigation-permissions-ux-2026-11-11.md": "reference",
     "docs/audits/erp-phase4-confirmed-defect-remediation-2026-11-11.md": "reference",
     "docs/audits/historical-sold-bale-cost-reconciliation-review.md": "reference",
+    "docs/audits/layering-i18n-list-limit-status-2026-12-14.md": "reference",
     "docs/audits/mali-hmd-cost-repair-procedure.md": "reference",
     "docs/ci/branch-protection.md": "reference",
     "docs/engineering/api-quickstart.md": "reference",

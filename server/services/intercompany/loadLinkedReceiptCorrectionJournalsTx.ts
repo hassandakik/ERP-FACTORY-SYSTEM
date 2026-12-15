@@ -46,7 +46,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
       r.posting_date::text AS date, r.accounting_basis AS basis, r.landed_cost::text AS "landedCost",
       r.inventory_account_id AS "inventoryAccountId", r.git_account_id AS "gitAccountId",
       r.receipt_voucher_id AS "receiptVoucherId", r.local_charge_voucher_id AS "localVoucherId",
-      r.local_charge_total::text AS "localChargeTotal", a.payload->'localCharges' AS charges,
+      r.local_charge_total::text AS "localChargeTotal", coalesce(latest.body,a.payload)->'localCharges' AS charges,
       r.request_key AS "requestKey", EXISTS (SELECT 1 FROM public.intercompany_destination_receipts prior WHERE prior.trade_id=r.trade_id AND prior.id<r.id) AS replacement,
       (SELECT c.receipt_generation FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=r.local_charge_voucher_id) AS "chargeGeneration"
     FROM public.intercompany_destination_receipts r
@@ -59,10 +59,14 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
       AND a.payload->>'destinationCompanyId'=r.destination_company_id::text
       AND a.payload->>'accountingBasis'=r.accounting_basis
       AND a.payload->>'landedCost'=r.landed_cost::text
-      AND a.payload->>'localChargeTotal'=r.local_charge_total::text
       AND a.payload->>'localChargeVoucherId' IS NOT DISTINCT FROM r.local_charge_voucher_id::text
       AND a.payload->>'voucherId' IS NOT DISTINCT FROM r.receipt_voucher_id::text
-    WHERE r.id=${request.receiptId} AND r.destination_company_id=${companyId}
+    LEFT JOIN LATERAL (SELECT (SELECT revision.payload FROM public.intercompany_audit_events revision
+        WHERE revision.event_type='linked-transport-edit' AND revision.source_reference=r.id::text
+          AND revision.relationship_id=r.relationship_id AND revision.source_company_id=t.source_company_id
+          AND revision.payload->>'destinationCompanyId'=r.destination_company_id::text
+          AND revision.payload->>'tradeId'=r.trade_id::text ORDER BY revision.id DESC LIMIT 1) AS body) latest ON true
+    WHERE coalesce(latest.body,a.payload)->>'localChargeTotal'=r.local_charge_total::text AND r.id=${request.receiptId} AND r.destination_company_id=${companyId}
     FOR UPDATE OF t,r
   `)
   );

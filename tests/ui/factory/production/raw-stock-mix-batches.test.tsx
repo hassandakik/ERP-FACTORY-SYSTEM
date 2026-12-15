@@ -58,11 +58,14 @@ describe("Mix batch list", () => {
     const row = await screen.findByTestId(`row-mix-batch-${MIX_BATCHES[0].id}`);
     expect(screen.getByText(/^1 batch · Used:/)).toBeInTheDocument();
     await page.user.click(within(row).getByTestId(`link-mix-batch-detail-${MIX_BATCHES[0].id}`));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // The dialog is re-rendered once its batch sources load: query it afresh.
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await page.user.click(within(row).getAllByRole("cell")[1]);
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // Closing refreshes the list, so read the row again.
+    const refreshed = await screen.findByTestId(`row-mix-batch-${MIX_BATCHES[0].id}`);
+    await page.user.click(within(refreshed).getAllByRole("cell")[1]);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
   });
 
   it("previews 15 batches and reveals the rest on request", async () => {

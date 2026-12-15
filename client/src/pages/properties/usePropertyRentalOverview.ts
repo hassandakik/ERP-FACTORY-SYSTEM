@@ -2,10 +2,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
+import { API } from "@/lib/api/endpoints";
 import type { Props } from "./property-rental/types";
 import { useGroupedRentalUnits, useRentalOverview } from "@/hooks/rental/useRentalOverview";
 import { hasSingleUsdBasis, rentalReportingFigure } from "@/pages/properties/config/rentalReportingPresentation";
 import type { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
+
+/** One cache entry per company for the warehouse rent and cash balance card. */
+const currentBalanceKey = (companyId?: number) => [
+  API.properties.rentalPayments.path,
+  { companyId, view: "warehouse-balance-summary" },
+];
 
 export function usePropertyRentalOverview(
   {
@@ -76,13 +83,10 @@ export function usePropertyRentalOverview(
   const scopedSnapshot =
     showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
   const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: [
-      "/api/properties/rental/payments",
-      { companyId: selectedCompany?.id, view: "warehouse-balance-summary" },
-    ],
+    queryKey: currentBalanceKey(selectedCompany?.id),
     enabled: showHistoricalPaid && !!selectedCompany?.id,
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/properties/rental/payments?view=warehouse-balance-summary");
+      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
       return response.json();
     },
     staleTime: 0,
@@ -108,15 +112,15 @@ export function usePropertyRentalOverview(
   // The live warehouse KPI is separate from the fixed historical reconciliation.
   // Dedicated ledger movements plus other posted rental receipts, net of transfers.
   const summaryPaid = showHistoricalPaid
-    ? currentRentAndCashBalance !== null
-      ? currentRentAndCashBalance / 100
+    ? rentAndCashReady
+      ? currentRentAndCashBalance! / 100
       : 0
     : usesRentExpensePaidBasis
       ? (postedRentExpensePaid ?? 0)
       : totals.totalPaid;
   const summaryGuarantee = showHistoricalPaid
-    ? scopedSnapshot?.depositBalance != null
-      ? scopedSnapshot.depositBalance / 100
+    ? guaranteeReady
+      ? historyReconciliation!.depositBalance! / 100
       : 0
     : totals.totalGuarantee;
   const paidLabel = showHistoricalPaid ? "RENT + CASH BALANCES" : "TOTAL PAID";

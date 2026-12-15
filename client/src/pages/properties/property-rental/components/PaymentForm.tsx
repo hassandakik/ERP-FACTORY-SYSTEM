@@ -21,6 +21,7 @@ import { useApiBase } from "../shared";
 import { AccountSearchSelect } from "./AccountSearchSelect";
 import { useRentalPaymentAccounts } from "@/hooks/rental/useRentalUnits";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { API } from "@/lib/api/endpoints";
 
 export function PaymentForm({
   contract,
@@ -49,7 +50,7 @@ export function PaymentForm({
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+    apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (defaultCashboxId) {
       setForm((old) => (old.cashAccountId ? old : { ...old, cashAccountId: String(defaultCashboxId) }));
@@ -109,12 +110,12 @@ export function PaymentForm({
     <div className="space-y-3 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties account)" : "Account"}</Label>
+          <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
           <AccountSearchSelect
             accounts={cashAccounts}
             value={form.cashAccountId}
             onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
-            placeholder={apiBase === "/api/properties/rental" ? "Select account…" : "Choose cash/bank account…"}
+            placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
             testId={`select-${testIdPrefix}-cash-box`}
           />
         </div>
@@ -221,7 +222,7 @@ export function PaymentForm({
 
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
-          {apiBase === "/api/properties/rental"
+          {apiBase === API.properties.rental.path
             ? "Select a Properties account. This receipt stays in Properties."
             : "Select a cash/bank account so this payment is posted to the Daybook."}
         </p>

@@ -3,6 +3,7 @@
  * and its exports: names for code-only rows, code matching that ignores case
  * and spaces, and averaged prices when a code appears on several rows.
  */
+import { eurogulfComparisonCodes } from "../server/services/container-loaded-items/eurogulfComparisonCodes";
 import { describe, expect, it } from "vitest";
 import {
   compareProformaToLoaded,
@@ -113,5 +114,70 @@ describe("compareProformaToLoaded", () => {
     });
     const status = Object.fromEntries(rows.map((r) => [r.barcode, r.statusQty]));
     expect(status).toEqual({ A: "OVER_LOADED", B: "UNDER_LOADED", C: "MISSING_FROM_LOADED" });
+  });
+});
+
+describe("linked destination identities", () => {
+  const context = { aliasMap: new Map<string, string>(), stockItemNames: new Map<string, string>() };
+  const destinationCodes = new Map([["EG11311-LSHI", "EG11311"]]);
+
+  it("compares a verified linked loading against the original proforma code", () => {
+    const result = compareProformaToLoaded({
+      ...context,
+      destinationCodes,
+      proformaLines: [row("EG11311", 2)],
+      loadedItems: [row("EG11311-LSHI", 1), row(" eg11311-lshi ", 1)],
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ barcode: "EG11311", expectedQty: 2, loadedQty: 2, statusQty: "MATCH" });
+  });
+
+  it("matches Football on a cross-company comparison without PO links and preserves the loaded value", () => {
+    const loadedItems = [row(" eg84451-lshi ", 1, { pricePerBale: "240" })];
+    const result = compareProformaToLoaded({
+      ...context,
+      loadedItems,
+      proformaLines: [row("EG84451", 1)],
+      destinationCodes: eurogulfComparisonCodes(loadedItems, []),
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ barcode: "EG84451", statusQty: "MATCH", loadedTotalValue: 240 });
+    expect(loadedItems[0].barcode).toBe(" eg84451-lshi ");
+  });
+
+  it("rejects conflicting links, other suffixes and other code families", () => {
+    const loaded = ["EG84451-LSHI", "EG1-KIN", "MJS1-LSHI", "EGX-LSHI"].map((code) => row(code, 1));
+    expect(
+      eurogulfComparisonCodes(loaded, [
+        { source: "EG84451-LSHI", destination: "EG2" },
+        { source: "EG84451-LSHI", destination: "EG84451" },
+      ]).size
+    ).toBe(0);
+  });
+
+  it("keeps codes separate outside a destination comparison", () => {
+    const result = compareProformaToLoaded({
+      ...context,
+      proformaLines: [row("EG11311", 1)],
+      loadedItems: [row("EG11311-LSHI", 1)],
+    });
+    expect(result.map((line) => line.statusQty)).toEqual(["MISSING_FROM_LOADED", "LOADED_NOT_IN_PROFORMA"]);
+  });
+
+  it("preserves a separately loaded base code and prioritizes exact proforma matches", () => {
+    const result = compareProformaToLoaded({
+      ...context,
+      destinationCodes,
+      proformaLines: [row("EG11311", 1)],
+      loadedItems: [row("EG11311", 1), row("EG11311-LSHI", 1)],
+    });
+    expect(result.map((line) => line.statusQty)).toEqual(["MATCH", "LOADED_NOT_IN_PROFORMA"]);
+    const exact = compareProformaToLoaded({
+      ...context,
+      destinationCodes,
+      proformaLines: [row("EG11311", 1), row("EG11311-LSHI", 1)],
+      loadedItems: [row("EG11311-LSHI", 1)],
+    });
+    expect(exact.map((line) => line.statusQty)).toEqual(["MISSING_FROM_LOADED", "MATCH"]);
   });
 });

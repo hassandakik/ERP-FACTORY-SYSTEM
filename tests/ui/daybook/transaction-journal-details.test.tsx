@@ -107,6 +107,9 @@ async function open(view: ReturnType<typeof setup>) {
   return screen.findByRole("dialog", { name: "Voucher Details" });
 }
 
+// Read the dialog afresh: the loading dialog is replaced by a new element once details arrive.
+const dialogText = () => screen.getByRole("dialog", { name: "Voucher Details" }).textContent;
+
 describe("All Daybook uses the standard voucher details", () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -115,15 +118,15 @@ describe("All Daybook uses the standard voucher details", () => {
 
   it.each(cases)("matches Daybook's displayed content for $type", async (scenario) => {
     const normal = setup(scenario.type, false, scenario);
-    const normalDialog = await open(normal);
-    await waitFor(() => expect(normalDialog).toHaveTextContent(scenario.marker));
-    const expected = normalDialog.textContent;
+    await open(normal);
+    await waitFor(() => expect(dialogText()).toContain(scenario.marker));
+    const expected = dialogText();
     normal.unmount();
 
     const journal = setup(scenario.type, true, scenario);
-    const journalDialog = await open(journal);
-    await waitFor(() => expect(journalDialog).toHaveTextContent(scenario.marker));
-    await waitFor(() => expect(journalDialog.textContent).toBe(expected));
+    await open(journal);
+    await waitFor(() => expect(dialogText()).toContain(scenario.marker));
+    await waitFor(() => expect(dialogText()).toBe(expected));
     expect(journal.writes()).toEqual([]);
     expect(journal.api.callsTo("GET", "/api/global/transactions/:id/view-entries")).toHaveLength(0);
   });

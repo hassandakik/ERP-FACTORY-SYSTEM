@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 
@@ -33,7 +34,7 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
     queryFn: async () => {
       // Route through the shared request layer (credentials + no-store read
       // handling) instead of a raw fetch; behavior is unchanged.
-      const response = await apiRequest("GET", "/api/user-presence?view=global-summary");
+      const response = await apiRequest("GET", API.userPresence.globalSummary.path);
       return response.json();
     },
     staleTime: 0,
@@ -65,8 +66,8 @@ export function GlobalActiveUsersCounter({ viewer, role }: { viewer: string; rol
           title={label}
           className="h-10 shrink-0 gap-1 px-1.5 sm:h-8 sm:px-2"
         >
-          <Users className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>
+          <Users className="h-4 w-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
+          <span className="text-xs font-semibold tabular-nums">{count ?? "—"}</span>{" "}
           <span className="hidden text-xs xl:inline">Active users</span>
         </Button>
       </PopoverTrigger>

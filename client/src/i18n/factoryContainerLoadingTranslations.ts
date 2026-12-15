@@ -21,6 +21,13 @@ const factoryContainerLoadingTranslations = {
   },
   ignoreOn: { en: "Ignore: ON", ar: "التجاهل: مفعّل", fr: "Ignorer : OUI" },
   ignoreProforma: { en: "Ignore Proforma", ar: "تجاهل البروفرما", fr: "Ignorer la proforma" },
+  ignoreApprovalRequired: { en: "Request approval for this container", ar: "اطلب الموافقة لهذه الحاوية", fr: "Demander une approbation pour ce conteneur" },
+  ignoreApprovalPending: { en: "Approval pending", ar: "بانتظار الموافقة", fr: "Approbation en attente" },
+  ignoreApprovalReview: { en: "Ignore Proforma approval requests", ar: "طلبات الموافقة على تجاهل البروفرما", fr: "Demandes d’approbation pour ignorer la proforma" },
+  ignoreApprove: { en: "Approve", ar: "موافقة", fr: "Approuver" },
+  ignoreReject: { en: "Reject", ar: "رفض", fr: "Refuser" },
+  ignoreApprovalUnavailable: { en: "Unable to check Ignore Proforma approval.", ar: "تعذر التحقق من الموافقة على تجاهل البروفرما.", fr: "Impossible de vérifier l’approbation." },
+  ignoreApprovalRejected: { en: "Approval rejected. Click Ignore Proforma to request again.", ar: "تم رفض الموافقة. اضغط على تجاهل البروفرما لإعادة الطلب.", fr: "Approbation refusée. Cliquez pour demander à nouveau." },
   ignoreProformaOnTitle: {
     en: "Ignore Proforma is ON — items not in proforma scan through immediately (still flagged). Click to turn off.",
     ar: "تجاهل البروفرما مفعّل — يتم قبول الأصناف غير الموجودة في البروفرما مباشرة مع إبقائها مميزة. اضغط لإيقافه.",

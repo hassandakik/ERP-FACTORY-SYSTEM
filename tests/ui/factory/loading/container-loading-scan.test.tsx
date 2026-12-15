@@ -73,6 +73,7 @@ function openScanner(options: RenderPageOptions = {}) {
       ]);
       fake.get("/api/factory/customer-proformas/5/capacity", capacity);
       fake.get(ORDER, order);
+      fake.get(`${ORDER}/ignore-proforma`, { allowed: true, canReview: true, status: "none", pending: [] });
       fake.get(`${ORDER}/bale-removals`, []);
       fake.get("/api/factory/bale-stock-count", { A1: 5 });
       api?.(fake);

@@ -191,6 +191,10 @@ export function useVoucherSaveMutation({
       void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       if (isEditMode) {
         invalidateContainerLandedCostQueries();
+        if (data?.transportRevalued) {
+          for (const family of Object.values(API.revaluedReadFamilies))
+            void invalidateApiFamily(queryClient, family.path);
+        }
         setLocation(`${modePrefix}/daybook`);
       } else {
         form.reset({

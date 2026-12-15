@@ -58,8 +58,13 @@ export async function readInventoryReconciliationReceipts(tx: DatabaseOrTransact
     JOIN locations l ON l.id = r.location_id AND l.company_id = ${company} AND l.deleted_at IS NULL
     JOIN intercompany_destination_receipt_items i ON i.receipt_id = r.id
     JOIN stock_items s ON s.id = i.stock_item_id AND s.company_id = ${company}
-    JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.payload->'stockEvidence') = 'array'
-      THEN e.payload->'stockEvidence' ELSE '[]'::jsonb END) detail(body)
+    LEFT JOIN LATERAL (SELECT (SELECT revision.payload FROM public.intercompany_audit_events revision
+        WHERE revision.event_type='linked-transport-edit' AND revision.source_reference=r.id::text
+          AND revision.relationship_id=r.relationship_id AND revision.source_company_id=t.source_company_id
+          AND revision.payload->>'destinationCompanyId'=r.destination_company_id::text
+          AND revision.payload->>'tradeId'=r.trade_id::text ORDER BY revision.id DESC LIMIT 1) AS body) latest ON true
+    JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(coalesce(latest.body,e.payload)->'stockEvidence') = 'array'
+      THEN coalesce(latest.body,e.payload)->'stockEvidence' ELSE '[]'::jsonb END) detail(body)
       ON detail.body->>'stockItemId' = i.stock_item_id::text
     WHERE r.destination_company_id = ${company} AND r.posting_date = ${day}::date
     ORDER BY r.id, s.id LIMIT 2001

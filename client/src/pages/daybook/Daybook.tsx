@@ -271,7 +271,9 @@ export default function Daybook({ user }: { user?: DaybookUser | null } = {}) {
             ? "Delete this stock transfer and return all of its items to the original source? Linked accounting entries will be reversed. This cannot be undone."
             : m.voucherToDelete && m.linkedVoucherIds.has(m.voucherToDelete.id)
               ? "This is an intercompany import voucher. Deleting it removes every original PO and import voucher in BOTH companies and their linked container. No reversal voucher is created. Received stock, payments, revised charges or other dependencies will block deletion."
-              : "This action cannot be undone."
+              : m.voucherToDelete?.optional && m.voucherToDelete.voucherType === "Payment" && m.voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
+                ? "Remove this payment from Daybook only if its offload was permanently reversed? Accounting records will be preserved."
+                : "This action cannot be undone."
         }
         tone="destructive"
         confirmText="Delete"

@@ -1,3 +1,5 @@
+import { createCatalogLink, mayShareCatalog } from "../services/retail/catalogLink";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 // Extracted from ./registerRetailProductEditRoutes.ts
 import type { Express } from "express";
 import { and, eq } from "drizzle-orm";
@@ -49,6 +51,15 @@ export function registerRetailProductCatalogRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
+
+      const requested = req.get("X-Share-Catalog");
+      if (requested !== undefined) {
+        const context = await getActiveCompanyPermissionContext(req);
+        if (!mayShareCatalog(context, companyId, requested)) return res.sendStatus(403);
+        if (!process.env.SESSION_SECRET) return res.sendStatus(503);
+        res.set("Cache-Control", "private, no-store");
+        return res.json({ token: createCatalogLink(companyId, process.env.SESSION_SECRET) });
+      }
 
       const products = await loadProducts(companyId);
       res.json(filterProducts(products, req.query));

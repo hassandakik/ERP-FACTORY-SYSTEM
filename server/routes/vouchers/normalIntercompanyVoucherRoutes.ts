@@ -1,3 +1,6 @@
+import { editLinkedTransport } from "../../services/intercompany/editLinkedTransport";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/schema";
 /**
  * Canonical Payment/Receipt interception for configured intercompany accounts.
  * This runs BEFORE both the central posting route and the legacy fallback.
@@ -106,6 +109,22 @@ export function fail(res: HttpErrorResponse, error: unknown) {
     code: "IC_VOUCHER_INTERNAL",
     message: "The paired voucher could not be posted. No partial intercompany transfer was saved.",
   });
+}
+
+/** Saves a linked transport edit; an unexpected failure is a reconciliation refusal with nothing saved. */
+async function respondToTransportEdit(res: Response, edit: () => Promise<unknown>, voucherId: number) {
+  try {
+    return res.json(await edit());
+  } catch (error) {
+    if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error))
+      throw error;
+    logger.error("Transport revaluation failed", { voucherId, error });
+    return res.status(409).json({
+      code: "TRANSPORT_RECONCILIATION",
+      message:
+        "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
+    });
+  }
 }
 
 export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
@@ -243,6 +262,27 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, identity.initiatingCompanyId)))
         .limit(1);
       if (original?.sourceModule === "INTERCOMPANY_CONTAINER") {
+        const [local] = await db
+          .select({ id: localCharges.voucherId })
+          .from(localCharges)
+          .where(
+            and(
+              eq(localCharges.voucherId, voucherId),
+              eq(localCharges.destinationCompanyId, identity.initiatingCompanyId),
+              eq(localCharges.kind, "transport")
+            )
+          )
+          .limit(1);
+        if (local) {
+          const access = await getActiveCompanyPermissionContext(req);
+          if (access.companyId !== identity.initiatingCompanyId || isPhase9LanPrimary())
+            throw new NormalVoucherMirrorError(
+              "TRANSPORT_SCOPE",
+              "Edit this receipt in its receiving company online.",
+              403
+            );
+          return respondToTransportEdit(res, () => editLinkedTransport(access, voucherId, req.body), voucherId);
+        }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_IMMUTABLE",
           "The paired cash vouchers are immutable. Reverse both company vouchers together from the linked payment history.",

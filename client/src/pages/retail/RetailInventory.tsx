@@ -1,3 +1,4 @@
+import { ShareRetailCatalog } from "./ShareRetailCatalog";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useState } from "react";
 import { ArrowLeft, Boxes, Plus, RefreshCw, Upload } from "lucide-react";
@@ -211,6 +212,7 @@ function InventoryHeader({
       >
         <RefreshCw className="h-4 w-4" /> {t("retail.retailInventory.refresh")}
       </Button>
+      <ShareRetailCatalog key={state.companyKey} companyId={state.companyKey} />
       <RetailSackProfitabilityLink companyId={state.companyKey} />
       {canViewSacks && (
         <Button

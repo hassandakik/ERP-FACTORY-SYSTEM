@@ -5,7 +5,7 @@
  * role checks and the app's confirmation host run.
  */
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import RetailInventory from "@/pages/retail/RetailInventory";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import type {
@@ -176,9 +176,14 @@ export function openInventory(options: InventoryOptions = {}): RenderedPage {
 
 /** The grid card of one product, found by its brand button. */
 export async function findCard(name: string): Promise<ReturnType<typeof within>> {
-  const cards = await screen.findAllByTestId("retail-catalog-item");
-  const card = cards.find((element) => element.querySelector(`[title="${name}"]`) !== null);
-  if (!card) throw new Error(`No catalog card for ${name}`);
+  // Wait for the named card: the previous page's cards stay on screen until the next page arrives.
+  const card = await waitFor(() => {
+    const match = screen
+      .queryAllByTestId("retail-catalog-item")
+      .find((element) => element.querySelector(`[title="${name}"]`) !== null);
+    if (!match) throw new Error(`No catalog card for ${name}`);
+    return match;
+  });
   return within(card);
 }
 

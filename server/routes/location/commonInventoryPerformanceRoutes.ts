@@ -1,3 +1,4 @@
+import { factoryBaleMirrorStockItemIds } from "../../services/accounting/perpetualInventory/factoryValuation";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isStockItemHeaderField, parseStockItemHeaders } from "@shared/stockItemHeaderFilters";
 import {
@@ -266,9 +267,17 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
         .limit(pageSize)
         .offset(offset);
 
-      const [countRows, data] = await Promise.all([countQuery, dataQuery]);
+      const financial = req.query.valuation === "financial";
+      const [countRows, data, factoryMirrors] = await Promise.all([
+        countQuery,
+        dataQuery,
+        financial ? factoryBaleMirrorStockItemIds(db, companyId) : undefined,
+      ]);
       const total = countRows[0]?.total ?? 0;
-      return res.json({ data, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+      const rows = factoryMirrors
+        ? data.map((row) => ({ ...row, excludedFromFinancialStock: factoryMirrors.has(row.stockItemId) }))
+        : data;
+      return res.json({ data: rows, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
     } catch (error: unknown) {
       return res.status(500).json({ message: getErrorMessage(error) });
     }

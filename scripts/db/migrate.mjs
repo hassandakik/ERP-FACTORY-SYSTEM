@@ -38,6 +38,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import pg from "pg";
+import { stageReplay } from "./lib/offloadReplay.mjs";
 
 import { resolveDatabaseSsl } from "../../server/lib/databaseSsl.mjs";
 import {
@@ -212,6 +213,7 @@ async function applyOne(client, migration, companion = null) {
     }
     for (const entry of batch) {
       const before = Date.now();
+      if (entry.id === "0082_reviewed_offload_replay") await stageReplay(client, process.env);
       await client.query(entry.sql);
       const details = entry.id === MANAGEMENT_LOCK ? { guardDefinitions: PORTABLE_GUARDS } : null;
       await recordHistory(client, entry, "applied", Date.now() - before, details);

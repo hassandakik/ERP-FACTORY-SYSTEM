@@ -589,7 +589,7 @@ jobs:
           node scripts/db/migrate.mjs verify
       - name: Verify same-day linked periodic offload reversal and corrected receipt
         if: always() && steps.schema.outcome == 'success'
-        run: node node_modules/vitest/vitest.mjs run --maxWorkers=2 tests/properties-historical-otw-postgres-lifecycle.test.ts -t reverse-receive
+        run: node node_modules/vitest/vitest.mjs run --maxWorkers=2 tests/properties-historical-otw-postgres.test.ts -t reverse-receive
       - name: Execute normal Payment/Receipt auto-mirror regressions against disposable PostgreSQL
         if: always() && steps.schema.outcome == 'success'
         shell: bash

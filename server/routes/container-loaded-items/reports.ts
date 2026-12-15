@@ -14,6 +14,7 @@ import { supplierProformaLines, supplierProformas } from "@shared/schema";
 import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
+import { readVerificationDestinationCodes } from "../../services/container-loaded-items/readVerificationDestinationCodes";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -71,7 +72,19 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
         ]);
         const aliasConflicts = allAliasConflicts.filter((c) => relevantRawCodes.has(c.aliasCode.trim().toLowerCase()));
 
-        const comparison = compareProformaToLoaded({ proformaLines, loadedItems, aliasMap, stockItemNames });
+        const destinationCodes = await readVerificationDestinationCodes(
+          containerId,
+          companyId,
+          proforma.destinationCompanyId,
+          loadedItems
+        );
+        const comparison = compareProformaToLoaded({
+          proformaLines,
+          loadedItems,
+          aliasMap,
+          stockItemNames,
+          destinationCodes,
+        });
 
         res.json({
           proforma: { id: proforma.id, reference: proforma.reference },

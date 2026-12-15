@@ -95,6 +95,10 @@ vi.mock("@tanstack/react-query", () => ({
           hiddenCostFields: harness.allowEmptyContainer ? ["grant_loading_empty_container"] : [],
         },
       };
+    if (typeof root === "string" && root.endsWith("/ignore-proforma")) {
+      const canReview = ["Admin", "Owner"].includes(harness.currentRole);
+      return { data: { allowed: canReview, canReview, status: "none", pending: [] } };
+    }
     if (root === "/api/factory/customers") return { data: [{ id: 1, legalName: "Buyer One" }] };
     if (root === "/api/locations") return { data: [{ id: 11, name: "Dock" }] };
     if (root === "/api/factory/customer-proformas/capacity") {
@@ -546,6 +550,16 @@ describe("factory container loading scan behavior", () => {
         allowBypassOverload: true,
       })
     );
+  });
+
+  it("requests approval rather than enabling Ignore Proforma for a Manager", async () => {
+    harness.currentRole = "Manager";
+    render(<FactoryContainerLoadingScan />);
+    const button = await screen.findByTestId("button-ignore-proforma");
+    expect(button).toHaveTextContent("Request approval for this container");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/customer-orders/77/ignore-proforma", { action: "request" }));
   });
 
   it("passes the explicit proforma bypass flag when Ignore Proforma is enabled", async () => {
