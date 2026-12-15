@@ -7,6 +7,7 @@
  * outstandingSaleCredit is what the exchange dialog uses to show how much of a
  * return only reduces the customer's unpaid balance rather than paying cash.
  */
+import { defined } from "@shared/defined";
 import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RetailPaymentPanel } from "@/pages/pos/RetailPaymentPanel";
@@ -63,7 +64,7 @@ describe("RetailPaymentPanel Split", () => {
       />
     );
     fireEvent.click(screen.getByRole("button", { name: /split/i }));
-    const next = changes.at(-1)!;
+    const next = defined(changes.at(-1), "changes.at(-1)");
     expect(next).toHaveLength(2);
     expect(next.every((payment) => Number(payment.amount) > 0)).toBe(true);
     expect(next.reduce((sum, payment) => sum + Number(payment.amount), 0)).toBeCloseTo(100, 2);

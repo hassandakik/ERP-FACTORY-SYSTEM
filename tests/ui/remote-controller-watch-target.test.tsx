@@ -4,6 +4,7 @@
  * refreshes, follows a switch to another watched user, and drops the target
  * when the viewer closes.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -80,7 +81,10 @@ describe("remote controller watch target", () => {
     expect(screen.getByTestId("target")).toHaveTextContent("u7/tab-1/cashier");
 
     await act(async () => {
-      portal.querySelector("[data-testid='dialog-watch-user']")!.setAttribute("data-watched-user-id", "u9");
+      defined(
+        portal.querySelector("[data-testid='dialog-watch-user']"),
+        "...('[data-testid='dialog-watch-user']')"
+      ).setAttribute("data-watched-user-id", "u9");
     });
     await flush();
     expect(screen.getByTestId("target")).toHaveTextContent("u9/tab-1/cashier");

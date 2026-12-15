@@ -6,6 +6,7 @@
  * 30s under jsdom, a pegged CPU in the browser). Found by the wave 4 page
  * sweep; this counts real model renders through a stubbed view.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -58,8 +59,8 @@ describe("Supplier Profit Check render stability", () => {
 
     expect(settled).toBeLessThan(15);
     expect(renders.count).toBe(settled);
-    expect(renders.last!.supplierId).toBe("");
-    expect(renders.last!.qtyMap).toEqual({});
+    expect(defined(renders.last, "renders.last").supplierId).toBe("");
+    expect(defined(renders.last, "renders.last").qtyMap).toEqual({});
   });
 
   it("settles with suppliers and lookups loaded", async () => {

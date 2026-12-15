@@ -3,6 +3,7 @@
  * "Send to WhatsApp (without Cost)" dialog that posts the order to one or two
  * saved groups.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { format } from "date-fns";
@@ -57,7 +58,9 @@ async function sheetRows(blob: Blob): Promise<unknown[][]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await blob.arrayBuffer());
   const rows: unknown[][] = [];
-  workbook.getWorksheet("Truck Trip")!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+  defined(workbook.getWorksheet("Truck Trip"), "workbook.getWorksheet('Truck Trip')").eachRow((row) =>
+    rows.push((row.values as unknown[]).slice(1))
+  );
   return rows;
 }
 

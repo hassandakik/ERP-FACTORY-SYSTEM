@@ -14,6 +14,7 @@
  * Landmarks are the first page-specific test id present in both the empty and
  * populated render.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -407,7 +408,7 @@ describe("remaining pages — button sweep", () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
       });
       const ids = Array.from(document.querySelectorAll("button[data-testid]"))
-        .map((button) => button.getAttribute("data-testid")!)
+        .map((button) => defined(button.getAttribute("data-testid"), "button.getAttribute('data-testid')"))
         .slice(0, MAX_BUTTONS);
       let pressed = 0;
       for (const id of ids) {

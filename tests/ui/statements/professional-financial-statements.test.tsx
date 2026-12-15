@@ -3,6 +3,7 @@
  * same-length comparison period. Checks the headline figures, each statement
  * tab against the package, the period request, errors and the CSV export rows.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -38,7 +39,10 @@ describe("Professional Financial Statements", () => {
 
   it("lays the income statement out beside the comparison period", async () => {
     open();
-    const revenue = (await screen.findByRole("heading", { name: "Revenue" })).parentElement!;
+    const revenue = defined(
+      (await screen.findByRole("heading", { name: "Revenue" })).parentElement,
+      "..., { name: 'Revenue' })).parentElement"
+    );
     expect(within(revenue).getByText("4001 · Sales").closest("tr")).toHaveTextContent("900.00450.00");
     expect(within(revenue).getByText("TOTAL REVENUE").closest("tr")).toHaveTextContent("900.00450.00");
     expect(screen.getByText("NET RESULT — PROVISIONAL").nextSibling).toHaveTextContent("200.00100.00");
@@ -73,7 +77,7 @@ describe("Professional Financial Statements", () => {
     await page.user.type(screen.getByLabelText("As-of date"), "2026-09-30");
     await page.user.click(screen.getByLabelText(/Compare with the immediately preceding period/));
     await waitFor(() => {
-      const query = page.api.callsTo("GET", URL).at(-1)!.query;
+      const query = defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query;
       expect([query.get("fromDate"), query.get("asOfDate"), query.get("compare")]).toEqual([
         "2026-07-01",
         "2026-09-30",
@@ -92,7 +96,10 @@ describe("Professional Financial Statements", () => {
     await screen.findByText("From 2026-01-01 through 2026-11-30 · USD");
     await page.user.click(screen.getByRole("button", { name: /Export/ }));
     await page.user.click(await screen.findByRole("menuitem", { name: "Export CSV" }));
-    const { rows } = vi.mocked(exportErpReportCsv).mock.calls.at(-1)![0];
+    const { rows } = defined(
+      vi.mocked(exportErpReportCsv).mock.calls.at(-1),
+      "...exportErpReportCsv).mock.calls.at(-1)"
+    )[0];
     expect(rows[0]).toEqual(["PROVISIONAL FINANCIAL STATEMENTS — NOT CERTIFIED"]);
     expect(rows).toContainEqual(["Revenue", "4001 — Sales", "900.00", "450.00"]);
     expect(rows).toContainEqual(["Assets", "Diallo Trading", "600.00", "300.00"]);

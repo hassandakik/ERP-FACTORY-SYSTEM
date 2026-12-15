@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -62,7 +63,7 @@ describe("Stock Items feature hooks (explicit boundaries)", () => {
       result.current.filters.setSearchTerm("  app ");
     });
     await waitFor(() => {
-      const last = api.callsTo("GET", "/api/stock-items").at(-1)!;
+      const last = defined(api.callsTo("GET", "/api/stock-items").at(-1), "...sTo('GET', '/api/stock-items').at(-1)");
       expect(Object.fromEntries(last.query)).toEqual({
         page: "1",
         pageSize: "100",

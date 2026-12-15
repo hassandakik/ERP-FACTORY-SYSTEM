@@ -2,6 +2,7 @@
  * Condensed Daybook view (client/src/pages/daybook/DaybookCondensedView.tsx):
  * rows grouped by date, then by voucher type, expanded and collapsed by clicking.
  */
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -105,7 +106,7 @@ function CondensedTable(
 }
 
 function rowOf(text: string) {
-  return screen.getByText(text).closest("tr")!;
+  return defined(screen.getByText(text).closest("tr"), "getByText(text).closest('tr')");
 }
 
 describe("Daybook condensed view", () => {

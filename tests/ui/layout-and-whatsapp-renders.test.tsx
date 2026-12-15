@@ -13,6 +13,7 @@
  * `resolveWhatsAppPrompt` the save mutation uses, instead of a look-alike
  * harness.
  */
+import { defined } from "@shared/defined";
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -83,7 +84,7 @@ describe("layout shells", () => {
       expect(await screen.findByTestId("input-mobile-product-search")).toBeInTheDocument();
       const mobile = container.querySelector('[data-pos-mobile-page="true"]');
       expect(mobile).not.toBeNull();
-      expect(mobile!.className).toContain("lg:hidden");
+      expect(defined(mobile, "mobile").className).toContain("lg:hidden");
 
       // The desktop grid stays mounted and is only hidden by CSS, so resizing to a
       // desktop width never loses the rows a cashier typed.

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -335,7 +336,7 @@ describe("stock transfer form revision behavior", () => {
   it("approves a pending revision through the registered approval endpoint and invalidates transfer state", async () => {
     render(<StockTransferForm {...editProps} />);
     const historyToggle = await screen.findByText("Revision History");
-    fireEvent.click(historyToggle.closest("button")!);
+    fireEvent.click(defined(historyToggle.closest("button"), "historyToggle.closest('button')"));
     const approveButton = await screen.findByTestId("button-approve-revision-41");
     expect(approveButton).toHaveAttribute("type", "button");
     fireEvent.click(approveButton);

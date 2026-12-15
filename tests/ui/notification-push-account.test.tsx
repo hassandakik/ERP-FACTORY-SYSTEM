@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { createHash, webcrypto } from "node:crypto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -160,7 +161,7 @@ describe("browser push account ownership", () => {
     const owner = renderHook(() => useAuthenticatedUser({ managePushAccount: true }), { wrapper });
     renderHook(() => useAuthenticatedUser(), { wrapper });
     await waitFor(() => expect(getBrowserPushAccount()?.userId).toBe("user-a"));
-    const rootAccount = getBrowserPushAccount()!;
+    const rootAccount = defined(getBrowserPushAccount(), "getBrowserPushAccount()");
 
     owner.unmount();
 
@@ -190,7 +191,7 @@ describe("browser push account ownership", () => {
     act(() => signIn("user-b"));
     await screen.findByRole("button", { name: "Disable" });
     await act(async () => {
-      grant!("granted");
+      defined(grant, "grant")("granted");
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "Disable" })).toBeEnabled());
 
@@ -201,7 +202,7 @@ describe("browser push account ownership", () => {
 
   it("does not reconcile A after A's cancelled config response arrives during B's session", async () => {
     browserSubscription = null;
-    const respond = network.getMockImplementation()!;
+    const respond = defined(network.getMockImplementation(), "network.getMockImplementation()");
     let releaseConfig: ((response: Response) => void) | undefined;
     let pendingConfig = true;
     network.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -224,7 +225,7 @@ describe("browser push account ownership", () => {
     const readsBefore = network.mock.calls.filter(([url]) => url === "/api/notifications/push/devices").length;
 
     await act(async () => {
-      releaseConfig!(json({ enabled: true, publicKey: vapidKey }));
+      defined(releaseConfig, "releaseConfig")(json({ enabled: true, publicKey: vapidKey }));
     });
 
     expect(browserSubscription).toBe(nextSubscription);
@@ -254,7 +255,7 @@ describe("browser push account ownership", () => {
 
   it("does not revoke a subscription on a server-reported account mismatch", async () => {
     const subscription = browserSubscription;
-    const respond = network.getMockImplementation()!;
+    const respond = defined(network.getMockImplementation(), "network.getMockImplementation()");
     network.mockImplementation((input: RequestInfo | URL, init?: RequestInit) =>
       String(input) === "/api/notifications/push/devices"
         ? Promise.resolve(json({ code: "PUSH_ACCOUNT_CHANGED", message: "Could not check push settings" }, 409))
@@ -269,7 +270,10 @@ describe("browser push account ownership", () => {
 
   it("does not let a late previous-account registration overwrite the new account's binding", async () => {
     browserSubscription = null;
-    const previousAccount = setAuthenticatedBrowserPushAccount("late-user-a")!;
+    const previousAccount = defined(
+      setAuthenticatedBrowserPushAccount("late-user-a"),
+      "...atedBrowserPushAccount('late-user-a')"
+    );
     await reconcileBrowserPushAccount(previousAccount);
     const previousSubscription = makeSubscription();
     browserSubscription = previousSubscription;
@@ -289,13 +293,16 @@ describe("browser push account ownership", () => {
     const previousRegistration = rememberBrowserPushSubscription(previousAccount, previousSubscription);
     await waitFor(() => expect(held).toBe(true));
 
-    const nextAccount = setAuthenticatedBrowserPushAccount("late-user-b")!;
+    const nextAccount = defined(
+      setAuthenticatedBrowserPushAccount("late-user-b"),
+      "...atedBrowserPushAccount('late-user-b')"
+    );
     await reconcileBrowserPushAccount(nextAccount);
     const nextEndpoint = "https://fcm.googleapis.com/fcm/send/browser-two";
     const nextSubscription = makeSubscription(nextEndpoint);
     browserSubscription = nextSubscription;
     await rememberBrowserPushSubscription(nextAccount, nextSubscription);
-    release!();
+    defined(release, "release")();
     await expect(previousRegistration).rejects.toMatchObject({ code: "PUSH_ACCOUNT_CHANGED" });
     deviceHashes = [createHash("sha256").update(nextEndpoint).digest("hex")];
 

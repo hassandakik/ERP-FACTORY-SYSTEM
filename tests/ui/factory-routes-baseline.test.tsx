@@ -7,6 +7,7 @@
  * exists only for Admin and Owner without the production-targets restriction. Selected-company
  * cache keys and fail-closed action capabilities are checked as before.
  */
+import { defined } from "@shared/defined";
 import fs from "node:fs";
 import React from "react";
 import { describe, expect, it } from "vitest";
@@ -120,7 +121,10 @@ describe("Factory Phase 1 baseline", () => {
     );
 
     expect(resolveFactoryPage("/factory/others?tab=comparison")?.key).toBe("factory/production-report");
-    const bonuses = resolveFactoryPage("/factory/production-bonuses")!;
+    const bonuses = defined(
+      resolveFactoryPage("/factory/production-bonuses"),
+      "...ryPage('/factory/production-bonuses')"
+    );
     expect(factoryPageAllowsRole(bonuses, "Developer")).toBe(false);
     expect(factoryPageAllowsRole(bonuses, "Admin")).toBe(true);
     expect(factoryPageAllowsRole(bonuses, "Owner")).toBe(true);

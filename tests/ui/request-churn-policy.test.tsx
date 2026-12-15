@@ -6,6 +6,7 @@
  * visibleTabInterval, which tests/ui/group-a-query-policies.test.ts exercises
  * and an ESLint rule (eslint.config.js) keeps in place of fixed intervals.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, type QueryObserverOptions } from "@tanstack/react-query";
@@ -48,7 +49,7 @@ describe("request churn", () => {
     const query = await waitFor(() => {
       const found = client.getQueryCache().find({ queryKey: ["/api/ai-agent/tasks", 7] });
       expect(found).toBeDefined();
-      return found!;
+      return defined(found, "found");
     });
     const interval = () =>
       ((query.options as QueryObserverOptions).refetchInterval as (q: typeof query) => number | false)(query);

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -69,7 +70,10 @@ describe("Pressing weekly KG schedule editor", () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(true)
     );
-    const [url, init] = fetchMock.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === "PUT")!;
+    const [url, init] = defined(
+      fetchMock.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === "PUT"),
+      "...tInit | undefined)?.method === 'PUT')"
+    );
     expect(url).toBe(ENDPOINT + "/daily-schedule");
     const targetsKg = HOURS.map((hour) => (hour === 11 ? 0 : 850));
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ weekday: 3, targetsKg });
@@ -149,7 +153,10 @@ describe("Pressing weekly KG schedule editor", () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(true)
     );
-    const [url, init] = fetchMock.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === "PUT")!;
+    const [url, init] = defined(
+      fetchMock.mock.calls.find(([, call]) => (call as RequestInit | undefined)?.method === "PUT"),
+      "...tInit | undefined)?.method === 'PUT')"
+    );
     expect(url).toBe(ENDPOINT);
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({
       day: "2026-11-09",

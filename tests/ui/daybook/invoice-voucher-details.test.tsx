@@ -2,6 +2,7 @@
  * Daybook voucher details for invoices: a purchase's supplier card, item lines
  * and charges; and a sale's lines with cost, profit and the profit filter.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
@@ -40,7 +41,8 @@ async function openDetails(v: ReturnType<typeof voucher>, viewEntries: FakeHandl
   await view.user.click(await screen.findByTitle("View detail"));
   return { view, dialog: await screen.findByRole("dialog", { name: "Voucher Details" }) };
 }
-const rowOf = (el: HTMLElement, text: string) => within(el).getByText(text).closest("tr")!;
+const rowOf = (el: HTMLElement, text: string) =>
+  defined(within(el).getByText(text).closest("tr"), "within(el).getByText(text).closest('tr')");
 
 describe("Daybook invoice voucher details", () => {
   beforeEach(() => {
@@ -90,7 +92,8 @@ describe("Daybook invoice voucher details", () => {
     expect(rowOf(dialog, "Jeans Grade A")).toHaveTextContent("$ 3,000");
     expect(within(dialog).queryByText("Supplier Payable")).toBeNull();
 
-    const summary = (label: string) => within(dialog).getByText(label).parentElement!;
+    const summary = (label: string) =>
+      defined(within(dialog).getByText(label).parentElement, "...ialog).getByText(label).parentElement");
     expect(summary("Total Qty")).toHaveTextContent("50");
     expect(summary("Items Total")).toHaveTextContent("$ 5,000");
     expect(summary("Freight")).toHaveTextContent("$ 200");
@@ -129,7 +132,7 @@ describe("Daybook invoice voucher details", () => {
     ).toEqual(["Linen Shirt", "4", "$ 60", "$ 40", "$ 240", "$ 80"]);
     // Cost total is cost × qty: 160 + 110 + 70; profit 80 − 10 + 0.
     expect(
-      within(within(dialog).getAllByRole("row").at(-1)!)
+      within(defined(within(dialog).getAllByRole("row").at(-1), "...in(dialog).getAllByRole('row').at(-1)"))
         .getAllByRole("cell")
         .map((c) => c.textContent)
     ).toEqual(["Total", "7", "", "$ 340", "$ 410", "$ 70"]);
@@ -137,7 +140,7 @@ describe("Daybook invoice voucher details", () => {
     await view.user.click(within(dialog).getByRole("button", { name: "loss" }));
     expect(within(dialog).queryByText("Linen Shirt")).toBeNull();
     expect(
-      within(within(dialog).getAllByRole("row").at(-1)!)
+      within(defined(within(dialog).getAllByRole("row").at(-1), "...in(dialog).getAllByRole('row').at(-1)"))
         .getAllByRole("cell")
         .map((c) => c.textContent)
     ).toEqual(["Total", "2", "", "$ 110", "$ 100", "$ -10"]);

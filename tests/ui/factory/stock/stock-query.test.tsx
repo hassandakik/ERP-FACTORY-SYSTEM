@@ -3,6 +3,7 @@
  * the KPI totals and averages, the selected item's locations and sales, the
  * filters sent to the server, CSV export and the load / empty states.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -136,7 +137,13 @@ function cells(row: HTMLElement): string[] {
 }
 
 function card(title: string): string {
-  return screen.getByText(title, { selector: "p" }).parentElement!.parentElement!.textContent ?? "";
+  return (
+    defined(
+      defined(screen.getByText(title, { selector: "p" }).parentElement, "...tle, { selector: 'p' }).parentElement")
+        .parentElement,
+      "...: 'p' }).parentElement!.parentElement"
+    ).textContent ?? ""
+  );
 }
 
 describe("Factory stock query", () => {
@@ -154,12 +161,17 @@ describe("Factory stock query", () => {
     expect(card("Inventory in hand")).toBe("Inventory in hand1,560.5 kg12 available bales");
     expect(card("Sold quantity")).toBe("Sold quantity5 bales225 kg · finalized");
     expect(card("Avg. selling price")).toBe("Avg. selling price$5.56/kg$250.00 per bale");
-    const salesTable = screen.getByText("Finalized Sales (by item)").closest("section")!;
+    const salesTable = defined(
+      screen.getByText("Finalized Sales (by item)").closest("section"),
+      "... Sales (by item)').closest('section')"
+    );
     expect(within(salesTable).getByText("Filtered total").closest("tr")).toHaveTextContent("Filtered total5$1,250.00");
 
     // The first item by name is selected; a sale row selects its item.
     expect(screen.getByTestId("row-stock-item-8")).toHaveAttribute("aria-selected", "true");
-    await page.user.click(within(salesTable).getByText("Acme").closest("tr")!);
+    await page.user.click(
+      defined(within(salesTable).getByText("Acme").closest("tr"), "...able).getByText('Acme').closest('tr')")
+    );
     const item = screen.getByTestId("factory-stock-selected-item");
     expect(within(item).getByText("Main").closest("tr")).toHaveTextContent("Main6270.5");
     expect(within(item).getByText("Unassigned").closest("tr")).toHaveTextContent("Unassigned290");
@@ -210,7 +222,9 @@ describe("Factory stock query", () => {
     await choose(page, "Customer (sales)", "Acme");
     await choose(page, "Container (sales)", "MSKU 1");
     await waitFor(() =>
-      expect(Object.fromEntries(page.api.callsTo("GET", URL).at(-1)!.query)).toEqual({
+      expect(
+        Object.fromEntries(defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query)
+      ).toEqual({
         locationId: "11",
         customerId: "3",
         container: "MSKU 1",

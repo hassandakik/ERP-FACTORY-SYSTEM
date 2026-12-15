@@ -2,6 +2,7 @@
  * Factory Import → bales inventory, opening raw stock and the supplier opening
  * balance editor: previews with matched product prices, exact confirm bodies.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
@@ -257,7 +258,7 @@ describe("Factory import: supplier opening balance", () => {
       ])
     );
     const toast = await screen.findByText("Opening balance for Acme North updated to 2500.75");
-    expect(within(toast.parentElement!).getByText("Saved")).toBeInTheDocument();
+    expect(within(defined(toast.parentElement, "toast.parentElement")).getByText("Saved")).toBeInTheDocument();
   });
 
   it("reports a refused opening balance", async () => {

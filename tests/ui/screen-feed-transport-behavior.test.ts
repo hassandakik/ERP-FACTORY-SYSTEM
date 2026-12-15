@@ -4,6 +4,7 @@
  * polling /api/screen-feed/:userId and a sender falls back to POSTing a data
  * URL. These cases drive the real module against a fake WebSocket and fetch.
  */
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   decodeRemoteSupportBinaryPacket,
@@ -133,7 +134,7 @@ describe("WebSocket path", () => {
     expect(await t.sendScreenFeedBinaryFrame(header, new Blob([jpegBytes]))).toBe(true);
     const decoded = decodeRemoteSupportBinaryPacket(new Uint8Array(socket.sent[1] as ArrayBuffer));
     expect(decoded?.header.capturedAt).toBe(header.capturedAt);
-    expect(Array.from(decoded!.payload)).toEqual(Array.from(jpegBytes));
+    expect(Array.from(defined(decoded, "decoded").payload)).toEqual(Array.from(jpegBytes));
   });
 
   it("acknowledges a rendered frame for the bound viewer only", async () => {
@@ -175,7 +176,7 @@ describe("HTTP fallbacks", () => {
   it("POSTs the frame as a data URL when the socket is not ready", async () => {
     const posts: Array<Record<string, unknown>> = [];
     globalThis.fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      posts.push(JSON.parse(init!.body as string));
+      posts.push(JSON.parse(defined(init, "init").body as string));
       return new Response("{}", { status: 200 });
     });
     vi.useRealTimers();
@@ -217,7 +218,10 @@ describe("HTTP fallbacks", () => {
       new Response("nope", { status: 403 }),
     ];
     globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
-      requests.push({ url: String(url), etag: (init!.headers as Record<string, string>)["If-None-Match"] });
+      requests.push({
+        url: String(url),
+        etag: (defined(init, "init").headers as Record<string, string>)["If-None-Match"],
+      });
       return responses.shift() ?? new Response(null, { status: 304 });
     });
 

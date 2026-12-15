@@ -4,6 +4,7 @@
  * company, same total) and the aggregate row is not hidden. Toggling a row
  * saves the choice per company.
  */
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -78,9 +79,11 @@ describe("Custom Net Position payroll split", () => {
 
     act(() => result.current.toggleKey("onUs:Payroll Payable"));
     expect(result.current.splitPayroll).toBe(true);
-    expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual([]);
+    expect(JSON.parse(defined(localStorage.getItem(storageKey), "localStorage.getItem(storageKey)"))).toEqual([]);
 
     act(() => result.current.toggleKey("forUs:Cash"));
-    expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual(["forUs:Cash"]);
+    expect(JSON.parse(defined(localStorage.getItem(storageKey), "localStorage.getItem(storageKey)"))).toEqual([
+      "forUs:Cash",
+    ]);
   });
 });

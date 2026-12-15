@@ -3,6 +3,7 @@
  * only, with its stock lines or its ledger entries and their totals, and any
  * intercompany notification it raised.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import VoucherDetail from "@/pages/voucher-detail/VoucherDetail";
@@ -105,8 +106,14 @@ describe("Voucher detail", () => {
     expect(await screen.findByRole("heading", { name: "No. JV-77" })).toBeInTheDocument();
     expect(page.api.callsTo("GET", DETAIL)[0].path).toBe("/api/voucher-detail/77");
     expect(screen.getByTestId("badge-voucher-type")).toHaveTextContent("Journal");
-    expect(cells(screen.getByText("Rent Expense").closest("tr")!)).toEqual(["Rent Expense", "$ 900", ""]);
-    expect(cells(screen.getByText("Total").closest("tr")!)).toEqual(["Total", "$ 900", "$ 900"]);
+    expect(
+      cells(defined(screen.getByText("Rent Expense").closest("tr"), "getByText('Rent Expense').closest('tr')"))
+    ).toEqual(["Rent Expense", "$ 900", ""]);
+    expect(cells(defined(screen.getByText("Total").closest("tr"), "getByText('Total').closest('tr')"))).toEqual([
+      "Total",
+      "$ 900",
+      "$ 900",
+    ]);
     expect(screen.getByText("Month-end accrual")).toBeInTheDocument();
     expect(page.writes()).toEqual([]);
   });

@@ -5,6 +5,7 @@
  * AbortError while the page is still mounted, and how a mutation saved
  * offline is announced once for every page.
  */
+import { defined } from "@shared/defined";
 import { QueryObserver, type QueryKey } from "@tanstack/react-query";
 
 const toast = vi.hoisted(() => vi.fn());
@@ -65,7 +66,10 @@ describe("CSRF token unavailable", () => {
     const response = await window.fetch("/api/notes", { method: "POST", body: "{}" });
 
     expect(response.ok).toBe(true);
-    const write = network.mock.calls.find(([input]) => String(input) === "/api/notes")!;
+    const write = defined(
+      network.mock.calls.find(([input]) => String(input) === "/api/notes"),
+      "...]) => String(input) === '/api/notes')"
+    );
     expect(new Headers(write[1]?.headers).has("x-csrf-token")).toBe(false);
   });
 });

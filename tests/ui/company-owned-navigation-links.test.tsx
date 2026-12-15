@@ -5,6 +5,7 @@
  * its saved filters are kept per company. The supplier ledger uses the same
  * helper, whose rules are exercised in tests/ui/company-navigation-authority.test.ts.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -114,7 +115,7 @@ describe("All Daybook company-owned links", () => {
 
   it("keeps saved filters per company", () => {
     const first = renderHook(() => useTransactionJournalModel());
-    act(() => h.setFilter!("searchInput", "cement"));
+    act(() => defined(h.setFilter, "h.setFilter")("searchInput", "cement"));
     expect(first.result.current.searchInput).toBe("cement");
     first.unmount();
 

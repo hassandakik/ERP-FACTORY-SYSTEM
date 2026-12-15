@@ -4,6 +4,7 @@
  * differences and percentages, production profit, mix batches, and the
  * per-product matrix; plus loading, error and empty states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { respond } from "../../pageHarness";
@@ -104,9 +105,11 @@ describe("Production Comparison", () => {
     await chooseNovemberVsOctober(page);
     await page.user.click(within(productRow("Cream Shirts")).getByRole("button", { name: /2 workers/ }));
     // Ali pressed 6 in A; Bea 4 in A and 8 in B — most bales first.
-    const bea = (await screen.findByText("12 bales")).parentElement!.parentElement as HTMLElement;
+    const bea = defined((await screen.findByText("12 bales")).parentElement, "...findByText('12 bales')).parentElement")
+      .parentElement as HTMLElement;
     expect(bea.textContent).toBe("Bea12 balesPeriod A: 4Period B: 8");
-    const ali = screen.getByText("6 bales").parentElement!.parentElement as HTMLElement;
+    const ali = defined(screen.getByText("6 bales").parentElement, "getByText('6 bales').parentElement")
+      .parentElement as HTMLElement;
     expect(ali.textContent).toBe("Ali6 balesPeriod A: 6Period B: 0");
   });
 

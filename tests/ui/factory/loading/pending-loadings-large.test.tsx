@@ -5,6 +5,7 @@
  * keep covering every pending loading, and editing a note still updates its
  * card.
  */
+import { defined } from "@shared/defined";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
@@ -72,7 +73,11 @@ describe("Pending loadings with 250 loadings", () => {
     await page.user.type(screen.getByLabelText("Search pending loadings"), "customer 03");
     await waitFor(() => expect(document.querySelectorAll('[data-testid^="card-load-"]')).toHaveLength(COUNT / 25));
     for (const card of document.querySelectorAll('[data-testid^="card-load-"]')) {
-      expect(Number(card.getAttribute("data-testid")!.slice("card-load-".length)) % 25).toBe(3);
+      expect(
+        Number(
+          defined(card.getAttribute("data-testid"), "card.getAttribute('data-testid')").slice("card-load-".length)
+        ) % 25
+      ).toBe(3);
     }
     // Summary totals are over all pending loadings, not just the matches.
     const totalBales = loads.reduce((s, l) => s + l.totalQtyBales, 0);

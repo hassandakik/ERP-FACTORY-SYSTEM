@@ -2,6 +2,7 @@
  * POS Customers (client/src/pages/pos/POSCustomers.tsx): the customer list with
  * receivable totals, the create dialog and the statement dialog.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSCustomers from "@/pages/pos/POSCustomers";
@@ -164,7 +165,7 @@ describe("POS customers", () => {
     // Rows run oldest first: 30 + 80 = 110, + 100 = 210, − 60 = 150.
     expect(within(dialog).getByText("Sale SV-1").closest("tr")).toHaveTextContent(/\$ 110Dr$/);
     expect(within(dialog).getByText("Receipt").closest("tr")).toHaveTextContent(/\$ 150Dr$/);
-    const totals = within(dialog).getByText("Total").closest("tr")!;
+    const totals = defined(within(dialog).getByText("Total").closest("tr"), "...log).getByText('Total').closest('tr')");
     expect(totals).toHaveTextContent(/Total\$ 180\$ 60\$ 150/);
     expect(page.api.callsTo("GET", "/api/pos/customers/1/transactions")).toHaveLength(1);
   });

@@ -7,6 +7,7 @@
  * (the group lives in Intel Settings), and the KPI strip that goes into the
  * WhatsApp attendance image.
  */
+import { defined } from "@shared/defined";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState } from "./pageMocks";
@@ -118,7 +119,10 @@ describe("Factory attendance", () => {
     await waitFor(() =>
       expect(sent.calls.find((call) => call.url === "/api/factory/send-mix-batch-image-whatsapp")).toBeDefined()
     );
-    const call = sent.calls.find((entry) => entry.url === "/api/factory/send-mix-batch-image-whatsapp")!;
+    const call = defined(
+      sent.calls.find((entry) => entry.url === "/api/factory/send-mix-batch-image-whatsapp"),
+      "...ctory/send-mix-batch-image-whatsapp')"
+    );
     expect(call.body).toMatchObject({
       destination: "attendance",
       imageBase64: "data:image/png;base64,AAAA",

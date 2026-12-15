@@ -4,6 +4,7 @@
  * user-controlled, so everything read back is validated, and older documents
  * are migrated or ignored rather than trusted.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 import { readTablePrefs, useTablePrefs } from "@/hooks/use-table-prefs";
 
@@ -17,7 +18,11 @@ describe("useTablePrefs", () => {
     act(() => result.current.setPrefs({ sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" }));
 
     expect(result.current.prefs).toEqual({ sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" });
-    expect(JSON.parse(localStorage.getItem("table-prefs:company:7:vouchers")!)).toEqual({
+    expect(
+      JSON.parse(
+        defined(localStorage.getItem("table-prefs:company:7:vouchers"), "...tem('table-prefs:company:7:vouchers')")
+      )
+    ).toEqual({
       version: 2,
       prefs: { sortKey: "date", sortDir: "desc", pageSize: 50, density: "compact" },
     });

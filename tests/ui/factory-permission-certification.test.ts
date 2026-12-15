@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { defined } from "@shared/defined";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -178,8 +179,8 @@ describe("Wave 5 Factory user-profile certification", () => {
   };
 
   it("certifies Admin, Owner and Developer role boundaries", () => {
-    const adminPage = resolveFactoryPage("/factory/settings")!;
-    const devPage = resolveFactoryPage("/factory/spreadsheet")!;
+    const adminPage = defined(resolveFactoryPage("/factory/settings"), "resolveFactoryPage('/factory/settings')");
+    const devPage = defined(resolveFactoryPage("/factory/spreadsheet"), "...veFactoryPage('/factory/spreadsheet')");
 
     expect(factoryPageAllowsRole(adminPage, "Admin")).toBe(true);
     expect(factoryPageAllowsRole(adminPage, "Owner")).toBe(false);
@@ -195,7 +196,7 @@ describe("Wave 5 Factory user-profile certification", () => {
 
   it("restores Factory Daybook for Admin, Owner and Developer without opening it to other roles", () => {
     const route = "/factory/daybook";
-    const page = resolveFactoryPage(route)!;
+    const page = defined(resolveFactoryPage(route), "resolveFactoryPage(route)");
     expect(page.accessLevel).toBe("admin");
     expect(FACTORY_SETTINGS_PAGES).not.toContain(page);
     for (const role of ["User", "Manager"]) {
@@ -210,7 +211,7 @@ describe("Wave 5 Factory user-profile certification", () => {
 
   it("keeps Factory Cost Centers Developer-only", () => {
     const route = "/factory/cost-centers";
-    const page = resolveFactoryPage(route)!;
+    const page = defined(resolveFactoryPage(route), "resolveFactoryPage(route)");
     expect(page.accessLevel).toBe("developer");
     expect(FACTORY_SETTINGS_PAGES).not.toContain(page);
     for (const role of ["User", "Manager", "Admin", "Owner"]) {

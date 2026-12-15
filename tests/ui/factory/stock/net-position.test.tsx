@@ -3,6 +3,7 @@
  * account sections, the stock valuation switch (saved as a user preference),
  * stepping back through dates, and the failed states.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import FactoryNetPositionDetails from "@/pages/factory/factorynetposition/FactoryNetPositionDetails";
@@ -80,9 +81,12 @@ describe("Factory net position", () => {
   it("works out an adjusted subtotal with accounts hidden, without touching the real figure", async () => {
     const page = openNet();
     await screen.findByTestId("card-custom-net-position");
-    const cash = custom()
-      .getAllByTestId(/^button-toggle-/)
-      .find((button) => button.textContent?.includes("Main Cash"))!;
+    const cash = defined(
+      custom()
+        .getAllByTestId(/^button-toggle-/)
+        .find((button) => button.textContent?.includes("Main Cash")),
+      "...n.textContent?.includes('Main Cash'))"
+    );
     await page.user.click(cash);
     expect(screen.getByTestId("card-custom-net-position")).toHaveTextContent("$ 8,000");
     expect(custom().getAllByText("Visible subtotal")[0].parentElement).toHaveTextContent("Visible subtotal$ 12,000");
@@ -117,7 +121,11 @@ describe("Factory net position", () => {
       expect(page.sent("PUT", "/api/user-preferences")).toEqual([{ factoryNetPositionValuationMode: "selling" }])
     );
     expect(await screen.findByText(/Stock in Hand valued at Selling/)).toBeInTheDocument();
-    await waitFor(() => expect(page.api.callsTo("GET", URL).at(-1)!.query.get("valuationMode")).toBe("selling"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("valuationMode")
+      ).toBe("selling")
+    );
   });
 
   it("steps back a day, warns about partial history and returns to today", async () => {
@@ -137,7 +145,11 @@ describe("Factory net position", () => {
     await screen.findByTestId("card-formula");
     expect(screen.getByTestId("button-date-next")).toBeDisabled();
     await page.user.click(screen.getByTestId("button-date-prev"));
-    await waitFor(() => expect(page.api.callsTo("GET", URL).at(-1)!.query.get("asOf")).toBe("2026-12-03"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("asOf")
+      ).toBe("2026-12-03")
+    );
     const warning = await screen.findByTestId("historical-data-warning");
     expect(warning).toHaveTextContent("Stock before 1 Dec is estimated");
     expect(warning).toHaveTextContent("Historical data limitations (1)");

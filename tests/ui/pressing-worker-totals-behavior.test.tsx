@@ -3,6 +3,7 @@
  * time (never past the server's today), ranked by KG with the signed-in worker
  * marked, team totals in the footer, and no per-bale detail for colleagues.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ describe("Pressing worker totals", () => {
     expect(within(screen.getByTestId("pressing-worker-row-p1")).getByText("(You)")).toBeInTheDocument();
     expect(within(screen.getByTestId("pressing-worker-row-p2")).getByText("Display name not set")).toBeInTheDocument();
     expect(within(screen.getByTestId("pressing-worker-row-p2")).getByText("Lowest")).toBeInTheDocument();
-    const footer = screen.getByText("Total").closest("tr")!;
+    const footer = defined(screen.getByText("Total").closest("tr"), "getByText('Total').closest('tr')");
     expect(footer).toHaveTextContent("6");
     expect(footer).toHaveTextContent("245.5");
     expect(screen.getByText(/Daily confirmed scans \(Beirut time\)/)).toBeInTheDocument();

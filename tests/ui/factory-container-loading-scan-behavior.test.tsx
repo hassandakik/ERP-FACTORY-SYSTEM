@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -346,8 +347,7 @@ describe("factory container loading scan behavior", () => {
 
   it("loads the order with its own id as the continuation source so remaining quantities count sibling loadings", async () => {
     render(<FactoryContainerLoadingScan />);
-    await waitFor(() => expect(harness.orderDetailQueryFn).toBeTypeOf("function"));
-    await harness.orderDetailQueryFn!();
+    await waitFor(() => defined(harness.orderDetailQueryFn, "order detail query")).then((queryFn) => queryFn());
     expect(fetch).toHaveBeenCalledWith("/api/factory/customer-orders/77?continuationFromOrderId=77", {
       credentials: "include",
     });
@@ -671,11 +671,11 @@ describe("factory container loading scan behavior", () => {
 
   it("refuses a capacity snapshot that belongs to another loading", async () => {
     render(<FactoryContainerLoadingScan />);
-    await waitFor(() => expect(harness.capacityQueryFn).toBeTypeOf("function"));
+    const capacityQueryFn = await waitFor(() => defined(harness.capacityQueryFn, "capacity query"));
     vi.mocked(fetch).mockResolvedValueOnce(reply({ ...capacitySnapshot, currentOrderId: 99 }));
-    await expect(harness.capacityQueryFn!()).rejects.toThrow("Proforma capacity returned for the wrong loading order");
+    await expect(capacityQueryFn()).rejects.toThrow("Proforma capacity returned for the wrong loading order");
     vi.mocked(fetch).mockResolvedValueOnce(reply(capacitySnapshot));
-    await expect(harness.capacityQueryFn!()).resolves.toMatchObject({ currentOrderId: 77 });
+    await expect(capacityQueryFn()).resolves.toMatchObject({ currentOrderId: 77 });
     expect(fetch).toHaveBeenLastCalledWith("/api/factory/customer-proformas/5/capacity?currentOrderId=77", {
       credentials: "include",
     });

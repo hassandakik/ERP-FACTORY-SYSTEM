@@ -2,13 +2,15 @@
  * The phone layout of the stock transfer form: each line is a card with its own
  * source and item pickers, quantity, rate and amount, and Add Row below.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { RenderedPage } from "../pageHarness";
 import { BRANCH, MAIN, OIL, RICE, WAREHOUSE, chooseDestination, openTransferForm } from "./stockTransferPage";
 
 /** Card for line `row` (1-based label "#1"). */
 function card(row: number): HTMLElement {
-  return screen.getByText(`#${row + 1}`).parentElement!.parentElement as HTMLElement;
+  return defined(screen.getByText(`#${row + 1}`).parentElement, "getByText(`#${row + 1}`).parentElement")
+    .parentElement as HTMLElement;
 }
 
 async function pickMobile(

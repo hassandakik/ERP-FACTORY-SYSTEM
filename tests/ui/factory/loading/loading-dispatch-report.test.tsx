@@ -4,6 +4,7 @@
  * frozen-closure variant, and the Excel export (only the browser download is
  * replaced).
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryLoadingDispatchReport from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport";
@@ -125,11 +126,17 @@ describe("Dispatch report", () => {
     expect(stat("Wrong Truck")).toBe("1");
     expect(stat("Verified KG")).toBe("100.125");
     expect(screen.getByText("Trip 2 was reopened once")).toBeInTheDocument();
-    const trips = screen.getByRole("heading", { name: "Truck trip overview" }).parentElement!;
+    const trips = defined(
+      screen.getByRole("heading", { name: "Truck trip overview" }).parentElement,
+      "...Truck trip overview' }).parentElement"
+    );
     expect(within(trips).getAllByRole("row")[2]).toHaveTextContent("#002CLOSED149.5");
     expect(screen.getByRole("heading", { name: "Missing bale references (1)" })).toBeInTheDocument();
     expect(screen.getByText("NOT SCANNED")).toBeInTheDocument();
-    const wrong = screen.getByRole("heading", { name: "Wrong-truck allocations (1)" }).parentElement!;
+    const wrong = defined(
+      screen.getByRole("heading", { name: "Wrong-truck allocations (1)" }).parentElement,
+      "...uck allocations (1)' }).parentElement"
+    );
     expect(within(wrong).getAllByRole("row")[1]).toHaveTextContent("BL-0003SHIRT-A—#002#00149.5");
     expect(screen.getByText("SCAN VERIFIED")).toBeInTheDocument();
     expect(screen.getByText("Live report")).toBeInTheDocument();

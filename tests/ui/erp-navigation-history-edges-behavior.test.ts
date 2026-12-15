@@ -5,6 +5,7 @@
  * legacy Back-button upgrade ignores modified clicks, non-back controls and
  * pages with no tracked previous entry.
  */
+import { defined } from "@shared/defined";
 import {
   canGoBackToPreviousErpLocation,
   goBackToPreviousErpLocation,
@@ -24,7 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (cleanups.length) cleanups.pop()!();
+  while (cleanups.length) defined(cleanups.pop(), "cleanups.pop()")();
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });

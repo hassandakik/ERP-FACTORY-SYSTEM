@@ -3,6 +3,7 @@
  * groups show a signed group total, expand to their members, and an Admin can
  * re-order them, which saves the shared layout.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -79,8 +80,18 @@ describe("Accounts Overview display groups", () => {
     await page.user.click(screen.getByRole("button", { name: "Move Petty Cash down" }));
     await waitFor(() => expect(page.sent("PUT", LAYOUT_URL)).toHaveLength(1));
     const nodes = (page.sent("PUT", LAYOUT_URL)[0] as { nodes: typeof NODES }).nodes;
-    expect(nodes.find((n) => n.key === "ledger:20")!.order).toBe(2);
-    expect(nodes.find((n) => n.key === "ledger:21")!.order).toBe(1);
+    expect(
+      defined(
+        nodes.find((n) => n.key === "ledger:20"),
+        "nodes.find((n) => n.key === 'ledger:20')"
+      ).order
+    ).toBe(2);
+    expect(
+      defined(
+        nodes.find((n) => n.key === "ledger:21"),
+        "nodes.find((n) => n.key === 'ledger:21')"
+      ).order
+    ).toBe(1);
     await waitFor(() => expect(rows().slice(1, 3)).toEqual(["row-account-ledger-21", "row-account-ledger-20"]));
   });
 
@@ -92,8 +103,18 @@ describe("Accounts Overview display groups", () => {
     await page.user.click(screen.getByRole("button", { name: "Move Mobile Wallet up" }));
     await waitFor(() => expect(page.sent("PUT", LAYOUT_URL)).toHaveLength(1));
     const nodes = (page.sent("PUT", LAYOUT_URL)[0] as { nodes: typeof NODES }).nodes;
-    expect(nodes.find((n) => n.key === "ledger:21")!.order).toBe(1);
-    expect(nodes.find((n) => n.key === "ledger:20")!.order).toBe(2);
+    expect(
+      defined(
+        nodes.find((n) => n.key === "ledger:21"),
+        "nodes.find((n) => n.key === 'ledger:21')"
+      ).order
+    ).toBe(1);
+    expect(
+      defined(
+        nodes.find((n) => n.key === "ledger:20"),
+        "nodes.find((n) => n.key === 'ledger:20')"
+      ).order
+    ).toBe(2);
   });
 
   it("restores the order when the save fails", async () => {

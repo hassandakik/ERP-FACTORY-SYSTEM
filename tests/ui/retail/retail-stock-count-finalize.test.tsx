@@ -3,6 +3,7 @@
  * exact transition, the finalized count shows its variance report, the history
  * exports as CSV, and read-only roles can look but not change anything.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
@@ -120,7 +121,10 @@ describe("Retail stock count — review and finalize", () => {
     });
     await openSession(page);
     expect(await screen.findByText("Variance report — SC-0077")).toBeInTheDocument();
-    const report = screen.getByRole("columnheader", { name: "Sales during count" }).closest("table")!;
+    const report = defined(
+      screen.getByRole("columnheader", { name: "Sales during count" }).closest("table"),
+      "...les during count' }).closest('table')"
+    );
     const rows = within(report).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       "Linen ShirtBlue · M · ZR-000153-2-1-1",
@@ -184,7 +188,10 @@ describe("Retail stock count — review and finalize", () => {
     const summary = await screen.findByText("Net variance (units)");
     expect(summary.parentElement).toHaveTextContent("Net variance (units)-3");
     expect(screen.getByText("Variance value").parentElement).toHaveTextContent("Variance value-42.75");
-    const history = screen.getByRole("columnheader", { name: "Finalized" }).closest("table")!;
+    const history = defined(
+      screen.getByRole("columnheader", { name: "Finalized" }).closest("table"),
+      "...name: 'Finalized' }).closest('table')"
+    );
     const rows = within(history).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent(/^SC-0070FinalizedDowntown Store32-3 · -42.75/);
     expect(rows[1]).toHaveTextContent(/^SC-0077Counting#4320 · -12.5—$/);

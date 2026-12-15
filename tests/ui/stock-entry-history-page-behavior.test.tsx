@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -347,7 +348,7 @@ describe("stock entry history page behavior", () => {
   it("filters by the selected worker and opens detailed history", () => {
     render(<StockEntryHistory />);
     const filter = screen.getByTestId("select-stock-entry-worker");
-    fireEvent.click(within(filter.parentElement!).getByRole("button", { name: "Bob" }));
+    fireEvent.click(within(defined(filter.parentElement, "filter.parentElement")).getByRole("button", { name: "Bob" }));
     expect(harness.historyQueries.some((query) => new URLSearchParams(query).get("workerId") === "2")).toBe(true);
     expect(screen.getByTestId("row-bale-202")).toBeInTheDocument();
     expect(screen.getByText("REF-202")).toBeInTheDocument();

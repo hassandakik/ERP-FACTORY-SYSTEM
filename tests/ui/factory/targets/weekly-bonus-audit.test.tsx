@@ -3,6 +3,7 @@
  * reconciliation for the chosen weeks and the Excel audit workbook (one row per
  * reviewed worker/week, and per-worker unpaid / paid / reversed totals).
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -34,7 +35,7 @@ async function rowsOf(sheetName: string): Promise<unknown[][]> {
   await waitFor(() => expect(downloadBlob).toHaveBeenCalled());
   const workbook = await readFromBuffer(await downloadBlob.mock.calls[0][0].arrayBuffer());
   const rows: unknown[][] = [];
-  workbook.getWorksheet(sheetName)!.eachRow((row, number) => {
+  defined(workbook.getWorksheet(sheetName), "workbook.getWorksheet(sheetName)").eachRow((row, number) => {
     if (number > 5) rows.push((row.values as unknown[]).slice(1));
   });
   return rows;

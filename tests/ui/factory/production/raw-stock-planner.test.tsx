@@ -4,6 +4,7 @@
  * containers to order, Save & Lock / Unlock request bodies, quantity
  * validation, the WhatsApp image (html2canvas mocked) and read-only roles.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
@@ -53,9 +54,11 @@ async function openPlanner(options: PlannerOptions = {}) {
 }
 
 const plannerRow = (dialog: HTMLElement, name: string) =>
-  Array.from(within(dialog).getByText(name).closest("tr")!.querySelectorAll("td")).map(
-    (cell) => cell.querySelector("input")?.value ?? cell.textContent
-  );
+  Array.from(
+    defined(within(dialog).getByText(name).closest("tr"), "...dialog).getByText(name).closest('tr')").querySelectorAll(
+      "td"
+    )
+  ).map((cell) => cell.querySelector("input")?.value ?? cell.textContent);
 
 describe("Fixed Production Planner", () => {
   it("plans each category from stock in hand and containers on the way", async () => {

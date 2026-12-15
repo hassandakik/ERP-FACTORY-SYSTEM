@@ -4,6 +4,7 @@
  * gets rules only when the entire same-company snapshot is verified, and money columns
  * never get a picker.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
@@ -216,8 +217,14 @@ function comparisonFixture(rowCount = 2) {
 
 it("filters the overall and period comparison independently without exposing monetary facets or losing period labels", async () => {
   const page = open(comparisonRoute, (api) => api.get("/api/reports/stock-in-sales/comparison", comparisonFixture()));
-  const overall = (await screen.findByRole("heading", { name: "Overall comparison" })).closest("section")!;
-  const periods = (await screen.findByRole("heading", { name: "Period comparison" })).closest("section")!;
+  const overall = defined(
+    (await screen.findByRole("heading", { name: "Overall comparison" })).closest("section"),
+    "...ll comparison' })).closest('section')"
+  );
+  const periods = defined(
+    (await screen.findByRole("heading", { name: "Period comparison" })).closest("section"),
+    "...od comparison' })).closest('section')"
+  );
   await page.user.click(await within(overall).findByTestId("stock-comparison-overall-desktop-metric"));
   let filter = await screen.findByRole("dialog", { name: "Metric column filter" });
   await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));

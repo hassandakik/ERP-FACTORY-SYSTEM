@@ -1,6 +1,10 @@
+import { defined } from "@shared/defined";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { isRentalDayInRange, rentalPeriodBounds } from "../../client/src/pages/properties/config/rentalReportingPresentation";
+import {
+  isRentalDayInRange,
+  rentalPeriodBounds,
+} from "../../client/src/pages/properties/config/rentalReportingPresentation";
 import { useRentalPaymentsFilters } from "../../client/src/hooks/rental/useRentalPaymentsFilters";
 import type { PaymentRow } from "../../client/src/pages/properties/RentalPaymentsLog";
 
@@ -26,7 +30,7 @@ function payment(id: number, date: string, unitId = 1, tenantName = "Tenant A"):
 
 describe("Phase 12 rental period boundaries", () => {
   it("includes today and the first day of month but never future rows", () => {
-    const bounds = rentalPeriodBounds("month", "2026-11-09")!;
+    const bounds = defined(rentalPeriodBounds("month", "2026-11-09"), "...alPeriodBounds('month', '2026-11-09')");
     expect(bounds).toEqual({ since: "2026-11-01", through: "2026-11-09" });
     expect(isRentalDayInRange("2026-11-01T00:00:00Z", bounds)).toBe(true);
     expect(isRentalDayInRange("2026-11-09T23:59:59Z", bounds)).toBe(true);
@@ -36,11 +40,11 @@ describe("Phase 12 rental period boundaries", () => {
   });
 
   it("handles leap days, year crossing, and inclusive last 30 days", () => {
-    const leap = rentalPeriodBounds("30days", "2024-03-01")!;
+    const leap = defined(rentalPeriodBounds("30days", "2024-03-01"), "...lPeriodBounds('30days', '2024-03-01')");
     expect(leap).toEqual({ since: "2024-02-01", through: "2024-03-01" });
     expect(isRentalDayInRange("2024-02-29", leap)).toBe(true);
     expect(isRentalDayInRange("2024-03-02", leap)).toBe(false);
-    const year = rentalPeriodBounds("30days", "2026-01-01")!;
+    const year = defined(rentalPeriodBounds("30days", "2026-01-01"), "...lPeriodBounds('30days', '2026-01-01')");
     expect(year.since).toBe("2025-12-03");
     expect(isRentalDayInRange("2025-12-02", year)).toBe(false);
     expect(rentalPeriodBounds("year", "2026-11-09")).toEqual({

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import Daybook from "@/pages/daybook/Daybook";
@@ -76,7 +77,11 @@ describe("Credit notes and JNAH debit notes in Voucher Details", () => {
     expect(second).toHaveTextContent("0.125 KG");
     expect(third).toHaveTextContent("1 PCS");
     expect(dialog.getByText("Counter return")).toBeInTheDocument();
-    expect(within(dialog.getByText("Total").closest("tr")!).getAllByText("$ 120")).toHaveLength(2);
+    expect(
+      within(defined(dialog.getByText("Total").closest("tr"), "dialog.getByText('Total').closest('tr')")).getAllByText(
+        "$ 120"
+      )
+    ).toHaveLength(2);
     expect(view.api.callsTo("GET", noteUrl)[0].query.get("view")).toBe("items");
     expect(view.writes()).toEqual([]);
   });

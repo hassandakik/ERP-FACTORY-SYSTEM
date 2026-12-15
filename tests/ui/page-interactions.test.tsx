@@ -13,6 +13,7 @@
  * shapes the generic seed cannot provide are covered by their own behaviour
  * suites instead of being listed here.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -358,7 +359,7 @@ describe("wave 4 page interaction sweep", () => {
       // Buttons rendered `asChild` over an anchor (e.g. download links) keep their
       // button-* test id on the <a>, so the sweep presses those too.
       const buttonIds = Array.from(document.querySelectorAll('button[data-testid], a[data-testid^="button-"]'))
-        .map((button) => button.getAttribute("data-testid")!)
+        .map((button) => defined(button.getAttribute("data-testid"), "button.getAttribute('data-testid')"))
         .slice(0, MAX_BUTTONS);
       let pressed = 0;
       for (const id of buttonIds) {

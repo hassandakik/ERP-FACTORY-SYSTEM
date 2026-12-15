@@ -7,6 +7,7 @@
  * Explicit business actions still use fetchAllV5AllocationData because export
  * and proforma workflows require a complete snapshot immediately.
  */
+import { defined } from "@shared/defined";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "@/lib/queryClient";
@@ -361,7 +362,9 @@ describe("v5 allocation edges", () => {
 
     underlyingFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await expect(window.fetch(`${ENDPOINT}?companyId=1&filter=recover`)).rejects.toThrow("Failed to fetch");
-    expect(sentUrl(underlyingFetch.mock.calls.at(-1)!).searchParams.get("page")).toBe("2");
+    expect(
+      sentUrl(defined(underlyingFetch.mock.calls.at(-1), "underlyingFetch.mock.calls.at(-1)")).searchParams.get("page")
+    ).toBe("2");
 
     underlyingFetch.mockImplementationOnce(async () => ({
       ok: true,
@@ -399,11 +402,19 @@ describe("v5 allocation edges", () => {
     await Promise.resolve();
     expect(invalidate).toHaveBeenCalledTimes(1);
     await window.fetch(`${ENDPOINT}?companyId=1&filter=negative`);
-    expect(sentUrl(underlyingFetch.mock.calls.at(-1)!).searchParams.has("pagination")).toBe(false);
+    expect(
+      sentUrl(defined(underlyingFetch.mock.calls.at(-1), "underlyingFetch.mock.calls.at(-1)")).searchParams.has(
+        "pagination"
+      )
+    ).toBe(false);
 
     toggle.click();
     await window.fetch(`${ENDPOINT}?companyId=1&filter=negative`);
-    expect(sentUrl(underlyingFetch.mock.calls.at(-1)!).searchParams.get("pagination")).toBe("1");
+    expect(
+      sentUrl(defined(underlyingFetch.mock.calls.at(-1), "underlyingFetch.mock.calls.at(-1)")).searchParams.get(
+        "pagination"
+      )
+    ).toBe("1");
 
     document.body.click();
     await Promise.resolve();
@@ -413,7 +424,11 @@ describe("v5 allocation edges", () => {
     for (const search of ["?proformaId=4", "?openEdit=true"]) {
       window.history.replaceState({}, "", `/factory/stock-allocation-v5${search}`);
       await window.fetch(`${ENDPOINT}?companyId=1&filter=deep`);
-      expect(sentUrl(underlyingFetch.mock.calls.at(-1)!).searchParams.has("pagination")).toBe(false);
+      expect(
+        sentUrl(defined(underlyingFetch.mock.calls.at(-1), "underlyingFetch.mock.calls.at(-1)")).searchParams.has(
+          "pagination"
+        )
+      ).toBe(false);
     }
   });
 

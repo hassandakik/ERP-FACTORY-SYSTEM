@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within, waitFor } from "@testing-library/react";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -92,7 +93,7 @@ async function cells() {
   });
   const workbook = await readFromBuffer(bytes);
   const values: unknown[] = [];
-  workbook.getWorksheet("Combined Inventory")!.eachRow((row) =>
+  defined(workbook.getWorksheet("Combined Inventory"), "...ok.getWorksheet('Combined Inventory')").eachRow((row) =>
     row.eachCell((cell) => {
       values.push(cell.value);
     })

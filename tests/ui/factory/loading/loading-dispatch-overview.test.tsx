@@ -3,6 +3,7 @@
  * loading's scan progress across its truck trips, the trip list and its
  * filters, and creating a new trip with the exact request.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import FactoryLoadingDispatch from "@/pages/factory/loading-dispatch/FactoryLoadingDispatch";
 import { renderPage, respond } from "../../pageHarness";
@@ -10,7 +11,7 @@ import { LIST_URL, ORDER_URL, TRIP_URL, buildTrip, dispatchList, loadingOrder } 
 import { openDispatch, waitForSent } from "./loadingDispatchPage";
 
 function metric(label: string): string {
-  const card = screen.getByText(label).parentElement!;
+  const card = defined(screen.getByText(label).parentElement, "getByText(label).parentElement");
   return within(card).getByText(/\d/).textContent ?? "";
 }
 

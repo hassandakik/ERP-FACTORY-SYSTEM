@@ -5,6 +5,7 @@
  * side of both profiles is covered in tests/auth-audit-log-routes-branches-coverage.test.ts
  * and tests/factory-list-pagination-payloads.test.ts.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -61,7 +62,10 @@ describe("compact list profiles on the client", () => {
     const { result } = renderHook(() => useAuditLogFilters("all"), { wrapper });
     await waitFor(() => expect(h.requested.some((url) => url.startsWith("/api/audit-log?"))).toBe(true));
     const list = new URL(
-      h.requested.find((url) => url.startsWith("/api/audit-log?"))!,
+      defined(
+        h.requested.find((url) => url.startsWith("/api/audit-log?")),
+        "...=> url.startsWith('/api/audit-log?'))"
+      ),
       "http://x"
     );
     expect(list.searchParams.get("profile")).toBe("summary");

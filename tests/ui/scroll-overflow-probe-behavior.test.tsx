@@ -4,6 +4,7 @@
  * track strips already present, strips mounted later, scroll and resize, wait
  * for a late root, and clean every attribute up on unmount.
  */
+import { defined } from "@shared/defined";
 import React, { useRef } from "react";
 import { act, render } from "@testing-library/react";
 import { readScrollOverflow, useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -137,7 +138,7 @@ describe("useScrollOverflowProbe", () => {
         <div data-testid="rows" />
       </Probe>
     );
-    const root = getByTestId("tabs").parentElement!;
+    const root = defined(getByTestId("tabs").parentElement, "getByTestId('tabs').parentElement");
     const scan = vi.spyOn(root, "querySelectorAll");
 
     rerender(

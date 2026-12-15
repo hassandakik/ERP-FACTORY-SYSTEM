@@ -7,6 +7,7 @@
  * stops every capture, timer and observer when watching ends, the tab is
  * hidden, or the hook unmounts.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 
 const harness = vi.hoisted(() => ({
@@ -204,17 +205,17 @@ describe("what triggers a new frame", () => {
     await watch();
     harness.capture.mockClear();
 
-    document.getElementById("save")!.click();
-    document.getElementById("hidden")!.click();
+    defined(document.getElementById("save"), "#save").click();
+    defined(document.getElementById("hidden"), "#hidden").click();
     await advance(300);
     expect(captures()[0].clicks.map((click) => click.label)).toEqual(["Save invoice"]);
 
-    for (let i = 0; i < 55; i += 1) document.getElementById("plain")!.click();
-    document.getElementById("qty")!.click();
+    for (let i = 0; i < 55; i += 1) defined(document.getElementById("plain"), "#plain").click();
+    defined(document.getElementById("qty"), "#qty").click();
     await advance(300);
-    const clicks = captures().at(-1)!.clicks;
+    const clicks = defined(captures().at(-1), "captures().at(-1)").clicks;
     expect(clicks).toHaveLength(50);
-    expect(clicks.at(-1)!.label).toBe("Quantity");
+    expect(defined(clicks.at(-1), "clicks.at(-1)").label).toBe("Quantity");
     expect(clicks[0].label).toHaveLength(60);
   });
 
@@ -231,13 +232,19 @@ describe("what triggers a new frame", () => {
     };
 
     expect(
-      await trigger(() => document.getElementById("field")!.dispatchEvent(new Event("input", { bubbles: true })))
+      await trigger(() =>
+        defined(document.getElementById("field"), "#field").dispatchEvent(new Event("input", { bubbles: true }))
+      )
     ).toBe(1);
     expect(
-      await trigger(() => document.getElementById("ignored")!.dispatchEvent(new Event("input", { bubbles: true })))
+      await trigger(() =>
+        defined(document.getElementById("ignored"), "#ignored").dispatchEvent(new Event("input", { bubbles: true }))
+      )
     ).toBe(0);
-    expect(await trigger(() => document.getElementById("list")!.dispatchEvent(new Event("scroll")))).toBe(1);
-    expect(captures()[0].scrollElements.has(document.getElementById("list")!)).toBe(true);
+    expect(
+      await trigger(() => defined(document.getElementById("list"), "#list").dispatchEvent(new Event("scroll")))
+    ).toBe(1);
+    expect(captures()[0].scrollElements.has(defined(document.getElementById("list"), "#list"))).toBe(true);
     expect(await trigger(() => window.dispatchEvent(new Event("resize")))).toBe(1);
     expect(captures()[0].lastSignature).toBeNull();
     expect(
@@ -259,7 +266,7 @@ describe("what triggers a new frame", () => {
     harness.capture.mockClear();
 
     window.history.pushState({}, "", "/sales/9");
-    document.getElementById("tab")!.click();
+    defined(document.getElementById("tab"), "#tab").click();
     await advance(20);
 
     expect(captures()).toHaveLength(1);
@@ -272,17 +279,17 @@ describe("what triggers a new frame", () => {
     await watch();
     harness.capture.mockClear();
 
-    document.getElementById("overlay")!.append(document.createElement("span"));
-    document.getElementById("overlay")!.setAttribute("class", "moved");
+    defined(document.getElementById("overlay"), "#overlay").append(document.createElement("span"));
+    defined(document.getElementById("overlay"), "#overlay").setAttribute("class", "moved");
     await advance(10_000);
     expect(harness.capture).not.toHaveBeenCalled();
 
-    document.getElementById("live")!.textContent = "Updated";
+    defined(document.getElementById("live"), "#live").textContent = "Updated";
     await advance(10_000);
     expect(harness.capture).toHaveBeenCalledTimes(1);
 
     harness.capture.mockClear();
-    document.getElementById("live")!.setAttribute("data-state", "open");
+    defined(document.getElementById("live"), "#live").setAttribute("data-state", "open");
     await advance(10_000);
     expect(harness.capture).toHaveBeenCalledTimes(1);
 
@@ -292,7 +299,7 @@ describe("what triggers a new frame", () => {
       ["style", "color: red"],
     ]) {
       harness.capture.mockClear();
-      document.getElementById("live")!.setAttribute(name, value);
+      defined(document.getElementById("live"), "#live").setAttribute(name, value);
       await advance(10_000);
       expect(harness.capture, name).toHaveBeenCalledTimes(1);
     }
@@ -403,9 +410,9 @@ describe("failures", () => {
     expect(harness.capture).toHaveBeenCalledTimes(1);
 
     // Changes while the first frame is still being captured do not start a second one.
-    document.getElementById("live")!.textContent = "First edit";
+    defined(document.getElementById("live"), "#live").textContent = "First edit";
     await advance(5_000);
-    document.getElementById("live")!.textContent = "Second edit";
+    defined(document.getElementById("live"), "#live").textContent = "Second edit";
     await advance(5_000);
     expect(harness.capture).toHaveBeenCalledTimes(1);
 

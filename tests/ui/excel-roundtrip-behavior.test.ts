@@ -11,6 +11,7 @@
  * Runs in the node environment: JSZip (inside ExcelJS) rejects ArrayBuffers
  * that cross into the jsdom realm, and nothing here touches the DOM.
  */
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import type { CellMatrix, Sheet as FortuneSheet } from "@fortune-sheet/core";
@@ -90,7 +91,8 @@ async function buildWorkbook(): Promise<ArrayBuffer> {
 type ImportedSheet = FortuneSheet & { conditions?: FortuneCondition[] };
 
 function cellAt(sheet: FortuneSheet | undefined, r: number, c: number) {
-  return sheet!.celldata!.find((cell) => cell.r === r && cell.c === c)?.v as SyncedFortuneCell;
+  return defined(defined(sheet, "sheet").celldata, "sheet!.celldata").find((cell) => cell.r === r && cell.c === c)
+    ?.v as SyncedFortuneCell;
 }
 
 describe("excelToFortune", () => {
@@ -129,12 +131,12 @@ describe("excelToFortune", () => {
   it("maps merges, widths, hidden columns, row heights, hidden rows and sheet order", async () => {
     const sheets = await excelToFortune(await buildWorkbook());
     const [stock, notes] = sheets;
-    const config = stock!.config!;
+    const config = defined(defined(stock, "stock").config, "stock!.config");
 
-    expect(config.merge!["0_2"]).toEqual({ r: 0, c: 2, rs: 2, cs: 2 });
+    expect(defined(config.merge, "config.merge")["0_2"]).toEqual({ r: 0, c: 2, rs: 2, cs: 2 });
     expect(config.columnlen).toMatchObject({ 0: 140, 1: 70 });
     expect(config.colhidden).toEqual({ 2: 0 });
-    expect(config.rowlen![1]).toBe(Math.round(30 * 1.333));
+    expect(defined(config.rowlen, "config.rowlen")[1]).toBe(Math.round(30 * 1.333));
     expect(config.rowhidden).toEqual({ 5: 0 });
     expect(stock.status).toBe(1);
     expect(notes).toMatchObject({ name: "Notes", order: 1, status: 0 });
@@ -150,7 +152,10 @@ describe("excelToFortune", () => {
     const types = (stock.conditions ?? []).map((c) => c.type);
     expect(types).toContain("cellIs");
     expect(types).toContain("top10");
-    const cellIs = stock.conditions!.find((c) => c.type === "cellIs")!;
+    const cellIs = defined(
+      defined(stock.conditions, "stock.conditions").find((c) => c.type === "cellIs"),
+      "...ons!.find((c) => c.type === 'cellIs')"
+    );
     expect(cellIs.format).toEqual({ bg: "#FFFF00", fc: "#112233", bl: 1 });
     expect(cellIs.operator).toBe("greaterThan");
   });
@@ -161,8 +166,8 @@ describe("syncFortuneToXlsx", () => {
     const original = await buildWorkbook();
     const raw = arrayBufferToBase64(original);
     const sheets = await excelToFortune(original);
-    const stock = sheets[0]!;
-    const config = stock.config!;
+    const stock = defined(sheets[0], "sheets[0]");
+    const config = defined(stock.config, "stock.config");
 
     // Edit: change a quantity, restyle it, clear a label, add a new merge and sizes.
     cellAt(stock, 1, 1).v = 99;
@@ -176,7 +181,7 @@ describe("syncFortuneToXlsx", () => {
       b: { t: { style: 8, color: "#FF0000" }, r: { style: 99 } },
       ct: { fa: "#,##0", t: "n" },
     });
-    stock.celldata = stock.celldata!.filter((c) => !(c.r === 2 && c.c === 0));
+    stock.celldata = defined(stock.celldata, "stock.celldata").filter((c) => !(c.r === 2 && c.c === 0));
     config.merge = { "6_0": { r: 6, c: 0, rs: 1, cs: 3 } };
     config.rowlen = { 0: 40 };
     config.rowhidden = { 3: 0 };
@@ -186,7 +191,7 @@ describe("syncFortuneToXlsx", () => {
     const out = await syncFortuneToXlsx(raw, sheets);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(out);
-    const ws = wb.getWorksheet("Stock")!;
+    const ws = defined(wb.getWorksheet("Stock"), "wb.getWorksheet('Stock')");
 
     expect(ws.getCell("B2").value).toBe(99);
     expect(ws.getCell("B2").font).toMatchObject({ bold: true, color: { argb: "FF123456" } });
@@ -206,13 +211,13 @@ describe("syncFortuneToXlsx", () => {
     expect(ws.getColumn(1).hidden).toBe(true);
 
     // Features Fortune Sheet never edits are preserved from the original file.
-    expect(wb.getWorksheet("Notes")!.getCell("A1").value).toBe("second sheet");
+    expect(defined(wb.getWorksheet("Notes"), "wb.getWorksheet('Notes')").getCell("A1").value).toBe("second sheet");
   });
 
   it("matches sheets by index when a sheet was renamed in the editor, and skips unknown sheets", async () => {
     const original = await buildWorkbook();
     const sheets = await excelToFortune(original);
-    sheets[1]!.name = "Renamed";
+    defined(sheets[1], "sheets[1]").name = "Renamed";
     cellAt(sheets[1], 0, 0).v = "edited";
     sheets.push({ name: "Ghost", celldata: [{ r: 0, c: 0, v: { v: "x" } }], config: {} });
 
@@ -220,7 +225,7 @@ describe("syncFortuneToXlsx", () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(out);
 
-    expect(wb.getWorksheet(2)!.getCell("A1").value).toBe("edited");
+    expect(defined(wb.getWorksheet(2), "wb.getWorksheet(2)").getCell("A1").value).toBe("edited");
     expect(wb.worksheets).toHaveLength(2);
   });
 
@@ -236,7 +241,7 @@ describe("syncFortuneToXlsx", () => {
     const out = await syncFortuneToXlsx(arrayBufferToBase64(original), [dense]);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(out);
-    const ws = wb.getWorksheet("Stock")!;
+    const ws = defined(wb.getWorksheet("Stock"), "wb.getWorksheet('Stock')");
 
     expect(ws.getCell("A1").value).toBe("from m");
     expect(ws.getCell("B1").formula).toBe("2+3");

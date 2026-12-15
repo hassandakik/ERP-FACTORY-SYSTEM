@@ -3,6 +3,7 @@
  * (/stock-items/:id/history/:year/:month): quantities, values and totals on
  * screen, drill-down navigation, the export rows, and error/empty states.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -185,7 +186,10 @@ describe("Stock item monthly summary", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
+    const [workbook] = defined(
+      excel.exportOperationalWorkbook.mock.lastCall,
+      "...portOperationalWorkbook.mock.lastCall"
+    );
     expect(workbook.sheets[0].rows).toEqual([
       { c0: "January", c1: null, c2: null, c3: null, c4: null, c5: null, c6: null },
       { c0: "February", c1: 1200, c2: 3000, c3: 200, c4: 800, c5: 1000, c6: 2500 },

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 /**
  * clientObservability reports browser crashes to the server: it tags API
  * requests with an X-Request-Id, remembers the last one the server echoed so a
@@ -70,7 +71,10 @@ describe("client error reports", () => {
     });
     expect(report.message).toHaveLength(2_000);
     expect(report).not.toHaveProperty("componentStack");
-    const [, init] = network.mock.calls.find(([input]) => String(input) === ENDPOINT)!;
+    const [, init] = defined(
+      network.mock.calls.find(([input]) => String(input) === ENDPOINT),
+      "...nput]) => String(input) === ENDPOINT)"
+    );
     expect(init).toMatchObject({ method: "POST", credentials: "include", keepalive: true });
   });
 

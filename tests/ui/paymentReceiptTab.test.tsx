@@ -10,6 +10,7 @@
  *
  * No network, no DB — the component is driven entirely through props.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { useForm, useFieldArray, type DefaultValues } from "react-hook-form";
@@ -131,7 +132,7 @@ describe("PaymentReceiptTab — deferred validation", () => {
     renderWithProviders(<Harness />);
     const save = await screen.findByTestId("button-save-voucher");
     // The button is disabled by design, so submit the form directly.
-    fireEvent.submit(save.closest("form")!);
+    fireEvent.submit(defined(save.closest("form"), "save.closest('form')"));
     expect(await screen.findByTestId("voucher-validation")).toHaveTextContent("Pay From account is required");
   });
 });
@@ -305,13 +306,18 @@ describe("PaymentReceiptTab — receipt, edit and pending states", () => {
   it("saves with Ctrl+Enter only when the voucher can be saved", async () => {
     const onSubmit = vi.fn();
     renderWithProviders(<Harness paymentAccountId={13} entries={[LINE]} extra={{ onSubmit }} />);
-    const form = (await screen.findByTestId("button-save-voucher")).closest("form")!;
+    const form = defined(
+      (await screen.findByTestId("button-save-voucher")).closest("form"),
+      "...utton-save-voucher')).closest('form')"
+    );
     fireEvent.keyDown(form, { key: "Enter", ctrlKey: true });
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
 
     const blocked = vi.fn();
     renderWithProviders(<Harness paymentAccountId={0} entries={[LINE]} extra={{ onSubmit: blocked }} />);
-    const forms = screen.getAllByTestId("button-save-voucher").map((button) => button.closest("form")!);
+    const forms = screen
+      .getAllByTestId("button-save-voucher")
+      .map((button) => defined(button.closest("form"), "button.closest('form')"));
     fireEvent.keyDown(forms[forms.length - 1], { key: "Enter", metaKey: true });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(blocked).not.toHaveBeenCalled();

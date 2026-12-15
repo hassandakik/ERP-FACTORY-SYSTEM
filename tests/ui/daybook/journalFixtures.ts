@@ -1,4 +1,5 @@
 /** Shared fake data for the All Daybook (Transaction Journal) tests. */
+import { defined } from "@shared/defined";
 import type { RenderPageOptions } from "../pageHarness";
 import type { FakeHandler } from "../fakeApi";
 
@@ -16,7 +17,10 @@ export const jv = (
 ) => ({
   id,
   companyId,
-  companyName: COMPANIES.find((c) => c.id === companyId)!.name,
+  companyName: defined(
+    COMPANIES.find((c) => c.id === companyId),
+    "...ANIES.find((c) => c.id === companyId)"
+  ).name,
   voucherNumber: `${voucherType.slice(0, 3).toUpperCase()}-${id}`,
   voucherType,
   voucherDate: "2026-12-02",

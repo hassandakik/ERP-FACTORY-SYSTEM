@@ -3,6 +3,7 @@
  * filters sent to the server, the figures shown per row and the CSV export of
  * the same filtered report.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { formatDate } from "@/lib/format/dates";
 import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
@@ -90,7 +91,7 @@ function openReports(options: RenderPageOptions = {}): RenderedPage {
 }
 
 function lastQuery(page: RenderedPage, url: string) {
-  return Object.fromEntries(page.api.callsTo("GET", url).at(-1)!.query);
+  return Object.fromEntries(defined(page.api.callsTo("GET", url).at(-1), "page.api.callsTo('GET', url).at(-1)").query);
 }
 
 async function choose(page: RenderedPage, label: string, option: string) {

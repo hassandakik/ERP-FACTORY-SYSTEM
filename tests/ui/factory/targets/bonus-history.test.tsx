@@ -4,6 +4,7 @@
  * and status filter, and the formatted Excel workbook built from the same
  * filtered rows.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductionTargetBonusHistoryRow } from "@shared/productionTargetBonusReporting";
@@ -154,9 +155,11 @@ describe("Production bonus history", () => {
       "Worker Statements",
     ]);
     const totals: unknown[][] = [];
-    workbook.getWorksheet("Worker Bonus Totals")!.eachRow((row, number) => {
-      if (number > 5 && number < 8) totals.push((row.values as unknown[]).slice(1));
-    });
+    defined(workbook.getWorksheet("Worker Bonus Totals"), "...k.getWorksheet('Worker Bonus Totals')").eachRow(
+      (row, number) => {
+        if (number > 5 && number < 8) totals.push((row.values as unknown[]).slice(1));
+      }
+    );
     expect(totals).toEqual([
       ["Ali", "W1", 1, "USD", 12.5, 7.5, 5, 0, 0, 2, 1],
       ["Bea", "", 2, "USD", 0, 0, 0, 6, 0, 1, 0],

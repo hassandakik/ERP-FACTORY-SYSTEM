@@ -1,4 +1,5 @@
 /** Fixtures and the mount helper for the on-the-way (OTW) container tracking tab. */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import FactoryOtwTrackingTab from "@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab";
@@ -70,8 +71,11 @@ export function visibleContainers(): string[] {
 
 /** The value shown on the summary card with this label. */
 export function card(label: string): string {
-  const stat = screen
-    .getByText(label, { selector: "[data-responsive-stat-card] span" })
-    .closest<HTMLElement>("[data-responsive-stat-card]")!;
+  const stat = defined(
+    screen
+      .getByText(label, { selector: "[data-responsive-stat-card] span" })
+      .closest<HTMLElement>("[data-responsive-stat-card]"),
+    "...ement>('[data-responsive-stat-card]')"
+  );
   return stat.querySelector("[data-testid^='text-stat-value-']")?.textContent ?? "";
 }

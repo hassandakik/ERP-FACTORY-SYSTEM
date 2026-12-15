@@ -3,6 +3,7 @@
  * excluded), KG and values, the KPI totals, the search / category / sort /
  * zero-stock filters, the column choice, exports and the location list states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
@@ -20,7 +21,10 @@ afterEach(() => {
 });
 
 function regularRows(): string[] {
-  const body = screen.getByTestId("location-inventory-regular-scroll").querySelector("tbody")!;
+  const body = defined(
+    screen.getByTestId("location-inventory-regular-scroll").querySelector("tbody"),
+    "...gular-scroll').querySelector('tbody')"
+  );
   return Array.from(body.querySelectorAll("tr")).map((row) => row.querySelector("td")?.textContent ?? "");
 }
 

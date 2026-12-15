@@ -4,6 +4,7 @@
  * row, and the totals, the last payment and the Excel export still cover every
  * payment that matches, mounted or not.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -107,7 +108,9 @@ describe("Rental payments log with 1,500 payments", () => {
     const matching = payments.filter((p) => p.tenantName === "Tenant 7");
     await waitFor(() => expect(rowsMounted()).toBe(matching.length));
     expect(screen.getByTestId("stat-prop-rental-total-payments")).toHaveTextContent(String(matching.length));
-    expect(within(screen.getByTestId(`row-payment-${matching.at(-1)!.id}`)).getByText("Tenant 7")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId(`row-payment-${defined(matching.at(-1), "matching.at(-1)").id}`)).getByText("Tenant 7")
+    ).toBeInTheDocument();
 
     await exportRows(page, "prop-rental");
     await waitFor(() => expect(exported.rows).toHaveLength(matching.length));

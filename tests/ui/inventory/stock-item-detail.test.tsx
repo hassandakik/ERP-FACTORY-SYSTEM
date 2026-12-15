@@ -3,6 +3,7 @@
  * stock per location with their totals, the date and location filters, and
  * the not-found / error states.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -190,7 +191,10 @@ describe("Stock item detail", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.lastCall!;
+    const [workbook] = defined(
+      excel.exportOperationalWorkbook.mock.lastCall,
+      "...portOperationalWorkbook.mock.lastCall"
+    );
     // Each total sits under its own column (the amount totals used to land under Rate).
     expect(workbook.sheets.map((sheet) => [sheet.name, sheet.rows, sheet.footer])).toEqual([
       [

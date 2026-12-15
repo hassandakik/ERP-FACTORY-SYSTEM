@@ -2,6 +2,7 @@
  * #root pads the bottom safe-area inset on phones (tests/ui/mobile-safe-area.test.ts),
  * so the bottom navigation bars inside it must not pad it a second time.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
@@ -42,8 +43,8 @@ describe("phone bottom navigation and the safe area", () => {
     const { container } = renderNav(element);
     const nav = container.querySelector("nav");
     expect(nav).not.toBeNull();
-    expect(nav!.className).toMatch(/\bshrink-0\b/);
-    expect(nav!.className).not.toMatch(/safe-area-inset-bottom/);
-    expect(nav!.getAttribute("style") ?? "").not.toMatch(/safe-area-inset/);
+    expect(defined(nav, "nav").className).toMatch(/\bshrink-0\b/);
+    expect(defined(nav, "nav").className).not.toMatch(/safe-area-inset-bottom/);
+    expect(defined(nav, "nav").getAttribute("style") ?? "").not.toMatch(/safe-area-inset/);
   });
 });

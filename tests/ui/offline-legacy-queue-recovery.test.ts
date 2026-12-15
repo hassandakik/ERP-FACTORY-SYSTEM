@@ -7,6 +7,7 @@
  * applied only after the server has recorded it. Entries are deleted after 30
  * days. Nothing is ever sent automatically.
  */
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LegacyRecoveryEntry, LegacyRecoveryKey, SyncQueueItem } from "../../client/src/lib/db";
 
@@ -96,7 +97,7 @@ describe("Old browser queues", () => {
     expect(store.local.has("erp_offline_queue")).toBe(false);
     expect(store.syncQueue.size).toBe(0);
 
-    const payment = store.entries.get("ls:a1")!;
+    const payment = defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')");
     expect(payment).toMatchObject({ kind: "Payment / Receipt", amount: "42.50", companyId: 7, state: "pending" });
     expect(payment.expiresAt).toBe(now + 30 * day);
     expect(payment.sealed).not.toContain("SECRET-NOTE");
@@ -130,7 +131,7 @@ describe("Old browser queues", () => {
       throw new Error("offline");
     });
     await expect(recovery.decideLegacyRecoveryEntry(entry, "discarded", refused)).rejects.toThrow("offline");
-    expect(store.entries.get("ls:a1")!.state).toBe("pending");
+    expect(defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')").state).toBe("pending");
 
     const recorded = vi.fn(async () => ({ recorded: true }));
     await recovery.decideLegacyRecoveryEntry(entry, "discarded", recorded);
@@ -142,7 +143,7 @@ describe("Old browser queues", () => {
       amount: "42.50",
       source: "localStorage",
     });
-    expect(store.entries.get("ls:a1")!.state).toBe("discarded");
+    expect(defined(store.entries.get("ls:a1"), "store.entries.get('ls:a1')").state).toBe("discarded");
     expect(await recovery.listLegacyRecoveryEntries(7, 1_800_000_000_000)).toEqual([]);
   });
 

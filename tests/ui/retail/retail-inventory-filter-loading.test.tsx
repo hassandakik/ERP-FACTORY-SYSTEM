@@ -3,6 +3,7 @@
  * cards (and their photos) stay mounted and the results are marked busy, rather
  * than the grid emptying and every photo re-downloading on each filter change.
  */
+import { defined } from "@shared/defined";
 import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { RetailCatalogPage } from "@/pages/retail/retailInventoryTypes";
@@ -22,9 +23,10 @@ describe("Retail inventory filter loading", () => {
         }),
     });
     await findCard("Linen Jacket");
-    const jacketCard = screen
-      .getAllByTestId("retail-catalog-item")
-      .find((card) => card.querySelector('[title="Linen Jacket"]'))!;
+    const jacketCard = defined(
+      screen.getAllByTestId("retail-catalog-item").find((card) => card.querySelector('[title="Linen Jacket"]')),
+      "...rySelector('[title='Linen Jacket']'))"
+    );
 
     await page.user.type(screen.getByRole("searchbox", { name: "Search retail inventory" }), "tee");
     await waitFor(() =>
@@ -34,7 +36,7 @@ describe("Retail inventory filter loading", () => {
     expect(jacketCard.isConnected).toBe(true);
     expect(screen.getByRole("region", { name: "Inventory results" })).toHaveAttribute("aria-busy", "true");
 
-    await act(async () => release!());
+    await act(async () => defined(release, "release")());
     await waitFor(() => expect(jacketCard.isConnected).toBe(false));
     await findCard("Cotton Tee");
     expect(screen.getByRole("region", { name: "Inventory results" })).toHaveAttribute("aria-busy", "false");

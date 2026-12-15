@@ -14,6 +14,7 @@
  *  - Critical master/detail flows: Agents, Account Groups and Chat stack below
  *    md with bounded master panes.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +48,7 @@ function expectClasses(element: Element | null | undefined, classes: string) {
 function expectSomeElement(classes: string) {
   const wanted = classes.split(/\s+/);
   const match = [...document.querySelectorAll("[class]")].find((element) => {
-    const actual = new Set(element.getAttribute("class")!.split(/\s+/));
+    const actual = new Set(defined(element.getAttribute("class"), "element.getAttribute('class')").split(/\s+/));
     return wanted.every((name) => actual.has(name));
   });
   expect(match, classes).toBeTruthy();
@@ -160,7 +161,7 @@ describe("ERP operations on phones", () => {
     // Tabs that do not fit fold into the shared "More" menu instead of a scrolling row (#3769).
     const row = document.querySelector('.ui-tabs-list[data-responsive-tabs="true"]');
     expect(row, name).toBeTruthy();
-    const tabs = row!.querySelectorAll('[role="tab"]');
+    const tabs = defined(row, "row").querySelectorAll('[role="tab"]');
     expect(tabs.length).toBeGreaterThan(1);
     for (const tab of tabs) expectClasses(tab, "ui-tab");
   });
@@ -218,7 +219,7 @@ describe("ERP operations on phones", () => {
     for (const id of ["voucher-type-tj", "currency-tj", "status-tj"]) {
       const select = document.getElementById(id);
       expectClasses(select, "w-full");
-      expect(select!.getAttribute("class")).toMatch(/(^|\s)sm:w-\[\d+px\](\s|$)/);
+      expect(defined(select, "select").getAttribute("class")).toMatch(/(^|\s)sm:w-\[\d+px\](\s|$)/);
     }
     expectSomeElement("flex flex-col gap-2 sm:flex-row");
   });

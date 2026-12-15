@@ -8,6 +8,7 @@
  *    weight and chosen price, leave the Bales column for the customer, and
  *    total it with live formulas that must reference the data rows exactly.
  */
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ExcelJS from "exceljs";
 
@@ -91,7 +92,7 @@ describe("exportStockTransferOrderWorkbook", () => {
 
     expect(result.itemCount).toBe(3);
     expect(result.fileName).toBe(written.fileName);
-    const ws = written.workbook!.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
+    const ws = defined(written.workbook, "written.workbook").getWorksheet("Truck Trip") as ExcelJS.Worksheet;
     const rows = rowValues(ws);
 
     expect(rows[0][0]).toBe("Test Co");
@@ -123,7 +124,7 @@ describe("exportStockTransferOrderWorkbook", () => {
       includeCost: false,
     });
 
-    const ws = written.workbook!.getWorksheet("Truck Trip") as ExcelJS.Worksheet;
+    const ws = defined(written.workbook, "written.workbook").getWorksheet("Truck Trip") as ExcelJS.Worksheet;
     const rows = rowValues(ws);
     expect(rows[1].slice(0, 3)).toEqual(["TRUCK TRIP", "DESTINATION:", ""]);
     expect(rows.find((r) => r[0] === "ITEM  NAME")).toEqual(["ITEM  NAME", "LOCATION", "Quantity"]);
@@ -182,7 +183,7 @@ describe("bale order sheets", () => {
     const bytes = await blobs[0].arrayBuffer();
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(bytes);
-    return wb.getWorksheet("Make Your Order")!;
+    return defined(wb.getWorksheet("Make Your Order"), "wb.getWorksheet('Make Your Order')");
   }
 
   it("builds the selling-price sheet with per-row and total formulas", async () => {
@@ -232,7 +233,12 @@ describe("bale order sheets", () => {
     const names: unknown[] = [];
     ws.eachRow((row) => names.push(row.getCell(3).value));
     expect(names).toEqual(expect.arrayContaining(["Summer Mix", "Winter Mix"]));
-    const header = ws.getRows(1, ws.rowCount)!.find((row) => (row.values as unknown[]).includes("Bales"))!;
+    const header = defined(
+      defined(ws.getRows(1, ws.rowCount), "ws.getRows(1, ws.rowCount)").find((row) =>
+        (row.values as unknown[]).includes("Bales")
+      ),
+      "...lues as unknown[]).includes('Bales'))"
+    );
     expect((header.values as unknown[]).includes("Selling Price")).toBe(false);
   });
 

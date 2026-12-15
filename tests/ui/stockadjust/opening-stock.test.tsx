@@ -3,6 +3,7 @@
  * totals and their average rates, drilling into a group and an item's
  * inventory records, and the loading, empty and error states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import OpeningStockSummary from "@/pages/OpeningStockSummary";
 import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail";
@@ -36,7 +37,7 @@ describe("Opening stock summary", () => {
     // A zero opening balance shows blank rather than 0.
     expect(screen.getByTestId("row-stock-group-6")).toHaveTextContent(/^Yarn20\.00 BL\$ 5\$ 100$/);
 
-    const total = screen.getByText("Grand Total").parentElement!;
+    const total = defined(screen.getByText("Grand Total").parentElement, "getByText('Grand Total').parentElement");
     // Opening 1,000 / 100 = 10 per unit; closing 1,100 / 100 = 11 per unit.
     expect(total).toHaveTextContent("Grand Total100.00 BL$ 10$ 1,000100.00 BL$ 11$ 1,100");
   });
@@ -112,12 +113,16 @@ describe("Opening stock group detail", () => {
     expect(within(dialog).getByText("DELETED")).toBeInTheDocument();
     expect(within(dialog).getByRole("row", { name: /903 Old Depot DELETED 10 9\.00 \$ 90/ })).toBeInTheDocument();
 
-    const active = within(dialog).getByText("Active Locations Only (Closing Balance in Report)").parentElement!;
+    const active = defined(
+      within(dialog).getByText("Active Locations Only (Closing Balance in Report)").parentElement,
+      "...ng Balance in Report)').parentElement"
+    );
     // 600 / 50 = 12 average rate.
     expect(active).toHaveTextContent("50.00Quantity12.00Avg Rate$ 600Value");
-    const all = within(dialog).getByText(
-      "All Records Including Deleted Locations (Old Incorrect Total)"
-    ).parentElement!;
+    const all = defined(
+      within(dialog).getByText("All Records Including Deleted Locations (Old Incorrect Total)").parentElement,
+      "...Old Incorrect Total)' ).parentElement"
+    );
     expect(all).toHaveTextContent("60.00Quantity11.50Avg Rate$ 690Value");
     expect(page.api.callsTo("GET", "/api/debug/inventory/11")).toHaveLength(1);
   });

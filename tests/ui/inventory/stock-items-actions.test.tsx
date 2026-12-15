@@ -3,6 +3,7 @@
  * manage categories and grades, and the Excel exports (only the workbook writer
  * is replaced; the rows it receives are the ones the page built).
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
@@ -20,7 +21,7 @@ vi.mock("@/lib/operationalExcelExport", async (importOriginal) => ({
 beforeEach(() => excel.exportOperationalWorkbook.mockClear());
 
 function lastWorkbook(): OperationalExcelExportInput {
-  return excel.exportOperationalWorkbook.mock.lastCall![0];
+  return defined(excel.exportOperationalWorkbook.mock.lastCall, "...portOperationalWorkbook.mock.lastCall")[0];
 }
 
 describe("Stock Items – actions", () => {

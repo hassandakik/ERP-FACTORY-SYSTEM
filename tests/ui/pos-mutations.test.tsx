@@ -10,6 +10,7 @@
  * back to legacy accounting. These cases pin each route's request and what the
  * screen is told afterwards.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -77,13 +78,7 @@ const SALE = {
 };
 
 function setters() {
-  return {
-    onSaved: vi.fn(),
-    onQueued: vi.fn(),
-    setCurrentDraftId: vi.fn(),
-    setLastAutosaved: vi.fn(),
-    toast: vi.fn(),
-  };
+  return { onSaved: vi.fn(), onQueued: vi.fn(), setCurrentDraftId: vi.fn(), setLastAutosaved: vi.fn(), toast: vi.fn() };
 }
 
 type Options = Partial<Parameters<typeof usePosSaleSubmission>[0] & Parameters<typeof usePosDraftMutations>[0]>;
@@ -115,7 +110,7 @@ function renderPos(options: Options = {}) {
 const savedSale = (spies: ReturnType<typeof setters>) => spies.onSaved.mock.calls.at(-1)?.[0];
 
 const json = (body: unknown) => ({ json: async () => body });
-const lastRequest = () => harness.apiRequest.mock.calls.at(-1);
+const lastRequest = () => defined(harness.apiRequest.mock.calls.at(-1), "an API request");
 const titles = (toast: ReturnType<typeof vi.fn>) => toast.mock.calls.map(([arg]) => arg.title);
 
 function readiness(status: number, body: unknown) {
@@ -217,7 +212,7 @@ describe("saving a sale", () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
-    const [method, url, body] = lastRequest()!;
+    const [method, url, body] = lastRequest();
     expect([method, url]).toEqual(["PUT", "/api/vouchers/77/sales"]);
     expect(body).not.toHaveProperty("paymentAccountType");
     expect(body.items).toEqual([
@@ -235,7 +230,7 @@ describe("saving a sale", () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
-    expect(lastRequest()![2]).toMatchObject({ paymentAccountType: "cash", paymentAccountId: 3, targetCompanyId: 4 });
+    expect(lastRequest()[2]).toMatchObject({ paymentAccountType: "cash", paymentAccountId: 3, targetCompanyId: 4 });
   });
 
   it("reports a failed save, worded for a save or an update", async () => {
@@ -285,7 +280,7 @@ describe("Supplier Partner and Golden Coast sales", () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
-    const [method, url, body] = lastRequest()!;
+    const [method, url, body] = lastRequest();
     expect([method, url]).toEqual(["POST", "/api/sp/golden-coast/phase6/pos-sale?targetCompanyId=9"]);
     expect(body).toEqual({
       locationId: 12,
@@ -467,7 +462,7 @@ describe("drafts", () => {
     await act(async () => {
       await result.current.saveDraftMutation.mutate(undefined);
     });
-    expect(lastRequest()![2]).toMatchObject({
+    expect(lastRequest()[2]).toMatchObject({
       currencyCode: "ZMW",
       exchangeRate: "20.8000000000",
       items: [{ stockItemId: 5, quantity: "0.5", rate: "0.030000", amount: "0.02" }],
@@ -482,7 +477,7 @@ describe("drafts", () => {
       await result.current.saveDraftMutation.mutate(undefined);
     });
 
-    const [method, url, body] = lastRequest()!;
+    const [method, url, body] = lastRequest();
     expect([method, url]).toEqual(["PATCH", "/api/pos/drafts/61"]);
     expect(body).toMatchObject({ paymentAccountType: "credit", paymentAccountId: 88, isCreditSale: true });
   });

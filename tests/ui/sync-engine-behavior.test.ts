@@ -13,6 +13,7 @@
  * IndexedDB is replaced by an in-memory table with the same Dexie surface the
  * engine uses; the legacy localStorage queue is the real module.
  */
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Item = {
@@ -177,8 +178,8 @@ describe("runSync outcome classification", () => {
     const row = store.rows.get(id);
     expect(row).toMatchObject({ status: "pending", retryCount: 3, lastError: "db down" });
     // 3s * 2^3 = 24s backoff.
-    expect(row!.nextRetryAt! - before).toBeGreaterThanOrEqual(24_000);
-    expect(row!.nextRetryAt! - before).toBeLessThan(26_000);
+    expect(defined(defined(row, "row").nextRetryAt, "row!.nextRetryAt") - before).toBeGreaterThanOrEqual(24_000);
+    expect(defined(defined(row, "row").nextRetryAt, "row!.nextRetryAt") - before).toBeLessThan(26_000);
   });
 
   it("fails an item for good on its fifth network error", async () => {
@@ -224,7 +225,9 @@ describe("runSync outcome classification", () => {
     await runSync();
 
     const sent = vi.mocked(window.fetch).mock.calls.find((c) => c[0] === "/api/factory/waste");
-    expect((sent![1]!.headers as Record<string, string>)["X-Client-Date"]).toBe("2026-09-01");
+    expect((defined(defined(sent, "sent")[1], "sent![1]").headers as Record<string, string>)["X-Client-Date"]).toBe(
+      "2026-09-01"
+    );
     const left = getQueue();
     expect(left).toHaveLength(1);
     expect(left[0]).toMatchObject({ url: "/api/factory/waste-bad", status: "failed" });

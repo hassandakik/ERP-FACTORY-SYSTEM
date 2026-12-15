@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { ComponentProps, ReactNode } from "react";
 
 /** Props of the stand-in components below that only render their children. */
@@ -174,7 +175,7 @@ describe("ERP data tools behavior", () => {
 
     expect(screen.getByRole("heading", { name: "Silent Production / Consumption" })).toBeInTheDocument();
     const mainOptions = screen.getAllByRole("button", { name: "Main" });
-    fireEvent.click(mainOptions.at(-1)!);
+    fireEvent.click(defined(mainOptions.at(-1), "mainOptions.at(-1)"));
 
     fireEvent.change(screen.getByTestId("input-silent-prod-search"), { target: { value: "bolt" } });
     fireEvent.click(screen.getByTestId("button-silent-prod-search-item-7"));
@@ -198,7 +199,9 @@ describe("ERP data tools behavior", () => {
   it("switches silent adjustments to consumption and previews the reduced quantity", () => {
     render(<DataToolsTab />);
     fireEvent.click(screen.getByTestId("button-open-silent-production"));
-    fireEvent.click(screen.getAllByRole("button", { name: "Main" }).at(-1)!);
+    fireEvent.click(
+      defined(screen.getAllByRole("button", { name: "Main" }).at(-1), "...le('button', { name: 'Main' }).at(-1)")
+    );
     fireEvent.change(screen.getByTestId("input-silent-prod-search"), { target: { value: "NUT" } });
     fireEvent.click(screen.getByTestId("button-silent-prod-search-item-8"));
     fireEvent.click(screen.getByTestId("button-type-consumption"));

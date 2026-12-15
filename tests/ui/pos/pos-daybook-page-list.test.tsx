@@ -2,12 +2,16 @@
  * POS Daybook list (client/src/pages/pos/POSDaybook.tsx): sales KPIs, filters,
  * and the loading / empty / error states of the transaction table.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { openDaybook } from "./posDaybookFixtures";
 
 function kpi(label: string) {
-  return within(screen.getByRole("region", { name: "Sales summary" })).getByText(label).parentElement!;
+  return defined(
+    within(screen.getByRole("region", { name: "Sales summary" })).getByText(label).parentElement,
+    "...y' })).getByText(label).parentElement"
+  );
 }
 
 describe("POS daybook list", () => {
@@ -83,10 +87,16 @@ describe("POS daybook list", () => {
   it("moves the period a day at a time", async () => {
     const page = openDaybook();
     await screen.findByText("SV-101");
-    const before = page.api.callsTo("GET", "/api/vouchers")[0].query.get("startDate")!;
+    const before = defined(
+      page.api.callsTo("GET", "/api/vouchers")[0].query.get("startDate"),
+      ".../vouchers')[0].query.get('startDate')"
+    );
     await page.user.click(screen.getByRole("button", { name: /previous day/i }));
     await waitFor(() => expect(page.api.callsTo("GET", "/api/vouchers")).toHaveLength(2));
-    const after = page.api.callsTo("GET", "/api/vouchers")[1].query.get("startDate")!;
+    const after = defined(
+      page.api.callsTo("GET", "/api/vouchers")[1].query.get("startDate"),
+      ".../vouchers')[1].query.get('startDate')"
+    );
     expect(new Date(before).getTime() - new Date(after).getTime()).toBe(86_400_000);
   });
 });

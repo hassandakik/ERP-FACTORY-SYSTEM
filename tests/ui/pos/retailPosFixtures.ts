@@ -3,6 +3,7 @@
  * cash and bank tenders, and a cart preview computed the way the server prices
  * a cart (list price × quantity, line then order discount, no tax by default).
  */
+import { defined } from "@shared/defined";
 import type { FakeApi, FakeRequest } from "../fakeApi";
 import type { RetailPosItem, RetailSale } from "@/pages/pos/retailPosTypes";
 import type { RetailCartPreview, RetailPricedLinePreview } from "@/pages/pos/retailTypes";
@@ -57,7 +58,10 @@ export function priceCart(
   discountLimitPercent = 20
 ): RetailCartPreview {
   const lines = items.map((line) => {
-    const item = catalog.find((entry) => entry.variantId === line.variantId)!;
+    const item = defined(
+      catalog.find((entry) => entry.variantId === line.variantId),
+      "...> entry.variantId === line.variantId)"
+    );
     const unit = line.priceOverride ?? item.price;
     const gross = unit * line.quantity;
     const discount =

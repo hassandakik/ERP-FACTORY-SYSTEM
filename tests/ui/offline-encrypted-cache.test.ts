@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineReadGrant, OfflineReadSnapshot } from "../../client/src/lib/db";
 
@@ -144,7 +145,7 @@ describe("Phase 5 encrypted read-cache integration", () => {
     await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 });
     expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual(JSON.parse(body));
     cache.lockVerifiedOfflineReadVault();
-    store.snapshots.values().next().value!.body = JSON.stringify({
+    defined(store.snapshots.values().next().value, "store.snapshots.values().next().value").body = JSON.stringify({
       format: "erp-offline-aes-gcm-v1",
       nonce: "AA==",
       ciphertext: "AA==",

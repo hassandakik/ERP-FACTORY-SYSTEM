@@ -3,6 +3,7 @@
  * per-day totals, the direction and item filters sent to the server, and the
  * empty / error states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
@@ -66,7 +67,10 @@ const LOG = [
 ];
 
 function cardValue(label: string): string {
-  return screen.getByText(label).closest("div.rounded-lg")!.textContent ?? "";
+  return (
+    defined(screen.getByText(label).closest("div.rounded-lg"), "...Text(label).closest('div.rounded-lg')")
+      .textContent ?? ""
+  );
 }
 
 describe("Sheets and sacks movement log", () => {
@@ -101,9 +105,17 @@ describe("Sheets and sacks movement log", () => {
     expect(first.get("action")).toBeNull();
 
     await choose(page, "Direction", "Stock Out ↓");
-    await waitFor(() => expect(page.api.callsTo("GET", LOG_URL).at(-1)!.query.get("action")).toBe("OUT"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", LOG_URL).at(-1), "page.api.callsTo('GET', LOG_URL).at(-1)").query.get("action")
+      ).toBe("OUT")
+    );
     await choose(page, "Item", "Grey Sack");
-    await waitFor(() => expect(page.api.callsTo("GET", LOG_URL).at(-1)!.query.get("itemId")).toBe("2"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", LOG_URL).at(-1), "page.api.callsTo('GET', LOG_URL).at(-1)").query.get("itemId")
+      ).toBe("2")
+    );
     expect(page.writes()).toEqual([]);
   });
 

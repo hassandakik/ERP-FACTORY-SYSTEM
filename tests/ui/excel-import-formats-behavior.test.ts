@@ -6,6 +6,7 @@
  * default 50×26 grid. Runs in node for the same reason as the round-trip
  * suite: JSZip rejects ArrayBuffers from the jsdom realm.
  */
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { excelToFortune } from "@/lib/excelImport";
@@ -77,7 +78,7 @@ describe("excelToFortune formats", () => {
     const [sheet] = await importSheets(wb);
 
     expect(cellAt(sheet, 0, 1)).toMatchObject({ f: "A1*2", v: 2, m: "2" });
-    const shared = cellAt(sheet, 1, 1)!;
+    const shared = defined(cellAt(sheet, 1, 1), "cellAt(sheet, 1, 1)");
     expect(shared.v).toBe(4);
     expect(shared.m).toBe("4");
     expect(typeof shared.f).toBe("string");

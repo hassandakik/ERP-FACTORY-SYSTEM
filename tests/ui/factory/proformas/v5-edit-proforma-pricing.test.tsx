@@ -2,6 +2,7 @@
  * V5 Edit Proforma price shortcuts and stock filters: catalogue prices, saved
  * agreed prices for the customer, and which product rows stay in view.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
@@ -40,7 +41,11 @@ async function openOld(extra?: (api: FakeApi) => void) {
 }
 
 const shownRows = () =>
-  screen.queryAllByTestId(/^row-v5-edit-/).map((row) => row.getAttribute("data-testid")!.replace("row-v5-edit-", ""));
+  screen
+    .queryAllByTestId(/^row-v5-edit-/)
+    .map((row) =>
+      defined(row.getAttribute("data-testid"), "row.getAttribute('data-testid')").replace("row-v5-edit-", "")
+    );
 
 describe("V5 Edit Proforma pricing and filters", () => {
   it("asks an old proforma for its destination and applies saved agreed prices per bale", async () => {

@@ -5,6 +5,7 @@
  * when the socket drops. Latency telemetry is recorded from the published
  * command to its execution result. Driven against a fake WebSocket.
  */
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemoteControlRealtimeMessage } from "@/lib/remote-control-session-transport";
 
@@ -36,7 +37,7 @@ class FakeSocket {
     this.deliver({ type: "realtime:ready" });
   }
   lastRequest() {
-    return JSON.parse(this.sent.at(-1)!);
+    return JSON.parse(defined(this.sent.at(-1), "this.sent.at(-1)"));
   }
 }
 

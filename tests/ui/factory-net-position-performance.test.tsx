@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { PropsWithChildren } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -112,7 +113,7 @@ it("cancels obsolete date reads and keeps failed historical data separate from t
   await waitFor(() => expect(page.result.current.data?.netPosition).toBe(7));
   act(() => page.result.current.setAsOf("2026-11-01"));
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-  const signal = fetcher.mock.calls[1][1].signal!;
+  const signal = defined(fetcher.mock.calls[1][1].signal, "fetcher.mock.calls[1][1].signal");
   act(() => page.result.current.setAsOf("2026-11-02"));
   await waitFor(() =>
     expect(page.result.current.error).toMatchObject({ code: "HISTORICAL_UNAVAILABLE", message: "Snapshot unavailable" })
@@ -167,7 +168,7 @@ it("only requests a payroll breakdown that can be displayed and aborts it when i
   const snapshot = report([{ code: "EMPLOYEE_PAYROLL_PAYABLE" }]);
   page.rerender({ snapshot, asOf: "2026-11-01" });
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
-  const signal = fetcher.mock.calls[0][1].signal!;
+  const signal = defined(fetcher.mock.calls[0][1].signal, "fetcher.mock.calls[0][1].signal");
   page.rerender({ snapshot, asOf: "2026-11-02" });
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
   expect(signal.aborted).toBe(true);

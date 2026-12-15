@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -97,7 +98,7 @@ describe("PeriodFilter interactions", () => {
     const dialog = await screen.findByTestId("period-custom-range-dialog");
     const day = Array.from(dialog.querySelectorAll("button")).find((el) => el.textContent?.trim() === "15");
     expect(day).toBeDefined();
-    await user.click(day!);
+    await user.click(defined(day, "day"));
     await user.click(screen.getByTestId(button));
 
     expect(onChange).toHaveBeenCalledWith({ ...expected, preset: "custom" });
@@ -119,7 +120,7 @@ describe("PeriodFilter interactions", () => {
     await user.click(screen.getByTestId("period-preset-custom"));
     const dialog = await screen.findByTestId("period-custom-range-dialog");
     const day = Array.from(dialog.querySelectorAll("button")).find((el) => el.textContent?.trim() === "15");
-    await user.click(day!);
+    await user.click(defined(day, "day"));
     expect(screen.getByText("Now click an end date")).toBeInTheDocument();
     expect(screen.queryByTestId("period-open-range-from")).not.toBeInTheDocument();
     expect(screen.queryByTestId("period-open-range-to")).not.toBeInTheDocument();

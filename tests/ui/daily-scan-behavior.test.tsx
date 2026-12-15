@@ -4,6 +4,7 @@
  * export — which used to throw on every use because the dd/mm/yyyy sheet name
  * contains "/", a character Excel does not allow in sheet names.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type ExcelJS from "exceljs";
@@ -75,7 +76,7 @@ describe("Daily Scan", () => {
 
     const date = (screen.getByTestId("input-daily-scan-date") as HTMLInputElement).value;
     const [y, m, d] = date.split("-");
-    const ws = exported.workbook!.worksheets[0];
+    const ws = defined(exported.workbook, "exported.workbook").worksheets[0];
     expect(ws.name).toBe(`${d}-${m}-${y}`);
     expect(exported.fileName).toBe(`daily-scan-${date}.xlsx`);
 

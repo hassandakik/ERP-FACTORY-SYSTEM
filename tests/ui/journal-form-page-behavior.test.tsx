@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -157,7 +158,7 @@ function chooseAccount(row: number, name: string) {
   fireEvent.focus(input);
   const option = screen.getAllByRole("button").find((button) => button.textContent?.includes(name));
   expect(option).toBeDefined();
-  fireEvent.mouseDown(option!);
+  fireEvent.mouseDown(defined(option, "option"));
 }
 
 describe("journal voucher form behavior", () => {
@@ -182,7 +183,10 @@ describe("journal voucher form behavior", () => {
     chooseAccount(1, "Sales Revenue");
 
     fireEvent.click(screen.getByTestId("input-journal-type-1"));
-    const creditOption = screen.getAllByRole("button", { name: "CR" }).at(-1)!;
+    const creditOption = defined(
+      screen.getAllByRole("button", { name: "CR" }).at(-1),
+      "...Role('button', { name: 'CR' }).at(-1)"
+    );
     fireEvent.click(creditOption);
 
     expect(screen.getByTestId("input-journal-amount-1")).toHaveValue("125");
@@ -198,7 +202,9 @@ describe("journal voucher form behavior", () => {
     fireEvent.click(screen.getByTestId("button-journal-add-row"));
     chooseAccount(1, "Sales Revenue");
     fireEvent.click(screen.getByTestId("input-journal-type-1"));
-    fireEvent.click(screen.getAllByRole("button", { name: "CR" }).at(-1)!);
+    fireEvent.click(
+      defined(screen.getAllByRole("button", { name: "CR" }).at(-1), "...Role('button', { name: 'CR' }).at(-1)")
+    );
 
     await waitFor(() => expect(screen.getByTestId("input-journal-amount-1")).toHaveValue("100"));
     expect(screen.getByText("Balanced")).toBeInTheDocument();
