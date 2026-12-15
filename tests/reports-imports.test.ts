@@ -29,6 +29,9 @@ import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { normalizedLineFields } from "./helpers/normalizedVoucherLine";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import type { Stream } from "node:stream";
+import type { Request, Response } from "express";
+import type { RequestDouble } from "./helpers/routeCapture";
 
 const PREFIX = "w18c";
 const TIMEZONE = "Pacific/Kiritimati";
@@ -125,20 +128,27 @@ async function setCutover(effectiveFrom: string | null) {
   }
 }
 
+/** The part of Express's response the account list writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
 async function accountList(query: Record<string, string> = {}) {
   let body: { accounts: Array<Record<string, unknown>> } = { accounts: [] };
-  const res = {
+  const res: JsonResponse = {
     status: () => res,
-    json: (value: typeof body) => {
-      body = value;
+    json: (value) => {
+      body = value as typeof body;
       return res;
     },
   };
-  await serveAccountListForCompany({ query, headers: {} }, res, ctx.companyId);
+  const req: RequestDouble = { query, headers: {} };
+  await serveAccountListForCompany(req as Request, res as Response, ctx.companyId);
   return body.accounts;
 }
 
-function binaryParser(res: NodeJS.ReadableStream, callback: (error: Error | null, body: Buffer) => void) {
+function binaryParser(res: Stream, callback: (error: Error | null, body: Buffer) => void) {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));

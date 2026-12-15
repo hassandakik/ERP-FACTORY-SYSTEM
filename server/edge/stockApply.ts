@@ -9,9 +9,7 @@
  * (approve-override) or rejects it. Missing items/locations, revoked access
  * or a diverged replay can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import type { DbTransaction } from "../db";
 import { buildPermissionMap, canAccess } from "../lib/permissionHelpers";
 import {
   applyUserFeatureOverrides,
@@ -27,6 +25,7 @@ import {
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_STOCK_NEGATIVE_CONFLICT } from "./stockEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -171,7 +170,7 @@ async function apply(
 
   let applied;
   try {
-    applied = await applyQuickAdjustmentCoreTx(drizzle(client as PoolClient) as unknown as DbTransaction, {
+    applied = await applyQuickAdjustmentCoreTx(clientTransaction(client as PoolClient), {
       companyId,
       stockItem: { id: p.stockItemId, code: String(item.rows[0].code) },
       location: { id: p.locationId, name: String(location.rows[0].name) },

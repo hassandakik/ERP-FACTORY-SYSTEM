@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
-type RouteHandler = (req: unknown, res: unknown) => unknown;
 interface SelectBuilder {
   from: () => SelectBuilder;
   where: () => SelectBuilder;
@@ -8,7 +8,6 @@ interface SelectBuilder {
 }
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, RouteHandler>(),
   companyRows: [] as unknown[],
   createPosSale: vi.fn(),
   logAudit: vi.fn(),
@@ -53,21 +52,27 @@ vi.mock("../server/db", () => ({
 }));
 
 import { registerPosSalesRoutes } from "../server/routes/pos/posSalesRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
+
+/** The part of Express's response the sale route writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 function makeRes() {
-  const res = { status: vi.fn(), json: vi.fn() };
-  res.status.mockReturnValue(res);
+  const res: JsonResponse = { status: vi.fn((_code: number) => res), json: vi.fn((_body: unknown) => res) };
   return res;
 }
+
+let postSale: RouteHandle;
+const send = (req: RequestDouble, res: JsonResponse) => postSale(req as Request, res as Response, () => undefined);
 
 describe("POS sales route behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.handlers.clear();
     harness.companyRows.splice(0);
-    registerPosSalesRoutes({
-      post: (path: string, ...callbacks: RouteHandler[]) => harness.handlers.set(path, callbacks.at(-1)!),
-    });
+    postSale = routeHandler(appWithRoutes(registerPosSalesRoutes), "POST /api/pos/sales");
   });
 
   it("creates a normal-company POS sale using authenticated company/user/location policy inputs and writes audit evidence", async () => {
@@ -92,7 +97,7 @@ describe("POS sales route behavior", () => {
     };
     const res = makeRes();
 
-    await harness.handlers.get("/api/pos/sales")!(req, res);
+    await send(req, res);
 
     expect(harness.createPosSale).toHaveBeenCalledWith(
       {
@@ -126,7 +131,7 @@ describe("POS sales route behavior", () => {
     };
     const res = makeRes();
 
-    await harness.handlers.get("/api/pos/sales")!(req, res);
+    await send(req, res);
 
     expect(harness.createPosSale).toHaveBeenCalledWith(
       expect.objectContaining({ currentCompanyId: 9, canSellNegativeStock: false }),
@@ -144,7 +149,7 @@ describe("POS sales route behavior", () => {
     });
     const res = makeRes();
 
-    await harness.handlers.get("/api/pos/sales")!(
+    await send(
       {
         session: { currentCompanyId: 4, userId: "u1" },
         user: { id: "u1" },
@@ -167,7 +172,7 @@ describe("POS sales route behavior", () => {
     harness.createPosSale.mockRejectedValue(new Error(message));
     const res = makeRes();
 
-    await harness.handlers.get("/api/pos/sales")!(
+    await send(
       {
         session: { currentCompanyId: 4, userId: "u1" },
         user: { id: "u1" },
@@ -182,7 +187,7 @@ describe("POS sales route behavior", () => {
 
   it("rejects a sale when no company is selected before calling the sale service", async () => {
     const res = makeRes();
-    await harness.handlers.get("/api/pos/sales")!({ session: {}, user: { id: "u1" }, body: {} }, res);
+    await send({ session: {}, user: { id: "u1" }, body: {} }, res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ message: "No company selected" });
     expect(harness.createPosSale).not.toHaveBeenCalled();

@@ -11,7 +11,8 @@ const row = (recordId: number, companyId = 1) => ({ companyId, recordId });
 function fixture(pages: ReturnType<typeof row>[][]) {
   const execute = vi.fn();
   for (const rows of pages) execute.mockResolvedValueOnce({ rows });
-  return { execute, executor: { execute } as DatabaseOrTransaction };
+  const executor: Pick<DatabaseOrTransaction, "execute"> = { execute };
+  return { execute, executor };
 }
 
 describe("report source keyset pagination", () => {

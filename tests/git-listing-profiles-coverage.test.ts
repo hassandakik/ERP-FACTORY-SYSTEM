@@ -151,7 +151,7 @@ describe("facets, summary and compact rows", () => {
   });
 
   it("strips tracking internals from compact rows", () => {
-    const compact = toGitCompactRow({ ...a, trackingError: "x", createdAt: "now" } as EnrichedContainer);
+    const compact = toGitCompactRow({ ...a, trackingError: "x", createdAt: new Date() } as EnrichedContainer);
     expect(compact).not.toHaveProperty("trackingError");
     expect(compact).not.toHaveProperty("createdAt");
     expect(compact.containerNumber).toBe("A1");

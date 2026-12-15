@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
+import type { RequestDouble } from "./helpers/routeCapture";
 import { poImportDatabaseScopeContinuityBoundary } from "../server/middleware/poImportDatabaseScopeContinuity";
 import {
   createTenantDatabaseScope,
@@ -9,21 +10,26 @@ import {
 } from "../server/services/security/databaseScopeRuntimeContext";
 
 function requestWithSession(userId: string | undefined, companyId: number | undefined): Request {
-  return {
+  const req: RequestDouble = {
     session: {
       userId,
       currentCompanyId: companyId,
     },
-  } as Request;
+  };
+  return req as Request;
 }
 
-function responseStub(): Response {
-  const res = {
-    status: vi.fn(),
-    json: vi.fn(),
-  } as Response;
-  vi.mocked(res.status).mockReturnValue(res);
-  vi.mocked(res.json).mockReturnValue(res);
+/** The part of Express's response the boundary writes a refusal to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
+function responseStub(): JsonResponse {
+  const res: JsonResponse = {
+    status: vi.fn((_code: number) => res),
+    json: vi.fn((_body: unknown) => res),
+  };
   return res;
 }
 
@@ -38,7 +44,7 @@ describe("PO Import database scope continuity", () => {
       observedCompanyId = scope?.kind === "tenant" ? scope.companyId : undefined;
     };
 
-    poImportDatabaseScopeContinuityBoundary(req, res, next);
+    poImportDatabaseScopeContinuityBoundary(req, res as Response, next);
 
     expect(observedCompanyId).toBe(12);
     expect(res.status).not.toHaveBeenCalled();
@@ -50,7 +56,7 @@ describe("PO Import database scope continuity", () => {
     let observedAuthorizedCompanyIds: readonly number[] | undefined;
 
     runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(12, [14], "authorized-companies"), () => {
-      poImportDatabaseScopeContinuityBoundary(req, res, () => {
+      poImportDatabaseScopeContinuityBoundary(req, res as Response, () => {
         const scope = getDatabaseScopeRuntimeContext();
         observedAuthorizedCompanyIds = scope?.kind === "tenant" ? scope.authorizedCompanyIds : undefined;
       });
@@ -66,7 +72,7 @@ describe("PO Import database scope continuity", () => {
     const next = vi.fn();
 
     runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(13), () => {
-      poImportDatabaseScopeContinuityBoundary(req, res, next);
+      poImportDatabaseScopeContinuityBoundary(req, res as Response, next);
     });
 
     expect(res.status).toHaveBeenCalledWith(403);
@@ -82,7 +88,7 @@ describe("PO Import database scope continuity", () => {
     const res = responseStub();
     const next = vi.fn();
 
-    poImportDatabaseScopeContinuityBoundary(req, res, next);
+    poImportDatabaseScopeContinuityBoundary(req, res as Response, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(res.status).not.toHaveBeenCalled();

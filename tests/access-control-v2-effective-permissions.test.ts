@@ -432,9 +432,7 @@ describe("V2 policy snapshot failure handling", () => {
 
   it("fails closed when an active company's rules cannot be read", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
-    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", schemaMissing))).rejects.toBe(
-      schemaMissing
-    );
+    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", schemaMissing))).rejects.toBe(schemaMissing);
     const dbDown = new Error("connection reset");
     await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", dbDown))).rejects.toBe(dbDown);
   });
@@ -442,9 +440,7 @@ describe("V2 policy snapshot failure handling", () => {
   it("keeps a shadow or rolled-back company on legacy decisions when rules are missing", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
     for (const mode of ["shadow", "rolled_back"]) {
-      await expect(
-        loadV2PolicySnapshot(1, "Manager", "u", fakeDb(mode, schemaMissing))
-      ).resolves.toMatchObject({
+      await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb(mode, schemaMissing))).resolves.toMatchObject({
         available: false,
         mode,
       });

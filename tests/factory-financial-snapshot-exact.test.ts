@@ -46,7 +46,9 @@ import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
 describe("factory financial snapshot", () => {
   it("values raw material, mix batches and capital exactly", async () => {
-    const handler = captureRouteHandlers(registerFactoryFinancialSnapshotRoutes).get("GET /api/factory/financial-snapshot")!;
+    const handler = captureRouteHandlers(registerFactoryFinancialSnapshotRoutes).get(
+      "GET /api/factory/financial-snapshot"
+    )!;
     let body: Record<string, unknown> = {};
     const double: Pick<Response, "status" | "json"> = {
       status: () => res,

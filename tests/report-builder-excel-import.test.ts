@@ -5,6 +5,7 @@ import { prepareWorkbookImport } from "../server/services/reportBuilder/import-t
 import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automation-grant/importZip";
 import { parseXml } from "../server/services/reportBuilder/automation-grant/importXml";
 import { REPORT_IMPORT_LIMITS } from "../server/services/reportBuilder/importLimits";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 async function fixture() {
   const wb = new ExcelJS.Workbook();
@@ -45,7 +46,7 @@ describe("report Excel import", () => {
   it("keeps original styles, dimensions, merges and freeze panes without values", async () => {
     const result = await prepareWorkbookImport(await fixture());
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(result.layoutBytes as ExcelJS.Buffer);
+    await wb.xlsx.load(toArrayBuffer(result.layoutBytes));
     const sheet = wb.getWorksheet("Summary")!;
     expect(sheet.getCell("A1").fill).toMatchObject({ fgColor: { argb: "FFFF0000" } });
     expect(sheet.getCell("A1").value).toBeNull();

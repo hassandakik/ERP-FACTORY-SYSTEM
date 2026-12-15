@@ -8,10 +8,7 @@
  * code (a closed period, a party or account missing in the cloud, an invalid
  * amount) is a conflict that can only be rejected; the cloud keeps its state.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import {
   PaymentReceiptInputError,
@@ -21,6 +18,7 @@ import { PostingValidationError } from "../services/accounting/postingValidation
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9PaymentVoucherInputs } from "./paymentEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -73,7 +71,7 @@ async function authorize(client: Queryable, event: Phase9PaymentEvent): Promise<
 
 async function apply(client: Queryable, event: Phase9PaymentEvent): Promise<Phase9PaymentApplyResult> {
   const v = event.payload.voucher;
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     const posted = await postPaymentReceiptVoucherTx(tx, {
       companyId: event.companyId,

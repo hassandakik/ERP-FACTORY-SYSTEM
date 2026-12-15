@@ -50,7 +50,10 @@ async function call(path: string) {
     },
   };
   const res = double as Response;
-  await handlers.get(`GET ${path}`)!({ query: { from: "2026-09-01", to: "2026-09-30" }, session: { currentCompanyId: 7 } }, res);
+  await handlers.get(`GET ${path}`)!(
+    { query: { from: "2026-09-01", to: "2026-09-30" }, session: { currentCompanyId: 7 } },
+    res
+  );
   return body;
 }
 

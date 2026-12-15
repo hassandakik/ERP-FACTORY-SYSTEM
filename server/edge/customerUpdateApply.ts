@@ -11,10 +11,7 @@
  * The change goes through the live route's service (updateCustomerTx), with its
  * history rules and audit row, on the same transaction as the receipt.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCustomerTx, type CustomerPatch } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
@@ -25,6 +22,7 @@ import {
   type Phase9CustomerEditValue,
   type Phase9CustomerUpdatePayload,
 } from "./customerUpdateEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -136,7 +134,7 @@ async function apply(
     return { outcome: "already-present", cloudRef: p.customerId, businessDate: p.businessDate };
   }
 
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     await updateCustomerTx(tx, p.customerId, event.companyId, patch as CustomerPatch, {
       userId: event.actorUserId,

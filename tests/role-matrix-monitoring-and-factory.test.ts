@@ -22,9 +22,19 @@ function req(role: string, path = "/api/health/incidents.json") {
   return { method: "GET", path, session: { currentRole: role }, user: { role } } as Request;
 }
 
+/** The part of Express's response the monitoring handlers write to. */
+interface RecordingResponse {
+  status(code: number): RecordingResponse;
+  json(body: unknown): RecordingResponse;
+  send(body: unknown): RecordingResponse;
+  type(type: string): RecordingResponse;
+  setHeader(name: string, value: number | string | readonly string[]): RecordingResponse;
+  set(field: string, value?: string | string[]): RecordingResponse;
+}
+
 function statusOf(handler: (req: Request, res: Response) => boolean, request: Request): number {
   let status = 200;
-  const res = {
+  const res: RecordingResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -34,8 +44,8 @@ function statusOf(handler: (req: Request, res: Response) => boolean, request: Re
     type: () => res,
     setHeader: () => res,
     set: () => res,
-  } as Response;
-  handler(request, res);
+  };
+  handler(request, res as Response);
   return status;
 }
 

@@ -11,17 +11,21 @@ import { sendGcLshiMovement } from "../server/routes/stats/gcLshiMovement";
 
 async function call(query: Record<string, string>, companyId = GC_LSHI_MOVEMENT_COMPANY_ID) {
   const reply: { status: number; body?: unknown; headers: Record<string, string> } = { status: 200, headers: {} };
-  const res = {
-    setHeader: (name: string, value: string) => (reply.headers[name] = value),
+  const double: Pick<Response, "setHeader" | "status" | "json"> = {
+    setHeader: (name: string, value: number | string | readonly string[]) => {
+      reply.headers[name] = String(value);
+      return res;
+    },
     status(code: number) {
       reply.status = code;
-      return this;
+      return res;
     },
     json(body: unknown) {
       reply.body = body;
-      return this;
+      return res;
     },
-  } as Response;
+  };
+  const res = double as Response;
   const req = { session: { currentCompanyId: companyId }, query } as Request;
   await sendGcLshiMovement(req, res);
   return reply;

@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const dbStub = vi.hoisted(() => ({
+  /** The `db.select(fields)` builder the helper's reads go through. */
+  select: vi.fn<(fields?: Record<string, unknown>) => unknown>(),
+}));
+
 vi.mock("../server/db", () => ({
   db: {
-    select: vi.fn(),
+    select: (fields?: Record<string, unknown>) => dbStub.select(fields),
   },
 }));
 
@@ -21,7 +26,6 @@ vi.mock("../server/lib/logger", () => ({
 
 import { companies, locations, stockItems } from "@shared/schema";
 
-import { db } from "../server/db";
 import { generateTransferImageBuffer } from "../server/helpers/generateTransferImage";
 import { sendTransferWhatsApp } from "../server/helpers/sendTransferWhatsApp";
 import { sendWhatsAppFileToChatIdPos, sendWhatsAppTextToChatIdPos } from "../server/services/whatsappService";
@@ -46,7 +50,7 @@ function stubDatabase(options: {
 }) {
   const requestedLocationIds: number[] = [];
 
-  vi.mocked(db.select).mockImplementation(
+  dbStub.select.mockImplementation(
     (fields?: Record<string, unknown>) =>
       ({
         from: (table: unknown) => ({

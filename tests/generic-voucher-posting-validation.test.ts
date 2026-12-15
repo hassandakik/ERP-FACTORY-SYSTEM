@@ -45,9 +45,7 @@ describe("generic voucher validation coverage", () => {
     expect(() => buildGenericVoucherPostingRequest(request({ clientRequestId: "" }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_REQUIRED" })
     );
-    expect(() =>
-      buildGenericVoucherPostingRequest(request({ clientRequestId: "bad request id" }))
-    ).toThrowError(
+    expect(() => buildGenericVoucherPostingRequest(request({ clientRequestId: "bad request id" }))).toThrowError(
       expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_REQUEST_ID_INVALID" })
     );
   });

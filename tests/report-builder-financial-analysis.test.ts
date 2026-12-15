@@ -14,6 +14,7 @@ import { planReportWorksheets } from "../server/services/reportBuilder/report-ge
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
 import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const cash = { companyId: 1, accountKind: "ledger", accountId: 11 } as const;
@@ -344,7 +345,7 @@ describe("financial analysis", () => {
     expect(native.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
     const file = await renderFormattedWorkbook(p);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(file.bytes as ExcelJS.Buffer);
+    await workbook.xlsx.load(toArrayBuffer(file.bytes));
     expect(workbook.getWorksheet("Analysis")!.getCell("I5").value).toBe(135);
     expect(workbook.getWorksheet("Summary")!.getCell("A1").value).toBe(135);
   });

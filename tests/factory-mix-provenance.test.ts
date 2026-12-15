@@ -75,9 +75,7 @@ describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
       }),
     };
     const tx = txDouble as AllowanceTx;
-    await expect(availableSupplierAddAllowance(tx, 12, 26, [], "tomorrow")).rejects.toThrow(
-      MixRawStockShortageError
-    );
+    await expect(availableSupplierAddAllowance(tx, 12, 26, [], "tomorrow")).rejects.toThrow(MixRawStockShortageError);
   });
 
   it("deducts existing receipt overuse from new ADD allowance", async () => {
@@ -93,9 +91,7 @@ describe("Phase 4 Factory supplier ADD and raw-stock integrity", () => {
       })),
     };
     const tx = txDouble as AllowanceTx;
-    const remaining = await availableSupplierAddAllowance(tx, 12, 26, [
-      { receivedKg: "46181", usedKg: "49697" },
-    ]);
+    const remaining = await availableSupplierAddAllowance(tx, 12, 26, [{ receivedKg: "46181", usedKg: "49697" }]);
     expect(remaining.toFixed(3)).toBe("0.000");
   });
 

@@ -41,7 +41,8 @@ const ctx = { variantId: 30, productId: 20, brandId: 10 };
 
 describe("validateRetailPromotionInput", () => {
   it("trims the name and fills defaults", () => {
-    expect(validateRetailPromotionInput({ ...base, name: "  Black Friday  ", value: "15" })).toEqual({
+    const textValue: Record<string, unknown> = { value: "15" };
+    expect(validateRetailPromotionInput({ ...base, name: "  Black Friday  ", ...textValue })).toEqual({
       ...base,
       name: "Black Friday",
       value: 15,
@@ -59,7 +60,8 @@ describe("validateRetailPromotionInput", () => {
         endsAt: "2026-10-01",
       })
     ).toMatchObject({ priority: 3, active: false, startsAt: new Date("2026-10-01"), endsAt: new Date("2026-10-01") });
-    expect(validateRetailPromotionInput({ ...base, priority: "x" }).priority).toBe(0);
+    const textPriority: Record<string, unknown> = { priority: "x" };
+    expect(validateRetailPromotionInput({ ...base, ...textPriority }).priority).toBe(0);
   });
 
   it("rejects each invalid field", () => {

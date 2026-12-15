@@ -7,14 +7,22 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 
+import type { Request, Response } from "express";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import type { RequestDouble } from "./helpers/routeCapture";
 import { indexDefinition } from "./helpers/schemaManifest";
 import { checkPOSLocation } from "../server/auth";
 import { db } from "../server/db";
 
-function call(req: Record<string, unknown>) {
+/** The part of Express's response the location check writes a refusal to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
+function call(req: RequestDouble) {
   let status = 200;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -22,7 +30,7 @@ function call(req: Record<string, unknown>) {
     json: () => res,
   };
   const next = vi.fn();
-  return { run: () => checkPOSLocation(req, res, next), status: () => status, next };
+  return { run: () => checkPOSLocation(req as Request, res as Response, next), status: () => status, next };
 }
 
 describe("POS location authorization", () => {

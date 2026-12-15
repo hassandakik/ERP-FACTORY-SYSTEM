@@ -6,6 +6,7 @@
  * same exact totals to syncIntercoParentVoucher.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 vi.mock("../server/services/security/parentCompanyPostingScope", () => ({
   runWithVerifiedPoParentScope: async (_id: number, run: (parent: number | null) => Promise<unknown>) =>
     run(h.parentCompanyId),
@@ -86,6 +87,34 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerContainerFreightReadRoutes } from "../server/routes/containers/containerFreightReadRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the sync route writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
+async function syncParentVoucher() {
+  const handler = routeHandler(
+    appWithRoutes(registerContainerFreightReadRoutes),
+    "POST /api/purchase-orders/:id/sync-parent-voucher"
+  );
+  const recorded: { code?: number; body?: Record<string, unknown> } = {};
+  const res: JsonResponse = {
+    status: (code) => {
+      recorded.code = code;
+      return res;
+    },
+    json: (value) => {
+      recorded.body = value as Record<string, unknown>;
+      return res;
+    },
+  };
+  const req: RequestDouble = { session: { currentCompanyId: 7 }, params: { id: "11" } };
+  await handler(req as Request, res as Response, () => undefined);
+  return recorded;
+}
 
 describe("purchase order freight sync", () => {
   it("holds same-company legacy repair after enrollment before touching vouchers", async () => {
@@ -93,36 +122,13 @@ describe("purchase order freight sync", () => {
     h.parentCompanyId = 7;
     h.writes = [];
     try {
-      const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-      const register = (method: string) => (path: string, ...chain: Array<(req:unknown,res:unknown)=>Promise<void>>) =>
-        handlers.set(method+" "+path,chain[chain.length-1]);
-      registerContainerFreightReadRoutes({get:register("GET"),post:register("POST")});
-      let code:number|undefined;
-      const res={status:(n:number)=>{code=n;return res;},json:()=>res};
-      await handlers.get("POST /api/purchase-orders/:id/sync-parent-voucher")!({session:{currentCompanyId:7},params:{id:"11"}},res);
+      const { code } = await syncParentVoucher();
       expect(code).toBe(409);
       expect(h.writes).toEqual([]);
     } finally {h.enrolled=false;h.parentCompanyId=null;}
   });
   it("writes the voucher from exact PO totals", async () => {
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    const register =
-      (method: string) =>
-      (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
-        handlers.set(`${method} ${path}`, chain[chain.length - 1]);
-    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") });
-    let body: Record<string, unknown> | undefined;
-    const res = {
-      status: () => res,
-      json: (value: Record<string, unknown>) => {
-        body = value;
-        return res;
-      },
-    };
-    await handlers.get("POST /api/purchase-orders/:id/sync-parent-voucher")!(
-      { session: { currentCompanyId: 7 }, params: { id: "11" } },
-      res
-    );
+    const { body } = await syncParentVoucher();
 
     expect(body).toMatchObject({ updated: true, amount: "12345678901234577.89" });
     // Phase 22 (C): an edited line gets every amount column (usdLineAmounts, 6 dp
@@ -139,24 +145,7 @@ describe("purchase order freight sync", () => {
   it("syncs the parent company's interco voucher from exact totals", async () => {
     h.writes = [];
     h.parentCompanyId = 1;
-    const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-    const register =
-      (method: string) =>
-      (path: string, ...chain: Array<(req: unknown, res: unknown) => Promise<void>>) =>
-        handlers.set(`${method} ${path}`, chain[chain.length - 1]);
-    registerContainerFreightReadRoutes({ get: register("GET"), post: register("POST") });
-    let body: Record<string, unknown> | undefined;
-    const res = {
-      status: () => res,
-      json: (value: Record<string, unknown>) => {
-        body = value;
-        return res;
-      },
-    };
-    await handlers.get("POST /api/purchase-orders/:id/sync-parent-voucher")!(
-      { session: { currentCompanyId: 7 }, params: { id: "11" } },
-      res
-    );
+    const { body } = await syncParentVoucher();
 
     expect(body).toMatchObject({ found: true, amount: "12345678901234577.89" });
     expect(h.writes).toEqual(

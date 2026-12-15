@@ -423,7 +423,9 @@ describe("Inline shipping details on the canonical customer order", () => {
       ["destination", "Kolwezi"],
       ["containerNotes", "Load red bales first"],
     ] as const) {
-      const response = await agent.post(`/api/factory/customer-orders/${orderId}/assign-container`).send({ [field]: value });
+      const response = await agent
+        .post(`/api/factory/customer-orders/${orderId}/assign-container`)
+        .send({ [field]: value });
       expect(response.status).toBe(200);
       expect(response.body[field]).toBe(value);
     }
@@ -443,7 +445,9 @@ describe("Inline shipping details on the canonical customer order", () => {
       containerNotes: "Load red bales first",
     });
 
-    const cleared = await agent.post(`/api/factory/customer-orders/${orderId}/assign-container`).send({ destination: "" });
+    const cleared = await agent
+      .post(`/api/factory/customer-orders/${orderId}/assign-container`)
+      .send({ destination: "" });
     expect(cleared.status).toBe(200);
     expect(cleared.body.destination).toBeNull();
     expect(cleared.body.bookingInfo).toBe("Booking BK100");
@@ -451,11 +455,17 @@ describe("Inline shipping details on the canonical customer order", () => {
 
   it("rejects invalid metadata and refuses cross-company orders", async () => {
     const orderId = await createOrder("VERIFIED");
-    const badValue = await agent.post(`/api/factory/customer-orders/${orderId}/assign-container`).send({ containerNumber: "X".repeat(101) });
+    const badValue = await agent
+      .post(`/api/factory/customer-orders/${orderId}/assign-container`)
+      .send({ containerNumber: "X".repeat(101) });
     expect(badValue.status).toBe(400);
-    const badBooking = await agent.post(`/api/factory/customer-orders/${orderId}/assign-container`).send({ bookingInfo: "X".repeat(2001) });
+    const badBooking = await agent
+      .post(`/api/factory/customer-orders/${orderId}/assign-container`)
+      .send({ bookingInfo: "X".repeat(2001) });
     expect(badBooking.status).toBe(400);
-    const missing = await agent.post("/api/factory/customer-orders/999999/assign-container").send({ destination: "Zambia" });
+    const missing = await agent
+      .post("/api/factory/customer-orders/999999/assign-container")
+      .send({ destination: "Zambia" });
     expect(missing.status).toBe(404);
     expect((await orderRow(orderId))?.container_number).toBeNull();
   });
@@ -491,10 +501,16 @@ describe("DELETE /api/factory/customer-orders/:id", () => {
     // The same physical bale should be reusable without a phantom active
     // loading blocking availability (and no duplicate stock receipt).
     const ref = await pool.query<{ reference_number: string }>(
-      `SELECT reference_number FROM factory_bales WHERE id = $1`, [baleId]
+      `SELECT reference_number FROM factory_bales WHERE id = $1`,
+      [baleId]
     );
-    await pool.query(`UPDATE factory_bales SET article_code = $1 WHERE id = $2`, [ref.rows[0].reference_number, baleId]);
-    const available = await agent.get("/api/factory/bale-stock-list").query({ articleCode: ref.rows[0].reference_number });
+    await pool.query(`UPDATE factory_bales SET article_code = $1 WHERE id = $2`, [
+      ref.rows[0].reference_number,
+      baleId,
+    ]);
+    const available = await agent
+      .get("/api/factory/bale-stock-list")
+      .query({ articleCode: ref.rows[0].reference_number });
     expect(available.status).toBe(200);
     const availableRow = available.body.find((b: { id: number }) => b.id === baleId);
     expect(availableRow).toBeDefined();

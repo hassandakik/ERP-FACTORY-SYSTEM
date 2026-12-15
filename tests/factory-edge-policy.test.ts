@@ -35,11 +35,17 @@ describe("factory LAN edge deployment policy", () => {
   });
   it("requires explicit positive site operator company approval, without changing LAN startup defaults", () => {
     expect(readFactoryEdgeConfiguration(safe)).toMatchObject({ siteOperatorCompanyId: null });
-    expect(readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toMatchObject({ siteOperatorCompanyId: 5 });
+    expect(readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toMatchObject({
+      siteOperatorCompanyId: 5,
+    });
     for (const invalid of ["0", "-1", "05", "1.5", " 5", "2147483648", "1e3"]) {
-      expect(() => readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: invalid })).toThrow("EDGE_SITE_OPERATOR_COMPANY_INVALID");
+      expect(() => readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: invalid })).toThrow(
+        "EDGE_SITE_OPERATOR_COMPANY_INVALID"
+      );
     }
-    expect(() => readFactoryEdgeConfiguration({ FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toThrow("EDGE_CLOUD_MISCONFIGURED");
+    expect(() => readFactoryEdgeConfiguration({ FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toThrow(
+      "EDGE_CLOUD_MISCONFIGURED"
+    );
   });
   it.each([
     [{ PGHOST: "cloud.render.com" }, "EDGE_DATABASE_HOST_NOT_LOCAL"],
@@ -257,7 +263,13 @@ describe("factory LAN edge deployment policy", () => {
     }
   });
   it("lets only the conflict decision route through a fenced cloud", () => {
-    const fenced: EdgeConfiguration = { mode: "cloud", primary: false, siteId: null, hostname: null, writeMode: "fenced" };
+    const fenced: EdgeConfiguration = {
+      mode: "cloud",
+      primary: false,
+      siteId: null,
+      hostname: null,
+      writeMode: "fenced",
+    };
     expect(edgeBlocksWrite(fenced, "POST", "/api/edge/operator/conflicts/decide")).toBe(false);
     expect(edgeBlocksWrite(fenced, "POST", "/api/edge/operator/sync-control")).toBe(true);
     expect(edgeBlocksWrite(fenced, "POST", "/api/vouchers/with-entries")).toBe(true);

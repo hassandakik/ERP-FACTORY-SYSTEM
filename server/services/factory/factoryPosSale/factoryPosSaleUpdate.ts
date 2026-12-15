@@ -26,7 +26,7 @@ export interface FactoryPosSaleEditRequest {
   saleId: number;
   body: FactoryPosSaleBody;
   /** Whose locations the sale may name. */
-  session: Request["session"];
+  session: Pick<Request["session"], "factoryCompanyId" | "currentCompanyId">;
 }
 
 /** The sale being edited and the edit's fields; refuses a missing, voided or REF SAC sale. */

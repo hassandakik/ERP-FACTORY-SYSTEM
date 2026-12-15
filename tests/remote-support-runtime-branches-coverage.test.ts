@@ -82,8 +82,9 @@ describe("remote support flag updates", () => {
   it("filters unknown keys and non-boolean values and normalises dependants", async () => {
     const runtime = await boot({ DISABLE_SCREEN_FEED: "false", NODE_ENV: "test" });
     const before = runtime.getRemoteSupportRuntimeSnapshot().revision;
+    const fromClient: Record<string, unknown> = { keyboardControl: true, remoteControl: "yes", bogus: true };
     const next = runtime.updateRemoteSupportFlags(
-      { keyboardControl: true, remoteControl: "yes", bogus: true },
+      fromClient as Parameters<typeof runtime.updateRemoteSupportFlags>[0],
       ""
     );
     expect(next.revision).toBe(before + 1);
@@ -225,7 +226,8 @@ describe("remote support metrics", () => {
     const t = runtime.recordRemoteSupportCommandTelemetry;
     t({ event: "sent", commandId: " ", feedKey: "f", sentAt: 100 });
     t({ event: "sent", commandId: "c0", feedKey: "", sentAt: 100 });
-    t({ event: "sent", commandId: "c0", feedKey: "f", sentAt: "x" });
+    const textSentAt: Record<string, unknown> = { sentAt: "x" };
+    t({ event: "sent", commandId: "c0", feedKey: "f", ...textSentAt } as Parameters<typeof t>[0]);
     t({ event: "sent", commandId: "c1", feedKey: "f", commandType: "click", sentAt: 100 });
     t({ event: "sent", commandId: "c1", feedKey: "f", commandType: "click", sentAt: 101 });
     t({ event: "result", commandId: "c1", feedKey: "f", executedAt: 150, status: "executed" });

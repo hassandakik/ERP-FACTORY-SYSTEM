@@ -171,9 +171,13 @@ describe("account migration helpers", () => {
     }
     const collector: Collector = { status: () => collector, json: () => collector };
     try {
-      respondWithError(collector as Response, new Error("query wrapper", {
-        cause: { code: "P0001", message: "private journal narration", detail: "private amount" },
-      }), "post-shared-vouchers");
+      respondWithError(
+        collector as Response,
+        new Error("query wrapper", {
+          cause: { code: "P0001", message: "private journal narration", detail: "private amount" },
+        }),
+        "post-shared-vouchers"
+      );
       expect(log).toHaveBeenCalledWith("[AccountMigration] Safe route failed", {
         event: "account_migration.post-shared-vouchers_failed",
         issueCodes: ["P0001"],

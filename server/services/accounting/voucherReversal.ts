@@ -12,7 +12,7 @@ import {
   type CentralPostingDependencies,
   type CentralPostingResult,
 } from "./centralPostingEngine";
-import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
+import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import type { DbTransaction } from "../../db";
 import { and, eq, sql } from "drizzle-orm";
 import { vouchers } from "@shared/schema";
@@ -174,10 +174,10 @@ export function buildExactVoucherReversal(input: {
  * sides are swapped and posted through the same balanced/idempotent/audited
  * central posting boundary as new writes.
  */
-export async function reverseVoucherExactlyTx<TTransaction extends CompanyScopedTransaction = CompanyScopedTransaction>(
-  tx: TTransaction,
+export async function reverseVoucherExactlyTx(
+  tx: DbTransaction,
   request: ExactVoucherReversalRequest,
-  loader: VoucherReversalLoader<TTransaction>,
+  loader: VoucherReversalLoader<DbTransaction>,
   dependencies: CentralPostingDependencies
 ): Promise<CentralPostingResult> {
   const companyId = positiveId(request.companyId, "companyId");
@@ -204,9 +204,7 @@ export async function reverseVoucherExactlyTx<TTransaction extends CompanyScoped
   });
 
   return postBalancedVoucherTx(
-    // Every production caller passes the drizzle transaction the central
-    // posting boundary writes through; the loader stays generic over it.
-    tx as unknown as DbTransaction,
+    tx,
     {
       ...reversal,
       source: {

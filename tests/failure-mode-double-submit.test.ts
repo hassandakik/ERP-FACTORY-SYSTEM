@@ -464,7 +464,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+      };
       const stubTx = stubTxDouble as DbTransaction;
 
       const result = await postBalancedVoucherTx(stubTx, request, dependencies);
@@ -491,7 +493,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+      };
       const stubTx = stubTxDouble as DbTransaction;
 
       await expect(postBalancedVoucherTx(stubTx, request, dependencies)).rejects.toThrowError(
@@ -569,7 +573,9 @@ describe("Failure-Mode Suite: Double-Submit & Idempotency", () => {
         audit: { recordPosting: vi.fn(async () => undefined) },
       };
 
-      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+      };
       const stubTx = stubTxDouble as DbTransaction;
 
       const result = await reverseVoucherExactlyTx(

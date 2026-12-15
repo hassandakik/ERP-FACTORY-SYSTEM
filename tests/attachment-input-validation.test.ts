@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import type { PoolClient } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { stagePhase9AttachmentFile } from "../server/edge/cloudEventStore.mjs";
 
@@ -7,7 +6,7 @@ const SITE = "027d7472-4a29-4bb3-a4aa-5b30e4ad631f";
 const BYTES = Buffer.from("phase9-verified-upload");
 const HASH = createHash("sha256").update(BYTES).digest("hex");
 
-function fakeQueryable(expectedFileSize = BYTES.byteLength): Pick<PoolClient, "query"> {
+function fakeQueryable(expectedFileSize = BYTES.byteLength) {
   return {
     query: vi.fn().mockImplementation(async (sql: string, _args: unknown[]) => {
       if (sql.includes("SELECT")) return { rows: [{ file_size: expectedFileSize }] };
@@ -25,9 +24,7 @@ describe("Phase 9 attachment staging rejects tampered HTTP shapes", () => {
     ["string", "phase9-verified-upload"],
   ])("rejects a %s body before accessing the database", async (_name, body) => {
     const queryable = fakeQueryable();
-    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, body)).rejects.toThrow(
-      "PHASE9_FILE_INVALID"
-    );
+    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, body)).rejects.toThrow("PHASE9_FILE_INVALID");
     expect(queryable.query).not.toHaveBeenCalled();
   });
 
@@ -37,9 +34,7 @@ describe("Phase 9 attachment staging rejects tampered HTTP shapes", () => {
     ["empty", ""],
   ])("rejects a %s digest before accessing the database", async (_name, digest) => {
     const queryable = fakeQueryable();
-    await expect(stagePhase9AttachmentFile(queryable, SITE, digest, BYTES)).rejects.toThrow(
-      "PHASE9_FILE_INVALID"
-    );
+    await expect(stagePhase9AttachmentFile(queryable, SITE, digest, BYTES)).rejects.toThrow("PHASE9_FILE_INVALID");
     expect(queryable.query).not.toHaveBeenCalled();
   });
 
@@ -48,25 +43,23 @@ describe("Phase 9 attachment staging rejects tampered HTTP shapes", () => {
     await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, Buffer.alloc(0))).rejects.toThrow(
       "PHASE9_FILE_INVALID"
     );
-    await expect(
-      stagePhase9AttachmentFile(queryable, SITE, HASH, Buffer.alloc(10 * 1024 * 1024 + 1))
-    ).rejects.toThrow("PHASE9_FILE_INVALID");
+    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, Buffer.alloc(10 * 1024 * 1024 + 1))).rejects.toThrow(
+      "PHASE9_FILE_INVALID"
+    );
     expect(queryable.query).not.toHaveBeenCalled();
   });
 
   it("rejects a mismatched hash before database access", async () => {
     const queryable = fakeQueryable();
-    await expect(
-      stagePhase9AttachmentFile(queryable, SITE, HASH, Buffer.from("different bytes"))
-    ).rejects.toThrow("PHASE9_FILE_HASH_MISMATCH");
+    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, Buffer.from("different bytes"))).rejects.toThrow(
+      "PHASE9_FILE_HASH_MISMATCH"
+    );
     expect(queryable.query).not.toHaveBeenCalled();
   });
 
   it("refuses a staged record whose declared size differs from the verified Buffer size", async () => {
     const queryable = fakeQueryable(BYTES.byteLength + 1);
-    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, BYTES)).rejects.toThrow(
-      "PHASE9_FILE_SIZE_MISMATCH"
-    );
+    await expect(stagePhase9AttachmentFile(queryable, SITE, HASH, BYTES)).rejects.toThrow("PHASE9_FILE_SIZE_MISMATCH");
     expect(queryable.query).toHaveBeenCalledTimes(1);
   });
 

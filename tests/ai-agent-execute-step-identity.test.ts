@@ -24,9 +24,7 @@ import { executeStep } from "../server/routes/application-ai-lazy/aiAgentRoutesG
 const ACCESS = { role: "Admin", erpData: true, showCosts: true, codeAgent: false };
 
 const freshStep = () =>
-  ({ id: "s1", name: "Step", tool: "lookup", params: {}, status: "pending" }) as Parameters<
-    typeof executeStep
-  >[0];
+  ({ id: "s1", name: "Step", tool: "lookup", params: {}, status: "pending" }) as Parameters<typeof executeStep>[0];
 
 describe("AI agent executeStep step identity", () => {
   beforeEach(() => {

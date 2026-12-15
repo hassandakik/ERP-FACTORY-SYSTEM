@@ -41,11 +41,9 @@ function fakeDb() {
     return q;
   };
   const double: Pick<Database, "select"> = {
-    select: vi
-      .fn()
-      .mockImplementation(() => ({
-        from: (table: never) => chain(getTableName(table) === "factory_workers" ? [worker] : []),
-      })),
+    select: vi.fn().mockImplementation(() => ({
+      from: (table: never) => chain(getTableName(table) === "factory_workers" ? [worker] : []),
+    })),
   };
   return double as Database;
 }

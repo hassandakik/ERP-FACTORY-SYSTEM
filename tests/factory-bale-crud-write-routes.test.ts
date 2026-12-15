@@ -266,88 +266,164 @@ describe("restoring historic status-only deleted bales from Barcode Lookup", () 
   it("reconstructs a label-only legacy deletion only with verified inputs and no new inventory receipt", async () => {
     const id = await createBale({ status: "DELETED", weightKg: "40" });
     const ref = `${TEST_PREFIX}-B${baleSeq}`;
-    const product = await pool.query<{id:number}>(
+    const product = await pool.query<{ id: number }>(
       "INSERT INTO factory_bale_products(company_id,code,article_code,name,production_price,selling_price) VALUES($1,$2,$2,'Recovery fixture',10,20) RETURNING id",
       [ctx.companyId, ref]
     );
-    const item = await pool.query<{id:number}>(
-      "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Recovery fixture','Bale') RETURNING id", [ctx.companyId,ref]
+    const item = await pool.query<{ id: number }>(
+      "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Recovery fixture','Bale') RETURNING id",
+      [ctx.companyId, ref]
     );
-    await pool.query("INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,average_rate,total_value) VALUES($1,$2,$3,1,80,80)", [ctx.companyId,ctx.locationId,item.rows[0].id]);
-    await pool.query("INSERT INTO bale_label_prints(company_id,reference_number,article_code,approx_weight_kg,production_bale_id,product_id) VALUES($1,$2,$2,40,$3,$4)",[ctx.companyId,ref,id,product.rows[0].id]);
-    await pool.query("DELETE FROM factory_bales WHERE id=$1 AND company_id=$2",[id,ctx.companyId]);
+    await pool.query(
+      "INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,average_rate,total_value) VALUES($1,$2,$3,1,80,80)",
+      [ctx.companyId, ctx.locationId, item.rows[0].id]
+    );
+    await pool.query(
+      "INSERT INTO bale_label_prints(company_id,reference_number,article_code,approx_weight_kg,production_bale_id,product_id) VALUES($1,$2,$2,40,$3,$4)",
+      [ctx.companyId, ref, id, product.rows[0].id]
+    );
+    await pool.query("DELETE FROM factory_bales WHERE id=$1 AND company_id=$2", [id, ctx.companyId]);
     const path = `/api/factory/bales/${id}/restore-to-stock`;
-    const reconstruction = {locationId:ctx.locationId, weightKg:"40", totalCost:"80", stockEntryDate:"2026-07-10", confirmedExistingStock:true};
+    const reconstruction = {
+      locationId: ctx.locationId,
+      weightKg: "40",
+      totalCost: "80",
+      stockEntryDate: "2026-07-10",
+      confirmedExistingStock: true,
+    };
     expect((await agent.get(`/api/lookup/reference/${ref}`)).body.legacyMissingRecord).toBe(false);
-    expect((await agent.post(path).send({reason:"Verified",recoverRecordOnly:true,legacyReconstruction:reconstruction})).status).toBe(404);
-    await pool.query("INSERT INTO audit_log(user_id,username,company_id,action,table_name,record_id,record_identifier,changes) VALUES('system','legacy-test',$1,'delete','factory_bales',$2,$3,$4::jsonb)",[ctx.companyId,id,ref,JSON.stringify({status:{old:"IN_STOCK",new:"DELETED"}})]);
-    const lookup=await agent.get(`/api/lookup/reference/${ref}`);
+    expect(
+      (
+        await agent
+          .post(path)
+          .send({ reason: "Verified", recoverRecordOnly: true, legacyReconstruction: reconstruction })
+      ).status
+    ).toBe(404);
+    await pool.query(
+      "INSERT INTO audit_log(user_id,username,company_id,action,table_name,record_id,record_identifier,changes) VALUES('system','legacy-test',$1,'delete','factory_bales',$2,$3,$4::jsonb)",
+      [ctx.companyId, id, ref, JSON.stringify({ status: { old: "IN_STOCK", new: "DELETED" } })]
+    );
+    const lookup = await agent.get(`/api/lookup/reference/${ref}`);
     expect(lookup.status).toBe(200);
     expect(lookup.body.legacyMissingRecord).toBe(true);
-    expect((await agent.post(path).send({reason:"Verified",recoverRecordOnly:true})).status).toBe(404);
-    const recovered=await agent.post(path).send({reason:"Verified",recoverRecordOnly:true,legacyReconstruction:reconstruction});
-    expect(recovered.status,JSON.stringify(recovered.body)).toBe(200);
+    expect((await agent.post(path).send({ reason: "Verified", recoverRecordOnly: true })).status).toBe(404);
+    const recovered = await agent
+      .post(path)
+      .send({ reason: "Verified", recoverRecordOnly: true, legacyReconstruction: reconstruction });
+    expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
     expect((await baleRow(id))?.status).toBe("DELETED");
     expect(Number((await baleRow(id))?.total_cost)).toBe(80);
-    expect((await agent.post(path).send({reason:"Return verified existing stock"})).status).toBe(200);
+    expect((await agent.post(path).send({ reason: "Return verified existing stock" })).status).toBe(200);
     expect((await baleRow(id))?.status).toBe("IN_STOCK");
-    expect(Number((await pool.query("SELECT quantity FROM inventory WHERE company_id=$1 AND stock_item_id=$2 AND location_id=$3",[ctx.companyId,item.rows[0].id,ctx.locationId])).rows[0].quantity)).toBe(1);
-    expect((await agent.post(path).send({reason:"Retry"})).status).toBe(409);
-    await pool.query("DELETE FROM bale_label_prints WHERE company_id=$1 AND production_bale_id=$2",[ctx.companyId,id]);
+    expect(
+      Number(
+        (
+          await pool.query(
+            "SELECT quantity FROM inventory WHERE company_id=$1 AND stock_item_id=$2 AND location_id=$3",
+            [ctx.companyId, item.rows[0].id, ctx.locationId]
+          )
+        ).rows[0].quantity
+      )
+    ).toBe(1);
+    expect((await agent.post(path).send({ reason: "Retry" })).status).toBe(409);
+    await pool.query("DELETE FROM bale_label_prints WHERE company_id=$1 AND production_bale_id=$2", [
+      ctx.companyId,
+      id,
+    ]);
   });
 
-  it.each([true, false])("recovers a scheduler-purged bale without another stock receipt (label linked: %s)", async (linked) => {
-    const id = await createBale({ status: "DELETED", weightKg: "40", costPerKg: "70" });
-    const ref = `${TEST_PREFIX}-B${baleSeq}`;
-    await pool.query("UPDATE factory_bales SET deleted_at = NOW(), erp_location_id = $2 WHERE id = $1", [id, ctx.locationId]);
-    await pool.query(
-      "INSERT INTO bale_label_prints (company_id, reference_number, article_code, approx_weight_kg, production_bale_id) VALUES ($1,$2,$2,40,$3)",
-      [ctx.companyId, ref, linked ? id : null]
-    );
-    await pool.query(`
+  it.each([true, false])(
+    "recovers a scheduler-purged bale without another stock receipt (label linked: %s)",
+    async (linked) => {
+      const id = await createBale({ status: "DELETED", weightKg: "40", costPerKg: "70" });
+      const ref = `${TEST_PREFIX}-B${baleSeq}`;
+      await pool.query("UPDATE factory_bales SET deleted_at = NOW(), erp_location_id = $2 WHERE id = $1", [
+        id,
+        ctx.locationId,
+      ]);
+      await pool.query(
+        "INSERT INTO bale_label_prints (company_id, reference_number, article_code, approx_weight_kg, production_bale_id) VALUES ($1,$2,$2,40,$3)",
+        [ctx.companyId, ref, linked ? id : null]
+      );
+      await pool.query(
+        `
       WITH removed AS (DELETE FROM factory_bales WHERE id=$1 AND company_id=$2 RETURNING to_jsonb(factory_bales) AS row)
       INSERT INTO audit_log(user_id,username,company_id,action,table_name,record_id,changes)
       SELECT 'system','scheduler:soft-delete-purge',$2,'delete','factory_bales',$1,
         jsonb_build_object('permanentDelete',jsonb_build_object('new',true),'row',jsonb_build_object('old',row))
-      FROM removed`, [id,ctx.companyId]);
-    expect(await baleRow(id)).toBeNull();
-    if (!linked) {
-      // A label with a conflicting article must not identify an archived bale.
-      await pool.query("UPDATE bale_label_prints SET article_code='UNRELATED' WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref]);
-      const mismatched = await agent.get(`/api/lookup/reference/${ref}`);
-      expect(mismatched.body.baleInfo).toBeNull();
-      expect((await agent.post(`/api/factory/bales/${id}/restore-to-stock`).send({reason:"Mismatch", recoverRecordOnly:true})).status).toBe(404);
-      await pool.query("UPDATE bale_label_prints SET article_code=$2 WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref]);
+      FROM removed`,
+        [id, ctx.companyId]
+      );
+      expect(await baleRow(id)).toBeNull();
+      if (!linked) {
+        // A label with a conflicting article must not identify an archived bale.
+        await pool.query(
+          "UPDATE bale_label_prints SET article_code='UNRELATED' WHERE company_id=$1 AND reference_number=$2",
+          [ctx.companyId, ref]
+        );
+        const mismatched = await agent.get(`/api/lookup/reference/${ref}`);
+        expect(mismatched.body.baleInfo).toBeNull();
+        expect(
+          (
+            await agent
+              .post(`/api/factory/bales/${id}/restore-to-stock`)
+              .send({ reason: "Mismatch", recoverRecordOnly: true })
+          ).status
+        ).toBe(404);
+        await pool.query("UPDATE bale_label_prints SET article_code=$2 WHERE company_id=$1 AND reference_number=$2", [
+          ctx.companyId,
+          ref,
+        ]);
+      }
+      const read = await agent.get(`/api/lookup/reference/${ref}`);
+      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      expect(read.body.baleInfo).toMatchObject({ id, status: "DELETED", archivedRecord: true });
+      const path = `/api/factory/bales/${id}/restore-to-stock`;
+      expect((await agent.post(path).send({ reason: "Restore" })).status).toBe(404);
+      const before = await pool.query("SELECT id,quantity FROM inventory WHERE company_id=$1 ORDER BY id", [
+        ctx.companyId,
+      ]);
+      const recovered = await agent.post(path).send({ reason: "Recover original record", recoverRecordOnly: true });
+      expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
+      expect(recovered.body).toMatchObject({ id, status: "DELETED", outcome: "recovered" });
+      expect(
+        (
+          await pool.query(
+            "SELECT production_bale_id FROM bale_label_prints WHERE company_id=$1 AND reference_number=$2",
+            [ctx.companyId, ref]
+          )
+        ).rows[0].production_bale_id
+      ).toBe(id);
+      expect(Number((await baleRow(id))?.total_cost)).toBe(2800);
+      expect((await baleRow(id))?.deleted_at).not.toBeNull();
+      expect((await agent.post(path).send({ reason: "Retry", recoverRecordOnly: true })).status).toBe(409);
+      expect((await baleRow(id))?.status).toBe("DELETED");
+      expect(
+        (await pool.query("SELECT id,quantity FROM inventory WHERE company_id=$1 ORDER BY id", [ctx.companyId])).rows
+      ).toEqual(before.rows);
+      await pool.query("DELETE FROM bale_label_prints WHERE company_id=$1 AND production_bale_id=$2", [
+        ctx.companyId,
+        id,
+      ]);
     }
-    const read = await agent.get(`/api/lookup/reference/${ref}`);
-    expect(read.status, JSON.stringify(read.body)).toBe(200);
-    expect(read.body.baleInfo).toMatchObject({ id, status: "DELETED", archivedRecord: true });
-    const path = `/api/factory/bales/${id}/restore-to-stock`;
-    expect((await agent.post(path).send({reason:"Restore"})).status).toBe(404);
-    const before = await pool.query("SELECT id,quantity FROM inventory WHERE company_id=$1 ORDER BY id", [ctx.companyId]);
-    const recovered = await agent.post(path).send({ reason: "Recover original record", recoverRecordOnly: true });
-    expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
-    expect(recovered.body).toMatchObject({ id, status: "DELETED", outcome: "recovered" });
-    expect((await pool.query("SELECT production_bale_id FROM bale_label_prints WHERE company_id=$1 AND reference_number=$2", [ctx.companyId, ref])).rows[0].production_bale_id).toBe(id);
-    expect(Number((await baleRow(id))?.total_cost)).toBe(2800);
-    expect((await baleRow(id))?.deleted_at).not.toBeNull();
-    expect((await agent.post(path).send({reason:"Retry",recoverRecordOnly:true})).status).toBe(409);
-    expect((await baleRow(id))?.status).toBe("DELETED");
-    expect((await pool.query("SELECT id,quantity FROM inventory WHERE company_id=$1 ORDER BY id", [ctx.companyId])).rows).toEqual(before.rows);
-    await pool.query("DELETE FROM bale_label_prints WHERE company_id=$1 AND production_bale_id=$2", [ctx.companyId,id]);
-  });
+  );
 
   it("restores a legacy deleted bale with no deleted_at through the barcode restore endpoint", async () => {
     const id = await createBale({ status: "DELETED", costPerKg: "0" });
     await pool.query("UPDATE factory_bales SET deleted_at = NULL, erp_location_id = $2 WHERE id = $1", [
-      id, ctx.locationId,
+      id,
+      ctx.locationId,
     ]);
-    const movements = async () => (await pool.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM canonical_stock_movements WHERE company_id = $1 AND source_id = $2",
-      [ctx.companyId, String(id)]
-    )).rows[0].count;
+    const movements = async () =>
+      (
+        await pool.query<{ count: string }>(
+          "SELECT count(*)::text AS count FROM canonical_stock_movements WHERE company_id = $1 AND source_id = $2",
+          [ctx.companyId, String(id)]
+        )
+      ).rows[0].count;
     const before = await movements();
-    const restored = await agent.post(`/api/factory/bales/${id}/restore-to-stock`)
+    const restored = await agent
+      .post(`/api/factory/bales/${id}/restore-to-stock`)
       .send({ reason: "Verified historical bale in stock" });
     expect(restored.status, JSON.stringify(restored.body)).toBe(200);
     expect(restored.body).toMatchObject({ status: "IN_STOCK", legacy: true });

@@ -18,6 +18,7 @@ import { renderFormattedWorkbook } from "../server/services/reportBuilder/automa
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
 import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 import { applyArithmetic, boundedAmount, checked } from "../server/services/reportBuilder/report-generation/formulaArithmetic";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const eur = { kind: "currency", code: "EUR" } as const;
@@ -318,7 +319,7 @@ describe("report formula engine", () => {
     expect(renderPlannedWorkbook(p, "Synthetic").getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
     const output = await renderFormattedWorkbook(p);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(output.bytes as ExcelJS.Buffer);
+    await wb.xlsx.load(toArrayBuffer(output.bytes));
     expect(wb.getWorksheet("Analysis")!.getCell("A1").type).toBe(ExcelJS.ValueType.Number);
     expect(wb.getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
   });

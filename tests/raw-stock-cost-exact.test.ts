@@ -7,6 +7,7 @@
  *   stored kg = 'NaN', which Postgres numeric accepts and every SUM then spreads.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const harness = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
@@ -31,7 +32,7 @@ vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPostin
     ...actual,
     postFactoryVoucherTx: async (_tx: unknown, input: Parameters<typeof actual.buildFactoryVoucherRequest>[0]) => {
       const request = actual.buildFactoryVoucherRequest(input);
-      for (const entry of request.entries) harness.writes.push(["insert", "voucher_entries", entry]);
+      for (const entry of request.entries) harness.writes.push(["insert", "voucher_entries", { ...entry }]);
       return { voucher: { id: 1, voucherNumber: "JV-7-2026-000001" }, entries: [], replayed: false };
     },
   };
@@ -62,19 +63,26 @@ vi.mock("../server/db", async () => {
 
 import { registerRawStockReceiptRoutes } from "../server/routes/factory/raw-stock/rawStockReceiptRoutes";
 import { registerRawStockAdjRoutes } from "../server/routes/factory/raw-stock/rawStockAdjRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the raw-stock routes write to. */
+interface StatusResponse {
+  status(code: number): { json(body: unknown): unknown };
+  json(body: unknown): unknown;
+}
 
 async function post(path: string, body: Record<string, unknown>) {
-  const handlers: Record<string, (req: unknown, res: unknown) => Promise<unknown>> = {};
-  const register = (route: string, ...chain: never[]) => (handlers[route] = chain.at(-1)!);
-  registerRawStockReceiptRoutes({ get: register, post: register });
-  registerRawStockAdjRoutes({ get: register, post: register, delete: register, patch: register });
+  const app = appWithRoutes((routes) => {
+    registerRawStockReceiptRoutes(routes);
+    registerRawStockAdjRoutes(routes);
+  });
+  const handler = routeHandler(app, `POST ${path}`);
   harness.writes = [];
   harness.daybook = [];
   let status = 200;
-  await handlers[path](
-    { body, session: { factoryCompanyId: 7 }, headers: {} },
-    { status: (code: number) => ((status = code), { json: () => undefined }), json: () => undefined }
-  );
+  const req: RequestDouble = { body, session: { factoryCompanyId: 7 }, headers: {} };
+  const res: StatusResponse = { status: (code) => ((status = code), { json: () => undefined }), json: () => undefined };
+  await handler(req as Request, res as Response, () => undefined);
   return status;
 }
 

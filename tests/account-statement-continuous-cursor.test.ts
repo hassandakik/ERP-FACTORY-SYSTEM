@@ -23,14 +23,7 @@ const row = (id: number, extra: Record<string, unknown> = {}) => ({
 const cursorScope: Parameters<typeof buildVoucherEntryStatementPage>[0] = { cursor: null, scope: "statement:test" };
 
 function page(kind: "ledger" | "bank", rows: Record<string, unknown>[]) {
-  return buildVoucherEntryStatementPage(
-    cursorScope,
-    { rows },
-    { limit: 2 },
-    kind,
-    meta,
-    dates
-  );
+  return buildVoucherEntryStatementPage(cursorScope, { rows }, { limit: 2 }, kind, meta, dates);
 }
 
 describe("continuous account statement cursor", () => {

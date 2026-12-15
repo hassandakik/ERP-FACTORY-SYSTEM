@@ -13,10 +13,8 @@
  * rows and no stock movements; otherwise reject-only PHASE9_STOCK_ITEM_IN_USE.
  * The delete names the cloud item already (the apply translated LAN ids).
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { stockItems } from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { logAudit } from "../routes/helpers/_helpers";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
@@ -25,6 +23,7 @@ import {
   type Phase9StockItemDeleteEvidence,
 } from "./stockItemLifecycleEnvelope.mjs";
 import { readPhase9StockItemMapping, recordPhase9StockItemMapping } from "./stockItemMap.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Payload<T> = { kind: string } & { [K in keyof T]: T[K] };
@@ -123,7 +122,7 @@ async function applyCreate(
     }
   }
 
-  const tx = drizzle(client as PoolClient) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const [created] = await tx
     .insert(stockItems)
     .values({ ...p.item, companyId: event.companyId })

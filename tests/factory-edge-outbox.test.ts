@@ -40,13 +40,16 @@ describe("Phase 4 voucher outbox durability policy", () => {
   it("does nothing to cloud-posted vouchers", async () => {
     vi.stubEnv("FACTORY_EDGE_MODE", "cloud");
     const execute = vi.fn();
-    await captureEdgeVoucherTx({ execute }, {
-      companyId: 1,
-      actorUserId: "worker",
-      localVoucherId: 1,
-      voucher: { id: 1 },
-      entries: [],
-    });
+    await captureEdgeVoucherTx(
+      { execute },
+      {
+        companyId: 1,
+        actorUserId: "worker",
+        localVoucherId: 1,
+        voucher: { id: 1 },
+        entries: [],
+      }
+    );
     expect(execute).not.toHaveBeenCalled();
   });
 
@@ -72,14 +75,17 @@ describe("Phase 4 voucher outbox durability policy", () => {
   it("captures an ordered source event only on LAN primary", async () => {
     setLan();
     const execute = vi.fn().mockResolvedValue([]);
-    await captureEdgeVoucherTx({ execute }, {
-      companyId: 5,
-      actorUserId: "u5",
-      localVoucherId: 42,
-      requestId: "f81d4fae-7dec-11d0-a765-00a0c91e6bf6",
-      voucher: { id: 42, amount: "10.00" },
-      entries: [{ debitAmount: "10.00" }],
-    });
+    await captureEdgeVoucherTx(
+      { execute },
+      {
+        companyId: 5,
+        actorUserId: "u5",
+        localVoucherId: 42,
+        requestId: "f81d4fae-7dec-11d0-a765-00a0c91e6bf6",
+        voucher: { id: 42, amount: "10.00" },
+        entries: [{ debitAmount: "10.00" }],
+      }
+    );
     expect(execute).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(execute.mock.calls[0])).toContain("pg_advisory_xact_lock");
     expect(JSON.stringify(execute.mock.calls[1])).toContain("factory_edge_voucher_outbox");
@@ -89,23 +95,29 @@ describe("Phase 4 voucher outbox durability policy", () => {
     setLan();
     const execute = vi.fn().mockResolvedValue([]);
     await expect(
-      captureEdgeVoucherTx({ execute }, {
-        companyId: 0,
+      captureEdgeVoucherTx(
+        { execute },
+        {
+          companyId: 0,
+          actorUserId: "u",
+          localVoucherId: 5,
+          voucher: {},
+          entries: [],
+        }
+      )
+    ).rejects.toThrow("EDGE_OUTBOX_SCOPE_INVALID");
+    expect(execute).not.toHaveBeenCalled();
+    setLan(false);
+    await captureEdgeVoucherTx(
+      { execute },
+      {
+        companyId: 5,
         actorUserId: "u",
         localVoucherId: 5,
         voucher: {},
         entries: [],
-      })
-    ).rejects.toThrow("EDGE_OUTBOX_SCOPE_INVALID");
-    expect(execute).not.toHaveBeenCalled();
-    setLan(false);
-    await captureEdgeVoucherTx({ execute }, {
-      companyId: 5,
-      actorUserId: "u",
-      localVoucherId: 5,
-      voucher: {},
-      entries: [],
-    });
+      }
+    );
     expect(execute).not.toHaveBeenCalled();
   });
 });

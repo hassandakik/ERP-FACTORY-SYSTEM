@@ -17,7 +17,9 @@ type Tx = Parameters<typeof loadDatabasePhase3AccountingAudit>[0]["tx"];
 
 function scriptedTx(results: Rows[]): { tx: Tx; calls: () => number } {
   let call = 0;
-  const double: Pick<Tx, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: results[call++] ?? [] })) };
+  const double: Pick<Tx, "execute"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows: results[call++] ?? [] })),
+  };
   const tx = double as Tx;
   return { tx, calls: () => call };
 }

@@ -11,9 +11,7 @@
  * reject. A first offload of a container the cloud already offloaded, an
  * edit of one it has not, or any lifecycle refusal can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import type { DbTransaction } from "../db";
 import {
   ContainerOffloadLifecycleError,
   executeContainerOffloadLifecycleTx,
@@ -22,6 +20,7 @@ import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_RECEIVING_ORDER_CHANGED, type Phase9ReceivingOffloadInputs } from "./receivingEnvelope.mjs";
 import { phase9ReceivingLineDigestTx } from "./receivingOutbox";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -92,7 +91,7 @@ async function apply(
   context: { readonly overrideConflicts: readonly string[] } = { overrideConflicts: [] }
 ): Promise<Phase9ReceivingApplyResult> {
   const p = event.payload;
-  const tx = drizzle(client as PoolClient) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const container = await client.query("SELECT status FROM containers WHERE id = $1 AND company_id = $2 FOR UPDATE", [
     p.containerId,
     event.companyId,

@@ -222,10 +222,8 @@ describe("route access gate rejects broken manifests", () => {
     expect(missing.join("\n")).toMatch(/roles\.session null does not match the registered guards/);
     const unknown = problemsAfter((copy) => {
       const rule = ruleWhere(copy, (candidate) => candidate.roles !== "any" && !!candidate.roles.company);
-      (rule.roles as { company: { deny?: string[]; allow?: string[] } }).company = {
-        deny: ["Superuser"],
-        reason: "operational-task",
-      };
+      const withReason = { deny: ["Superuser"], reason: "operational-task" };
+      (rule.roles as { company: { deny?: string[]; allow?: string[] } }).company = withReason;
     });
     expect(unknown.join("\n")).toMatch(/unknown role "Superuser"/);
   });
@@ -256,7 +254,8 @@ describe("route access gate rejects broken manifests", () => {
     });
     expect(missing.join("\n")).toMatch(/must declare policy privileged-maintenance/);
     const unknown = problemsAfter((copy) => {
-      copy.routes[300].policies = ["trust-me"];
+      const policyFromFile: string = "trust-me";
+      copy.routes[300].policies = [policyFromFile as NonNullable<(typeof copy.routes)[number]["policies"]>[number]];
     });
     expect(unknown.join("\n")).toMatch(/unknown policy "trust-me"/);
   });

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { captureRoutes, routeHandler, type RegisteredHandler } from "./helpers/fakeRouteApp";
+import { captureRoutes, routeHandler, type RegisteredHandler, type RequestDouble } from "./helpers/fakeRouteApp";
 
 const harness = vi.hoisted(() => ({
   poolQuery: vi.fn(),
@@ -127,7 +127,11 @@ describe("account transaction continuous chunks", () => {
     firstRes.status.mockReturnValue(firstRes);
 
     const firstView: Pick<Response, "status" | "json" | "setHeader"> = firstRes;
-    await routeHandler(routes, "GET /api/accounts/bank/:id/transactions")(firstReq as Request, firstView as Response, vi.fn());
+    await routeHandler(routes, "GET /api/accounts/bank/:id/transactions")(
+      firstReq as Request,
+      firstView as Response,
+      vi.fn()
+    );
 
     const firstPayload = firstRes.json.mock.calls[0][0];
     expect(firstPayload).toMatchObject({
@@ -162,7 +166,7 @@ describe("account transaction continuous chunks", () => {
       ],
     });
 
-    const secondReq = {
+    const secondReq: RequestDouble = {
       ...firstReq,
       query: { ...firstReq.query, cursor: firstPayload.nextCursor },
     };

@@ -59,7 +59,7 @@ function assertRequestedRecordsFound(request: ReportSourceRequest, rows: readonl
 
 /** Keyset pages run on the same held transaction, not independently committed reads. */
 export async function readRecordSource(
-  executor: DatabaseOrTransaction,
+  executor: Pick<DatabaseOrTransaction, "execute">,
   source: RecordSource,
   request: ReportSourceRequest,
   companyId: number,

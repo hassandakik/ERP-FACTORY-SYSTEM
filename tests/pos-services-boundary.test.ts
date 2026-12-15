@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { HttpError } from "../server/lib/httpError";
+import type { FactoryAccessDecision } from "../server/lib/factoryAccessControl";
 import { FactoryPosSaleRefusalError } from "../server/services/accounting/factoryPosReceipt";
 import {
   FactoryPosAccessDeniedError,
@@ -72,6 +73,7 @@ describe("factory POS sale create", () => {
   });
 
   it("keeps the factory page guard's 403 body for a REF SAC line", async () => {
+    const legacyDeniedCode: string = "FACTORY_PAGE_DENIED";
     const result = await refusal(
       prepareFactoryPosSale({
         companyId: 7,
@@ -80,8 +82,11 @@ describe("factory POS sale create", () => {
         session: NO_SESSION,
         clientDate: "2026-12-01",
         refSac: {
-          authorize: async () =>
-            ({ allowed: false, message: "No access to Factory POS", code: "FACTORY_PAGE_DENIED" }),
+          authorize: async (): Promise<FactoryAccessDecision> => ({
+            allowed: false,
+            message: "No access to Factory POS",
+            code: legacyDeniedCode as Extract<FactoryAccessDecision, { allowed: false }>["code"],
+          }),
           permissionContext: refSacNeverAsked.permissionContext,
         },
       }).catch((error: unknown) => {

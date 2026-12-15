@@ -16,6 +16,7 @@ import { describeDataset, normalizeSourceRequest, sha256 } from "../server/servi
 import { readBoundedWorkbookZip } from "../server/services/reportBuilder/automation-grant/importZip";
 import { parseXml, child, children } from "../server/services/reportBuilder/automation-grant/importXml";
 import { StyleRegistry } from "../server/services/reportBuilder/automation-grant/styleRegistry";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 const columns = [
   { key: "companyId", type: "integer", nullable: false },
@@ -138,7 +139,7 @@ async function sourceArtifact() {
 }
 async function load(bytes: Buffer) {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes as ExcelJS.Buffer);
+  await wb.xlsx.load(toArrayBuffer(bytes));
   return wb.getWorksheet("Report")!;
 }
 const color = (cell: ExcelJS.Cell) => (cell.fill as ExcelJS.FillPattern).fgColor?.argb;

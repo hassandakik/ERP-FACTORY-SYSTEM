@@ -28,6 +28,8 @@ import { registerRawStockAutoApplyFxRoutes } from "../server/routes/factory/raw-
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import type { Response } from "express";
+import { captureRoutes, routeHandler, routeTestHandler } from "./helpers/fakeRouteApp";
 
 const PREFIX = "p22cfw";
 let ctx: TestContext;
@@ -692,23 +694,21 @@ describe("engine-numbered factory writers", () => {
 
 describe("retired auto-apply-fx", () => {
   it("answers 410 (the route's own handler, after its auth chain) and writes nothing", async () => {
-    const routes: Array<{ path: string; handlers: Array<(...args: unknown[]) => unknown> }> = [];
-    registerRawStockAutoApplyFxRoutes({
-      post: (path: string, ...handlers: Array<(...args: unknown[]) => unknown>) => routes.push({ path, handlers }),
-    } as Parameters<typeof registerRawStockAutoApplyFxRoutes>[0]);
-    expect(routes.map((route) => route.path)).toEqual(["/api/factory/raw-stock/recalc/auto-apply-fx"]);
-    const handler = routes[0].handlers[routes[0].handlers.length - 1];
+    const routes = captureRoutes(registerRawStockAutoApplyFxRoutes);
+    expect([...routes.keys()]).toEqual(["POST /api/factory/raw-stock/recalc/auto-apply-fx"]);
+    const handler = routeTestHandler(routeHandler(routes, "POST /api/factory/raw-stock/recalc/auto-apply-fx"));
     const sent: { status?: number; body?: Record<string, unknown> } = {};
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status(code: number) {
         sent.status = code;
-        return this;
+        return res;
       },
       json(body: Record<string, unknown>) {
         sent.body = body;
-        return this;
+        return res;
       },
     };
+    const res = double as Response;
     await handler({ body: { containerIds: [1] } }, res);
     expect(sent.status).toBe(410);
     expect(sent.body?.code).toBe("FACTORY_AUTO_APPLY_FX_RETIRED");

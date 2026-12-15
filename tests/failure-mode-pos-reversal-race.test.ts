@@ -253,7 +253,9 @@ describe("Failure-Mode Suite: POS Reversal Race & Inventory Cost Integrity", () 
     });
 
     it("posts stock movement reversal through adapter and verifies company match", async () => {
-      const stubTxDouble: Pick<DbTransaction, "execute"> = { execute: vi.fn().mockImplementation(async () => ({ rows: [] })) };
+      const stubTxDouble: Pick<DbTransaction, "execute"> = {
+        execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+      };
       const stubTx = stubTxDouble as DbTransaction;
 
       const mockAdapter: ExactStockMovementReversalAdapter = {

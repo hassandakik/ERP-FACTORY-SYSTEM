@@ -8,7 +8,11 @@
  */
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { freezeCanonicalInvoiceDocument, getCanonicalInvoiceDocument, buildCanonicalInvoiceExcel } from "../server/services/invoice-document/factoryInvoiceDocumentService";
+import {
+  freezeCanonicalInvoiceDocument,
+  getCanonicalInvoiceDocument,
+  buildCanonicalInvoiceExcel,
+} from "../server/services/invoice-document/factoryInvoiceDocumentService";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks, ledger, loadingWithBales } from "./helpers/dispatchFlowFixture";
@@ -28,10 +32,10 @@ const liveVoucher = async (w: FactoryWorld, id: number) =>
 
 async function finalized(w: FactoryWorld) {
   const { orderId, customerId } = await loadingWithBales(w, ["10.00"]);
-  await w.q(`UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2, subtotal_bales = 10, grand_total = 10, total_qty_bales = 1 WHERE id = $1`, [
-    orderId,
-    `${w.tag}-INV`,
-  ]);
+  await w.q(
+    `UPDATE customer_orders SET status = 'FINALIZED', invoice_number = $2, subtotal_bales = 10, grand_total = 10, total_qty_bales = 1 WHERE id = $1`,
+    [orderId, `${w.tag}-INV`]
+  );
   await w.q(
     `INSERT INTO customer_order_lines (order_id, article_code, bale_name, qty, weight_per_bale, total_weight, price_per_bale, total_price, pricing_mode)
      VALUES ($1, 'ART-A', 'Mixed Rags', 1, 25, 25, 10, 10, 'per_bale')`,
@@ -170,7 +174,13 @@ describe("order charges", () => {
       const clearance = await add("New clearance", "3", "CLEARANCE");
       const removed = await w.agent.delete(`${charges(orderId)}/${obsolete.id}`);
       expect(removed.status, JSON.stringify(removed.body)).toBe(200);
-      expect(removed.body).toMatchObject({ status: "FINALIZED", subtotalBales: "10.00", freightAmount: "7.00", otherChargesTotal: "3.00", grandTotal: "20.00" });
+      expect(removed.body).toMatchObject({
+        status: "FINALIZED",
+        subtotalBales: "10.00",
+        freightAmount: "7.00",
+        otherChargesTotal: "3.00",
+        grandTotal: "20.00",
+      });
       expect((await liveVoucher(w, Number(obsolete.voucher_id))).live).toBe(false);
       expect((await liveVoucher(w, Number(freight.voucher_id))).total).toBe("7.00");
       expect((await liveVoucher(w, Number(clearance.voucher_id))).live).toBe(true);
@@ -178,7 +188,10 @@ describe("order charges", () => {
 
       const current = await getCanonicalInvoiceDocument(orderId, w.companyId);
       expect(current).toMatchObject({
-        subtotalBales: 10, freightAmount: 7, otherChargesTotal: 3, grandTotal: 20,
+        subtotalBales: 10,
+        freightAmount: 7,
+        otherChargesTotal: 3,
+        grandTotal: 20,
         lines: frozen!.lines,
         charges: [
           { id: freight.id, name: "Freight", amount: 7, chargeType: "FREIGHT" },
@@ -193,7 +206,14 @@ describe("order charges", () => {
       expect(cells).toContain("New clearance");
       expect(cells).not.toContain("Old documentation");
       expect(cells).toContain(20);
-      expect((await w.q<{ snapshot: unknown }>("SELECT snapshot FROM factory_invoice_document_snapshots WHERE order_id = $1", [orderId]))[0].snapshot).toEqual(frozen);
+      expect(
+        (
+          await w.q<{ snapshot: unknown }>(
+            "SELECT snapshot FROM factory_invoice_document_snapshots WHERE order_id = $1",
+            [orderId]
+          )
+        )[0].snapshot
+      ).toEqual(frozen);
 
       // A repeated delete must not retire anything else.
       expect((await w.agent.delete(`${charges(orderId)}/${obsolete.id}`)).status).toBe(404);

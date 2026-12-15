@@ -201,13 +201,7 @@ function fixtureReports() {
 describe("Phase 7 Factory mix integrity classification", () => {
   it("suppresses current supplier-rate drift and distinguishes proven critical issues", () => {
     const { historic, stock, downstream, lifecycle } = fixtureReports();
-    const monitor = buildMixMonitorSnapshot(
-      12,
-      historic,
-      stock,
-      downstream,
-      lifecycle
-    );
+    const monitor = buildMixMonitorSnapshot(12, historic, stock, downstream, lifecycle);
     expect(monitor.summary.suppressedCurrentRateDrift).toBe(true);
     expect(monitor.findings.some((f) => f.code.startsWith("CURRENT_SUPPLIER_RATE"))).toBe(false);
     expect(monitor.findings.some((f) => f.code === "NO_RECORDED_PRODUCTION_LINEAGE")).toBe(false);

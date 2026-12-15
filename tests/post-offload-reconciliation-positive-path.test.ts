@@ -168,7 +168,8 @@ describe("post-offload reconciliation positive path", () => {
       username: "accountant",
       historicalReplay: {
         status: "applied",
-        reason: null,
+        supplierId: null,
+        containerId: 9,
       },
     });
 

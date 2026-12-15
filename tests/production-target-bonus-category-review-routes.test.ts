@@ -25,6 +25,9 @@ vi.mock("../server/lib/queryResult",()=>({
 vi.mock("../server/services/factory/productionBonusCategoryCalculator",()=>({
   previewProductionBonusCategories:harness.preview,
 }));
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 import { registerProductionBonusCategoryReviewRoutes }
   from "../server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutes";
 
@@ -68,22 +71,24 @@ function execute(query:FakeQuery) {
     ??lookup("INSERT INTO factory_target_bonus_category_reviews","insert");
   return Promise.resolve(out??{rows:[]});
 }
-const handlers=new Map<string,(req:unknown,res:unknown)=>Promise<unknown>>();
-const app={
-  get:(path:string,...fns:unknown[])=>{handlers.set("GET "+path,fns.at(-1) as (req:unknown,res:unknown)=>Promise<unknown>);},
-  post:(path:string,...fns:unknown[])=>{handlers.set("POST "+path,fns.at(-1) as (req:unknown,res:unknown)=>Promise<unknown>);},
-};
-registerProductionBonusCategoryReviewRoutes(app);
+const app=appWithRoutes(registerProductionBonusCategoryReviewRoutes);
 const endpoint="POST /api/factory/production-target-bonuses/category-reviews/decide";
+/** The part of Express's response the review route writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 async function invoke(override:Record<string,unknown>={},sessionOverride:Record<string,unknown>={}){
   let status=200,payload:Record<string,unknown>={};
-  const res={
-    status:(code:number)=>{status=code;return res;},
+  const res:JsonResponse={
+    status:(code)=>{status=code;return res;},
     setHeader:()=>res,
-    json:(body:Record<string,unknown>)=>{payload=body;return res;},
+    json:(body)=>{payload=body as Record<string,unknown>;return res;},
   };
-  const req={
-    session:{currentRole:"Admin",factoryCompanyId:9,userId:"admin123",...sessionOverride},
+  const session={currentRole:"Admin",factoryCompanyId:9,userId:"admin123",...sessionOverride};
+  const req:RequestDouble={
+    session:session as Partial<SessionData>,
     user:{role:"Admin"},
     body:{
       date:"2026-10-30",workerId:10,decision:"approved",
@@ -91,7 +96,7 @@ async function invoke(override:Record<string,unknown>={},sessionOverride:Record<
       ...override,
     },
   };
-  await handlers.get(endpoint)!(req,res);
+  await routeHandler(app,endpoint)(req as Request,res as Response,()=>undefined);
   return {status,payload};
 }
 describe("Phase 11 category review transaction boundary",()=>{

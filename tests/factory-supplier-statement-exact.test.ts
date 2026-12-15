@@ -81,7 +81,9 @@ describe("factory supplier statement", () => {
     };
     let body:
       { statement: { value: string }[]; ledger: { amount: string }[]; summary: Record<string, string> } | undefined;
-    const handler = captureRouteHandlers(registerSupplierStatementRoutes).get("GET /api/factory/suppliers/:id/statement");
+    const handler = captureRouteHandlers(registerSupplierStatementRoutes).get(
+      "GET /api/factory/suppliers/:id/statement"
+    );
     const discarded: Pick<Response, "json"> = { json: () => discardedRes };
     const discardedRes = discarded as Response;
     const double: Pick<Response, "status" | "json"> = {

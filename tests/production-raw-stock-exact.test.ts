@@ -4,6 +4,7 @@
  * 2.1749999999999998 was written as "2.17".
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const state = vi.hoisted(() => ({ inserts: [] as Array<{ table: string; values: Record<string, unknown> }> }));
 
@@ -36,24 +37,27 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerProductionRawStockRoutes } from "../server/routes/productionRawStockRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 
-type Handler = (req: unknown, res: unknown) => Promise<void>;
-const handlers = new Map<string, Handler>();
-registerProductionRawStockRoutes({
-  get: (path: string, ...rest: unknown[]) => handlers.set(`GET ${path}`, rest[rest.length - 1] as Handler),
-  post: (path: string, ...rest: unknown[]) => handlers.set(`POST ${path}`, rest[rest.length - 1] as Handler),
-});
+const app = appWithRoutes(registerProductionRawStockRoutes);
+
+/** The part of Express's response the routes under test write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 async function call(key: string, body: Record<string, unknown> = {}) {
   let result: unknown;
-  const res = {
+  const res: JsonResponse = {
     status: () => res,
-    json: (value: unknown) => {
+    json: (value) => {
       result = value;
       return res;
     },
   };
-  await handlers.get(key)!({ session: { currentCompanyId: 7, userId: "u1" }, body, params: {} }, res);
+  const req: RequestDouble = { session: { currentCompanyId: 7, userId: "u1" }, body, params: {} };
+  await routeHandler(app, key)(req as Request, res as Response, () => undefined);
   return result;
 }
 
@@ -63,7 +67,7 @@ describe("production raw stock exact money", () => {
   });
 
   it("values the remaining kilograms exactly", async () => {
-    const rows: Array<Record<string, unknown>> = await call("GET /api/production-raw-stock");
+    const rows = (await call("GET /api/production-raw-stock")) as Array<Record<string, unknown>>;
     expect(rows[0]).toMatchObject({ remainingKg: "0.500", valueRemaining: "2.18" });
   });
 

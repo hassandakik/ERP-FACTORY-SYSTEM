@@ -1,16 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Request } from "express";
-import { MAX_REF_SAC_LABELS, refSacLabelRequest, refSacLabelResponse, type RefSacLabelJob } from "../shared/factoryRefSacLabels";
-import { buildRefSacLabelHtml, barcodeDataUrl, formatRefSacWeight } from "../client/src/pages/factory/bales-hub/refSacLabelHtml";
+import {
+  MAX_REF_SAC_LABELS,
+  refSacLabelRequest,
+  refSacLabelResponse,
+  type RefSacLabelJob,
+} from "../shared/factoryRefSacLabels";
+import {
+  buildRefSacLabelHtml,
+  barcodeDataUrl,
+  formatRefSacWeight,
+} from "../client/src/pages/factory/bales-hub/refSacLabelHtml";
 import { buildRefSacZpl, refSacZplField } from "../client/src/pages/factory/bales-hub/refSacLabelZpl";
 import { assertRefSacPrintImagesReady } from "../client/src/pages/factory/bales-hub/refSacPrintReadiness";
 import { resolveFactoryBackendAccessRequirement } from "../server/middleware/factoryBackendAccessBoundary";
 
 const base = { expectedCompanyId: 1, layout: "sticker", includePrice: false } as const;
 const label = {
-  referenceNumber: "REFSAC-42", masterReference: "MB-7",
-  companyName: "Factory & Co", productName: '<img src=x onerror="bad()">',
-  articleCode: "^XZ~JA", weightKg: "25.125", price: null,
+  referenceNumber: "REFSAC-42",
+  masterReference: "MB-7",
+  companyName: "Factory & Co",
+  productName: '<img src=x onerror="bad()">',
+  articleCode: "^XZ~JA",
+  weightKg: "25.125",
+  price: null,
   barcodeSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L0 10"/></svg>',
 };
 const job: RefSacLabelJob = { masterReference: "MB-7", layout: "sticker", includePrice: false, labels: [label] };
@@ -18,8 +31,16 @@ const job: RefSacLabelJob = { masterReference: "MB-7", layout: "sticker", includ
 describe("Dedicated REF SAC labels", () => {
   it("validates scope, selections, limits and price opt-in without accepting arbitrary barcode data", () => {
     expect(refSacLabelRequest.safeParse({ ...base, selection: "all" }).success).toBe(true);
-    expect(refSacLabelRequest.safeParse({ ...base, selection: "selected", references: ["REFSAC-42"] }).success).toBe(true);
-    for (const references of [[], ["REF123"], ["REFSAC-0"], ["REFSAC-42", "REFSAC-42"], Array.from({ length: MAX_REF_SAC_LABELS + 1 }, (_, i) => "REFSAC-" + (i + 1))]) {
+    expect(refSacLabelRequest.safeParse({ ...base, selection: "selected", references: ["REFSAC-42"] }).success).toBe(
+      true
+    );
+    for (const references of [
+      [],
+      ["REF123"],
+      ["REFSAC-0"],
+      ["REFSAC-42", "REFSAC-42"],
+      Array.from({ length: MAX_REF_SAC_LABELS + 1 }, (_, i) => "REFSAC-" + (i + 1)),
+    ]) {
       expect(refSacLabelRequest.safeParse({ ...base, selection: "selected", references }).success).toBe(false);
     }
     expect(refSacLabelRequest.safeParse({ ...base, selection: "all", price: "999" }).success).toBe(false);
@@ -32,7 +53,7 @@ describe("Dedicated REF SAC labels", () => {
     expect(html).toContain("MASTER BALE MB-7");
     expect(html).toContain("25.125 KG");
     expect(html).toContain("Factory &amp; Co");
-    expect(html).not.toContain('<img src=x');
+    expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;img");
     expect(html).toContain("data:image/svg+xml");
     expect(html).not.toContain(label.barcodeSvg);
@@ -62,15 +83,36 @@ describe("Dedicated REF SAC labels", () => {
   });
   it("waits for every barcode and refuses incomplete or empty print documents", async () => {
     const ready = { decode: async () => undefined, naturalWidth: 200, naturalHeight: 80 };
-    const doc = (images: unknown[]) => ({ querySelectorAll: () => images }) as Pick<Document, "querySelectorAll">;
+    const doc = (images: unknown[]): Pick<Document, "querySelectorAll"> => ({
+      querySelectorAll: vi.fn().mockReturnValue(images),
+    });
     await expect(assertRefSacPrintImagesReady(doc([ready, ready]), 2)).resolves.toBeUndefined();
     await expect(assertRefSacPrintImagesReady(doc([ready]), 2)).rejects.toThrow(/all prepared/);
     await expect(assertRefSacPrintImagesReady(doc([{ ...ready, naturalWidth: 0 }]), 1)).rejects.toThrow(/empty/);
-    await expect(assertRefSacPrintImagesReady(doc([{ ...ready, decode: async () => { throw new Error("bad image"); } }]), 1)).rejects.toThrow("bad image");
+    await expect(
+      assertRefSacPrintImagesReady(
+        doc([
+          {
+            ...ready,
+            decode: async () => {
+              throw new Error("bad image");
+            },
+          },
+        ]),
+        1
+      )
+    ).rejects.toThrow("bad image");
   });
   it("uses the existing factory Bale Explorer permission boundary", () => {
     const path = "/master-bales/7/ref-sacs/labels";
-    const req = { method: "POST", path, originalUrl: "/api/factory" + path, query: {}, body: {}, session: {} } as Request;
+    const req = {
+      method: "POST",
+      path,
+      originalUrl: "/api/factory" + path,
+      query: {},
+      body: {},
+      session: {},
+    } as Request;
     expect(resolveFactoryBackendAccessRequirement(req)).toMatchObject({ pageKey: "factory/bales-hub" });
   });
 });

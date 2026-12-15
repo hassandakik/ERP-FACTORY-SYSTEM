@@ -26,13 +26,13 @@ vi.mock("../server/db", () => {
 });
 
 import { registerReportsLedgerRoutes } from "../server/routes/reports/reportsLedgerRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
-function routes() {
-  const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
-  registerReportsLedgerRoutes({
-    get: (path: string, _auth: unknown, h: (req: unknown, res: unknown) => Promise<void>) => handlers.set(path, h),
-  });
-  return handlers;
+/** The part of Express's response the ledger routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
 }
 
 /** The ledger report JSON fields these tests read. */
@@ -44,14 +44,19 @@ interface LedgerBody {
 
 async function call(path: string, params: Record<string, string>, query: Record<string, string> = {}) {
   let body: unknown;
-  const res = {
+  const res: JsonResponse = {
     status: () => res,
     json: (value: unknown) => {
       body = value;
       return res;
     },
   };
-  await routes().get(path)!({ params, query, session: { currentCompanyId: 7 } }, res);
+  const req: RequestDouble = { params, query, session: { currentCompanyId: 7 } };
+  await routeHandler(appWithRoutes(registerReportsLedgerRoutes), `GET ${path}`)(
+    req as Request,
+    res as Response,
+    () => undefined
+  );
   return body as LedgerBody;
 }
 

@@ -16,11 +16,8 @@
  * PC's value; one the cloud changed meanwhile is a clash, held
  * (PHASE9_SUPPLIER_EDIT_CLASH) with the cloud's version kept until approved.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { ZodError } from "zod";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createSupplierTx, updateSupplierTx, type SupplierPatch } from "../routes/suppliers/supplierService";
 import { SupplierRouteError } from "../routes/suppliers/supplierErrors";
@@ -34,6 +31,7 @@ import {
   type Phase9SupplierUpdatePayload,
 } from "./supplierEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -103,7 +101,7 @@ const authorize = async (client: Queryable, event: Phase9SupplierEvent<unknown>)
   await actorRole(client, event);
 };
 
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 /** A refusal by the supplier service (or its input check) needs a decision; anything else is retried. */
 function refusedAs(code: string, error: unknown): never {

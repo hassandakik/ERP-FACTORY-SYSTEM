@@ -318,11 +318,11 @@ describe("Factory container receipt notifications", () => {
         containerNumber: "RAW-7",
         totalKg: "100",
         status: "PARTIALLY_RECEIVED",
-      };
+      } as Parameters<typeof writeFirstReceiptStockTx>[1]["request"]["container"];
       const reads: unknown[][] = [[container], [{ ...rawStock, receivedKg: "5" }]];
       if (replayed) reads.push([{ id: 101 }]);
-      const tx = {
-        select: () => {
+      const txDouble: Pick<Parameters<typeof writeFirstReceiptStockTx>[0], "select" | "insert" | "update"> = {
+        select: vi.fn().mockImplementation(() => {
           const result = reads.shift() ?? [];
           return {
             from: () => ({
@@ -332,25 +332,31 @@ describe("Factory container receipt notifications", () => {
               }),
             }),
           };
-        },
-        insert: (table: unknown) => ({
-          values: () => ({ returning: async () => (table === factoryRawStock ? [rawStock] : [{ id: 101 }]) }),
         }),
-        update: () => ({
+        insert: vi.fn().mockImplementation((table: unknown) => ({
+          values: () => ({ returning: async () => (table === factoryRawStock ? [rawStock] : [{ id: 101 }]) }),
+        })),
+        update: vi.fn().mockImplementation(() => ({
           set: () => ({
             where: () => ({
               returning: async () => [rawStock],
               then: (resolve: (result: unknown[]) => unknown) => Promise.resolve([]).then(resolve),
             }),
           }),
-        }),
+        })),
       };
+      const tx = txDouble as Parameters<typeof writeFirstReceiptStockTx>[0];
+      type Plan = Parameters<typeof writeFirstReceiptStockTx>[1];
+      const noAllocations: Plan["receipt"]["mixBatchAllocationsArr"] = [];
+      const noCharges: Plan["charges"]["additionalChargesArr"] = [];
       const plan = {
         request: {
           companyId: 3,
           containerId: 7,
+          receivedKg: "5",
           container,
           body: { idempotencyKey: replayed ? "receipt-101" : undefined },
+          materialSupplier: undefined,
         },
         receipt: {
           isSubsequentReceipt,
@@ -359,17 +365,17 @@ describe("Factory container receipt notifications", () => {
           offloadDate: "2026-11-24",
           declaredKg: "100",
           dReceivedKg: new Decimal(5),
-          mixBatchAllocationsArr: [],
+          mixBatchAllocationsArr: noAllocations,
         },
-        charges: { additionalChargesArr: [] },
+        charges: { additionalChargesArr: noCharges },
         costing: {
           dCostPerKgUsd: new Decimal(1),
           dInclusiveCostPerKg: new Decimal(1),
           newStatus: "PARTIALLY_RECEIVED",
         },
-      } as Parameters<typeof writeFirstReceiptStockTx>[1];
+      } as Plan;
       const write = isSubsequentReceipt ? writeSubsequentReceiptTx : writeFirstReceiptStockTx;
-      const offload = await write(tx as Parameters<typeof write>[0], plan, "operator-1");
+      const offload = await write(tx, plan, "operator-1");
       expect(offload).toMatchObject({ rawStock: { id: 70 }, receiptId: 101 });
       if (isSubsequentReceipt) expect(offload.replayed).toBe(replayed);
     }

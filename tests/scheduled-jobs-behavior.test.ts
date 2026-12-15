@@ -96,12 +96,17 @@ const nyHour = (hour: number, day = "2026-10-21") => {
 
 let registrations = 0;
 beforeAll(() => {
-  vi.spyOn(cron, "schedule").mockImplementation(((expression: string, run: () => Promise<void>, options?: unknown) => {
+  vi.spyOn(cron, "schedule").mockImplementation((expression, func, options) => {
     registrations += 1;
-    ticks.set(expression, run);
+    ticks.set(expression, async () => {
+      if (typeof func === "string") throw new Error("the scheduler registers functions, not task files");
+      const now = new Date();
+      await func({ date: now, dateLocalIso: now.toISOString(), triggeredAt: now });
+    });
     scheduleOptions.set(expression, options);
-    return { stop: vi.fn() };
-  }));
+    // A real, never-started task stands in for the scheduled one.
+    return cron.createTask(expression, func, options);
+  });
   startScheduler();
   startScheduler();
 });

@@ -11,11 +11,8 @@
  * against the editor's CURRENT role, history rules, linked customer, audit) on
  * the receipt's transaction. A refusal of that service can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { ZodError } from "zod";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { toMoney } from "../lib/money";
 import { accountHistoryErrorResponse } from "../services/accounting/account/accountHistoryPolicy";
@@ -26,6 +23,7 @@ import {
   PHASE9_LEDGER_ACCOUNT_EDIT_REVIEW_CONFLICT,
   type Phase9LedgerAccountUpdatePayload,
 } from "./ledgerAccountEnvelope.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[] };
@@ -97,7 +95,7 @@ async function apply(client: Queryable, event: Phase9LedgerAccountEditEvent, con
     });
   }
   const input = Object.fromEntries(fields.map((field) => [field, p.changes[field]!.after]));
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     await updateLedgerAccountTx(tx, {
       companyId: event.companyId,
