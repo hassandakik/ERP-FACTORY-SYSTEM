@@ -11,6 +11,55 @@
     ]
   },
   {
+    "version": "3.2.9",
+    "date": "2026-12-15",
+    "changes": [
+      "Spread freight and other landed charges by bale quantity on new linked container offloads without changing the total container cost."
+    ]
+  },
+  {
+    "version": "3.2.8",
+    "date": "2026-12-15",
+    "changes": [
+      "Match Eurogulf -LSHI codes to requested base codes in cross-company container comparisons and Excel exports even when PO links are missing."
+    ]
+  },
+  {
+    "version": "3.2.7",
+    "date": "2026-12-15",
+    "changes": [
+      "Remove optional local payments from Daybook after a permanent offload reversal while retaining the audit history."
+    ]
+  },
+  {
+    "version": "3.2.6",
+    "date": "2026-12-15",
+    "changes": [
+      "Match linked Eurogulf Lubumbashi stock codes to the original proforma codes in container comparisons and exports without changing stock records."
+    ]
+  },
+  {
+    "version": "3.2.5",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore Global Ledger and Agent Ledger customer statements by returning the actual voucher entry IDs for customer and customer-linked ledger rows. No balances, vouchers or permissions are changed."
+    ]
+  },
+  {
+    "version": "3.2.4",
+    "date": "2026-12-14",
+    "changes": [
+      "Fix the same-day linked periodic offload reversal and corrected-receipt check so it reconciles the replacement receipt the way production does (at commit), instead of failing on an internal timing detail of the test harness. No change to app behaviour; the underlying posting logic was already correct."
+    ]
+  },
+  {
+    "version": "3.2.3",
+    "date": "2026-12-14",
+    "changes": [
+      "Keep the engineering documentation index accurate: register the layering/i18n/list-limit status note, link it from the docs index, and correct the registered-route count in the system-quality program page to match the live route manifest (2,618). Documentation only; no change to the application."
+    ]
+  },
+  {
     "version": "3.2.2",
     "date": "2026-12-14",
     "changes": [

@@ -85,6 +85,9 @@ export function useDaybookDeleteMutation({
         linked: Record<number, { tradeId: number; version: number }>;
       };
       const linked = currentLinks.linked[id];
+      const localRemoval = voucherToDelete?.optional && voucherToDelete.sourceModule === "INTERCOMPANY_CONTAINER"
+        && voucherToDelete.voucherType === "Payment";
+      if (localRemoval && linked) throw new Error("This payment is linked. Refresh Daybook and review both companies.");
       if (linked) {
         await apiRequest("POST", "/api/intercompany-container-trading/daybook-voucher/" + id + "/delete-linked", {
           expectedVersion: linked.version,
@@ -95,10 +98,14 @@ export function useDaybookDeleteMutation({
       if (voucherToDelete && isVoucherMutationBlocked(voucherToDelete)) {
         throw new Error("Locked voucher cannot be deleted individually; refresh and review.");
       }
+      if (localRemoval) {
+        const response = await apiRequest("DELETE", `/api/vouchers/${id}?daybook=1`);
+        return { linked: false, removedFromDaybook: (await response.json()).removedFromDaybook === true };
+      }
       await apiRequest("DELETE", `/api/vouchers/${id}`);
       return { linked: false };
     },
-    onSuccess: ({ linked, retailTransfer }) => {
+    onSuccess: ({ linked, retailTransfer, removedFromDaybook }) => {
       void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
       void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
       if (retailTransfer) {
@@ -118,8 +125,10 @@ export function useDaybookDeleteMutation({
       }
       refreshBalances();
       toast({
-        title: "Deleted",
-        description: linked
+        title: removedFromDaybook ? "Removed from Daybook" : "Deleted",
+        description: removedFromDaybook
+          ? "This local payment was already reversed. Its audit history is preserved."
+          : linked
           ? "Linked POs and original vouchers deleted in both companies. No reversals created."
           : retailTransfer ? "Stock transfer deleted and original inventory restored" : "Voucher deleted",
       });

@@ -17,11 +17,7 @@ import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMo
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { exactAmount } from "./payment-core/cutoverAuditCore";
-import {
-  addLinkedLocalChargesToReceipt,
-  normalizeLinkedLocalCharges,
-  postLinkedLocalChargesTx,
-} from "./receipt/linkedReceiptLocalCharges";
+import { normalizeLinkedLocalCharges, postLinkedLocalChargesTx } from "./receipt/linkedReceiptLocalCharges";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 import {
   loadReceivableLinkedTrade,
@@ -30,7 +26,7 @@ import {
   type ReceiveIntercompanyTradeInput,
 } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
-import { planLinkedTradeReceipt } from "./planLinkedTradeReceipt";
+import { exactDestinationReceiptPlan, planLinkedTradeReceipt } from "./planLinkedTradeReceipt";
 export { exactDestinationReceiptPlan, type Phase5ReceivedStockLine } from "./planLinkedTradeReceipt";
 
 export async function receiveLinkedTrade(input: ReceiveIntercompanyTradeInput, actor: EditIdentity) {
@@ -96,8 +92,17 @@ export async function applyLinkedTradeReceiptTx(
     disposableRehearsal,
     sourceRevision
   );
-  const rows = addLinkedLocalChargesToReceipt(baseRows, local.total);
   const inventoryValue = cents(value).plus(local.total).toFixed(2);
+  // Allocate a single pool so separate charge sources cannot award rounding
+  // pennies twice, or be included twice in the stock value.
+  const rows = cents(local.total).isZero()
+    ? baseRows
+    : exactDestinationReceiptPlan(
+        data.destination.lines,
+        data.destination.po.itemsTotal ?? "0",
+        inventoryValue,
+        data.destination.po.discount ?? "0"
+      );
   const voucher =
     accountingBasis === "git"
       ? await postErpVoucherTx(tx, {
@@ -279,6 +284,7 @@ export async function applyLinkedTradeReceiptTx(
       localCharges: charges,
       inventoryValue,
       receivedLines: rows,
+      landedChargeAllocation: "per-bale-v1",
       stockEvidenceVersion: settlement ? "linked-receipt-stock-v2" : "linked-receipt-stock-v1",
       ...(settlement
         ? {

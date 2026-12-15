@@ -1,6 +1,7 @@
 // Extracted from ./daybookPaginationRoutes
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request, Response } from "express";
+import { visibleDaybookChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { pool } from "../../db";
 import { parseMoneyInput } from "../../lib/money";
 import { parsePositiveInt } from "../../lib/listPagination";
@@ -58,6 +59,7 @@ export function daybookVoucherConditions(req: Request, companyId: number): strin
   return [
     "v.company_id = $1",
     "v.deleted_at IS NULL",
+    visibleDaybookChargeSql,
     "v.voucher_date >= $2::date",
     "v.voucher_date <= $3::date",
     "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
