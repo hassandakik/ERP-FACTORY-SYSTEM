@@ -20,6 +20,33 @@ export interface SilentImportPreviewProps {
   silentProdLocId: string;
 }
 
+function SilentImportPreviewRow({ row }: { row: SilentImportRow }) {
+  return (
+    <tr className={`border-t ${row.status === "not_found" ? "opacity-50" : ""}`}>
+      <td className="p-2">
+        <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
+        {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
+        {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
+      </td>
+      <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
+      <td
+        className={`p-2 text-end font-mono font-semibold ${
+          row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
+        }`}
+      >
+        <span className="inline-flex items-center gap-0.5 justify-end">
+          {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+          {row.change > 0 ? "+" : ""}
+          {formatNumber(row.change, 0)}
+        </span>
+      </td>
+      <td className="p-2 text-end font-mono font-semibold">
+        {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
+      </td>
+    </tr>
+  );
+}
+
 export function SilentProductionDialogContent({
   applySilentImport,
   exportSilentExcel,
@@ -93,28 +120,7 @@ export function SilentProductionDialogContent({
             </thead>
             <tbody>
               {silentImportPreview.map((row, index) => (
-                <tr key={index} className={`border-t ${row.status === "not_found" ? "opacity-50" : ""}`}>
-                  <td className="p-2">
-                    <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
-                    {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
-                    {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
-                  </td>
-                  <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
-                  <td
-                    className={`p-2 text-end font-mono font-semibold ${
-                      row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-0.5 justify-end">
-                      {row.change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                      {row.change > 0 ? "+" : ""}
-                      {formatNumber(row.change, 0)}
-                    </span>
-                  </td>
-                  <td className="p-2 text-end font-mono font-semibold">
-                    {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
-                  </td>
-                </tr>
+                <SilentImportPreviewRow key={index} row={row} />
               ))}
             </tbody>
           </MobileCardsTable>

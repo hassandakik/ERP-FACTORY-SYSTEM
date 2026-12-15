@@ -16,6 +16,24 @@ import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
 import { usePropertyRentalOverview } from "./usePropertyRentalOverview";
 import { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
 
+/** Where the completed historical reconciliation disagrees with the account balances or the unit guarantees. */
+function reconciliationMismatches(
+  reconciled: ReturnType<typeof usePropertyRentalPageUiState>["historyReconciliation"],
+  contractTotalsAreUsd: boolean,
+  totalGuarantee: number
+) {
+  const historicalAccountMismatch =
+    !!reconciled &&
+    reconciled.reconciled !== null &&
+    reconciled.difference !== null &&
+    Math.abs(reconciled.difference) > 1;
+  const guaranteeLedgerMismatch =
+    contractTotalsAreUsd &&
+    reconciled?.depositBalance != null &&
+    Math.abs(reconciled.depositBalance - Math.round(totalGuarantee * 100)) > 1;
+  return { historicalAccountMismatch, guaranteeLedgerMismatch };
+}
+
 export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefix }: Props) {
   const uiState = usePropertyRentalPageUiState(rentalModule, unitType);
   const {
@@ -86,16 +104,11 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
     : summaryMoney(totals.totalGuarantee);
-  const reconciled = reconciledAccountTotalsReady ? historyReconciliation : null;
-  const historicalAccountMismatch =
-    !!reconciled &&
-    reconciled.reconciled !== null &&
-    reconciled.difference !== null &&
-    Math.abs(reconciled.difference) > 1;
-  const guaranteeLedgerMismatch =
-    contractTotalsAreUsd &&
-    reconciled?.depositBalance != null &&
-    Math.abs(reconciled.depositBalance - Math.round(nativeTotals.totalGuarantee * 100)) > 1;
+  const { historicalAccountMismatch, guaranteeLedgerMismatch } = reconciliationMismatches(
+    reconciledAccountTotalsReady ? historyReconciliation : null,
+    contractTotalsAreUsd,
+    nativeTotals.totalGuarantee
+  );
 
   const runMonthly = useMutation({
     mutationFn: () => apiRequest("POST", apiBase + "/run-monthly"),

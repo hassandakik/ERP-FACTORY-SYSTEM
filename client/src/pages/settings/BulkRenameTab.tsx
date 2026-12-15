@@ -27,6 +27,33 @@ import { RefreshCw, Loader2 } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 
+/** The name with every match highlighted as its replacement text. */
+function renderReplacementPreview(name: string, regex: RegExp | null, replaceWith: string) {
+  if (!regex) return name;
+  const parts: (string | React.JSX.Element)[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  const r = new RegExp(regex.source, regex.flags);
+  while ((match = r.exec(name)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(name.slice(lastIndex, match.index));
+    }
+    parts.push(
+      <span key={match.index} className="text-success-soft-foreground font-medium">
+        {replaceWith}
+      </span>
+    );
+    lastIndex = match.index + match[0].length;
+    if (match[0].length === 0) {
+      r.lastIndex++;
+    }
+  }
+  if (lastIndex < name.length) {
+    parts.push(name.slice(lastIndex));
+  }
+  return <>{parts}</>;
+}
+
 export function BulkRenameTab() {
   const { toast } = useToast();
   const appMode = useAppMode();
@@ -80,32 +107,7 @@ export function BulkRenameTab() {
     }
   };
 
-  const renderPreviewName = (name: string) => {
-    const regex = buildRegex();
-    if (!regex) return name;
-    const parts: (string | React.JSX.Element)[] = [];
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
-    const r = new RegExp(regex.source, regex.flags);
-    while ((match = r.exec(name)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(name.slice(lastIndex, match.index));
-      }
-      parts.push(
-        <span key={match.index} className="text-success-soft-foreground font-medium">
-          {replaceWith}
-        </span>
-      );
-      lastIndex = match.index + match[0].length;
-      if (match[0].length === 0) {
-        r.lastIndex++;
-      }
-    }
-    if (lastIndex < name.length) {
-      parts.push(name.slice(lastIndex));
-    }
-    return <>{parts}</>;
-  };
+  const renderPreviewName = (name: string) => renderReplacementPreview(name, buildRegex(), replaceWith);
 
   const handleApply = async () => {
     if (selectedIds.size === 0) return;

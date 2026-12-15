@@ -13,22 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  MainConnectionStatus,
+  WebhookReadinessPanel,
+  type WebhookReadiness,
+} from "./StockTransferOrderWaConnectionStatus";
 
 const endpoint = "/api/stock-transfer-order/wa-approval/settings";
-type WebhookReadiness = {
-  ready: boolean;
-  mainConfigured: boolean;
-  providerChecked: boolean;
-  webhookUrlConfigured?: boolean;
-  endpointMatches?: boolean;
-  webhookHost?: string | null;
-  tokenMatches?: boolean;
-  incomingWebhookEnabled?: boolean;
-  outgoingPhoneWebhookEnabled?: boolean;
-  selfApprovalAccount?: boolean;
-  expectedPath?: string;
-  message: string;
-};
 
 export type StockTransferOrderWaSettings = {
   settings: { enabled: boolean; approvalGroupChatId: string | null; authorizedPhoneE164: string | null };
@@ -41,24 +32,14 @@ export type StockTransferOrderWaSettings = {
   destinations: Array<{ id: number; name: string; chatId: string | null; enabled: boolean }>;
 };
 
-function DestinationRecipient({
-  destination,
-  groups,
-  canConfigure,
-}: {
-  destination: StockTransferOrderWaSettings["destinations"][number];
-  groups: StockTransferOrderWaSettings["groups"];
-  canConfigure: boolean;
-}) {
+/** Saves one destination's WhatsApp recipient and refreshes the approval settings. */
+function useSaveDestinationRecipient(
+  destination: StockTransferOrderWaSettings["destinations"][number],
+  chatId: string,
+  enabled: boolean
+) {
   const { toast } = useToast();
-  const [chatId, setChatId] = useState(destination.chatId || "");
-  const [enabled, setEnabled] = useState(destination.enabled);
-  useEffect(() => {
-    setChatId(destination.chatId || "");
-    setEnabled(destination.enabled);
-  }, [destination.id, destination.chatId, destination.enabled]);
-
-  const save = useMutation({
+  return useMutation({
     mutationFn: async () => {
       const response = await apiRequest("PUT", "/api/stock-transfer-order/wa-approval/destinations/" + destination.id, {
         chatId: chatId.trim(),
@@ -77,6 +58,25 @@ function DestinationRecipient({
         variant: "destructive",
       }),
   });
+}
+
+function DestinationRecipient({
+  destination,
+  groups,
+  canConfigure,
+}: {
+  destination: StockTransferOrderWaSettings["destinations"][number];
+  groups: StockTransferOrderWaSettings["groups"];
+  canConfigure: boolean;
+}) {
+  const [chatId, setChatId] = useState(destination.chatId || "");
+  const [enabled, setEnabled] = useState(destination.enabled);
+  useEffect(() => {
+    setChatId(destination.chatId || "");
+    setEnabled(destination.enabled);
+  }, [destination.id, destination.chatId, destination.enabled]);
+
+  const save = useSaveDestinationRecipient(destination, chatId, enabled);
   return (
     <div className="rounded-lg border p-3 space-y-2" data-testid={"sto-wa-destination-" + destination.id}>
       <div className="flex items-center justify-between gap-3">
@@ -203,115 +203,11 @@ export function StockTransferOrderApprovalSettings() {
             <Badge variant={settings.data?.connected ? "secondary" : "outline"}>
               {settings.data?.connected ? "Main credentials saved" : "Main WhatsApp not configured"}
             </Badge>
-            {settings.data?.connected && (
-              <>
-                <Badge variant={mainConnection.data?.state === "authorized" ? "secondary" : "outline"}>
-                  {mainConnection.isFetching
-                    ? "Checking main WhatsApp…"
-                    : mainConnection.data?.state === "authorized"
-                      ? "Main WhatsApp authorized"
-                      : mainConnection.data?.state === "invalidCredentials"
-                        ? "Main credentials rejected (401/403)"
-                        : mainConnection.data?.state === "notAuthorized"
-                          ? "Main WhatsApp disconnected"
-                          : mainConnection.data?.state
-                            ? "Main WhatsApp unavailable: " + mainConnection.data.state
-                            : "Main connection not verified"}
-                </Badge>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={mainConnection.isFetching}
-                  onClick={() => {
-                    void mainConnection.refetch();
-                  }}
-                  data-testid="sto-wa-check-main-connection"
-                >
-                  {mainConnection.isFetching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : null}
-                  Check main WhatsApp
-                </Button>
-                {mainConnection.data?.state && mainConnection.data.state !== "authorized" && (
-                  <p className="text-xs text-warning-soft-foreground">
-                    {mainConnection.data.state === "invalidCredentials"
-                      ? "GREEN API rejected the main instance ID or API token. Update MAIN credentials in Settings → Export Center → Daily Export → WhatsApp Export, then check status. The POS instance is separate."
-                      : "The main WhatsApp instance is not authorized. Reconnect it in GREEN API, then check status before requesting an approval."}
-                  </p>
-                )}
-              </>
-            )}
+            {settings.data?.connected && <MainConnectionStatus mainConnection={mainConnection} />}
             <Badge variant={settings.data?.webhookConfigured ? "secondary" : "outline"}>
               {settings.data?.webhookConfigured ? "ERP webhook token saved" : "ERP webhook token missing"}
             </Badge>
-            <div className="rounded-lg border p-3 space-y-2" data-testid="sto-wa-webhook-readiness">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-medium text-sm">GREEN API callback verification</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!settings.data?.canConfigure || webhookReadiness.isFetching}
-                  onClick={() => {
-                    void webhookReadiness.refetch();
-                  }}
-                  data-testid="sto-wa-verify-green-webhook"
-                >
-                  {webhookReadiness.isFetching && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                  Verify webhook
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Saving the ERP token alone does not configure GREEN API notifications. This checks its actual callback
-                destination, bearer and message type without changing settings.
-              </p>
-              {webhookReadiness.data && (
-                <div className="text-sm space-y-1" data-testid="sto-wa-webhook-results">
-                  <p
-                    className={
-                      webhookReadiness.data.ready ? "text-success-soft-foreground" : "text-warning-soft-foreground"
-                    }
-                  >
-                    {webhookReadiness.data.ready ? "Callback configuration matches" : "Callback not ready"}:{" "}
-                    {webhookReadiness.data.message}
-                  </p>
-                  {webhookReadiness.data.providerChecked && (
-                    <>
-                      <p>
-                        Callback URL:{" "}
-                        {webhookReadiness.data.endpointMatches
-                          ? "Correct ERP endpoint"
-                          : "Different or missing endpoint"}
-                        {webhookReadiness.data.webhookHost ? " (host: " + webhookReadiness.data.webhookHost + ")" : ""}
-                      </p>
-                      <p>
-                        Callback bearer: {webhookReadiness.data.tokenMatches ? "Matches ERP" : "Does not match ERP"}
-                      </p>
-                      <p>
-                        Incoming notifications: {webhookReadiness.data.incomingWebhookEnabled ? "Enabled" : "Disabled"}
-                      </p>
-                      <p>
-                        Outgoing phone notifications:{" "}
-                        {webhookReadiness.data.outgoingPhoneWebhookEnabled ? "Enabled" : "Disabled"}
-                      </p>
-                      <p>
-                        Authorized approval number is the linked GREEN API phone:{" "}
-                        {webhookReadiness.data.selfApprovalAccount
-                          ? "Yes (outgoing phone notifications required)"
-                          : "No (incoming notifications required)"}
-                      </p>
-                    </>
-                  )}
-                  {!webhookReadiness.data.ready && (
-                    <p className="text-xs text-muted-foreground">
-                      GREEN API must send callbacks to this ERP's /api/stock-transfer-order/wa-approval/webhook with the
-                      matching Bearer token. If another webhook URL exists, preserve it through a verified fan-out
-                      instead of overwriting other integrations.
-                    </p>
-                  )}
-                </div>
-              )}
-              {webhookReadiness.isError && (
-                <p className="text-xs text-destructive">Could not read GREEN API webhook settings.</p>
-              )}
-            </div>
+            <WebhookReadinessPanel webhookReadiness={webhookReadiness} canConfigure={!!settings.data?.canConfigure} />
             <Badge variant={settings.data?.executionEnabled ? "secondary" : "outline"}>
               {settings.data?.executionEnabled
                 ? "Automatic batch approval processor enabled"

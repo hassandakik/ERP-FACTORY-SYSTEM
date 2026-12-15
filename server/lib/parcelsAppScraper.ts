@@ -140,6 +140,19 @@ export const ensureChromiumAvailable = ensureChromiumInstalled;
 
 // ── Main scrape function ──────────────────────────────────────────────────────
 
+/** ParcelsApp API responses (v2 and v3, all known endpoints) that carry tracking data. */
+function isParcelsAppTrackingUrl(url: string) {
+  return (
+    urlHostMatches(url, "parcelsapp.com") &&
+    (url.includes("/api/v2/parcel") ||
+      url.includes("/api/v2/shipment") ||
+      url.includes("/api/v3/shipment") ||
+      url.includes("/api/v3/shipments") ||
+      url.includes("/api/v3/track") ||
+      url.includes("/api/v3/parcel"))
+  );
+}
+
 export async function scrapeTracking(containerNumber: string): Promise<ScraperResult> {
   if (!isScraperAvailable()) {
     return { success: false, shipment: null, blocked: false, error: "Puppeteer not installed" };
@@ -189,15 +202,7 @@ export async function scrapeTracking(containerNumber: string): Promise<ScraperRe
       "response",
       voidAsync(async (response: HTTPResponse) => {
         const url: string = response.url();
-        if (
-          urlHostMatches(url, "parcelsapp.com") &&
-          (url.includes("/api/v2/parcel") ||
-            url.includes("/api/v2/shipment") ||
-            url.includes("/api/v3/shipment") ||
-            url.includes("/api/v3/shipments") ||
-            url.includes("/api/v3/track") ||
-            url.includes("/api/v3/parcel"))
-        ) {
+        if (isParcelsAppTrackingUrl(url)) {
           try {
             const json = await response.json().catch(() => null);
             if (!json) return;

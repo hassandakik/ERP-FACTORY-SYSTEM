@@ -17,6 +17,11 @@ import { useStockEntryHistoryMutations } from "./useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+function fetchProductionForDay(targetDate: string | null) {
+  const day = defined(targetDate, "production target date");
+  return fetchProduction("daily", day, day);
+}
+
 export function useStockEntryHistoryModel({
   onActiveDateChange,
 }: {
@@ -138,10 +143,7 @@ export function useStockEntryHistoryModel({
   const { data: productionTargets } = useQuery<ProductionResponse>({
     // prettier-ignore
     queryKey: companyQueryKey("/api/factory/staff-tracking", selectedCompany?.id, "production", "daily", targetDate, targetDate),
-    queryFn: () => {
-      const day = defined(targetDate, "production target date");
-      return fetchProduction("daily", day, day);
-    },
+    queryFn: () => fetchProductionForDay(targetDate),
     enabled: canReadProductionTargets && Boolean(targetDate),
     staleTime: 30_000,
     refetchOnWindowFocus: false,

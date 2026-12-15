@@ -21,6 +21,26 @@ interface StockTransferOrderViewProps {
   onSwitchToNormalView?: () => void;
 }
 
+function ValidationErrorsCard({ errors }: { errors: string[] }) {
+  return (
+    <Card className="border-destructive bg-destructive/5">
+      <CardContent className="py-3">
+        <div className="flex items-start gap-2">
+          <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-medium text-destructive">Validation Errors</p>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              {errors.map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTransferOrderViewProps) {
   const orderSummary = `${model.orderItems.length} items · ${model.totalBales} bales`;
   const {
@@ -105,23 +125,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
 
       <StockTransferOrderHeader model={model} onSwitchToNormalView={onSwitchToNormalView} />
 
-      {validationErrors.length > 0 && (
-        <Card className="border-destructive bg-destructive/5">
-          <CardContent className="py-3">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-medium text-destructive">Validation Errors</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  {validationErrors.map((error, index) => (
-                    <li key={index}>{error}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {validationErrors.length > 0 && <ValidationErrorsCard errors={validationErrors} />}
 
       <div className="min-w-0 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)]">
         <StockTransferOrderMatrix model={model} />

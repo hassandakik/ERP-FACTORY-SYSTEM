@@ -68,6 +68,17 @@ export function uniqueAnalysisRows(rows: AnalysisRow[], importedRows: AnalysisRo
   return [...byId.values()];
 }
 
+/** Gaining, losing or break-even per bale; no sales data when a price or the profit is unknown. */
+export function profitStatus(
+  sellPrice: number | null,
+  poPrice: number | null,
+  costProfit: number | null
+): ComputedRow["computedStatus"] {
+  if (sellPrice == null || poPrice == null || costProfit == null) return "no_sales_data";
+  if (costProfit > 0) return "gaining";
+  return costProfit < 0 ? "losing" : "break_even";
+}
+
 export function deriveProfitCheckState({
   rows,
   importedRows,
@@ -97,14 +108,7 @@ export function deriveProfitCheckState({
     const costProfit = sellPrice != null && landingCost != null ? sellPrice - landingCost : null;
     const costProfitPct =
       costProfit != null && sellPrice != null && sellPrice > 0 ? (costProfit / sellPrice) * 100 : null;
-    const computedStatus =
-      sellPrice == null || poPrice == null || costProfit == null
-        ? "no_sales_data"
-        : costProfit > 0
-          ? "gaining"
-          : costProfit < 0
-            ? "losing"
-            : "break_even";
+    const computedStatus = profitStatus(sellPrice, poPrice, costProfit);
     const hasManualPo = positiveNumber(manualPoPrices[row.stockItemId]) != null;
 
     return {

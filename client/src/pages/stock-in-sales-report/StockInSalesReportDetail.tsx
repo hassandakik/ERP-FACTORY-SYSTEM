@@ -36,6 +36,39 @@ const ADJUSTMENT_COLUMNS: StockReportColumn<StockAdjustmentRow>[] = [
   { id: "value", label: "Value", kind: "number", value: (r) => r.totalValue },
 ];
 
+function QtyValueCard({ label, qty, value }: { label: string; qty: string; value: string }) {
+  return (
+    <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
+      <p className="text-[12px] font-medium leading-none text-muted-foreground">{label}</p>
+      <div className="mt-auto grid grid-cols-2 gap-3 pt-3">
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Qty</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-[17px] font-semibold leading-none tracking-tight tabular-nums">
+            {qty}
+          </p>
+        </div>
+        <div className="min-w-0 text-end">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Value</p>
+          <p className="mt-1 whitespace-nowrap font-mono text-[15px] font-semibold leading-none tracking-tight tabular-nums 2xl:text-[16px]">
+            {value}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FigureCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
+      <p className="text-[12px] font-medium leading-none text-muted-foreground">{label}</p>
+      <p className="mt-auto whitespace-nowrap pt-3 font-mono text-[19px] font-semibold leading-none tracking-tight tabular-nums">
+        {value}
+      </p>
+    </div>
+  );
+}
+
 export default function StockInSalesReportDetail() {
   const [, navigate] = useLocation();
   const m = useStockInSalesReportDetailModel();
@@ -89,64 +122,20 @@ export default function StockInSalesReportDetail() {
           Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-[98px] rounded-xl" />)
         ) : (
           <>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Opening Stock</p>
-              <div className="mt-auto grid grid-cols-2 gap-3 pt-3">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Qty</p>
-                  <p className="mt-1 whitespace-nowrap font-mono text-[17px] font-semibold leading-none tracking-tight tabular-nums">
-                    {formatNumber(m.summary.openingStockQty, 0)}
-                  </p>
-                </div>
-                <div className="min-w-0 text-end">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Value</p>
-                  <p className="mt-1 whitespace-nowrap font-mono text-[15px] font-semibold leading-none tracking-tight tabular-nums 2xl:text-[16px]">
-                    {m.roundedMoney(m.summary.openingStockValue)}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Stock In Qty</p>
-              <p className="mt-auto whitespace-nowrap pt-3 font-mono text-[19px] font-semibold leading-none tracking-tight tabular-nums">
-                {formatNumber(m.summary.stockInQty, 0)}
-              </p>
-            </div>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Stock Out</p>
-              <p className="mt-auto whitespace-nowrap pt-3 font-mono text-[19px] font-semibold leading-none tracking-tight tabular-nums">
-                {formatNumber(m.summary.stockOutQty, 0)}
-              </p>
-            </div>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Closing / In Hand</p>
-              <div className="mt-auto grid grid-cols-2 gap-3 pt-3">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Qty</p>
-                  <p className="mt-1 whitespace-nowrap font-mono text-[17px] font-semibold leading-none tracking-tight tabular-nums">
-                    {formatNumber(m.summary.closingStockQty, 0)}
-                  </p>
-                </div>
-                <div className="min-w-0 text-end">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground/80">Value</p>
-                  <p className="mt-1 whitespace-nowrap font-mono text-[15px] font-semibold leading-none tracking-tight tabular-nums 2xl:text-[16px]">
-                    {m.roundedMoney(m.summary.closingStockValue)}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Gross Profit</p>
-              <p className="mt-auto whitespace-nowrap pt-3 font-mono text-[19px] font-semibold leading-none tracking-tight tabular-nums">
-                {m.roundedMoney(m.summary.costProfit)}
-              </p>
-            </div>
-            <div className="flex min-h-[98px] flex-col rounded-xl border bg-muted/20 px-3.5 py-3">
-              <p className="text-[12px] font-medium leading-none text-muted-foreground">Avg Profit / Bale</p>
-              <p className="mt-auto whitespace-nowrap pt-3 font-mono text-[19px] font-semibold leading-none tracking-tight tabular-nums">
-                {m.roundedMoney(m.summary.avgProfitPerBale)}
-              </p>
-            </div>
+            <QtyValueCard
+              label="Opening Stock"
+              qty={formatNumber(m.summary.openingStockQty, 0)}
+              value={m.roundedMoney(m.summary.openingStockValue)}
+            />
+            <FigureCard label="Stock In Qty" value={formatNumber(m.summary.stockInQty, 0)} />
+            <FigureCard label="Stock Out" value={formatNumber(m.summary.stockOutQty, 0)} />
+            <QtyValueCard
+              label="Closing / In Hand"
+              qty={formatNumber(m.summary.closingStockQty, 0)}
+              value={m.roundedMoney(m.summary.closingStockValue)}
+            />
+            <FigureCard label="Gross Profit" value={m.roundedMoney(m.summary.costProfit)} />
+            <FigureCard label="Avg Profit / Bale" value={m.roundedMoney(m.summary.avgProfitPerBale)} />
           </>
         )}
       </div>

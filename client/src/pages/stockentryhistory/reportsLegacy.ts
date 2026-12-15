@@ -4,6 +4,35 @@ import {
 } from "./createStockEntryHistoryExcelExport";
 import { buildWorkerMatrixPrintData } from "./buildWorkerMatrixPrintData";
 import { groupBalesByWorker } from "./groupBalesByWorker";
+import type { BaleDetail } from "./types";
+
+function workerDetailRowsHtml(byWorker: Map<string, BaleDetail[]>, sortedWorkers: string[]): string {
+  let detailRowsHtml = "";
+  for (const worker of sortedWorkers) {
+    const bales = (byWorker.get(worker) ?? []).sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+    const workerBaleCount = bales.length;
+    const workerTotalKg = bales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0);
+
+    bales.forEach((b, idx) => {
+      const isFirst = idx === 0;
+      const isLast = idx === bales.length - 1;
+      const productLabel = b.productName
+        ? b.articleCode
+          ? `${b.productName} (${b.articleCode})`
+          : b.productName
+        : "—";
+      const evenOdd = idx % 2 === 0 ? "#fff" : "#f8fafc";
+      detailRowsHtml += `<tr style="background:${evenOdd};">
+          <td class="ref">${b.referenceNumber || "—"}</td>
+          <td class="worker">${isFirst ? `<span class="worker-name">${worker}</span>` : ""}</td>
+          <td class="prod">${productLabel}</td>
+          <td class="wt">${parseFloat(b.weightKg || "0").toFixed(0)}</td>
+          <td class="total-pp">${isLast ? `<strong>${workerBaleCount}</strong><br/><span class="total-kg">${workerTotalKg.toFixed(0)} kg</span>` : ""}</td>
+        </tr>`;
+    });
+  }
+  return detailRowsHtml;
+}
 
 export function createStockEntryHistoryReports({
   filteredGroups,
@@ -101,32 +130,7 @@ export function createStockEntryHistoryReports({
     const { byWorker, sortedWorkers } = workerGroups;
 
     // Build detail rows (grouped by worker, bales sorted by product)
-    let detailRowsHtml = "";
-    for (const worker of sortedWorkers) {
-      const bales = (byWorker.get(worker) ?? []).sort((a, b) =>
-        (a.productName || "").localeCompare(b.productName || "")
-      );
-      const workerBaleCount = bales.length;
-      const workerTotalKg = bales.reduce((s, b) => s + parseFloat(b.weightKg || "0"), 0);
-
-      bales.forEach((b, idx) => {
-        const isFirst = idx === 0;
-        const isLast = idx === bales.length - 1;
-        const productLabel = b.productName
-          ? b.articleCode
-            ? `${b.productName} (${b.articleCode})`
-            : b.productName
-          : "—";
-        const evenOdd = idx % 2 === 0 ? "#fff" : "#f8fafc";
-        detailRowsHtml += `<tr style="background:${evenOdd};">
-          <td class="ref">${b.referenceNumber || "—"}</td>
-          <td class="worker">${isFirst ? `<span class="worker-name">${worker}</span>` : ""}</td>
-          <td class="prod">${productLabel}</td>
-          <td class="wt">${parseFloat(b.weightKg || "0").toFixed(0)}</td>
-          <td class="total-pp">${isLast ? `<strong>${workerBaleCount}</strong><br/><span class="total-kg">${workerTotalKg.toFixed(0)} kg</span>` : ""}</td>
-        </tr>`;
-      });
-    }
+    const detailRowsHtml = workerDetailRowsHtml(byWorker, sortedWorkers);
 
     // Summary — sorted by bale count descending
     const summaryRows = sortedWorkers

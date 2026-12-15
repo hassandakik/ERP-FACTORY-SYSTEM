@@ -14,6 +14,30 @@ const currentBalanceKey = (companyId?: number) => [
   { companyId, view: "warehouse-balance-summary" },
 ];
 
+type UiState = ReturnType<typeof usePropertyRentalPageUiState>;
+
+/** The full historical reconciliation is usable only once it has loaded completely for this company. */
+function reconciliationTotalsReady(input: {
+  showHistoricalPaid: UiState["showHistoricalPaid"];
+  historicalLoading: UiState["historicalLoading"];
+  historicalError: UiState["historicalError"];
+  historyReconciliation: UiState["historyReconciliation"];
+  companyId: number | undefined;
+}): boolean {
+  const { historyReconciliation } = input;
+  return (
+    input.showHistoricalPaid &&
+    !input.historicalLoading &&
+    !input.historicalError &&
+    historyReconciliation !== null &&
+    historyReconciliation.companyId === input.companyId &&
+    !historyReconciliation.loading &&
+    historyReconciliation.rentAndCashBalance !== null &&
+    historyReconciliation.depositBalance !== null &&
+    historyReconciliation.accountSum !== null
+  );
+}
+
 export function usePropertyRentalOverview(
   {
     units,
@@ -100,16 +124,13 @@ export function usePropertyRentalOverview(
   const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeBalance = scopedSnapshot?.depositBalance ?? null;
   const guaranteeReady = guaranteeBalance !== null;
-  const reconciledAccountTotalsReady =
-    showHistoricalPaid &&
-    !historicalLoading &&
-    !historicalError &&
-    historyReconciliation !== null &&
-    historyReconciliation.companyId === selectedCompany?.id &&
-    !historyReconciliation.loading &&
-    historyReconciliation.rentAndCashBalance !== null &&
-    historyReconciliation.depositBalance !== null &&
-    historyReconciliation.accountSum !== null;
+  const reconciledAccountTotalsReady = reconciliationTotalsReady({
+    showHistoricalPaid,
+    historicalLoading,
+    historicalError,
+    historyReconciliation,
+    companyId: selectedCompany?.id,
+  });
   // The live warehouse KPI is separate from the fixed historical reconciliation.
   // Dedicated ledger movements plus other posted rental receipts, net of transfers.
   const summaryPaid = showHistoricalPaid

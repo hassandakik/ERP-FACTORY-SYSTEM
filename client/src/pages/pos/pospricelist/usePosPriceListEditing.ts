@@ -29,6 +29,35 @@ function savePrice(
   pd.updatePriceMutation.mutate({ stockItemId: item.stockItemId, locationId: item.locationId, sellingPrice });
 }
 
+/** Turn uploaded sheet rows into the per-item location price changes the dialog previews. */
+function buildPriceImportPreview(
+  rawRows: Record<string, unknown>[],
+  locationCols: string[],
+  nameToId: Map<string, number>
+): ImportPreviewRow[] {
+  const preview: ImportPreviewRow[] = [];
+  for (const row of rawRows) {
+    const barcode = String(row["Code"] || "").trim();
+    const name = String(row["Item Name"] || "").trim();
+    if (!barcode) continue;
+    const changes: { locationId: number; locationName: string; price: string }[] = [];
+    for (const col of locationCols) {
+      const raw = row[col];
+      const parsed = parseFloat(String(raw));
+      const locationId = nameToId.get(col.toLowerCase().trim());
+      if (locationId !== undefined && !isNaN(parsed) && parsed > 0) {
+        changes.push({
+          locationId,
+          locationName: col,
+          price: parsed.toFixed(2),
+        });
+      }
+    }
+    if (changes.length > 0) preview.push({ barcode, name, changes });
+  }
+  return preview;
+}
+
 export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "posUser">) {
   const { t } = useModuleTranslation(posCatalog);
 
@@ -172,26 +201,7 @@ export function usePosPriceListEditing({ posUser }: Pick<POSPriceListProps, "pos
         return;
       }
 
-      const preview: ImportPreviewRow[] = [];
-      for (const row of rawRows) {
-        const barcode = String(row["Code"] || "").trim();
-        const name = String(row["Item Name"] || "").trim();
-        if (!barcode) continue;
-        const changes: { locationId: number; locationName: string; price: string }[] = [];
-        for (const col of locationCols) {
-          const raw = row[col];
-          const parsed = parseFloat(String(raw));
-          const locationId = nameToId.get(col.toLowerCase().trim());
-          if (locationId !== undefined && !isNaN(parsed) && parsed > 0) {
-            changes.push({
-              locationId,
-              locationName: col,
-              price: parsed.toFixed(2),
-            });
-          }
-        }
-        if (changes.length > 0) preview.push({ barcode, name, changes });
-      }
+      const preview = buildPriceImportPreview(rawRows, locationCols, nameToId);
       if (preview.length === 0) {
         pd.toast({
           title: t("pos.usePosPriceListEditing.noPricesToUpdate"),

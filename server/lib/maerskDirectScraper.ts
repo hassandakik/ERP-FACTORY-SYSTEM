@@ -38,6 +38,41 @@ const SCRAPER_TIMEOUT_MS = 90_000;
 const NAV_TIMEOUT_MS = 30_000;
 const API_WAIT_MS = 20_000;
 
+/** Logs and keeps every Maersk JSON response the page receives (for ETA extraction and diagnosis). */
+async function captureMaerskJson(
+  response: HTTPResponse,
+  containerNumber: string,
+  capturedPayloads: Array<{ url: string; data: unknown }>
+) {
+  try {
+    const url: string = response.url();
+    if (!/maersk\.com/i.test(url) || /\.(png|jpg|gif|svg|woff|woff2|ttf|ico|css|js)(\?|$)/i.test(url)) return;
+
+    const status: number = response.status();
+    const ct: string = response.headers()?.["content-type"] ?? "";
+    if (!ct.includes("json")) return;
+
+    const json = await response.json().catch(() => null);
+    if (!json || typeof json !== "object") return;
+
+    const topKeys =
+      typeof json === "object" && !Array.isArray(json)
+        ? Object.keys(json as object)
+            .slice(0, 10)
+            .join(",")
+        : "[array]";
+    const etaScan = deepScanForEta(json);
+    logger.info(
+      `[MaerskDirect] ${containerNumber} JSON captured: ${url.slice(0, 110)}` +
+        ` status=${status} keys=[${topKeys}]` +
+        (etaScan ? ` ETA_FOUND: path=${etaScan.path} val=${etaScan.value}` : "")
+    );
+    capturedPayloads.push({ url, data: json });
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function scrapeMaerskDirect(containerNumber: string): Promise<CarrierTrackResult> {
   const maerskScraperSlot = await acquireMaerskScraperSlot(containerNumber);
   if (maerskScraperSlot.done) return maerskScraperSlot.value;
@@ -73,35 +108,7 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
 
     page.on(
       "response",
-      voidAsync(async (response: HTTPResponse) => {
-        try {
-          const url: string = response.url();
-          if (!/maersk\.com/i.test(url) || /\.(png|jpg|gif|svg|woff|woff2|ttf|ico|css|js)(\?|$)/i.test(url)) return;
-
-          const status: number = response.status();
-          const ct: string = response.headers()?.["content-type"] ?? "";
-          if (!ct.includes("json")) return;
-
-          const json = await response.json().catch(() => null);
-          if (!json || typeof json !== "object") return;
-
-          const topKeys =
-            typeof json === "object" && !Array.isArray(json)
-              ? Object.keys(json as object)
-                  .slice(0, 10)
-                  .join(",")
-              : "[array]";
-          const etaScan = deepScanForEta(json);
-          logger.info(
-            `[MaerskDirect] ${containerNumber} JSON captured: ${url.slice(0, 110)}` +
-              ` status=${status} keys=[${topKeys}]` +
-              (etaScan ? ` ETA_FOUND: path=${etaScan.path} val=${etaScan.value}` : "")
-          );
-          capturedPayloads.push({ url, data: json });
-        } catch {
-          /* ignore */
-        }
-      })
+      voidAsync((response: HTTPResponse) => captureMaerskJson(response, containerNumber, capturedPayloads))
     );
 
     // ── Step 1: Warm up session on Maersk homepage ────────────────────────────

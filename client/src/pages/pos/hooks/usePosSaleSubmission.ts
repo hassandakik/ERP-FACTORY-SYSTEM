@@ -24,6 +24,21 @@ export interface PosSaleSaved {
   whatsAppTarget: { voucherId: number; locationId: number } | null;
 }
 
+type PosSaleResult = Awaited<ReturnType<typeof submitPosSale>>;
+
+/** A new sale whose shop has a WhatsApp group: what to send there. */
+function newSaleWhatsAppTarget(
+  data: PosSaleResult,
+  activeLocation: PosSaleSubmitContext["activeLocation"]
+): PosSaleSaved["whatsAppTarget"] {
+  const waGroupId =
+    activeLocation?.whatsappGroupChatId ||
+    (data.location && "whatsappGroupChatId" in data.location ? data.location.whatsappGroupChatId : undefined);
+  return waGroupId && data.voucher?.id
+    ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
+    : null;
+}
+
 export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   editVoucher?: PosEditVoucher | null;
   /** The request identity of the sale being rung up; renewed after every save. */
@@ -83,16 +98,10 @@ export function usePosSaleSubmission({
         description: `Sale ${data.voucher?.voucherNumber} has been ${editVoucherId ? "updated" : "saved"} successfully.`,
       });
 
-      const waGroupId =
-        activeLocation?.whatsappGroupChatId ||
-        (data.location && "whatsappGroupChatId" in data.location ? data.location.whatsappGroupChatId : undefined);
       onSaved({
         sale: data as InvoiceSale,
         isNew: !editVoucherId,
-        whatsAppTarget:
-          !editVoucherId && waGroupId && data.voucher?.id
-            ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
-            : null,
+        whatsAppTarget: editVoucherId ? null : newSaleWhatsAppTarget(data, activeLocation),
       });
     },
     onError: (error: ClientErrorLike) => {

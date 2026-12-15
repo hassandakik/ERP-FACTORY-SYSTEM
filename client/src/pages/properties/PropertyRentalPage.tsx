@@ -19,6 +19,7 @@ import { PropertyRentalUnitsTable } from "./PropertyRentalUnitsTable";
 import { PropertyRentalMobileSummary } from "./PropertyRentalMobileSummary";
 import { PropertyRentalStatCards } from "./PropertyRentalStatCards";
 import { RenameLocationGroupDialog } from "./RenameLocationGroupDialog";
+import { PropertyRentalReconciliationNote } from "./PropertyRentalReconciliationNote";
 
 export default function PropertyRentalPage(props: Props) {
   const m = usePropertyRentalPageState(props);
@@ -158,29 +159,12 @@ export default function PropertyRentalPage(props: Props) {
           showHistoricalPaid &&
           reconciledAccountTotalsReady &&
           historyReconciliation && (
-            <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
-              Historical reconciliation balances:{" "}
-              <span className="font-semibold tabular-nums">
-                {ledgerUsdMoney((historyReconciliation.accountSum ?? 0) / 100)}
-              </span>{" "}
-              (historical rent withdrawal through 26 Oct 2026; current ALI cash, Properties cashbox if present, and
-              tenant deposits). The live Rent + Cash Balances card also includes subsequent withdrawals and posted
-              rental receipts in other accounts, net of direct transfers. These are not unique rent receipts.
-              {historyReconciliation.guaranteeCashOverlap != null && historyReconciliation.guaranteeCashOverlap > 0 && (
-                <>
-                  {" "}
-                  Guarantee cash of {ledgerUsdMoney(historyReconciliation.guaranteeCashOverlap / 100)} appears in both a
-                  cash account and the deposit liability; these are not unique receipts.
-                </>
-              )}
-              {(historicalAccountMismatch || guaranteeLedgerMismatch) && (
-                <span className="block text-warning-soft-foreground" role="status">
-                  {historicalAccountMismatch && " Payments history does not reconcile to the account balances."}
-                  {guaranteeLedgerMismatch && " Unit guarantee balances differ from the Tenant Deposits ledger."} No
-                  accounting entries have been changed.
-                </span>
-              )}
-            </p>
+            <PropertyRentalReconciliationNote
+              reconciliation={historyReconciliation}
+              ledgerUsdMoney={ledgerUsdMoney}
+              historicalAccountMismatch={historicalAccountMismatch}
+              guaranteeLedgerMismatch={guaranteeLedgerMismatch}
+            />
           )}
         {unitsQuery.isError && (
           <ErrorState

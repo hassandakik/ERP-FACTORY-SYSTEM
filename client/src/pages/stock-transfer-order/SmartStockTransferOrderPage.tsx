@@ -12,6 +12,36 @@ const SOURCE_STORAGE_KEY = "stockTransferOrder_selectedLocations";
 const DRAFT_KEY = "stockTransferOrder_autosave_draft";
 const AUTO_RESTORE_KEY = "stockTransferOrder_smart_auto_restore";
 
+type SmartPreviewImport = {
+  destinationLocationId: number;
+  sourceLocationIds: number[];
+  orderItems: SmartPreviewOrderItem[];
+};
+
+/** Records the import for smart-transfer feedback; a tracking failure never blocks the order import. */
+async function recordSmartFeedbackImport(payload: SmartPreviewImport): Promise<string | null> {
+  let feedbackSessionId: string | null = null;
+  try {
+    const feedbackResponse = await fetch("/api/stock-transfers/smart-feedback/import", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        destinationLocationId: payload.destinationLocationId,
+        sourceLocationIds: payload.sourceLocationIds,
+        items: payload.orderItems,
+      }),
+    });
+    if (feedbackResponse.ok) {
+      const feedback = await feedbackResponse.json();
+      feedbackSessionId = typeof feedback?.sessionId === "string" ? feedback.sessionId : null;
+    }
+  } catch (error) {
+    clientLog.warn("[SmartTransferFeedback] Import tracking failed; continuing with the order import.", error);
+  }
+  return feedbackSessionId;
+}
+
 /**
  * Adds the Phase 5 smart generator to the established StockTransferOrder page
  * without duplicating or rewriting that large editor. The approved preview is
@@ -42,11 +72,7 @@ export default function SmartStockTransferOrderPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const importPreview = async (payload: {
-    destinationLocationId: number;
-    sourceLocationIds: number[];
-    orderItems: SmartPreviewOrderItem[];
-  }) => {
+  const importPreview = async (payload: SmartPreviewImport) => {
     const existingDraft = localStorage.getItem(DRAFT_KEY);
     if (existingDraft) {
       const replace = await confirmAction({
@@ -55,25 +81,7 @@ export default function SmartStockTransferOrderPage() {
       if (!replace) return;
     }
 
-    let feedbackSessionId: string | null = null;
-    try {
-      const feedbackResponse = await fetch("/api/stock-transfers/smart-feedback/import", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          destinationLocationId: payload.destinationLocationId,
-          sourceLocationIds: payload.sourceLocationIds,
-          items: payload.orderItems,
-        }),
-      });
-      if (feedbackResponse.ok) {
-        const feedback = await feedbackResponse.json();
-        feedbackSessionId = typeof feedback?.sessionId === "string" ? feedback.sessionId : null;
-      }
-    } catch (error) {
-      clientLog.warn("[SmartTransferFeedback] Import tracking failed; continuing with the order import.", error);
-    }
+    const feedbackSessionId = await recordSmartFeedbackImport(payload);
 
     localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(payload.sourceLocationIds));
     localStorage.setItem(

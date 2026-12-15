@@ -21,6 +21,32 @@ export function isGloballyHandledError(error: unknown): boolean {
   );
 }
 
+async function fetchVoucherHeader(editVoucherId: number | null) {
+  const response = await fetch(`/api/vouchers/${editVoucherId}`, { credentials: "include" });
+  if (!response.ok) throw new Error("Failed to fetch voucher");
+  return (await response.json()) as ExistingVoucherHeader;
+}
+
+async function fetchRevisions(transferId: number) {
+  const response = await fetch(`/api/stock-transfers/${transferId}/revisions`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Failed to fetch revisions");
+  return (await response.json()) as StockTransferRevision[];
+}
+
+async function fetchLocationSummary(selectedLocationIds: number[]): Promise<LocationSummaryResponse> {
+  const params = new URLSearchParams();
+  if (selectedLocationIds.length > 0) {
+    params.append("locationIds", selectedLocationIds.join(","));
+  }
+  const response = await fetch(`/api/location-summary?${params.toString()}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Failed to fetch location summary");
+  return response.json();
+}
+
 export function useStockTransferOrderQueries() {
   const formState = useStockTransferOrderFormState();
   const {
@@ -103,11 +129,7 @@ export function useStockTransferOrderQueries() {
 
   const { data: existingVoucher } = useQuery<ExistingVoucherHeader | undefined>({
     queryKey: [API.vouchers.root.path, editVoucherId],
-    queryFn: async () => {
-      const response = await fetch(`/api/vouchers/${editVoucherId}`, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to fetch voucher");
-      return (await response.json()) as ExistingVoucherHeader;
-    },
+    queryFn: () => fetchVoucherHeader(editVoucherId),
     enabled: !!editVoucherId,
   });
 
@@ -127,32 +149,13 @@ export function useStockTransferOrderQueries() {
       selectedCompany?.id,
       selectedCompany?.role,
     ],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/stock-transfers/${defined(existingTransfer, "existing transfer").id}/revisions`,
-        {
-          credentials: "include",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to fetch revisions");
-      return (await response.json()) as StockTransferRevision[];
-    },
+    queryFn: () => fetchRevisions(defined(existingTransfer, "existing transfer").id),
     enabled: !!existingTransfer?.id,
   });
 
   const { data: summaryData, isLoading } = useQuery<LocationSummaryResponse>({
     queryKey: ["/api/location-summary", { locationIds: selectedLocationIds.join(",") }],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (selectedLocationIds.length > 0) {
-        params.append("locationIds", selectedLocationIds.join(","));
-      }
-      const response = await fetch(`/api/location-summary?${params.toString()}`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch location summary");
-      return response.json();
-    },
+    queryFn: () => fetchLocationSummary(selectedLocationIds),
     enabled: selectedLocationIds.length > 0,
   });
 

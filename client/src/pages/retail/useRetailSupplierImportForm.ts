@@ -23,6 +23,27 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
+/** A fresh idempotency key for one supplier stock import. */
+function newSupplierImportKey() {
+  return `retail-supplier-${
+    typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
+  }`;
+}
+
+/** Refresh the catalog, stock, supplier and accounting views a recorded supplier purchase changes. */
+function refreshAfterSupplierPurchase(companyId: number) {
+  void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
+  void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
+  void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
+  void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
+  void queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
+  void queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
+  void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+  void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
+  void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
+}
+
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -36,12 +57,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
   const [locationId, setLocationId] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [exchangeRate, setExchangeRate] = useState("");
-  const [importKey, setImportKey] = useState(
-    () =>
-      `retail-supplier-${
-        typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
-      }`
-  );
+  const [importKey, setImportKey] = useState(newSupplierImportKey);
   const [uploadProgress, setUploadProgress] = useState("");
   const [purchaseResult, setPurchaseResult] = useState<SupplierPurchaseResult | null>(null);
   const [receiptLabelItems, setReceiptLabelItems] = useState<RetailSupplierReceiptLabelItem[]>([]);
@@ -78,11 +94,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
     uploadedInvoiceCache.current = null;
     setHistoryOpen(false);
     setPostingError("");
-    setImportKey(
-      `retail-supplier-${
-        typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
-      }`
-    );
+    setImportKey(newSupplierImportKey());
   }, [companyId]);
 
   const { data: suppliers = [], isError: suppliersFailed } = useQuery<SupplierOption[]>({
@@ -157,16 +169,7 @@ export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange
         variant: "destructive",
       });
     }
-    void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
-    void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-    void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-    void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
+    refreshAfterSupplierPurchase(companyId);
     toast({
       title: result.replayed ? "Purchase already recorded" : "Supplier stock received",
       description: result.voucherId

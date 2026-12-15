@@ -8,6 +8,7 @@ import { errorMessage, useSupplierProfitCheckState, type SaveProformaResult } fr
 import { useSupplierProfitCheckItemEditing } from "./useSupplierProfitCheckItemEditing";
 import { useSupplierProfitCheckStatusFilter } from "./useSupplierProfitCheckStatusFilter";
 import { voidAsync } from "@/lib/voidAsync";
+import { profitStatus } from "./safeModel";
 
 export function useSupplierProfitCheckResults({
   activeStatuses,
@@ -90,14 +91,7 @@ export function useSupplierProfitCheckResults({
       const landingCost = poPrice != null ? poPrice + extraCostPerBale : null;
       const costProfit = sell != null && landingCost != null ? sell - landingCost : null;
       const costProfitPct = costProfit != null && sell != null && sell > 0 ? (costProfit / sell) * 100 : null;
-      const computedStatus =
-        sell == null || poPrice == null || costProfit == null
-          ? "no_sales_data"
-          : costProfit > 0
-            ? "gaining"
-            : costProfit < 0
-              ? "losing"
-              : "break_even";
+      const computedStatus = profitStatus(sell, poPrice, costProfit);
       return {
         ...row,
         landingCost,

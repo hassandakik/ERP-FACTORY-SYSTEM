@@ -1,5 +1,6 @@
 // Extracted from ./StockItemDetail.tsx to keep that module under the source-size cap.
 import { defined } from "@shared/defined";
+import { fetchStockItemDetails } from "./stockItemDetailRequests";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
@@ -114,21 +115,7 @@ export function useStockItemDetailState() {
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
     queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate, company?.id, company?.role],
-    queryFn: async () => {
-      const query = new URLSearchParams();
-      if (fromDate) query.set("from", fromDate);
-      if (toDate) query.set("to", toDate);
-      const suffix = query.toString();
-      const response = await fetch(`/api/stock-items/${itemId}/details${suffix ? `?${suffix}` : ""}`, {
-        credentials: "include",
-      });
-      if (response.status === 404) return null;
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({ message: response.statusText }));
-        throw new Error(body.message || response.statusText);
-      }
-      return response.json();
-    },
+    queryFn: () => fetchStockItemDetails(itemId, fromDate, toDate),
     enabled: !!itemId,
   });
 

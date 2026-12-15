@@ -20,6 +20,32 @@ type RevisionHistoryPanelProps = {
   setRevisionsExpanded: Dispatch<SetStateAction<boolean>>;
 };
 
+async function setRevisionOptional(revisionId: number, transferId: number, checked: boolean) {
+  try {
+    await apiRequest("PATCH", `/api/stock-transfer-revisions/${revisionId}/optional`, {
+      optional: checked,
+    });
+  } finally {
+    void queryClient.invalidateQueries({
+      queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
+    });
+  }
+}
+
+async function deleteRevision(revision: StockTransferRevision, transferId: number) {
+  if (
+    !(await confirmAction({
+      title: `Delete Rev ${revision.revisionNumber}? This cannot be undone.`,
+      tone: "destructive",
+    }))
+  )
+    return;
+  await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
+  void queryClient.invalidateQueries({
+    queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
+  });
+}
+
 export function RevisionHistoryPanel({
   editVoucherId,
   transferId,
@@ -81,17 +107,7 @@ export function RevisionHistoryPanel({
                       <Switch
                         aria-label="Reference Only"
                         checked={revision.optional}
-                        onCheckedChange={voidAsync(async (checked) => {
-                          try {
-                            await apiRequest("PATCH", `/api/stock-transfer-revisions/${revision.id}/optional`, {
-                              optional: checked,
-                            });
-                          } finally {
-                            void queryClient.invalidateQueries({
-                              queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-                            });
-                          }
-                        })}
+                        onCheckedChange={voidAsync((checked) => setRevisionOptional(revision.id, transferId, checked))}
                         data-testid={`switch-revision-optional-${revision.id}`}
                       />
                     </div>
@@ -100,19 +116,7 @@ export function RevisionHistoryPanel({
                       variant="ghost"
                       className="text-destructive hover:text-destructive"
                       aria-label="Delete"
-                      onClick={voidAsync(async () => {
-                        if (
-                          !(await confirmAction({
-                            title: `Delete Rev ${revision.revisionNumber}? This cannot be undone.`,
-                            tone: "destructive",
-                          }))
-                        )
-                          return;
-                        await apiRequest("DELETE", `/api/stock-transfer-revisions/${revision.id}`);
-                        void queryClient.invalidateQueries({
-                          queryKey: [API.stockTransfers.root.path, transferId, "revisions"],
-                        });
-                      })}
+                      onClick={voidAsync(() => deleteRevision(revision, transferId))}
                       data-testid={`button-delete-revision-${revision.id}`}
                     >
                       <Trash2 className="h-4 w-4" />

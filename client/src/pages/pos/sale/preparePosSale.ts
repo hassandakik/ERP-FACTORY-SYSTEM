@@ -59,16 +59,8 @@ export function preparePosSale(input: PosSaleInput): PosSaleCheck {
 const missing = () => posText("pos.usePosCheckout.missingInformation");
 const isUsableRate = (rate: number | null) => Boolean(rate && Number.isFinite(rate) && rate > 0);
 
-/** Location, Golden Coast readiness and settlement: what must be chosen before the lines are looked at. */
-function checkSaleReady(input: PosSaleInput, editingAsPos: boolean): PosSaleCheck | null {
-  const { activeLocation, editVoucherId, editVoucher, isSpCompany, goldenCoast } = input;
-  if (editingAsPos && (!editVoucher || !activeLocation || activeLocation.id !== editVoucher.locationId)) {
-    return refuse(
-      posText("pos.usePosCheckout.saleNotReady"),
-      posText("pos.usePosCheckout.theOriginalReceiptAndItsAssigned")
-    );
-  }
-  if (!activeLocation && !editVoucherId) return refuse(missing(), posText("pos.usePosCheckout.pleaseSelectALocation"));
+/** A supplier-partner POS must finish loading and pass Golden Coast readiness before it can sell. */
+function checkGoldenCoastReady({ isSpCompany, goldenCoast }: PosSaleInput): PosSaleCheck | null {
   if (isSpCompany && goldenCoast?.loading) {
     return refuse(
       posText("pos.usePosCheckout.posIsStillLoading"),
@@ -81,6 +73,21 @@ function checkSaleReady(input: PosSaleInput, editingAsPos: boolean): PosSaleChec
       goldenCoast.blockers?.[0] || "Resolve the Golden Coast accounting setup issue before sales can be posted."
     );
   }
+  return null;
+}
+
+/** Location, Golden Coast readiness and settlement: what must be chosen before the lines are looked at. */
+function checkSaleReady(input: PosSaleInput, editingAsPos: boolean): PosSaleCheck | null {
+  const { activeLocation, editVoucherId, editVoucher } = input;
+  if (editingAsPos && (!editVoucher || !activeLocation || activeLocation.id !== editVoucher.locationId)) {
+    return refuse(
+      posText("pos.usePosCheckout.saleNotReady"),
+      posText("pos.usePosCheckout.theOriginalReceiptAndItsAssigned")
+    );
+  }
+  if (!activeLocation && !editVoucherId) return refuse(missing(), posText("pos.usePosCheckout.pleaseSelectALocation"));
+  const goldenCoastRefusal = checkGoldenCoastReady(input);
+  if (goldenCoastRefusal) return goldenCoastRefusal;
   if (!editingAsPos && !input.isCreditSale && !input.paymentAccountId) {
     return refuse(missing(), posText("pos.usePosCheckout.pleaseSelectAPaymentAccount"));
   }

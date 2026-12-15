@@ -16,6 +16,19 @@ import { renderCompanyCards } from "./renderCompanyCards";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
 
+type TabCompany = ReturnType<typeof useCompaniesTabModel>["companies"][number];
+
+/** Active non-Properties companies other than the one being edited, keeping the current parent selectable. */
+function parentCompanyChoices(companies: TabCompany[], editingCompanyId: number, selectedParentId: number) {
+  const activeParentCompanies = companies.filter(
+    (company) => company.active && company.companyType !== "properties" && Number(company.id) !== editingCompanyId
+  );
+  const selectedParentCompany = companies.find((company) => Number(company.id) === selectedParentId);
+  return selectedParentCompany && !activeParentCompanies.some((company) => Number(company.id) === selectedParentId)
+    ? [selectedParentCompany, ...activeParentCompanies]
+    : activeParentCompanies;
+}
+
 export function CompaniesTab() {
   const tabModel = useCompaniesTabModel();
   const {
@@ -47,16 +60,11 @@ export function CompaniesTab() {
   const selectedCompanyType = companyForm.watch("companyType");
   const selectedDisplayCurrency = companyForm.watch("displayCurrency");
   const selectedParentCompanyId = companyForm.watch("parentCompanyId");
-  const editingCompanyId = Number(editingCompany?.id ?? 0);
-  const activeParentCompanies = companies.filter(
-    (company) => company.active && company.companyType !== "properties" && Number(company.id) !== editingCompanyId
+  const parentCompanyOptions = parentCompanyChoices(
+    companies,
+    Number(editingCompany?.id ?? 0),
+    Number(selectedParentCompanyId)
   );
-  const selectedParentCompany = companies.find((company) => Number(company.id) === Number(selectedParentCompanyId));
-  const parentCompanyOptions =
-    selectedParentCompany &&
-    !activeParentCompanies.some((company) => Number(company.id) === Number(selectedParentCompanyId))
-      ? [selectedParentCompany, ...activeParentCompanies]
-      : activeParentCompanies;
 
   return (
     <div className="space-y-5">

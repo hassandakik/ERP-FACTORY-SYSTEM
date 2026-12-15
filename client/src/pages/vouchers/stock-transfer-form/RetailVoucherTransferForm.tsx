@@ -18,6 +18,75 @@ import { RetailTransferLocationSelects, type TransferLine, type Location } from 
 import { RetailTransferLinesCard, availableQty } from "./RetailTransferLinesCard";
 import { API } from "@/lib/api/endpoints";
 
+type Toast = ReturnType<typeof useToast>["toast"];
+type ToastInput = Parameters<Toast>[0];
+
+async function scanOneBarcode(
+  barcode: string,
+  sourceId: number,
+  handlers: { addItem: (item: RetailPosItem) => void; toast: Toast; setSearch: (value: string) => void }
+) {
+  const { addItem, toast, setSearch } = handlers;
+  try {
+    const result = await lookupRetailBarcode(barcode, sourceId);
+    if (result.kind === "unknown") {
+      scanBeep(false);
+      toast({ title: "Barcode not found", description: barcode, variant: "destructive" });
+    } else if (result.kind === "inactive") {
+      scanBeep(false);
+      toast({ title: "This variant is archived", description: barcode, variant: "destructive" });
+    } else {
+      addItem(result.item);
+      scanBeep(availableQty(result.item) >= 1);
+      setSearch("");
+    }
+  } catch (error) {
+    scanBeep(false);
+    toast({
+      title: "Couldn't scan the item",
+      description: error instanceof Error ? error.message : "Try again.",
+      variant: "destructive",
+    });
+  }
+}
+
+function transferValidationError(
+  sourceId: number | null,
+  destinationId: number | null,
+  lines: TransferLine[]
+): ToastInput | null {
+  if (!sourceId || !destinationId || sourceId === destinationId) {
+    return { title: "Select two different locations", variant: "destructive" };
+  }
+  if (!lines.length) {
+    return { title: "Add at least one item to transfer", variant: "destructive" };
+  }
+  const invalid = lines.find(
+    (line) => !Number.isInteger(line.quantity) || line.quantity <= 0 || line.quantity > availableQty(line.item)
+  );
+  if (invalid) {
+    return {
+      title: "Check the transfer quantities",
+      description: `${invalid.item.name} has ${availableQty(invalid.item)} available at source.`,
+      variant: "destructive",
+    };
+  }
+  return null;
+}
+
+function refreshRetailTransferQueries(companyId: number | undefined) {
+  return Promise.all([
+    invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
+    invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
+    queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-variant-movements"] }),
+  ]);
+}
+
 export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }) {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -102,27 +171,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
         while (pendingBarcodes.current.length) {
           const nextBarcode = pendingBarcodes.current.shift();
           if (nextBarcode === undefined) break;
-          try {
-            const result = await lookupRetailBarcode(nextBarcode, sourceId);
-            if (result.kind === "unknown") {
-              scanBeep(false);
-              toast({ title: "Barcode not found", description: nextBarcode, variant: "destructive" });
-            } else if (result.kind === "inactive") {
-              scanBeep(false);
-              toast({ title: "This variant is archived", description: nextBarcode, variant: "destructive" });
-            } else {
-              addItem(result.item);
-              scanBeep(availableQty(result.item) >= 1);
-              setSearch("");
-            }
-          } catch (error) {
-            scanBeep(false);
-            toast({
-              title: "Couldn't scan the item",
-              description: error instanceof Error ? error.message : "Try again.",
-              variant: "destructive",
-            });
-          }
+          await scanOneBarcode(nextBarcode, sourceId, { addItem, toast, setSearch });
         }
       } finally {
         scanInFlight.current = false;
@@ -152,23 +201,9 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
 
   const save = async () => {
     if (saving || isPOS) return;
-    if (!sourceId || !destinationId || sourceId === destinationId) {
-      toast({ title: "Select two different locations", variant: "destructive" });
-      return;
-    }
-    if (!lines.length) {
-      toast({ title: "Add at least one item to transfer", variant: "destructive" });
-      return;
-    }
-    const invalid = lines.find(
-      (line) => !Number.isInteger(line.quantity) || line.quantity <= 0 || line.quantity > availableQty(line.item)
-    );
-    if (invalid) {
-      toast({
-        title: "Check the transfer quantities",
-        description: `${invalid.item.name} has ${availableQty(invalid.item)} available at source.`,
-        variant: "destructive",
-      });
+    const validationError = transferValidationError(sourceId, destinationId, lines);
+    if (validationError) {
+      toast(validationError);
       return;
     }
     setSaving(true);
@@ -195,16 +230,7 @@ export function RetailVoucherTransferForm({ isPOS = false }: { isPOS?: boolean }
         variant: "destructive",
       });
     } finally {
-      await Promise.all([
-        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, selectedCompany?.id),
-        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, selectedCompany?.id),
-        queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-variant-movements"] }),
-      ]);
+      await refreshRetailTransferQueries(selectedCompany?.id);
       setSaving(false);
       scanInput.current?.focus();
     }

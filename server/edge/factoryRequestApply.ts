@@ -95,6 +95,21 @@ function refusalMessage(body: string): string {
   }
 }
 
+/** True when a key names a PC id that has not been filed in the cloud yet. */
+function hasUnfiledLocalId(key: Record<string, unknown>, map: Map<number, number>) {
+  return Object.values(key).some((value) => {
+    const id = localIdOf(value);
+    return id !== null && !map.has(id);
+  });
+}
+
+/** The first route parameter that reads as a cloud row id. */
+function pathRefOf(params: Record<string, string>, map: Map<number, number>) {
+  return Object.values(params)
+    .map((value) => Number(translateLocalIds(value, map)))
+    .find((n) => Number.isSafeInteger(n) && n > 0 && n < 1_000_000_000);
+}
+
 async function apply(client: Queryable, event: Phase9FactoryRequestEvent, context: Context): Promise<Result> {
   const p = event.payload;
   const site = context.pcRecordSite ?? context.siteId;
@@ -128,12 +143,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     if (insertedKeys.has(ident) || seen.has(ident)) continue;
     seen.add(ident);
     const key = translateLocalIds(write.key, map);
-    if (
-      Object.values(write.key).some((value) => {
-        const id = localIdOf(value);
-        return id !== null && !map.has(id);
-      })
-    ) {
+    if (hasUnfiledLocalId(write.key, map)) {
       throw new Phase9PcRecordNotYetSynced([`row:${write.table}`]);
     }
     const found = await client.query("SELECT factory_edge_lock_row_json($1, $2::jsonb) AS row", [
@@ -254,9 +264,7 @@ async function apply(client: Queryable, event: Phase9FactoryRequestEvent, contex
     );
   }
 
-  const pathRef = Object.values(match.params)
-    .map((value) => Number(translateLocalIds(value, map)))
-    .find((n) => Number.isSafeInteger(n) && n > 0 && n < 1_000_000_000);
+  const pathRef = pathRefOf(match.params, map);
   return {
     outcome: "cloud-applied",
     cloudRef: firstCloudId ?? pathRef ?? event.companyId,

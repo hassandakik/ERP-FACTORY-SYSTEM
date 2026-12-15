@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +12,25 @@ import { GroupsView, ItemsTable } from "./CombinedInventoryItemsTable";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
+
+function CombinedInventoryLoading({ headerActions }: { headerActions: ReactNode }) {
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
+      <div className="flex flex-wrap gap-3">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-10 w-32 rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-10 w-full rounded-md" />
+      <div className="space-y-2">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function CombinedInventory(props: CombinedInventoryProps) {
   const {
@@ -50,24 +70,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     viewMode,
   } = useCombinedInventoryState(props);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
-        <div className="flex flex-wrap gap-3">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-32 rounded-lg" />
-          ))}
-        </div>
-        <Skeleton className="h-10 w-full rounded-md" />
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <CombinedInventoryLoading headerActions={headerActions} />;
   if (isInventoryError && !inventoryPage) {
     return (
       <div className="space-y-4">

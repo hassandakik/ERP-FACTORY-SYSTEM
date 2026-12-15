@@ -20,6 +20,31 @@ type GroupSettings = { groups: WaGroup[]; connected: boolean };
 type WhatsAppChat = { id: string; name: string; type: string };
 const endpoint = "/api/stock-transfer-order/whatsapp-groups";
 
+function SavedGroupRow({ group, removing, onRemove }: { group: WaGroup; removing: boolean; onRemove: () => void }) {
+  return (
+    <div
+      className="flex items-center justify-between gap-3 rounded-md border p-2.5"
+      data-testid={"transfer-export-saved-group-" + group.id}
+    >
+      <div className="min-w-0">
+        <div className="font-medium text-sm truncate">{group.name}</div>
+        <div className="text-xs text-muted-foreground font-mono truncate">{group.chatId}</div>
+      </div>
+      <Button
+        size="icon"
+        variant="ghost"
+        title={"Remove " + group.name}
+        disabled={removing}
+        onClick={voidAsync(async () => {
+          if (await confirmDestructive("Remove")) onRemove();
+        })}
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
 export function StockTransferExportWhatsAppSection() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -103,27 +128,12 @@ export function StockTransferExportWhatsAppSection() {
             ) : (
               <div className="space-y-2">
                 {groupQuery.data?.groups.map((group) => (
-                  <div
+                  <SavedGroupRow
                     key={group.id}
-                    className="flex items-center justify-between gap-3 rounded-md border p-2.5"
-                    data-testid={"transfer-export-saved-group-" + group.id}
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm truncate">{group.name}</div>
-                      <div className="text-xs text-muted-foreground font-mono truncate">{group.chatId}</div>
-                    </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      title={"Remove " + group.name}
-                      disabled={removeGroup.isPending}
-                      onClick={voidAsync(async () => {
-                        if (await confirmDestructive("Remove")) removeGroup.mutate(group.id);
-                      })}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                    group={group}
+                    removing={removeGroup.isPending}
+                    onRemove={() => removeGroup.mutate(group.id)}
+                  />
                 ))}
               </div>
             )}

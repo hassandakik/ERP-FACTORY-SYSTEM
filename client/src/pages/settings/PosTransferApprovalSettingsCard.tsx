@@ -26,6 +26,99 @@ type DeliveryHealth = {
   note: string;
 };
 
+function ApproverCardHeader() {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="rounded-lg bg-blue-500/10 p-2.5">
+        <ShieldCheck className="h-5 w-5 text-blue-500" />
+      </div>
+      <div>
+        <h3 className="font-semibold">Stock Transfer Revision Approver</h3>
+        <p className="text-sm text-muted-foreground">
+          Assign one POS user in this company to approve pending stock transfer revisions without opening the changes.
+          Approval automatically sends the updated stock transfer Excel without costs or prices to the selected WhatsApp
+          group.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ApproverSelects({
+  settings,
+  userId,
+  groupId,
+  onUserChange,
+  onGroupChange,
+  disabled,
+}: {
+  settings: ApprovalSettings | undefined;
+  userId: string;
+  groupId: string;
+  onUserChange: (value: string) => void;
+  onGroupChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Authorized POS user</label>
+        <Select value={userId} onValueChange={onUserChange} disabled={disabled}>
+          <SelectTrigger data-testid="select-pos-transfer-approver">
+            <SelectValue placeholder="Choose a POS user" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">None — disable approval</SelectItem>
+            {settings?.users.map((user) => (
+              <SelectItem key={user.id} value={user.id}>
+                {user.username}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <MessageCircle className="h-4 w-4" /> Send approved orders to
+        </label>
+        <Select value={groupId} onValueChange={onGroupChange} disabled={disabled}>
+          <SelectTrigger data-testid="select-pos-transfer-group">
+            <SelectValue placeholder="Choose a WhatsApp group" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">None — configure later</SelectItem>
+            {settings?.groups.map((group) => (
+              <SelectItem key={group.id} value={String(group.id)}>
+                {group.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}
+
+function DeliveryHealthResult({ health }: { health: DeliveryHealth }) {
+  return (
+    <div className="space-y-1 border-t pt-3 text-sm" role="status" data-testid="pos-transfer-whatsapp-health-result">
+      <p
+        className={
+          health.ready ? "font-medium text-success-soft-foreground" : "font-medium text-warning-soft-foreground"
+        }
+      >
+        {health.ready ? "Ready for approval-to-WhatsApp" : "Not ready for approval-to-WhatsApp"}
+      </p>
+      <p>
+        WhatsApp: {health.whatsappState} · Group: {health.groupName || "Not configured"} · Group visible:{" "}
+        {health.groupVisible === null ? "Unverified" : health.groupVisible ? "Yes" : "No"} · POS delegate:{" "}
+        {health.delegateConfigured ? "Assigned" : "Not assigned"}
+      </p>
+      <p className="text-xs text-muted-foreground">{health.note}</p>
+    </div>
+  );
+}
+
 export function PosTransferApprovalSettingsCard() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -98,55 +191,15 @@ export function PosTransferApprovalSettingsCard() {
   if (settings.isError) return null;
   return (
     <Card className="space-y-4 p-5" data-testid="pos-transfer-delegate-settings">
-      <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-blue-500/10 p-2.5">
-          <ShieldCheck className="h-5 w-5 text-blue-500" />
-        </div>
-        <div>
-          <h3 className="font-semibold">Stock Transfer Revision Approver</h3>
-          <p className="text-sm text-muted-foreground">
-            Assign one POS user in this company to approve pending stock transfer revisions without opening the changes.
-            Approval automatically sends the updated stock transfer Excel without costs or prices to the selected
-            WhatsApp group.
-          </p>
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Authorized POS user</label>
-          <Select value={userId} onValueChange={setUserChoice} disabled={settings.isLoading || save.isPending}>
-            <SelectTrigger data-testid="select-pos-transfer-approver">
-              <SelectValue placeholder="Choose a POS user" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">None — disable approval</SelectItem>
-              {settings.data?.users.map((user) => (
-                <SelectItem key={user.id} value={user.id}>
-                  {user.username}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <MessageCircle className="h-4 w-4" /> Send approved orders to
-          </label>
-          <Select value={groupId} onValueChange={setGroupChoice} disabled={settings.isLoading || save.isPending}>
-            <SelectTrigger data-testid="select-pos-transfer-group">
-              <SelectValue placeholder="Choose a WhatsApp group" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">None — configure later</SelectItem>
-              {settings.data?.groups.map((group) => (
-                <SelectItem key={group.id} value={String(group.id)}>
-                  {group.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+      <ApproverCardHeader />
+      <ApproverSelects
+        settings={settings.data}
+        userId={userId}
+        groupId={groupId}
+        onUserChange={setUserChoice}
+        onGroupChange={setGroupChoice}
+        disabled={settings.isLoading || save.isPending}
+      />
       <p className="text-xs text-muted-foreground">
         Add WhatsApp groups first in Settings → Export Center. The delegate cannot approve until a group is selected and
         WhatsApp is connected. This does not grant access to other ERP administration screens.
@@ -169,27 +222,7 @@ export function PosTransferApprovalSettingsCard() {
           <Save className="me-2 h-4 w-4" /> {save.isPending ? "Saving…" : "Save delegate"}
         </Button>
       </div>
-      {health && (
-        <div
-          className="space-y-1 border-t pt-3 text-sm"
-          role="status"
-          data-testid="pos-transfer-whatsapp-health-result"
-        >
-          <p
-            className={
-              health.ready ? "font-medium text-success-soft-foreground" : "font-medium text-warning-soft-foreground"
-            }
-          >
-            {health.ready ? "Ready for approval-to-WhatsApp" : "Not ready for approval-to-WhatsApp"}
-          </p>
-          <p>
-            WhatsApp: {health.whatsappState} · Group: {health.groupName || "Not configured"} · Group visible:{" "}
-            {health.groupVisible === null ? "Unverified" : health.groupVisible ? "Yes" : "No"} · POS delegate:{" "}
-            {health.delegateConfigured ? "Assigned" : "Not assigned"}
-          </p>
-          <p className="text-xs text-muted-foreground">{health.note}</p>
-        </div>
-      )}
+      {health && <DeliveryHealthResult health={health} />}
     </Card>
   );
 }

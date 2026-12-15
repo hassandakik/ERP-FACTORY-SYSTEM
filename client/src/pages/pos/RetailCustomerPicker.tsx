@@ -17,6 +17,17 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+function invalidateRetailCustomerQueries(companyId: number | undefined) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] }),
+    queryClient.invalidateQueries({ queryKey: [API.customers.list.path, companyId] }),
+    queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, companyId] }),
+    queryClient.invalidateQueries({ queryKey: [API.accounts.all.path, companyId] }),
+    queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] }),
+    queryClient.invalidateQueries({ queryKey: ["retail-pos-customers", companyId] }),
+  ]);
+}
+
 /**
  * Optional customer picker for retail checkout.
  *
@@ -74,14 +85,7 @@ export function RetailCustomerPicker({
       // The Retail POS quick-create now also creates the canonical customer
       // ledger. Refresh Accounting -> Parties and Accounts before those pages
       // are revisited, so the new customer and zero opening show immediately.
-      void Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: [API.accounts.all.path, selectedCompany?.id] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-pos-customers", selectedCompany?.id] }),
-      ]);
+      void invalidateRetailCustomerQueries(selectedCompany?.id);
       onSelect(created);
       setCreating(false);
       setNewName("");

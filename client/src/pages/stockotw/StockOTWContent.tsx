@@ -10,6 +10,21 @@ import { StockOTWContentSection } from "./StockOTWContentSection";
 import { StockOTWContentContent } from "./StockOTWContentContent";
 import { voidAsync } from "@/lib/voidAsync";
 
+function BackToStockOtwButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      data-testid="button-toggle-combined"
+      className="shrink-0 gap-2"
+    >
+      <Ship className="h-4 w-4" />
+      Stock OTW
+    </Button>
+  );
+}
+
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const {
     categoryOptions,
@@ -55,22 +70,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   } = useStockOTWContentState(props);
 
   if (showCombined) {
-    return (
-      <CombinedInventory
-        headerActions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onToggleCombined}
-            data-testid="button-toggle-combined"
-            className="shrink-0 gap-2"
-          >
-            <Ship className="h-4 w-4" />
-            Stock OTW
-          </Button>
-        }
-      />
-    );
+    return <CombinedInventory headerActions={<BackToStockOtwButton onClick={onToggleCombined} />} />;
   }
 
   return (

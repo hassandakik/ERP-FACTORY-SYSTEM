@@ -45,12 +45,8 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export function usePOSCustomersState() {
-  const { t: mt } = useModuleTranslation(posCatalog);
-
-  const { toast } = useToast();
-  const { formatCashAmount, formatAmount } = useCurrencyContext();
-  const { selectedCompany } = useCompany();
+/** Whether the signed-in user is a POS cashier and may create POS customers. */
+function usePosCustomerAccess() {
   const { data: authUser } = useQuery<{
     role?: string;
     currentRole?: string;
@@ -65,6 +61,16 @@ export function usePOSCustomersState() {
       canAccessCustomers: authUser.canAccessCustomers === true,
       posViewOnly: authUser.posViewOnly === true,
     });
+  return { isPosCashier, canCreateCustomer };
+}
+
+export function usePOSCustomersState() {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
+  const { toast } = useToast();
+  const { formatCashAmount, formatAmount } = useCurrencyContext();
+  const { selectedCompany } = useCompany();
+  const { isPosCashier, canCreateCustomer } = usePosCustomerAccess();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const {
     filters: { searchQuery },

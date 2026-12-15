@@ -26,6 +26,56 @@ interface RetailSupplierImportPreviewProps {
   onToggleProblemsOnly: () => void;
 }
 
+type ImportSummary = ReturnType<typeof summarizeRetailSupplierImport>;
+
+/** Download every row that needs correcting as a spreadsheet-safe CSV. */
+function downloadImportErrors(issueRows: Array<{ row: RetailSupplierImportRow; issues: string[] }>) {
+  const csvCell = (value: string | number) => {
+    const raw = String(value).replace(/[\r\n]+/g, " ");
+    // Do not allow supplier-controlled product names to execute spreadsheet
+    // formulas when the diagnostic CSV is opened in Excel.
+    const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const csv = [
+    ["Excel Row", "Item Name", "Brand", "Problems"].map(csvCell).join(","),
+    ...issueRows.map(({ row, issues }) =>
+      [row.rowNumber, row.name, row.brand, issues.join("; ")].map(csvCell).join(",")
+    ),
+  ].join("\r\n");
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "retail_supplier_import_errors.csv");
+}
+
+function ImportSummaryBadges({ summary, currency }: { summary: ImportSummary; currency: string }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="rounded-md border px-2 py-1">
+        <Package className="me-1 inline h-4 w-4" />
+        {tNode("retail.retailSupplierImportPreview.lines", { totalRows: summary.totalRows })}
+      </span>
+      <span className="rounded-md border px-2 py-1">
+        {tNode("retail.retailSupplierImportPreview.valid", { validRows: summary.validRows })}
+      </span>
+      <span className="rounded-md border px-2 py-1">
+        {tNode("retail.retailSupplierImportPreview.validUnits", { totalUnits: summary.totalUnits })}
+      </span>
+      <span className="rounded-md border px-2 py-1">
+        {tNode("retail.retailSupplierImportPreview.estimatedCostValidLines", {
+          currency,
+          totalCost: formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
+        })}
+      </span>
+      {summary.invalidRows > 0 && (
+        <span className="text-destructive">
+          <AlertTriangle className="me-1 inline h-4 w-4" />
+          {tNode("retail.retailSupplierImportPreview.invalidLines", { invalidRows: summary.invalidRows })}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * Validation summary, catalog reconciliation counts and the first-100-rows
  * preview table of the supplier stock import (split out of
@@ -74,49 +124,9 @@ export function RetailSupplierImportPreview({
   );
   const previewRows = showProblemsOnly ? issueRows.map((entry) => entry.row) : rows;
 
-  const downloadImportErrors = () => {
-    const csvCell = (value: string | number) => {
-      const raw = String(value).replace(/[\r\n]+/g, " ");
-      // Do not allow supplier-controlled product names to execute spreadsheet
-      // formulas when the diagnostic CSV is opened in Excel.
-      const safe = /^[\s]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const csv = [
-      ["Excel Row", "Item Name", "Brand", "Problems"].map(csvCell).join(","),
-      ...issueRows.map(({ row, issues }) =>
-        [row.rowNumber, row.name, row.brand, issues.join("; ")].map(csvCell).join(",")
-      ),
-    ].join("\r\n");
-    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "retail_supplier_import_errors.csv");
-  };
-
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-md border px-2 py-1">
-          <Package className="me-1 inline h-4 w-4" />
-          {tNode("retail.retailSupplierImportPreview.lines", { totalRows: summary.totalRows })}
-        </span>
-        <span className="rounded-md border px-2 py-1">
-          {tNode("retail.retailSupplierImportPreview.valid", { validRows: summary.validRows })}
-        </span>
-        <span className="rounded-md border px-2 py-1">
-          {tNode("retail.retailSupplierImportPreview.validUnits", { totalUnits: summary.totalUnits })}
-        </span>
-        <span className="rounded-md border px-2 py-1">
-          {tNode("retail.retailSupplierImportPreview.estimatedCostValidLines", {
-            currency,
-            totalCost: formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
-          })}
-        </span>
-        {summary.invalidRows > 0 && (
-          <span className="text-destructive">
-            <AlertTriangle className="me-1 inline h-4 w-4" />
-            {tNode("retail.retailSupplierImportPreview.invalidLines", { invalidRows: summary.invalidRows })}
-          </span>
-        )}
-      </div>
+      <ImportSummaryBadges summary={summary} currency={currency} />
       {rows.some((row) => row.mainImage || row.extraImages.length > 0) && (
         <p className="text-xs text-muted-foreground">
           {t("retail.retailSupplierImportPreview.imageColumnsInThisSpreadsheetAre")}
@@ -174,7 +184,7 @@ export function RetailSupplierImportPreview({
           <Button type="button" size="sm" variant="outline" onClick={onToggleProblemsOnly}>
             {showProblemsOnly ? "Show all rows" : "Show only error rows"}
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={downloadImportErrors}>
+          <Button type="button" size="sm" variant="outline" onClick={() => downloadImportErrors(issueRows)}>
             {t("retail.retailSupplierImportPreview.downloadAllErrorsCsv")}
           </Button>
         </div>

@@ -36,6 +36,32 @@ import { voidAsync } from "@/lib/voidAsync";
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
 
+function runMatchesHistoryFilter(status: string, historyFilter: string): boolean {
+  if (historyFilter === "all") return true;
+  if (historyFilter === "success") return status === "success";
+  if (historyFilter === "failed") return status === "failed" || status === "partial_failed";
+  if (historyFilter === "running") return status === "running";
+  return true;
+}
+
+/** Only the date bounds the operator filled in. */
+function exportDateRange(fromDate: string, toDate: string) {
+  const body: { fromDate?: string; toDate?: string } = {};
+  if (fromDate) body.fromDate = fromDate;
+  if (toDate) body.toDate = toDate;
+  return body;
+}
+
+/** A WhatsApp export runs in the background; poll its backup status a few times while it finishes. */
+function scheduleBackupStatusRefreshes(refetchBackup: () => Promise<unknown>) {
+  [5, 20, 45, 75, 120].forEach((s) =>
+    setTimeout(
+      voidAsync(() => refetchBackup()),
+      s * 1000
+    )
+  );
+}
+
 export function ExportCenter() {
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -104,20 +130,15 @@ export function ExportCenter() {
   const waReady = !!(waSettings?.enabled && waSettings?.dailyRecipientId);
   const dailyWaGroup = waRecipients.find((r) => r.id === waSettings?.dailyRecipientId);
   const npWaGroup = waRecipients.find((r) => r.id === npSettings?.recipientId);
-  const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => {
-    if (historyFilter === "all") return true;
-    if (historyFilter === "success") return r.status === "success";
-    if (historyFilter === "failed") return r.status === "failed" || r.status === "partial_failed";
-    if (historyFilter === "running") return r.status === "running";
-    return true;
-  });
+  const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => runMatchesHistoryFilter(r.status, historyFilter));
 
   // Handlers
   const startExport = async (mode: "download" | "email") => {
     try {
-      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = { mode };
-      if (fromDate) body.fromDate = fromDate;
-      if (toDate) body.toDate = toDate;
+      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {
+        mode,
+        ...exportDateRange(fromDate, toDate),
+      };
       const result = await (await apiRequest("POST", "/api/export/start", body)).json();
       setActiveJobId(result.jobId);
       setActiveMode(mode);
@@ -129,19 +150,12 @@ export function ExportCenter() {
 
   const sendViaWaMutation = useMutation({
     mutationFn: async () => {
-      const body: { fromDate?: string; toDate?: string } = {};
-      if (fromDate) body.fromDate = fromDate;
-      if (toDate) body.toDate = toDate;
+      const body = exportDateRange(fromDate, toDate);
       return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
     },
     onSuccess: (data) => {
       toast({ title: "WhatsApp export started", description: data.message });
-      [5, 20, 45, 75, 120].forEach((s) =>
-        setTimeout(
-          voidAsync(() => refetchBackup()),
-          s * 1000
-        )
-      );
+      scheduleBackupStatusRefreshes(() => refetchBackup());
     },
     onError: (e: ClientErrorLike) => {
       toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
