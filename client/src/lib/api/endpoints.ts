@@ -77,6 +77,9 @@ export const API = {
   globalTransactions: {
     root: resource("/api/global/transactions"),
   },
+  retail: {
+    products: resource("/api/retail/products"),
+  },
   retailReporting: {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),

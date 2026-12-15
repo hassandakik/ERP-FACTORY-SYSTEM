@@ -3,6 +3,7 @@ import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
+import { requestRetailCatalogShareToken } from "@/lib/api/retailCatalogShare";
 
 export function ShareRetailCatalog({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
@@ -16,13 +17,8 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
     setMessage("");
     if (link) return;
     try {
-      const response = await fetch("/api/retail/products?shareCatalog=1", {
-        cache: "no-store",
-        headers: { "X-Share-Catalog": String(companyId) },
-      });
-      if (!response.ok) throw new Error();
-      const { token } = await response.json();
-      if (!token?.startsWith(companyId + ".")) throw new Error();
+      const token = await requestRetailCatalogShareToken(companyId);
+      if (!token) throw new Error();
       setLink(window.location.origin + "/catalog/index.html#" + token);
     } catch {
       setMessage("Could not create the link. Check your connection and company-wide access.");
@@ -47,22 +43,30 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
         <DialogHeader>
           <DialogTitle>Share inventory</DialogTitle>
           <DialogDescription>
-            Anyone with this link can see active products, photos and availability across all locations
-            for 90 days, including new items. Prices, costs and quantities stay private.
+            Anyone with this link can see active products, photos and availability across all locations for 90 days,
+            including new items. Prices, costs and quantities stay private.
           </DialogDescription>
         </DialogHeader>
         {link ? (
           <>
-            <input aria-label="Catalog link" className="w-full rounded border bg-background p-2"
-              value={link} readOnly onFocus={(event) => event.target.select()} />
+            <p
+              aria-label="Catalog link"
+              className="w-full select-all break-all rounded border bg-background p-2 font-mono text-sm"
+            >
+              {link}
+            </p>
             <div className="flex gap-2">
               <Button onClick={copyLink}>Copy link</Button>
               <Button asChild variant="outline">
-                <a href={link} target="_blank" rel="noreferrer">Preview</a>
+                <a href={link} target="_blank" rel="noreferrer">
+                  Preview
+                </a>
               </Button>
             </div>
           </>
-        ) : !message && <p>Creating link…</p>}
+        ) : (
+          !message && <p>Creating link…</p>
+        )}
         <p role="status">{message}</p>
       </DialogContent>
     </Dialog>
