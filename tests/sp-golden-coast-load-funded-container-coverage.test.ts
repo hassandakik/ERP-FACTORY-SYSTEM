@@ -12,6 +12,8 @@ import { describe, expect, it } from "vitest";
 import { db } from "../server/db";
 import { handleReadiness, loadFundedContainer } from "../server/routes/sp/loadFundedContainer";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import type { RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
 let seq = 0;
 type Line = [ledgerOrBank: { ledger?: number; bank?: number }, debit: number, credit: number];
@@ -288,24 +290,28 @@ describe("loadFundedContainer funding shapes", () => {
     }));
 });
 
+/** The part of Express's response the readiness handler writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
 describe("handleReadiness", () => {
-  function fakeRes() {
-    const res = { statusCode: 200, body: undefined as unknown };
-    return Object.assign(res, {
-      status(code: number) {
-        res.statusCode = code;
-        return res;
-      },
-      json(body: unknown) {
-        res.body = body;
-        return res;
-      },
-    });
-  }
   const call = async (companyId: number | undefined) => {
-    const res = fakeRes();
-    await handleReadiness({ session: { currentCompanyId: companyId } }, res);
-    return res;
+    const recorded = { statusCode: 200, body: undefined as unknown };
+    const res: JsonResponse = {
+      status(code) {
+        recorded.statusCode = code;
+        return res;
+      },
+      json(body) {
+        recorded.body = body;
+        return res;
+      },
+    };
+    const req: RequestDouble = { session: { currentCompanyId: companyId } };
+    await handleReadiness(req as Request, res as Response);
+    return recorded;
   };
 
   it("refuses missing and non supplier-partner companies, and reports blockers", () =>

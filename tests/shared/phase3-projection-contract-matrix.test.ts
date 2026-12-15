@@ -103,11 +103,32 @@ qualify("OTW restricted projection", stockOtwColumns(false), otwRows, otwExpecte
 qualify("OTW authorized projection", stockOtwColumns(true), otwRows, { ...otwExpected, cost: ["17.25", "42.5"] });
 
 it("distinguishes blank quantities from numeric zero in purchase and location accessors", () => {
-  for (const source of [purchaseColumns, locationColumns]) {
-    const p = source as Projection;
-    assert.equal(p.values.quantity({ quantity: null }), null);
-    assert.equal(p.values.quantity({ quantity: "" }), null);
-    assert.equal(p.values.quantity({ quantity: "0" }), "0");
-    assert.equal(p.values.quantity({ quantity: "not a number" }), null);
+  const purchase: Parameters<typeof purchaseColumns.values.quantity>[0] = {
+    poNumber: "PO-1",
+    poDate: "2026-01-02",
+    supplierName: "Acme",
+    containerNumber: null,
+    quantity: "1",
+    rate: "1",
+    amount: "1",
+  };
+  const location: Parameters<typeof locationColumns.values.quantity>[0] = {
+    locationId: 1,
+    locationName: "Main",
+    locationCode: "M",
+    quantity: "1",
+    averageRate: "1",
+    totalValue: "1",
+  };
+  // Loaded rows are JSON: the quantity can arrive null, blank or non-numeric.
+  const readers = [
+    (loaded: Record<string, unknown>) => purchaseColumns.values.quantity({ ...purchase, ...loaded }),
+    (loaded: Record<string, unknown>) => locationColumns.values.quantity({ ...location, ...loaded }),
+  ];
+  for (const quantity of readers) {
+    assert.equal(quantity({ quantity: null }), null);
+    assert.equal(quantity({ quantity: "" }), null);
+    assert.equal(quantity({ quantity: "0" }), "0");
+    assert.equal(quantity({ quantity: "not a number" }), null);
   }
 });

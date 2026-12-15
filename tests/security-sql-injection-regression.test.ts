@@ -120,9 +120,13 @@ describe("remediated SQL builders keep hostile input out of SQL text", () => {
   });
 
   it("sql.identifier escapes embedded quotes so a hostile alias stays one identifier", () => {
-    const scope = { mode: "asOf", asOf: new Date("2024-01-01T00:00:00Z") } as Parameters<
-      typeof netPositionLegacyScanKnown
-    >[3];
+    const scope: Parameters<typeof netPositionLegacyScanKnown>[3] = {
+      asOf: "2024-01-01",
+      businessToday: "2024-01-01",
+      timeZone: "UTC",
+      isHistorical: true,
+      historyBasis: "known-at-cutoff",
+    };
     const q = render(netPositionLegacyScanKnown('cob" OR 1=1 --', "o", 4, scope));
     expect(q.sql).toContain('"cob"" OR 1=1 --"');
     expect(q.sql).not.toMatch(/[^"]cob" OR 1=1/);

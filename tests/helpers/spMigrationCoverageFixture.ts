@@ -12,6 +12,7 @@
  * the migration handlers behind requireAuth/requireRole("Developer") (the HTTP
  * gate itself is exercised separately in sp-migration-http-gate-coverage).
  */
+import { METHODS } from "node:http";
 import type { Express, Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../server/db";
@@ -339,6 +340,12 @@ export type CapturedResult = { status: number; body: unknown };
 /** Registers routes on a real Express app and runs a route's final handler. */
 export function captureRouteHandlers(register: (app: Express) => void) {
   const routes = captureRoutes(register);
+  // Express expands `app.all(path, ...)` into one chain per HTTP method; keep it reachable as "ALL path".
+  for (const [key, chain] of [...routes]) {
+    const [method, path] = key.split(" ");
+    if (method !== "GET") continue;
+    if (METHODS.every((verb) => routes.has(`${verb} ${path}`))) routes.set(`ALL ${path}`, chain);
+  }
 
   interface CapturedResponse {
     status(code: number): CapturedResponse;

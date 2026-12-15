@@ -6,17 +6,25 @@
 import fs from "fs";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import type { Database } from "../server/db";
 import { createContainerDocumentDownloadHandler } from "../server/services/security/protectedAssetDownloadAdapter";
+import { transactionOver } from "./helpers/fakeClientTransaction";
+import type { RequestDouble } from "./helpers/routeCapture";
 
 let docs: Array<Record<string, unknown>>;
 let selects: number;
-const db = {
-  select: () => {
+
+// The handler's select lists these columns in this order; drizzle reads
+// selected rows positionally.
+const SELECTED_COLUMNS = ["id", "companyId", "uploadedBy", "storageKey", "fileName", "mimeType", "fileData"];
+
+const storedDocuments = () =>
+  transactionOver(() => {
     selects += 1;
-    const chain = { from: () => chain, where: () => chain, limit: async () => docs };
-    return chain;
-  },
-};
+    return { rows: docs.map((row) => SELECTED_COLUMNS.map((column) => row[column])) };
+  });
 
 const doc = (over: Record<string, unknown> = {}) => ({
   id: 1,
@@ -29,35 +37,54 @@ const doc = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function call(params: Record<string, string | undefined>, session: Record<string, unknown>) {
-  const res = {
+interface DownloadResponse {
+  setHeader(name: string, value: number | string | readonly string[]): DownloadResponse;
+  status(code: number): DownloadResponse;
+  json(body: unknown): DownloadResponse;
+  send(body: unknown): DownloadResponse;
+  sendFile(file: string): void;
+}
+
+async function call(
+  params: Record<string, string | undefined>,
+  session: Record<string, unknown>,
+  database?: Pick<Database, "select">
+) {
+  const recorded = {
     headers: {} as Record<string, string>,
     statusCode: 200,
     body: undefined as unknown,
     sentFile: undefined as string | undefined,
-    setHeader(name: string, value: string) {
-      this.headers[name] = value;
+  };
+  const res: DownloadResponse = {
+    setHeader(name, value) {
+      recorded.headers[name] = String(value);
+      return res;
     },
-    status(code: number) {
-      this.statusCode = code;
-      return this;
+    status(code) {
+      recorded.statusCode = code;
+      return res;
     },
-    json(value: unknown) {
-      this.body = value;
-      return this;
+    json(value) {
+      recorded.body = value;
+      return res;
     },
-    send(value: unknown) {
-      this.body = value;
-      return this;
+    send(value) {
+      recorded.body = value;
+      return res;
     },
-    sendFile(file: string) {
-      this.sentFile = file;
-      return this;
+    sendFile(file) {
+      recorded.sentFile = file;
     },
   };
+  // A missing route parameter is absent from req.params.
+  const routeParams: Record<string, string> = {};
+  for (const [name, value] of Object.entries(params)) if (value !== undefined) routeParams[name] = value;
+  const req: RequestDouble = { params: routeParams, session: session as Partial<SessionData> };
   const next = vi.fn();
-  const handler = createContainerDocumentDownloadHandler(db);
-  return handler({ params, session }, res, next).then(() => ({ res, next }));
+  const handler = createContainerDocumentDownloadHandler(database ?? (await storedDocuments()));
+  await handler(req as Request, res as Response, next);
+  return { res: recorded, next };
 }
 
 const session = (over: Record<string, unknown> = {}) => ({
@@ -147,18 +174,11 @@ describe("container document download handler", () => {
   });
 
   it("passes unexpected errors on", async () => {
-    const failing = {
-      select: () => {
-        throw new Error("db down");
-      },
-    };
-    const res = { setHeader: vi.fn(), status: vi.fn(), json: vi.fn() };
-    const next = vi.fn();
-    await createContainerDocumentDownloadHandler(failing)(
-      { params: { folder: "container-docs", filename: "bill.pdf" }, session: session() },
-      res,
-      next
-    );
+    const failing = await storedDocuments();
+    vi.spyOn(failing, "select").mockImplementation(() => {
+      throw new Error("db down");
+    });
+    const { next } = await call({ folder: "container-docs", filename: "bill.pdf" }, session(), failing);
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: "db down" }));
   });
 });

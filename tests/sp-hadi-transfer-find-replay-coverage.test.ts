@@ -21,7 +21,7 @@ import {
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const DIGEST = "d".repeat(64);
-const tx = db as DatabaseTransaction;
+const tx: Pick<DatabaseTransaction, "select" | "execute"> = db;
 type Role = "golden_coast" | "hadi";
 
 interface World {
