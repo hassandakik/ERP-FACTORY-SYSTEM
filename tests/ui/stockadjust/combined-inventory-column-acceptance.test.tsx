@@ -121,21 +121,29 @@ it.each([[["stock_rates"]], [["container_costs"]], [["hide_export_cost_price"]],
     expect(await cells()).toContain("Denim");
   }
 );
-it("permits resolved cost facets and keeps complete original export after column filtering", async () => {
+it("never offers cost facets with full cost access and keeps the complete original export", async () => {
   const page = open([]);
-  await screen.findByTestId("combined-groups-desktop-value");
+  await screen.findByTestId("combined-groups-desktop-group");
+  expect(screen.queryByTestId("combined-groups-desktop-value")).toBeNull();
   await page.user.click(screen.getByTestId("button-view-all"));
-  await screen.findByTestId("combined-items-desktop-rate");
+  await screen.findByTestId("combined-items-desktop-name");
+  // Amounts are shown to an authorized user, but are never filter options.
+  expect(screen.getAllByText("Avg Rate").length).toBeGreaterThan(0);
+  expect(screen.queryByTestId("combined-items-desktop-rate")).toBeNull();
+  expect(screen.queryByTestId("combined-items-desktop-value")).toBeNull();
   await selectOnly(page, "combined-items-desktop-name", "Item Name", "Denim");
   expect(screen.queryAllByTestId("row-combined-11")).toHaveLength(0);
   expect(screen.getAllByTestId("row-combined-12")).toHaveLength(2);
+  // Stats, footer and export keep the search/group scope, not the column rules.
   expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
+  expect(screen.getAllByText(/^Total \(2 items\)$/).length).toBeGreaterThan(0);
   await page.user.click(screen.getByTestId("button-export-excel"));
   await waitFor(() => expect(exported.calls).toHaveLength(1));
   expect(await cells()).toEqual(expect.arrayContaining(["Cotton", "Denim", "Avg Rate", "Total Value", 77, 126]));
 });
-it("loads the complete dataset before enabling facets and includes a row beyond the preview", async () => {
-  const data = Array.from({ length: 101 }, (_, i) => ({
+it("loads every inventory page before enabling facets and includes rows beyond the first page", async () => {
+  // 260 rows: a 100-row preview, then two complete 250-row pages for the rules.
+  const data = Array.from({ length: 260 }, (_, i) => ({
     ...rows[0],
     inventoryId: i + 1,
     stockItemId: i + 101,
@@ -143,27 +151,33 @@ it("loads the complete dataset before enabling facets and includes a row beyond 
   }));
   const page = open([], data);
   await screen.findByText("Load all inventory for filters");
+  expect(screen.getByText(/Showing first 100 of 260 inventory rows/)).toBeInTheDocument();
   await page.user.click(screen.getByTestId("button-view-all"));
   expect(screen.queryByTestId("combined-items-desktop-name")).toBeNull();
   await page.user.click(screen.getByRole("button", { name: "Load all inventory for filters" }));
-  await selectOnly(page, "combined-items-desktop-name", "Item Name", "Product 101");
-  expect(screen.getAllByTestId("row-combined-201")).toHaveLength(2);
+  await selectOnly(page, "combined-items-desktop-name", "Item Name", "Product 260");
+  expect(screen.getAllByTestId("row-combined-360")).toHaveLength(2);
   expect(screen.queryAllByTestId("row-combined-101")).toHaveLength(0);
-});
+  expect(screen.queryByText(/Showing first/)).toBeNull();
+  const pages = page.api
+    .callsTo("GET", "/api/inventory")
+    .map((call) => call.query.get("page") + "/" + call.query.get("pageSize"));
+  expect(pages).toEqual(expect.arrayContaining(["1/100", "1/250", "2/250"]));
+}, 60000);
 
-it("qualifies every group and item header, including authorized monetary fields, with original totals unchanged", async () => {
+it("qualifies every group and item quantity/name header with original totals unchanged", async () => {
   const page = open([]);
-  await screen.findByTestId("combined-groups-desktop-value");
+  await screen.findByTestId("combined-groups-desktop-group");
   for (const [id, label, value] of [
     ["group", "Stock Group", "Fabric"],
     ["inHand", "In-Hand Qty", "3"],
     ["total", "Total Qty", "3"],
-    ["value", "Total Value", "126"],
   ]) {
     await selectOnly(page, "combined-groups-desktop-" + id, label, value);
     expect(screen.queryByTestId("row-group-3")).toBeNull();
     expect(screen.getByTestId("row-group-4")).toBeInTheDocument();
     expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
+    expect(screen.getByTestId("total-combined-qty")).toHaveTextContent("10");
     await page.user.click(screen.getByRole("button", { name: "Clear all column filters" }));
   }
   for (const [id, label, value] of [
@@ -181,8 +195,6 @@ it("qualifies every group and item header, including authorized monetary fields,
     ["group", "Stock Group", "Fabric"],
     ["inHand", "In-Hand Qty", "3"],
     ["total", "Total Qty", "3"],
-    ["rate", "Avg Rate", "42"],
-    ["value", "Total Value", "126"],
   ]) {
     await selectOnly(page, "combined-items-desktop-" + id, label, value);
     expect(screen.queryAllByTestId("row-combined-11")).toHaveLength(0);

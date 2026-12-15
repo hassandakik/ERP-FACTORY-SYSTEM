@@ -13,6 +13,7 @@ import { PropertyRentalUnitsTableHead } from "./PropertyRentalUnitsTableHead";
 import { PropertyRentalGroupHeaderRow } from "./PropertyRentalGroupHeaderRow";
 import { PropertyRentalTenantCell } from "./PropertyRentalTenantCell";
 import { PropertyRentalGuaranteeCell } from "./PropertyRentalGuaranteeCell";
+import { rentalGroupSizes } from "./propertyRentalUnitFilterModel";
 
 export function PropertyRentalUnitsTable({
   m,
@@ -25,6 +26,7 @@ export function PropertyRentalUnitsTable({
     showGroupUnitCount,
     isPropertiesRental,
     grouped,
+    units,
     unitHeaderFilters,
     contractedUnits,
     selectedContractIds,
@@ -38,6 +40,7 @@ export function PropertyRentalUnitsTable({
   } = m;
 
   const fmtMoneyCurrency = useRentalDisplayMoney();
+  const groupSizes = showGroupUnitCount && unitHeaderFilters?.active ? rentalGroupSizes(units) : null;
   if (unitsState) {
     return (
       <Card>
@@ -62,6 +65,7 @@ export function PropertyRentalUnitsTable({
             <PropertyRentalGroupHeaderRow
               group={group}
               count={showGroupUnitCount ? groupUnits.length : undefined}
+              total={groupSizes?.get(group)}
               columnCount={isPropertiesRental ? 12 : 13}
               onRename={
                 isPropertiesRental && editableUnitInGroup(groupUnits)
@@ -96,13 +100,7 @@ export function PropertyRentalUnitsTable({
                     {contract && canManageUnit && (
                       <Checkbox
                         checked={selectedContractIds.has(contract.id)}
-                        onCheckedChange={() =>
-                          toggleSelect(contract.id, {
-                            stopPropagation: () => {
-                              // The checkbox cell already stops propagation of the row click.
-                            },
-                          } as React.MouseEvent<Element, MouseEvent>)
-                        }
+                        onCheckedChange={() => toggleSelect(contract.id)}
                         data-testid={`checkbox-unit-${u.id}`}
                         aria-label={`Select ${u.unitNumber}`}
                       />

@@ -22,6 +22,13 @@ export function retainRentalGroups(
   });
 }
 
+/** Unfiltered member count of each location group, so a filtered group header can say "2 of 5". */
+export function rentalGroupSizes(units: readonly Unit[]): Map<string, number> {
+  const sizes = new Map<string, number>();
+  for (const unit of units) sizes.set(unit.locationGroup, (sizes.get(unit.locationGroup) ?? 0) + 1);
+  return sizes;
+}
+
 export type ContractedUnit = Unit & { contract: NonNullable<Unit["contract"]> };
 
 export function eligibleRentalContracts(units: readonly Unit[]): ContractedUnit[] {

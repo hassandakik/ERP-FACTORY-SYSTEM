@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { factoryDaybookExportActions } from "@/pages/factory/daybook/factoryDaybookExportActions";
 import * as operationalExcelExport from "@/lib/operationalExcelExport";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
@@ -92,15 +93,19 @@ it("rejects stale or directly invoked export actions before a read and after a p
   const page = showPage({ hiddenErpCostFields: [] });
   await screen.findByTestId(`button-toggle-condensed-${date}-PAYMENT`);
   let allowed = false;
-  // No workbook is written here, so the USD export projection is left out.
-  const context: Omit<Parameters<typeof factoryDaybookExportActions>[0], "exportProjection"> = {
+  const actions = factoryDaybookExportActions({
     canExportAmounts: () => allowed,
     queryParams: new URLSearchParams(),
     formatDisplayDate: String,
     setIsExportingDetailed: vi.fn(),
     toast: vi.fn(),
-  };
-  const actions = factoryDaybookExportActions(context as Parameters<typeof factoryDaybookExportActions>[0]);
+    exportProjection: createUsdReportProjection({
+      selectedCurrency: "USD",
+      baseCurrency: "USD",
+      displayCurrency: "USD",
+      exchangeRate: 1,
+    }),
+  });
   const before = page.api.callsTo("GET", "/api/factory/daybook").length;
   await actions.handleExportToExcel();
   await actions.handleExportDetailedToExcel();

@@ -1,10 +1,144 @@
 // Extracted from ./SupplierStatement.tsx
+import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ArrowRightLeft, BookOpen, ChevronDown, Trash2 } from "lucide-react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import type { FxTransfer, StatementResponse } from "./factorySupplierTypes";
+import type { SupplierStatementLedgerData } from "./SupplierStatementRowsTypes";
+import { fxTransferColumns, fxTransferDirection } from "./supplierStatementColumns";
+import { useCompany } from "@/contexts/CompanyContext";
 import { SupplierStatementRows } from "./SupplierStatementRows";
 import type { SupplierStatementProps } from "./SupplierStatement";
 import { activationProps } from "@/lib/keyboardActivation";
+
+interface SupplierFxSettlementLogProps {
+  fxTransfers: FxTransfer[];
+  statementSupplierId: number;
+  /** Company and supplier; a change starts with no rules. */
+  filterScope: string;
+  collapsed: boolean;
+  toggleStmtSection: SupplierStatementProps["toggleStmtSection"];
+  formatDate: SupplierStatementProps["formatDate"];
+  formatNum: SupplierStatementProps["formatNum"];
+  canChangeExistingRecords: boolean;
+  wrapAdminAction: SupplierStatementProps["wrapAdminAction"];
+  deleteFxTransferMutation: FxTransferDeletion;
+}
+
+/** The part of the delete mutation an FX transfer row uses. */
+type FxTransferDeletion = Pick<SupplierStatementProps["deleteFxTransferMutation"], "mutate" | "isPending">;
+
+type FxTransferRowProps = Pick<
+  SupplierFxSettlementLogProps,
+  | "statementSupplierId"
+  | "formatDate"
+  | "formatNum"
+  | "canChangeExistingRecords"
+  | "wrapAdminAction"
+  | "deleteFxTransferMutation"
+>;
+
+function FxTransferRow({
+  transfer: f,
+  statementSupplierId,
+  formatDate,
+  formatNum,
+  canChangeExistingRecords,
+  wrapAdminAction,
+  deleteFxTransferMutation,
+}: FxTransferRowProps & { transfer: FxTransfer }) {
+  const displayRate = parseFloat(f.fxRateToUsd) > 0 ? 1 / parseFloat(f.fxRateToUsd) : 0;
+  return (
+    <TableRow data-testid={`row-fx-transfer-${f.id}`}>
+      <TableCell className="text-sm">{formatDate(f.date)}</TableCell>
+      <TableCell className="text-sm">
+        {fxTransferDirection(f, statementSupplierId)}
+        {f.sourceType && <span className="ms-1 opacity-60">({f.sourceType})</span>}
+      </TableCell>
+      <TableCell className="text-end text-sm tabular-nums">
+        {f.fromCurrencyCode} {formatNum(f.fromAmount)} @ {displayRate.toFixed(4)}
+      </TableCell>
+      <TableCell className="text-end text-sm font-bold tabular-nums">${formatNum(f.toAmountUsd)}</TableCell>
+      <TableCell className="text-end">
+        {canChangeExistingRecords && (
+          <Button
+            aria-label="Delete"
+            variant="ghost"
+            size="icon"
+            className="text-destructive"
+            onClick={() => wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), "Delete FX Transfer")}
+            disabled={deleteFxTransferMutation.isPending}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function SupplierFxSettlementLog({
+  fxTransfers,
+  filterScope,
+  collapsed,
+  toggleStmtSection,
+  ...rowProps
+}: SupplierFxSettlementLogProps) {
+  const { statementSupplierId } = rowProps;
+  const columns = useMemo(() => fxTransferColumns(statementSupplierId), [statementSupplierId]);
+  const rules = useToolbarColumnRules(
+    fxTransfers,
+    columns,
+    filterScope,
+    "factory-supplier-fx-log",
+    "FX Settlement Log"
+  );
+  if (fxTransfers.length === 0) return null;
+  return (
+    <div className="rounded-xl border overflow-hidden">
+      <div
+        className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
+        {...activationProps(() => toggleStmtSection("fxTransfers"))}
+      >
+        <span className="flex items-center gap-2 flex-1">
+          <ArrowRightLeft className="h-4 w-4" />
+          <span className="text-sm font-semibold">FX Settlement Log</span>
+          <ChevronDown
+            className={`h-4 w-4 text-muted-foreground transition-transform ${collapsed ? "" : "rotate-180"}`}
+          />
+        </span>
+      </div>
+      {!collapsed && (
+        <div>
+          {rules.controls && <div className="px-4 pt-3">{rules.controls}</div>}
+          <div className="table-responsive">
+            <Table mobileLayout="cards">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-32">Date</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-end">From</TableHead>
+                  <TableHead className="text-end">Cost (USD)</TableHead>
+                  <TableHead className="w-12">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rules.noMatches && <NoMatches colSpan={5} />}
+                {rules.filteredRows.map((f) => (
+                  <FxTransferRow key={f.id} transfer={f} {...rowProps} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SupplierStatementTransfers({
   statementData,
@@ -31,7 +165,7 @@ export function SupplierStatementTransfers({
   onEditPayment,
   onDeletePayment,
 }: {
-  statementData: NonNullable<SupplierStatementProps["statementData"]>;
+  statementData: SupplierStatementLedgerData & Pick<StatementResponse, "fxTransfers">;
   toggleStmtSection: SupplierStatementProps["toggleStmtSection"];
   collapsedStmtSections: SupplierStatementProps["collapsedStmtSections"];
   statementSupplierId: SupplierStatementProps["statementSupplierId"];
@@ -39,7 +173,7 @@ export function SupplierStatementTransfers({
   formatNum: SupplierStatementProps["formatNum"];
   canChangeExistingRecords: Exclude<SupplierStatementProps["canChangeExistingRecords"], undefined>;
   wrapAdminAction: SupplierStatementProps["wrapAdminAction"];
-  deleteFxTransferMutation: SupplierStatementProps["deleteFxTransferMutation"];
+  deleteFxTransferMutation: FxTransferDeletion;
   primaryCc: SupplierStatementProps["primaryCc"];
   sfTotalPurchases: SupplierStatementProps["sfTotalPurchases"];
   sfTotalPayments: SupplierStatementProps["sfTotalPayments"];
@@ -55,79 +189,21 @@ export function SupplierStatementTransfers({
   onEditPayment: SupplierStatementProps["onEditPayment"];
   onDeletePayment: SupplierStatementProps["onDeletePayment"];
 }) {
+  const companyId = useCompany().selectedCompany?.id ?? "none";
   return (
     <>
-      {statementData.fxTransfers && statementData.fxTransfers.length > 0 && (
-        <div className="rounded-xl border overflow-hidden">
-          <div
-            className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-muted/20 cursor-pointer hover-elevate"
-            {...activationProps(() => toggleStmtSection("fxTransfers"))}
-          >
-            <span className="flex items-center gap-2 flex-1">
-              <ArrowRightLeft className="h-4 w-4" />
-              <span className="text-sm font-semibold">FX Settlement Log</span>
-              <ChevronDown
-                className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedStmtSections.has("fxTransfers") ? "" : "rotate-180"}`}
-              />
-            </span>
-          </div>
-          {!collapsedStmtSections.has("fxTransfers") && (
-            <div>
-              <div className="table-responsive">
-                <Table mobileLayout="cards">
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="w-32">Date</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="text-end">From</TableHead>
-                      <TableHead className="text-end">Cost (USD)</TableHead>
-                      <TableHead className="w-12"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {statementData.fxTransfers.map((f) => {
-                      const isSelf = f.toSupplierId === f.fromSupplierId;
-                      const isIncoming = f.toSupplierId === statementSupplierId;
-                      const displayRate = parseFloat(f.fxRateToUsd) > 0 ? 1 / parseFloat(f.fxRateToUsd) : 0;
-                      return (
-                        <TableRow key={f.id}>
-                          <TableCell className="text-sm">{formatDate(f.date)}</TableCell>
-                          <TableCell className="text-sm">
-                            {isSelf ? "Internal Settlement" : isIncoming ? "Transfer In" : "Transfer Out"}
-                            {f.sourceType && <span className="ms-1 opacity-60">({f.sourceType})</span>}
-                          </TableCell>
-                          <TableCell className="text-end text-sm tabular-nums">
-                            {f.fromCurrencyCode} {formatNum(f.fromAmount)} @ {displayRate.toFixed(4)}
-                          </TableCell>
-                          <TableCell className="text-end text-sm font-bold tabular-nums">
-                            ${formatNum(f.toAmountUsd)}
-                          </TableCell>
-                          <TableCell className="text-end">
-                            {canChangeExistingRecords && (
-                              <Button
-                                aria-label="Delete"
-                                variant="ghost"
-                                size="icon"
-                                className="text-destructive"
-                                onClick={() =>
-                                  wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), "Delete FX Transfer")
-                                }
-                                disabled={deleteFxTransferMutation.isPending}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <SupplierFxSettlementLog
+        fxTransfers={statementData.fxTransfers || []}
+        statementSupplierId={statementSupplierId}
+        filterScope={`${companyId}:${statementSupplierId}`}
+        collapsed={collapsedStmtSections.has("fxTransfers")}
+        toggleStmtSection={toggleStmtSection}
+        formatDate={formatDate}
+        formatNum={formatNum}
+        canChangeExistingRecords={canChangeExistingRecords}
+        wrapAdminAction={wrapAdminAction}
+        deleteFxTransferMutation={deleteFxTransferMutation}
+      />
 
       <div className="rounded-xl border overflow-hidden">
         <div
@@ -153,6 +229,7 @@ export function SupplierStatementTransfers({
               sfTxCount={sfTxCount}
               currencyTotals={currencyTotals}
               statDateFilter={statDateFilter}
+              filterScope={`${companyId}:${statementSupplierId}:${statDateFilter}`}
               setStatDateFilter={setStatDateFilter}
               displayedRows={displayedRows}
               balanceByKey={balanceByKey}

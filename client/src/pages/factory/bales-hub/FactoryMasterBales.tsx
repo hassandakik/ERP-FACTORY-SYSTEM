@@ -16,6 +16,7 @@ import { formatCount, formatQuantity } from "@/lib/formatNumber";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import FactoryRefSacPanel from "./FactoryRefSacPanel";
 import { invalidateRefSacReports } from "./invalidateRefSacReports";
+import { MasterBaleColumnFilters, useMasterBaleListQuery } from "./MasterBaleColumnFilters";
 import {
   masterBaleCreateBody,
   masterBaleEditBody,
@@ -49,12 +50,8 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
   const { fromDate: from, toDate: to } = period;
   const [page, setPage] = useState(1);
   const invalidDates = !!from && !!to && from > to;
-  const query = new URLSearchParams({ expectedCompanyId: String(companyId), page: String(page) });
-  if (search.trim()) query.set("search", search.trim());
-  if (product) query.set("productId", product);
-  if (location) query.set("locationId", location);
-  if (from) query.set("from", from);
-  if (to) query.set("to", to);
+  const filters = { companyId, search, product, location, from, to };
+  const { query, rules } = useMasterBaleListQuery(endpoint, filters, page, setPage);
   const options = useQuery<MasterBaleOptions>({
     queryKey: companyQueryKey(endpoint + "/options", companyId),
     queryFn: async () => (await apiRequest("GET", endpoint + "/options?expectedCompanyId=" + companyId)).json(),
@@ -366,6 +363,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       )}
       {!invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
         <>
+          <MasterBaleColumnFilters rules={rules} page={list.data} />
           <Table mobileLayout="cards" data-mobile-card-density="compact" scrollLabel="Master bale inventory">
             <TableHeader>
               <TableRow>

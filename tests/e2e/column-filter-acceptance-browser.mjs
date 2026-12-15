@@ -269,13 +269,13 @@ try {
         await visible(page, "row-group-3");
         await clickVisible(page, "button-view-all");
         await visible(page, "combined-items-desktop-name");
-        if (!restricted) await visible(page, "combined-items-desktop-rate");
-        else assert.equal(await page.$(sel("combined-items-desktop-rate")), null);
+        // Avg Rate and Total Value are never facets, whatever the cost grant.
+        assert.equal(await page.$(sel("combined-items-desktop-rate")), null);
         await selectOnly(page, "combined-items-desktop-name", "Item Name", "Denim");
         assert.equal((await page.$$(sel("row-combined-11"))).length, 0);
         await visible(page, "row-combined-12");
         assert.equal(await page.$eval(sel("stat-total"), (el) => el.textContent.trim()), "10");
-        if (restricted) assert.equal(await page.$(sel("combined-items-desktop-value")), null);
+        assert.equal(await page.$(sel("combined-items-desktop-value")), null);
         assert.deepEqual(errors, []);
         passed++;
         printLine("PASS Combined Inventory " + viewport.width + "x" + viewport.height + " restricted=" + restricted);

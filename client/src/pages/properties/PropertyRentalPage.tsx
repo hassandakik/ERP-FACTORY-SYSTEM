@@ -219,13 +219,7 @@ export default function PropertyRentalPage(props: Props) {
                 landlordView={isPropertiesRental}
                 grouped={grouped}
                 selectedContractIds={selectedContractIds}
-                onToggleSelect={(contractId) =>
-                  toggleSelect(contractId, {
-                    stopPropagation: () => {
-                      // Card selection has no parent row click to stop.
-                    },
-                  } as React.MouseEvent<Element, MouseEvent>)
-                }
+                onToggleSelect={(contractId) => toggleSelect(contractId)}
                 onOpenUnit={setOpenUnitId}
                 onDeleteUnit={setConfirmDeleteUnitId}
                 onRenameGroup={isPropertiesRental ? openRenameGroup : undefined}

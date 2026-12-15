@@ -52,6 +52,8 @@ export interface CompanySwitchOptions {
   api?: (api: FakeApi, server: FakeServer) => void;
   /** Signed-in role. Default: the session builder's Admin. */
   role?: HarnessRole;
+  /** Type of both companies. Default: factory. */
+  companyType?: Company["companyType"];
 }
 
 /** A read whose answer depends on the server session's company. */
@@ -68,14 +70,14 @@ export const fullAccessFor = (companyId: number) => ({
   companyName: `Factory ${companyId}`,
 });
 
-function companyRecord(id: number, role?: HarnessRole): Company {
-  return { ...buildSession({ role, company: { id, name: `Factory ${id}`, companyType: "factory" } }).company };
+function companyRecord(id: number, role?: HarnessRole, companyType: Company["companyType"] = "factory"): Company {
+  return { ...buildSession({ role, company: { id, name: `Factory ${id}`, companyType } }).company };
 }
 
 function setup(options: CompanySwitchOptions) {
   const session = buildSession({
     role: options.role,
-    company: { id: COMPANY_A, name: `Factory ${COMPANY_A}`, companyType: "factory" },
+    company: { id: COMPANY_A, name: `Factory ${COMPANY_A}`, companyType: options.companyType ?? "factory" },
   });
   queryClient.clear();
   _testOnly_resetSessionExpired();
@@ -96,7 +98,10 @@ function setup(options: CompanySwitchOptions) {
   });
   options.api?.(api, server);
 
-  const companies = [companyRecord(COMPANY_A, options.role), companyRecord(COMPANY_B, options.role)];
+  const companies = [
+    companyRecord(COMPANY_A, options.role, options.companyType),
+    companyRecord(COMPANY_B, options.role, options.companyType),
+  ];
   const [startPath, search = ""] = (options.route ?? "/factory").split("?");
   const memory = memoryLocation({ path: startPath, searchPath: search, record: true });
   const controls: { setCompany: (company: Company) => void } = { setCompany: () => undefined };

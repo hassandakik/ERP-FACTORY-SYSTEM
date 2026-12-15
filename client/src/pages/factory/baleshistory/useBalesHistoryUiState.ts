@@ -63,15 +63,16 @@ export function useBalesHistoryUiState() {
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   useBalesHistoryDateKeyboard(setDateFilter);
+  const pageState = useBalesHistoryPage(selectedCompany?.id, dateFilter, statusFilter, batchFilter, searchTerm);
 
-  // Never reuse previous-company selected bale IDs or pending edits.
+  // Never reuse previous-company (or hidden by a new column rule) selected bale IDs or pending edits.
   useEffect(() => {
     setSelectedIds(new Set());
     setReturnToStockBale(null);
     setWeightEditBale(null);
     setDeleteConfirm(null);
     setEditingNameId(null);
-  }, [selectedCompany?.id]);
+  }, [selectedCompany?.id, pageState.columnRules.state.query]);
 
   const handleExport = async () => {
     setExportLoading(true);
@@ -105,14 +106,8 @@ export function useBalesHistoryUiState() {
       : undefined;
   const myAccess = scopedAccess && !recordChanges.allowed ? { ...scopedAccess, fullAccess: false } : scopedAccess;
 
-  const { balesResponse, isLoading, currentPage, setCurrentPage } = useBalesHistoryPage(
-    selectedCompany?.id,
-    dateFilter,
-    statusFilter,
-    batchFilter,
-    searchTerm
-  );
   return {
+    ...pageState,
     selectedCompany,
     wrapAdminAction,
     AdminDialog,
@@ -132,8 +127,6 @@ export function useBalesHistoryUiState() {
     setStatusFilter,
     dateFilter,
     setDateFilter,
-    currentPage,
-    setCurrentPage,
     deleteConfirm,
     setDeleteConfirm,
     selectedIds,
@@ -177,7 +170,5 @@ export function useBalesHistoryUiState() {
     setWeightEditBale,
     handleExport,
     myAccess,
-    balesResponse,
-    isLoading,
   };
 }

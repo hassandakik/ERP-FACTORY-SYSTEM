@@ -80,6 +80,8 @@ vi.mock("@tanstack/react-query", () => ({
     if (queryKey?.[0] === "/api/factory/mix-batches") return { data: [{ id: 11, name: "Batch A" }] };
     return { data: null, isLoading: false };
   },
+  // The closed column-filter menus never load facet values.
+  useInfiniteQuery: () => ({ data: undefined, isFetching: false, isError: false, hasNextPage: false }),
   useMutation: (config: MutationConfigDouble) => ({
     isPending: false,
     mutate: vi.fn(async (value?: unknown) => {

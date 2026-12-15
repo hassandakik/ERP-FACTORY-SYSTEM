@@ -24,6 +24,14 @@ function isVoucherPayment(value: unknown): value is VoucherPayment {
   );
 }
 
+function typeBadge(type: string) {
+  return (
+    <Badge variant="outline" className="text-[11px] uppercase font-bold">
+      {type}
+    </Badge>
+  );
+}
+
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
   if (!model.statementSupplierId) return null;
   const rows = model.statementData?.statement || [];
@@ -58,6 +66,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         payment.currencyCode !== "USD"
           ? `Payment #${payment.id} (${payment.currencyCode} ${model.formatNum(payment.amount)} @ ${parseFloat(payment.fxRateToUsd).toFixed(4)})`
           : `Payment #${payment.id}`,
+      filterRef: `Payment #${payment.id}`,
       detail: payment.notes || undefined,
       amount: model.formatNum(payment.amount),
       amountVal: parseFloat(payment.amountUsd),
@@ -81,6 +90,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         currency !== "USD"
           ? `${payment.voucherNumber} (${currency} ${model.formatNum(String(debitAmount))} @ ${exchangeRate.toFixed(4)})`
           : payment.voucherNumber,
+      filterRef: payment.voucherNumber,
       detail: payment.description || undefined,
       amount: model.formatNum(String(debitAmount)),
       amountVal: payment.optional ? 0 : usdAmount,
@@ -161,12 +171,6 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       return true;
     })
     .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime());
-
-  const typeBadge = (type: string) => (
-    <Badge variant="outline" className="text-[11px] uppercase font-bold">
-      {type}
-    </Badge>
-  );
 
   return (
     <>

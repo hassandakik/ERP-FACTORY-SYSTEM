@@ -1,8 +1,11 @@
 // Extracted from ./SupplierStatementRows.tsx
 import { StatementResponse, type StatementDisplayRow } from "./factorySupplierTypes";
 
+/** The statement fields the ledger reads: the supplier name for its export header. */
+export type SupplierStatementLedgerData = { supplier: Pick<StatementResponse["supplier"], "name"> };
+
 export interface SupplierStatementRowsProps {
-  statementData: StatementResponse;
+  statementData: SupplierStatementLedgerData;
   primaryCc: string;
   sfTotalPurchases: number;
   sfTotalPayments: number;
@@ -10,6 +13,8 @@ export interface SupplierStatementRowsProps {
   sfTxCount: number;
   currencyTotals: Record<string, number>;
   statDateFilter: "all" | "today" | "yesterday" | "this_month" | "this_year";
+  /** Company, supplier and date toolbar; a change starts with no column rules. */
+  filterScope: string;
   setStatDateFilter: (val: "all" | "today" | "yesterday" | "this_month" | "this_year") => void;
   displayedRows: StatementDisplayRow[];
   balanceByKey: Record<string, { bal: number; cc: string }>;

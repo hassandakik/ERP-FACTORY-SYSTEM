@@ -5,6 +5,11 @@ import { respond } from "../../pageHarness";
 import { closePreview, TRIP_URL } from "./loadingDispatchFixtures";
 import { openTrip7 } from "./loadingDispatchPage";
 
+/** A worksheet row's cell values from column A (ExcelJS rows start at index 1). */
+function cells(sheet: ExcelJS.Worksheet, row: number): unknown[] {
+  return Array.from({ length: sheet.columnCount }, (_, i) => sheet.getRow(row).getCell(i + 1).value ?? undefined);
+}
+
 const manifestUrl = `${TRIP_URL}/reports/manifest`;
 
 function frozenManifest(revision = 2) {
@@ -108,12 +113,12 @@ describe("Dispatch close: no-cost Excel prompt", () => {
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Dispatch"]);
     const sheet = workbook.worksheets[0];
     expect(sheet.columnCount).toBe(4);
-    expect(sheet.getRow(5).values).toEqual([undefined, "Barcode", "Item Name", "Qty", "KG"]);
-    expect(sheet.getRow(6).values).toEqual([undefined, "000123", "Mixed shirts", 1, 50.5]);
-    expect(sheet.getRow(7).values).toEqual([undefined, "'=000124", "' =1+1", 1, 49.625]);
+    expect(cells(sheet, 5)).toEqual(["Barcode", "Item Name", "Qty", "KG"]);
+    expect(cells(sheet, 6)).toEqual(["000123", "Mixed shirts", 1, 50.5]);
+    expect(cells(sheet, 7)).toEqual(["'=000124", "' =1+1", 1, 49.625]);
     expect(sheet.getCell("A7").type).toBe(ExcelJS.ValueType.String);
     expect(sheet.getCell("B7").type).toBe(ExcelJS.ValueType.String);
-    expect(sheet.getRow(8).values).toEqual([undefined, undefined, "TOTAL", 2, 100.125]);
+    expect(cells(sheet, 8)).toEqual([undefined, "TOTAL", 2, 100.125]);
     expect(JSON.stringify(sheet.getSheetValues())).not.toMatch(/private|customer|cost|price/i);
   });
 
@@ -162,8 +167,50 @@ describe("Dispatch close: no-cost Excel prompt", () => {
     expect(page.api.callsTo("GET", manifestUrl)).toHaveLength(0);
   });
 
+  it("does not offer Excel when the close response has no saved revision", async () => {
+    const page = openTrip7({
+      role: "Normal User",
+      permissions: { exp_excel: true },
+      api: (api) => {
+        api.get(`${TRIP_URL}/close-preview`, closePreview());
+        api.post(`${TRIP_URL}/close`, { status: "CLOSED", closureId: "not-a-revision", revision: 2 });
+      },
+    });
+    await confirmEnd(page);
+    expect(await screen.findByText(/Closure #2 saved/)).not.toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Download dispatch Excel?" })).toBeNull();
+    expect(page.api.callsTo("GET", manifestUrl)).toHaveLength(0);
+  });
+
+  it("keeps the prompt open with an error and downloads nothing when the manifest read fails", async () => {
+    const download = trackDownload();
+    const page = openTrip7({
+      api: (api) => {
+        api.get(`${TRIP_URL}/close-preview`, closePreview());
+        api.post(`${TRIP_URL}/close`, { status: "CLOSED", closureId: "91", revision: 2 });
+        api.get(manifestUrl, respond(409, { message: "This trip has no saved close revision" }));
+      },
+    });
+    await confirmEnd(page);
+    const dialog = within(await screen.findByRole("dialog", { name: "Download dispatch Excel?" }));
+    await page.user.click(dialog.getByRole("button", { name: "Download Excel" }));
+    expect((await dialog.findByRole("alert")).textContent).toContain("no saved close revision");
+    expect(download.receive).not.toHaveBeenCalled();
+    expect(page.writes()).toHaveLength(1);
+  });
+
   it.each([
     ["different closure revision", frozenManifest(1), "The exact closed dispatch manifest is unavailable."],
+    [
+      "manifest marked unavailable",
+      { ...frozenManifest(), manifestAvailable: false },
+      "The exact closed dispatch manifest is unavailable.",
+    ],
+    [
+      "incomplete bale record",
+      { ...frozenManifest(), scans: [{ ...frozenManifest().scans[0], productName: "" }] },
+      "The saved manifest contains an incomplete bale record.",
+    ],
     [
       "partial manifest",
       { ...frozenManifest(), scans: frozenManifest().scans.slice(0, 1) },

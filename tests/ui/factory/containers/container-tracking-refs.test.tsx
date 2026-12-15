@@ -42,6 +42,27 @@ const ROWS = [
 ];
 
 describe("Invoice container tracking", () => {
+  it("filters containers by invoice status without offering cost and narrows the count", async () => {
+    const page = renderPage(<FactoryContainerTracking />, {
+      appMode: "factory",
+      api: (api) => api.get(TRACKING, ROWS),
+    });
+    await screen.findByTestId("row-container-tracking-1");
+    expect(screen.queryByTestId("container-tracking-desktop-cost")).toBeNull();
+
+    await page.user.click(screen.getByTestId("container-tracking-desktop-status"));
+    const picker = await screen.findByRole("dialog", { name: "Invoice Status column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Verified" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
+
+    expect(screen.queryByTestId("row-container-tracking-1")).toBeNull();
+    expect(screen.getByTestId("row-container-tracking-2")).toBeInTheDocument();
+    expect(screen.getByText("1 container")).toBeInTheDocument();
+    expect(screen.getByTestId("container-tracking-filtered")).toHaveTextContent("Showing 1 of 3");
+    expect(page.writes()).toEqual([]);
+  });
+
   it("lists containers with cost, ETA, status and tracking links, and searches them", async () => {
     const page = renderPage(<FactoryContainerTracking />, {
       appMode: "factory",
