@@ -1,3 +1,4 @@
+import { forgetViewFields } from "@/lib/workspace-memory";
 import { DISCARD_VISIT } from "@/lib/workspace-visit";
 import { hasUnsavedEdits, REQUEST_LEAVE } from "@/lib/escape-guards";
 import { useState, useCallback, useEffect, useRef } from "react";
@@ -80,6 +81,7 @@ export function useAppNavigation() {
     const request = pending.current;
     setShowLeaveConfirm(false);
     if (!request || request.entry !== getWorkspaceHistoryEntryKey() || request.url !== window.location.href) return;
+    forgetViewFields((entry) => entry === request.entry);
     window.dispatchEvent(new Event(DISCARD_VISIT));
     if (window.__escBackConfirm) {
       window.__escBackConfirm();

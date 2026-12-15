@@ -1,3 +1,4 @@
+import { clearViewFields, pruneForward } from "./workspace-memory";
 import { hasUnsavedEdits, REQUEST_LEAVE } from "./escape-guards";
 import { isRecord } from "@shared/typeGuards";
 import type { ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
@@ -116,6 +117,7 @@ function trackedPushState(data: unknown, unused: string, url?: string | URL | nu
   };
 
   originalPushState?.(withMeta(data, meta), unused, url);
+  pruneForward(workspaceScope, originMeta?.entryId, meta.entryId);
 }
 
 function trackedReplaceState(data: unknown, unused: string, url?: string | URL | null): void {
@@ -221,6 +223,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     pendingScrollRestore = null;
     pendingRegions = null;
     departingEntry = null;
+    clearViewFields();
     workspaceScope = undefined;
   };
 }
@@ -249,6 +252,7 @@ export function goBackToPreviousErpLocation(): boolean {
   if (key && key === departingEntry) return true;
   persistCurrentEntryScroll();
   departingEntry = key;
+  window.dispatchEvent(new Event("workspace:before-back"));
   window.history.back();
   return true;
 }

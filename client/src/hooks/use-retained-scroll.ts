@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
+const MAX_SCROLLERS = 100;
+
 type Offset = { node: HTMLElement; top: number; left: number };
 const restored = new WeakMap<HTMLElement, string>();
 
@@ -29,22 +31,23 @@ export function useRetainedScroll(active: boolean, key: string, main: HTMLElemen
     const scrollers = new Set<HTMLElement>();
     const track = (event: Event) => {
       if (!(event.target instanceof HTMLElement)) return;
-      if (scrollers.size >= 100) {
-        for (const node of scrollers) if (!node.isConnected) scrollers.delete(node);
-      }
+      scrollers.delete(event.target);
       scrollers.add(event.target);
+      if (scrollers.size > MAX_SCROLLERS) {
+        const oldest = scrollers.values().next().value;
+        if (oldest) scrollers.delete(oldest);
+      }
     };
     const capture = () => {
       const marked = container.querySelectorAll<HTMLElement>(
         '[data-history-scroll-region], [data-table-scroll-region], [data-horizontal-scroll-region], [data-testid$="-scroll-region"]'
       );
-      for (const node of marked) scrollers.add(node);
-      saved.current = [
-        position(main),
-        ...Array.from(scrollers)
-          .filter((node) => container.contains(node))
-          .map(position),
-      ];
+      for (const node of scrollers) if (!container.contains(node)) scrollers.delete(node);
+      for (const node of marked) {
+        if (scrollers.size >= MAX_SCROLLERS) break;
+        scrollers.add(node);
+      }
+      saved.current = [position(main), ...Array.from(scrollers, position)];
     };
     if (saved.current) {
       saved.current.forEach(apply);
@@ -59,12 +62,22 @@ export function useRetainedScroll(active: boolean, key: string, main: HTMLElemen
       restored.delete(main);
     }
     container.addEventListener("scroll", track, true);
+    // Native traversal may commit Wouter before a later popstate listener.
+    // Capture before the browser changes entries where Navigation is available.
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    const beforeTraversal = (event: Event) => {
+      if ("navigationType" in event && event.navigationType === "traverse") capture();
+    };
+    navigation?.addEventListener("navigate", beforeTraversal);
     window.addEventListener("pushState", capture, true);
     window.addEventListener("popstate", capture, true);
+    if (!navigation) window.addEventListener("workspace:before-back", capture);
     return () => {
       container.removeEventListener("scroll", track, true);
+      navigation?.removeEventListener("navigate", beforeTraversal);
       window.removeEventListener("pushState", capture, true);
       window.removeEventListener("popstate", capture, true);
+      window.removeEventListener("workspace:before-back", capture);
     };
   }, [active, key, main, container]);
 }

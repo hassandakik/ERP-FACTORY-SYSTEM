@@ -1,3 +1,4 @@
+import { limitVisits, useWorkspaceMemory } from "@/hooks/use-workspace-memory";
 import { useRetainedScroll } from "@/hooks/use-retained-scroll";
 import { Activity, useInsertionEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -13,12 +14,6 @@ type Visit = {
 
 type Props = { children: ReactNode };
 
-function capacity() {
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  if (memory !== undefined) return memory <= 2 ? 3 : memory <= 4 ? 4 : 7;
-  return window.matchMedia?.("(pointer: coarse)").matches ? 3 : 5;
-}
-
 // Keep only the most recently used visits within this installation. A new
 // company, role or session must never recover an old subtree.
 function retain(previous: Visit[], current: Visit, discard: string | null) {
@@ -26,10 +21,20 @@ function retain(previous: Visit[], current: Visit, discard: string | null) {
   return [
     current,
     ...previous.filter((item) => item.key !== discard && item.key !== current.key && item.key.startsWith(scope)),
-  ].slice(0, capacity());
+  ];
 }
 
-function VisitPage({ visit, active, main }: { visit: Visit; active: boolean; main: HTMLElement }) {
+function VisitPage({
+  visit,
+  active,
+  main,
+  sizes,
+}: {
+  sizes: Map<string, number>;
+  visit: Visit;
+  active: boolean;
+  main: HTMLElement;
+}) {
   const [, navigate] = useLocation();
   const [container] = useState(() => {
     const node = document.createElement("div");
@@ -44,6 +49,15 @@ function VisitPage({ visit, active, main }: { visit: Visit; active: boolean; mai
     main.appendChild(container);
     return () => container.remove();
   }, [active, container, main]);
+
+  // Measure once on departure, after the portal leaves the document.
+  useLayoutEffect(() => {
+    if (active) return;
+    sizes.set(visit.key, container.getElementsByTagName("*").length);
+    return () => {
+      sizes.delete(visit.key);
+    };
+  }, [active, container, sizes, visit.key]);
 
   useRetainedScroll(active, visit.key, main, container);
 
@@ -70,6 +84,8 @@ function VisitList({ children, entry, main }: Props & { entry: string; main: HTM
   const [path] = useLocation();
   const search = useSearch();
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [sizes] = useState(() => new Map<string, number>());
+  useWorkspaceMemory(setVisits);
   const [discard, setDiscard] = useState<string | null>(null);
   useLayoutEffect(() => {
     const drop = () => setDiscard(entry);
@@ -80,12 +96,13 @@ function VisitList({ children, entry, main }: Props & { entry: string; main: HTM
   // Record committed elements only. The active visit always sees current
   // permission gates, props and shell data when it becomes visible again.
   useLayoutEffect(() => {
-    setVisits((previous) => retain(previous, { key: entry, path, search, children }, discard));
+    const costs = new Map(sizes);
+    setVisits((previous) => limitVisits(retain(previous, { key: entry, path, search, children }, discard), costs));
     if (discard && discard !== entry) setDiscard(null);
-  }, [entry, path, search, children, discard]);
+  }, [entry, path, search, children, discard, sizes]);
   const current = { key: entry, path, search, children };
   return retain(visits, current, discard).map((visit) => (
-    <VisitPage key={visit.key} visit={visit} active={visit.key === entry} main={main} />
+    <VisitPage sizes={sizes} key={visit.key} visit={visit} active={visit.key === entry} main={main} />
   ));
 }
 

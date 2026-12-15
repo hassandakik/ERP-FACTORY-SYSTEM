@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocation, useSearch } from "wouter";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
+import { getWorkspaceHistoryEntryKey } from "@/lib/erp-navigation-history";
+import { readViewField } from "@/lib/workspace-memory";
 import { useAppNavigation } from "./useAppNavigation";
 import { useHistoryViewState } from "@/hooks/use-history-view-state";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
@@ -77,6 +79,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   delete window.__escBackGuard;
   client.clear();
   vi.clearAllMocks();
@@ -116,6 +120,24 @@ describe("retained workspace visits", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it("restores the latest nested position on Forward after two Escape presses", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    push("/stock/10");
+    const grid = screen.getByTestId("grid");
+    grid.scrollTop = 240;
+    push("/voucher/2");
+    await traverse();
+    grid.scrollTop = 222;
+    grid.scrollLeft = 77;
+    await traverse();
+    grid.scrollTop = 0;
+    grid.scrollLeft = 0;
+    await traverse(true);
+    expect(screen.getByTestId("grid")).toBe(grid);
+    expect([grid.scrollTop, grid.scrollLeft]).toEqual([222, 77]);
+  });
+
   it("isolates identical URLs and query-only navigation and restores Forward", async () => {
     render(<Workspace />);
     await screen.findByText("Loaded inventory");
@@ -137,6 +159,7 @@ describe("retained workspace visits", () => {
     render(<Workspace />);
     await screen.findByText("Loaded inventory");
     push("/edit/2");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "discarded" } });
     const grid = screen.getByTestId("grid");
     fireEvent.click(screen.getByLabelText("Select row"));
     window.__escBackGuard = () => true;
@@ -151,6 +174,7 @@ describe("retained workspace visits", () => {
     });
     await traverse(true);
     expect(screen.getByTestId("grid")).not.toBe(grid);
+    expect(screen.queryByDisplayValue("discarded")).toBeNull();
     expect(screen.getByTestId("grid").querySelector("input")!.checked).toBe(false);
   });
 
@@ -170,9 +194,78 @@ describe("retained workspace visits", () => {
     await screen.findByText("Loaded inventory");
     const first = screen.getByTestId("grid");
     push("/stock/10");
+    const key = getWorkspaceHistoryEntryKey() + ":filter";
+    expect(readViewField(key, null)).toBe("");
     rerender(<Workspace company={8} />);
+    expect(readViewField(key, null)).toBeNull();
     push("/stock?group=EG");
     expect(screen.getByTestId("grid")).not.toBe(first);
     expect(first.isConnected).toBe(false);
+  });
+
+  it("releases parked pages under pressure, preserving the active controls and fallback filter", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const old = screen.getByTestId("grid");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "retained" } });
+    push("/stock/1");
+    const active = screen.getByTestId("grid");
+    fireEvent.click(screen.getByLabelText("Select row"));
+    act(() => window.dispatchEvent(new Event("memorypressure")));
+    expect(screen.getByTestId("grid")).toBe(active);
+    expect(active.querySelector("input")!.checked).toBe(true);
+    await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(old);
+    expect(screen.getByDisplayValue("retained")).toBeTruthy();
+  });
+
+  it("drops an oversized detached table when navigating away", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const old = screen.getByTestId("grid");
+    const table = document.createElement("table");
+    table.innerHTML = "<tr><td>item</td></tr>".repeat(5001);
+    old.appendChild(table);
+    Object.defineProperty(navigator, "deviceMemory", { value: 2, configurable: true });
+    try {
+      push("/stock/1");
+    } finally {
+      Reflect.deleteProperty(navigator, "deviceMemory");
+    }
+    await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(old);
+  });
+
+  it("keeps the most recent previous visit after five minutes in the background", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock/1");
+    const second = screen.getByTestId("grid");
+    push("/stock/2");
+    vi.useFakeTimers();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    act(() => vi.advanceTimersByTime(300000));
+    vi.useRealTimers();
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(second);
+    await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(first);
+  });
+
+  it("frees replaced forward history without dropping the page that opened the new branch", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock/1");
+    const key = getWorkspaceHistoryEntryKey() + ":filter";
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "old branch" } });
+    await traverse();
+    expect(readViewField(key, null)).toBe("old branch");
+    push("/stock/2");
+    expect(readViewField(key, null)).toBeNull();
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(first);
   });
 });
