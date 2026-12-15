@@ -11,6 +11,7 @@ import { writeAuditEvent } from "../audit/auditService";
 import { createStockTransferTx } from "../inventory/createStockTransfer";
 import { lineValueMoved } from "../inventory/value-exact-reversal/valueExactReversal";
 import { deleteStockTransferVoucher } from "../stock-transfer-deletion/stockTransferDeletion";
+import { createHmdContainerTrackingBindings } from "./containerTrackingBindings";
 import { inventory, locations, stockItems, stockTransferItems, stockTransferVouchers, vouchers } from "@shared/schema";
 
 const SYSTEM_WRITE_ROLES = new Set(["Admin", "Developer"]);
@@ -262,6 +263,7 @@ function sameEffect(left: unknown, right: unknown): boolean {
 export function createHmdInventoryMutationBindings(input: { erpCommit: string }) {
   if (!/^[a-f0-9]{40}$/.test(input.erpCommit)) throw new Error("Invalid HMD ERP revision");
   return [
+    ...createHmdContainerTrackingBindings(input),
     Object.freeze({
       key: "stock_transfer",
       reviewId: `erp-stock-transfer-${input.erpCommit.slice(0, 12)}`,
