@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import { FactorySupplierCurrencyGroupCard } from "@/pages/factory/supplier-statement/FactorySupplierCurrencyGroupCard";
 import { FactoryBrokerContainersCard } from "@/pages/factory/broker-visual-statement/FactoryBrokerContainersCard";
+import { FactoryBrokerPaymentsCard } from "@/pages/factory/broker-visual-statement/FactoryBrokerPaymentsCard";
 import FactorySupplierStatement from "@/pages/factory/supplier-statement/FactorySupplierStatement";
 
 async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dialog: string, value: string) {
@@ -134,6 +135,51 @@ describe("Factory supplier and broker statement column rules", () => {
     expect(screen.getByTestId("row-container-12")).toBeInTheDocument();
     const totalRow = screen.getByText("TOTAL — 2 containers").closest("tr");
     expect(totalRow).toHaveTextContent("350");
+  });
+});
+
+describe("Factory broker payments and conversions", () => {
+  it("filters payments by currency without offering amounts and keeps TOTAL PAID on the full window", async () => {
+    const payments = [
+      {
+        id: 1,
+        date: "2026-02-01",
+        type: "payment",
+        supplierName: "Alpha",
+        fromCurrency: "USD",
+        fromAmount: 100,
+        usdAmount: 100,
+      },
+      {
+        id: 2,
+        date: "2026-02-02",
+        type: "fx_in",
+        supplierName: "Beta",
+        fromCurrency: "EUR",
+        fromAmount: 50,
+        fxRate: 0.9,
+        usdAmount: 55,
+      },
+    ];
+    const page = renderPage(
+      <FactoryBrokerPaymentsCard
+        payments={payments}
+        paymentTotals={{ USD: 100, EUR: 50 }}
+        formatDisplayDate={(date) => date}
+        filterScope="broker-4:2026-01-01:2026-12-31"
+      />,
+      { appMode: "factory" }
+    );
+    expect(screen.queryByTestId("factory-broker-payments-desktop-usdAmount")).toBeNull();
+    expect(screen.queryByTestId("factory-broker-payments-desktop-fromAmount")).toBeNull();
+
+    await keepOnly(page, "factory-broker-payments-desktop-currency", "Currency column filter", "EUR");
+    expect(screen.queryByTestId("row-payment-1")).toBeNull();
+    expect(screen.getByTestId("row-payment-2")).toBeInTheDocument();
+    expect(screen.getByTestId("factory-broker-payments-filtered")).toHaveTextContent("Showing 1 of 2 payments");
+    // TOTAL PAID still covers both payments in the statement window.
+    expect(screen.getByText("TOTAL PAID").closest("tr")).toHaveTextContent("TOTAL PAID$100€50155");
+    expect(page.writes()).toEqual([]);
   });
 });
 

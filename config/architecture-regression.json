@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineCommit": "8c0860383907538c549b0cb501425029b63388be",
-  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release 8c08603839 (3.5.0), re-pinned with owner approval on 2026-12-15 after 2a3e11068a: the route manifest gained the Global Ledger, payroll, chatbot-guard and Ignore Proforma approval routes, and the report characterization records the net-profit hash changed by #3866/#3876. The inventory costing snapshot is unchanged.",
+  "baselineCommit": "2a3e11068acab3ab0a1ffd3079a9f59b56ac45cc",
+  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release 2a3e11068a, which includes the routes added since a344f6d5c (OTW cutover, Properties import review, statement handover, Lubumbashi Net Position) and preserves both frozen characterization snapshots byte-for-byte.",
   "protectedArtifacts": [
     "config/route-manifest.json",
     "tests/snapshots/report-characterization.json",

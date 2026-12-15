@@ -3,7 +3,7 @@ import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
-import { fetchRetailCatalogShareToken } from "@/lib/api/retailCatalogShareLink";
+import { requestRetailCatalogShareToken } from "@/lib/api/retailCatalogShare";
 
 export function ShareRetailCatalog({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
@@ -17,7 +17,8 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
     setMessage("");
     if (link) return;
     try {
-      const token = await fetchRetailCatalogShareToken(companyId);
+      const token = await requestRetailCatalogShareToken(companyId);
+      if (!token) throw new Error();
       setLink(window.location.origin + "/catalog/index.html#" + token);
     } catch {
       setMessage("Could not create the link. Check your connection and company-wide access.");
@@ -48,7 +49,10 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
         </DialogHeader>
         {link ? (
           <>
-            <p aria-label="Catalog link" className="w-full select-all break-all rounded border bg-background p-2">
+            <p
+              aria-label="Catalog link"
+              className="w-full select-all break-all rounded border bg-background p-2 font-mono text-sm"
+            >
               {link}
             </p>
             <div className="flex gap-2">

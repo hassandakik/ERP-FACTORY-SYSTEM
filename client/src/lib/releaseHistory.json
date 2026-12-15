@@ -1,10 +1,21 @@
 [
   {
-    "version": "3.6.1",
+    "version": "3.7.1",
     "date": "2026-12-15",
     "changes": [
-      "Re-pin the architecture regression baseline to the current route list and report snapshot, with owner approval.",
-      "Clear the dispatch batch scan feedback timer when the page closes, which fixes an error at the end of the frontend test run."
+      "Stop the dispatch batch scan screen from setting its scan highlight after the screen is closed.",
+      "Keep the FX valuation test companies off GC's reserved company, so the net position check passes on a fresh database."
+    ]
+  },
+  {
+    "version": "3.7.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter Bales History and Master Bales by column on the server before the count and paging.",
+      "Add column filters to the opened agent and Global Ledger statements; running balances, totals, print and Excel keep the whole statement.",
+      "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
+      "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
+      "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
     ]
   },
   {

@@ -4,7 +4,7 @@ import { db, pool } from "../../db";
 import { catalogPhotoId } from "./catalogLink";
 import { retailMediaThumbnail } from "./retailMediaResponse";
 
-interface CatalogRow {
+export interface CatalogRow {
   variant: number;
   name: string;
   category: string | null;

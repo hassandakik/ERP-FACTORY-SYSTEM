@@ -164,7 +164,7 @@ export default function HistoricalAccounting() {
                   posted vouchers effective by the selected date; retired vouchers are excluded under the canonical
                   ledger policy.
                 </p>
-                <HistoricalTrialBalanceTable accounts={accounts} />
+                <HistoricalTrialBalanceTable accounts={accounts} scope={selected.companyId + "|" + from + "|" + asOf} />
               </CardContent>
             </Card>
           )}

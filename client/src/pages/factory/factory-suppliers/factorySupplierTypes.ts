@@ -160,6 +160,8 @@ export interface StatementDisplayRow {
   date: string;
   type: "purchase" | "payment" | "fx" | "commission" | "freight";
   ref: string;
+  /** Reference without the native amount and rate, for the Reference column filter. */
+  filterRef?: string;
   detail?: string;
   amount: string;
   amountVal: number;

@@ -8,7 +8,7 @@ import { useReactToPrint } from "react-to-print";
 import { balanceSideLabel } from "./agentStatementMath";
 import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
 import { AgentStatementPanelHeader } from "./AgentStatementPanelHeader";
-import { AgentStatementTransactionsTable } from "./AgentStatementTransactionsTable";
+import { AgentStatementLedger } from "./AgentStatementLedger";
 
 export function AgentStatementPanel({
   companyName,
@@ -156,7 +156,7 @@ function AgentStatementBody({
   periodLabel: string;
   printRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const { openingBalance, periodDebit, periodCredit, closingBalance, vouchersWithBalance } = statement;
+  const { openingBalance, periodDebit, periodCredit, closingBalance } = statement;
   const openingSide = balanceSideLabel(openingBalance, selectedAccount.type);
   const closingSide = balanceSideLabel(closingBalance, selectedAccount.type);
 
@@ -221,22 +221,17 @@ function AgentStatementBody({
       </div>
 
       {/* Ledger table */}
-      <div ref={printRef} className="print-container">
+      <AgentStatementLedger
+        companyName={companyName}
+        selectedAccount={selectedAccount}
+        statement={statement}
+        phone={phone}
+        formatAmount={formatAmount}
+        periodLabel={periodLabel}
+        printRef={printRef}
+      >
         <AgentStatementPrintHeader {...{ fxWallet, companyName, selectedAccount, periodLabel, formatDisplayDate }} />
-
-        <AgentStatementTransactionsTable
-          selectedAccount={selectedAccount}
-          openingBalance={openingBalance}
-          formatAmount={formatAmount}
-          openingSide={openingSide}
-          vouchersWithBalance={vouchersWithBalance}
-          phone={phone}
-          periodDebit={periodDebit}
-          periodCredit={periodCredit}
-          closingSide={closingSide}
-          closingBalance={closingBalance}
-        />
-      </div>
+      </AgentStatementLedger>
     </>
   );
 }

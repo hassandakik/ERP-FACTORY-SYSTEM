@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { factoryDaybookExportActions } from "@/pages/factory/daybook/factoryDaybookExportActions";
 import * as operationalExcelExport from "@/lib/operationalExcelExport";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
@@ -100,6 +101,12 @@ it("rejects stale or directly invoked export actions before a read and after a p
     formatDisplayDate: String,
     setIsExportingDetailed: vi.fn(),
     toast: vi.fn(),
+    exportProjection: createUsdReportProjection({
+      selectedCurrency: "USD",
+      baseCurrency: "USD",
+      displayCurrency: "USD",
+      exchangeRate: 1,
+    }),
   });
   const before = page.api.callsTo("GET", "/api/factory/daybook").length;
   await actions.handleExportToExcel();

@@ -5,7 +5,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../services/security/databaseScopeRuntimeContext";
 import { catalogCompany, catalogPhotoId } from "../services/retail/catalogLink";
-import { readCatalog, readPhoto } from "../services/retail/sharedRetailCatalogData";
+import { readCatalog, readPhoto } from "../services/retail/sharedRetailCatalogRead";
 
 export function registerSharedRetailCatalog(app: Express) {
   const limit = rateLimit({ windowMs: 60_000, limit: 180, legacyHeaders: false, standardHeaders: true });
