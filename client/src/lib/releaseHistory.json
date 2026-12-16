@@ -1,8 +1,25 @@
 [
   {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
     "version": "3.10.7",
     "date": "2026-12-16",
-    "changes": ["Reorganized account migration, voucher deletion, freight synchronization, offload calculations, finalized invoice REF corrections, retail ledger views, catalog queries and sack offloading while preserving existing workflows."]
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
   },
   {
     "version": "3.10.6",
