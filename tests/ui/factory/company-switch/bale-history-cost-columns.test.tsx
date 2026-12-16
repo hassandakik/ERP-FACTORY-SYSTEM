@@ -105,7 +105,7 @@ describe.each(SCREENS)("$name cost columns", (target) => {
     expect(costHeaders()).toEqual([]);
 
     await gate.open(COMPANY_A);
-    await waitFor(() => expect(costsShown()).toEqual(COST_IDS));
+    await waitFor(() => expect(costsShown()).toEqual(["text-sell-price-1"]));
     expect(costHeaders().length).toBeGreaterThan(0);
     const reads = api.callsTo("GET", target.endpoint).length;
 
@@ -117,7 +117,7 @@ describe.each(SCREENS)("$name cost columns", (target) => {
     expect(costsShown()).toEqual([]);
 
     await gate.open(COMPANY_B);
-    await waitFor(() => expect(costsShown()).toEqual(COST_IDS));
+    await waitFor(() => expect(costsShown()).toEqual(["text-sell-price-1"]));
   });
 
   it.each([

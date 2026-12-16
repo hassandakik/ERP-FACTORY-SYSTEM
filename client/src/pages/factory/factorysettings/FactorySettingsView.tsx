@@ -210,7 +210,7 @@ export function FactorySettingsView(props: Props) {
           </CardHeader>
           <CardContent className="divide-y">
             {toggleItem("Hide Selling Price", "hideSellingPrice")}
-            {toggleItem("Hide Avg Cost", "hideAvgCost")}
+            {toggleItem("Hide Accounting Costs", "hideAvgCost")}
           </CardContent>
         </Card>
 

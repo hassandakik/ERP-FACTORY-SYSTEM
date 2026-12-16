@@ -113,18 +113,6 @@ export function BaleImport() {
               { id: "weight", header: "Weight (kg)", cell: ({ row }) => row.weightKg },
               { id: "cost", header: "Cost/Kg", cell: ({ row }) => row.costPerKg },
               {
-                id: "production",
-                header: "Prod. Price",
-                align: "end",
-                className: "font-mono",
-                cell: ({ matched }) =>
-                  matched?.productionPrice && parseFloat(matched.productionPrice) > 0 ? (
-                    parseFloat(matched.productionPrice).toLocaleString()
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  ),
-              },
-              {
                 id: "selling",
                 header: "Sell Price",
                 align: "end",

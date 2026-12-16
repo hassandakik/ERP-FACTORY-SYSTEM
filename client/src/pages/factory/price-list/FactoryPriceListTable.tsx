@@ -44,15 +44,12 @@ export function FactoryPriceListTable({
           <TableHead className="hidden sm:table-cell">Category</TableHead>
           <TableHead className="text-end hidden sm:table-cell">Kg / Bale</TableHead>
           <TableHead className="text-end">Sell Price</TableHead>
-          <TableHead className="text-end hidden sm:table-cell">Prod. Cost</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {filteredProducts.map((product) => {
           const sellingIsEditing = editingCell?.productId === product.id && editingCell.field === "sellingPrice";
-          const productionIsEditing = editingCell?.productId === product.id && editingCell.field === "productionPrice";
           const sellingPrice = parseFloat(product.sellingPrice || "0");
-          const productionPrice = parseFloat(product.productionPrice || "0");
 
           return (
             <TableRow key={product.id} data-testid={`row-product-${product.id}`}>
@@ -118,31 +115,6 @@ export function FactoryPriceListTable({
                   </div>
                 )}
               </TableCell>
-
-              {/* Production Cost Cell — hidden on mobile, tap sell price row to edit */}
-              <TableCell className="text-end hidden sm:table-cell">
-                {productionIsEditing ? (
-                  <ActivePriceInput
-                    productId={product.id}
-                    variant="production"
-                    editingCell={editingCell}
-                    {...{ inputRef, setEditingCell, handleKeyDown, handleSave, updatePriceMutation }}
-                  />
-                ) : (
-                  <div
-                    className={`flex items-center justify-end gap-2 group rounded-md px-2 py-1 ${recordChanges.allowed ? "cursor-pointer hover-elevate" : ""}`}
-                    {...activationProps(() => handleStartEdit(product, "productionPrice"))}
-                    data-testid={`cell-production-price-${product.id}`}
-                  >
-                    <span className={`font-mono text-sm text-muted-foreground`}>
-                      {productionPrice > 0 ? formatDisplayUsd(productionPrice, 2) : "—"}
-                    </span>
-                    {recordChanges.allowed && (
-                      <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100" />
-                    )}
-                  </div>
-                )}
-              </TableCell>
             </TableRow>
           );
         })}
@@ -180,6 +152,7 @@ function ActivePriceInput({
         onKeyDown={handleKeyDown}
         disabled={updatePriceMutation.isPending}
         className="w-24 text-end font-mono"
+        aria-label={`Selling price for product ${productId}`}
         data-testid={`input-${variant}-price-${productId}`}
       />
       <Button

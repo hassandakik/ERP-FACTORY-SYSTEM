@@ -84,7 +84,9 @@ describe("Production Comparison filters", () => {
     await page.user.keyboard("{Escape}");
 
     await waitFor(() =>
-      expect(reportQueries(page)).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison&workerIds=1%2C2`)
+      expect(reportQueries(page)).toContain(
+        `from=${A_FROM}&to=${A_TO}&view=production-comparison&valuationMode=selling&workerIds=1%2C2`
+      )
     );
     expect(screen.getByRole("button", { name: /2 selected/ })).toBeInTheDocument();
     expect(page.writes()).toEqual([]);

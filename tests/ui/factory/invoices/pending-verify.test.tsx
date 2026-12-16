@@ -115,7 +115,7 @@ describe("Pending invoice verification", () => {
     await page.user.click(screen.getByTestId("button-verification-actions"));
     expect(await screen.findByTestId("menu-return-to-loading")).toBeInTheDocument();
     expect(screen.getByTestId("menu-apply-selling-prices")).toBeInTheDocument();
-    expect(screen.getByTestId("menu-apply-production-prices")).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-apply-production-prices")).toBeNull();
     expect(screen.getByTestId("menu-apply-saved-agreed-prices")).toBeInTheDocument();
     expect(screen.getByTestId("menu-apply-proforma-prices")).toBeInTheDocument();
   });
