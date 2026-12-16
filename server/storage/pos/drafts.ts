@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
+import type { DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 
 export interface DraftPosSaleSummary {
@@ -62,11 +63,16 @@ export async function getAllDraftPosSales(userId: string, locationId?: number): 
   return rows;
 }
 
-export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetail | undefined> {
-  const [draft] = await db.select().from(schema.draftPosSales).where(eq(schema.draftPosSales.id, id));
+export async function getDraftPosSaleByIdTx(
+  executor: DbTransaction,
+  id: number,
+  lock = false
+): Promise<DraftPosSaleDetail | undefined> {
+  const query = executor.select().from(schema.draftPosSales).where(eq(schema.draftPosSales.id, id));
+  const [draft] = lock ? await query.for("update") : await query;
   if (!draft) return undefined;
 
-  const items = await db
+  const items = await executor
     .select({
       id: schema.draftPosSaleItems.id,
       stockItemId: schema.draftPosSaleItems.stockItemId,
@@ -83,17 +89,58 @@ export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetai
   return { ...draft, items };
 }
 
+export async function getDraftPosSaleById(id: number): Promise<DraftPosSaleDetail | undefined> {
+  return getDraftPosSaleByIdTx(db as unknown as DbTransaction, id);
+}
+
+export async function createDraftPosSaleTx(
+  executor: DbTransaction,
+  draft: schema.DraftPosSaleWrite,
+  items: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
+): Promise<schema.DraftPosSale> {
+  const [newDraft] = await executor.insert(schema.draftPosSales).values(draft).returning();
+
+  if (items.length > 0) {
+    await executor.insert(schema.draftPosSaleItems).values(
+      items.map((item) => ({
+        draftId: newDraft.id,
+        stockItemId: item.stockItemId,
+        quantity: item.quantity,
+        rate: item.rate,
+        amount: item.amount,
+      }))
+    );
+  }
+
+  return newDraft;
+}
+
 export async function createDraftPosSale(
   draft: schema.DraftPosSaleWrite,
   items: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
 ): Promise<schema.DraftPosSale> {
-  return db.transaction(async (tx) => {
-    const [newDraft] = await tx.insert(schema.draftPosSales).values(draft).returning();
+  return db.transaction((tx) => createDraftPosSaleTx(tx, draft, items));
+}
 
-    if (items && items.length > 0) {
-      await tx.insert(schema.draftPosSaleItems).values(
+export async function updateDraftPosSaleTx(
+  executor: DbTransaction,
+  id: number,
+  draft: Partial<schema.DraftPosSaleWrite>,
+  items?: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
+): Promise<schema.DraftPosSale> {
+  const [updatedDraft] = await executor
+    .update(schema.draftPosSales)
+    .set({ ...draft, updatedAt: sql`now()` })
+    .where(eq(schema.draftPosSales.id, id))
+    .returning();
+
+  if (!updatedDraft) throw new Error("POS draft not found");
+  if (items) {
+    await executor.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
+    if (items.length > 0) {
+      await executor.insert(schema.draftPosSaleItems).values(
         items.map((item) => ({
-          draftId: newDraft.id,
+          draftId: id,
           stockItemId: item.stockItemId,
           quantity: item.quantity,
           rate: item.rate,
@@ -101,9 +148,9 @@ export async function createDraftPosSale(
         }))
       );
     }
+  }
 
-    return newDraft;
-  });
+  return updatedDraft;
 }
 
 export async function updateDraftPosSale(
@@ -111,35 +158,17 @@ export async function updateDraftPosSale(
   draft: Partial<schema.DraftPosSaleWrite>,
   items?: Array<{ stockItemId: number; quantity: string; rate: string; amount: string }>
 ): Promise<schema.DraftPosSale> {
-  return db.transaction(async (tx) => {
-    const [updatedDraft] = await tx
-      .update(schema.draftPosSales)
-      .set({ ...draft, updatedAt: sql`now()` })
-      .where(eq(schema.draftPosSales.id, id))
-      .returning();
+  return db.transaction((tx) => updateDraftPosSaleTx(tx, id, draft, items));
+}
 
-    if (items) {
-      await tx.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
-      if (items.length > 0) {
-        await tx.insert(schema.draftPosSaleItems).values(
-          items.map((item) => ({
-            draftId: id,
-            stockItemId: item.stockItemId,
-            quantity: item.quantity,
-            rate: item.rate,
-            amount: item.amount,
-          }))
-        );
-      }
-    }
-
-    return updatedDraft;
+export async function deleteDraftPosSaleTx(executor: DbTransaction, id: number): Promise<void> {
+  await executor.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
+  const deleted = await executor.delete(schema.draftPosSales).where(eq(schema.draftPosSales.id, id)).returning({
+    id: schema.draftPosSales.id,
   });
+  if (deleted.length !== 1) throw new Error("POS draft not found");
 }
 
 export async function deleteDraftPosSale(id: number): Promise<void> {
-  return db.transaction(async (tx) => {
-    await tx.delete(schema.draftPosSaleItems).where(eq(schema.draftPosSaleItems.draftId, id));
-    await tx.delete(schema.draftPosSales).where(eq(schema.draftPosSales.id, id));
-  });
+  return db.transaction((tx) => deleteDraftPosSaleTx(tx, id));
 }
