@@ -6,7 +6,7 @@ import { JournalTypeSelect } from "./JournalTypeSelect";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
-import { useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
+import { journalAccountInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 
 export function JournalEntriesMobileCards({
   activeJournalRow,
@@ -103,8 +103,7 @@ export function JournalEntriesMobileCards({
               />
               <div className="flex-1 min-w-0">
                 <Input
-                  data-voucher-account={`${entry?.accountType ?? ""}:${entry?.accountId ?? 0}`}
-                  value={activeJournalRow === index ? journalAccountSearchTerm : entry?.accountName || ""}
+                  {...journalAccountInput(entry, activeJournalRow === index, journalAccountSearchTerm)}
                   onChange={(event) => {
                     setJournalAccountSearchTerm(event.target.value);
                     setJournalAccountHighlightedIndex(0);

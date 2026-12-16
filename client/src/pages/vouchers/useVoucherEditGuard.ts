@@ -1,6 +1,15 @@
 import { useLayoutEffect, useRef } from "react";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 
+function voucherFieldValue(field: Element): string {
+  const account = field.getAttribute("data-voucher-account");
+  if (account !== null) return account;
+  if (field instanceof HTMLInputElement && ["checkbox", "radio"].includes(field.type)) return String(field.checked);
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)
+    return field.value;
+  return field.getAttribute("aria-checked") ?? field.textContent ?? "";
+}
+
 function voucherFields(root: Element) {
   const fields = root.querySelectorAll(
     'input,textarea,select,[contenteditable="true"],button[role="combobox"],[role="switch"],[role="checkbox"]'
@@ -11,13 +20,7 @@ function voucherFields(root: Element) {
       field.matches('[type="search"],[type="password"],[type="hidden"],[data-testid*="search"],[data-testid*="filter"]')
     )
       return [];
-    // Journal pickers show temporary search text on focus, even before a selection changes.
-    const account = field.getAttribute("data-voucher-account");
-    if (account !== null) return [account];
-    if (field instanceof HTMLInputElement && ["checkbox", "radio"].includes(field.type)) return [String(field.checked)];
-    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)
-      return [field.value];
-    return [field.getAttribute("aria-checked") ?? field.textContent ?? ""];
+    return [voucherFieldValue(field)];
   });
 }
 
