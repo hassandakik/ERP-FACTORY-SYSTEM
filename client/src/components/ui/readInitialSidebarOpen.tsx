@@ -141,7 +141,10 @@ export function SidebarProvider({
               ...style,
             } as React.CSSProperties
           }
-          className={cn("group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-0 w-full min-w-0", className)}
+          className={cn(
+            "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-0 w-full min-w-0",
+            className
+          )}
           {...props}
         >
           {children}
