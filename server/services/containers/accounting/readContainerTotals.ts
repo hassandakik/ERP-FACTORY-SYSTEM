@@ -1,8 +1,8 @@
 import { db } from "../../../db";
 import { containers } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
-export async function readContainerTotals(cid: number) {
+export async function readContainerTotals(cid: number, companyIds: number[]) {
   const [existingContainer] = await db
     .select({
       id: containers.id,
@@ -11,7 +11,7 @@ export async function readContainerTotals(cid: number) {
       grandTotal: containers.grandTotal,
     })
     .from(containers)
-    .where(eq(containers.id, cid))
+    .where(and(eq(containers.id, cid), inArray(containers.companyId, companyIds)))
     .limit(1);
   return existingContainer;
 }

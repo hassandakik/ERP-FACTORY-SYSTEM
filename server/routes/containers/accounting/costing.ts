@@ -213,7 +213,7 @@ export function registerContainerCostingRoutes(app: Express) {
               cid
             );
 
-            const existingContainer = await readContainerTotals(cid);
+            const existingContainer = await readContainerTotals(cid, companyIdsToProcess);
 
             if (existingContainer) {
               const mismatch =
@@ -228,14 +228,14 @@ export function registerContainerCostingRoutes(app: Express) {
                     chargesTotal: moneyString(containerChargesTotal),
                     grandTotal: moneyString(containerGrandTotal),
                   })
-                  .where(eq(containers.id, cid));
+                  .where(and(eq(containers.id, cid), inArray(containers.companyId, companyIdsToProcess)));
                 updatedContainers++;
               }
             }
 
             // ── Repair container_charges rows ────────────────────────────────
             // Aggregate each charge type across all POs for this container
-            if (cid) {
+            if (cid && existingContainer) {
               const summedCharges = summedContainerCharges(chargeSums);
               for (const { chargeType, amount } of summedCharges) {
                 const [existingCharge] = await db
