@@ -124,8 +124,12 @@ export function useNormalIntercompanyVoucher(options: {
 
   const buildMirror = (): IntercompanyVoucherMirror | undefined => {
     if (!enabled || localSupplierVoucher) return undefined;
-    if (shouldCheck && (!previewQuery.data || previewQuery.isError || previewQuery.isFetching)) {
-      throw new Error("Verify the linked intercompany account before posting. Both companies must be online.");
+    if (shouldCheck && previewQuery.isError) {
+      // Preserve the server's actual reason (for example missing finance access).
+      throw new Error(previewQuery.error.message || copy.linkedCheckFailed);
+    }
+    if (shouldCheck && (!previewQuery.data || previewQuery.isFetching)) {
+      throw new Error(copy.linkedChecking);
     }
     if (!match) {
       if (localSupplierEligible && pairSupplierTransfer)
