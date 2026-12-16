@@ -3,7 +3,17 @@ import type { ArticleRow, Props } from "./types";
 import { useCreateProformaV5Handlers } from "./useCreateProformaV5Handlers";
 
 export function useCreateProformaV5Model({ open, onClose, articleRows: allArticleRows, onSuccess }: Props) {
-  const articleRows = useMemo(() => allArticleRows.filter((row) => row.stockAvailable > 0), [allArticleRows]);
+  const articleRows = useMemo(() => {
+    // A stored IN_STOCK flag can include bales already scanned into orders.
+    // Use only the authoritative physical count and avoid duplicate article codes.
+    const seen = new Set<string>();
+    return allArticleRows.filter((row) => {
+      const code = row.articleCode.trim().toLowerCase();
+      if (!(Number(row.currentStock) > 0) || seen.has(code)) return false;
+      seen.add(code);
+      return true;
+    });
+  }, [allArticleRows]);
   const createProformaV5Handlers = useCreateProformaV5Handlers(open, onClose, articleRows, onSuccess);
   const {
     hs,
@@ -21,6 +31,8 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
   const n = hs.sendToLoading ? hs.containerNames.length : 0;
 
   function isGarbageOrWipers(row: ArticleRow) {
+    const category = row.categoryName?.trim().toLowerCase();
+    if (category) return category === "wipers" || category === "garbage";
     const name = row.productName.toLowerCase();
     return name.includes("wiper") || name.includes("garbage");
   }
@@ -49,7 +61,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
     const qty = parseInt(hs.quantities[r.articleCode] || "0");
     if (isNaN(qty) || qty <= 0) return false;
     const request = hs.sendToLoading && n > 0 ? qty * n : qty;
-    return r.stockAvailable - r.totalLoaded - request < 0;
+    return (r.currentStock ?? 0) - request < 0;
   }).length;
 
   const nonPositiveCount = articleRows.filter((r) => r.freeToPromise <= 0).length;

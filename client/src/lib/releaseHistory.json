@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
     "version": "3.10.9",
     "date": "2026-12-16",
     "changes": [
