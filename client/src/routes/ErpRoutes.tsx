@@ -126,7 +126,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {canAccess("location_inventory") ? (
         <Route path="/location-inventory">
-          <Redirect to="/inventory?tab=by-location" />
+          <Redirect replace to="/inventory?tab=by-location" />
         </Route>
       ) : (
         <Route path="/location-inventory">
@@ -135,7 +135,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {canAccess("stock_items") ? (
         <Route path="/stock-items">
-          <Redirect to="/stock?tab=items" />
+          <Redirect replace to="/stock?tab=items" />
         </Route>
       ) : (
         <Route path="/stock-items">
@@ -144,7 +144,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {canAccess("stock_otw") ? (
         <Route path="/stock-otw">
-          <Redirect to="/inventory?tab=on-the-way" />
+          <Redirect replace to="/inventory?tab=on-the-way" />
         </Route>
       ) : (
         <Route path="/stock-otw">
@@ -162,7 +162,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {G("/containers", "containers", ContainersPage)}
       {canAccess("containers") ? (
         <Route path="/sold-containers">
-          <Redirect to="/containers" />
+          <Redirect replace to="/containers" />
         </Route>
       ) : (
         <Route path="/sold-containers">
@@ -237,7 +237,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {canAccess("suppliers") ? (
         <Route path="/suppliers">
-          <Redirect to="/parties?tab=suppliers" />
+          <Redirect replace to="/parties?tab=suppliers" />
         </Route>
       ) : (
         <Route path="/suppliers">
@@ -246,7 +246,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {canAccess("customers") ? (
         <Route path="/customers">
-          <Redirect to="/parties?tab=customers" />
+          <Redirect replace to="/parties?tab=customers" />
         </Route>
       ) : (
         <Route path="/customers">

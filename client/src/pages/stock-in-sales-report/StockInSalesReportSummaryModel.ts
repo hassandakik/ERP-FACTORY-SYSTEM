@@ -124,7 +124,7 @@ export function useStockInSalesReportSummaryModel() {
     if (selectedLocations.length > 0) params.set("locationIds", selectedLocations.join(","));
     if (selectedStockGroups.length > 0) params.set("stockGroupIds", selectedStockGroups.join(","));
     if (debouncedSearch) params.set("search", debouncedSearch);
-    window.location.assign(`/stock-in-sales-report?${params.toString()}`);
+    navigate(`/stock-in-sales-report?${params.toString()}`);
   };
 
   const openComparison = () => {
@@ -138,7 +138,7 @@ export function useStockInSalesReportSummaryModel() {
       params.set("sideAStockGroupIds", selectedStockGroups.join(","));
       params.set("sideBStockGroupIds", selectedStockGroups.join(","));
     }
-    window.location.assign(`/stock-in-sales-report?${params.toString()}`);
+    navigate(`/stock-in-sales-report?${params.toString()}`);
   };
 
   const exportExcel = async () => {

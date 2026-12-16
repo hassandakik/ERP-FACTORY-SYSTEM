@@ -26,6 +26,35 @@ afterEach(() => {
 });
 
 describe("ERP navigation history", () => {
+  it("keeps one scoped visit for repeated navigation to the same URL", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company");
+    const origin = window.location.pathname + window.location.search + window.location.hash;
+    window.history.pushState(null, "", "/stock-query");
+    window.history.replaceState(null, "", "/stock?tab=query");
+    const state = window.history.state;
+    const length = window.history.length;
+
+    window.history.pushState(null, "", "?tab=query");
+    window.history.pushState(null, "", new URL(window.location.href));
+
+    expect(window.history.length).toBe(length);
+    expect(window.history.state).toEqual(state);
+    expect(window.history.state.__erpNavigation.from).toBe(origin);
+  });
+
+  it("preserves distinct query, hash and explicit state visits and rejects foreign URLs", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company");
+    const length = window.history.length;
+    window.history.pushState(null, "", "?tab=query");
+    window.history.pushState(null, "", "#results");
+    window.history.pushState({ step: 2 }, "", window.location.href);
+    expect(window.history.length).toBe(length + 3);
+    expect(window.history.state.step).toBe(2);
+    expect(() => window.history.pushState(null, "", "https://other.invalid/stock?tab=query#results")).toThrow();
+  });
+
   it("records the exact originating ERP URL on SPA pushes", () => {
     main.scrollTop = 418;
 

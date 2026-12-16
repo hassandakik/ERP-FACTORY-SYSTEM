@@ -92,7 +92,18 @@ function markCurrentEntry(capture = false): void {
   traversal.remember(meta);
 }
 
+// Wouter passes null for a stateless link. Explicit state (including {})
+// requests an independent visit even when the URL is identical.
+function repeatsCurrentVisit(data: unknown, url?: string | URL | null): boolean {
+  if (data !== null || !workspaceScope || url == null) return false;
+  return (
+    readMeta()?.entryUrl === currentRelativeUrl() &&
+    new URL(String(url), window.location.href).href === window.location.href
+  );
+}
+
 function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
+  if (repeatsCurrentVisit(data, url)) return;
   pendingRegions = null;
   pendingScrollRestore = null;
   const origin = currentRelativeUrl();

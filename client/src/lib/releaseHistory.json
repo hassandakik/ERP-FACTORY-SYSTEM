@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
     "version": "3.10.4",
     "date": "2026-12-16",
     "changes": [
