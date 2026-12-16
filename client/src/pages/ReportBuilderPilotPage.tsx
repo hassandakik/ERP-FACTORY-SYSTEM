@@ -160,7 +160,7 @@ function PilotWorkspace({ actorId, companyId }: { actorId: string; companyId: nu
   const { opened } = w.editor;
   const { busy, error } = w.work;
   return (
-    <main className="mx-auto max-w-7xl space-y-4 p-4">
+    <main className="w-full min-w-0 max-w-full space-y-4 p-4">
       <PageHeader title="Report Builder · restricted pilot" showBackButton={false}>
         <Link href="/" className="text-sm underline">
           Return to ERP

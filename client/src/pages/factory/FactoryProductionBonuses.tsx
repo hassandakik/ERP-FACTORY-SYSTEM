@@ -20,7 +20,7 @@ export default function FactoryProductionBonuses() {
   }, []);
   return (
     <div
-      className="mx-auto max-w-[1600px] space-y-5 px-2 pb-8 sm:px-4"
+      className="w-full min-w-0 max-w-full space-y-5 px-2 pb-8 sm:px-4"
       data-testid="factory-production-bonus-workspace"
     >
       <PageHeader

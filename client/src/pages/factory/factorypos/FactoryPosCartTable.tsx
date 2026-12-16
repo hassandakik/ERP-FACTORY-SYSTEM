@@ -138,7 +138,7 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
 function CartRows({ model }: { model: FactoryPosModel }) {
   const { ccPrefix } = model;
   return (
-    <div className="max-h-[calc(100dvh-24rem)] min-h-[215px] overflow-y-auto">
+    <div className="max-h-(--workspace-side-list-max-height) min-h-[215px] overflow-y-auto">
       {model.rows.map((row, idx) => (
         <div key={row.id} className="flex border-b border-muted/50 hover-elevate">
           <div className="w-10 flex items-center justify-center border-e border-muted/50 h-10 text-xs text-muted-foreground">

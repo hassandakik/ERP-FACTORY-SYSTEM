@@ -26,7 +26,7 @@ function StockInSalesReportSummary() {
   const m = useStockInSalesReportSummaryModel();
 
   return (
-    <div className="container mx-auto space-y-5 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-5 p-0 sm:p-6">
       <PageHeader
         title="Stock & Sales Report"
         onBack={() => m.navigate("/sales-report")}

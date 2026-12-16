@@ -4,6 +4,9 @@
   :root {
     --app-viewport-height: 100vh;
     --app-workspace-height: var(--app-viewport-height);
+    --workspace-table-max-height: max(12rem, calc(var(--app-workspace-height) - 14rem));
+    --workspace-editor-max-height: max(12rem, calc(var(--app-workspace-height) - 22rem));
+    --workspace-side-list-max-height: max(10rem, calc(var(--app-workspace-height) - 24rem));
     --safe-area-top: env(safe-area-inset-top, 0px);
     --safe-area-right: env(safe-area-inset-right, 0px);
     --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -77,6 +80,10 @@
     scrollbar-gutter: stable;
   }
 
+  #main-content:has([data-voucher-sticky-actions]) {
+    scroll-padding-block-end: clamp(4rem, 18vh, 8rem);
+  }
+
   #main-content :where(form, fieldset, [role="group"], [role="search"]) {
     min-width: 0;
     max-width: 100%;
@@ -112,6 +119,24 @@
     ) {
     min-width: 0;
     max-width: 100%;
+  }
+
+  /* Compact desktop dialogs keep their action row reachable as fields scroll. */
+  @media (max-height: 700px) {
+    .workspace-dialog-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      background: hsl(var(--background));
+      padding-block: 0.5rem;
+    }
+  }
+
+  @media print {
+    [data-table-scroll-region] {
+      max-height: none !important;
+      overflow: visible !important;
+    }
   }
 
   [data-responsive-tabs="true"] {

@@ -143,7 +143,7 @@ export function FxAgentEurStatement(props: {
       )}
 
       <div
-        className="rounded-xl border overflow-auto max-h-[70vh] hidden md:block"
+        className="rounded-xl border overflow-auto max-h-(--workspace-table-max-height) hidden md:block"
         data-testid="fx-agent-eur-scroll-region"
       >
         <Table mobileLayout="cards">

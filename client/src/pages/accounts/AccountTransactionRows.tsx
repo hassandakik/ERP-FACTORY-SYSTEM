@@ -54,7 +54,7 @@ export function AccountTransactionRows({
   return (
     <div
       ref={virtualRows.scrollRef}
-      className="rounded-xl border overflow-auto max-h-[70vh] table-responsive print:border-0 print:max-h-none print:overflow-visible hidden md:block print:block!"
+      className="rounded-xl border overflow-auto max-h-(--workspace-table-max-height) table-responsive print:border-0 print:max-h-none print:overflow-visible hidden md:block print:block!"
       data-testid="account-statement-scroll-region"
     >
       <Table wrapperClassName="overflow-visible border-0 rounded-none max-h-none">
@@ -72,7 +72,8 @@ export function AccountTransactionRows({
               {columnHeaders?.render("date", "desktop") ?? "Date"}
             </TableHead>
             <TableHead className="col-particulars py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {columnHeaders?.render("particulars", "desktop") ?? "Particulars"} {columnHeaders?.render("type", "desktop")}
+              {columnHeaders?.render("particulars", "desktop") ?? "Particulars"}{" "}
+              {columnHeaders?.render("type", "desktop")}
             </TableHead>
             {appMode === "factory" && (
               <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

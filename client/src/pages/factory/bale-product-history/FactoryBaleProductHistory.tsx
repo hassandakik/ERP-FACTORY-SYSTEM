@@ -42,7 +42,7 @@ export function FactoryBaleProductHistory() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-3 sm:p-6 space-y-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-6">
         <Skeleton className="h-8 w-64" data-testid="skeleton-title" />
         <Skeleton className="h-[400px] w-full" data-testid="skeleton-table" />
       </div>
@@ -51,7 +51,7 @@ export function FactoryBaleProductHistory() {
 
   if (isError && !data) {
     return (
-      <div className="container mx-auto p-3 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
@@ -73,7 +73,7 @@ export function FactoryBaleProductHistory() {
   }));
 
   return (
-    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
       <div className="flex w-full items-start gap-4">
         <Button variant="ghost" size="icon" onClick={() => navigate(backPath)} {...BACK_BUTTON}>
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />

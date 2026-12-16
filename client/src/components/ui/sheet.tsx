@@ -32,13 +32,13 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-background p-4 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500 sm:p-6 motion-reduce:animate-none motion-reduce:transition-none",
+  "fixed z-50 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain bg-background p-4 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500 sm:p-6 motion-reduce:animate-none motion-reduce:transition-none",
   {
     variants: {
       side: {
         top: "inset-x-0 top-0 max-h-[calc(var(--app-viewport-height)-0.5rem)] w-full border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
         bottom:
-          "inset-x-0 bottom-[var(--erp-keyboard-inset,0px)] max-h-[calc(var(--app-viewport-height)-0.5rem)] w-full border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          "inset-x-0 bottom-[var(--erp-keyboard-inset,0px)] max-h-[calc(var(--erp-visual-viewport-height,var(--app-viewport-height))-0.5rem)] w-full border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
         left: "inset-y-0 start-0 h-(--app-viewport-height) w-[calc(100vw-0.75rem)] max-w-sm border-e data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:w-3/4",
         right:
           "inset-y-0 end-0 h-(--app-viewport-height) w-[calc(100vw-0.75rem)] max-w-sm border-s data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:w-3/4",
@@ -92,7 +92,7 @@ const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   <div
     data-slot="sheet-footer"
     className={cn(
-      "mt-auto flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end *:min-h-11 *:w-full sm:*:w-auto",
+      "mt-auto flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:justify-end *:min-h-11 *:w-full sm:*:w-auto",
       className
     )}
     {...props}
