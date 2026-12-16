@@ -109,6 +109,13 @@ trap 'exit 130' INT TERM
 if want static; then
   step ci-node-tests 'node --test tests/ci-*.node.test.mjs'
   step pr-protection-policy 'node scripts/verify-pr-protection-policy.mjs'
+  # Mirrors the hmd-connector-contract job: fetch only the pinned connector commit, then check.
+  step hmd-connector-contract 'sha=$(node -p "require(\"./.github/hmd-connector-compatibility.json\").connectorCommit") \
+    && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && rm -rf "$OUT/hmd-connector" && git init -q "$OUT/hmd-connector" \
+    && git -C "$OUT/hmd-connector" fetch -q --depth 1 https://github.com/hassandakik/hmd-system-connector "$sha" \
+    && git -C "$OUT/hmd-connector" checkout -q FETCH_HEAD \
+    && node --test tests/hmd-connector-contract.node.test.mjs \
+    && node scripts/hmd-connector-contract-check.mjs . "$OUT/hmd-connector"'
   for s in verify:env-docs audit:type-escapes verify:clean-maintenance-types test:type-env-policy audit:doc-index \
     audit:write-routes audit:write-evidence audit:write-validation audit:toolchain audit:scripts audit:ui-unification audit:layering-debt check:raw-sql; do
     step "${s//:/-}" "npm run $s"
