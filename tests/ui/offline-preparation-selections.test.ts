@@ -104,6 +104,14 @@ describe("bounded offline preparation selections", () => {
       },
       openingStockLocationIds: [61, 62],
       transferHistory: { startDate: "2026-12-02", endDate: "2026-12-09" },
+      stockInSales: null,
+      itemMarket: null,
+      stockQueryPage: null,
+      offloadSearch: null,
+      locationStockMovements: null,
+      ledgerMonthly: null,
+      ledgerPeriod: null,
+      posDaybook: null,
     });
     expect(base.singleCapture.priceListLocationId).toBe(61);
     expect(base.singleCapture.combinedInventory).toBe(true);
@@ -171,10 +179,9 @@ describe("bounded offline preparation selections", () => {
 
   it("keeps prior saved selections usable when Sales Summary was not yet selectable", () => {
     const current = saveOfflinePreparationSelections(actor, selection);
-    const prior = { ...current, singleCapture: { ...current.singleCapture } } as typeof current & {
-      singleCapture: Partial<typeof current.singleCapture>;
-    };
-    delete prior.singleCapture.salesSummary;
+    const singleCapture: Partial<typeof current.singleCapture> = { ...current.singleCapture };
+    delete singleCapture.salesSummary;
+    const prior = { ...current, singleCapture };
     expect(validatePreparationSelections(actor, prior)?.singleCapture.salesSummary).toBeNull();
   });
 
