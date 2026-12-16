@@ -4,9 +4,11 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createHmdLinkedPurchaseServices } from "../server/services/hmdConnector/linkedPurchaseBindings";
+import { createHmdLinkedReceiptServices } from "../server/services/hmdConnector/linkedReceiptBindings";
 import { createHmdPurchaseImportServices } from "../server/services/hmdConnector/purchaseImportBindings";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { createPhase6Purchasing, ERP_COMMIT } from "../../hmd-system-connector/src/purchasing/index.mjs";
+import { createPhase7Inventory } from "../../hmd-system-connector/src/inventory/index.mjs";
 import { createIsolatedFileVault } from "../../hmd-system-connector/src/mcp/isolated-files.mjs";
 import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
 import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
@@ -82,12 +84,15 @@ afterAll(async () => {
   if (!pool) return;
   await pool.query("DROP TRIGGER IF EXISTS hmd_force_linked_audit_failure ON intercompany_audit_events");
   await pool.query("DROP FUNCTION IF EXISTS hmd_force_linked_audit_failure() CASCADE");
+  await pool.query("DROP TRIGGER IF EXISTS hmd_force_linked_receipt_audit_failure ON intercompany_audit_events");
+  await pool.query("DROP FUNCTION IF EXISTS hmd_force_linked_receipt_audit_failure() CASCADE");
   await pool.end();
 });
 
 describe("HMD canonical linked Properties purchase", () => {
   it("exposes a dedicated linked-purchase service instead of routing through the ordinary importer", () => {
     expect(typeof createHmdLinkedPurchaseServices).toBe("function");
+    expect(typeof createHmdLinkedReceiptServices).toBe("function");
   });
 
   it("posts one synthetic linked OTW purchase with exact scope, approval, replay, concurrency and rollback", async () => {
@@ -119,7 +124,17 @@ describe("HMD canonical linked Properties purchase", () => {
       services: createHmdPurchaseImportServices({ erpCommit: ERP_COMMIT }),
       linkedServices: createHmdLinkedPurchaseServices({ erpCommit: ERP_COMMIT }),
     });
-    const registry = buildMcpRegistry(layer.tools, "0.25.0");
+    const receiptLayer = createPhase7Inventory({
+      environment: "isolated",
+      productionEnabled: false,
+      erpCommit: ERP_COMMIT,
+      bindings: [],
+      reviewId: `erp-linked-receipt-${ERP_COMMIT.slice(0, 12)}`,
+      linkedReceiptServices: createHmdLinkedReceiptServices({ erpCommit: ERP_COMMIT }),
+      clock: { now: () => Date.now() },
+      crypto,
+    });
+    const registry = buildMcpRegistry([...layer.tools, ...receiptLayer.tools], "0.26.0");
     const store = createPostgresSecurityStore(pool);
     const service = createOperationService({
       clock: { now: () => Date.now() },
@@ -129,9 +144,9 @@ describe("HMD canonical linked Properties purchase", () => {
         allowOperation: async (_context: unknown, current: typeof actor, intent: Intent) =>
           current.employeeId === world.userId &&
           intent.companyId === world.sourceCompanyId &&
-          layer.checkApprovalIntent(current, intent),
+          layer.checkApprovalIntent(current, intent) && receiptLayer.checkApprovalIntent(current, intent),
         projectRead: async (_context: unknown, _current: typeof actor, intent: Intent, value: unknown) =>
-          layer.checkProjection(intent, value, value as Json),
+          receiptLayer.checkProjection(intent, value, layer.checkProjection(intent, value, value as Json)),
         allowApproval: async (context: unknown, employeeId: string, _requester: typeof actor, intent: Intent) => {
           if (employeeId !== approverId || intent.companyId !== world.sourceCompanyId) return false;
           const result = await (context as { query: Function }).query(
@@ -335,5 +350,138 @@ describe("HMD canonical linked Properties purchase", () => {
       status: "committed",
       replayed: false,
     });
+
+    const inventoryAccountId = Number((await pool.query(
+      "INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,active) VALUES($1,'INVENTORY','Inventory','Current Asset','0',TRUE) RETURNING id",
+      [world.destinationCompanyId]
+    )).rows[0].id);
+    const locationId = Number((await pool.query(
+      "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Synthetic destination warehouse') RETURNING id",
+      [world.destinationCompanyId, `HMD-DST-${suffix}`]
+    )).rows[0].id);
+    const foreignLocationId = Number((await pool.query(
+      "INSERT INTO locations(company_id,code,name) VALUES($1,$2,'Foreign source warehouse') RETURNING id",
+      [world.sourceCompanyId, `HMD-SRC-${suffix}`]
+    )).rows[0].id);
+    const tradeVersion = Number((await pool.query("SELECT version FROM intercompany_trades WHERE id=$1", [tradeId])).rows[0].version);
+    const receiptRequest = (targetTradeId: number, expectedVersion: number, requestKey: string, targetLocationId = locationId) => ({
+      tradeId: targetTradeId,
+      expectedVersion,
+      requestKey,
+      postingDate: day,
+      locationId: targetLocationId,
+      inventoryAccountId,
+      arrivalEvidence: `Synthetic warehouse arrival evidence ${requestKey}`,
+      reason: `Receive approved synthetic linked container ${requestKey}`,
+      confirmPhysicalArrival: true,
+      confirmNoAdditionalUnpostedCharges: true,
+    });
+    const receiptPreview = (request: ReturnType<typeof receiptRequest>) => registry.call(service, "hmd-linked-token", "hmd_linked_receipt_preview", {
+      companyId: world.sourceCompanyId,
+      input: request,
+    }).then((result: any) => result.data);
+    const receiptPrepare = (view: any) => registry.call(service, "hmd-linked-token", "hmd_linked_receipt_post_prepare", {
+      companyId: world.sourceCompanyId,
+      input: { previewId: view.previewId, plan: view.plan },
+      idempotencyKey: view.plan.request.requestKey,
+    });
+    const receiptExecute = (view: any, pending: any) => registry.call(service, "hmd-linked-token", "hmd_linked_receipt_post_execute", {
+      companyId: world.sourceCompanyId,
+      input: { previewId: view.previewId, plan: view.plan },
+      idempotencyKey: view.plan.request.requestKey,
+      approvalId: pending.approvalId,
+    });
+
+    await expect(receiptPreview(receiptRequest(tradeId, tradeVersion, `receipt-${suffix}-foreign`, foreignLocationId))).rejects.toThrow();
+    const scopedView = await receiptPreview(receiptRequest(tradeId, tradeVersion, `receipt-${suffix}-scoped`));
+    expect(scopedView.plan.canonicalPlan).toMatchObject({
+      tradeId,
+      sourceCompanyId: world.sourceCompanyId,
+      destinationCompanyId: world.destinationCompanyId,
+      destinationOrderId: expect.any(Number),
+      locationId,
+      inventoryAccountId,
+      landedCost: "515.00",
+      inventoryValue: "515.00",
+      journal: [
+        expect.objectContaining({ accountId: inventoryAccountId, side: "debit", amount: "515.00" }),
+        expect.objectContaining({ accountId: world.accounts.destinationGitAccountId, side: "credit", amount: "515.00" }),
+      ],
+    });
+    expect(scopedView.plan.canonicalPlan.sourceOrderNumbers).toEqual([`EG-A-${suffix}`, `EG-B-${suffix}`]);
+    expect(scopedView.plan.canonicalPlan.rows).toEqual([
+      expect.objectContaining({ stockItemId: world.stockItemId, quantity: "3.000", landedValue: "309.00" }),
+      expect.objectContaining({ stockItemId: destinationSecondItemId, quantity: "2.000", landedValue: "206.00" }),
+    ]);
+    const scopedPending = await receiptPrepare(scopedView);
+    await approve(scopedPending);
+    const alteredReceipt = structuredClone(scopedView);
+    alteredReceipt.plan.canonicalPlan.inventoryValue = "516.00";
+    await expect(receiptExecute(alteredReceipt, scopedPending)).rejects.toThrow();
+    await pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [world.userId, world.sourceCompanyId]);
+    await expect(receiptExecute(scopedView, scopedPending)).rejects.toThrow();
+    await pool.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [world.userId, world.sourceCompanyId]);
+    await pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [approverId, world.destinationCompanyId]);
+    await expect(receiptExecute(scopedView, scopedPending)).rejects.toThrow();
+    await pool.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [approverId, world.destinationCompanyId]);
+
+    const finalReceiptView = await receiptPreview(receiptRequest(tradeId, tradeVersion, `receipt-${suffix}-final`));
+    const finalReceiptPending = await receiptPrepare(finalReceiptView);
+    await approve(finalReceiptPending);
+    const received = await receiptExecute(finalReceiptView, finalReceiptPending);
+    expect(received).toMatchObject({ status: "committed", replayed: false });
+    expect(await receiptExecute(finalReceiptView, finalReceiptPending)).toMatchObject({ receiptId: received.receiptId, replayed: true });
+    const receiptReadback = await pool.query(
+      `SELECT r.id,r.trade_id,r.location_id,r.inventory_account_id,r.git_account_id,r.landed_cost::text,r.local_charge_total::text,
+        t.original_supplier_po_id,t.destination_po_id,
+        COALESCE(sum(i.landed_value),0)::text AS allocated_value
+       FROM intercompany_destination_receipts r
+       JOIN intercompany_trades t ON t.id=r.trade_id
+       JOIN intercompany_destination_receipt_items i ON i.receipt_id=r.id
+       WHERE r.trade_id=$1
+       GROUP BY r.id,t.original_supplier_po_id,t.destination_po_id`,
+      [tradeId]
+    );
+    expect(receiptReadback.rows).toEqual([
+      expect.objectContaining({ trade_id: tradeId, location_id: locationId, inventory_account_id: inventoryAccountId, git_account_id: world.accounts.destinationGitAccountId, landed_cost: "515.00", local_charge_total: "0.00", allocated_value: "515.00" }),
+    ]);
+    expect((await pool.query("SELECT stock_item_id,quantity::text,total_value::text FROM inventory WHERE company_id=$1 AND location_id=$2 ORDER BY stock_item_id", [world.destinationCompanyId, locationId])).rows).toEqual([
+      { stock_item_id: world.stockItemId, quantity: "3.000", total_value: "309.00" },
+      { stock_item_id: destinationSecondItemId, quantity: "2.000", total_value: "206.00" },
+    ].sort((a, b) => a.stock_item_id - b.stock_item_id));
+    expect((await pool.query(
+      `SELECT e.ledger_account_id,sum(e.debit_amount)::text AS debit,sum(e.credit_amount)::text AS credit
+       FROM intercompany_destination_receipts r JOIN voucher_entries e ON e.voucher_id=r.receipt_voucher_id
+       WHERE r.trade_id=$1 GROUP BY e.ledger_account_id ORDER BY e.ledger_account_id`,
+      [tradeId]
+    )).rows).toEqual(expect.arrayContaining([
+      { ledger_account_id: inventoryAccountId, debit: "515.00", credit: "0.00" },
+      { ledger_account_id: world.accounts.destinationGitAccountId, debit: "0.00", credit: "515.00" },
+    ]));
+
+    const raceTrade = await pool.query("SELECT t.id,t.version FROM intercompany_trades t JOIN containers c ON c.id=t.physical_container_id WHERE c.container_number=$1", [raceContainer]);
+    const raceTradeId = Number(raceTrade.rows[0].id),raceTradeVersion = Number(raceTrade.rows[0].version);
+    const receiptRaceA = await receiptPreview(receiptRequest(raceTradeId, raceTradeVersion, `receipt-${suffix}-race-a`));
+    const receiptRaceB = await receiptPreview(receiptRequest(raceTradeId, raceTradeVersion, `receipt-${suffix}-race-b`));
+    const receiptRacePendingA = await receiptPrepare(receiptRaceA),receiptRacePendingB = await receiptPrepare(receiptRaceB);
+    await approve(receiptRacePendingA);await approve(receiptRacePendingB);
+    const receiptRace = await Promise.allSettled([receiptExecute(receiptRaceA, receiptRacePendingA),receiptExecute(receiptRaceB, receiptRacePendingB)]);
+    expect(receiptRace.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(receiptRace.filter((result) => result.status === "rejected")).toHaveLength(1);
+    expect((await pool.query("SELECT count(*)::int AS n FROM intercompany_destination_receipts WHERE trade_id=$1", [raceTradeId])).rows[0].n).toBe(1);
+
+    const rollbackTrade = await pool.query("SELECT t.id,t.version FROM intercompany_trades t JOIN containers c ON c.id=t.physical_container_id WHERE c.container_number=$1", [rollbackContainer]);
+    const rollbackTradeId = Number(rollbackTrade.rows[0].id),rollbackTradeVersion = Number(rollbackTrade.rows[0].version);
+    const receiptRollbackView = await receiptPreview(receiptRequest(rollbackTradeId, rollbackTradeVersion, `receipt-${suffix}-rollback`));
+    const receiptRollbackPending = await receiptPrepare(receiptRollbackView);await approve(receiptRollbackPending);
+    const balanceBeforeRollback = await pool.query("SELECT stock_item_id,quantity::text,total_value::text FROM inventory WHERE company_id=$1 AND location_id=$2 ORDER BY stock_item_id", [world.destinationCompanyId, locationId]);
+    await pool.query(`CREATE OR REPLACE FUNCTION hmd_force_linked_receipt_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.event_type='intercompany-destination-stock-received' THEN RAISE EXCEPTION 'forced HMD linked receipt audit failure'; END IF; RETURN NEW; END $$`);
+    await pool.query("CREATE TRIGGER hmd_force_linked_receipt_audit_failure BEFORE INSERT ON intercompany_audit_events FOR EACH ROW EXECUTE FUNCTION hmd_force_linked_receipt_audit_failure()");
+    await expect(receiptExecute(receiptRollbackView, receiptRollbackPending)).rejects.toThrow();
+    expect((await pool.query("SELECT id FROM intercompany_destination_receipts WHERE trade_id=$1", [rollbackTradeId])).rows).toEqual([]);
+    expect((await pool.query("SELECT stock_item_id,quantity::text,total_value::text FROM inventory WHERE company_id=$1 AND location_id=$2 ORDER BY stock_item_id", [world.destinationCompanyId, locationId])).rows).toEqual(balanceBeforeRollback.rows);
+    await pool.query("DROP TRIGGER hmd_force_linked_receipt_audit_failure ON intercompany_audit_events");
+    await pool.query("DROP FUNCTION hmd_force_linked_receipt_audit_failure() CASCADE");
+    expect(await receiptExecute(receiptRollbackView, receiptRollbackPending)).toMatchObject({ status: "committed", replayed: false });
   }, 120_000);
 });

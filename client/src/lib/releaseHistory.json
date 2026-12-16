@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.11.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Add a development-only HMD connector binding for the first canonical linked Properties-to-ERP destination receipt.",
+      "Bind the exact trade and relationship versions, original purchase identities, destination warehouse and Inventory account, landed item allocation, and balanced Inventory/GIT settlement to approval.",
+      "Recheck current privileged roles in both companies, execute through the existing linked-receipt transaction service, and independently verify receipt, inventory, accounting, provenance and audit evidence.",
+      "Keep linked receipt reversal, replacement, correction, local-charge, shortage and historical variants unavailable to the connector."
+    ]
+  },
+  {
     "version": "3.10.0",
     "date": "2026-12-16",
     "changes": [
