@@ -112,13 +112,13 @@ function kinshasaRows(
 ): Row[] {
   const basis = reconciliation.kinshasa?.basis;
   if (!basis || !indirect) return [];
-  // Sales cost and mixing were deducted in profit. Reverse those deductions
-  // only inside the comparison of inventory movement with landed costs.
+  // Mixing is shown separately in the summary. Only restore sales cost here.
   const cost = exactCostInExpenses ? totals.totalCost : (reconciliation.kinshasa?.exactCost ?? totals.totalCost);
   const stockChange = differencePositionMoney(stockTotal, basis.stock);
-  const valuation = differencePositionMoney(stockChange + cost + (indirect.stockMixing?.netExpense ?? 0), basis.landed);
+  const valuation = differencePositionMoney(stockChange + cost, basis.landed);
   return [
-    { label: "Opening Net Position Balance", value: differencePositionMoney(basis.accounts, -basis.stock) },
+    { label: "Opening stock", value: basis.stock },
+    { label: "Opening accounts excluding stock", value: basis.accounts },
     { label: "Stock movement versus purchases and transit", value: valuation },
     { label: "Inventory control entries", value: -basis.controls },
     { label: "Voucher debits minus credits", value: basis.imbalance },
@@ -135,7 +135,12 @@ function stockValue(reconciliation: SalesProfitReconciliation) {
 
 /** Stock mixing the bridge adds back: none where income adjustments already explain it. */
 function stockMixing(reconciliation: SalesProfitReconciliation, indirect: IndirectExpenses | undefined) {
-  if (reconciliation.zambiaAdjustments || reconciliation.jnahIncome || reconciliation.kinshasa) return 0;
+  if (
+    reconciliation.zambiaAdjustments ||
+    reconciliation.jnahIncome ||
+    (reconciliation.kinshasa && !reconciliation.kinshasa.basis)
+  )
+    return 0;
   return indirect?.stockMixing?.netExpense ?? 0;
 }
 
@@ -231,21 +236,20 @@ export function comparisonRows(
     ...bridge.incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
     ...(kinshasa || jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
   ];
-  const beiraRows = () => [
+  const summaryRows = (subtotal: number, periodLabel: string) => [
     ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
-    [
-      fromDate ? "Change from opening balances, clearing and stock valuation" : "Opening Balance Net Position",
-      bridge.beiraSubtotal,
-    ] as const,
+    [fromDate ? periodLabel : "Opening Balance Net Position", subtotal] as const,
     ["Remaining difference", otherDifference ?? 0] as const,
   ];
   const middle = mali
     ? maliRows()
-    : bridge.showIncomeRows
-      ? incomeRows()
-      : beiraBasis
-        ? beiraRows()
-        : [["Difference between the reports", difference] as const];
+    : kinshasa?.basis
+      ? summaryRows(sum(bridge.bridgeRows, 0), "Other adjustments for the period")
+      : bridge.showIncomeRows
+        ? incomeRows()
+        : beiraBasis
+          ? summaryRows(bridge.beiraSubtotal, "Change from opening balances, clearing and stock valuation")
+          : [["Difference between the reports", difference] as const];
   return [
     ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
     ["Profit after indirect expenses", bridge.operatingProfit ?? 0],
@@ -266,15 +270,11 @@ export function detailRows(
   return [
     [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
     [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
-    ...(mixing === 0 || mali || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
-    ...(reconciliation.kinshasa?.basis && !fromDate
-      ? [
-          ["Opening stock", reconciliation.kinshasa.basis.stock] as const,
-          ["Opening accounts excluding stock", reconciliation.kinshasa.basis.accounts] as const,
-        ]
-      : []),
+    ...(mixing === 0 || mali || beiraBasis || reconciliation.kinshasa
+      ? []
+      : [["Stock mixing already reflected in inventory", mixing] as const]),
     ...bridge.bridgeRows
-      .filter(({ value }) => !mali && !showIncomeRows && value !== 0)
+      .filter(({ value }) => !mali && (!showIncomeRows || reconciliation.kinshasa?.basis) && value !== 0)
       .map(({ label, value }) => [label, value] as const),
     ...(!otherDifference || mali || showIncomeRows || beiraBasis
       ? []
@@ -290,8 +290,8 @@ export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kin
     return !reconciliation.kinshasa.basis
       ? "Opening and stock records are unavailable. The remaining difference is unresolved."
       : kinshasaAllTime
-        ? "Opening Net Position Balance combines recorded opening stock and accounts. Unequal voucher debits and credits need review."
-        : "Figures use the selected dates. Stock mixing is already included in indirect expenses.";
+        ? "Opening Balance Net Position is a subtotal of opening balances, sales and income adjustments, stock movements and voucher differences. Expand below to see each amount."
+        : "The subtotal groups the adjustments for the selected dates. Expand below to see each amount.";
   if (reconciliation.jnahIncome)
     return "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total.";
   if (reconciliation.zambiaAdjustments)
