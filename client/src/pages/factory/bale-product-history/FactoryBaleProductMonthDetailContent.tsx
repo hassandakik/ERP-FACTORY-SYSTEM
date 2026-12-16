@@ -1,6 +1,6 @@
 // Extracted from ./FactoryBaleProductMonthDetail.tsx
 import { Pencil } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 import { useFactoryBaleProductMonthDetailState } from "./useFactoryBaleProductMonthDetailState";
 

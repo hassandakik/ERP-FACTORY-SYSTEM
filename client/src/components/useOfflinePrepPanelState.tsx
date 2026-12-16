@@ -18,6 +18,15 @@ import {
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
 import { voidAsync } from "@/lib/voidAsync";
 
+import { prepareSavedWorkspaceAssets } from "@/lib/offline/prepareSavedWorkspaceAssets";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
+import { readOfflinePreparationLedger, type OfflinePreparationLedger } from "@/lib/offline/offlinePreparationLedger";
+import { prepareSelectedInventoryPages } from "@/lib/offline/prepareSelectedInventoryPages";
+import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDaybookPages";
+import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
+import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
+import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
@@ -34,6 +43,8 @@ export function useOfflinePrepPanelState() {
   const [vaultPassphrase, setVaultPassphrase] = useState("");
   const [protectedSnapshot, setProtectedSnapshot] = useState(false);
   const [vaultUnlocked, setVaultUnlocked] = useState(false);
+  const [prepController, setPrepController] = useState<AbortController | null>(null);
+  const [preparationLedger, setPreparationLedger] = useState<OfflinePreparationLedger | null>(null);
 
   useEffect(() => {
     setVaultPassphrase("");
@@ -47,10 +58,16 @@ export function useOfflinePrepPanelState() {
       setReadiness(null);
       setProtectedSnapshot(false);
       setVaultUnlocked(false);
+      setPreparationLedger(null);
       return;
     }
-    const [r, grant] = await Promise.all([getScopedOfflineReadiness(actor), getOfflineReadGrant(actor)]);
+    const [r, grant, ledger] = await Promise.all([
+      getScopedOfflineReadiness(actor),
+      getOfflineReadGrant(actor),
+      readOfflinePreparationLedger(actor),
+    ]);
     setReadiness(r);
+    setPreparationLedger(ledger);
     setProtectedSnapshot(grant?.protection === "erp-offline-aes-gcm-v1");
     setVaultUnlocked(isVerifiedOfflineReadVaultUnlocked(actor));
   }, [companyId]);
@@ -59,7 +76,13 @@ export function useOfflinePrepPanelState() {
     void loadReadiness();
     const onScopeVerified = voidAsync(loadReadiness);
     window.addEventListener("erp:offline-read-scope-verified", onScopeVerified);
-    return () => window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
+    window.addEventListener("erp:offline-core-refreshed", onScopeVerified);
+    window.addEventListener("erp:offline-vault-state-changed", onScopeVerified);
+    return () => {
+      window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
+      window.removeEventListener("erp:offline-core-refreshed", onScopeVerified);
+      window.removeEventListener("erp:offline-vault-state-changed", onScopeVerified);
+    };
   }, [loadReadiness]);
 
   const handlePrepare = async () => {
@@ -80,6 +103,8 @@ export function useOfflinePrepPanelState() {
       return;
     }
     setRunning(true);
+    const controller = new AbortController();
+    setPrepController(controller);
     setDetailsOpen(true);
     setProgress({
       phase: "sw",
@@ -97,10 +122,17 @@ export function useOfflinePrepPanelState() {
         companyId,
         (p) => setProgress({ ...p }),
         selectedCompany?.companyType ?? "properties",
-        vaultPassphrase
+        vaultPassphrase,
+        controller.signal
       );
       await loadReadiness();
       if (outcome.phase === "done") {
+        await prepareSelectedDaybookPages(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedInventoryPages(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedStockItemPages(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedSalesDetailPages(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedSingleCaptures(getVerifiedOfflineReadScope()!, controller.signal);
+        if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
         toast({
@@ -117,6 +149,7 @@ export function useOfflinePrepPanelState() {
       });
     } finally {
       setVaultPassphrase("");
+      setPrepController(null);
       setRunning(false);
     }
   };
@@ -125,6 +158,7 @@ export function useOfflinePrepPanelState() {
     const unlocked = await unlockVerifiedOfflineReadVault(vaultPassphrase);
     setVaultPassphrase("");
     setVaultUnlocked(unlocked);
+    if (unlocked) await loadReadiness();
     toast({
       title: unlocked ? "Offline snapshots unlocked" : "Unlock failed",
       description: unlocked
@@ -136,13 +170,7 @@ export function useOfflinePrepPanelState() {
 
   // Summarise readiness
   const statusBadge = () => {
-    if (running)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Preparing…
-        </Badge>
-      );
+    if (running) return renderBadge();
     if (!readiness || readiness.preparedAt === null)
       return (
         <Badge variant="outline" className="gap-1 text-muted-foreground">
@@ -194,6 +222,17 @@ export function useOfflinePrepPanelState() {
     setVaultUnlocked,
     handlePrepare,
     handleUnlock,
+    cancelPreparation: () => prepController?.abort(),
+    preparationLedger,
     statusBadge,
   };
+}
+
+function renderBadge() {
+  return (
+    <Badge variant="outline" className="gap-1">
+      <Loader2 className="h-3 w-3 animate-spin" />
+      Preparing…
+    </Badge>
+  );
 }

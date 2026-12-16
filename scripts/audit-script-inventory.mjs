@@ -240,7 +240,8 @@ function executeScript(script, args) {
   return spawnSync(process.execPath, [path.join("scripts", script), ...args], {
     cwd: projectRoot,
     encoding: "utf8",
-    timeout: 120000,
+    // The full single-threaded test compiler can take several minutes on small runners.
+    timeout: script === "verify-test-typecheck.mjs" ? 480000 : 120000,
     maxBuffer: 64 * 1024 * 1024,
   });
 }

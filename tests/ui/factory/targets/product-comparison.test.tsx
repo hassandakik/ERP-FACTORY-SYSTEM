@@ -5,12 +5,12 @@
  * the difference and the % change; export the same numbers to Excel.
  */
 import { defined } from "@shared/defined";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent,screen,waitFor,within } from "@testing-library/react";
+import { describe,expect,it,vi } from "vitest";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import ProductComparisonCharts from "@/pages/factory/productcomparison/ProductComparisonCharts";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,respond,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { REPORT_URL } from "./productionComparisonFixtures";
 

@@ -1,17 +1,16 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-// Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { formatNumber } from "@/lib/formatNumber";
 import { API } from "@/lib/api/endpoints";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { type MetricKey, buildRenderValue, createComparisonMetricFormatter } from "./createComparisonMetricFormatter";
+export { type MetricKey } from "./createComparisonMetricFormatter";
 
 export interface LocationOption {
   id: number;
@@ -24,16 +23,6 @@ export interface StockGroupOption {
 }
 
 export type GroupingType = "daily" | "monthly" | "yearly";
-
-export type MetricKey =
-  | "stockInQty"
-  | "stockInValue"
-  | "stockInAvgRate"
-  | "stockOutQty"
-  | "totalSales"
-  | "costOfSales"
-  | "costProfit"
-  | "avgProfitPerBale";
 
 interface Metrics {
   stockInQty: number;
@@ -260,17 +249,8 @@ export function useStockInSalesReportComparisonState() {
     setItemMetric("costProfit");
   };
 
-  const renderValue = (
-    key: MetricKey,
-    kind: "qty" | "money" | "rate",
-    value: number,
-    difference = false
-  ): ReactNode => (
-    <span className={`font-mono text-sm ${difference ? differenceClass(value) : ""}`}>
-      {difference && value > 0 ? "+" : ""}
-      {formatMetric(key, kind, value)}
-    </span>
-  );
+  const renderValue = buildRenderValue(differenceClass, formatMetric);
+  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return {
     filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl]),
     itemRowsComplete,
@@ -284,9 +264,7 @@ export function useStockInSalesReportComparisonState() {
     isFetching,
     isLoading,
     itemMetric,
-    itemPage,
-    itemTotalPages,
-    pagedItemRows,
+    ...itemPagination,
     itemRules,
     period,
     refetch,
@@ -296,7 +274,6 @@ export function useStockInSalesReportComparisonState() {
     selectedItemMetric,
     setGrouping,
     setItemMetric,
-    setItemPage,
     setPeriod,
     setSearch,
     setSideAGroupIds,
@@ -313,26 +290,5 @@ export function useStockInSalesReportComparisonState() {
     sortedLocations,
     summary,
     swapSides,
-  };
-}
-
-function createComparisonMetricFormatter(
-  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"],
-  projection: ReturnType<typeof useUsdReportProjection>
-) {
-  return (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
-    if (kind === "qty") return formatNumber(value, 3);
-    if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
-    if (projection.currencyCode !== "USD") {
-      const converted = projection.amount(value);
-      if (converted !== null) {
-        const label =
-          projection.currencyCode === "CFA"
-            ? `CFA ${formatNumber(Math.abs(converted), 2)}`
-            : formatMoneyDisplay(Math.abs(converted), { currency: projection.currencyCode });
-        return `${value < 0 ? "-" : ""}${label}`;
-      }
-    }
-    return `${value < 0 ? "-" : ""}$ ${formatNumber(Math.abs(value), key === "avgProfitPerBale" ? 2 : 6)}`;
   };
 }

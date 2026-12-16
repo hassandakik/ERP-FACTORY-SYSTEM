@@ -16,105 +16,62 @@ import { labelled } from "../shared/factoryA11yProps";
 const BACK_BUTTON = { variant: "ghost", size: "icon", ...labelled("Back", "button-back") } as const;
 
 export default function FactoryCustomerStatement() {
-  const {
-    accessReady,
-    companyId,
-    activeCustomerTab,
-    addPriceDestination,
-    customerId,
-    deletePriceMutation,
-    draftNote,
-    fileInputRef,
-    filterDateFrom,
-    filterDateTo,
-    filterDestination,
-    filteredHistory,
-    statementRules,
-    formatDisplayDate,
-    handleExcelUpload,
-    handlePriceListTemplateDownload,
-    handleSavePrices,
-    hasFilters,
-    hasPriceEdits,
-    accessQuery,
-    statementQuery,
-    navigate,
-    newCode,
-    newDestination,
-    newPrice,
-    priceDestination,
-    priceDestinationsQuery,
-    priceEdits,
-    priceListQuery,
-    recordChanges,
-    rowNotes,
-    saveNoteMutation,
-    savePricesMutation,
-    saveRowNote,
-    savingRowNote,
-    selectPriceDestination,
-    setDraftNote,
-    setFilterDateFrom,
-    setFilterDateTo,
-    setFilterDestination,
-    setNewCode,
-    setNewDestination,
-    setNewPrice,
-    setPriceEdits,
-    setRequestedCustomerTab,
-    setRowNotes,
-    showPriceListTab,
-    showStatementTab,
-    statement,
-    totals,
-  } = useFactoryCustomerStatementState();
+  const model = useFactoryCustomerStatementState();
 
-  const statementError = statementQuery.isError && (
+  const statementError = model.statementQuery.isError && (
     <ErrorState
       title="Could not load the customer statement"
-      description={statement ? "Showing the last loaded statement." : statementQuery.error?.message}
+      description={model.statement ? "Showing the last loaded statement." : model.statementQuery.error?.message}
       actionLabel="Retry"
-      onAction={() => void statementQuery.refetch()}
-      actionPending={statementQuery.isFetching}
+      onAction={() => void model.statementQuery.refetch()}
+      actionPending={model.statementQuery.isFetching}
     />
   );
 
-  if (!statement) {
+  if (!model.statement) {
     return (
       <div className="space-y-4 sm:p-6">
         <PageHeader
           title="Customer Statement"
-          onBack={() => navigate("/factory/customers")}
+          onBack={() => model.navigate("/factory/customers")}
           backButtonTestId="button-back"
         />
-        {showStatementTab && hasFilters && (
+        {model.showStatementTab && model.hasFilters && (
           <FactoryCustomerStatementFilters
-            filterDestination={filterDestination}
-            setFilterDestination={setFilterDestination}
-            filterDateFrom={filterDateFrom}
-            filterDateTo={filterDateTo}
-            setFilterDateFrom={setFilterDateFrom}
-            setFilterDateTo={setFilterDateTo}
-            hasFilters={hasFilters}
+            filterDestination={model.filterDestination}
+            setFilterDestination={model.setFilterDestination}
+            filterDateFrom={model.filterDateFrom}
+            filterDateTo={model.filterDateTo}
+            setFilterDateFrom={model.setFilterDateFrom}
+            setFilterDateTo={model.setFilterDateTo}
+            hasFilters={model.hasFilters}
           />
         )}
-        {statementQuery.isLoading && <LoadingState title="Loading customer statement…" />}
+        {model.statementQuery.isLoading && <LoadingState title="Loading customer statement…" />}
         {statementError}
-        {statementQuery.isSuccess && statementQuery.data === null && (
+        {model.statementQuery.isSuccess && model.statementQuery.data === null && (
           <EmptyState title="Customer not found" data-testid="text-not-found" />
         )}
       </div>
     );
   }
 
-  const { customer, currentBalance, currentBalanceSide, openingBalance, openingBalanceSide } = statement;
+  const { customer, currentBalance, currentBalanceSide, openingBalance, openingBalanceSide } = model.statement;
   const hasOpeningBalance = Number(openingBalance || 0) !== 0;
 
+  const statementFilters = {
+    filterDestination: model.filterDestination,
+    setFilterDestination: model.setFilterDestination,
+    filterDateFrom: model.filterDateFrom,
+    filterDateTo: model.filterDateTo,
+    setFilterDateFrom: model.setFilterDateFrom,
+    setFilterDateTo: model.setFilterDateTo,
+  };
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <Button {...BACK_BUTTON} onClick={() => navigate("/factory/customers")}>
+        <Button {...BACK_BUTTON} onClick={() => model.navigate("/factory/customers")}>
           <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Button>
         <div className="flex-1 min-w-0">
@@ -130,12 +87,12 @@ export default function FactoryCustomerStatement() {
             </p>
           )}
         </div>
-        {showStatementTab && (
+        {model.showStatementTab && (
           <CustomerStatementExports
-            customerId={customerId}
-            filterDateFrom={filterDateFrom}
-            filterDateTo={filterDateTo}
-            filterDestination={filterDestination}
+            customerId={model.customerId}
+            filterDateFrom={model.filterDateFrom}
+            filterDateTo={model.filterDateTo}
+            filterDestination={model.filterDestination}
           />
         )}
       </div>
@@ -143,7 +100,7 @@ export default function FactoryCustomerStatement() {
       {statementError}
 
       {/* Balance cards */}
-      {showStatementTab && (
+      {model.showStatementTab && (
         <div className={`grid grid-cols-1 gap-4 mb-6 ${hasOpeningBalance ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">Current Balance</p>
@@ -168,36 +125,36 @@ export default function FactoryCustomerStatement() {
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">Total Invoices</p>
             <p className="text-2xl font-bold" data-testid="text-total-invoices">
-              {statement.invoices.length}
+              {model.statement.invoices.length}
             </p>
           </div>
         </div>
       )}
 
       {/* Tabs */}
-      {!accessReady ? (
-        <FactoryHubAccessState query={accessQuery} companyId={companyId} className="m-0" />
-      ) : activeCustomerTab ? (
+      {!model.accessReady ? (
+        <FactoryHubAccessState query={model.accessQuery} companyId={model.companyId} className="m-0" />
+      ) : model.activeCustomerTab ? (
         <Tabs
-          value={activeCustomerTab}
-          onValueChange={(value) => setRequestedCustomerTab(value as "statement" | "pricelist")}
+          value={model.activeCustomerTab}
+          onValueChange={(value) => model.setRequestedCustomerTab(value as "statement" | "pricelist")}
           className="flex-1"
         >
           <TabsList className="mb-4" aria-label="Customer statement sections">
-            {showStatementTab && (
+            {model.showStatementTab && (
               <TabsTrigger value="statement" data-testid="tab-statement">
                 Statement
               </TabsTrigger>
             )}
-            {showPriceListTab && (
+            {model.showPriceListTab && (
               <TabsTrigger value="pricelist" data-testid="tab-pricelist">
                 Price List
-                {(priceListQuery.data?.length ?? 0) > 0 && (
+                {(model.priceListQuery.data?.length ?? 0) > 0 && (
                   <Badge
                     variant="secondary"
                     className="ms-2 text-[11px] no-default-hover-elevate no-default-active-elevate"
                   >
-                    {priceListQuery.data?.length}
+                    {model.priceListQuery.data?.length}
                   </Badge>
                 )}
               </TabsTrigger>
@@ -205,66 +162,61 @@ export default function FactoryCustomerStatement() {
           </TabsList>
 
           {/* ─── Statement Tab ─── */}
-          {showStatementTab && (
+          {model.showStatementTab && (
             <FactoryCustomerStatementTab
-              filterDestination={filterDestination}
-              setFilterDestination={setFilterDestination}
-              filterDateFrom={filterDateFrom}
-              filterDateTo={filterDateTo}
-              setFilterDateFrom={setFilterDateFrom}
-              setFilterDateTo={setFilterDateTo}
-              hasFilters={hasFilters}
-              filteredHistory={filteredHistory}
-              statement={statement}
-              totals={totals}
-              statementRules={statementRules}
-              formatDisplayDate={formatDisplayDate}
-              navigate={navigate}
-              recordChanges={recordChanges}
-              rowNotes={rowNotes}
-              saveRowNote={saveRowNote}
-              savingRowNote={savingRowNote}
-              setRowNotes={setRowNotes}
-              draftNote={draftNote}
-              setDraftNote={setDraftNote}
-              saveNoteMutation={saveNoteMutation}
+              {...statementFilters}
+              hasFilters={model.hasFilters}
+              filteredHistory={model.filteredHistory}
+              statement={model.statement}
+              totals={model.totals}
+              statementRules={model.statementRules}
+              formatDisplayDate={model.formatDisplayDate}
+              navigate={model.navigate}
+              recordChanges={model.recordChanges}
+              rowNotes={model.rowNotes}
+              saveRowNote={model.saveRowNote}
+              savingRowNote={model.savingRowNote}
+              setRowNotes={model.setRowNotes}
+              draftNote={model.draftNote}
+              setDraftNote={model.setDraftNote}
+              saveNoteMutation={model.saveNoteMutation}
             />
           )}
 
           {/* ─── Price List Tab ─── */}
-          {showPriceListTab && (
+          {model.showPriceListTab && (
             <TabsContent value="pricelist">
               <FactoryCustomerPriceListTab
-                addPriceDestination={addPriceDestination}
-                deletePriceMutation={deletePriceMutation}
-                fileInputRef={fileInputRef}
-                handleExcelUpload={handleExcelUpload}
-                handlePriceListTemplateDownload={handlePriceListTemplateDownload}
-                handleSavePrices={handleSavePrices}
-                hasPriceEdits={hasPriceEdits}
-                newDestination={newDestination}
-                priceDestination={priceDestination}
-                priceDestinationsQuery={priceDestinationsQuery}
-                recordChanges={recordChanges}
-                savePricesMutation={savePricesMutation}
-                selectPriceDestination={selectPriceDestination}
-                setNewDestination={setNewDestination}
+                addPriceDestination={model.addPriceDestination}
+                deletePriceMutation={model.deletePriceMutation}
+                fileInputRef={model.fileInputRef}
+                handleExcelUpload={model.handleExcelUpload}
+                handlePriceListTemplateDownload={model.handlePriceListTemplateDownload}
+                handleSavePrices={model.handleSavePrices}
+                hasPriceEdits={model.hasPriceEdits}
+                newDestination={model.newDestination}
+                priceDestination={model.priceDestination}
+                priceDestinationsQuery={model.priceDestinationsQuery}
+                recordChanges={model.recordChanges}
+                savePricesMutation={model.savePricesMutation}
+                selectPriceDestination={model.selectPriceDestination}
+                setNewDestination={model.setNewDestination}
               />
 
               <FactoryCustomerStatementSection
-                deletePriceMutation={deletePriceMutation}
-                handleSavePrices={handleSavePrices}
-                newCode={newCode}
-                newPrice={newPrice}
-                priceDestination={priceDestination}
-                priceDestinationsQuery={priceDestinationsQuery}
-                priceEdits={priceEdits}
-                priceListQuery={priceListQuery}
-                recordChanges={recordChanges}
-                savePricesMutation={savePricesMutation}
-                setNewCode={setNewCode}
-                setNewPrice={setNewPrice}
-                setPriceEdits={setPriceEdits}
+                deletePriceMutation={model.deletePriceMutation}
+                handleSavePrices={model.handleSavePrices}
+                newCode={model.newCode}
+                newPrice={model.newPrice}
+                priceDestination={model.priceDestination}
+                priceDestinationsQuery={model.priceDestinationsQuery}
+                priceEdits={model.priceEdits}
+                priceListQuery={model.priceListQuery}
+                recordChanges={model.recordChanges}
+                savePricesMutation={model.savePricesMutation}
+                setNewCode={model.setNewCode}
+                setNewPrice={model.setNewPrice}
+                setPriceEdits={model.setPriceEdits}
               />
 
               <p className="text-xs text-muted-foreground mt-3">

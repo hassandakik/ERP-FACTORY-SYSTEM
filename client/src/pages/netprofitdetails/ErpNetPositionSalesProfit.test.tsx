@@ -17,13 +17,10 @@ const defaultReport = (url: string) =>
       };
 
 beforeEach(() => {
-  getReport.mockReset();
-  getReport.mockImplementation(defaultReport);
+  getReport.mockReset().mockImplementation(defaultReport);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    return new Response(JSON.stringify(getReport(url)), {
-      headers: { "content-type": "application/json" },
-    });
+    return Response.json(getReport(url));
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -251,9 +248,9 @@ it("reports the outstanding Kinshasa difference after identified adjustments", a
 });
 
 it.each([
-  [undefined, 130, 20, 10],
-  ["2026-01-02", 110, 0, 10],
-  [undefined, 131, 20, 11],
+  [undefined, 130, 20, 16],
+  ["2026-01-02", 110, 0, 16],
+  [undefined, 131, 20, 17],
 ] as const)(
   "keeps Kinshasa openings independent of the reported position (%s, %s)",
   async (fromDate, position, stock, residual) => {
@@ -283,6 +280,8 @@ it.each([
       </ReportTestProviders>
     );
     expect((await screen.findByText("Remaining difference")).nextElementSibling).toHaveTextContent(`${residual}.00`);
+    // Management expenses include 20 operating plus 6 mixing. The bridge restores the 6 once.
+    expect(screen.getByText("Profit after indirect expenses").nextElementSibling).toHaveTextContent("94.00");
     expect(screen.getByText("Stock mixing already reflected in inventory").nextElementSibling).toHaveTextContent(
       "6.00"
     );
@@ -298,3 +297,21 @@ it.each([
     }
   }
 );
+
+it("requests today's sales separately when the card has no balance comparison", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 16, 12));
+  try {
+    render(
+      <ReportTestProviders>
+        <ErpNetPositionSalesProfit companyId={1} />
+      </ReportTestProviders>
+    );
+    const card = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(card).toHaveTextContent("Today’s Sales Cost Profit");
+    expect(card).toHaveTextContent("Net Position shows balance-sheet balances");
+    expect(getReport).toHaveBeenCalledWith(expect.stringContaining("summary?startDate=2026-12-16&endDate=2026-12-16"));
+  } finally {
+    vi.useRealTimers();
+  }
+});

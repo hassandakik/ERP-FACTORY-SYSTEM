@@ -144,12 +144,12 @@ it(
       const fetchDay = async (date: string) => {
         const daybook = await agent.get("/api/daybook").query({ startDate: date, endDate: date, page: 1, limit: 100 });
         expect(daybook.status, daybook.text).toBe(200);
-        return daybook.body.items as { _type: string; data: { id: number; voucherDate?: string } }[];
+        return daybook.body.items as { _type: string; data: { id: number; receiptJournalId?: number } }[];
       };
       const posted = await fetchDay(newDate);
-      expect(posted.some((row) => row._type === "offload" && row.data.id === -received.receiptId)).toBe(true);
-      const journalRow = posted.find((row) => row._type === "voucher" && row.data.id === vid);
-      expect(journalRow?.data.voucherDate).toBe(newDate);
+      const offload = posted.find((row) => row._type === "offload" && row.data.id === -received.receiptId);
+      expect(offload?.data.receiptJournalId).toBe(vid);
+      expect(posted.some((row) => row._type === "voucher" && row.data.id === vid)).toBe(false);
       const former = await fetchDay(oldDate);
       expect(former.some((row) => row._type === "offload" && row.data.id === -received.receiptId)).toBe(false);
       expect(former.some((row) => row._type === "voucher" && row.data.id === vid)).toBe(false);

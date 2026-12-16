@@ -145,15 +145,7 @@ export function useAnalyticsLegacyProfitAndLoss({
   });
 
   // Toggle Net Profit section expansion
-  const toggleNetProfitSection = (section: string) => {
-    const newExpanded = new Set(expandedNetProfitSections);
-    if (newExpanded.has(section)) {
-      newExpanded.delete(section);
-    } else {
-      newExpanded.add(section);
-    }
-    setExpandedNetProfitSections(newExpanded);
-  };
+  const toggleNetProfitSection = buildToggleNetProfitSection(expandedNetProfitSections, setExpandedNetProfitSections);
 
   // Toggle stock group expansion and fetch items
   const toggleStockGroup = async (groupId: number) => {
@@ -211,5 +203,20 @@ export function useAnalyticsLegacyProfitAndLoss({
     toggleNetProfitSection,
     toggleStockGroup,
     userCompanies,
+  };
+}
+
+function buildToggleNetProfitSection(
+  expandedNetProfitSections: Set<string>,
+  setExpandedNetProfitSections: React.Dispatch<React.SetStateAction<Set<string>>>
+) {
+  return (section: string) => {
+    const newExpanded = new Set(expandedNetProfitSections);
+    if (newExpanded.has(section)) {
+      newExpanded.delete(section);
+    } else {
+      newExpanded.add(section);
+    }
+    setExpandedNetProfitSections(newExpanded);
   };
 }

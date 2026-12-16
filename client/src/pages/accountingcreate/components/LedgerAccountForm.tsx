@@ -22,25 +22,10 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
+import { subTypesFor } from "./subTypesFor";
 
 const LEDGER_ACCOUNT_FORM_DESCRIPTION =
   "Create an account with the correct type, grouping, and optional opening balance.";
-
-// Get available subtypes based on account type
-function subTypesFor(accountType: string | undefined) {
-  switch (accountType) {
-    case "Income":
-      return ["Direct Income", "Indirect Income"];
-    case "Expense":
-      return ["Direct Expense", "Indirect Expense"];
-    case "Liability":
-      return ["Current Liability", "Long-term Liability", "Loans Payable", "Output Tax", "Tax Payable"];
-    case "Asset":
-      return ["Current Asset", "Fixed Asset", "Input Tax", "Tax Receivable"];
-    default:
-      return [];
-  }
-}
 
 async function fetchLedgerAccountOptions(companyId: number | undefined): Promise<LedgerAccountOption[]> {
   const url = companyId ? `/api/ledger-accounts?companyId=${companyId}` : API.ledgerAccounts.list.path;

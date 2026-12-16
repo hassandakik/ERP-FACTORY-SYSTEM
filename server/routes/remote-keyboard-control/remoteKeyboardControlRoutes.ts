@@ -103,33 +103,7 @@ export function registerRemoteKeyboardControlRoutes(app: Express): void {
     }
   );
 
-  app.post(
-    "/api/screen-feed/control/sessions/:sessionId/keyboard-authorization/revoke",
-    requireAuth,
-    keyboardPermission,
-    validateRequest(authorizationInput),
-    async (req, res) => {
-      if (!requireController(req, res)) return;
-      try {
-        const session = getRemoteControlSession(req.params.sessionId);
-        if (!session || session.companyId !== getSessionCompanyId(req)) {
-          return res.status(404).json({ message: "Support session not found." });
-        }
-        revokeRemoteKeyboardControl({ sessionId: session.id, controllerUserId: sessionUserId(req) });
-        await writeRemoteSupportAudit({
-          event: "keyboard_revoked",
-          session: getRemoteControlSession(session.id) ?? session,
-          actorUserId: sessionUserId(req),
-          actorUsername: sessionUsername(req),
-          details: { capability: "keyboard", status: "requested", route: session.targetRoute },
-        });
-        res.setHeader("Cache-Control", "no-store");
-        res.json({ authorization: null });
-      } catch (error) {
-        handleError(error, res);
-      }
-    }
-  );
+  registerKeyboardAuthorizationRevocation(app);
 
   app.get("/api/screen-feed/control/keyboard-commands", requireLogin, (req, res) => {
     const sessionId = typeof req.query.sessionId === "string" ? req.query.sessionId : "";
@@ -271,4 +245,34 @@ export function registerRemoteKeyboardControlRoutes(app: Express): void {
   );
 
   registerRemoteKeyboardCommandResultRoute(app);
+}
+
+function registerKeyboardAuthorizationRevocation(app: Express) {
+  app.post(
+    "/api/screen-feed/control/sessions/:sessionId/keyboard-authorization/revoke",
+    requireAuth,
+    keyboardPermission,
+    validateRequest(authorizationInput),
+    async (req, res) => {
+      if (!requireController(req, res)) return;
+      try {
+        const session = getRemoteControlSession(req.params.sessionId);
+        if (!session || session.companyId !== getSessionCompanyId(req)) {
+          return res.status(404).json({ message: "Support session not found." });
+        }
+        revokeRemoteKeyboardControl({ sessionId: session.id, controllerUserId: sessionUserId(req) });
+        await writeRemoteSupportAudit({
+          event: "keyboard_revoked",
+          session: getRemoteControlSession(session.id) ?? session,
+          actorUserId: sessionUserId(req),
+          actorUsername: sessionUsername(req),
+          details: { capability: "keyboard", status: "requested", route: session.targetRoute },
+        });
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ authorization: null });
+      } catch (error) {
+        handleError(error, res);
+      }
+    }
+  );
 }

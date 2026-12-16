@@ -78,21 +78,7 @@ export function FactoryContactsSection({
           icon={<UsersRound className="h-5 w-5 text-indigo-600 dark:text-violet-300" />}
           showBackButton
         >
-          <RowsExportMenu
-            title="Contacts"
-            rows={orderedContacts}
-            columns={[
-              { header: "Name", value: (c) => c.name },
-              ...(show("role") ? [{ header: "Role", value: (c: Contact) => c.role }] : []),
-              {
-                header: "Phone Numbers",
-                value: (c) => c.numbers.map((n) => (n.label ? `${n.number} (${n.label})` : n.number)).join("\n"),
-              },
-              ...(show("notes") ? [{ header: "Notes", value: (c: Contact) => c.notes }] : []),
-            ]}
-            resource="factory.employees"
-            data-testid="button-export-contacts"
-          />
+          {renderContacts(orderedContacts, show)}
           {canCreateContact && (
             <Button
               size="sm"
@@ -191,14 +177,7 @@ export function FactoryContactsSection({
         />
 
         {isLoading ? (
-          <div className="space-y-2" aria-label="Loading contacts">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-12 animate-pulse rounded-xl border border-border bg-white/70 dark:border-indigo-400/15 dark:bg-muted"
-              />
-            ))}
-          </div>
+          renderContactsLoading()
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
             <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
@@ -264,6 +243,39 @@ export function FactoryContactsSection({
           noun="contacts"
         />
       </div>
+    </div>
+  );
+}
+
+function renderContacts(orderedContacts: Contact[], show: (key: string) => boolean) {
+  return (
+    <RowsExportMenu
+      title="Contacts"
+      rows={orderedContacts}
+      columns={[
+        { header: "Name", value: (c) => c.name },
+        ...(show("role") ? [{ header: "Role", value: (c: Contact) => c.role }] : []),
+        {
+          header: "Phone Numbers",
+          value: (c) => c.numbers.map((n) => (n.label ? `${n.number} (${n.label})` : n.number)).join("\n"),
+        },
+        ...(show("notes") ? [{ header: "Notes", value: (c: Contact) => c.notes }] : []),
+      ]}
+      resource="factory.employees"
+      data-testid="button-export-contacts"
+    />
+  );
+}
+
+function renderContactsLoading() {
+  return (
+    <div className="space-y-2" aria-label="Loading contacts">
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="h-12 animate-pulse rounded-xl border border-border bg-white/70 dark:border-indigo-400/15 dark:bg-muted"
+        />
+      ))}
     </div>
   );
 }

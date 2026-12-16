@@ -41,9 +41,7 @@ export function useSalesReportLegacyData() {
   }, [searchTerm]);
 
   // Fetch locations
-  const { data: locations = [] } = useQuery<ApiListRow[]>({
-    queryKey: [API.locations.list.path],
-  });
+  const { data: locations = [] } = useSalesReportQuery();
 
   // Fetch stock groups
   const { data: stockGroups = [] } = useQuery<ApiListRow[]>({
@@ -51,11 +49,7 @@ export function useSalesReportLegacyData() {
   });
 
   // Resolve selected group names (for multi-company query)
-  const selectedStockGroupNames = useMemo(
-    () => stockGroups.filter((g) => selectedStockGroups.includes(String(g.id))).map((g) => g.name as string),
-    [stockGroups, selectedStockGroups]
-  );
-
+  const selectedStockGroupNames = useSelectedGroupNames(stockGroups, selectedStockGroups);
   // Wave 4 heavy-read path: the interactive list requests only SQL-aggregated
   // summary rows. Raw sale lines are fetched only for explicit export/drill-down.
   const singleSummaryParams = new URLSearchParams();
@@ -127,16 +121,19 @@ export function useSalesReportLegacyData() {
     refetchOnReconnect: false,
     placeholderData: (previous) => previous,
   });
-  return {
-    singleSummaryUrl,
-    multiSummaryUrl,
-    selectedCompany,
+  const reportFilters = {
     periodFilter,
     setPeriodFilter,
     selectedLocations,
     setSelectedLocations,
     selectedStockGroups,
     setSelectedStockGroups,
+  };
+  return {
+    singleSummaryUrl,
+    multiSummaryUrl,
+    selectedCompany,
+    ...reportFilters,
     searchTerm,
     setSearchTerm,
     grouping,
@@ -168,4 +165,17 @@ export function useSalesReportLegacyData() {
     isErrorMulti,
     refetchMulti,
   };
+}
+
+function useSalesReportQuery() {
+  return useQuery<ApiListRow[]>({
+    queryKey: [API.locations.list.path],
+  });
+}
+
+function useSelectedGroupNames(stockGroups: ApiListRow[], selectedStockGroups: string[]) {
+  return useMemo(
+    () => stockGroups.filter((g) => selectedStockGroups.includes(String(g.id))).map((g) => g.name as string),
+    [stockGroups, selectedStockGroups]
+  );
 }

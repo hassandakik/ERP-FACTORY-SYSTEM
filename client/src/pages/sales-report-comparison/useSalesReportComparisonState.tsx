@@ -7,7 +7,12 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
-import { getAiResult, type SalesItem, type ItemRow, type ViewFilter } from "./salesReportComparisonModel";
+import {
+  getAiResult,
+  type SalesComparisonExactResponse,
+  type ItemRow,
+  type ViewFilter,
+} from "./salesReportComparisonModel";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
@@ -52,18 +57,19 @@ export function useSalesReportComparisonModel() {
     if (startDate) p.set("startDate", startDate);
     if (endDate) p.set("endDate", endDate);
     if (selectedCodes.length > 0) p.set("companyFilter", selectedCodes.join(","));
+    p.set("offlineScope", "exact-v1");
     return p.toString();
   }, [startDate, endDate, selectedCodes]);
 
   const enabled = selectedCodes.length >= 2;
 
   const {
-    data: rawItems = [],
+    data: comparison,
     isFetching,
     isLoading,
     isError,
     refetch,
-  } = useQuery<SalesItem[]>({
+  } = useQuery<SalesComparisonExactResponse>({
     queryKey: [
       queryString ? `/api/dashboard/sales-report-comparison?${queryString}` : "/api/dashboard/sales-report-comparison",
     ],
@@ -72,6 +78,7 @@ export function useSalesReportComparisonModel() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const rawItems = comparison?.rows ?? [];
 
   const { data: stockGroups = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: [API.stockGroups.list.path],
@@ -170,23 +177,7 @@ export function useSalesReportComparisonModel() {
 
   const fmtQty = (n: number) => (n % 1 === 0 ? n.toFixed(0) : n.toFixed(2));
 
-  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
-    if (!totalQty) return "—";
-    return fmt(totalSales / totalQty);
-  };
-
-  const profitCell = (profit: number) => {
-    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
-    const sign = profit > 0 ? "+" : "";
-    return (
-      <span
-        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-      >
-        {sign}
-        {fmt(profit)}
-      </span>
-    );
-  };
+  const { fmtAvgPrice, profitCell } = buildProfitCell(fmt);
 
   const aiResultCell = (row: ItemRow) => {
     const verdict = getAiResult(row, displayCompanies);
@@ -200,13 +191,11 @@ export function useSalesReportComparisonModel() {
     );
   };
 
+  const dateRange = { startDate, setStartDate, endDate, setEndDate };
   return {
     navigate,
     allCompanies,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
+    ...dateRange,
     selectedCodes,
     stockGroupFilter,
     setStockGroupFilter,
@@ -236,3 +225,24 @@ export function useSalesReportComparisonModel() {
 }
 
 export type SalesReportComparisonModel = ReturnType<typeof useSalesReportComparisonModel>;
+
+function buildProfitCell(fmt: (n: number) => string) {
+  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
+    if (!totalQty) return "—";
+    return fmt(totalSales / totalQty);
+  };
+
+  const profitCell = (profit: number) => {
+    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
+    const sign = profit > 0 ? "+" : "";
+    return (
+      <span
+        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
+      >
+        {sign}
+        {fmt(profit)}
+      </span>
+    );
+  };
+  return { fmtAvgPrice, profitCell };
+}

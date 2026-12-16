@@ -2,10 +2,10 @@
  * Full-page V5 Create Proforma: loads the whole allocation snapshot, totals the
  * quantities typed per product, refuses an incomplete proforma, and posts the exact one.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { chooseOption } from "./factoryProformasPage";
-import { ALLOCATION_URL, openCreate, snapshot, tile, typeQty } from "./v5ProformaPage";
+import { ALLOCATION_URL,openCreate,snapshot,tile,typeQty } from "./v5ProformaPage";
 
 const CREATE_URL = "/api/factory/v5/proforma-with-loading";
 
@@ -66,7 +66,7 @@ describe("V5 Create Proforma page", () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
     // Quantities cannot go negative: the minus sign is dropped as it is typed.
-    await page.user.click(screen.getByRole("button", { name: /Show 0-stock/ }));
+    await page.user.click(screen.getByRole("button", { name: "Show 0-stock (1)" }));
     await typeQty(page, "Z4", "-1");
     expect(screen.getByTestId("input-v5-qty-Z4")).toHaveValue("1");
     await typeQty(page, "Z4", "");

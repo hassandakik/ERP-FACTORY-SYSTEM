@@ -1,4 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
+import { offlineWritesBlocked } from "./offline/coldStartState";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "./featureFlags";
 import { db, appendSyncLog, upsertGlobalSyncState, type SyncQueueItem } from "./db";
 import { getQueue, removeFromQueue, updateItemStatus as updateLegacyStatus, setLastSynced } from "./offlineQueue";
@@ -94,6 +95,7 @@ export async function deduplicateQueue(): Promise<void> {
 // ─── Main Sync Entry Point ────────────────────────────────────────────────────
 
 export async function runSync(): Promise<void> {
+  if (offlineWritesBlocked()) return;
   if (OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) {
     if (syncInProgress) return;
     syncInProgress = true;
@@ -102,13 +104,23 @@ export async function runSync(): Promise<void> {
       // The legacy localStorage/IDB replay engines are intentionally excluded
       // from the new offline mode: they do not have universal exactly-once
       // protection and may have no trustworthy actor identity.
-      const result = OFFLINE_MODE_ENABLED
-        ? await (await import("./offline/durableOutbox")).deliverOfflineOperations()
-        : { conflicts: 0 };
+      const { deliverOfflineOperations } = await import("./offline/durableOutbox");
+      if (offlineWritesBlocked()) {
+        emitSyncEvent({ syncing: false });
+        return;
+      }
+      const result = OFFLINE_MODE_ENABLED ? await deliverOfflineOperations() : { conflicts: 0 };
       // Standalone browser offline mode: operations saved on this laptop go
       // straight to the cloud, each confirmed by its own receipt.
       const { syncBrowserOperations } = await import("./offline/browserSync");
       const browser = await syncBrowserOperations(fetch, !OFFLINE_MODE_ENABLED);
+      if (browser.synced > 0) {
+        // Refresh active business reads only after a verified cloud receipt.
+        // Cache refresh errors cannot change the posting decision.
+        void import("./queryClient").then(({ queryClient }) =>
+          queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false })
+        ).catch(() => {});
+      }
       // The device's HTTP 2xx only confirms an approved LAN/cloud server
       // accepted the voucher request. It does NOT prove Phase 8 cloud apply.
       // Never stamp the global "last synced" field until a separately

@@ -4,12 +4,12 @@
  * both (only the file save mocked), hidden costs, and the access states.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { respond } from "../../pageHarness";
-import { REPORT, openOverview } from "./productionOverviewFixtures";
+import { REPORT,openOverview } from "./productionOverviewFixtures";
 
 const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: mocks.downloadBlob }));

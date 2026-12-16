@@ -1,34 +1,9 @@
-/**
- * The arithmetic behind the ERP Net Position sales-profit comparison: how
- * Sales Report cost profit, Analytics indirect expenses and the company's
- * identified adjustments bridge to the Net Position balance or movement.
- * Pure functions over the two reports, so the card only fetches and renders.
- */
-import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import type { selectExpensePeriodReport } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
+import { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
+export { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
 
-export type SalesProfitReconciliation = {
-  whatWeHave: number;
-  whatWeOwe: number;
-  opening?: number;
-  closing?: number;
-  historicalStockDifference?: number;
-  kinshasa?: {
-    basis?: ErpNetPositionReconciliation["kinshasaBasis"];
-    accessCash: number;
-    salesReturns: number;
-    postedSales: number;
-    exactCost?: number;
-  };
-  jnahIncome?: { accessMoney: number; salesReturns: number };
-  mali?: { ledgerBasis?: number };
-  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
-  assets?: ReadonlyArray<{ name: string; value: number }>;
-  liabilities?: ReadonlyArray<{ name: string; value: number }>;
-  beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
-  auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
-};
+import { lubumbashiRows, managementComparison, managementDetails, positionTotals } from "./lubumbashiProfitRows";
 
 type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
 type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;
@@ -136,6 +111,7 @@ function stockValue(reconciliation: SalesProfitReconciliation) {
 /** Stock mixing the bridge adds back: none where income adjustments already explain it. */
 function stockMixing(reconciliation: SalesProfitReconciliation, indirect: IndirectExpenses | undefined) {
   if (
+    (reconciliation.lubumbashi && !reconciliation.lubumbashi.basis) ||
     reconciliation.zambiaAdjustments ||
     reconciliation.jnahIncome ||
     (reconciliation.kinshasa && !reconciliation.kinshasa.basis)
@@ -192,10 +168,13 @@ export function salesProfitBridge(
   const beiraRows = beiraBridge(totals, reconciliation, stockTotal);
   const zambiaRows = zambiaBridge(totals, zambiaAdjustments);
   const incomeRows = [
+    ...lubumbashiRows(reconciliation, totals, indirect, stockTotal),
     ...incomeBridge(totals, reconciliation, exactCostInExpenses, zambiaRows),
     ...kinshasaRows(reconciliation, totals, stockTotal, indirect, exactCostInExpenses),
   ];
-  const showIncomeRows = Boolean(reconciliation.kinshasa || reconciliation.jnahIncome || zambiaAdjustments);
+  const showIncomeRows = Boolean(
+    reconciliation.lubumbashi || reconciliation.kinshasa || reconciliation.jnahIncome || zambiaAdjustments
+  );
   const bridgeRows = bridgeRowsFor(reconciliation, showIncomeRows, incomeRows, beiraRows);
   return {
     operatingProfit,
@@ -224,6 +203,7 @@ export function comparisonRows(
 ): Array<readonly [string, number]> {
   const { mali, jnahIncome: jnah, kinshasa, beiraBasis } = reconciliation;
   const { maliBasis, mixing, otherDifference, difference } = bridge;
+  if (reconciliation.lubumbashi) return managementComparison(bridge, reconciliation, fromDate);
   const maliRows = () => [
     ...(maliBasis === undefined
       ? []
@@ -265,11 +245,12 @@ export function detailRows(
   reconciliation: SalesProfitReconciliation,
   fromDate: string | undefined
 ): Array<readonly [string, number]> {
+  const b = reconciliation.lubumbashi?.basis;
+  if (b) return managementDetails(b, stockValue(reconciliation), reconciliation, fromDate);
   const { mali, beiraBasis } = reconciliation;
   const { mixing, otherDifference, showIncomeRows } = bridge;
   return [
-    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    ...positionTotals(reconciliation, fromDate),
     ...(mixing === 0 || mali || beiraBasis || reconciliation.kinshasa
       ? []
       : [["Stock mixing already reflected in inventory", mixing] as const]),
@@ -284,6 +265,10 @@ export function detailRows(
 
 /** The note under the comparison, by which company's bridge applies. */
 export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kinshasaAllTime: boolean): string {
+  if (reconciliation.lubumbashi)
+    return reconciliation.lubumbashi.basis
+      ? "Stock adjustment equals stock movement plus cost of sales minus purchases, transit and direct costs. GC from December 9 is already included under Intercompany."
+      : "Source balances are unavailable. The difference is unresolved.";
   if (reconciliation.mali)
     return "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding.";
   if (reconciliation.kinshasa)

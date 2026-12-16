@@ -12,7 +12,7 @@ import { API } from "@/lib/api/endpoints";
 
 export interface SupportedOfflineWrite {
   kind: string;
-  stream: "payments" | "stock" | "pos";
+  stream: "payments" | "stock" | "pos" | "receiving";
   method: "POST";
   path: string;
   /** What the person sees in the queue. */
@@ -44,6 +44,56 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     path: "/api/vouchers/payment-receipt",
     title: "Payment / Receipt",
     label: (input) => `${String(input.voucherType ?? "Payment")} ${sumEntries(input.entries)}`.trim(),
+  },
+  {
+    kind: "voucher.journal.v1",
+    stream: "payments",
+    method: "POST",
+    path: "/api/vouchers/journal",
+    title: "Journal voucher (standard USD ledger)",
+    label: (input) => `${lineCount(input.entries)} line(s)`,
+  },
+  {
+    kind: "customer.create.v1",
+    stream: "payments",
+    method: "POST",
+    path: API.customers.list.path,
+    title: "New customer (zero opening balance)",
+    label: () => "New customer",
+  },
+  {
+    kind: "supplier.create.v1",
+    stream: "payments",
+    method: "POST",
+    path: API.suppliers.list.path,
+    title: "New supplier (zero opening balance)",
+    label: () => "New supplier",
+  },
+  {
+    kind: "properties.rent-receipt.v1",
+    stream: "payments",
+    method: "POST",
+    path: "/api/offline/queue/properties-rent-receipt",
+    title: "Properties rent receipt (ordinary USD warehouse lease)",
+    label: () => "Properties rent receipt",
+  },
+  {
+    kind: "receiving.container-offload.v1",
+    stream: "receiving",
+    method: "POST",
+    // Local capture signature only. There is deliberately no HTTP handler.
+    path: "/api/offline/queue/container-offload",
+    title: "Container offload (ordinary ERP)",
+    label: () => "Container offload",
+  },
+  {
+    kind: "factory.request.v1",
+    stream: "payments",
+    method: "POST",
+    // The dedicated typed browser handler accepts scans only.
+    path: "/api/offline/queue/factory-scan",
+    title: "Factory production / truck scan",
+    label: () => "Factory scan",
   },
   {
     kind: "stock.quick-adjust.v1",

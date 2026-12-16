@@ -4,10 +4,10 @@
  * zero-stock filters, the column choice, exports and the location list states.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
-import { INV_URL, openLocations, openMain, productRow } from "./locationFixtures";
+import { INV_URL,openLocations,openMain,productRow } from "./locationFixtures";
 
 const downloadFromUrl = vi.hoisted(() => vi.fn<(url: string, options: { fileName: string }) => Promise<string>>());
 vi.mock("@/lib/exportFile", async (importOriginal) => ({

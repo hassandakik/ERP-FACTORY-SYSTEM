@@ -4,7 +4,7 @@
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";

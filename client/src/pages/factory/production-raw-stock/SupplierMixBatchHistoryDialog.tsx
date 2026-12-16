@@ -165,15 +165,7 @@ export function SupplierMixBatchHistoryDialog({
             />
           ) : (
             <Table mobileLayout="cards">
-              <TableHeader className="bg-muted sticky top-0">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="py-3">Entry</TableHead>
-                  <TableHead className="py-3">Date</TableHead>
-                  <TableHead className="text-end py-3">Weight (kg)</TableHead>
-                  <TableHead className="text-end py-3">Cost/kg</TableHead>
-                  <TableHead className="py-3">Type</TableHead>
-                </TableRow>
-              </TableHeader>
+              {renderTableHeader()}
               <TableBody>
                 {historyRules.noMatches && (
                   <TableRow>
@@ -186,37 +178,7 @@ export function SupplierMixBatchHistoryDialog({
                   const meta = getKindMeta(row);
                   const Icon = meta.icon;
                   const rowKey = `${row.kind}-${row.adjId ?? row.batchId ?? row.rawStockId ?? idx}`;
-                  return (
-                    <TableRow key={rowKey} data-testid={`row-raw-stock-history-${rowKey}`}>
-                      <TableCell className="py-2.5">
-                        <div className="flex flex-col">
-                          <span className="font-medium text-sm font-mono">{row.ref}</span>
-                          <span className="text-[11px] text-muted-foreground">{row.label}</span>
-                          {row.notes && <span className="text-[11px] text-muted-foreground/70">{row.notes}</span>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-2.5 text-sm text-muted-foreground">
-                        {row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"}
-                      </TableCell>
-                      <TableCell
-                        className={`text-end font-mono text-sm py-2.5 ${
-                          meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                        }`}
-                      >
-                        {meta.sign}
-                        {formatNumber(row.kg)}
-                      </TableCell>
-                      <TableCell className="text-end font-mono text-sm py-2.5 text-muted-foreground">
-                        ${(row.costPerKg || 0).toFixed(6)}
-                      </TableCell>
-                      <TableCell className="py-2.5">
-                        <Badge variant="outline" className={`text-[11px] gap-1 ${meta.badgeClass}`}>
-                          <Icon className="h-2.5 w-2.5" />
-                          {meta.label}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
+                  return renderTableRow(rowKey, row, meta, Icon);
                 })}
               </TableBody>
             </Table>
@@ -224,5 +186,58 @@ export function SupplierMixBatchHistoryDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderTableRow(
+  rowKey: string,
+  row: RawStockHistoryRow,
+  meta:
+    | { icon: import("lucide-react").LucideIcon; badgeClass: string; label: string; sign: "+" }
+    | { icon: import("lucide-react").LucideIcon; badgeClass: string; label: string; sign: "-" },
+  Icon: import("lucide-react").LucideIcon
+) {
+  return (
+    <TableRow key={rowKey} data-testid={`row-raw-stock-history-${rowKey}`}>
+      <TableCell className="py-2.5">
+        <div className="flex flex-col">
+          <span className="font-medium text-sm font-mono">{row.ref}</span>
+          <span className="text-[11px] text-muted-foreground">{row.label}</span>
+          {row.notes && <span className="text-[11px] text-muted-foreground/70">{row.notes}</span>}
+        </div>
+      </TableCell>
+      <TableCell className="py-2.5 text-sm text-muted-foreground">
+        {row.date ? format(new Date(row.date), "dd MMM yyyy") : "—"}
+      </TableCell>
+      <TableCell
+        className={`text-end font-mono text-sm py-2.5 ${meta.sign === "+" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
+      >
+        {meta.sign}
+        {formatNumber(row.kg)}
+      </TableCell>
+      <TableCell className="text-end font-mono text-sm py-2.5 text-muted-foreground">
+        ${(row.costPerKg || 0).toFixed(6)}
+      </TableCell>
+      <TableCell className="py-2.5">
+        <Badge variant="outline" className={`text-[11px] gap-1 ${meta.badgeClass}`}>
+          <Icon className="h-2.5 w-2.5" />
+          {meta.label}
+        </Badge>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader className="bg-muted sticky top-0">
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="py-3">Entry</TableHead>
+        <TableHead className="py-3">Date</TableHead>
+        <TableHead className="text-end py-3">Weight (kg)</TableHead>
+        <TableHead className="text-end py-3">Cost/kg</TableHead>
+        <TableHead className="py-3">Type</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

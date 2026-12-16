@@ -25,9 +25,10 @@ type Revision = typeof intercompanyTradeRevisions.$inferSelect;
 export function assertHistoricalEditAuthority(tx: DbTransaction, identity: EditIdentity, trade: Trade) {
   if (!(
     (process.env.NODE_ENV === "test" && hasRolePermission(identity.actorRole, "system.developer")) ||
-    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment")
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "goods-adjustment") ||
+    hasCommittedHistoricalLifecycleAuthority(tx, trade.id, "locked-freight")
   ))
-    throw new Error("Historical PO editing requires disposable rehearsal or a committed demo trade");
+    throw new Error("Historical PO edit requires an authorized trade operation");
 }
 
 function invalidTradeIdentity(input: HistoricalLineAdjustmentInput, identity: EditIdentity, trade: Trade) {

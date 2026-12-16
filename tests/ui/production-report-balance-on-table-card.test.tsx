@@ -5,9 +5,9 @@
  * drawdown marked as a decrease); with costs hidden only the weights remain.
  */
 import React from "react";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup,screen,within } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach,describe,expect,it } from "vitest";
 
 import { ProductionTabPanelSection } from "@/pages/factory/dailyproductionreport/components/ProductionTabPanelSection";
 
@@ -103,6 +103,7 @@ describe("Balance on Table KPI", () => {
 
     mount(false, { runningTableBalance: { weightKg: 400, costPerKg: 0.5222222222, value: 208.89 } });
     expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
+    expect(screen.queryByText(/Running Rate/)).not.toBeInTheDocument();
     // The published Cumulative Rate and Value are unchanged.
     const overall = screen.getByTestId("section-overall-balance-on-table");
     expect(within(overall).getByText("$206.67")).toBeInTheDocument();

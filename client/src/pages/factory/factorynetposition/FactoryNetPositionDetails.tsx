@@ -1,8 +1,8 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card,CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Minus, Equal, AlertCircle } from "lucide-react";
+import { Plus,Minus,Equal,AlertCircle } from "lucide-react";
 import { CustomNetPositionView } from "./components/DetailsCustomNetPositionView";
 import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { CollapsibleSection } from "./FactoryNetPositionDetailsCollapsibleSection";

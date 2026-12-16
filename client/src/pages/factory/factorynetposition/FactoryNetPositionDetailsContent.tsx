@@ -1,8 +1,8 @@
 // Extracted from ./FactoryNetPositionDetails.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, ChevronLeft, RefreshCw, CalendarDays } from "lucide-react";
-import { shiftDate, formatDateLabel } from "./utils";
+import { ChevronRight,ChevronLeft,RefreshCw,CalendarDays } from "lucide-react";
+import { shiftDate,formatDateLabel } from "./utils";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { labelled } from "../shared/factoryA11yProps";
 

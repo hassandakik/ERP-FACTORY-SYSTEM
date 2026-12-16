@@ -45,23 +45,7 @@ export function useScheduledContainersTableState() {
   });
 
   const activeRows = rows.filter((row) => !row.isArchived);
-  const addMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", SCHEDULED_KEY, {
-        date: newRow.date,
-        shippingCompany: newRow.shippingCompany.trim(),
-        scheduledContainers: parseInt(newRow.scheduledContainers) || 0,
-        note: newRow.note.trim() || null,
-        details: newRow.details.trim() || null,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
-      setNewRow({ date: "", shippingCompany: "", scheduledContainers: "", note: "", details: "" });
-      setAdding(false);
-      toast({ title: "Row added" });
-    },
-    onError: (e: ClientErrorLike) => toast({ title: "Failed to add", description: e.message, variant: "destructive" }),
-  });
+  const addMutation = useAddMutation(newRow, setNewRow, setAdding, toast);
 
   const saveMutation = useMutation({
     mutationFn: (row: EditingScheduled) =>
@@ -135,4 +119,37 @@ export function useScheduledContainersTableState() {
     handleAddKey,
     handleEditKey,
   };
+}
+
+function useAddMutation(
+  newRow: { date: string; shippingCompany: string; scheduledContainers: string; note: string; details: string },
+  setNewRow: React.Dispatch<
+    React.SetStateAction<{
+      date: string;
+      shippingCompany: string;
+      scheduledContainers: string;
+      note: string;
+      details: string;
+    }>
+  >,
+  setAdding: React.Dispatch<React.SetStateAction<boolean>>,
+  toast: ReturnType<typeof useToast>["toast"]
+) {
+  return useMutation({
+    mutationFn: () =>
+      apiRequest("POST", SCHEDULED_KEY, {
+        date: newRow.date,
+        shippingCompany: newRow.shippingCompany.trim(),
+        scheduledContainers: parseInt(newRow.scheduledContainers) || 0,
+        note: newRow.note.trim() || null,
+        details: newRow.details.trim() || null,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
+      setNewRow({ date: "", shippingCompany: "", scheduledContainers: "", note: "", details: "" });
+      setAdding(false);
+      toast({ title: "Row added" });
+    },
+    onError: (e: ClientErrorLike) => toast({ title: "Failed to add", description: e.message, variant: "destructive" }),
+  });
 }

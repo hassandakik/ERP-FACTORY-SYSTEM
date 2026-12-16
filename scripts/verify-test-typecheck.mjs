@@ -48,11 +48,19 @@ export function evaluate({ status, output }) {
 }
 
 function runTsc() {
-  // One checker keeps the peak memory down; the default (four) needs about 9 GB.
+  // Check the entire test project in one thread to limit peak memory.
   const result = spawnSync(
     process.execPath,
-    ["node_modules/.bin/tsc", "--noEmit", "--pretty", "false", "-p", "tsconfig.tests.json", "--checkers", "1"],
-    { cwd: projectRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }
+    [
+      "node_modules/.bin/tsc", "--noEmit", "--pretty", "false", "-p", "tsconfig.tests.json",
+      "--singleThreaded", "--checkers", "1",
+    ],
+    {
+      cwd: projectRoot,
+      env: { GOMEMLIMIT: "4200MiB", GOMAXPROCS: "2", ...process.env },
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+    }
   );
   return { status: result.status, signal: result.signal, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }

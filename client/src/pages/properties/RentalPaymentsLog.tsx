@@ -66,13 +66,14 @@ function PaymentsLogSummary({
 }
 
 export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props) {
+  const state = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
   const {
     selectedCompany,
     recordChanges,
     cardTableProps,
     setDeleteTarget,
     deleteTarget,
-    reconciliation,
+
     setReconciliation,
     isPropertiesPayments,
     isHassanProperties,
@@ -94,25 +95,25 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     tenantOptions,
     deleteMutation,
     isFullHistory,
-    reconciliationReady,
+
     total,
     clipboardIsUsd,
-    fullHistoryIsUsd,
-    displayedFigure,
+
     SectionIcon,
     header,
-  } = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
-
+  } = state;
   if (isPropertiesPayments) {
-    const amountDisplay = paymentsError
-      ? "Unavailable"
-      : !clipboardIsUsd
-        ? "Mixed or unverified currencies — see entries"
-        : isFullHistory
-          ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
-            ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
-            : "Verifying…"
-          : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+    const amountDisplay = paymentDisplay(state);
+    const paymentFilters = {
+      search,
+      onSearchChange: setSearch,
+      period,
+      onPeriodChange: setPeriod,
+      selectedUnit,
+      onUnitChange: setSelectedUnit,
+      selectedTenant,
+      onTenantChange: setSelectedTenant,
+    };
     return (
       <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
@@ -130,14 +131,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           totalRecords={payments.length}
           isLoading={isLoading}
           isError={paymentsError}
-          search={search}
-          onSearchChange={setSearch}
-          period={period}
-          onPeriodChange={setPeriod}
-          selectedUnit={selectedUnit}
-          onUnitChange={setSelectedUnit}
-          selectedTenant={selectedTenant}
-          onTenantChange={setSelectedTenant}
+          {...paymentFilters}
           unitOptions={unitOptions}
           tenantOptions={tenantOptions}
           totalAmount={amountDisplay}
@@ -270,4 +264,24 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       />
     </div>
   );
+}
+function paymentDisplay({
+  paymentsError,
+  clipboardIsUsd,
+  isFullHistory,
+  reconciliationReady,
+  fullHistoryIsUsd,
+  reconciliation,
+  displayedFigure,
+}: ReturnType<typeof useRentalPaymentsLogState>) {
+  const amountDisplay = paymentsError
+    ? "Unavailable"
+    : !clipboardIsUsd
+      ? "Mixed or unverified currencies — see entries"
+      : isFullHistory
+        ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
+          ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
+          : "Verifying…"
+        : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+  return amountDisplay;
 }

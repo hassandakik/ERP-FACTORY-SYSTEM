@@ -3,11 +3,11 @@
  * bale recovery and exports, each with one exact request (or file) and
  * nothing sent while a required field is missing.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { ORDER, openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
+import { ORDER,openVerify,orderDetail,verification,verifyAction } from "./pendingVerifyPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);

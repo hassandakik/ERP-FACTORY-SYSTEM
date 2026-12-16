@@ -190,6 +190,7 @@ export function SupplierStatementTransfers({
   onDeletePayment: SupplierStatementProps["onDeletePayment"];
 }) {
   const companyId = useCompany().selectedCompany?.id ?? "none";
+  const purchaseTotals = { sfTotalPurchases, sfTotalPayments, sfPurchasesQty, sfTxCount };
   return (
     <>
       <SupplierFxSettlementLog
@@ -223,10 +224,7 @@ export function SupplierStatementTransfers({
             <SupplierStatementRows
               statementData={statementData}
               primaryCc={primaryCc}
-              sfTotalPurchases={sfTotalPurchases}
-              sfTotalPayments={sfTotalPayments}
-              sfPurchasesQty={sfPurchasesQty}
-              sfTxCount={sfTxCount}
+              {...purchaseTotals}
               currencyTotals={currencyTotals}
               statDateFilter={statDateFilter}
               filterScope={`${companyId}:${statementSupplierId}:${statDateFilter}`}

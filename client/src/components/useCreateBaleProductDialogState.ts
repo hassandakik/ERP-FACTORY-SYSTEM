@@ -1,5 +1,5 @@
 // Extracted from ./CreateBaleProductDialog.tsx
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation,useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
+import type { FactoryBaleProduct,FactoryCategory } from "@shared/schema";
 import { productSourceOptions } from "@shared/factoryProductSource";
 import { API } from "@/lib/api/endpoints";
 

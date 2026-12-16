@@ -28,6 +28,78 @@ function refuse(message: string): never {
  * A replacement is a new receipt, not a rewrite of this original posting. */
 export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: Input) {
   const { companyId, receiptId, businessDay, actor } = input;
+  const current = await verifyReversalTx(tx, input);
+  const proof = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId, receiptId });
+  const original = new Map(proof.evidence.map((row) => [row.stockItemId, row]));
+  for (const item of proof.plan) {
+    const archived = original.get(item.stockItemId);
+    const hasInvalidSettlement = () =>
+      !archived ||
+      !new MoneyDecimal(item.settlementVariance).isZero() ||
+      !new MoneyDecimal(item.shortageAdded).isZero() ||
+      new MoneyDecimal(archived.before.quantity).lt(0) ||
+      item.before.quantity !== archived.after.quantity ||
+      item.before.totalValue !== archived.after.totalValue ||
+      item.before.costMemory !== archived.after.costMemory ||
+      item.after.quantity !== archived.before.quantity ||
+      item.after.totalValue !== archived.before.totalValue ||
+      item.after.costMemory !== archived.before.costMemory;
+    if (hasInvalidSettlement()) {
+      refuse("The receipt's exact original stock value or quantity no longer matches. Nothing was reversed.");
+    }
+  }
+  // The verifier refuses cash/bank payments, changed ledger legs, settlements,
+  // and anything other than the original receiving company's liability charges.
+  const { documents } = await loadLinkedReceiptCorrectionJournalsTx(tx, { companyId, receiptId });
+  const held = await holdLinkedReceiptTx(tx, {
+    companyId,
+    receiptId,
+    expectedVersion: current.version,
+    expectedPostingDate: businessDay,
+    action: "suspend",
+    businessDate: businessDay,
+    actor,
+  });
+  const retired = held.optionalVoucherIds;
+  if (
+    !Array.isArray(retired) ||
+    retired.length !== documents.length ||
+    documents.some((doc) => !retired.includes(doc.id))
+  ) {
+    refuse("Not all verified local charges were reversed.");
+  }
+  const payload = {
+    mode: "periodic-same-day-void",
+    tradeId: current.tradeId,
+    receiptId,
+    destinationCompanyId: companyId,
+    postingDate: businessDay,
+    holdVersion: held.version,
+    reason: actor.reason.trim(),
+    requestFingerprint: auditDigest(input),
+    confirmedLocalChargeCorrection: true,
+    localChargeEvidence: "Operator confirmed erroneous offload postings; no actual cash or supplier payment reversed",
+    receiptReversalVoucherId: null,
+    localReversalVoucherId: null,
+    retiredVoucherIds: retired,
+    noSupplierOrIntercompanyPaymentReversed: true,
+  };
+  const written = await tx.execute<{ id: number }>(sql`
+    INSERT INTO public.intercompany_audit_events
+      (event_key,relationship_id,source_company_id,actor_user_id,event_type,source_reference,payload)
+    VALUES (${"ic-linked-receipt-reversed:" + receiptId},${current.relationshipId},${current.sourceCompanyId},
+      ${actor.userId},'intercompany-linked-receipt-reversed',${String(receiptId)},${JSON.stringify(payload)}::jsonb)
+    RETURNING id`);
+  if (written.rows.length !== 1) refuse("The permanent reversal could not be audited.");
+  if (retired.length) {
+    const removed = await tx.execute(sql`${sql.raw(recordReversedChargeRemovalsSql)}${written.rows[0].id}
+      AND v.company_id = ${companyId} ON CONFLICT (event_key) DO NOTHING RETURNING id`);
+    if (removed.rows.length !== retired.length) refuse("Could not retire all reversed charge vouchers.");
+  }
+  return { state: "reversed" as const, version: held.version, postingDate: null, reversed: true };
+}
+async function verifyReversalTx(tx: DbTransaction, input: Input) {
+  const { companyId, receiptId, businessDay } = input;
   const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId });
   if (
     !input.confirmedErroneousCharges ||
@@ -58,54 +130,7 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
         WHERE ri.receipt_id=${receiptId} AND NOT (m.source_type IN ('intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
           AND m.source_id=${String(receiptId)} AND (m.occurred_at AT TIME ZONE 'UTC')::date=${businessDay}::date))
       AS ok`);
-  if (guard.rows[0]?.ok !== true) refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
-  const proof = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId, receiptId });
-  const original = new Map(proof.evidence.map((row) => [row.stockItemId, row]));
-  for (const item of proof.plan) {
-    const archived = original.get(item.stockItemId);
-    if (
-      !archived || !new MoneyDecimal(item.settlementVariance).isZero() ||
-      !new MoneyDecimal(item.shortageAdded).isZero() ||
-      new MoneyDecimal(archived.before.quantity).lt(0) ||
-      item.before.quantity !== archived.after.quantity || item.before.totalValue !== archived.after.totalValue ||
-      item.before.costMemory !== archived.after.costMemory ||
-      item.after.quantity !== archived.before.quantity || item.after.totalValue !== archived.before.totalValue ||
-      item.after.costMemory !== archived.before.costMemory
-    ) {
-      refuse("The receipt's exact original stock value or quantity no longer matches. Nothing was reversed.");
-    }
-  }
-  // The verifier refuses cash/bank payments, changed ledger legs, settlements,
-  // and anything other than the original receiving company's liability charges.
-  const { documents } = await loadLinkedReceiptCorrectionJournalsTx(tx, { companyId, receiptId });
-  const held = await holdLinkedReceiptTx(tx, {
-    companyId, receiptId, expectedVersion: current.version, expectedPostingDate: businessDay,
-    action: "suspend", businessDate: businessDay, actor,
-  });
-  const retired = held.optionalVoucherIds;
-  if (!Array.isArray(retired) || retired.length !== documents.length ||
-      documents.some((doc) => !retired.includes(doc.id))) {
-    refuse("Not all verified local charges were reversed.");
-  }
-  const payload = {
-    mode: "periodic-same-day-void", tradeId: current.tradeId, receiptId, destinationCompanyId: companyId,
-    postingDate: businessDay, holdVersion: held.version, reason: actor.reason.trim(),
-    requestFingerprint: auditDigest(input), confirmedLocalChargeCorrection: true,
-    localChargeEvidence: "Operator confirmed erroneous offload postings; no actual cash or supplier payment reversed",
-    receiptReversalVoucherId: null, localReversalVoucherId: null, retiredVoucherIds: retired,
-    noSupplierOrIntercompanyPaymentReversed: true,
-  };
-  const written = await tx.execute<{ id: number }>(sql`
-    INSERT INTO public.intercompany_audit_events
-      (event_key,relationship_id,source_company_id,actor_user_id,event_type,source_reference,payload)
-    VALUES (${"ic-linked-receipt-reversed:" + receiptId},${current.relationshipId},${current.sourceCompanyId},
-      ${actor.userId},'intercompany-linked-receipt-reversed',${String(receiptId)},${JSON.stringify(payload)}::jsonb)
-    RETURNING id`);
-  if (written.rows.length !== 1) refuse("The permanent reversal could not be audited.");
-  if (retired.length) {
-    const removed = await tx.execute(sql`${sql.raw(recordReversedChargeRemovalsSql)}${written.rows[0].id}
-      AND v.company_id = ${companyId} ON CONFLICT (event_key) DO NOTHING RETURNING id`);
-    if (removed.rows.length !== retired.length) refuse("Could not retire all reversed charge vouchers.");
-  }
-  return { state: "reversed" as const, version: held.version, postingDate: null, reversed: true };
+  if (guard.rows[0]?.ok !== true)
+    refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
+  return current;
 }

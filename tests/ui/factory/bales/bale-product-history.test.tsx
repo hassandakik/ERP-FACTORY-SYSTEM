@@ -5,19 +5,19 @@
  * column rules on both bale lists.
  */
 import type { JSX } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import {
-  FactoryBaleProductAllMonths,
-  FactoryBaleProductHistory,
-  FactoryBaleProductMonthDetail,
+FactoryBaleProductAllMonths,
+FactoryBaleProductHistory,
+FactoryBaleProductMonthDetail,
 } from "@/pages/factory/FactoryBaleProductHistory";
-import type { BaleItem, BaleProductHistoryResponse, MonthlyBaleData } from "@/pages/factory/bale-product-history/types";
+import type { BaleItem,BaleProductHistoryResponse,MonthlyBaleData } from "@/pages/factory/bale-product-history/types";
 import { factoryFullAccess } from "../../pageMocks";
-import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
-import { FACTORY_AXE, choose } from "../invoices/factoryTestKit";
+import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
+import { FACTORY_AXE,choose } from "../invoices/factoryTestKit";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);

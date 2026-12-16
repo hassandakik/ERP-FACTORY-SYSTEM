@@ -1,54 +1,25 @@
-import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { MasterBaleInventory } from "./MasterBaleInventory";
+import { MasterBaleEditor, useMasterBaleEditor } from "./MasterBaleEditor";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PeriodFilter, type PeriodFilterValue } from "@/components/ui/period-filter";
-import { SearchField } from "@/components/ui/search-field";
-import { MobileFilters } from "@/components/ui/mobile-filters";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatusBadge } from "@/components/StatusBadge";
+import { MasterBaleFilters, useMasterBaleFilters } from "./MasterBaleFilters";
 import { PaginationBar } from "@/components/PaginationBar";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { apiRequest, getAppDate } from "@/lib/queryClient";
-import { formatCount, formatQuantity } from "@/lib/formatNumber";
+import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import FactoryRefSacPanel from "./FactoryRefSacPanel";
-import { invalidateRefSacReports } from "./invalidateRefSacReports";
 import { MasterBaleColumnFilters, useMasterBaleListQuery } from "./MasterBaleColumnFilters";
-import {
-  masterBaleCreateBody,
-  masterBaleEditBody,
-  type MasterBaleOptions,
-  type MasterBalePage,
-  type MasterBaleRow,
-} from "@shared/factoryMasterBaleContracts";
+import { type MasterBaleOptions, type MasterBalePage, type MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 
 const endpoint = "/api/factory/master-bales";
 const PAGE_SIZE = 50; // The Master Bale endpoint returns up to 50 rows per page.
-const allPeriod: PeriodFilterValue = { fromDate: "", toDate: "", preset: "all_time" };
-const initialForm = () => ({
-  productId: "",
-  locationId: "",
-  originalWeightKg: "",
-  businessDate: getAppDate(),
-  notes: "",
-});
-
 export default function FactoryMasterBales({ companyId }: { companyId: number }) {
-  const queryClient = useQueryClient();
-  const [form, setForm] = useState(initialForm);
-  const [editing, setEditing] = useState<MasterBaleRow | null>(null);
   const [selectedMaster, setSelectedMaster] = useState<MasterBaleRow | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [message, setMessage] = useState("");
-  const [search, setSearch] = useState("");
-  const [product, setProduct] = useState("");
-  const [location, setLocation] = useState("");
-  const [period, setPeriod] = useState(allPeriod);
-  const { fromDate: from, toDate: to } = period;
   const [page, setPage] = useState(1);
+
+  const model = useMasterBaleFilters(setPage);
+  const { search, product, location, from, to } = model;
   const invalidDates = !!from && !!to && from > to;
   const filters = { companyId, search, product, location, from, to };
   const { query, rules } = useMasterBaleListQuery(endpoint, filters, page, setPage);
@@ -62,73 +33,13 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
     enabled: !invalidDates,
   });
   const canManage = options.data?.canManage === true;
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const metadata = { expectedCompanyId: companyId, businessDate: form.businessDate, notes: form.notes };
-      if (editing) {
-        const body = masterBaleEditBody.parse(metadata);
-        return (await apiRequest("PATCH", endpoint + "/" + editing.id, body)).json() as Promise<{
-          referenceNumber: string;
-        }>;
-      }
-      const body = masterBaleCreateBody.parse({
-        ...metadata,
-        productId: Number(form.productId),
-        locationId: Number(form.locationId),
-        originalWeightKg: form.originalWeightKg,
-      });
-      return (await apiRequest("POST", endpoint, body)).json() as Promise<{ referenceNumber: string }>;
-    },
-    onSuccess: async (result) => {
-      setMessage((editing ? "Updated " : "Created ") + result.referenceNumber);
-      setForm(initialForm());
-      setEditing(null);
-      setFormOpen(false);
-      setPage(1);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) }),
-        invalidateRefSacReports(),
-      ]);
-    },
-    onError: (error) => setMessage(error instanceof Error ? error.message : "Master bale could not be saved."),
-  });
-  const changeFilter = (setter: (value: string) => void, value: string) => {
-    setter(value);
-    setPage(1);
-  };
-  const changePeriod = (value: PeriodFilterValue) => {
-    setPeriod(value);
-    setPage(1);
-  };
-  const clearFilters = () => {
-    setSearch("");
-    setProduct("");
-    setLocation("");
-    changePeriod(allPeriod);
-  };
-  const change = (field: keyof typeof form, value: string) => setForm((old) => ({ ...old, [field]: value }));
-  const startCreate = () => {
-    setEditing(null);
-    setForm(initialForm());
-    setMessage("");
-    setFormOpen(true);
-  };
-  const startEdit = (row: MasterBaleRow) => {
-    setEditing(row);
-    setForm({
-      productId: String(row.productId),
-      locationId: String(row.locationId),
-      originalWeightKg: row.originalWeightKg,
-      businessDate: row.businessDate,
-      notes: row.notes ?? "",
-    });
-    setMessage("");
-    setFormOpen(true);
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (canManage && !mutation.isPending) mutation.mutate();
-  };
+
+  const { startCreate, startEdit, message, pending, failed, fields } = useMasterBaleEditor(
+    companyId,
+    endpoint,
+    canManage,
+    setPage
+  );
   if (selectedMaster) {
     return (
       <FactoryRefSacPanel
@@ -143,19 +54,6 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       />
     );
   }
-  const searchFilter = (
-    <div className="space-y-1">
-      <Label htmlFor="master-search">Search</Label>
-      <SearchField
-        id="master-search"
-        aria-label="Search"
-        placeholder="Reference or product"
-        maxLength={120}
-        value={search}
-        onValueChange={(value) => changeFilter(setSearch, value)}
-      />
-    </div>
-  );
   return (
     <section className="space-y-4 p-4 sm:p-6" data-testid="factory-master-bales">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -166,7 +64,7 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
           </p>
         </div>
         {canManage && (
-          <Button className="min-h-11" onClick={startCreate} disabled={mutation.isPending}>
+          <Button className="min-h-11" onClick={startCreate} disabled={pending}>
             Add Master Bale
           </Button>
         )}
@@ -181,175 +79,13 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
         />
       )}
       {message && (
-        <p role={mutation.isError ? "alert" : "status"} className="rounded-md border p-3 text-sm break-words">
+        <p role={failed ? "alert" : "status"} className="rounded-md border p-3 text-sm break-words">
           {message}
         </p>
       )}
-      {formOpen && canManage && (
-        <form onSubmit={submit} className="space-y-3 rounded-lg border bg-card p-4">
-          <h3 className="font-semibold">{editing ? "Edit " + editing.referenceNumber : "Add Master Bale"}</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-1">
-              <Label htmlFor="master-bale-product">Product</Label>
-              {editing ? (
-                <Input id="master-bale-product" readOnly value={editing.productName} />
-              ) : (
-                <Select required value={form.productId} onValueChange={(value) => change("productId", value)}>
-                  <SelectTrigger id="master-bale-product" className="min-h-11 w-full text-base">
-                    <SelectValue placeholder="Select product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.data?.products.map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
-                        {p.code} — {p.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="master-bale-location">Location</Label>
-              {editing ? (
-                <Input id="master-bale-location" readOnly value={editing.locationName} />
-              ) : (
-                <Select required value={form.locationId} onValueChange={(value) => change("locationId", value)}>
-                  <SelectTrigger id="master-bale-location" className="min-h-11 w-full text-base">
-                    <SelectValue placeholder="Select location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.data?.locations.map((l) => (
-                      <SelectItem key={l.id} value={String(l.id)}>
-                        {l.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="master-bale-weight">Weight (kg)</Label>
-              <Input
-                id="master-bale-weight"
-                className="h-11 text-base"
-                required
-                inputMode="decimal"
-                readOnly={!!editing}
-                value={form.originalWeightKg}
-                onChange={(e) => change("originalWeightKg", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="master-bale-date">Date</Label>
-              <Input
-                id="master-bale-date"
-                className="h-11 text-base"
-                required
-                type="date"
-                value={form.businessDate}
-                onChange={(e) => change("businessDate", e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="master-bale-notes">Notes (optional)</Label>
-            <Input
-              id="master-bale-notes"
-              maxLength={1000}
-              value={form.notes}
-              onChange={(e) => change("notes", e.target.value)}
-            />
-          </div>
-          {editing && (
-            <p className="text-xs text-muted-foreground">
-              Product, location and original weight are locked to preserve stock integrity.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : editing ? "Update" : "Save"}
-            </Button>
-            <Button
-              className="min-h-11"
-              type="button"
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => {
-                setFormOpen(false);
-                setEditing(null);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
-      )}
-      <MobileFilters
-        label="Master bale filters"
-        quick={searchFilter}
-        activeCount={[product, location, from || to].filter(Boolean).length}
-        canClear={Boolean(search || product || location || from || to)}
-        onClear={clearFilters}
-        data-testid="master-bales-filters"
-      >
-        {(layout) => (
-          <div className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-5">
-            {layout === "inline" && searchFilter}
-            <div className="space-y-1">
-              <Label htmlFor="master-filter-product">Product</Label>
-              <Select
-                value={product || "all"}
-                onValueChange={(value) => changeFilter(setProduct, value === "all" ? "" : value)}
-              >
-                <SelectTrigger id="master-filter-product" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All products</SelectItem>
-                  {options.data?.products.map((p) => (
-                    <SelectItem key={p.id} value={String(p.id)}>
-                      {p.code} — {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="master-filter-location">Location</Label>
-              <Select
-                value={location || "all"}
-                onValueChange={(value) => changeFilter(setLocation, value === "all" ? "" : value)}
-              >
-                <SelectTrigger id="master-filter-location" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All locations</SelectItem>
-                  {options.data?.locations.map((l) => (
-                    <SelectItem key={l.id} value={String(l.id)}>
-                      {l.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <span className="text-sm font-medium">Period</span>
-              <PeriodFilter value={period} onChange={changePeriod} />
-            </div>
-            {layout === "inline" && (
-              <Button
-                variant="outline"
-                className="min-h-11 justify-self-start sm:min-h-9"
-                disabled={!search && !product && !location && !from && !to}
-                onClick={clearFilters}
-              >
-                Clear filters
-              </Button>
-            )}
-          </div>
-        )}
-      </MobileFilters>
+
+      {canManage && <MasterBaleEditor fields={fields} options={options.data} />}
+      <MasterBaleFilters model={model} options={options.data} />
       {invalidDates && <p role="alert">From date must be before or equal to To date.</p>}
       {!invalidDates && list.isPending && <LoadingState title="Loading master bales…" />}
       {!invalidDates && list.isError && (
@@ -364,76 +100,14 @@ export default function FactoryMasterBales({ companyId }: { companyId: number })
       {!invalidDates && list.data && (list.isSuccess || list.data.rows.length > 0) && (
         <>
           <MasterBaleColumnFilters rules={rules} page={list.data} />
-          <Table mobileLayout="cards" data-mobile-card-density="compact" scrollLabel="Master bale inventory">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Reference</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-end">Original kg</TableHead>
-                <TableHead className="text-end">Allocated kg</TableHead>
-                <TableHead className="text-end">Remaining kg</TableHead>
-                <TableHead className="text-end">Sacks</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.data.rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium">{row.referenceNumber}</TableCell>
-                  <TableCell>
-                    {row.productName}
-                    <span className="block text-xs text-muted-foreground">{row.productCode}</span>
-                  </TableCell>
-                  <TableCell>{row.locationName}</TableCell>
-                  <TableCell>{row.businessDate}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatQuantity(row.originalWeightKg, 3, 3)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatQuantity(row.allocatedWeightKg, 3, 3)}</TableCell>
-                  <TableCell className="text-end tabular-nums font-semibold">
-                    {formatQuantity(row.remainingWeightKg, 3, 3)}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">{formatCount(row.sackCount)}</TableCell>
-                  <TableCell>
-                    {Number(row.remainingWeightKg) === 0 ? (
-                      <StatusBadge status="completed" label="Fully allocated" />
-                    ) : Number(row.allocatedWeightKg) > 0 ? (
-                      <StatusBadge status="in_progress" label="In progress" />
-                    ) : (
-                      <StatusBadge status="available" />
-                    )}
-                  </TableCell>
-                  <TableCell className="max-w-56 whitespace-normal break-words">{row.notes || "—"}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-2">
-                      <Button className="min-h-11" disabled={mutation.isPending} onClick={() => setSelectedMaster(row)}>
-                        REF SACs
-                      </Button>
-                      {canManage && (
-                        <Button
-                          variant="outline"
-                          className="min-h-11"
-                          disabled={mutation.isPending}
-                          onClick={() => startEdit(row)}
-                        >
-                          Edit details
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {list.data.rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={11}>
-                    <EmptyState title="No master bales found." />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+
+          <MasterBaleInventory
+            rows={list.data.rows}
+            canManage={canManage}
+            pending={pending}
+            setSelectedMaster={setSelectedMaster}
+            startEdit={startEdit}
+          />
           <PaginationBar
             page={page}
             pageSize={PAGE_SIZE}

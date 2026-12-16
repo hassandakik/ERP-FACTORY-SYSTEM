@@ -200,13 +200,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
         }}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Cancel Supplier Partner container</DialogTitle>
-            <DialogDescription>
-              Only an open container with no offload, stock movement, or used prepaid charge can be cancelled. The Goods
-              OTW voucher is reversed and unused prepaid charges are detached rather than deleted.
-            </DialogDescription>
-          </DialogHeader>
+          {renderDialogHeader()}
           <div className="space-y-3">
             <div className="rounded-md border bg-muted/30 p-3 text-sm">
               <p className="font-medium">{selectedContainer?.displayName}</p>
@@ -255,6 +249,18 @@ interface ContainerSpRowIdentityProps {
     statusOffloaded: boolean;
     statusCancelled: boolean;
   };
+}
+
+function renderDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Cancel Supplier Partner container</DialogTitle>
+      <DialogDescription>
+        Only an open container with no offload, stock movement, or used prepaid charge can be cancelled. The Goods OTW
+        voucher is reversed and unused prepaid charges are detached rather than deleted.
+      </DialogDescription>
+    </DialogHeader>
+  );
 }
 
 function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {

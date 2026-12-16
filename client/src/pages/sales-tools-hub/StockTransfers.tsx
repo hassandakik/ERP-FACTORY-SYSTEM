@@ -18,43 +18,16 @@ import { stockTransferFields } from "@shared/stockTransferHeaders";
 
 export default function StockTransfers(props: StockTransfersProps) {
   const state = useStockTransfersState(props);
-  const {
-    refetch,
-    isError,
-    editNotes,
-    editingTransfer,
-    filtered,
-    formatAmount,
-    formatVoucherDate,
-    hasActiveFilters,
-    hideVoucherNotes,
-    isLoading,
-    openVoucher,
-    pendingCount,
-    period,
-    recordChanges,
-    resetFilters,
-    saveNotes,
-    search,
-    selectedCompany,
-    setEditNotes,
-    setEditingTransfer,
-    setFilter,
-    startEdit,
-    totalValue,
-    transfers,
-    updateNotesMutation,
-  } = state;
 
   const exportColumns: RowsExportColumn<StockTransferRow>[] = [
-    ...(hideVoucherNotes ? [] : [{ header: "Voucher", value: (t: StockTransferRow) => t.voucherNumber }]),
-    { header: "Date", value: (t) => formatVoucherDate(t.voucherDate) },
+    ...(state.hideVoucherNotes ? [] : [{ header: "Voucher", value: (t: StockTransferRow) => t.voucherNumber }]),
+    { header: "Date", value: (t) => state.formatVoucherDate(t.voucherDate) },
     { header: "From", value: (t) => t.sourceLocationName },
     { header: "To", value: (t) => t.destinationLocationName },
     { header: "Items", value: (t) => (t.stockItemNames ?? []).join(", ") },
     { header: "Total", value: (t) => t.totalAmount, type: "number" },
     { header: "Status", value: (t) => (t.inventoryApplied ? "Applied" : "Pending") },
-    ...(hideVoucherNotes ? [] : [{ header: "Notes", value: (t: StockTransferRow) => t.notes }]),
+    ...(state.hideVoucherNotes ? [] : [{ header: "Notes", value: (t: StockTransferRow) => t.notes }]),
   ];
 
   return (
@@ -66,10 +39,10 @@ export default function StockTransfers(props: StockTransfersProps) {
       >
         <RowsExportMenu
           title="Stock Transfers"
-          rows={filtered}
+          rows={state.filtered}
           columns={exportColumns}
           resource="erp.stock_transfers"
-          period={{ from: period.fromDate ?? "", to: period.toDate ?? "" }}
+          period={{ from: state.period.fromDate ?? "", to: state.period.toDate ?? "" }}
         />
       </PageHeader>
 
@@ -79,10 +52,10 @@ export default function StockTransfers(props: StockTransfersProps) {
           <ArrowLeftRight className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
             <p className="text-xs text-muted-foreground leading-none mb-0.5">Transfers</p>
-            {isLoading ? (
+            {state.isLoading ? (
               <Skeleton className="h-5 w-10 mt-0.5" />
             ) : (
-              <p className="text-lg font-semibold leading-none">{transfers.length}</p>
+              <p className="text-lg font-semibold leading-none">{state.transfers.length}</p>
             )}
           </div>
         </div>
@@ -90,10 +63,10 @@ export default function StockTransfers(props: StockTransfersProps) {
           <DollarSign className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
             <p className="text-xs text-muted-foreground leading-none mb-0.5">Total Value</p>
-            {isLoading ? (
+            {state.isLoading ? (
               <Skeleton className="h-5 w-20 mt-0.5" />
             ) : (
-              <p className="text-lg font-semibold leading-none font-mono">{formatAmount(totalValue)}</p>
+              <p className="text-lg font-semibold leading-none font-mono">{state.formatAmount(state.totalValue)}</p>
             )}
           </div>
         </div>
@@ -101,24 +74,30 @@ export default function StockTransfers(props: StockTransfersProps) {
           <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
             <p className="text-xs text-muted-foreground leading-none mb-0.5">Pending</p>
-            {isLoading ? (
+            {state.isLoading ? (
               <Skeleton className="h-5 w-10 mt-0.5" />
             ) : (
-              <p className="text-lg font-semibold leading-none">{pendingCount}</p>
+              <p className="text-lg font-semibold leading-none">{state.pendingCount}</p>
             )}
           </div>
         </div>
       </div>
 
       <ErpListFilters
-        search={search}
-        onSearchChange={(value) => setFilter("search", value)}
+        search={state.search}
+        onSearchChange={(value) => state.setFilter("search", value)}
         searchPlaceholder="Search by voucher, location, notes…"
         searchTestId="input-search"
-        filters={<PeriodFilter value={period} onChange={(next) => setFilter("period", next)} />}
+        filters={<PeriodFilter value={state.period} onChange={(next) => state.setFilter("period", next)} />}
         actions={
-          hasActiveFilters ? (
-            <Button variant="outline" size="sm" type="button" onClick={resetFilters} data-testid="button-reset-filters">
+          state.hasActiveFilters ? (
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={state.resetFilters}
+              data-testid="button-reset-filters"
+            >
               <X className="me-2 h-4 w-4" />
               Reset filters
             </Button>
@@ -132,54 +111,70 @@ export default function StockTransfers(props: StockTransfersProps) {
         aria-label="Stock transfer column controls"
       >
         {stockTransferFields
-          .filter((field) => !(hideVoucherNotes && (field === "voucher" || field === "notes")))
+          .filter((field) => !(state.hideVoucherNotes && (field === "voucher" || field === "notes")))
           .map((field) => (
             <StockTransferColumnFilter key={field} state={state} field={field} />
           ))}
       </div>
 
-      {state.headerFilters && <Button type="button" variant="outline" size="sm" onClick={() => state.setHeaderFilters("")}>Clear all column filters</Button>}
+      {state.headerFilters && (
+        <Button type="button" variant="outline" size="sm" onClick={() => state.setHeaderFilters("")}>
+          Clear all column filters
+        </Button>
+      )}
 
       {/* Table */}
-      {isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : isError && transfers.length === 0 ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
-      ) : filtered.length === 0 ? (
+      {state.isLoading ? (
+        renderStockTransfersDiv()
+      ) : state.isError && state.transfers.length === 0 ? (
+        <ErrorState onAction={() => void state.refetch()} actionLabel="Try again" className="py-16" />
+      ) : state.filtered.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}
           title="No transfers found"
-          description={state.headerFilters ? "Clear or adjust the column filters." : search ? "Try adjusting your search or date range" : "No stock transfers in the selected period"}
+          description={
+            state.headerFilters
+              ? "Clear or adjust the column filters."
+              : state.search
+                ? "Try adjusting your search or date range"
+                : "No stock transfers in the selected period"
+          }
           className="py-16"
         />
       ) : (
         <StockTransfersContent
-          filtered={filtered}
-          formatAmount={formatAmount}
-          formatVoucherDate={formatVoucherDate}
-          hideVoucherNotes={hideVoucherNotes}
-          openVoucher={openVoucher}
-          recordChanges={recordChanges}
-          selectedCompany={selectedCompany}
-          startEdit={startEdit}
+          filtered={state.filtered}
+          formatAmount={state.formatAmount}
+          formatVoucherDate={state.formatVoucherDate}
+          hideVoucherNotes={state.hideVoucherNotes}
+          openVoucher={state.openVoucher}
+          recordChanges={state.recordChanges}
+          selectedCompany={state.selectedCompany}
+          startEdit={state.startEdit}
         />
       )}
 
       {/* Edit Notes Dialog */}
       <StockTransfersDialogSection
-        editNotes={editNotes}
-        editingTransfer={editingTransfer}
-        formatAmount={formatAmount}
-        formatVoucherDate={formatVoucherDate}
-        saveNotes={saveNotes}
-        setEditNotes={setEditNotes}
-        setEditingTransfer={setEditingTransfer}
-        updateNotesMutation={updateNotesMutation}
+        editNotes={state.editNotes}
+        editingTransfer={state.editingTransfer}
+        formatAmount={state.formatAmount}
+        formatVoucherDate={state.formatVoucherDate}
+        saveNotes={state.saveNotes}
+        setEditNotes={state.setEditNotes}
+        setEditingTransfer={state.setEditingTransfer}
+        updateNotesMutation={state.updateNotesMutation}
       />
+    </div>
+  );
+}
+
+function renderStockTransfersDiv() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Skeleton key={i} className="h-12 w-full" />
+      ))}
     </div>
   );
 }

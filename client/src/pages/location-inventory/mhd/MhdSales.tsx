@@ -1,3 +1,6 @@
+import { formatMoneyNumber } from "@/lib/moneyDisplay";
+import { formatQuantity } from "@/lib/formatNumber";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
@@ -11,10 +14,8 @@ export type Comparison = {
   label: string;
 };
 export const MhdSales = createContext<Comparison | null>(null);
-const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const units = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 function price(value: number | null) {
-  return value === null ? "—" : amount.format(value);
+  return value === null ? "—" : formatMoneyNumber(value);
 }
 export function details(view: Comparison, id: number) {
   const rows = view.companies.map((c) => {
@@ -45,8 +46,8 @@ function Metrics({ m }: { m: MhdPerformance }) {
       <td>{price(m.low)}</td>
       <td className="font-semibold">{price(m.average)}</td>
       <td>{price(m.high)}</td>
-      <td>{units.format(m.sold)}</td>
-      <td>{units.format(m.stock)}</td>
+      <td>{formatQuantity(m.sold)}</td>
+      <td>{formatQuantity(m.stock)}</td>
     </>
   );
 }
@@ -57,7 +58,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <table className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
           <thead>
             <tr>
               <th className="text-left">Company</th>
@@ -87,16 +88,16 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
                 <td />
                 <td>{price(d.avg)}</td>
                 <td />
-                <td>{units.format(d.sold)}</td>
-                <td>{units.format(d.stock)}</td>
+                <td>{formatQuantity(d.sold)}</td>
+                <td>{formatQuantity(d.stock)}</td>
               </tr>
             </tfoot>
           )}
-        </table>
+        </MobileCardsTable>
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
-          {units.format(d.daily)} sold/day ·{" "}
+          {formatQuantity(d.daily)} sold/day ·{" "}
           {d.daily > 0 ? Math.max(0, d.stock / d.daily).toFixed(1) + " days of stock" : "No positive net sales"}
         </p>
       )}
@@ -150,7 +151,7 @@ export function MhdName({ id, name }: { id: number; name: string }) {
       </PopoverAnchor>
       <PopoverContent
         aria-label={name + " sales"}
-        className="w-[460px] max-w-[96vw] p-3 text-xs"
+        className="w-[96vw] sm:w-[460px] max-w-[96vw] p-3 text-xs"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
         onMouseEnter={cancel}
@@ -188,7 +189,7 @@ export function SoldCell({ id }: { id?: number }) {
   const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
     <td className="text-end px-3 font-semibold tabular-nums" title={d.partial ? "Matched companies only" : view.label}>
-      {d.sold === null ? "—" : units.format(d.sold) + (d.partial ? "*" : "")}
+      {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
     </td>
   );
 }

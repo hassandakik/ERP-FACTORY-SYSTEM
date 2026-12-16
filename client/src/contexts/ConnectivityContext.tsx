@@ -9,16 +9,14 @@ import {
   type MutableRefObject,
 } from "react";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
-import { queryClient } from "@/lib/queryClient";
-import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
-import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import { invalidateBandwidthReadCaches } from "@/lib/bandwidthInvalidationPolicy";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { offlineWritesBlocked } from "@/lib/offline/coldStartState";
+import { isKnownOffline, setKnownOffline } from "@/lib/offline/connectivityState";
 import {
   getBrowserConnection,
   getConnectivityPollDelay,
   getQueueRefreshDelay,
   isDocumentVisible,
-  runWhenIdle,
 } from "@/lib/mobilePerformance";
 import {
   pingServer,
@@ -26,10 +24,10 @@ import {
   type ConnectivityContextValue,
   type Props,
 } from "./ConnectivityContextHelpers";
-export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 import { loadOfflineQueueCounts } from "./offlineQueueCounts";
 import { loadInitialSyncState, logConnectivityChange } from "./connectivitySyncState";
-import { voidAsync } from "@/lib/voidAsync";
+import { watchSyncEvents } from "./watchSyncEvents";
+export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 
 const ConnectivityContext = createContext<ConnectivityContextValue>({
   status: "online",
@@ -90,7 +88,7 @@ function watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }
     const changed = onlineRef.current !== alive;
     onlineRef.current = alive;
     setIsOnline(alive);
-    void import("@/lib/offline/connectivityState").then(({ setKnownOffline }) => setKnownOffline(!alive));
+    setKnownOffline(!alive);
     if (changed) logConnectivityChange(alive, source, triggerSync);
   };
 
@@ -179,59 +177,6 @@ function watchQueueCounts(refreshCounts: () => Promise<void>): () => void {
   };
 }
 
-interface SyncEventWatch {
-  isMountedRef: MutableRefObject<boolean>;
-  setIsSyncing: (syncing: boolean) => void;
-  setLastSyncedAt: (at: number) => void;
-  refreshCounts: () => Promise<void>;
-}
-
-/** Follow sync-engine progress; a completed sync refetches active queries once the tab is idle. */
-function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshCounts }: SyncEventWatch): () => void {
-  const handler = async (event: Event) => {
-    const evt = event as CustomEvent<{
-      syncing?: boolean;
-      lastSyncedAt?: number;
-      error?: string;
-      conflictDetected?: boolean;
-    }>;
-    if (!isMountedRef.current) return;
-    if (evt.detail.syncing !== undefined) setIsSyncing(evt.detail.syncing);
-    if (evt.detail.lastSyncedAt) {
-      setLastSyncedAt(evt.detail.lastSyncedAt);
-      const { upsertGlobalSyncState } = await import("@/lib/db");
-      void upsertGlobalSyncState({ lastSyncedAt: evt.detail.lastSyncedAt });
-      runWhenIdle(() => {
-        // Let in-flight requests land rather than aborting and restarting
-        // them; the queued writes have just been flushed, so a refetch of
-        // everything not already loading is enough.
-        void queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false });
-      });
-    }
-    void refreshCounts();
-  };
-  // A durable sale receipt can arrive before the socket reconnects. Refresh
-  // this till ourselves rather than depending on the WebSocket echo.
-  const onPosSaleSynced = (event: Event) => {
-    const detail = (event as CustomEvent<{ companyId: number; locationId: number }>).detail;
-    const scope = captureCompanyReadSnapshot();
-    if (!isMountedRef.current || scope.transitioning || scope.companyId !== detail?.companyId) return;
-    invalidateBandwidthReadCaches("live");
-    void invalidateLocationInventoryQueries(detail.locationId);
-  };
-  window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
-  // Records saved on, or delivered from, this laptop change the counters.
-  const browserChanged = () => void refreshCounts();
-  const onSync = voidAsync(handler);
-  window.addEventListener("erp:sync", onSync);
-  window.addEventListener("erp:browser-sync-changed", browserChanged);
-  return () => {
-    window.removeEventListener("erp:sync", onSync);
-    window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
-    window.removeEventListener("erp:browser-sync-changed", browserChanged);
-  };
-}
-
 function FullConnectivityProvider({ children }: Props) {
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [isSyncing, setIsSyncing] = useState(false);
@@ -268,6 +213,7 @@ function FullConnectivityProvider({ children }: Props) {
   }, []);
 
   const triggerSync = useCallback(() => {
+    if (!SHOW_BROWSER_OFFLINE_CONTROLS || offlineWritesBlocked() || isKnownOffline()) return;
     import("@/lib/syncEngine")
       .then(({ runSync }) => runSync())
       .catch(() => {
@@ -278,6 +224,31 @@ function FullConnectivityProvider({ children }: Props) {
   useEffect(() => watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }), [triggerSync]);
 
   useEffect(() => watchQueueCounts(refreshCounts), [refreshCounts]);
+
+  useEffect(() => {
+    // A session restored after the online event can miss the initial wake-up.
+    // Poll only with pending work. Each entry retains its own backoff and lease.
+    const wake = () => { void refreshCounts(); };
+    window.addEventListener("erp:offline-read-scope-verified", wake);
+    window.addEventListener("erp:offline-cold-start-changed", wake);
+    return () => {
+      window.removeEventListener("erp:offline-read-scope-verified", wake);
+      window.removeEventListener("erp:offline-cold-start-changed", wake);
+    };
+  }, [refreshCounts]);
+
+  useEffect(() => {
+    if (!isOnline || pendingCount === 0) return;
+    const retry = () => { if (isDocumentVisible()) triggerSync(); };
+    const initial = window.setTimeout(retry, 750);
+    const periodic = window.setInterval(retry, 30_000);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(periodic);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [isOnline, pendingCount, triggerSync]);
 
   useEffect(() => watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshCounts }), [refreshCounts]);
 
@@ -301,6 +272,7 @@ function FullConnectivityProvider({ children }: Props) {
 }
 
 export function ConnectivityProvider({ children }: Props) {
-  if (!SHOW_BROWSER_OFFLINE_CONTROLS) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
+  if (!SHOW_BROWSER_OFFLINE_CONTROLS && !SHOW_ENCRYPTED_OFFLINE_READS)
+    return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
   return <FullConnectivityProvider>{children}</FullConnectivityProvider>;
 }

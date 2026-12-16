@@ -24,7 +24,7 @@ export function MhdCoverage({ rows, companies, data }: { rows: MhdRow[]; compani
   );
   if (!rows.length) return <span>Open inventory to check matches</span>;
   const summary = rows.length - issues.length + " / " + rows.length + " matched";
-  if (!issues.length) return <span className="text-emerald-700 dark:text-emerald-400">{summary}</span>;
+  if (!issues.length) return <span className="text-success">{summary}</span>;
   return (
     <Popover onOpenChange={() => setLimit(50)}>
       <PopoverTrigger asChild>

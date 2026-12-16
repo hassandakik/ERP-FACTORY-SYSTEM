@@ -94,21 +94,7 @@ export function registerChatbotPatchRoutes(app: Express) {
         }
 
         // Load GitHub settings from DB at request time (not from potentially stale process.env)
-        const [urlRow, tokenRow] = await Promise.all([
-          db
-            .select({ value: systemSettings.value })
-            .from(systemSettings)
-            .where(eq(systemSettings.key, "github_repo_url"))
-            .limit(1),
-          db
-            .select({ value: systemSettings.value })
-            .from(systemSettings)
-            .where(eq(systemSettings.key, "github_token"))
-            .limit(1),
-        ]);
-
-        const baseUrl = urlRow[0]?.value ?? process.env.GITHUB_REPO_URL ?? "";
-        const rawToken = tokenRow[0]?.value ?? process.env.GITHUB_TOKEN ?? "";
+        const { rawToken, baseUrl } = await loadRawToken();
         // New GitHub settings tokens use authenticated v2 encryption.
         // Obsolete CryptoJS ciphertext must be replaced, not passed as a credential.
         const isEncryptedToken = rawToken.startsWith("v2:") || rawToken.startsWith("U2FsdGVkX1");
@@ -168,4 +154,23 @@ export function registerChatbotPatchRoutes(app: Express) {
       }
     }
   );
+}
+
+async function loadRawToken() {
+  const [urlRow, tokenRow] = await Promise.all([
+    db
+      .select({ value: systemSettings.value })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, "github_repo_url"))
+      .limit(1),
+    db
+      .select({ value: systemSettings.value })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, "github_token"))
+      .limit(1),
+  ]);
+
+  const baseUrl = urlRow[0]?.value ?? process.env.GITHUB_REPO_URL ?? "";
+  const rawToken = tokenRow[0]?.value ?? process.env.GITHUB_TOKEN ?? "";
+  return { rawToken, baseUrl };
 }

@@ -154,6 +154,39 @@ describe("Committed production historical receipt authority", () => {
   }
   const transaction = (database: typeof productionIdentity, member = true, committed = true) =>
     answering([database], [], [], [{ ok: member }], [{ ok: committed }]);
+  it("limits locked freight to verified unreceived Lubumbashi trades and never grants goods editing", async () => {
+    configure();
+    const linked = { ...trade, destinationCompanyId: 1 };
+    const admin = { ...identity, initiatingCompanyId: 1 };
+    const run = (tx: DbTransaction, work: () => Promise<void>) =>
+      runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1, [13], "authorized-companies"), () =>
+        withCommittedHistoricalLifecycleTx(tx, linked, admin, "locked-freight", work)
+      );
+    try {
+      const tx = await answering([productionIdentity], [], [], [{ ok: true }], [{ ok: true }], [{ ok: true }]);
+      await run(tx, async () => {
+        expect(hasCommittedHistoricalLifecycleAuthority(tx, 223, "locked-freight")).toBe(true);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx, 223, "goods-adjustment")).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx, 223, "receipt")).toBe(false);
+        expect(hasCommittedHistoricalLifecycleAuthority(tx, 224, "locked-freight")).toBe(false);
+      });
+      expect(hasCommittedHistoricalLifecycleAuthority(tx, 223)).toBe(false);
+      const work = vi.fn(async () => undefined);
+      const unlocked = await answering([productionIdentity], [], [], [{ ok: true }], [{ ok: true }], [{ ok: false }]);
+      await expect(run(unlocked, work)).rejects.toThrow(/locked original/);
+      await expect(run(await transaction({ ...productionIdentity, primary: false }), work)).rejects.toThrow();
+      await expect(run(await transaction(productionIdentity, false), work)).rejects.toThrow();
+      await expect(run(await transaction(productionIdentity, true, false), work)).rejects.toThrow();
+      await expect(
+        runWithDatabaseScopeRuntimeContext(scope, () =>
+          withCommittedHistoricalLifecycleTx(tx, trade, identity, "locked-freight", work)
+        )
+      ).rejects.toThrow(/Lubumbashi/);
+      expect(work).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("allows a receipt on the verified original production database only while its transaction is active", async () => {
     configure();
     const tx = await transaction(productionIdentity);

@@ -1,10 +1,9 @@
 /** Mount the full-page V5 Create / Edit Proforma screens over one stock allocation snapshot. */
-import React from "react";
 import { screen } from "@testing-library/react";
 import FactoryStockAllocationV5CreateProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma";
 import FactoryStockAllocationV5EditProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma";
 import type { V5AllocationRow } from "@/lib/v5AllocationPaginationClient";
-import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
 
 export const ALLOCATION_URL = "/api/factory/v5/stock-allocation";
 

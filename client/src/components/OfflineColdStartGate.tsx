@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ApplicationLanguageProvider, useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { voidAsync } from "@/lib/voidAsync";
 
 type TranslationKey = keyof typeof applicationEnglishTranslations;
@@ -25,7 +25,7 @@ function useT() {
 export function useColdStartTicketAvailable(enabled: boolean): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    if (!enabled || !OFFLINE_MODE_ENABLED) {
+    if (!enabled || !SHOW_ENCRYPTED_OFFLINE_READS) {
       setAvailable(false);
       return;
     }
@@ -110,7 +110,7 @@ export function ColdStartReadOnlyBanner() {
   const [readOnly, setReadOnly] = useState(() => coldStartReadOnlyActive());
   const [until, setUntil] = useState<number | null>(null);
   useEffect(() => {
-    if (!OFFLINE_MODE_ENABLED) return;
+    if (!SHOW_ENCRYPTED_OFFLINE_READS) return;
     const refresh = () => {
       setReadOnly(coldStartReadOnlyActive());
       void import("@/lib/offline/offlineReadCache").then(({ coldStartReadOnlyUntil }) =>

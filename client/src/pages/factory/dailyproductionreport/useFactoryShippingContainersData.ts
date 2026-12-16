@@ -177,12 +177,10 @@ export function useFactoryShippingContainersData({
     uploadShippingInvoiceMutation.mutate({ id: shippingInvoiceUploadingId, file });
     e.target.value = "";
   }
+  const columnVisibility = { colVis, toggleCol, showAllCols, hiddenCount };
   return {
     me,
-    colVis,
-    toggleCol,
-    showAllCols,
-    hiddenCount,
+    ...columnVisibility,
     clientLeft,
     containerLeft,
     activeRows,

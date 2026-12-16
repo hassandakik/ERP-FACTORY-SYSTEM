@@ -1,7 +1,7 @@
 // Extracted from ./CreateProformaV5DetailsForm.tsx
 import type React from "react";
 import { Button } from "@/components/ui/button";
-import { BookmarkCheck, CheckCircle, CheckCircle2, SlidersHorizontal } from "lucide-react";
+import { BookmarkCheck,CheckCircle,CheckCircle2,SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 
@@ -215,12 +215,16 @@ export function CreateProformaV5StockToolbar({
         </Button>
       )}
 
-      {draftStatus === "saved" && (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
-          <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
-          Draft autosaved
-        </span>
-      )}
+      {draftStatus === "saved" && renderCreateProformaV5StockToolbarSpan()}
     </div>
+  );
+}
+
+function renderCreateProformaV5StockToolbarSpan() {
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
+      <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
+      Draft autosaved
+    </span>
   );
 }

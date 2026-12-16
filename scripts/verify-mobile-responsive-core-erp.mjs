@@ -17,6 +17,9 @@ const daybookFilters = `${await read("client/src/pages/daybook/DaybookFilters.ts
 const stockHistory = readModuleFamily(path.join(ROOT, "client/src/pages/stock-item-history/StockItemHistory.tsx"));
 const browserCompat = readModuleFamily(path.join(ROOT, "client/src/styles/mobile/mobile-browser-compat.css"));
 const failures = [];
+if (!/hasData\s*\?\s*\(\s*<button\s+type="button"/.test(stockHistory)) {
+  failures.push("Stock history mobile contract missing a conditional month button");
+}
 
 for (const token of [
   "CoreErpPage",
@@ -48,7 +51,7 @@ for (const token of [
   if (!tabs.includes(token)) failures.push(`Responsive tabs contract missing: ${token}`);
 }
 
-const tabsCss = await read("client/src/styles/ui-tabs.css");
+const tabsCss = readModuleFamily(path.join(ROOT, "client/src/styles/ui-tabs.css"));
 for (const token of [".ui-tabs-list {", "flex-wrap: nowrap;", ".ui-tabs-more", "min-height: 2.75rem;"]) {
   if (!tabsCss.includes(token)) failures.push(`Responsive tabs stylesheet missing: ${token}`);
 }
@@ -81,7 +84,6 @@ for (const token of [
   "ResponsiveDataList",
   "ResponsiveDataListField",
   // Phone month cards open through a native button, which handles Enter and Space itself.
-  'hasData ? (\n                      <button type="button"',
   "onClick={() => hasData && handleMonthClick(month.month)}",
   'minimumWidth="52rem"',
   'scrollLabel="Stock item monthly summary"',

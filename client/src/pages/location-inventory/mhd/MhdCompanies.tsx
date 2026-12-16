@@ -1,3 +1,4 @@
+import { useReportControlLabels } from "@/i18n/reportControlLabels";
 import { useState } from "react";
 import type { Company } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export function MhdCompanies({
   ids: number[];
   onChange: (ids: number[]) => void;
 }) {
+  const labels = useReportControlLabels();
   const [search, setSearch] = useState("");
   const selected = companies.filter((c) => ids.includes(c.id));
   const visible = companies.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -25,8 +27,8 @@ export function MhdCompanies({
       </PopoverTrigger>
       <PopoverContent align="start" className="max-w-[90vw] p-2 text-sm">
         <Input
-          placeholder="Search companies"
-          aria-label="Search companies"
+          placeholder={labels.search}
+          aria-label={labels.search}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

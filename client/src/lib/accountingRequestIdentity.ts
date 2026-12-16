@@ -173,6 +173,12 @@ function accountingPayloadKey(method: string, url: string, data: AccountingReque
   return `${method.toUpperCase()}:${url.split("?")[0]}:${JSON.stringify(payload)}`;
 }
 
+/** A previous live attempt with no final answer must keep its original route and identity. */
+export function hasPendingAccountingIdentity(method: string, url: string, data: unknown): boolean {
+  return isProtectedAccountingRequest(method, url, data) &&
+    pendingAccountingRequestIds.has(accountingPayloadKey(method, url, data));
+}
+
 function persistPendingAccountingIdentities(): void {
   if (typeof localStorage === "undefined") return;
   try {

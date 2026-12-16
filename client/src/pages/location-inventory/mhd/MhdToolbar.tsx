@@ -28,29 +28,26 @@ function eligible(c: Company) {
 
 export function MhdToolbar(props: Props) {
   const [enabled, setEnabled] = useState(false);
-  const { active, companies, rows, children } = props;
-  const allowed = active && eligible(active);
-  const [selection, setSelection] = useState(active ? [active.id] : []);
-  const options = useMemo(() => companies.filter(eligible), [companies]);
-  const selected = useMemo(() => options.filter((c) => selection.includes(c.id)), [options, selection]);
-  const ids = selected.map((c) => c.id);
-  const today = getAppDate();
-  const [period, setPeriod] = useState("30");
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
-  const url = mhdQuery(ids, period, from, to, today);
-  const query = useQuery<MhdMatches>({
-    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", active?.id, ids, props.userId, active?.role),
-    enabled: !!allowed && enabled && !!url && (rows.length > 0 || !!props.userId),
-    staleTime: 60000,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  if (!allowed) return <>{children}</>;
-  const scope =
-    enabled && props.userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
-      ? draftScope(String(props.userId), active.id)
-      : null;
+  const { active, rows, children } = props;
+  const {
+    allowed,
+    setSelection,
+    options,
+    selected,
+    ids,
+    period,
+    setPeriod,
+    from,
+    setFrom,
+    to,
+    setTo,
+    url,
+    query,
+    today,
+  } = useMhdMatches(props, enabled);
+
+  if (!allowed || !active) return <>{children}</>;
+  const scope = getDraftScope(enabled, props.userId, active);
   const params = new URLSearchParams(url?.split("?")[1]);
   const start = params.get("startDate");
   const end = params.get("endDate") ?? today;
@@ -140,4 +137,48 @@ export function MhdToolbar(props: Props) {
       )}
     </MhdSales.Provider>
   );
+}
+
+function useMhdMatches(props: Props, enabled: boolean) {
+  const { active, companies, rows } = props;
+  const allowed = active && eligible(active);
+  const [selection, setSelection] = useState(active ? [active.id] : []);
+  const options = useMemo(() => companies.filter(eligible), [companies]);
+  const selected = useMemo(() => options.filter((c) => selection.includes(c.id)), [options, selection]);
+  const ids = selected.map((c) => c.id);
+  const today = getAppDate();
+  const [period, setPeriod] = useState("30");
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const url = mhdQuery(ids, period, from, to, today);
+  const query = useQuery<MhdMatches>({
+    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", active?.id, ids, props.userId, active?.role),
+    enabled: !!allowed && enabled && !!url && (rows.length > 0 || !!props.userId),
+    staleTime: 60000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  return {
+    allowed,
+    setSelection,
+    options,
+    selected,
+    ids,
+    period,
+    setPeriod,
+    from,
+    setFrom,
+    to,
+    setTo,
+    url,
+    query,
+    today,
+  };
+}
+
+function getDraftScope(enabled: boolean, userId: Props["userId"], active: Company) {
+  return enabled && userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
+    ? draftScope(String(userId), active.id)
+    : null;
 }

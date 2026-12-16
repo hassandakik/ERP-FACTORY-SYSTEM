@@ -5,18 +5,18 @@
  * per-product matrix; plus loading, error and empty states.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen,waitFor,within } from "@testing-library/react";
+import { describe,expect,it } from "vitest";
 import { respond } from "../../pageHarness";
-import { A_FROM, A_TO, B_FROM, B_TO, REPORT_URL, emptyReport } from "./productionComparisonFixtures";
+import { A_FROM,A_TO,B_FROM,B_TO,REPORT_URL,emptyReport } from "./productionComparisonFixtures";
 import {
-  cellsOf,
-  chooseNovemberVsOctober,
-  mountComparison,
-  productRow,
-  reportQueries,
-  statSub,
-  statValue,
+cellsOf,
+chooseNovemberVsOctober,
+mountComparison,
+productRow,
+reportQueries,
+statSub,
+statValue,
 } from "./productionComparisonPage";
 
 describe("Production Comparison", () => {

@@ -2,11 +2,10 @@
  * Location Inventory → proforma mode: pick bales from one location, finalize them
  * into a new proforma (or replace an existing proforma's lines) with the exact request.
  */
-import React from "react";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act,screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
-import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
 
 const INVENTORY = [
   {

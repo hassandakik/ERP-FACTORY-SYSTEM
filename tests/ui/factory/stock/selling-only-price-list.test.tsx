@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen,waitFor } from "@testing-library/react";
 import FactoryPriceList from "@/pages/factory/price-list/FactoryPriceList";
 import { renderPage } from "../../pageHarness";
 
