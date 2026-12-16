@@ -178,8 +178,7 @@ function useMhdMatches(props: Props, enabled: boolean) {
 }
 
 function getDraftScope(enabled: boolean, userId: Props["userId"], active: Company) {
-  return;
-  enabled && userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
+  return enabled && userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
     ? draftScope(String(userId), active.id)
     : null;
 }

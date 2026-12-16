@@ -35,7 +35,7 @@ export function renderDataTable(container: WorkbookPreview["containers"][number]
           cell: (item) => currency(item.lineTotal),
         },
       ]}
-      rows={container.items}
+      rows={container.items ?? []}
       rowKey={(_item, itemIdx) => itemIdx}
     />
   );

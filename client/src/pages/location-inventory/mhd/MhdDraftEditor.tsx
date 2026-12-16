@@ -1,3 +1,4 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
 import { MhdSales } from "./MhdSales";
@@ -91,7 +92,7 @@ function SelectedLines() {
   return (
     <div className="flex-1 overflow-auto">
       {lines.length ? (
-        <table className="w-full text-sm">
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-sm">
           <thead>
             <tr>
               <th className="text-start p-2">Selected items</th>
@@ -108,7 +109,7 @@ function SelectedLines() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </MobileCardsTable>
       ) : (
         <p className="p-4">Enter quantities in inventory to add items.</p>
       )}

@@ -1,3 +1,4 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -246,7 +247,7 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
           <span role="status">{message}</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
+          <MobileCardsTable mobileLayout="scroll" className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
             <thead>
               <tr>
                 {[
@@ -270,7 +271,7 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
                 <ReviewRow key={item.line.stockItemId} item={item} editor={editor} target={target} />
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </fieldset>
     </div>

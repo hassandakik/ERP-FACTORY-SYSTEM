@@ -54,7 +54,7 @@ export const RetailPosItemRows = memo(function RetailPosItemRows({
               <div className="truncate text-xs text-muted-foreground" data-no-translate>
                 {item.color} / {item.size}
               </div>
-              <div className="truncate font-mono text-[10px] text-muted-foreground" data-no-translate>
+              <div className="truncate font-mono text-[11px] text-muted-foreground" data-no-translate>
                 {item.barcode}
               </div>
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">

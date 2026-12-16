@@ -1,3 +1,4 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
@@ -57,7 +58,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <table className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
           <thead>
             <tr>
               <th className="text-left">Company</th>
@@ -92,7 +93,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
               </tr>
             </tfoot>
           )}
-        </table>
+        </MobileCardsTable>
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
@@ -150,7 +151,7 @@ export function MhdName({ id, name }: { id: number; name: string }) {
       </PopoverAnchor>
       <PopoverContent
         aria-label={name + " sales"}
-        className="w-[460px] max-w-[96vw] p-3 text-xs"
+        className="w-[96vw] sm:w-[460px] max-w-[96vw] p-3 text-xs"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
         onMouseEnter={cancel}
