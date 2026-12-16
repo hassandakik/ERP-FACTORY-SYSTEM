@@ -178,3 +178,14 @@ export function computeGroupTotals(orders: CustomerOrder[]): CustomerGroupTotals
     totalAmount: orders.reduce((s, o) => s + parseFloat(o.grandTotal || "0"), 0),
   };
 }
+
+type InvoiceExtras = Pick<CustomerOrder, "freightAmount" | "otherChargesTotal" | "tripChargesTotal">;
+
+/** Sum visible charges in cents, including each order's posted trips once. */
+export function invoiceExtrasTotal(orders: InvoiceExtras[]): number {
+  const cents = (value?: string) => Math.round((Number(value) || 0) * 100);
+  return orders.reduce(
+    (total, order) => total + cents(order.freightAmount) + cents(order.otherChargesTotal) + cents(order.tripChargesTotal),
+    0
+  ) / 100;
+}

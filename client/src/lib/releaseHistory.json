@@ -1,9 +1,23 @@
 [
   {
-    "version": "3.10.5",
+    "version": "3.10.7",
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
+    "version": "3.10.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+    ]
+  },
+  {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
     ]
   },
   {

@@ -144,7 +144,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           description: `Updated ${data.repriced} bale(s) to current catalogue prices.`,
         });
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       showPriceUpdateError(error);
@@ -171,7 +171,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           ? `${data.repriced} bale(s) updated; ${data.skippedPosted} protected dispatch bale(s) skipped.`
           : "All bales for this article have been repriced and totals recalculated.",
       });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setEditingArticleCode(null);
     },
     onError: (error: ClientErrorLike) => {
@@ -229,7 +229,7 @@ export function useFactoryInvoiceDetailOrderMutations({
           description: `Updated ${data.repriced} bale(s) to production prices.`,
         });
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       showPriceUpdateError(error);
@@ -263,7 +263,7 @@ export function useFactoryInvoiceDetailOrderMutations({
       } else {
         toast({ title: "Proforma prices applied", description: `Updated ${repriced} bale(s).` });
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },

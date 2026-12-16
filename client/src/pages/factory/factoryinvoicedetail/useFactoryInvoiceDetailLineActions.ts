@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
 import { useFactoryInvoiceDetailOrderMutations } from "./useFactoryInvoiceDetailOrderMutations";
@@ -52,7 +52,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale exchanged", description: `Replaced successfully.` });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setExchangeBale(null);
       setNewRefInput("");
     },
@@ -74,7 +74,7 @@ export function useFactoryInvoiceDetailLineActions({
     },
     onSuccess: () => {
       toast({ title: "Bale removed", description: "Bale returned to stock." });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setRemoveBaleState(null);
     },
     onError: (error: ClientErrorLike) => {

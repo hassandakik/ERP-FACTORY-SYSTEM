@@ -2,7 +2,7 @@ import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { projectUsdMoneyColumns } from "@/lib/usdReportProjection";
 import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
 
-import { getFactoryInvoiceDate, getOverloadedBales, getRemainingBales } from "./invoiceCalculations";
+import { invoiceExtrasTotal, getFactoryInvoiceDate, getOverloadedBales, getRemainingBales } from "./invoiceCalculations";
 import type { InvoiceColumnKey } from "./InvoiceOrderRow";
 import type { CustomerOrder } from "./types";
 
@@ -56,6 +56,18 @@ const OPTIONAL_COLUMNS: Record<InvoiceColumnKey, ColumnsFor> = {
     },
   ],
   extras: () => [
+    {
+      header: "Extras total (USD)",
+      value: (order) => invoiceExtrasTotal([order]),
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+    },
+    {
+      header: "Billable trip charges (USD)",
+      value: (order) => positive(order.tripChargesTotal),
+      type: "money",
+      numberFormatOptions: { currencyCode: "USD" },
+    },
     {
       header: "Freight (USD)",
       value: (order) => positive(order.freightAmount),
