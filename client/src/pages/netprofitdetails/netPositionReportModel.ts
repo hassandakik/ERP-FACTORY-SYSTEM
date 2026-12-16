@@ -10,10 +10,11 @@ export function isLubumbashiErp(company: ReportCompany) {
   return company?.id === GC_LSHI_MOVEMENT_COMPANY_ID && company.companyType === "erp";
 }
 
-/** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
+/** Zambia's profit bridge inputs: access cash, sales, returns and the reported unrealized FX (gain less loss). */
 function zambiaReconciliation(report: NetProfitData) {
   return {
     accessCash: report.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+    salesReturns: report.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
     postedSales: report.income.accounts.find(({ code }) => code === "SALES")?.value,
     unrealizedFx: differencePositionMoney(
       report.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,

@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.13.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Zambia Net Position uses posted sales and includes customer returns for all-time and selected periods."
+    ]
+  },
+  {
     "version": "3.13.0",
     "date": "2026-12-16",
     "changes": [
