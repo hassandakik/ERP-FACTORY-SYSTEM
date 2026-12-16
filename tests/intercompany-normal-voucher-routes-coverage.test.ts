@@ -351,8 +351,8 @@ describe("edit guard", () => {
       const cash = await ctx.ledger(ctx.sourceCompanyId, "LOCALCASH", "Cash");
       const oldCredit = await ctx.ledger(ctx.sourceCompanyId, "OLDCREDIT", "Liability");
       const voucherId = await ctx.one(
-        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, description)
-         VALUES ($1, $2, 'Receipt', '2026-06-15', '40', 'Received') RETURNING id`,
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, description, source_module)
+         VALUES ($1, $2, 'Receipt', '2026-06-15', '40', 'Received', NULL) RETURNING id`,
         [ctx.sourceCompanyId, `${ctx.tag}-LOCAL-RC`]
       );
       await ctx.q(
