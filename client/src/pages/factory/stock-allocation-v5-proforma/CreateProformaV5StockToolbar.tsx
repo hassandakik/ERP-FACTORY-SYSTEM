@@ -24,11 +24,8 @@ export function CreateProformaV5StockToolbar({
   setSellingPrices,
   setShowGarbageWipers,
   setShowNegativeOnly,
-  setShowZeroItems,
   showGarbageWipers,
   showNegativeOnly,
-  showZeroItems,
-  zeroItemCount,
 }: Pick<
   Pick<
     ReturnType<typeof useCreateProformaV5DrawerState>,
@@ -63,11 +60,8 @@ export function CreateProformaV5StockToolbar({
     | "setSendToLoading"
     | "setShowGarbageWipers"
     | "setShowNegativeOnly"
-    | "setShowZeroItems"
     | "showGarbageWipers"
     | "showNegativeOnly"
-    | "showZeroItems"
-    | "zeroItemCount"
   >,
   | "appliedPrice"
   | "applyCatalogProductionPrice"
@@ -87,27 +81,12 @@ export function CreateProformaV5StockToolbar({
   | "setSellingPrices"
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
-  | "setShowZeroItems"
   | "showGarbageWipers"
   | "showNegativeOnly"
-  | "showZeroItems"
-  | "zeroItemCount"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
       <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-
-      {zeroItemCount > 0 && (
-        <Button
-          size="sm"
-          variant={showZeroItems ? "secondary" : "outline"}
-          onClick={() => setShowZeroItems((v) => !v)}
-          data-testid="button-v5-toggle-zero"
-          className="h-9 rounded-full px-4 text-xs font-semibold"
-        >
-          {showZeroItems ? `Hide 0-stock (${zeroItemCount})` : `Show 0-stock (${zeroItemCount})`}
-        </Button>
-      )}
 
       {nonPositiveCount > 0 && (
         <Button
@@ -120,7 +99,7 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all (${nonPositiveCount} hidden)` : `Hide 0 & neg (${nonPositiveCount})`}
+          {hideNonPositive ? `Show all in-stock (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 
