@@ -25,6 +25,9 @@ export function CreateProformaV5StockToolbar({
   setShowGarbageWipers,
   setShowNegativeOnly,
   showGarbageWipers,
+  showZeroItems,
+  setShowZeroItems,
+  zeroItemCount,
   showNegativeOnly,
 }: Pick<
   Pick<
@@ -61,6 +64,9 @@ export function CreateProformaV5StockToolbar({
     | "setShowGarbageWipers"
     | "setShowNegativeOnly"
     | "showGarbageWipers"
+    | "showZeroItems"
+    | "setShowZeroItems"
+    | "zeroItemCount"
     | "showNegativeOnly"
   >,
   | "appliedPrice"
@@ -82,11 +88,27 @@ export function CreateProformaV5StockToolbar({
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
   | "showGarbageWipers"
+  | "showZeroItems"
+  | "setShowZeroItems"
+  | "zeroItemCount"
   | "showNegativeOnly"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
       <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+
+      {zeroItemCount > 0 && (
+        <Button
+          size="sm"
+          variant={showZeroItems ? "secondary" : "outline"}
+          onClick={() => setShowZeroItems((value) => !value)}
+          aria-pressed={showZeroItems}
+          data-testid="button-v5-toggle-zero"
+          className="h-9 rounded-full px-4 text-xs font-semibold"
+        >
+          {showZeroItems ? `Hide 0-stock (${zeroItemCount})` : `Show 0-stock (${zeroItemCount})`}
+        </Button>
+      )}
 
       {nonPositiveCount > 0 && (
         <Button
@@ -99,7 +121,7 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all in-stock (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
+          {hideNonPositive ? `Show all balances (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 
