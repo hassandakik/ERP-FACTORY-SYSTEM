@@ -5,13 +5,15 @@
  * trailing slash), while account lookup and preview refuse non supplier-partner
  * and non-USD companies and answer for a Golden Coast company.
  */
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { ledger } from "./helpers/voucherReadFixture";
 import { GOLDEN_COAST_PHASE1_ACCOUNT_DEFS } from "../server/services/accounting/golden-coast-posting/goldenCoastPosting";
 import { registerGoldenCoastAccountingRoutes } from "../server/routes/golden-coast-accounting/goldenCoastAccountingRoutes";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const BASE = "/api/golden-coast/accounting/phase1";
 
@@ -97,28 +99,23 @@ describe("Golden Coast Phase 1 over HTTP", () => {
 });
 
 /** The registered lookup and preview handlers, invoked without their middleware. */
-type Handler = (req: Request, res: Response) => void;
-const handlers = new Map<string, Handler>();
-const record =
-  (method: string) =>
-  (path: string, ...chain: unknown[]) =>
-    handlers.set(`${method} ${path}`, chain[chain.length - 1] as Handler);
-registerGoldenCoastAccountingRoutes({ get: record("GET"), post: record("POST") } as never);
+const handlers = captureRouteHandlers(registerGoldenCoastAccountingRoutes);
 
 function invoke(route: string, companyId: unknown) {
-  return new Promise<{ status: number; body: any }>((resolve) => {
+  return new Promise<{ status: number; body: { message?: string } }>((resolve) => {
     let status = 200;
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status(code: number) {
         status = code;
         return res;
       },
       json(payload: unknown) {
-        resolve({ status, body: payload });
+        resolve({ status, body: payload as { message?: string } });
         return res;
       },
     };
-    handlers.get(route)!({ body: {}, session: { currentCompanyId: companyId } } as unknown as Request, res as never);
+    const res = double as Response;
+    defined(handlers.get(route), "handlers.get(route)")({ body: {}, session: { currentCompanyId: companyId } }, res);
   });
 }
 

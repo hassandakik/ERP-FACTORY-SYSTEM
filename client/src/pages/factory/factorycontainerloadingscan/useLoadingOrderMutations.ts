@@ -49,11 +49,11 @@ export function useLoadingOrderMutations({
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(
+      void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
       });
       refreshSharedLoadingQueues();
@@ -87,15 +87,15 @@ export function useLoadingOrderMutations({
       return (await res.json()) as { removed: number };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(
+      void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [API.factory.customerOrders.path, orderId, "bale-removals"],
       });
       refreshSharedLoadingQueues();
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/factory/bale-stock-count"],
         refetchType: "active",
       });
@@ -153,7 +153,7 @@ export function useLoadingOrderMutations({
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(
+      void queryClient.invalidateQueries(
         { queryKey: [API.factory.customerOrders.path, orderId], exact: true, refetchType: "active" },
         { cancelRefetch: false }
       );
@@ -201,7 +201,7 @@ export function useLoadingOrderMutations({
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(
+      void queryClient.invalidateQueries(
         { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );
@@ -264,7 +264,7 @@ export function useLoadingOrderMutations({
       await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/loading-note`, { note });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(
+      void queryClient.invalidateQueries(
         { predicate: keyStartsWith(API.factory.customerOrders.path), refetchType: "active" },
         { cancelRefetch: false }
       );

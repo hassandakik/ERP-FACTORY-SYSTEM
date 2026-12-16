@@ -114,7 +114,7 @@ export function registerRemoteControlSessionSetupRoutes(app: Express) {
         const keyboardAuthorization = getRemoteKeyboardAuthorization(session.id, controllerUserId);
         const refreshedSession = getRemoteControlSession(session.id) ?? session;
         return {
-          ...serializeSession(refreshedSession)!,
+          ...serializeSession(refreshedSession),
           mouseAuthorization: serializeMouseAuthorization(getRemoteMouseAuthorization(session.id, controllerUserId)),
           keyboardAuthorization: serializeKeyboardAuthorization(keyboardAuthorization),
         };

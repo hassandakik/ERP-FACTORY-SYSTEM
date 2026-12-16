@@ -3,6 +3,7 @@
  * items and per-location inventory, plus page-object helpers that drive it the
  * way a user does: source sidebar, item sidebar, quantity and rate cells.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
@@ -71,7 +72,10 @@ export async function chooseDestination(page: RenderedPage, name: string): Promi
 /** The desktop sidebar card under a heading ("Select Source", "Search Items"). */
 export async function sidebar(heading: string): Promise<HTMLElement> {
   const title = await screen.findByRole("heading", { name: heading });
-  return title.parentElement!.parentElement!.parentElement as HTMLElement;
+  return defined(
+    defined(title.parentElement, "title.parentElement").parentElement,
+    "title.parentElement!.parentElement"
+  ).parentElement as HTMLElement;
 }
 
 /** Focus row's Source cell and pick a location from the "Select Source" sidebar. */

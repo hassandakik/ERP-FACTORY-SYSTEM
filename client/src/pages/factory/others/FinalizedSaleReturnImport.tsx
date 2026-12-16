@@ -7,6 +7,10 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFinalizedSaleReturnImportState } from "./useFinalizedSaleReturnImportState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
+
+type ImportState = ReturnType<typeof useFinalizedSaleReturnImportState>;
+type ImportPreviewTableProps = Pick<ImportState, "copy"> & { preview: NonNullable<ImportState["preview"]> };
 
 export default function FinalizedSaleReturnImport() {
   const {
@@ -93,10 +97,10 @@ export default function FinalizedSaleReturnImport() {
             type="file"
             accept=".xlsx,.csv"
             disabled={reading || posting || !customerId}
-            onChange={onFile}
+            onChange={voidAsync(onFile)}
           />
         </div>
-        <Button type="button" variant="outline" disabled={reading || posting} onClick={downloadTemplate}>
+        <Button type="button" variant="outline" disabled={reading || posting} onClick={voidAsync(downloadTemplate)}>
           {copy.importTemplate}
         </Button>
       </div>
@@ -116,7 +120,7 @@ export default function FinalizedSaleReturnImport() {
               kind="excel"
               variant="outline"
               label={exporting ? copy.importExporting : copy.importExportPreview}
-              onClick={downloadPreview}
+              onClick={voidAsync(downloadPreview)}
               disabled={exporting || posting}
             />
           </div>
@@ -126,40 +130,7 @@ export default function FinalizedSaleReturnImport() {
               {copy.importFixIssues}
             </p>
           )}
-          <div className="max-h-72 overflow-auto rounded border">
-            <MobileCardsTable className="w-full min-w-[720px] text-start text-xs">
-              <thead className="sticky top-0 bg-muted">
-                <tr>
-                  <th className="p-2">{copy.references}</th>
-                  <th className="p-2">{copy.importStatus}</th>
-                  <th className="p-2">{copy.importQuantity}</th>
-                  <th className="p-2">{copy.dateInvoice}</th>
-                  <th className="p-2">
-                    {copy.name} / {copy.articleCode}
-                  </th>
-                  <th className="p-2">{copy.importDetails}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {preview.rows.map((row, index) => (
-                  <tr key={row.reference + "-" + index}>
-                    <td className="p-2 font-medium">{row.reference}</td>
-                    <td className={"p-2 " + (row.status === "matched" ? "text-success-soft-foreground" : "text-destructive")}>
-                      {row.status}
-                    </td>
-                    <td className="p-2 font-mono">{row.status === "matched" ? 1 : 0}</td>
-                    <td className="p-2">
-                      {row.invoiceNumber || "—"} {row.containerNumber ? " / " + row.containerNumber : ""}
-                    </td>
-                    <td className="p-2">
-                      {row.productName || "—"} / {row.articleCode || "—"}
-                    </td>
-                    <td className="p-2">{row.message || row.customerName || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </MobileCardsTable>
-          </div>
+          <ImportPreviewTable copy={copy} preview={preview} />
           {groups.length > 0 && (
             <div className="space-y-2">
               <p className="font-medium text-sm">{copy.importReviewInvoices}</p>
@@ -184,7 +155,9 @@ export default function FinalizedSaleReturnImport() {
                     {group.rows.length} {copy.bales}
                   </span>
                   {outcomes[group.orderId] && (
-                    <span className={outcomes[group.orderId].success ? "text-success-soft-foreground" : "text-destructive"}>
+                    <span
+                      className={outcomes[group.orderId].success ? "text-success-soft-foreground" : "text-destructive"}
+                    >
                       {outcomes[group.orderId].quantity} {copy.importPosted} · {outcomes[group.orderId].message}
                     </span>
                   )}
@@ -212,11 +185,50 @@ export default function FinalizedSaleReturnImport() {
             />
             {copy.importConfirm}
           </label>
-          <Button type="button" onClick={applyAll} disabled={!canPost}>
+          <Button type="button" onClick={voidAsync(applyAll)} disabled={!canPost}>
             {posting ? copy.importPosting : copy.importApply + " (" + totalSelected + " " + copy.bales + ")"}
           </Button>
         </div>
       )}
     </section>
+  );
+}
+
+function ImportPreviewTable({ copy, preview }: ImportPreviewTableProps) {
+  return (
+    <div className="max-h-72 overflow-auto rounded border">
+      <MobileCardsTable className="w-full min-w-[720px] text-start text-xs">
+        <thead className="sticky top-0 bg-muted">
+          <tr>
+            <th className="p-2">{copy.references}</th>
+            <th className="p-2">{copy.importStatus}</th>
+            <th className="p-2">{copy.importQuantity}</th>
+            <th className="p-2">{copy.dateInvoice}</th>
+            <th className="p-2">
+              {copy.name} / {copy.articleCode}
+            </th>
+            <th className="p-2">{copy.importDetails}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {preview.rows.map((row, index) => (
+            <tr key={row.reference + "-" + index}>
+              <td className="p-2 font-medium">{row.reference}</td>
+              <td className={"p-2 " + (row.status === "matched" ? "text-success-soft-foreground" : "text-destructive")}>
+                {row.status}
+              </td>
+              <td className="p-2 font-mono">{row.status === "matched" ? 1 : 0}</td>
+              <td className="p-2">
+                {row.invoiceNumber || "—"} {row.containerNumber ? " / " + row.containerNumber : ""}
+              </td>
+              <td className="p-2">
+                {row.productName || "—"} / {row.articleCode || "—"}
+              </td>
+              <td className="p-2">{row.message || row.customerName || "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
   );
 }

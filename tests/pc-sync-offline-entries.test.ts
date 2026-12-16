@@ -32,6 +32,7 @@ import { createCloudClient } from "../scripts/pc-sync/local/cloudClient.mjs";
 import type { AddressInfo } from "node:net";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcentry_${Date.now()}`;
 const FEED_TABLES = ["companies", "locations", "vouchers", "users", "user_company_roles"];
@@ -42,9 +43,11 @@ let admin: Client;
 let local: Client;
 
 type Cloud = {
-  get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: any }>;
-  post(path: string, body?: unknown): Promise<{ status: number; body: any }>;
+  get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: unknown }>;
+  post(path: string, body?: unknown): Promise<{ status: number; body: unknown }>;
 };
+type NegativeStockFlag = { id: number; operationId: string } & Record<string, unknown>;
+const flagsOf = (response: { body: unknown }) => (response.body as { flags: NegativeStockFlag[] }).flags;
 const cloud: Cloud = {
   async get(path, query) {
     const res = await agent.get(path).query(query ?? {});
@@ -64,7 +67,7 @@ function pcApp(mode: "entry" | "read-only", session: Record<string, unknown>) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as unknown as { session: Record<string, unknown> }).session = session;
+    Object.assign(req, { session });
     next();
   });
   app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, localConnect));
@@ -94,7 +97,7 @@ beforeAll(async () => {
   try {
     const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
     expect(problems).toEqual([]);
-    const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+    const subset = new Map(FEED_TABLES.map((table) => [table, defined(rules.get(table), "rules.get(table)")]));
     await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
   } finally {
     client.release();
@@ -104,11 +107,11 @@ beforeAll(async () => {
   await admin.connect();
   await admin.query("DROP DATABASE IF EXISTS pcsync_local_entries_test WITH (FORCE)");
   await admin.query("CREATE DATABASE pcsync_local_entries_test");
-  const localUrl = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_entries_test");
+  const localUrl = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_entries_test");
   applyMigrations(localUrl);
   local = new Client({ connectionString: localUrl, ssl: false });
   await local.connect();
-  await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+  await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
   expect((await syncOnce(local, cloud)).upToDate).toBe(true);
 }, 120_000);
 
@@ -227,7 +230,10 @@ describe("PC offline entries: delivery to the cloud", () => {
 
     const open = await cloud.get("/api/offline/pc-sync/negative-stock-flags");
     expect(open.status).toBe(200);
-    const flag = open.body.flags.find((f: any) => f.operationId === delivered.rows[0].operation_id);
+    const flag = defined(
+      flagsOf(open).find((f) => f.operationId === delivered.rows[0].operation_id),
+      "flag"
+    );
     expect(flag).toMatchObject({ kind: "stock.quick-adjust.v1", conflictCode: expect.stringContaining("NEGATIVE") });
 
     // Only an Admin/Developer of the company sees or closes flags.
@@ -251,9 +257,9 @@ describe("PC offline entries: delivery to the cloud", () => {
       (await cloud.post(`/api/offline/pc-sync/negative-stock-flags/${flag.id}/resolve`, { note: "again" })).status
     ).toBe(404);
     const stillOpen = await cloud.get("/api/offline/pc-sync/negative-stock-flags");
-    expect(stillOpen.body.flags.map((f: any) => f.id)).not.toContain(flag.id);
+    expect(flagsOf(stillOpen).map((f) => f.id)).not.toContain(flag.id);
     const all = await cloud.get("/api/offline/pc-sync/negative-stock-flags", { status: "all" });
-    expect(all.body.flags.find((f: any) => f.id === flag.id)).toMatchObject({
+    expect(flagsOf(all).find((f) => f.id === flag.id)).toMatchObject({
       resolvedBy: ctx.userId,
       resolutionNote: "counted the shelf; stock corrected",
     });
@@ -338,7 +344,7 @@ describe("PC offline entries: robustness", () => {
 
   it("installs write capture on a copy made before entries existed", async () => {
     await local.query("DROP TRIGGER IF EXISTS pc_local_capture ON public.vouchers");
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
     const { rows } = await local.query(
       "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'pc_local_capture' AND tgrelid = 'public.vouchers'::regclass"
     );
@@ -377,7 +383,7 @@ describe("PC offline entries: robustness", () => {
 
   it("refuses a new entry while the sync process is undoing local writes or pulling", async () => {
     const holder = new Client({
-      connectionString: databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_entries_test"),
+      connectionString: databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_entries_test"),
       ssl: false,
     });
     await holder.connect();

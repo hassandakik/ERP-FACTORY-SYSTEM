@@ -25,6 +25,7 @@ import {
   getProductionBonusTotalsForPayrollIds,
   prepareProductionBonusesForPayroll,
 } from "./productionBonusPayrollService";
+import { defined } from "@shared/defined";
 
 type FactoryPayroll = typeof factoryPayrolls.$inferSelect;
 type MoneyInput = string | number | null | undefined;
@@ -258,8 +259,8 @@ async function recordStatusChangeTx(
     periodStart: current.periodStart,
     periodEnd: current.periodEnd,
     netSalary: plan.netSalaryExact,
-    payableAccountId: plan.payableAccountId!,
-    cashAccountId: paidCashAccountId!,
+    payableAccountId: defined(plan.payableAccountId, "payroll payable account"),
+    cashAccountId: defined(paidCashAccountId, "payroll payment account"),
     paymentDate: entryDate,
   });
   const source = changes.paymentSource || "Cash";
@@ -329,7 +330,7 @@ async function applyFactoryPayrollUpdateTx(tx: DbTransaction, plan: FactoryPayro
       tx,
       current.companyId,
       changes.cashAccountId,
-      plan.payableAccountId!
+      defined(plan.payableAccountId, "payroll payable account")
     );
     updateData.paidAt = new Date(entryDate);
     updateData.cashAccountId = paidCashAccountId;

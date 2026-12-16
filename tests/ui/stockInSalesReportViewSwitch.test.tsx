@@ -55,10 +55,10 @@ vi.mock("@/contexts/CompanyContext", () => ({
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-const money = (v: any) => `$${Number(v ?? 0).toFixed(2)}`;
+const money = (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`;
 vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({
     selectedCurrency: "USD",
@@ -71,8 +71,8 @@ vi.mock("@/contexts/CurrencyContext", () => ({
 
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
-    formatDisplayDate: (d: any) => String(d),
-    formatShortDate: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
+    formatShortDate: (d: unknown) => String(d),
   }),
 }));
 

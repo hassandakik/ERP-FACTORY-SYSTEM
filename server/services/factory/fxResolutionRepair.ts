@@ -29,6 +29,7 @@ import { factoryContainers, factoryOffloadAdditionalCharges, factoryContainerCom
 import type { DatabaseOrTransaction } from "../../db";
 import { syncContainerCommissionJournalTx } from "./containerCommissionJournal";
 import { toMoney } from "../../lib/money";
+import { defined } from "@shared/defined";
 
 export type FxResolutionSource = "container" | "offload_additional_charge" | "commission";
 
@@ -237,7 +238,7 @@ export async function applyFxResolutionRepair(
       throw new Error("Row is already in USD — there is no exchange rate to resolve");
     }
     if (plan.manualReviewRequired) {
-      throw new ManualReviewRequiredError(plan.manualReviewReason!);
+      throw new ManualReviewRequiredError(defined(plan.manualReviewReason, "manual review reason"));
     }
     if (plan.alreadyConfirmedDifferentRate) {
       throw new AlreadyConfirmedError(source, id, plan.oldFxRateToUsd, newFxRateToUsd);

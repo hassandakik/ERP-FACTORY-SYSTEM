@@ -11,12 +11,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ProductionTabPanelSection } from "@/pages/factory/dailyproductionreport/components/ProductionTabPanelSection";
 
-const data = {
+type ReportData = NonNullable<React.ComponentProps<typeof ProductionTabPanelSection>["data"]>;
+
+const data: ReportData = {
   from: "2026-01-05",
   to: "2026-01-06",
   costsHidden: false,
   valuationMode: "cost",
-  production: { totalBales: 10, totalWeightKg: 500, totalValue: 0, byProduct: [], byCategory: [], linkedBatches: [] },
+  production: { totalBales: 10, totalWeightKg: 500, totalValue: 0, byProduct: [], byCategory: [] },
   wipersGarbage: {
     totalWipersQty: 0,
     totalWipersKg: 0,
@@ -30,7 +32,6 @@ const data = {
   rawMaterial: {
     totalBatches: 1,
     totalWeightKg: 200,
-    onTableKg: 0,
     totalCost: 120,
     blendedCostPerKg: 0.6,
     batches: [],
@@ -53,14 +54,13 @@ const data = {
     missingSellingPriceBales: 0,
   },
   kgComparison: { producedKg: 500, mixedKg: 200, diffKg: 300, diffLabel: "more produced than mixed" },
-  supplierMixBreakdown: [],
 };
 
-function mount(costsHidden: boolean, extra: Record<string, unknown> = {}) {
+function mount(costsHidden: boolean, extra: Partial<ReportData> = {}) {
   render(
     <ProductionTabPanelSection
       costsHidden={costsHidden}
-      data={{ ...data, ...extra } as never}
+      data={{ ...data, ...extra }}
       isLoading={false}
       isOwner
       valuationMode="cost"

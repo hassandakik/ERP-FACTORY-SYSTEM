@@ -20,6 +20,7 @@ import {
   type RequestDelegate,
 } from "./factoryApiHelpers";
 import { API } from "@/lib/api/endpoints";
+import { clientLog } from "@/lib/clientLog";
 export type { AppMode } from "./factoryApiHelpers";
 
 const FACTORY_PREFIX = "/api/factory/";
@@ -245,7 +246,7 @@ async function requestWithPreparedReplayState(
 async function factoryApiRequestBase(method: string, url: string, data?: unknown): Promise<Response> {
   if (!isAllowedFactoryPath(url)) {
     const msg = `[factoryApi] BLOCKED: Factory mode attempted non-factory endpoint: ${method} ${url}`;
-    console.error(msg);
+    clientLog.error(msg);
     if (import.meta.env.DEV) {
       throw new Error(msg);
     }

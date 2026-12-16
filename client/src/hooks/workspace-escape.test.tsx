@@ -45,7 +45,7 @@ describe("signed-in workspace history", () => {
       expect(location.pathname + location.search + location.hash).toBe(visits[index]);
       expect(getWorkspaceHistoryEntryKey()).toBe(keys[index]);
     }
-    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(history, "back").mockImplementation(() => undefined);
     escape();
     expect(back).not.toHaveBeenCalled();
     expect(fallback).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ describe("signed-in workspace history", () => {
     history.pushState({}, "", "/factory/daybook");
     history.replaceState({}, "", "/properties/units");
     expect(history.state.__erpNavigation.from).toBe("/stock");
-    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(history, "back").mockImplementation(() => undefined);
     escape();
     escape();
     expect(back).toHaveBeenCalledTimes(1);
@@ -80,7 +80,7 @@ describe("signed-in workspace history", () => {
     const old = getWorkspaceHistoryEntryKey();
     rerender(8);
     expect(getWorkspaceHistoryEntryKey()).not.toBe(old);
-    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(history, "back").mockImplementation(() => undefined);
     escape();
     expect(back).not.toHaveBeenCalled();
     expect(fallback).not.toHaveBeenCalled();

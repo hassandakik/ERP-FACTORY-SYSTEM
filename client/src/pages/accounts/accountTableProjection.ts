@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { Account } from "./accountTypes";
 import type { AccountDisplayLayout, AccountDisplayNode } from "./DisplayAccountGroupsHelpers";
 import { sumAccountGroupDisplayUsd } from "./accountGroupDisplayUsd";
@@ -53,7 +54,7 @@ export function orderAccountsForDisplay(filteredAccounts: Account[], displayLayo
   const rootNodes = [...displayLayout.nodes.filter((n) => !n.parentKey)].sort((a, b) => a.order - b.order);
   for (const node of rootNodes) {
     if (node.type === "group") {
-      const virtualId = groupIdByKey.get(node.key)!;
+      const virtualId = defined(groupIdByKey.get(node.key), "display group id");
       const members = (membersByGroup.get(node.key) ?? [])
         .sort((a, b) => a.order - b.order)
         .map((n) => accountByKey.get(n.key))

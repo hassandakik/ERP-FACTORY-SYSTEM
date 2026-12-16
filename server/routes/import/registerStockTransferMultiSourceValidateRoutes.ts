@@ -42,9 +42,8 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
     validateRequest(validateMultiSourceInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { destinationLocationId, items } = req.body;
 
@@ -58,13 +57,13 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
 
         // Validate destination location exists in this company
         const destLocation = await storage.getLocationById(destinationLocationId);
-        if (!destLocation || destLocation.companyId !== req.session.currentCompanyId) {
+        if (!destLocation || destLocation.companyId !== companyId) {
           errors.push("Destination location not found");
           return res.json({ errors, warnings, validatedItems });
         }
 
         // Get all locations for name lookup
-        const allLocations = await storage.getAllLocations(req.session.currentCompanyId!);
+        const allLocations = await storage.getAllLocations(companyId);
         const locationsByName: Record<string, number> = {};
         allLocations.forEach((loc) => {
           locationsByName[(loc.name || "").toLowerCase().trim()] = loc.id;
@@ -101,7 +100,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
           validatedItem.sourceLocationId = sourceLocationId;
 
           // Find stock item by barcode (code or alias)
-          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
 
           if (!stockItem) {
             validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;
@@ -116,7 +115,7 @@ export function registerStockTransferMultiSourceValidateRoutes(app: Express) {
               .from(inventory)
               .where(
                 and(
-                  eq(inventory.companyId, req.session.currentCompanyId!),
+                  eq(inventory.companyId, companyId),
                   eq(inventory.locationId, item.sourceLocationId || sourceLocationId),
                   eq(inventory.stockItemId, stockItem.id)
                 )

@@ -20,6 +20,7 @@ import { AlertsDigest } from "./chat-widget/AlertsDigest";
 import { ChatMessageList } from "./chat-widget/ChatMessageList";
 import { ChatWidgetInput } from "./chat-widget/ChatWidgetInput";
 import type { useChatWidgetModel } from "./ChatWidgetModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ChatWidgetOpenPanel({
   m,
@@ -69,7 +70,7 @@ export function ChatWidgetOpenPanel({
             variant="ghost"
             size="icon"
             className="h-8 w-8 rounded-full"
-            onClick={m.handleClearChat}
+            onClick={voidAsync(m.handleClearChat)}
             title="Clear chat"
             data-testid="button-clear-chat"
           >
@@ -133,37 +134,37 @@ export function ChatWidgetOpenPanel({
           handleSuggestionClick={(s) => m.handleSend(s)}
           formatMsgTime={formatMsgTime}
           feedbackGiven={m.feedbackGiven}
-          handleFeedback={m.handleFeedback}
+          handleFeedback={voidAsync(m.handleFeedback)}
           lastUsedProvider={m.lastUsedProvider}
           pendingVoucher={m.pendingVoucher}
-          handleConfirmVoucher={m.handleConfirmVoucher}
+          handleConfirmVoucher={voidAsync(m.handleConfirmVoucher)}
           setPendingVoucher={m.setPendingVoucher}
           voucherSubmitting={m.voucherSubmitting}
           pendingStockTransfer={m.pendingStockTransfer}
-          handleConfirmStockTransfer={m.handleConfirmStockTransfer}
+          handleConfirmStockTransfer={voidAsync(m.handleConfirmStockTransfer)}
           setPendingStockTransfer={m.setPendingStockTransfer}
           stockTransferSubmitting={m.stockTransferSubmitting}
           pendingStockTransferBatch={m.pendingStockTransferBatch}
-          handleConfirmStockTransferBatchItem={m.handleConfirmStockTransferBatchItem}
+          handleConfirmStockTransferBatchItem={voidAsync(m.handleConfirmStockTransferBatchItem)}
           handleDismissStockTransferBatchItem={m.handleDismissStockTransferBatchItem}
           pendingStockAdj={m.pendingStockAdj}
-          handleConfirmStockAdj={m.handleConfirmStockAdj}
+          handleConfirmStockAdj={voidAsync(m.handleConfirmStockAdj)}
           setPendingStockAdj={m.setPendingStockAdj}
           stockAdjSubmitting={m.stockAdjSubmitting}
           voucherSearchResults={m.voucherSearchResults}
           setVoucherSearchResults={m.setVoucherSearchResults}
           pendingStockItem={m.pendingStockItem}
-          handleConfirmStockItem={m.handleConfirmStockItem}
+          handleConfirmStockItem={voidAsync(m.handleConfirmStockItem)}
           setPendingStockItem={m.setPendingStockItem}
           stockItemSubmitting={m.stockItemSubmitting}
           pendingPriceUpdate={m.pendingPriceUpdate}
-          handleConfirmPriceUpdate={m.handleConfirmPriceUpdate}
+          handleConfirmPriceUpdate={voidAsync(m.handleConfirmPriceUpdate)}
           setPendingPriceUpdate={m.setPendingPriceUpdate}
           priceUpdateSubmitting={m.priceUpdateSubmitting}
           accountQueryResult={m.accountQueryResult}
           setAccountQueryResult={m.setAccountQueryResult}
           poDraft={m.poDraft}
-          handleConfirmPOImport={m.handleConfirmPOImport}
+          handleConfirmPOImport={voidAsync(m.handleConfirmPOImport)}
           setPoDraft={m.setPoDraft}
           poDraftSubmitting={m.poDraftSubmitting}
           poDraftResult={m.poDraftResult}
@@ -179,9 +180,9 @@ export function ChatWidgetOpenPanel({
           appliedPatchFiles={m.appliedPatchFiles}
           setAppliedPatchFiles={m.setAppliedPatchFiles}
           patchApplying={m.patchApplying}
-          handleApplyPatch={m.handleApplyPatch}
-          handleApplyAllPatches={m.handleApplyAllPatches}
-          handleGitPush={m.handleGitPush}
+          handleApplyPatch={voidAsync(m.handleApplyPatch)}
+          handleApplyAllPatches={voidAsync(m.handleApplyAllPatches)}
+          handleGitPush={voidAsync(m.handleGitPush)}
           gitPushing={m.gitPushing}
           perFilePushResult={m.perFilePushResult}
           setPerFilePushResult={m.setPerFilePushResult}
@@ -229,7 +230,7 @@ export function ChatWidgetOpenPanel({
 
         <ChatWidgetInput
           fileInputRef={m.fileInputRef}
-          handleFileSelect={m.handleFileSelect}
+          handleFileSelect={voidAsync(m.handleFileSelect)}
           poDraftUploading={m.poDraftUploading}
           isPending={m.sendMutation.isPending}
           inputRef={m.inputRef}

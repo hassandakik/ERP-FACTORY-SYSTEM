@@ -26,7 +26,10 @@ import {
   runIntercompanyPosTransfer,
 } from "../server/routes/helpers/intercompanyHelpers";
 import { rescaleWithRemainderOnLast } from "../server/routes/vouchers/intercompanyCounterpartRescale";
-import { buildErpVoucherEntries, postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  buildErpVoucherEntries,
+  postErpVoucherTx,
+} from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   runRecurringJournal,
   upsertRecurringJournalFromVoucher,
@@ -36,6 +39,7 @@ import { runWithDatabaseMaintenanceScope } from "../server/services/security/dat
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "ph22berp";
 const PREFIX_B = "ph22berpb";
@@ -496,7 +500,7 @@ describe("recurring journal", () => {
       [first.voucherId]
     );
     engineNumber(rows[0].voucher_number, "JV");
-    await expectBalanced(first.voucherId!, "7.07");
+    await expectBalanced(defined(first.voucherId, "first.voucherId"), "7.07");
 
     // The same scheduled date again posts nothing (the recurrence moved on).
     const again = await asScheduler(() => runRecurringJournal(due));

@@ -110,7 +110,7 @@ export function useCreateProformaV5DataModel({
       // Creating a proforma never rewrites saved agreed-price lists.
       clearDraft();
       resetForm();
-      qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
+      void qc.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"], refetchType: "active" });
       toast({
         title: "Proforma created",
         description: sendToLoading
@@ -198,4 +198,3 @@ export function useCreateProformaV5DataModel({
     triggerAutosave,
   };
 }
-

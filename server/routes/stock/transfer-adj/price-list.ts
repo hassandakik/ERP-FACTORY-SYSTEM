@@ -88,7 +88,7 @@ export function registerPosPriceListRoutes(app: Express) {
       const priceMap = new Map<number, Map<number, string>>();
       for (const p of masterPriceRows) {
         if (!priceMap.has(p.stockItemId)) priceMap.set(p.stockItemId, new Map());
-        priceMap.get(p.stockItemId)!.set(p.locationId, p.sellingPrice);
+        priceMap.get(p.stockItemId)?.set(p.locationId, p.sellingPrice);
       }
 
       // Sum live stock across every location in the current company.

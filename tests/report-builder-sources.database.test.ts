@@ -12,7 +12,10 @@ import { describe, expect, it } from "vitest";
 import type { PoolClient } from "pg";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
-import { executeReportSource, listReportSourceDescriptors } from "../server/services/reportBuilder/source-engine/sourceEngine";
+import {
+  executeReportSource,
+  listReportSourceDescriptors,
+} from "../server/services/reportBuilder/source-engine/sourceEngine";
 import { readPickerAccounts, verifyPickerMembers } from "../server/services/reportBuilder/shared/accountPickerCatalog";
 import {
   REPORT_ACCOUNT_KINDS,
@@ -21,6 +24,7 @@ import {
   reportSourceRequestSchema,
   type ReportAccountKind,
 } from "../shared/reportBuilder/dataSources";
+import { defined } from "@shared/defined";
 
 function assertIsolatedTestDatabase(): void {
   const url = process.env.DATABASE_URL;
@@ -242,7 +246,9 @@ describe("Report Builder sources against the migrated schema", () => {
       const kinds = statement.rows.map((line) => line.rowKind);
       expect(kinds[0]).toBe("opening");
       expect(kinds.at(-1)).toBe("closing");
-      expect(new Decimal(String(statement.rows.at(-1)!.runningBalance)).eq(closing)).toBe(true);
+      expect(
+        new Decimal(String(defined(statement.rows.at(-1), "statement.rows.at(-1)").runningBalance)).eq(closing)
+      ).toBe(true);
       const movements = statement.rows.filter((line) => line.entryId !== null);
       expect(movements).toHaveLength(2);
       const debit = movements.reduce((sum, line) => sum.plus(String(line.debit)), new Decimal(0));

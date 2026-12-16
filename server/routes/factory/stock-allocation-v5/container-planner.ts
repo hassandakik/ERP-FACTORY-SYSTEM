@@ -160,7 +160,7 @@ function registerV5ContainerPlanLockAndRebalanceRoutes(app: Express) {
         for (const line of linesResult.rows) {
           const containerId = Number(line.plan_container_id);
           if (!linesByContainer.has(containerId)) linesByContainer.set(containerId, []);
-          linesByContainer.get(containerId)!.push({
+          linesByContainer.get(containerId)?.push({
             articleCode: String(line.article_code),
             productName: String(line.product_name || line.article_code),
             plannedQty: Number(line.planned_qty),

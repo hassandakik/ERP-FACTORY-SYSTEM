@@ -5,9 +5,8 @@
  */
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { SackCommercialInvoiceImport } from "@/pages/retail/SackCommercialInvoiceImport";
+import { SackCommercialInvoiceImport, type SackInvoiceImportModel } from "@/pages/retail/SackCommercialInvoiceImport";
 import type { SackInvoiceBatch } from "@/pages/retail/retailSackCommercialInvoice";
-import type { SackManagementModel } from "@/pages/retail/useSackManagement";
 
 const batch: SackInvoiceBatch = {
   invoice: { reference: "CI-77", date: "2026-12-01", lines: [], quantity: 2, subtotal: 100, charges: 20, total: 120 },
@@ -19,13 +18,13 @@ const batch: SackInvoiceBatch = {
 
 function Harness() {
   const [invoiceBatch, setInvoiceBatch] = useState<SackInvoiceBatch | null>(batch);
-  const model = {
+  const model: SackInvoiceImportModel = {
     disabled: false,
     source: "external",
     invoiceBatch,
     setInvoiceBatch,
     setContentsBusy: () => undefined,
-  } as unknown as SackManagementModel;
+  };
   return <SackCommercialInvoiceImport model={model} />;
 }
 

@@ -15,6 +15,7 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
   sendWhatsAppFileToChatId: wa.sendFile,
 }));
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const GROUPS = "/api/stock-transfer-order/whatsapp-groups";
@@ -143,7 +144,7 @@ describe("send transfer export to WhatsApp", () => {
       expect(fileName).toBe("Truck_Trip_Depot_North_2026-03-01.xlsx");
       expect(caption).toContain("without cost");
       const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
+      await workbook.xlsx.load(toArrayBuffer(buffer));
       const text: string[] = [];
       workbook.worksheets[0].eachRow((row) => text.push((row.values as unknown[]).join("|")));
       expect(text.join("\n")).toContain("Sacks");

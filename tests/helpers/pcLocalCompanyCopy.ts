@@ -11,6 +11,7 @@ import { pool } from "../../server/db";
 import { loadPcSyncPolicy } from "../../server/offline/pcSync/tablePolicy.mjs";
 import { installLocalWriteCapture, prepareLocalDatabase } from "../../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 export interface PcLocalCopy {
   admin: Client;
@@ -32,7 +33,7 @@ export async function createPcLocalCompanyCopy(
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   await admin.query(`CREATE DATABASE ${name}`);
-  const url = databaseUrlFor(process.env.DATABASE_URL!, name);
+  const url = databaseUrlFor(defined(process.env.DATABASE_URL, "process.env.DATABASE_URL"), name);
   applyMigrations(url);
   const local = new Client({ connectionString: url, ssl: false });
   await local.connect();
@@ -117,13 +118,9 @@ export async function createPcLocalCompanyCopy(
     local,
     name,
     async lease() {
-      return new Proxy(local, {
-        get(target, property) {
-          if (property === "release") return () => undefined;
-          const value = Reflect.get(target, property, target);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
-      }) as unknown as PoolClient;
+      // The local copy is one long-lived connection: a lease is that client
+      // with a release that keeps it open.
+      return Object.assign(local, { release: () => undefined });
     },
     async close() {
       await local.end().catch(() => undefined);

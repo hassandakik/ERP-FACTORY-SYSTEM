@@ -19,9 +19,9 @@ function snapshotQueryStatus(d: SnapshotData) {
   const isFetching = d.fetchingSnapshot || d.fetchingNP || d.fetchingAgents;
 
   const handleRefresh = () => {
-    d.refetchSnapshot();
-    d.refetchNP();
-    d.refetchAgents();
+    void d.refetchSnapshot();
+    void d.refetchNP();
+    void d.refetchAgents();
   };
 
   const lastUpdated = d.snapUpdated ? new Date(d.snapUpdated).toLocaleTimeString() : null;

@@ -104,7 +104,7 @@ export function useVoucherEntriesTableState({
     const found = sidebarAccounts.find((account) => {
       if (account.type !== entry.accountType) return false;
       if (entry.accountType === "employee") {
-        return (account as unknown as Account & { accountId: number }).accountId === entry.accountId;
+        return "accountId" in account && account.accountId === entry.accountId;
       }
       return account.id === entry.accountId;
     });

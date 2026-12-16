@@ -16,8 +16,18 @@ import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBui
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { renderPlannedWorkbook } from "../server/services/reportBuilder/automation-grant/worksheetRenderer";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
-import { applyArithmetic, boundedAmount, checked } from "../server/services/reportBuilder/report-generation/formulaArithmetic";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  applyArithmetic,
+  boundedAmount,
+  checked,
+} from "../server/services/reportBuilder/report-generation/formulaArithmetic";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const usd = { kind: "currency", code: "USD" } as const;
 const eur = { kind: "currency", code: "EUR" } as const;
@@ -121,7 +131,7 @@ function definition(extra: { key: string; formula: ReportFormula }[] = []) {
   });
 }
 function snapshot(def: TemplateDefinition, rows: ReportSourceRow[]): ReportSnapshot {
-  const request = compileTemplateSnapshot(def, "2026-11-24", "UTC")!;
+  const request = defined(compileTemplateSnapshot(def, "2026-11-24", "UTC"), "request");
   const data: ReportSourceResult = {
     source: "factory-containers",
     companyIds: [1, 2],
@@ -315,11 +325,18 @@ describe("report formula engine", () => {
   it("writes calculated results as numeric cells in both output paths", async () => {
     const def = definition();
     const p = plan(def, [row(1, "10")]);
-    expect(renderPlannedWorkbook(p, "Synthetic").getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
+    expect(
+      defined(
+        renderPlannedWorkbook(p, "Synthetic").getWorksheet("Analysis"),
+        'renderPlannedWorkbook.getWorksheet("Analysis")'
+      ).getCell("A1").value
+    ).toBe(7.75);
     const output = await renderFormattedWorkbook(p);
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(output.bytes as unknown as ExcelJS.Buffer);
-    expect(wb.getWorksheet("Analysis")!.getCell("A1").type).toBe(ExcelJS.ValueType.Number);
-    expect(wb.getWorksheet("Analysis")!.getCell("A1").value).toBe(7.75);
+    await wb.xlsx.load(toArrayBuffer(output.bytes));
+    expect(defined(wb.getWorksheet("Analysis"), '"Analysis" worksheet').getCell("A1").type).toBe(
+      ExcelJS.ValueType.Number
+    );
+    expect(defined(wb.getWorksheet("Analysis"), '"Analysis" worksheet').getCell("A1").value).toBe(7.75);
   });
 });

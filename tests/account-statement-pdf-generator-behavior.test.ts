@@ -3,16 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => {
   const state = {
     selectResults: [] as unknown[][],
-    bankEntries: [] as any[],
-    supplierEntries: [] as any[],
-    customerStatement: [] as any[],
-    company: { id: 4, name: "GC Lshi", baseCurrency: "USD", companyType: "erp" } as any,
-    settings: { logoUrl: null } as any,
+    bankEntries: [] as Record<string, unknown>[],
+    supplierEntries: [] as Record<string, unknown>[],
+    customerStatement: [] as Record<string, unknown>[],
+    company: { id: 4, name: "GC Lshi", baseCurrency: "USD", companyType: "erp" } as Record<string, unknown>,
+    settings: { logoUrl: null } as Record<string, unknown>,
   };
 
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      leftJoin: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
@@ -117,6 +124,7 @@ vi.mock("@shared/schema", () => ({
 
 import { generateAccountStatementPdf } from "../server/lib/accountStatementPdfGenerator";
 import { getPartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
+import type { PartyBalance } from "../server/services/accounting/balances/ledgerBalanceEngine";
 
 function expectPdf(buffer: Buffer) {
   expect(Buffer.isBuffer(buffer)).toBe(true);
@@ -260,13 +268,16 @@ describe("account statement PDF generator behavior", () => {
     const PDFDocument = (await import("pdfkit")).default;
     const printed: string[] = [];
     const original = PDFDocument.prototype.text;
-    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (this: any, ...args: any[]) {
+    const spy = vi.spyOn(PDFDocument.prototype, "text").mockImplementation(function (
+      this: PDFKit.PDFDocument,
+      ...args: unknown[]
+    ) {
       if (typeof args[0] === "string") printed.push(args[0]);
-      return original.apply(this, args as never);
+      return Reflect.apply(original, this, args);
     });
     harness.selectResults.push([{ id: 31, name: "Petty Bank", openingBalance: "0", openingBalanceSide: "Dr" }]);
     // Wave 18 C: every family opens at the engine's period opening (zero here).
-    vi.mocked(getPartyBalance).mockResolvedValueOnce({ opening: "0.00" } as never);
+    vi.mocked(getPartyBalance).mockResolvedValueOnce({ opening: "0.00" } as PartyBalance);
     harness.bankEntries.push(
       ...["0.2", "0.7", "0.1"].map((debitAmount, index) => ({
         voucherId: index + 1,

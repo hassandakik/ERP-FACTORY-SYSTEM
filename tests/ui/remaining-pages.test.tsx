@@ -14,6 +14,7 @@
  * Landmarks are the first page-specific test id present in both the empty and
  * populated render.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -30,7 +31,7 @@ vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks"))
 
 interface PageCase {
   name: string;
-  load: () => Promise<any>;
+  load: () => Promise<Record<string, unknown>>;
   landmark: string;
   factory?: boolean;
   showsRows?: boolean;
@@ -38,7 +39,11 @@ interface PageCase {
 }
 
 const PAGES: PageCase[] = [
-  { name: "AccountTransfer", load: () => import("@/pages/account-transfer/AccountTransfer"), landmark: "combobox-from-account" },
+  {
+    name: "AccountTransfer",
+    load: () => import("@/pages/account-transfer/AccountTransfer"),
+    landmark: "combobox-from-account",
+  },
   {
     name: "AccountingCreate",
     load: () => import("@/pages/accountingcreate/AccountingCreate"),
@@ -47,7 +52,11 @@ const PAGES: PageCase[] = [
     sweep: true,
   },
   { name: "Accounts", load: () => import("@/pages/accounts/Accounts"), landmark: "button-account-groups", sweep: true },
-  { name: "AnalyticsLegacy", load: () => import("@/pages/analytics/AnalyticsLegacy"), landmark: "select-analytics-section" },
+  {
+    name: "AnalyticsLegacy",
+    load: () => import("@/pages/analytics/AnalyticsLegacy"),
+    landmark: "select-analytics-section",
+  },
   {
     name: "BarcodeLookup",
     load: () => import("@/pages/barcodelookup/BarcodeLookup"),
@@ -60,7 +69,12 @@ const PAGES: PageCase[] = [
     landmark: "period-filter-closing-stock",
     sweep: true,
   },
-  { name: "Containers", load: () => import("@/pages/containers-page/Containers"), landmark: "button-export-dropdown", sweep: true },
+  {
+    name: "Containers",
+    load: () => import("@/pages/containers-page/Containers"),
+    landmark: "button-export-dropdown",
+    sweep: true,
+  },
   {
     name: "ContainersPage",
     load: () => import("@/pages/containers-page/ContainersPage"),
@@ -88,15 +102,29 @@ const PAGES: PageCase[] = [
     showsRows: true,
     sweep: true,
   },
-  { name: "OffloadItemSearch", load: () => import("@/pages/stock-hub/OffloadItemSearch"), landmark: "input-item-search" },
-  { name: "SalesReport", load: () => import("@/pages/sales-report/SalesReport"), landmark: "button-export-dropdown", sweep: true },
+  {
+    name: "OffloadItemSearch",
+    load: () => import("@/pages/stock-hub/OffloadItemSearch"),
+    landmark: "input-item-search",
+  },
+  {
+    name: "SalesReport",
+    load: () => import("@/pages/sales-report/SalesReport"),
+    landmark: "button-export-dropdown",
+    sweep: true,
+  },
   {
     name: "SalesReportLegacy",
     load: () => import("@/pages/sales-report/SalesReportLegacy"),
     landmark: "button-export-dropdown",
     sweep: true,
   },
-  { name: "SalesToolsHub", load: () => import("@/pages/sales-tools-hub/SalesToolsHub"), landmark: "tab-transfers", sweep: true },
+  {
+    name: "SalesToolsHub",
+    load: () => import("@/pages/sales-tools-hub/SalesToolsHub"),
+    landmark: "tab-transfers",
+    sweep: true,
+  },
   { name: "Settings", load: () => import("@/pages/settings/Settings"), landmark: "button-add-user", sweep: true },
   {
     name: "SmartStockTransferOrderPage",
@@ -117,7 +145,12 @@ const PAGES: PageCase[] = [
     landmark: "button-back-stock-in-sales",
     sweep: true,
   },
-  { name: "StockItemHistory", load: () => import("@/pages/stock-item-history/StockItemHistory"), landmark: "period-filter", sweep: true },
+  {
+    name: "StockItemHistory",
+    load: () => import("@/pages/stock-item-history/StockItemHistory"),
+    landmark: "period-filter",
+    sweep: true,
+  },
   { name: "StockQuery", load: () => import("@/pages/StockQuery"), landmark: "input-stock-search", showsRows: true },
   {
     name: "SupplierProfitCheck",
@@ -349,17 +382,17 @@ describe("remaining pages — button sweep", () => {
   };
 
   beforeAll(() => {
-    (URL as any).createObjectURL = () => "blob:sweep";
-    (URL as any).revokeObjectURL = () => {};
-    window.print = () => {};
+    URL.createObjectURL = () => "blob:sweep";
+    URL.revokeObjectURL = () => undefined;
+    window.print = () => undefined;
     window.open = (() => null) as typeof window.open;
-    HTMLAnchorElement.prototype.click = function () {};
+    HTMLAnchorElement.prototype.click = () => undefined;
     window.addEventListener("error", onWindowError);
   });
 
   afterAll(() => {
-    (URL as any).createObjectURL = originals.createObjectURL;
-    (URL as any).revokeObjectURL = originals.revokeObjectURL;
+    URL.createObjectURL = originals.createObjectURL;
+    URL.revokeObjectURL = originals.revokeObjectURL;
     window.print = originals.print;
     window.open = originals.open;
     HTMLAnchorElement.prototype.click = originals.anchorClick;
@@ -375,7 +408,7 @@ describe("remaining pages — button sweep", () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
       });
       const ids = Array.from(document.querySelectorAll("button[data-testid]"))
-        .map((button) => button.getAttribute("data-testid")!)
+        .map((button) => defined(button.getAttribute("data-testid"), "button.getAttribute('data-testid')"))
         .slice(0, MAX_BUTTONS);
       let pressed = 0;
       for (const id of ids) {

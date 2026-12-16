@@ -20,7 +20,7 @@ type Counts = Record<string, Record<string, number>>;
 
 const sites = findDirectWriters() as Array<{ table: string; file: string; line: number }>;
 const measured = directWriterCounts(sites) as Counts;
-const allowed = remaining as unknown as Counts;
+const allowed = remaining as Counts;
 
 describe("direct balance-table writers", () => {
   it("finds the writers it is meant to count", () => {

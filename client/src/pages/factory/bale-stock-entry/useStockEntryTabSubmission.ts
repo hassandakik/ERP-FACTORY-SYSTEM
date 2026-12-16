@@ -128,8 +128,8 @@ export function useStockEntryTabSubmission({
       return await response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/daily-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/daily-summary"] });
       const allocated = Number(data.autoPrioritySummary?.allocated ?? 0);
       const leftInStock = Number(data.autoPrioritySummary?.leftInStock ?? data.bales.length - allocated);
       toast({
@@ -162,7 +162,7 @@ export function useStockEntryTabSubmission({
       setCart([]);
       setProductionPositionByProduct({});
       setConfirmDialogOpen(false);
-      discardCartDraft();
+      void discardCartDraft();
     },
     onError: (error: Error) => {
       // Printing windows were opened before the asynchronous Stock Entry request.

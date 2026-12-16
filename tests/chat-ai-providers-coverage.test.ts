@@ -32,6 +32,7 @@ import {
   getAvailableProviders,
   getConfiguredProviders,
   getSelectedAIProvider,
+  type AIProvider,
 } from "../server/chat/aiProviders";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
@@ -192,7 +193,8 @@ describe("callAIWithFallback", () => {
   it("ignores an unknown provider name and uses the available ones", async () => {
     setKeys({ GEMINI_API_KEY: "g" });
     sdk.gemini.mockResolvedValue({ text: "ok" });
-    await expect(callAIWithFallback("other" as never, "s", [], "q")).resolves.toEqual({
+    const unknownProvider: string = "other";
+    await expect(callAIWithFallback(unknownProvider as AIProvider, "s", [], "q")).resolves.toEqual({
       response: "ok",
       usedProvider: "gemini",
     });

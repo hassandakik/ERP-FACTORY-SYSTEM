@@ -5,7 +5,7 @@
  * migrated schema; the scripted transaction drives the row-validation branches
  * that a healthy database can never produce.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { loadDatabasePhase3AccountingAudit } from "../server/services/accounting/scheduled-convergence-reconciliation/databaseAccountingAudit";
@@ -17,7 +17,10 @@ type Tx = Parameters<typeof loadDatabasePhase3AccountingAudit>[0]["tx"];
 
 function scriptedTx(results: Rows[]): { tx: Tx; calls: () => number } {
   let call = 0;
-  const tx = { execute: async () => ({ rows: results[call++] ?? [] }) } as unknown as Tx;
+  const double: Pick<Tx, "execute"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows: results[call++] ?? [] })),
+  };
+  const tx = double as Tx;
   return { tx, calls: () => call };
 }
 

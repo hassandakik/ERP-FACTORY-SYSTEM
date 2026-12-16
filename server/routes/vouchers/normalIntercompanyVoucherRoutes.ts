@@ -8,7 +8,7 @@ import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/
  * All matched payments use confirmMirroredPayment's existing atomic, audited,
  * idempotent two-company journal (never post the ordinary voucher first).
  */
-import type { Express, Response, NextFunction } from "express";
+import type { Express, NextFunction, Response } from "express";
 import {
   DUPLICATE_TRANSFER_REFERENCE,
   isDuplicateTransferReference,
@@ -19,6 +19,7 @@ import { vouchers } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
+import type { HttpErrorResponse } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
 import { NormalVoucherMirrorError } from "../../services/intercompany/normalVoucherMatching";
@@ -87,7 +88,7 @@ const voucherPreviewInput = {
   }),
 } satisfies RequestSchemas;
 
-export function fail(res: Response, error: unknown) {
+export function fail(res: HttpErrorResponse, error: unknown) {
   if (error instanceof NormalVoucherMirrorError || error instanceof IntercompanyEditError) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }

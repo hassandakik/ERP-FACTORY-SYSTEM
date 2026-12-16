@@ -4,6 +4,7 @@
 import { describe, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import * as prettier from "prettier";
+import { printLine } from "../server/lib/cliOutput";
 
 describe("Phase 4 temporary Prettier diagnostic", () => {
   it("emits exact formatted source for Phase 4 files", async () => {
@@ -16,9 +17,9 @@ describe("Phase 4 temporary Prettier diagnostic", () => {
       const source = await readFile(path, "utf8");
       const config = await prettier.resolveConfig(path);
       const formatted = await prettier.format(source, { ...config, filepath: path });
-      console.log("PHASE4_PRETTIER_BEGIN " + path);
-      console.log(Buffer.from(formatted).toString("base64"));
-      console.log("PHASE4_PRETTIER_END " + path);
+      printLine("PHASE4_PRETTIER_BEGIN " + path);
+      printLine(Buffer.from(formatted).toString("base64"));
+      printLine("PHASE4_PRETTIER_END " + path);
     }
   });
 });

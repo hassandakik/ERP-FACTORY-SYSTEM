@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import type { FactoryAccessDecision } from "../server/lib/factoryAccessControl";
 
 const accessMocks = vi.hoisted(() => ({
   authorizeFactoryPageAccess: vi.fn(),
@@ -6,7 +8,7 @@ const accessMocks = vi.hoisted(() => ({
 
 vi.mock("../server/lib/factoryAccessControl", () => ({
   authorizeFactoryPageAccess: accessMocks.authorizeFactoryPageAccess,
-  sendFactoryAccessDenied: (res: any, decision: any) =>
+  sendFactoryAccessDenied: (res: Response, decision: Exclude<FactoryAccessDecision, { allowed: true }>) =>
     res.status(403).json({ message: decision.message, code: decision.code }),
 }));
 
@@ -24,12 +26,17 @@ function request(path: string, options: Record<string, unknown> = {}) {
     query: {},
     body: {},
     ...options,
-  } as any;
+  } as Request;
+}
+
+interface ResponseDouble {
+  status: (status: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
 }
 
 function response() {
   const state = { status: 200, body: undefined as unknown };
-  const res: any = {
+  const res: ResponseDouble = {
     status: vi.fn((status: number) => {
       state.status = status;
       return res;
@@ -39,7 +46,7 @@ function response() {
       return res;
     }),
   };
-  return { res, state };
+  return { res: res as Response, state };
 }
 
 const normalState = {

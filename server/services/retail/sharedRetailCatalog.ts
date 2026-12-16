@@ -4,7 +4,7 @@ import { db, pool } from "../../db";
 import { catalogPhotoId } from "./catalogLink";
 import { retailMediaThumbnail } from "./retailMediaResponse";
 
-export interface CatalogRow {
+interface CatalogRow {
   variant: number;
   name: string;
   category: string | null;
@@ -16,7 +16,7 @@ export interface CatalogRow {
 
 // Both list and photo reads resolve current membership. A visitor can never request
 // a stored file ID directly, even with a valid company link.
-export async function readCatalog(companyId: number, variant: number | null) {
+async function readCatalog(companyId: number, variant: number | null) {
   const result = await pool.query<CatalogRow>(
     `SELECT v.id AS variant, p.name, p.category, v.color, v.size,
             COALESCE(v.image_urls->>0, p.image_urls->>0) AS photo,
@@ -34,7 +34,22 @@ export async function readCatalog(companyId: number, variant: number | null) {
   return result.rows;
 }
 
-export async function readPhoto(companyId: number, variant: number) {
+/** The shared catalog list: active variants with availability, never prices, costs or quantities. */
+export async function readSharedRetailCatalog(companyId: number) {
+  const rows = await readCatalog(companyId, null);
+  return rows.map(({ variant, name, category, color, size, photo, available }) => ({
+    variant,
+    name,
+    category,
+    color,
+    size,
+    available,
+    hasPhoto: Boolean(catalogPhotoId(photo)),
+  }));
+}
+
+/** The thumbnail of a listed variant's first local image, or null when it has none. */
+export async function readSharedRetailCatalogPhoto(companyId: number, variant: number) {
   const [row] = await readCatalog(companyId, variant);
   const id = catalogPhotoId(row?.photo);
   if (!id) return null;

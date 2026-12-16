@@ -14,13 +14,17 @@ vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, n
 
 import { sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { getLoadingPlanKind, usesLiveMasterProforma } from "../server/routes/factory/customer-orders/shared/proformaPlan";
+import {
+  getLoadingPlanKind,
+  usesLiveMasterProforma,
+} from "../server/routes/factory/customer-orders/shared/proformaPlan";
 import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerOrderCrudRoutes } from "../server/routes/factory/customer-orders/order-crud/orderCrudRoutes";
 import { registerOrderLoadingRoutes } from "../server/routes/factory/customer-orders/finalize-loading/loading";
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";
+import { defined } from "@shared/defined";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -68,13 +72,16 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   };
 
   const capacity = async (orderId: number) => {
-    const snapshot = await getProformaCapacitySnapshot(db, {
-      companyId: fixture.companyId,
-      proformaId,
-      currentOrderId: orderId,
-    });
+    const snapshot = defined(
+      await getProformaCapacitySnapshot(db, {
+        companyId: fixture.companyId,
+        proformaId,
+        currentOrderId: orderId,
+      }),
+      "snapshot"
+    );
     return Object.fromEntries(
-      snapshot!.articles.map((article) => [
+      snapshot.articles.map((article) => [
         article.normalizedArticleCode,
         { requested: article.requestedQty, remaining: article.remainingQty },
       ])
@@ -82,15 +89,17 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   };
 
   const listedRows = async () => {
-    const res = await call("GET", "/api/factory/customer-orders", fixture.companyId, {
+    const res = await call<
+      Array<{
+        id: number;
+        proformaExpectedBales: string | number;
+        continuationRemainingBales: string | null;
+      }>
+    >("GET", "/api/factory/customer-orders", fixture.companyId, {
       query: { proformaId: String(proformaId) },
     });
     expect(res.statusCode).toBe(200);
-    return res.body as Array<{
-      id: number;
-      proformaExpectedBales: string | number;
-      continuationRemainingBales: string | null;
-    }>;
+    return res.body;
   };
   const listedExpectedBales = async () =>
     Object.fromEntries((await listedRows()).map((row) => [row.id, Number(row.proformaExpectedBales)]));
@@ -180,11 +189,13 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
         fetched.push(result.rows as Array<Record<string, unknown>>);
         return result;
       },
-    } as unknown as typeof db;
+    } as typeof db;
     const contributionOrders = async (currentOrderId: number | undefined) => {
       fetched.length = 0;
       await getProformaCapacitySnapshot(recording, { companyId: fixture.companyId, proformaId, currentOrderId });
-      return [...new Set(fetched.at(-1)!.map((row) => Number(row.orderId)))].sort((a, b) => a - b);
+      return [...new Set(defined(fetched.at(-1), "fetched.at(-1)").map((row) => Number(row.orderId)))].sort(
+        (a, b) => a - b
+      );
     };
     expect(await contributionOrders(orders.ordinary)).toEqual([orders.ordinary]);
     expect(await contributionOrders(undefined)).toEqual([orders.ordinary, orders.continuation].sort((a, b) => a - b));
@@ -215,9 +226,9 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
   });
 
   it("editing a master line updates saved plans of open ordinary loadings only", async () => {
-    const lines = await db.execute(sql`SELECT id FROM customer_proforma_lines
+    const lines = await db.execute<{ id: number }>(sql`SELECT id FROM customer_proforma_lines
       WHERE proforma_id = ${proformaId} AND article_code = 'HMD11026'`);
-    const lineId = Number((lines as unknown as { rows: Array<{ id: number }> }).rows[0].id);
+    const lineId = Number(lines.rows[0].id);
     const res = await call("PUT", "/api/factory/customer-proforma-lines/:id", fixture.companyId, {
       params: { id: String(lineId) },
       body: { quantity: 6 },
@@ -260,15 +271,17 @@ databaseDescribe("open loading proforma quantity synchronization (database)", ()
     expect(res.body.status).toBe("VERIFIED");
     expect(await fixture.expectedPlan(orders.ordinary)).toEqual({ HMD10027: 3, HMD11026: 6 });
 
-    const nextId = Number(res.body.nextLoading.id);
-    expect(res.body.nextLoading.remainingBales).toBe(8);
+    const nextLoading = res.body.nextLoading;
+    if (!nextLoading) throw new Error("verify with createNextLoading answered without a next loading");
+    const nextId = Number(nextLoading.id);
+    expect(nextLoading.remainingBales).toBe(8);
     expect(await fixture.expectedPlan(nextId)).toEqual({ HMD10027: 2, HMD11026: 6 });
     expect(await getLoadingPlanKind(db, fixture.companyId, nextId)).toBe("continuation");
     // The next loading is a fresh, empty loading on the same reusable proforma.
     const [next] = (
       (await db.execute(sql`SELECT status, proforma_id_used,
           (SELECT count(*)::int FROM customer_order_bales WHERE order_id = ${nextId}) AS bales
-        FROM customer_orders WHERE id = ${nextId}`)) as unknown as {
+        FROM customer_orders WHERE id = ${nextId}`)) as {
         rows: Array<{ status: string; proforma_id_used: number; bales: number }>;
       }
     ).rows;

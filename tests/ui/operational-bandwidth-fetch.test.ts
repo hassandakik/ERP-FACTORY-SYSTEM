@@ -31,7 +31,7 @@ beforeAll(async () => {
   delete (window as Window & { __operationalPhase4BandwidthFetchInstalled?: boolean })
     .__operationalPhase4BandwidthFetchInstalled;
   underlyingFetch = vi.fn(async () => compactResponse({ ok: true }));
-  window.fetch = underlyingFetch as unknown as typeof window.fetch;
+  window.fetch = underlyingFetch as typeof window.fetch;
   bandwidthModule = await import("../../client/src/lib/operationalBandwidthFetch");
 });
 

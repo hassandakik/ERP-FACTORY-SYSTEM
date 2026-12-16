@@ -160,7 +160,7 @@ export function useDashboardData() {
       return await modeApiRequest("POST", "/api/dashboard-cash-accounts", data);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
       setIsAddDialogOpen(false);
@@ -182,7 +182,7 @@ export function useDashboardData() {
       return await modeApiRequest("DELETE", `/api/dashboard-cash-accounts/${id}`);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
       toast({
@@ -205,7 +205,7 @@ export function useDashboardData() {
       return await modeApiRequest("POST", "/api/dashboard-payable-accounts", data);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
       setIsAddPayableDialogOpen(false);

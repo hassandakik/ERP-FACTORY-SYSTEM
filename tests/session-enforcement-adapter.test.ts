@@ -13,7 +13,7 @@ function session(overrides: Record<string, unknown> = {}) {
     absoluteExpiresAt: 500_000,
     credentialVersion: 0,
     ...overrides,
-  } as any;
+  } as Parameters<typeof enforceRuntimeSession>[0];
 }
 
 describe("session enforcement adapter", () => {

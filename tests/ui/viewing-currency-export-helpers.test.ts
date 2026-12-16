@@ -75,7 +75,7 @@ describe("Production overview export", () => {
         },
       ],
     },
-  } as unknown as ReportData;
+  } as ReportData;
 
   it("lists products with wipers & garbage and shows USD costs", () => {
     const result = productionOverviewExport(data, false, "selling");

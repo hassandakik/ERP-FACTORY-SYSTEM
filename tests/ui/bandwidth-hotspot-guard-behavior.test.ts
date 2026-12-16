@@ -21,8 +21,8 @@ function json(body: unknown, init: ResponseInit = {}): Response {
 }
 
 async function installGuard(underlying: Underlying): Promise<typeof fetch> {
-  globalThis.fetch = underlying as unknown as typeof fetch;
-  window.fetch = underlying as unknown as typeof fetch;
+  globalThis.fetch = underlying as typeof fetch;
+  window.fetch = underlying as typeof fetch;
   const { installBandwidthPhase1HotspotGuard } = await import("@/lib/bandwidthHotspotGuard");
   installBandwidthPhase1HotspotGuard();
   return window.fetch;
@@ -48,7 +48,7 @@ const servedBy = (underlying: Underlying) => underlying.mock.calls.map(([input])
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__bandwidthPhase1HotspotGuardInstalled;
+  Reflect.deleteProperty(window, "__bandwidthPhase1HotspotGuardInstalled");
   visibility = "visible";
   now = 1_000_000;
   vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -57,7 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  delete (window as any).__bandwidthPhase1HotspotGuardInstalled;
+  Reflect.deleteProperty(window, "__bandwidthPhase1HotspotGuardInstalled");
   vi.restoreAllMocks();
 });
 

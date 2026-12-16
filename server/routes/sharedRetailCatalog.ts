@@ -4,8 +4,8 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../services/security/databaseScopeRuntimeContext";
-import { catalogCompany, catalogPhotoId } from "../services/retail/catalogLink";
-import { readCatalog, readPhoto } from "../services/retail/sharedRetailCatalogRead";
+import { catalogCompany } from "../services/retail/catalogLink";
+import { readSharedRetailCatalog, readSharedRetailCatalogPhoto } from "../services/retail/sharedRetailCatalog";
 
 export function registerSharedRetailCatalog(app: Express) {
   const limit = rateLimit({ windowMs: 60_000, limit: 180, legacyHeaders: false, standardHeaders: true });
@@ -19,22 +19,11 @@ export function registerSharedRetailCatalog(app: Express) {
         if (req.query.photo !== undefined) {
           const variant = Number(req.query.photo);
           if (!Number.isInteger(variant) || variant < 1 || variant > 2147483647) return res.sendStatus(404);
-          const photo = await readPhoto(companyId, variant);
+          const photo = await readSharedRetailCatalogPhoto(companyId, variant);
           if (!photo) return res.sendStatus(404);
           return res.type(photo.type).send(photo.bytes);
         }
-        const rows = await readCatalog(companyId, null);
-        return res.json(
-          rows.map(({ variant, name, category, color, size, photo, available }) => ({
-            variant,
-            name,
-            category,
-            color,
-            size,
-            available,
-            hasPhoto: Boolean(catalogPhotoId(photo)),
-          }))
-        );
+        return res.json(await readSharedRetailCatalog(companyId));
       } catch {
         return res.sendStatus(503);
       }

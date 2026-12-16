@@ -104,7 +104,7 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
       // An unrelated writer deleted the link after the preflight lookup.
       throw new PostingValidationError("INTERCOMPANY_TRANSFER_CHANGED", "Transfer changed; reload this voucher");
     }
-    const refuse = () => {
+    const refuse: () => never = () => {
       throw new IntercompanyTransferLegEditRefused(voucherId, transfer.id);
     };
     const originalDate = String(lockedVoucher.voucherDate).slice(0, 10);
@@ -162,8 +162,8 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
     ) {
       refuse();
     }
-    const cashLine = lockedVoucher.voucherType === "Receipt" ? debit! : credit!;
-    const contraLine = lockedVoucher.voucherType === "Receipt" ? credit! : debit!;
+    const cashLine = lockedVoucher.voucherType === "Receipt" ? debit : credit;
+    const contraLine = lockedVoucher.voucherType === "Receipt" ? credit : debit;
     const originalAmount = new Decimal(
       contraLine.transactionCurrency
         ? (lockedVoucher.voucherType === "Receipt"
@@ -176,12 +176,12 @@ export async function updateIntercompanyPaymentReceiptAccounts(params: {
       !submittedAmount ||
       !originalAmount.gt(0) ||
       !submittedAmount.eq(originalAmount) ||
-      !new Decimal(debit!.debitAmount || "0").eq(credit!.creditAmount || "0")
+      !new Decimal(debit.debitAmount || "0").eq(credit.creditAmount || "0")
     ) {
       refuse();
     }
     const cashAccountId = Number(body.paymentAccountId);
-    const contraAccountId = Number(body.entries[0]!.accountId);
+    const contraAccountId = Number(body.entries[0]?.accountId);
     if (
       !Number.isSafeInteger(cashAccountId) ||
       cashAccountId <= 0 ||

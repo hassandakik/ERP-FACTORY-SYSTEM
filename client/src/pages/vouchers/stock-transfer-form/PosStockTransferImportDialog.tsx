@@ -14,6 +14,7 @@ import {
 import { parsePosTransferImportFile } from "./posTransferExcelImport";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PosStockTransferImportDialog({ model }: { model: StockTransferFormModel }) {
   const { selectedCompany } = useCompany();
@@ -140,7 +141,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
           </Button>
           <Button
             type="button"
-            onClick={loadRows}
+            onClick={voidAsync(loadRows)}
             disabled={!file || !source || loading}
             data-testid="button-pos-transfer-load-items"
           >

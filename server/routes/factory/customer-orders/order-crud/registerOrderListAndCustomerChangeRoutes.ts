@@ -23,6 +23,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {
@@ -30,6 +31,17 @@ const changeCustomerInput = {
   query: emptyQuery,
   body: z.strictObject({ customerId: z.union([z.number(), z.string()]).optional() }),
 } satisfies RequestSchemas;
+
+/** Only Admin, Owner or Developer may move a loading to another customer. */
+function canReassignLoading(req: Request): boolean {
+  const role = String(req.session.currentRole || req.session.role || "").toLowerCase();
+  return ["admin", "owner", "developer"].includes(role);
+}
+
+/** The signed-in user recorded on the reassignment and its audit entry. */
+function sessionAuditActor(req: Request) {
+  return { userId: getSessionUserId(req), username: req.session.username || getSessionUserId(req) };
+}
 
 export function registerOrderListAndCustomerChangeRoutes(app: Express) {
   // Reassign a loading without touching physical bales or reopening trucks.
@@ -43,8 +55,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
       try {
         const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const role = String(req.session.currentRole || req.session.role || "").toLowerCase();
-        if (!["admin", "owner", "developer"].includes(role)) {
+        if (!canReassignLoading(req)) {
           return res.status(403).json({ message: "Only Admin, Owner or Developer can reassign loadings" });
         }
         const orderId = validatedInput(req, changeCustomerInput).params.id;
@@ -65,45 +76,45 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
             .from(customers)
             .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
           if (!target) throw new HttpError(404, "Target customer not found in this company");
-          return reassignPostedDispatchesTx(tx, {
-            companyId,
-            orderId,
-            userId: req.session.userId!,
-            username: req.session.username || req.session.userId!,
-          }, order.customerId, customerId, async () => {
-            await tx.execute(
-              sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
-            );
-            // Extras are priced for the old customer; never carry them to a new one.
-            await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
+          return reassignPostedDispatchesTx(
+            tx,
+            { companyId, orderId, ...sessionAuditActor(req) },
+            order.customerId,
+            customerId,
+            async () => {
+              await tx.execute(
+                sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
+              );
+              // Extras are priced for the old customer; never carry them to a new one.
+              await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
             WHERE company_id = ${companyId} AND order_id = ${orderId}`);
-            const [written] = await tx
-              .update(customerOrders)
-              .set({
-                customerId,
-                proformaIdUsed: null,
-                updatedAt: new Date(),
-              })
-              .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
-              .returning();
-            await logAudit(
-              {
-                userId: req.session.userId!,
-                username: req.session.username || req.session.userId!,
-                companyId,
-                action: "update",
-                tableName: "factory_customer_orders",
-                recordId: orderId,
-                recordIdentifier: orderAuditIdentifier(order, orderId),
-                changes: {
-                  customerId: { old: order.customerId, new: customerId },
-                  proformaIdUsed: { old: order.proformaIdUsed, new: null },
+              const [written] = await tx
+                .update(customerOrders)
+                .set({
+                  customerId,
+                  proformaIdUsed: null,
+                  updatedAt: new Date(),
+                })
+                .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
+                .returning();
+              await logAudit(
+                {
+                  ...sessionAuditActor(req),
+                  companyId,
+                  action: "update",
+                  tableName: "factory_customer_orders",
+                  recordId: orderId,
+                  recordIdentifier: orderAuditIdentifier(order, orderId),
+                  changes: {
+                    customerId: { old: order.customerId, new: customerId },
+                    proformaIdUsed: { old: order.proformaIdUsed, new: null },
+                  },
                 },
-              },
-              tx
-            );
-            return written;
-          });
+                tx
+              );
+              return written;
+            }
+          );
         });
         res.json(updated);
       } catch (error: unknown) {

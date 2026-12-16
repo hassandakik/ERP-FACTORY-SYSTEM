@@ -1,4 +1,5 @@
 import { normalizeBonusCategory } from "./productionTargetBonusCategoryRates";
+import { defined } from "./defined";
 
 export interface CategoryEvidenceBale {
   baleId: number;
@@ -13,7 +14,10 @@ export interface CategoryEvidenceWorker {
   savedProducedBales: number;
   status: "Present" | "Absent" | "New";
 }
-export interface CategoryEvidenceLink { id: number; workerIds: number[]; }
+export interface CategoryEvidenceLink {
+  id: number;
+  workerIds: number[];
+}
 export interface CreditedCategory {
   categoryKey: string;
   categoryLabel: string;
@@ -23,9 +27,16 @@ export interface CreditedCategory {
   lastFinalizedAt: string | null;
 }
 export type CategoryEvidenceIssue =
-  | "NO_CAPTURE" | "NO_WORKERS" | "DUPLICATE_BALE" | "UNKNOWN_WORKER"
-  | "MISSING_CATEGORY" | "LINK_MEMBER_MISSING" | "OVERLAPPING_LINKS"
-  | "ABSENT_FINALIZER" | "NO_PRESENT_LINK_MEMBER" | "SAVED_TOTAL_MISMATCH"
+  | "NO_CAPTURE"
+  | "NO_WORKERS"
+  | "DUPLICATE_BALE"
+  | "UNKNOWN_WORKER"
+  | "MISSING_CATEGORY"
+  | "LINK_MEMBER_MISSING"
+  | "OVERLAPPING_LINKS"
+  | "ABSENT_FINALIZER"
+  | "NO_PRESENT_LINK_MEMBER"
+  | "SAVED_TOTAL_MISMATCH"
   | "INVALID_BALE";
 export interface CategoryWorkerEvidence {
   workerId: number;
@@ -46,22 +57,14 @@ export interface CategoryEvidenceResult {
   readyForTargetAllocation: boolean;
 }
 
-/** Every physical bale is counted exactly once for its recorded finalizer.
- * Linked workers keep their own Stock Entry credits and categories; linking
- * their table must not redistribute a bale to a different employee.
- */
-export function buildCategoryEvidence(
-  workers: CategoryEvidenceWorker[],
-  links: CategoryEvidenceLink[],
-  bales: CategoryEvidenceBale[],
-  captured: boolean,
-): CategoryEvidenceResult {
-  const global = new Set<CategoryEvidenceIssue>();
-  if (!captured) global.add("NO_CAPTURE");
-  if (!workers.length) global.add("NO_WORKERS");
-  const byWorker = new Map(workers.map(w => [w.workerId, w]));
-  const credit = new Map<number, Map<string, CreditedCategory>>();
-  const physicalCount = new Map<number, number>();
+type ValidBale = CategoryEvidenceBale & { workerId: number; categoryKey: string; categoryLabel: string };
+type EvidenceContext = {
+  global: Set<CategoryEvidenceIssue>;
+  byWorker: Map<number, CategoryEvidenceWorker>;
+};
+
+/** Worker id -> link id; flags overlapping links and link members that are not on the day. */
+function linkGroupsOf(links: CategoryEvidenceLink[], { global, byWorker }: EvidenceContext): Map<number, number> {
   const groups = new Map<number, number>();
   for (const link of links) {
     for (const id of new Set(link.workerIds)) {
@@ -70,77 +73,164 @@ export function buildCategoryEvidence(
       if (!byWorker.has(id)) global.add("LINK_MEMBER_MISSING");
     }
   }
-  const uniqueBales = new Set<number>();
-  const validBales: Array<CategoryEvidenceBale & { categoryKey: string; categoryLabel: string }> = [];
-  for (const bale of bales) {
-    if (!Number.isSafeInteger(bale.baleId) || bale.baleId <= 0) {
-      global.add("INVALID_BALE"); continue;
-    }
-    if (uniqueBales.has(bale.baleId)) { global.add("DUPLICATE_BALE"); continue; }
-    uniqueBales.add(bale.baleId);
-    const cat = normalizeBonusCategory(bale.category);
-    if (!cat) { global.add("MISSING_CATEGORY"); continue; }
-    if (!bale.workerId || !byWorker.has(bale.workerId)) { global.add("UNKNOWN_WORKER"); continue; }
-    if (byWorker.get(bale.workerId)!.status === "Absent") global.add("ABSENT_FINALIZER");
-    physicalCount.set(bale.workerId, (physicalCount.get(bale.workerId) ?? 0) + 1);
-    validBales.push({ ...bale, categoryKey: cat.key, categoryLabel: cat.label });
+  return groups;
+}
+
+/** A bale with a valid unique id, a category and a known finalizer; otherwise records why it is excluded. */
+function acceptBale(
+  bale: CategoryEvidenceBale,
+  uniqueBales: Set<number>,
+  { global, byWorker }: EvidenceContext
+): ValidBale | null {
+  if (!Number.isSafeInteger(bale.baleId) || bale.baleId <= 0) {
+    global.add("INVALID_BALE");
+    return null;
   }
-  const give = (workerId: number, cat: typeof validBales[number], sourceCount: number) => {
-    let byCat = credit.get(workerId);
-    if (!byCat) { byCat = new Map(); credit.set(workerId, byCat); }
-    const prev = byCat.get(cat.categoryKey);
-    const timestamp = cat.finalizedAt;
-    if (!prev) {
-      byCat.set(cat.categoryKey, {
-        categoryKey: cat.categoryKey, categoryLabel: cat.categoryLabel,
-        creditedBales: 1, sourceBales: sourceCount,
-        firstFinalizedAt: timestamp, lastFinalizedAt: timestamp,
-      });
-    } else {
-      prev.creditedBales++;
-      prev.sourceBales = sourceCount;
-      if (timestamp && (!prev.firstFinalizedAt || timestamp < prev.firstFinalizedAt))
-        prev.firstFinalizedAt = timestamp;
-      if (timestamp && (!prev.lastFinalizedAt || timestamp > prev.lastFinalizedAt))
-        prev.lastFinalizedAt = timestamp;
-    }
+  if (uniqueBales.has(bale.baleId)) {
+    global.add("DUPLICATE_BALE");
+    return null;
+  }
+  uniqueBales.add(bale.baleId);
+  const cat = normalizeBonusCategory(bale.category);
+  if (!cat) {
+    global.add("MISSING_CATEGORY");
+    return null;
+  }
+  const workerId = bale.workerId;
+  const finalizer = workerId ? byWorker.get(workerId) : undefined;
+  if (!workerId || !finalizer) {
+    global.add("UNKNOWN_WORKER");
+    return null;
+  }
+  if (finalizer.status === "Absent") global.add("ABSENT_FINALIZER");
+  return { ...bale, workerId, categoryKey: cat.key, categoryLabel: cat.label };
+}
+
+/** Credits one bale of a category to its finalizer, widening the category's finalized-at range. */
+function giveCredit(
+  credit: Map<number, Map<string, CreditedCategory>>,
+  workerId: number,
+  cat: ValidBale,
+  sourceCount: number
+): void {
+  let byCat = credit.get(workerId);
+  if (!byCat) {
+    byCat = new Map();
+    credit.set(workerId, byCat);
+  }
+  const prev = byCat.get(cat.categoryKey);
+  const timestamp = cat.finalizedAt;
+  if (!prev) {
+    byCat.set(cat.categoryKey, {
+      categoryKey: cat.categoryKey,
+      categoryLabel: cat.categoryLabel,
+      creditedBales: 1,
+      sourceBales: sourceCount,
+      firstFinalizedAt: timestamp,
+      lastFinalizedAt: timestamp,
+    });
+  } else {
+    prev.creditedBales++;
+    prev.sourceBales = sourceCount;
+    if (timestamp && (!prev.firstFinalizedAt || timestamp < prev.firstFinalizedAt)) prev.firstFinalizedAt = timestamp;
+    if (timestamp && (!prev.lastFinalizedAt || timestamp > prev.lastFinalizedAt)) prev.lastFinalizedAt = timestamp;
+  }
+}
+
+/** One worker's credited categories, checked against the saved produced total of the worker or their link. */
+function workerEvidence(
+  w: CategoryEvidenceWorker,
+  ctx: {
+    global: Set<CategoryEvidenceIssue>;
+    credit: Map<number, Map<string, CreditedCategory>>;
+    groups: Map<number, number>;
+    physicalCount: Map<number, number>;
+    validBales: ValidBale[];
+  }
+): CategoryWorkerEvidence {
+  const { groups } = ctx;
+  const own = ctx.credit.get(w.workerId);
+  const categories = [...(own?.values() ?? [])].sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
+  const creditedBales = categories.reduce((sum, c) => sum + c.creditedBales, 0);
+  const groupId = groups.get(w.workerId);
+  const expected =
+    groupId == null
+      ? (ctx.physicalCount.get(w.workerId) ?? 0)
+      : ctx.validBales.filter((b) => groups.get(b.workerId) === groupId).length;
+  const issues: CategoryEvidenceIssue[] = [];
+  if (w.savedProducedBales !== expected) {
+    issues.push("SAVED_TOTAL_MISMATCH");
+    ctx.global.add("SAVED_TOTAL_MISMATCH");
+  }
+  return {
+    workerId: w.workerId,
+    workerName: w.workerName,
+    status: w.status,
+    dailyTargetBales: w.targetBales,
+    savedProducedBales: w.savedProducedBales,
+    creditedBales,
+    categories,
+    issues,
   };
+}
+
+/** Every physical bale is counted exactly once for its recorded finalizer.
+ * Linked workers keep their own Stock Entry credits and categories; linking
+ * their table must not redistribute a bale to a different employee.
+ */
+export function buildCategoryEvidence(
+  workers: CategoryEvidenceWorker[],
+  links: CategoryEvidenceLink[],
+  bales: CategoryEvidenceBale[],
+  captured: boolean
+): CategoryEvidenceResult {
+  const global = new Set<CategoryEvidenceIssue>();
+  if (!captured) global.add("NO_CAPTURE");
+  if (!workers.length) global.add("NO_WORKERS");
+  const byWorker = new Map(workers.map((w) => [w.workerId, w]));
+  const ctx: EvidenceContext = { global, byWorker };
+  const credit = new Map<number, Map<string, CreditedCategory>>();
+  const physicalCount = new Map<number, number>();
+  const groups = linkGroupsOf(links, ctx);
+  const uniqueBales = new Set<number>();
+  const validBales: ValidBale[] = [];
+  for (const bale of bales) {
+    const valid = acceptBale(bale, uniqueBales, ctx);
+    if (!valid) continue;
+    physicalCount.set(valid.workerId, (physicalCount.get(valid.workerId) ?? 0) + 1);
+    validBales.push(valid);
+  }
   const categorySourceCounts = new Map<string, number>();
   for (const bale of validBales) {
     const key = bale.workerId + ":" + bale.categoryKey;
     categorySourceCounts.set(key, (categorySourceCounts.get(key) ?? 0) + 1);
   }
   for (const bale of validBales) {
-    give(bale.workerId!, bale, categorySourceCounts.get(bale.workerId + ":" + bale.categoryKey)!);
+    giveCredit(
+      credit,
+      bale.workerId,
+      bale,
+      defined(categorySourceCounts.get(bale.workerId + ":" + bale.categoryKey), "category source count")
+    );
   }
   for (const link of links) {
     const ids = new Set(link.workerIds);
-    const present = [...ids].some(id => byWorker.has(id) && byWorker.get(id)?.status !== "Absent");
-    if (!present && validBales.some(bale => ids.has(bale.workerId!)))
-      global.add("NO_PRESENT_LINK_MEMBER");
+    const present = [...ids].some((id) => byWorker.has(id) && byWorker.get(id)?.status !== "Absent");
+    if (!present && validBales.some((bale) => ids.has(bale.workerId))) global.add("NO_PRESENT_LINK_MEMBER");
   }
-  const outputs: CategoryWorkerEvidence[] = workers.map(w => {
-    const own = credit.get(w.workerId);
-    const categories = [...(own?.values() ?? [])].sort((a,b) => a.categoryLabel.localeCompare(b.categoryLabel));
-    const creditedBales = categories.reduce((sum,c) => sum+c.creditedBales,0);
-    const groupId=groups.get(w.workerId);
-    const expected = groupId == null
-      ? (physicalCount.get(w.workerId) ?? 0)
-      : validBales.filter(b => groups.get(b.workerId!) === groupId).length;
-    const issues: CategoryEvidenceIssue[]=[];
-    if (w.savedProducedBales !== expected) { issues.push("SAVED_TOTAL_MISMATCH"); global.add("SAVED_TOTAL_MISMATCH"); }
-    return {
-      workerId: w.workerId, workerName: w.workerName, status: w.status, dailyTargetBales: w.targetBales,
-      savedProducedBales: w.savedProducedBales, creditedBales,
-      categories, issues,
-    };
-  });
+  const outputs: CategoryWorkerEvidence[] = workers.map((w) =>
+    workerEvidence(w, { global, credit, groups, physicalCount, validBales })
+  );
   const sourceBales = uniqueBales.size;
-  const creditedBales = outputs.reduce((sum,w) => sum+w.creditedBales,0);
+  const creditedBales = outputs.reduce((sum, w) => sum + w.creditedBales, 0);
   if (sourceBales !== creditedBales) global.add("SAVED_TOTAL_MISMATCH");
   return {
-    captured, sourceBales, creditedBales, workers: outputs,
-    issues: [...global], readyForTargetAllocation: captured && global.size === 0,
+    captured,
+    sourceBales,
+    creditedBales,
+    workers: outputs,
+    issues: [...global],
+    readyForTargetAllocation: captured && global.size === 0,
   };
 }
 
@@ -151,20 +241,24 @@ export function buildCategoryEvidence(
 export function validateCategoryTargetSplit(
   dailyTarget: number,
   categories: CreditedCategory[],
-  parts: Array<{ categoryKey: string; targetBales: number }>,
+  parts: Array<{ categoryKey: string; targetBales: number }>
 ): string | null {
-  if (!Number.isSafeInteger(Math.round(dailyTarget*100)) || dailyTarget < 0 || dailyTarget > 100000)
+  if (!Number.isSafeInteger(Math.round(dailyTarget * 100)) || dailyTarget < 0 || dailyTarget > 100000)
     return "Invalid saved daily target";
-  const expected = new Set(categories.map(x => x.categoryKey));
+  const expected = new Set(categories.map((x) => x.categoryKey));
   if (parts.length !== expected.size) return "Specify each observed category exactly once";
   const seen = new Set<string>();
   let total = 0;
   for (const part of parts) {
     if (!expected.has(part.categoryKey) || seen.has(part.categoryKey)) return "Unknown or duplicate category";
-    if (!Number.isFinite(part.targetBales) || part.targetBales < 0 ||
-        Math.abs(Math.round(part.targetBales*100) - part.targetBales*100) > 0.000001)
+    if (
+      !Number.isFinite(part.targetBales) ||
+      part.targetBales < 0 ||
+      Math.abs(Math.round(part.targetBales * 100) - part.targetBales * 100) > 0.000001
+    )
       return "Target must be a nonnegative number with at most two decimal places";
-    seen.add(part.categoryKey); total += Math.round(part.targetBales*100);
+    seen.add(part.categoryKey);
+    total += Math.round(part.targetBales * 100);
   }
-  return total === Math.round(dailyTarget*100) ? null : "Category targets must sum to the saved daily target";
+  return total === Math.round(dailyTarget * 100) ? null : "Category targets must sum to the saved daily target";
 }

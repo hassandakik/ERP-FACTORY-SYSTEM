@@ -9,6 +9,7 @@ import { LabelPrintRequestError, registerBaleCrudRoutes } from "./registerBaleCr
 import { registerBaleReprintAndSettingsRoutes } from "./registerBaleReprintAndSettingsRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -31,6 +32,31 @@ const labelPrintsInput = {
   query: emptyQuery,
   body: z.strictObject({ bales: z.array(labelPrintBale).optional() }),
 } satisfies RequestSchemas;
+
+/**
+ * Diagnose missing priority colors without exposing customer/order details.
+ * HTTP 200 alone does not mean the priority-color assignment succeeded.
+ */
+function warnUncoloredPriorityPrints(
+  companyId: number,
+  labelPrints: ReadonlyArray<{ productionBaleId: number | null; referenceNumber: string }>,
+  priorityAllocations: ReadonlyArray<{ baleId: unknown }>
+): void {
+  const allocatedIds = new Set(priorityAllocations.map((row) => Number(row.baleId)));
+  const uncolored = labelPrints.filter(
+    (row) => row.productionBaleId && !allocatedIds.has(Number(row.productionBaleId))
+  );
+  if (uncolored.length > 0) {
+    logger.warn("Priority print returned uncolored physical bales", {
+      event: "bale-label-prints.missing-priority-color",
+      companyId,
+      referenceNumbers: uncolored.map((row) => row.referenceNumber),
+      baleIds: uncolored.map((row) => row.productionBaleId),
+      printedCount: labelPrints.length,
+      assignedCount: priorityAllocations.length,
+    });
+  }
+}
 
 export function registerBaleRoutes(app: Express) {
   registerBaleCrudRoutes(app);
@@ -140,7 +166,8 @@ export function registerBaleRoutes(app: Express) {
         ];
         const { prepareAutomaticPriorityPrintBatchTx } =
           await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
-        const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
+        const { PRIORITY_SCAN_LOCK_NAMESPACE } =
+          await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const actorName = String(req.session.username || req.session.userId || "automatic");
         const actorId = req.session.userId == null ? null : String(req.session.userId);
 
@@ -183,7 +210,7 @@ export function registerBaleRoutes(app: Express) {
             // If the bale already has a reference number (assigned by stock-entry),
             // reuse it — do NOT generate a new one or we'll collide with factory_bales unique constraint.
             if (bale.productionBaleId) {
-              const baleCompanyId = ownerById.get(Number(bale.productionBaleId))!;
+              const baleCompanyId = defined(ownerById.get(Number(bale.productionBaleId)), "physical bale owner");
               const [existingBale] = await tx
                 .select({ referenceNumber: factoryBales.referenceNumber })
                 .from(factoryBales)
@@ -245,22 +272,7 @@ export function registerBaleRoutes(app: Express) {
           return { labelPrints: results, priorityAllocations: allocations };
         });
 
-        // Diagnose missing priority colors without exposing customer/order details.
-        // HTTP 200 alone does not mean the priority-color assignment succeeded.
-        const allocatedIds = new Set(priorityAllocations.map((row) => Number(row.baleId)));
-        const uncolored = labelPrints.filter(
-          (row) => row.productionBaleId && !allocatedIds.has(Number(row.productionBaleId))
-        );
-        if (uncolored.length > 0) {
-          logger.warn("Priority print returned uncolored physical bales", {
-            event: "bale-label-prints.missing-priority-color",
-            companyId,
-            referenceNumbers: uncolored.map((row) => row.referenceNumber),
-            baleIds: uncolored.map((row) => row.productionBaleId),
-            printedCount: labelPrints.length,
-            assignedCount: priorityAllocations.length,
-          });
-        }
+        warnUncoloredPriorityPrints(companyId, labelPrints, priorityAllocations);
         res.json({ labelPrints, priorityAllocations });
       } catch (error: unknown) {
         if (error instanceof LabelPrintRequestError) {

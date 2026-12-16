@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../fakeApi";
@@ -192,7 +193,7 @@ describe("Monthly production matrix", () => {
     const page = openMatrix({
       api: (api) => api.put("/api/factory/monthly-production-matrix/order", { ok: true }),
     });
-    const row = (name: string) => screen.getByText(name).closest("tr")!;
+    const row = (name: string) => defined(screen.getByText(name).closest("tr"), "getByText(name).closest('tr')");
     await screen.findByText("Winter Coats");
     const dataTransfer = { effectAllowed: "" };
     fireEvent.dragStart(row("Winter Coats"), { dataTransfer });
@@ -207,7 +208,7 @@ describe("Monthly production matrix", () => {
 
   it("ignores drags from read-only users", async () => {
     const page = openMatrix({ role: "View Only" });
-    const row = (name: string) => screen.getByText(name).closest("tr")!;
+    const row = (name: string) => defined(screen.getByText(name).closest("tr"), "getByText(name).closest('tr')");
     await screen.findByText("Winter Coats");
     expect(fireEvent.dragStart(row("Winter Coats"), { dataTransfer: { effectAllowed: "" } })).toBe(false);
     expect(fireEvent.dragOver(row("Cotton Wipers"))).toBe(true);

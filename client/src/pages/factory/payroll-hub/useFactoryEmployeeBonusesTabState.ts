@@ -73,6 +73,28 @@ function csvCell(value: string | number) {
   return '"' + escaped.replace(/"/g, '""') + '"';
 }
 
+function bonusMatchesFilters(b: BonusRecord, startDate: string, endDate: string, search: string) {
+  const day = bonusDate(b).slice(0, 10);
+  if (startDate && (!day || day < startDate)) return false;
+  if (endDate && (!day || day > endDate)) return false;
+  const needle = search.trim().toLowerCase();
+  return (
+    !needle ||
+    [bonusName(b), b.employeeCode || b.employee_code || "", b.notes || ""].some((value) =>
+      value.toLowerCase().includes(needle)
+    )
+  );
+}
+
+function invalidateBonusQueries(companyId: number | undefined) {
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey("/api/factory/employee-bonuses", companyId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: companyQueryKey(API.factory.employees.path, companyId),
+  });
+}
+
 export function useFactoryEmployeeBonusesTabState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { toast } = useToast();
@@ -116,19 +138,7 @@ export function useFactoryEmployeeBonusesTabState() {
   });
 
   const shownBonuses = useMemo(
-    () =>
-      bonuses.filter((b) => {
-        const day = bonusDate(b).slice(0, 10);
-        if (startDate && (!day || day < startDate)) return false;
-        if (endDate && (!day || day > endDate)) return false;
-        const needle = search.trim().toLowerCase();
-        return (
-          !needle ||
-          [bonusName(b), b.employeeCode || b.employee_code || "", b.notes || ""].some((value) =>
-            value.toLowerCase().includes(needle)
-          )
-        );
-      }),
+    () => bonuses.filter((b) => bonusMatchesFilters(b, startDate, endDate, search)),
     [bonuses, startDate, endDate, search]
   );
   const totalBonuses = useMemo(
@@ -171,10 +181,7 @@ export function useFactoryEmployeeBonusesTabState() {
       toast({ title: "Bonus credited to employee account" });
       setAddOpen(false);
       setAddForm({ employeeId: "", bonusDate: today(), amount: "", notes: "" });
-      queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
-      });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateBonusQueries(selectedCompany?.id);
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -191,10 +198,7 @@ export function useFactoryEmployeeBonusesTabState() {
     onSuccess: () => {
       toast({ title: "Bonus reversed and deleted" });
       setDeleteConfirm(null);
-      queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/employee-bonuses", selectedCompany?.id),
-      });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateBonusQueries(selectedCompany?.id);
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });

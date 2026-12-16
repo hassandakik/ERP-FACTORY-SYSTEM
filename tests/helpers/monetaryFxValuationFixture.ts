@@ -1,3 +1,5 @@
+import type { IncomingHttpHeaders } from "node:http";
+import express, { type Request, type Response } from "express";
 import { describe } from "vitest";
 import Decimal from "decimal.js";
 import { pool } from "../../server/db";
@@ -7,6 +9,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./auditLogCleanup";
+import { registeredMiddleware, registeredRoutes } from "./fakeRouteApp";
 import { withFixtureTransaction } from "./voucherFixtureTransaction";
 import { registerStatsNetProfitRoutes } from "../../server/routes/stats/statsNetProfitRoutes";
 import { registerStatsMultiCurrencyRoutes } from "../../server/routes/stats/statsMultiCurrencyRoutes";
@@ -23,36 +26,30 @@ export const PREFIX = "fxmv";
 
 export const TODAY = new Date().toISOString().slice(0, 10);
 
-export type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-
-export const routes = new Map<string, Handler>();
-
-export const middleware: Handler[] = [];
-
-export const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (method === "use" && typeof path === "function") middleware.push(path as Handler, ...handlers);
-        else if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-) as never;
-
+/** A real Express app: the fixture registers the routes on it and `call` reads them back from its router. */
+export const fakeApp = express();
 /**
  * Calls a route through the registered app-level middleware (the live monetary translation),
  * inside the tenant database scope the app's request middleware sets for the session's company.
  */
-export async function call(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
+type FixtureResponse = {
+  locals: Record<string, unknown>;
+  status(code: number): FixtureResponse;
+  json(value: unknown): FixtureResponse;
+  set: (...args: unknown[]) => FixtureResponse;
+  setHeader: (key: string, value: string) => FixtureResponse;
+};
+
+export async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
+  // Only the route handler proper runs (after the app-level middleware), as it always has.
+  const handler = registeredRoutes(fakeApp).get(route)?.at(-1);
+  const middleware = registeredMiddleware(fakeApp);
   if (!handler) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
+  let body: unknown;
   const headers: Record<string, string> = {};
-  const res: Record<string, any> = {
+  const res: FixtureResponse = {
     // Express always provides res.locals; list routes flag SQL pagination on it.
     locals: {},
     status(code: number) {
@@ -69,20 +66,27 @@ export async function call(route: string, req: Record<string, unknown>) {
       return res;
     },
   };
-  const request = { method, path, params: {}, query: {}, headers: { "x-client-date": TODAY }, body: {}, ...req };
+  const requestHeaders: IncomingHttpHeaders = { "x-client-date": TODAY };
+  const request = { method, path, params: {}, query: {}, headers: requestHeaders, body: {}, ...req };
+  const expressRequest = request as Request;
+  const expressResponse = res as Response;
   const dispatch = async (index: number): Promise<void> => {
     if (index < middleware.length) {
       let nextCalled: Promise<void> | undefined;
-      await middleware[index](request, res, () => (nextCalled = dispatch(index + 1)));
+      await middleware[index](expressRequest, expressResponse, () => {
+        nextCalled = dispatch(index + 1);
+      });
       if (nextCalled) await nextCalled;
       return;
     }
-    await handler(request, res);
+    await handler(expressRequest, expressResponse, (error?: unknown) => {
+      throw error ?? new Error(`unexpected next() from ${route}`);
+    });
   };
   const companyId = (request as { session?: { currentCompanyId?: number } }).session?.currentCompanyId;
   if (companyId) await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () => dispatch(0));
   else await dispatch(0);
-  return { statusCode, body, headers };
+  return { statusCode, body: body as TBody, headers };
 }
 
 export async function insertId(query: string, params: unknown[]): Promise<number> {

@@ -10,6 +10,7 @@ import {
   sessionPostingActor,
   type ErpVoucherLine,
 } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { defined } from "@shared/defined";
 
 /** The exact persisted two-decimal worker values used by accounting. */
 export type PayrollWorkerExpense = { workerId: number; workerName: string; salAmt: string; bonAmt: string };
@@ -86,7 +87,7 @@ export async function postPayrollGenerationJournalTx(
     const journalLines: ErpVoucherLine[] = [];
     // DR entries per worker (one salary line + one bonus line each)
     for (const { workerName, workerId, salAmt, bonAmt } of workerExpenses) {
-      const accs = workerAccCache.get(workerId)!;
+      const accs = defined(workerAccCache.get(workerId), `payroll accounts for worker ${workerId}`);
       journalLines.push({
         ledgerAccountId: accs.salaryId,
         debit: salAmt,

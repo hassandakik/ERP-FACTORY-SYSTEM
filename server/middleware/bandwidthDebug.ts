@@ -173,7 +173,7 @@ export function bandwidthDebugMiddleware(req: Request, res: Response, next: Next
     const originalWrite = res.write.bind(res);
     (res as typeof res & { write: typeof res.write }).write = function (chunk: unknown, ...args: unknown[]): boolean {
       if (chunk != null) totalBytes += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
-      return originalWrite(chunk as never, ...(args as never[]));
+      return originalWrite(...([chunk, ...args] as Parameters<typeof originalWrite>));
     };
 
     const originalEnd = res.end.bind(res);
@@ -181,7 +181,7 @@ export function bandwidthDebugMiddleware(req: Request, res: Response, next: Next
       if (chunk != null && typeof chunk !== "function") {
         totalBytes += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
       }
-      originalEnd(chunk as never, ...(args as never[]));
+      originalEnd(...([chunk, ...args] as Parameters<typeof originalEnd>));
 
       if (!finalized) {
         finalized = true;

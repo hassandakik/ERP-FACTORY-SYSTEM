@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
 import {
   generateA5LabelsHtml,
@@ -61,7 +62,7 @@ export function printLabelsInBrowser(
       ? generateStickerLabelsHtml(labels)
       : format === "A5"
         ? generateA5LabelsHtml(labels)
-        : generateCombinedLabelsHtml(labels, designColor!);
+        : generateCombinedLabelsHtml(labels, defined(designColor, "A4 design colour"));
   popup.document.write(html);
   popup.document.close();
   popup.focus();

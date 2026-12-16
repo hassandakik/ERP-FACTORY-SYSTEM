@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DbTransaction } from "../server/db";
+import type { EdgeOutboxSqlExecutor } from "../server/edge/edgeVoucherOutbox";
 
 const env = vi.hoisted(() => ({ mode: "lan", primary: true, siteId: "027d7472-4a29-4bb3-a4aa-5b30e4ad631f" }));
 vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
@@ -31,8 +31,9 @@ afterEach(() => {
 });
 
 function transaction() {
-  const execute = vi.fn(async () => undefined);
-  return { execute, tx: { execute } as unknown as DbTransaction };
+  const execute = vi.fn(async (_query: unknown) => undefined);
+  const tx: EdgeOutboxSqlExecutor = { execute };
+  return { execute, tx };
 }
 
 describe("Phase 9 physical scan capture (not LAN write approval)", () => {
@@ -79,7 +80,7 @@ describe("Phase 9 physical scan capture (not LAN write approval)", () => {
 
   it("retains atomic scan rollback semantics when evidence insertion fails", async () => {
     const tx = { execute: vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("DB_DISK_FULL")) };
-    await expect(capturePhase9PressingTx(tx as unknown as DbTransaction, evidence)).rejects.toThrow("DB_DISK_FULL");
+    await expect(capturePhase9PressingTx(tx, evidence)).rejects.toThrow("DB_DISK_FULL");
     expect(tx.execute).toHaveBeenCalledTimes(2);
   });
 });

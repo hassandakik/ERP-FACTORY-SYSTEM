@@ -16,7 +16,7 @@ const proforma = {
 function executorWith(...rows: unknown[][]): { executor: ProformaCapacityExecutor; execute: ReturnType<typeof vi.fn> } {
   const execute = vi.fn();
   for (const resultRows of rows) execute.mockResolvedValueOnce({ rows: resultRows });
-  return { executor: { execute } as unknown as ProformaCapacityExecutor, execute };
+  return { executor: { execute } as ProformaCapacityExecutor, execute };
 }
 
 describe("Phase 2 proforma write guards", () => {
@@ -58,11 +58,7 @@ describe("Phase 2 proforma write guards", () => {
   });
 
   it("allows linking an already-scanned loading even when it contains an article outside the proforma", async () => {
-    const { executor, execute } = executorWith(
-      [proforma],
-      [{ articleCode: "A", quantity: 3 }],
-      []
-    );
+    const { executor, execute } = executorWith([proforma], [{ articleCode: "A", quantity: 3 }], []);
 
     await expect(
       guardExistingOrderProformaLink(executor, {
@@ -113,11 +109,7 @@ describe("Phase 2 proforma write guards", () => {
   });
 
   it("still rejects linking a proforma that belongs to a different customer", async () => {
-    const { executor } = executorWith(
-      [proforma],
-      [{ articleCode: "A", quantity: 5 }],
-      []
-    );
+    const { executor } = executorWith([proforma], [{ articleCode: "A", quantity: 5 }], []);
 
     const result = await guardExistingOrderProformaLink(executor, {
       companyId: 12,

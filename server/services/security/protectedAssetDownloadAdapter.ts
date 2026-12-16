@@ -11,6 +11,7 @@ import {
   type ProtectedAssetRecord,
 } from "./protectedAssetAccessPolicy";
 import { AuthorizationDeniedError, type AuthorizationActor } from "./authorizationPolicy";
+import { defined } from "@shared/defined";
 
 interface ContainerDocumentAsset extends ProtectedAssetRecord {
   fileData: string | null;
@@ -54,11 +55,23 @@ export async function authorizeContainerDocumentDownload(
   });
 }
 
+/** Access refusals answer 404 (or 403 when forbidden); any other error goes to the next handler. */
+function sendDownloadRefusal(error: unknown, res: Response, next: NextFunction) {
+  if (error instanceof AuthorizationDeniedError) {
+    return res.status(404).json({ message: "Not found" });
+  }
+  if (error instanceof ProtectedAssetAccessError) {
+    const forbidden = error.message === "Forbidden";
+    return res.status(forbidden ? 403 : 404).json({ message: forbidden ? "Forbidden" : "Not found" });
+  }
+  return next(error);
+}
+
 /**
  * Serves container documents through the Program 3 protected-asset boundary.
  * Other legacy upload folders are delegated to the existing route.
  */
-export function createContainerDocumentDownloadHandler(db: Database) {
+export function createContainerDocumentDownloadHandler(db: Pick<Database, "select">) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const folder = String(req.params.folder ?? "");
     if (folder !== "container-docs") return next();
@@ -103,7 +116,11 @@ export function createContainerDocumentDownloadHandler(db: Database) {
       const asset = decision.asset as ContainerDocumentAsset;
       const safeFileName = decision.safeFileName ?? "download";
       const mimeType = asset.mimeType || "application/octet-stream";
-      const diskPath = path.join(process.cwd(), "uploads", asset.storageKey!);
+      const uploadsDir = path.resolve(process.cwd(), "uploads");
+      // This is the traversal guard: a stored key must resolve inside uploads/.
+      // nosemgrep: javascript.express.security.audit.express-path-join-resolve-traversal.express-path-join-resolve-traversal, javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+      const diskPath = path.resolve(path.join(uploadsDir, defined(asset.storageKey, "container document storage key")));
+      if (!diskPath.startsWith(uploadsDir + path.sep)) return res.status(404).json({ message: "Not found" });
 
       res.setHeader("Content-Type", mimeType);
       res.setHeader("Content-Disposition", attachmentContentDisposition(safeFileName));
@@ -114,14 +131,7 @@ export function createContainerDocumentDownloadHandler(db: Database) {
       if (!asset.fileData) return res.status(404).json({ message: "Not found" });
       return res.send(Buffer.from(asset.fileData, "base64"));
     } catch (error) {
-      if (error instanceof AuthorizationDeniedError) {
-        return res.status(404).json({ message: "Not found" });
-      }
-      if (error instanceof ProtectedAssetAccessError) {
-        const forbidden = error.message === "Forbidden";
-        return res.status(forbidden ? 403 : 404).json({ message: forbidden ? "Forbidden" : "Not found" });
-      }
-      return next(error);
+      return sendDownloadRefusal(error, res, next);
     }
   };
 }

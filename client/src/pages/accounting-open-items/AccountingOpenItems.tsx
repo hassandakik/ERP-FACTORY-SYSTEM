@@ -12,6 +12,7 @@ import { AccountingOpenItemsMatchingPanel } from "./AccountingOpenItemsMatchingP
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rentalDueMonth, rentalScheduleColumns } from "./rentalScheduleColumns";
+import { voidAsync } from "@/lib/voidAsync";
 
 function isRental(view: Result): view is RentalView {
   return "totals" in view;
@@ -180,7 +181,7 @@ export default function AccountingOpenItems() {
             <Button
               variant="outline"
               disabled={!ready || query.isFetching}
-              onClick={() => query.refetch()}
+              onClick={voidAsync(() => query.refetch())}
               className="w-full"
             >
               Refresh

@@ -5,6 +5,7 @@
  * Excel export keep the complete authorized year or month, and the Opening
  * Balance row stays pinned above the rules.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -147,9 +148,7 @@ const desktopRows = () =>
     .getAllByRole("row")
     .map((row) => row.getAttribute("data-testid") ?? row.textContent);
 const lastWorkbookRows = () => {
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-    { sheets: Array<{ rows: unknown[] }> },
-  ];
+  const [workbook] = defined(excel.exportOperationalWorkbook.mock.lastCall, "...portOperationalWorkbook.mock.lastCall");
   return workbook.sheets[0].rows;
 };
 async function exportExcel(page: Page) {

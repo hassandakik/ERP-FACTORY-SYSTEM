@@ -7,6 +7,7 @@ import { Download, Package } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { StockNameUpdateImport } from "@/components/StockNameUpdateImport";
 import { useCombinedImportDialogState, type CombinedImportDialogProps } from "./useCombinedImportDialogState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialogProps) {
   const {
@@ -65,7 +66,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
               <Button
                 variant="outline"
                 className="w-full gap-2"
-                onClick={downloadOpeningTemplate}
+                onClick={voidAsync(downloadOpeningTemplate)}
                 data-testid="button-download-opening-template"
               >
                 <Download className="h-4 w-4" />
@@ -81,7 +82,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                   Cancel
                 </Button>
                 <Button
-                  onClick={handleImportOpening}
+                  onClick={voidAsync(handleImportOpening)}
                   disabled={!openingFile || isProcessingOpening}
                   data-testid="button-confirm-opening-import"
                 >
@@ -127,7 +128,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
               <Button
                 variant="outline"
                 className="w-full gap-2"
-                onClick={downloadPricesTemplate}
+                onClick={voidAsync(downloadPricesTemplate)}
                 data-testid="button-download-prices-template"
               >
                 <Download className="h-4 w-4" />
@@ -139,7 +140,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
                   Cancel
                 </Button>
                 <Button
-                  onClick={handleImportPrices}
+                  onClick={voidAsync(handleImportPrices)}
                   disabled={!pricesFile || isProcessing}
                   data-testid="button-confirm-prices-import"
                 >

@@ -16,6 +16,7 @@ import {
   isRecordedLiveRateObservation,
 } from "./historicalSalesCostRepairEngineReplay";
 import type { EraProofContext, EraProofCounts } from "./historicalSalesCostRepairErasTypes";
+import { defined } from "@shared/defined";
 
 /** Forward proof of the open era before the canonical journal, validated by recorded live rates. */
 export function proveObservedEra(
@@ -72,7 +73,7 @@ export function proveObservedEra(
       for (let cursor = start + 1; cursor < movements.length && matched < 2; cursor += 1) {
         const movement = movements[cursor];
         if (isRecordedLiveRateObservation(movement)) {
-          if (!repairRate(movement.unitCost!).eq(repairRate(state.averageRate))) {
+          if (!repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(state.averageRate))) {
             failed = true;
             break;
           }

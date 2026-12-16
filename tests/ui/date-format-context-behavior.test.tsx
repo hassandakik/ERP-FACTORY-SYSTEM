@@ -18,7 +18,7 @@ import { DateFormatProvider, useDateFormat } from "@/contexts/DateFormatContext"
 
 function setup(dateFormat?: "MM/DD/YYYY" | "DD/MM/YYYY") {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   if (dateFormat) client.setQueryData(["/api/user-preferences"], { dateFormat });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -77,7 +77,7 @@ describe("DateFormatContext", () => {
   });
 
   it("throws when used outside the provider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useDateFormat())).toThrow(/within a DateFormatProvider/);
   });
 });

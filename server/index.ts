@@ -195,7 +195,7 @@ registerCspReportRoute(app);
 // below have finished. Render holds traffic on the old instance until then.
 let startupDataReady = false;
 
-(async () => {
+void (async () => {
   registerDbHealthRoute(app, () => startupDataReady);
 
   // Build info endpoint for frontend version checking (must be before registerRoutes)

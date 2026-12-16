@@ -1,4 +1,5 @@
 // Extracted from ./useFactoryInvoiceDetailState.ts to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -57,7 +58,9 @@ export function useFactoryInvoiceDetailLookups({
   const { data: dispatchBatch } = useQuery<DispatchBatchSummary>({
     queryKey: companyQueryKey("/api/factory/dispatch-batches", selectedCompany?.id, order?.dispatchBatchId),
     queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${order!.dispatchBatchId}`, { credentials: "include" });
+      const res = await fetch(`/api/factory/dispatch-batches/${defined(order, "invoice order").dispatchBatchId}`, {
+        credentials: "include",
+      });
       if (!res.ok) return null;
       return res.json();
     },

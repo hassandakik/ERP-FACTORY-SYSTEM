@@ -67,7 +67,7 @@ function useUserUpdateAndDeleteMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
       toast({ title: "Saved", description: "User updated successfully" });
       setNewPassword("");
       setShowPasswordReset(false);
@@ -87,7 +87,7 @@ function useUserUpdateAndDeleteMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
       toast({ title: "Removed", description: `${user.username} has been removed` });
       setConfirmDelete(false);
       onUserDeleted();
@@ -118,7 +118,7 @@ function useSaveErpRestrictionsMutation(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/erp-user-hidden-costs", user.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/erp-user-hidden-costs", user.id] });
       toast({ title: "Saved", description: "ERP cost field restrictions updated" });
     },
     onError: (err: Error) => {

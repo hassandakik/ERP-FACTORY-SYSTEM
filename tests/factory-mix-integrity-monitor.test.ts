@@ -80,6 +80,10 @@ import {
   getMixMonitorStatus,
   type MixMonitorFinding,
 } from "../server/services/factory/mix-integrity-monitor/mixIntegrityMonitor";
+import type { HistoricalMixAuditReport } from "../server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation";
+import type { Phase4SourceProvenanceReport } from "../server/services/factory/mix-provenance-audit/mixProvenanceAudit";
+import type { Phase5DownstreamReconciliation } from "../server/services/factory/mix-downstream-audit/mixDownstreamAudit";
+import type { Phase6MixLifecycleReport } from "../server/services/factory/mix-lifecycle-audit/mixLifecycleAudit";
 
 const summary = (companyId = 12) => ({
   companyId,
@@ -185,19 +189,19 @@ function fixtureReports() {
       },
     ],
   };
-  return { historic, stock, downstream, lifecycle };
+  // Each report carries only the fields the monitor reads.
+  return {
+    historic: historic as HistoricalMixAuditReport,
+    stock: stock as Phase4SourceProvenanceReport,
+    downstream: downstream as Phase5DownstreamReconciliation,
+    lifecycle: lifecycle as Phase6MixLifecycleReport,
+  };
 }
 
 describe("Phase 7 Factory mix integrity classification", () => {
   it("suppresses current supplier-rate drift and distinguishes proven critical issues", () => {
     const { historic, stock, downstream, lifecycle } = fixtureReports();
-    const monitor = buildMixMonitorSnapshot(
-      12,
-      historic as never,
-      stock as never,
-      downstream as never,
-      lifecycle as never
-    );
+    const monitor = buildMixMonitorSnapshot(12, historic, stock, downstream, lifecycle);
     expect(monitor.summary.suppressedCurrentRateDrift).toBe(true);
     expect(monitor.findings.some((f) => f.code.startsWith("CURRENT_SUPPLIER_RATE"))).toBe(false);
     expect(monitor.findings.some((f) => f.code === "NO_RECORDED_PRODUCTION_LINEAGE")).toBe(false);
@@ -214,13 +218,13 @@ describe("Phase 7 Factory mix integrity classification", () => {
     expect(() =>
       buildMixMonitorSnapshot(
         12,
-        historic as never,
+        historic,
         {
           ...stock,
           companyId: 17,
-        } as never,
-        downstream as never,
-        lifecycle as never
+        },
+        downstream,
+        lifecycle
       )
     ).toThrow("cross-tenant");
   });

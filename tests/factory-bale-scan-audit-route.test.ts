@@ -21,6 +21,12 @@ import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface QueryChain {
+  where: () => QueryChain;
+  orderBy: () => QueryChain;
+  then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => Promise<unknown>;
+}
+
 const harness = vi.hoisted(() => ({
   session: {} as Record<string, unknown>,
   orders: [] as Array<{ id: number; companyId: number }>,
@@ -30,7 +36,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("../server/auth", () => ({
-  requireAuth: (req: any, _res: any, next: any) => {
+  requireAuth: (req: { session: unknown }, _res: unknown, next: () => void) => {
     req.session = harness.session;
     next();
   },
@@ -42,7 +48,7 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
 
 vi.mock("../server/db", () => {
   function chain(rows: unknown[]) {
-    const link: any = {
+    const link: QueryChain = {
       where: () => link,
       orderBy: () => link,
       then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
@@ -65,7 +71,7 @@ import { registerOrderBaleExchangeRoutes } from "../server/routes/factory/custom
 
 const app = express();
 app.use(express.json());
-registerOrderBaleExchangeRoutes(app as any);
+registerOrderBaleExchangeRoutes(app);
 
 const REMOVAL = {
   id: 201,

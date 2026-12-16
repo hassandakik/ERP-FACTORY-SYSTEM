@@ -15,6 +15,7 @@ import {
   useFactoryArabicTranslationActionsState,
   type FactoryArabicImportMode,
 } from "./useFactoryArabicTranslationActionsState";
+import { voidAsync } from "@/lib/voidAsync";
 export type { FactoryArabicImportMode } from "./useFactoryArabicTranslationActionsState";
 
 interface FactoryArabicTranslationActionsProps {
@@ -72,7 +73,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
             kind="excel"
             label="Export Excel (Arabic Names Template)"
             size="sm"
-            onClick={exportTemplate}
+            onClick={voidAsync(exportTemplate)}
             busy={exporting}
             data-testid="button-export-arabic-template"
           />
@@ -210,7 +211,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
 
           <DialogFooter className="flex-wrap gap-2">
             {canExport && rejectedRows && rejectedRows.length > 0 && (
-              <Button variant="outline" onClick={downloadErrors}>
+              <Button variant="outline" onClick={voidAsync(downloadErrors)}>
                 <FileSpreadsheet className="me-2 h-4 w-4" /> Download error workbook
               </Button>
             )}

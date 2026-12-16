@@ -1,14 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ContextType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CompanyContext } from "@/contexts/CompanyContext";
 import { CountryActivityKPI } from "./CountryActivityKPI";
 
 function withCompany(id: number, children: ReactNode) {
-  const value = { selectedCompany: { id, name: `Company ${id}`, role: "Admin" } };
-  return <CompanyContext.Provider value={value as never}>{children}</CompanyContext.Provider>;
+  const value: ContextType<typeof CompanyContext> = {
+    selectedCompany: { id, code: `C${id}`, name: `Company ${id}`, active: true, role: "Admin", companyType: "erp" },
+    companies: [],
+    isLoading: false,
+    isCheckingCompanySession: false,
+    error: null,
+    selectCompany: async () => true,
+  };
+  return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 
 function renderKpi(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {

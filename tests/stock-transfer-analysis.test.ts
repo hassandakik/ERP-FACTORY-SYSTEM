@@ -5,7 +5,17 @@ const harness = vi.hoisted(() => {
 
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    interface SelectBuilder {
+      from: () => SelectBuilder;
+      leftJoin: () => SelectBuilder;
+      innerJoin: () => SelectBuilder;
+      where: () => SelectBuilder;
+      limit: () => SelectBuilder;
+      groupBy: () => SelectBuilder;
+      orderBy: () => SelectBuilder;
+      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+    }
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
@@ -24,7 +34,10 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 
-import { loadOtwStockByItem, matchLocationByName } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  loadOtwStockByItem,
+  matchLocationByName,
+} from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 
 describe("Phase 33 3C stock-transfer location matching", () => {
   beforeEach(() => {

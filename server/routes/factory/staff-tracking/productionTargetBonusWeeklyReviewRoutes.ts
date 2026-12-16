@@ -12,6 +12,7 @@ import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeekly
 import { loadWeeklyFlatBonusProposal } from "./productionTargetBonusWeeklyPreviewRoutes";
 import { weeklyBonusReviewSnapshot, weeklyBonusReviewToken } from "../../../services/factory/weeklyBonusReviewSnapshot";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 // parseDecision keeps its own checks and message; this fixes the shape the
 // weekly preview panel sends.
@@ -88,7 +89,7 @@ function parseDecision(body: unknown): WeeklyDecision | null {
     note,
   };
 }
-interface StoredReview {
+type StoredReview = {
   id: number | string;
   workerId: number | string;
   status: "approved" | "rejected";
@@ -101,7 +102,7 @@ interface StoredReview {
   note: string | null;
   weekStart: string;
   weekEnd: string;
-}
+};
 
 /** Phase 14: immutable review decisions only; no claims or payment endpoint. */
 export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): void {
@@ -115,9 +116,9 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
       if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
       if (!isBonusCategoryDate(req.query.weekOf))
         return res.status(400).json({ message: "Valid weekOf date required" });
-      const weekStart = mondayOfProductionBonusWeek(req.query.weekOf)!;
+      const weekStart = defined(mondayOfProductionBonusWeek(req.query.weekOf), "production bonus week start");
       try {
-        const rows = resultRows(
+        const rows = resultRows<StoredReview>(
           await db.execute(sql`
           SELECT id, worker_id AS "workerId", status, bonus_amount::text AS amount,
             snapshot_hash AS "snapshotHash", snapshot_json AS snapshot,
@@ -128,7 +129,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
           WHERE company_id = ${companyId} AND week_start = ${weekStart}::date
           ORDER BY worker_id
         `)
-        ) as unknown as StoredReview[];
+        );
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
           weekStart,

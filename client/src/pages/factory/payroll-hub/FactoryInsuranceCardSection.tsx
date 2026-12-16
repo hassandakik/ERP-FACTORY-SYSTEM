@@ -10,6 +10,7 @@ import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 function InsuranceMemberActions({
   member: m,
@@ -108,7 +109,7 @@ export function FactoryInsuranceCardSection({
               size="sm"
               variant="outline"
               className="mt-1"
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] })}
+              onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] }))}
             >
               Retry
             </Button>

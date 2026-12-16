@@ -63,6 +63,11 @@ function customerError(req: Request, kind: keyof typeof customerErrors): string 
   return customerErrors[kind][language];
 }
 
+/** True when the uploaded reference appears more than once in the file. */
+function occursMoreThanOnce(counts: Map<string, number>, key: string): boolean {
+  return (counts.get(key) ?? 0) > 1;
+}
+
 export function registerFinalizedReturnImportPreview(app: Express): void {
   // Lightweight, company-scoped customer picker. No balances or accounting reads.
   app.get(
@@ -127,7 +132,7 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         const counts = new Map<string, number>();
         for (const key of keys) counts.set(key, (counts.get(key) || 0) + 1);
         const unique = [...new Set(keys)];
-        const found = await db.execute(sql`
+        const found = await db.execute<Match>(sql`
           SELECT UPPER(BTRIM(ob.bale_reference)) AS "key",
                  ob.bale_id AS "baleId", ob.bale_reference AS "reference",
                  ob.article_code AS "articleCode", ob.bale_name AS "productName",
@@ -166,14 +171,14 @@ export function registerFinalizedReturnImportPreview(app: Express): void {
         `);
 
         const byReference = new Map<string, Match[]>();
-        for (const row of found.rows as unknown as Match[]) {
+        for (const row of found.rows) {
           const list = byReference.get(row.key) ?? [];
           list.push(row);
           byReference.set(row.key, list);
         }
         const rows = references.map((reference, index) => {
           const key = keys[index];
-          if (counts.get(key)! > 1)
+          if (occursMoreThanOnce(counts, key))
             return {
               reference,
               status: "duplicate" as const,

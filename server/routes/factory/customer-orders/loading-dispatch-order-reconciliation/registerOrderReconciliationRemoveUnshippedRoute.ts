@@ -8,7 +8,10 @@ import { db } from "../../../../db";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { reversePriorityAllocationForDeletedBaleTx } from "../priority-auto-allocation/priorityAutoAllocation";
-import { PRIORITY_SCAN_LOCK_NAMESPACE, reactivateAutoCompletedPriorityLoadingsLockedTx } from "../priority-scan-queue/priorityScanQueue";
+import {
+  PRIORITY_SCAN_LOCK_NAMESPACE,
+  reactivateAutoCompletedPriorityLoadingsLockedTx,
+} from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderBales, customerOrderBaleRemovals, factoryBales } from "@shared/schema";
 import { isPostedDispatchBaleTx } from "../../../../services/factory/dispatchTripFinancialGuards";
 import { assertFactoryDispatchReleaseReadyTx } from "../../../../services/factory/dispatchReleaseReadiness";
@@ -114,10 +117,10 @@ export function registerOrderReconciliationRemoveUnshippedRoute(app: Express): v
         }
         const missing=new Map(before.missingBales.map(b=>[b.orderBaleId,b]));
         for(const id of ids){
-          if(!missing.has(id)){
+          const b=missing.get(id);
+          if(!b){
             refusal("RECONCILIATION_BALE_NOT_MISSING","One selected bale was scanned or is no longer an unshipped loading bale");
           }
-          const b=missing.get(id)!;
           if(await isPostedDispatchBaleTx(tx,s.companyId,s.orderId,b.baleId)){
             refusal("RECONCILIATION_BALE_ALREADY_POSTED","A financially posted trip bale cannot be returned to stock");
           }

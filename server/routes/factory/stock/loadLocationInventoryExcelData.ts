@@ -15,8 +15,7 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
   const locationId = parseId(req.params.locationId);
 
   if (locationId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
-  if (isNaN(locationId))
-    return { done: true as const, value: res.status(400).json(apiError("INVALID_LOCATION_ID")) };
+  if (isNaN(locationId)) return { done: true as const, value: res.status(400).json(apiError("INVALID_LOCATION_ID")) };
 
   const [fCfg] = await db
     .select({ hideAvgCost: factorySettings.hideAvgCost, hideSellingPrice: factorySettings.hideSellingPrice })
@@ -35,7 +34,9 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
       and(
         eq(factoryBales.companyId, companyId),
         eq(factoryBales.erpLocationId, locationId),
-        req.query.view === "book" ? inArray(factoryBales.status, ["IN_STOCK", "LOST"]) : eq(factoryBales.status, "IN_STOCK"),
+        req.query.view === "book"
+          ? inArray(factoryBales.status, ["IN_STOCK", "LOST"])
+          : eq(factoryBales.status, "IN_STOCK"),
         isNull(factoryBales.deletedAt),
         not(hasCurrentBaleOrder(companyId))
       )
@@ -56,7 +57,9 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
       : [];
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
-  const productCategoryNameMap = new Map(products.map((p) => [p.id, categoryMap.get(p.categoryId!) || ""]));
+  const productCategoryNameMap = new Map(
+    products.map((p) => [p.id, (p.categoryId === null ? undefined : categoryMap.get(p.categoryId)) || ""])
+  );
   return {
     done: false as const,
     companyId,

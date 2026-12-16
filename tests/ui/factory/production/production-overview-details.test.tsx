@@ -3,6 +3,7 @@
  * the mix batch table and its read-only batch dialog, the Excel export of
  * both (only the file save mocked), hidden costs, and the access states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -100,7 +101,9 @@ describe("Production overview export", () => {
     const book = await readFromBuffer(await blob.arrayBuffer());
     const rows = (sheetName: string) => {
       const out: unknown[][] = [];
-      book.getWorksheet(sheetName)!.eachRow((row) => out.push((row.values as unknown[]).slice(1)));
+      defined(book.getWorksheet(sheetName), "book.getWorksheet(sheetName)").eachRow((row) =>
+        out.push((row.values as unknown[]).slice(1))
+      );
       return out;
     };
     const products = rows("Products");

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 type FakeResponse = {
   url: () => string;
@@ -326,13 +327,13 @@ describe("scrapeMaerskDirect", () => {
   });
 
   it("waits for tracking data that arrives after navigation", async () => {
-    let later: Emit | null = null;
+    const later: { emit?: Emit } = {};
     h.script = onTracking(async (emit) => {
-      later = emit;
+      later.emit = emit;
     });
     const pending = scraper.scrapeMaerskDirect("MSKU1234567");
     await vi.advanceTimersByTimeAsync(8_000);
-    await later!(response(TRACK, synergy));
+    await defined(later.emit, "late tracking emitter")(response(TRACK, synergy));
     await vi.advanceTimersByTimeAsync(2_000);
     await expect(pending).resolves.toMatchObject({ success: true, eta: "2026-11-05" });
   });

@@ -16,7 +16,7 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     json: vi.fn().mockResolvedValue(body),
     text: vi.fn().mockResolvedValue(JSON.stringify(body)),
-  } as any;
+  };
 }
 
 describe("Phase 30 HTTP tracking scraper branch gaps", () => {

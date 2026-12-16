@@ -1,4 +1,5 @@
 import { readFactoryEdgeConfiguration } from "./edge/edgeRuntimePolicy.mjs";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 const isProduction = process.env.NODE_ENV === "production";
 export const factoryEdgeRuntimeConfig = readFactoryEdgeConfiguration(process.env);
 
@@ -10,7 +11,7 @@ function parseBoundedInteger(name, fallback, min, max) {
   if (!Number.isInteger(value) || value < min || value > max) {
     const message = `${name} must be an integer between ${min} and ${max}; received ${JSON.stringify(raw)}`;
     if (isProduction) throw new Error(message);
-    console.warn(`[DeploymentPreflight] ${message}; using ${fallback}`);
+    runtimeConsole.warn(`[DeploymentPreflight] ${message}; using ${fallback}`);
     return fallback;
   }
   return value;
@@ -38,7 +39,7 @@ const sessionSecret = requireProductionSetting("SESSION_SECRET");
 if (sessionSecret && sessionSecret.length < 32) {
   const message = "SESSION_SECRET must contain at least 32 characters";
   if (isProduction) throw new Error(message);
-  console.warn(`[DeploymentPreflight] ${message}`);
+  runtimeConsole.warn(`[DeploymentPreflight] ${message}`);
 }
 
 const port = parseBoundedInteger("PORT", 5000, 1, 65535);
@@ -61,7 +62,7 @@ export const deploymentRuntimeConfig = Object.freeze({
   factoryEdgeMode: factoryEdgeRuntimeConfig.mode,
 });
 
-console.log("[DeploymentPreflight] configuration accepted", {
+runtimeConsole.log("[DeploymentPreflight] configuration accepted", {
   environment: isProduction ? "production" : process.env.NODE_ENV || "development",
   port,
   databaseSource,

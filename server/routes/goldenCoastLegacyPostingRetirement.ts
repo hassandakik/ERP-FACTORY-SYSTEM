@@ -28,13 +28,13 @@ function retireLegacyPhase1Mutations(req: Request, res: Response, next: NextFunc
       next(rateLimitError);
       return;
     }
-    requireAuth(req, res, (authError?: unknown) => {
+    void requireAuth(req, res, (authError?: unknown) => {
       if (authError) {
         next(authError);
         return;
       }
       const authorization = isSetupMutation ? requireDeveloper : requireNonPOS;
-      authorization(req, res, (authorizationError?: unknown) => {
+      void authorization(req, res, (authorizationError?: unknown) => {
         if (authorizationError) {
           next(authorizationError);
           return;

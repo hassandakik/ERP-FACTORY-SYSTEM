@@ -6,6 +6,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSpContainerDetailViewState } from "./useSpContainerDetailViewState";
+import { voidAsync } from "@/lib/voidAsync";
+
+const EDIT_CONTAINER_DESCRIPTION =
+  "Update the container details. The accounting voucher (Dr Goods OTW / Cr OTW Clearing) will be regenerated automatically.";
 
 export function SpContainerDetailViewDialogSection({
   editForm,
@@ -17,18 +21,16 @@ export function SpContainerDetailViewDialogSection({
   ReturnType<typeof useSpContainerDetailViewState>,
   "editForm" | "editMutation" | "setShowEditDialog" | "showEditDialog" | "suppliers"
 >) {
+  const submitEdit = voidAsync(editForm.handleSubmit((d) => editMutation.mutate(d)));
   return (
     <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Container</DialogTitle>
-          <DialogDescription>
-            Update the container details. The accounting voucher (Dr Goods OTW / Cr OTW Clearing) will be regenerated
-            automatically.
-          </DialogDescription>
+          <DialogDescription>{EDIT_CONTAINER_DESCRIPTION}</DialogDescription>
         </DialogHeader>
         <Form {...editForm}>
-          <form onSubmit={editForm.handleSubmit((d) => editMutation.mutate(d))} className="space-y-4" noValidate>
+          <form onSubmit={submitEdit} className="space-y-4" noValidate>
             <FormField
               control={editForm.control}
               name="supplierId"

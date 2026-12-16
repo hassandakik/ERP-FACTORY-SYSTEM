@@ -208,5 +208,7 @@ try {
   console.error(`FAIL  ${report.error}`);
   finish(1);
 } finally {
-  await client.end().catch(() => {});
+  await client.end().catch(() => {
+    // Disconnect errors do not change the reported result.
+  });
 }

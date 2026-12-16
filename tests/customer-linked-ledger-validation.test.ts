@@ -18,37 +18,23 @@ describe("customer linked-ledger validation", () => {
 
   it("accepts the exact linked ledger for a company customer", () => {
     expect(() =>
-      validateCustomerLedgerPairs(
-        [{ customerId: 10, ledgerAccountId: 20 }],
-        [{ id: 10, ledgerAccountId: 20 }],
-        1
-      )
+      validateCustomerLedgerPairs([{ customerId: 10, ledgerAccountId: 20 }], [{ id: 10, ledgerAccountId: 20 }], 1)
     ).not.toThrow();
   });
 
   it("rejects a customer paired with an unrelated ledger", () => {
     expect(() =>
-      validateCustomerLedgerPairs(
-        [{ customerId: 10, ledgerAccountId: 99 }],
-        [{ id: 10, ledgerAccountId: 20 }],
-        1
-      )
+      validateCustomerLedgerPairs([{ customerId: 10, ledgerAccountId: 99 }], [{ id: 10, ledgerAccountId: 20 }], 1)
     ).toThrowError(
-      expect.objectContaining<PostingValidationError>({
+      expect.objectContaining<Pick<PostingValidationError, "code">>({
         code: "POSTING_LINKED_LEDGER_MISMATCH",
       })
     );
   });
 
   it("rejects a customer that is not owned by the active company", () => {
-    expect(() =>
-      validateCustomerLedgerPairs(
-        [{ customerId: 10, ledgerAccountId: 20 }],
-        [],
-        2
-      )
-    ).toThrowError(
-      expect.objectContaining<PostingValidationError>({
+    expect(() => validateCustomerLedgerPairs([{ customerId: 10, ledgerAccountId: 20 }], [], 2)).toThrowError(
+      expect.objectContaining<Pick<PostingValidationError, "code">>({
         code: "POSTING_TARGET_NOT_OWNED",
       })
     );

@@ -5,6 +5,7 @@
  * rule fields, and clearing the rules restores the newest batches.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import FactorySupplierReturns from "@/pages/factory/supplier-returns/FactorySupplierReturns";
 import { renderPage, type RenderedPage } from "../pageHarness";
 
@@ -56,8 +57,10 @@ describe("Supplier return history column filters", () => {
     const sent = view.api
       .callsTo("GET", HISTORY)
       .map((call) => call.query)
-      .find((query) => query.get("headerFilters") && !query.get("headerField"))!;
-    expect(JSON.parse(sent.get("headerFilters")!)).toMatchObject({
+      .find((query) => query.get("headerFilters") && !query.get("headerField"));
+    expect(
+      JSON.parse(defined(defined(sent, "filtered history read").get("headerFilters"), "headerFilters"))
+    ).toMatchObject({
       filters: { by: { mode: "include", values: ["Rana"] } },
     });
 

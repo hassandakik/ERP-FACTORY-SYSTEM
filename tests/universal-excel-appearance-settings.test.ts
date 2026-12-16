@@ -9,6 +9,7 @@ import {
 import { buildUniversalExcelWorkbook } from "../shared/universal-excel/engine";
 import { styleSpecializedWorkbook } from "../shared/universal-excel/specializedWorkbookStyle";
 import { resolveUniversalExcelAppearance } from "../shared/universal-excel/design";
+import { defined } from "@shared/defined";
 
 const tinyPng =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==";
@@ -83,16 +84,16 @@ describe("Phase 9 company-scoped Excel appearance contract", () => {
 
   it("renders logos only in report metadata while retaining native numeric cells and row-5 headers", async () => {
     const wb = report({ ...DEFAULT_EXCEL_APPEARANCE_SETTINGS, logoDataUrl: tinyPng });
-    const ws = wb.getWorksheet("Sales")!;
+    const ws = defined(wb.getWorksheet("Sales"), '"Sales" worksheet');
     expect(ws.getImages()).toHaveLength(1);
     expect(ws.getCell("A5").value).toBe("Article Code");
     expect(ws.getCell("A6").value).toBe("000045");
     expect(ws.getCell("B6").value).toBe(2);
     expect(ws.getCell("E6").value).toBe(39);
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
-    expect(reopened.getWorksheet("Sales")!.getImages()).toHaveLength(1);
-    expect(reopened.getWorksheet("Sales")!.getCell("E6").value).toBe(39);
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
+    expect(defined(reopened.getWorksheet("Sales"), '"Sales" worksheet').getImages()).toHaveLength(1);
+    expect(defined(reopened.getWorksheet("Sales"), '"Sales" worksheet').getCell("E6").value).toBe(39);
   });
 
   it("applies company/date visibility, header and footer text without altering prices", () => {
@@ -104,7 +105,7 @@ describe("Phase 9 company-scoped Excel appearance contract", () => {
       footerText: "Internal",
       dateFormat: "mm/dd/yyyy",
     });
-    const ws = wb.getWorksheet("Sales")!;
+    const ws = defined(wb.getWorksheet("Sales"), '"Sales" worksheet');
     expect(String(ws.getCell("A2").value)).not.toContain("Kinshasa");
     expect(String(ws.getCell("A2").value)).not.toContain("Exported:");
     expect(ws.headerFooter.oddHeader).toContain("Daily Sales");
@@ -130,7 +131,7 @@ describe("Phase 9 company-scoped Excel appearance contract", () => {
         },
       ],
     });
-    const sheet = workbook.getWorksheet("Price List")!;
+    const sheet = defined(workbook.getWorksheet("Price List"), '"Price List" worksheet');
     expect(sheet.getCell("A1").value).toBe("article_code");
     expect(sheet.getCell("A2").value).toBe("000999");
     expect(sheet.getCell("B2").value).toBe(13.5);

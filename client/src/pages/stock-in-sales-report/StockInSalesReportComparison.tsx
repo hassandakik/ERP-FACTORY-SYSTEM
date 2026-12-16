@@ -15,6 +15,7 @@ import {
 import { StockInSalesReportComparisonSection } from "./StockInSalesReportComparisonSection";
 import { StockInSalesReportComparisonExport } from "./StockInSalesReportComparisonExport";
 import { SearchField } from "@/components/ui/search-field";
+import { voidAsync } from "@/lib/voidAsync";
 
 function GroupMultiSelect({
   groups,
@@ -268,7 +269,7 @@ export default function StockInSalesReportComparison() {
             <p className="font-medium">Unable to load the comparison</p>
             <p className="mt-1 text-sm text-muted-foreground">{error?.message || "The comparison request failed."}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
             <RefreshCw className="me-2 h-4 w-4" /> Retry
           </Button>
         </div>

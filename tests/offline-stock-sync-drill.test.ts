@@ -15,7 +15,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Client, Pool, type PoolClient } from "pg";
 import { readFile } from "node:fs/promises";
 import { drizzle } from "drizzle-orm/node-postgres";
-import type { DbTransaction } from "../server/db";
 
 const SITE = "5b0c9d2e-1f3a-4b5c-8d6e-7f8091a2b3c4";
 const KEY = "stock-drill-hmac-key-".repeat(4);
@@ -27,6 +26,7 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
 }));
 
 import { capturePhase9StockAdjustTx } from "../server/edge/stockOutbox";
+import type { Phase9EventHandler } from "../server/edge/cloudEventStore.mjs";
 import {
   applyPendingStagedEvents,
   getPhase9AppliedReceipts,
@@ -42,6 +42,7 @@ import { assertPhase9Reviewer } from "../server/edge/eventStreamOperatorApply";
 import { summarizeLanEvidence } from "../scripts/edge/factory-handover-preflight.mjs";
 import { relayEventStreamOnce } from "../scripts/edge/relay-event-outbox.mjs";
 import { applyMigrations } from "./helpers/migrateDisposableDatabase.mjs";
+import { defined } from "@shared/defined";
 
 const adminUrl = process.env.PHASE8_TEST_DATABASE_URL;
 const approval = {
@@ -60,7 +61,7 @@ const relayConfig = {
 };
 
 function dbUrl(name: string, user?: string): string {
-  const url = new URL(adminUrl!);
+  const url = new URL(defined(adminUrl, "adminUrl"));
   url.pathname = "/" + name;
   if (user) {
     url.username = user;
@@ -87,11 +88,19 @@ const CLOUD_FIXTURE = `
   INSERT INTO drill_balance VALUES (5, 1, 25), (5, 2, 8);
 `;
 
+/** The quick-adjust payload fields the drill handler reads. */
+type DrillPayload = {
+  stockItemId: number;
+  direction: "add" | "subtract";
+  quantity: string;
+  businessDate: string;
+};
+
 /** Stand-in for the real quick-adjust replay: same delta + below-zero rule. */
-const stockHandler = {
-  async authorize() {},
-  async apply(client: PoolClient, event: any, context: { overrideConflicts: readonly string[] }) {
-    const p = event.payload;
+const stockHandler: Phase9EventHandler = {
+  authorize: async () => undefined,
+  async apply(client: PoolClient, event, context: { readonly overrideConflicts: readonly string[] }) {
+    const p = event.payload as DrillPayload;
     const prior = await client.query("SELECT id FROM drill_movement WHERE operation_id = $1", [event.operationId]);
     if (prior.rows.length) {
       return { outcome: "already-present", cloudRef: prior.rows[0].id, businessDate: p.businessDate };
@@ -115,7 +124,7 @@ const stockHandler = {
     );
     return { outcome: "cloud-applied", cloudRef: inserted.rows[0].id, businessDate: p.businessDate };
   },
-  async verify(client: PoolClient, event: any, result: { cloudRef: number }) {
+  async verify(client: PoolClient, event, result: { cloudRef: number }) {
     const check = await client.query("SELECT 1 FROM drill_movement WHERE id = $1 AND operation_id = $2", [
       result.cloudRef,
       event.operationId,
@@ -125,21 +134,26 @@ const stockHandler = {
 };
 const handlers = { [PHASE9_STOCK_ADJUST_KIND]: stockHandler };
 
-function cloudTransport(cloud: Pool) {
-  return async (url: string, init: { body: Buffer; headers: Record<string, string> }) => {
+function cloudTransport(cloud: Pool): typeof fetch {
+  return async (input: string | URL | Request, init?: RequestInit) => {
+    // The relay always posts a signed Buffer body to a string URL with plain headers.
+    const url = String(input);
+    const sentBody = defined(init, "init").body as Buffer;
+    const headers = defined(init, "init").headers as Record<string, string>;
     verifyStageSignature(
-      init.body,
-      init.headers["X-Factory-Sync-Timestamp"],
-      init.headers["X-Factory-Sync-Signature"],
+      sentBody,
+      headers["X-Factory-Sync-Timestamp"],
+      headers["X-Factory-Sync-Signature"],
       KEY,
       Date.now() / 1000,
       EVENT_STAGE_SIGNATURE_DOMAIN
     );
-    const body = JSON.parse(init.body.toString("utf8"));
+    const body = JSON.parse(sentBody.toString("utf8"));
     const result = url.endsWith(EDGE_EVENT_STAGE_PATH)
       ? await stagePhase9Events(cloud, body, SITE)
       : await getPhase9AppliedReceipts(cloud, body, SITE);
-    return { ok: true, status: 200, json: async () => result };
+    // Only ok/status/json are read by the relay.
+    return { ok: true, status: 200, json: async () => result } as Response;
   };
 }
 
@@ -167,7 +181,7 @@ async function captureMovement(
       [local, stockItemId, (direction === "add" ? 1 : -1) * Number(quantity), String(local), `drill-${local}`]
     );
     await client.query("SET LOCAL session_replication_role = origin");
-    await capturePhase9StockAdjustTx(drizzle(client) as unknown as DbTransaction, {
+    await capturePhase9StockAdjustTx(drizzle(client), {
       companyId: 5,
       localMovementId: local,
       stockItemId,
@@ -287,14 +301,14 @@ describe.skipIf(!adminUrl)("Phase 9 stock movement sync drill (disposable Postgr
       ]);
 
       // Reviewers are active Admin/Developer users of the company only.
-      await expect(assertPhase9Reviewer(cloudAdmin as never, 5, "storekeeper")).rejects.toThrow(
+      await expect(assertPhase9Reviewer(cloudAdmin, 5, "storekeeper")).rejects.toThrow(
         "PHASE9_REVIEWER_NOT_AUTHORIZED"
       );
-      await expect(assertPhase9Reviewer(cloudAdmin as never, 6, "factory.admin")).rejects.toThrow(
+      await expect(assertPhase9Reviewer(cloudAdmin, 6, "factory.admin")).rejects.toThrow(
         "PHASE9_REVIEWER_NOT_AUTHORIZED"
       );
-      const reviewer = await assertPhase9Reviewer(cloudAdmin as never, 5, "factory.admin");
-      expect(await assertPhase9Reviewer(cloudAdmin as never, 5, "developer")).toBe("developer");
+      const reviewer = await assertPhase9Reviewer(cloudAdmin, 5, "factory.admin");
+      expect(await assertPhase9Reviewer(cloudAdmin, 5, "developer")).toBe("developer");
 
       await recordPhase9ConflictDecision(cloudAdmin, {
         siteId: SITE,

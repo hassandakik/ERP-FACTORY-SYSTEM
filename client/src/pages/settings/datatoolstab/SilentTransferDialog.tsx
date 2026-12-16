@@ -25,6 +25,7 @@ import type {
   SilentTransferStep,
   SilentTransferWarnItem,
 } from "./types";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface SilentTransferDialogProps {
   /** Bump to open the dialog at the setup step (chosen locations are kept). */
@@ -131,7 +132,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={downloadTemplate}
+                  onClick={voidAsync(downloadTemplate)}
                   data-testid="button-silent-transfer-template"
                 >
                   <Download className="h-4 w-4 me-1" />
@@ -165,7 +166,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                 Cancel
               </Button>
               <Button
-                onClick={async () => {
+                onClick={voidAsync(async () => {
                   if (!silentSrcId || !silentDstId || !silentFile) return;
                   setIsSilentParsing(true);
                   setSilentParseError("");
@@ -191,7 +192,7 @@ export function SilentTransferDialog({ openRequest, locations }: SilentTransferD
                   } finally {
                     setIsSilentParsing(false);
                   }
-                }}
+                })}
                 disabled={!silentSrcId || !silentDstId || !silentFile || isSilentParsing}
                 data-testid="button-silent-transfer-parse"
               >

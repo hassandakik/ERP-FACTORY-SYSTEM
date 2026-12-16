@@ -78,7 +78,7 @@ export async function withRollback<T>(work: (client: PoolClient) => Promise<T>):
     await client.query("BEGIN");
     return await work(client);
   } finally {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => undefined);
     client.release();
   }
 }

@@ -86,13 +86,13 @@ export function installPresenceMaintenance(): void {
     void runPresenceSweep();
     void runActivitySweep();
   }, 15_000);
-  (initialTimer as unknown as { unref?: () => void }).unref?.();
+  initialTimer.unref?.();
 
   // One instance sweeps at a time (audit 4.8).
   const presenceTick = clusterSingletonTick("presenceSweep", runPresenceSweep);
   const activityTick = clusterSingletonTick("activityLogSweep", runActivitySweep);
   presenceTimer = setInterval(() => void presenceTick(), PRESENCE_SWEEP_INTERVAL_MS);
   activityTimer = setInterval(() => void activityTick(), ACTIVITY_SWEEP_INTERVAL_MS);
-  (presenceTimer as unknown as { unref?: () => void }).unref?.();
-  (activityTimer as unknown as { unref?: () => void }).unref?.();
+  presenceTimer.unref?.();
+  activityTimer.unref?.();
 }

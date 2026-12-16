@@ -7,6 +7,7 @@ import { resultRows } from "../../../lib/queryResult";
 import type { PostedTripPoSource } from "../../../routes/factory/customer-orders/loading-dispatch-po-export-model/loadingDispatchPoExportModel";
 import type { TripPoScope } from "../../../routes/factory/customer-orders/loadingDispatchPoExportData";
 import { allocateFactorySackOrderCharge, allocateFactorySackTrip } from "./allocateFactorySackTrip.mjs";
+import { defined } from "@shared/defined";
 
 const id = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const money = z.string().regex(/^\d{1,14}(?:\.\d{1,2}0*)?$/);
@@ -153,7 +154,7 @@ function checkSignedBalePopulation(
     details.trips.some(
       (t) =>
         tripSets.get(t.dispatchId)?.count !== t.postedBales ||
-        !dec(t.customerTotal).eq(tripSets.get(t.dispatchId)!.total)
+        !dec(t.customerTotal).eq(defined(tripSets.get(t.dispatchId), "trip set").total)
     ) ||
     !sum(details.trips.map((t) => t.customerTotal)).eq(details.tripCustomerTotal) ||
     tripSets.get(scope.dispatchId)?.count !== original.length
@@ -176,12 +177,21 @@ function allocateSignedOrderCharges(
     ledgerId: id.parse(c.ledgerId),
     shares: allocateFactorySackOrderCharge(dec(c.amount).toFixed(2), bales),
   }));
-  const shares = new Map(bales.map((b) => [b.baleId, sum(individual.map((c) => c.shares.get(b.baleId)!)).toFixed(2)]));
+  const shares = new Map(
+    bales.map((b) => [
+      b.baleId,
+      sum(individual.map((c) => defined(c.shares.get(b.baleId), `charge share for bale ${b.baleId}`))).toFixed(2),
+    ])
+  );
   const orderChargeJournals = individual.map((c) => ({
     id: c.id,
     voucherId: c.voucherId,
     ledgerId: c.ledgerId,
-    tripShare: sum(bales.filter((b) => b.trip === scope.dispatchId).map((b) => c.shares.get(b.baleId)!)).toFixed(2),
+    tripShare: sum(
+      bales
+        .filter((b) => b.trip === scope.dispatchId)
+        .map((b) => defined(c.shares.get(b.baleId), `charge share for bale ${b.baleId}`))
+    ).toFixed(2),
   }));
   const fingerprint = createHash("sha256")
     .update(

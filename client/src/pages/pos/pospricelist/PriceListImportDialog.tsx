@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
@@ -113,7 +114,7 @@ export function PriceListImportDialog({ model }: { model: PosPriceListModel }) {
             {t("pos.priceListImportDialog.cancel")}
           </Button>
           <Button
-            onClick={model.handleImportSubmit}
+            onClick={voidAsync(model.handleImportSubmit)}
             disabled={importing || importPreview.length === 0}
             data-testid="button-import-confirm"
           >

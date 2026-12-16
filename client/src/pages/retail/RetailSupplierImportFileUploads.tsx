@@ -6,6 +6,7 @@ import { downloadSupplierTemplate } from "./retailSupplierImportSpreadsheet";
 import type { useRetailSupplierImportDialogState } from "./useRetailSupplierImportDialogState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RetailSupplierImportFileUploads({
   toast,
@@ -33,7 +34,7 @@ export function RetailSupplierImportFileUploads({
         type="button"
         variant="outline"
         size="sm"
-        onClick={() =>
+        onClick={voidAsync(() =>
           downloadSupplierTemplate().catch((error) =>
             toast({
               title: t("retail.retailSupplierImportFileUploads.templateDownloadFailed"),
@@ -41,7 +42,7 @@ export function RetailSupplierImportFileUploads({
               variant: "destructive",
             })
           )
-        }
+        )}
       >
         <FileSpreadsheet className="me-2 h-4 w-4" /> {t("retail.retailSupplierImportFileUploads.downloadTemplate")}
       </Button>

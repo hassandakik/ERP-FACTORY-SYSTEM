@@ -29,6 +29,7 @@ import {
 export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 import { loadOfflineQueueCounts } from "./offlineQueueCounts";
 import { loadInitialSyncState, logConnectivityChange } from "./connectivitySyncState";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ConnectivityContext = createContext<ConnectivityContextValue>({
   status: "online",
@@ -38,8 +39,12 @@ const ConnectivityContext = createContext<ConnectivityContextValue>({
   pendingCount: 0,
   failedCount: 0,
   conflictCount: 0,
-  triggerSync: () => {},
-  refreshCounts: async () => {},
+  triggerSync: () => {
+    // Default before ConnectivityProvider mounts: no sync engine to trigger.
+  },
+  refreshCounts: async () => {
+    // Default before ConnectivityProvider mounts: no offline queue to count.
+  },
 });
 
 export function useConnectivity(): ConnectivityContextValue {
@@ -54,8 +59,12 @@ const STUB_CONNECTIVITY_VALUE: ConnectivityContextValue = {
   pendingCount: 0,
   failedCount: 0,
   conflictCount: 0,
-  triggerSync: () => {},
-  refreshCounts: async () => {},
+  triggerSync: () => {
+    // Fallback outside ConnectivityProvider: no sync engine to trigger.
+  },
+  refreshCounts: async () => {
+    // Fallback outside ConnectivityProvider: no offline queue to count.
+  },
 };
 
 function StubConnectivityProvider({ children }: Props) {
@@ -213,10 +222,11 @@ function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshC
   window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
   // Records saved on, or delivered from, this laptop change the counters.
   const browserChanged = () => void refreshCounts();
-  window.addEventListener("erp:sync", handler);
+  const onSync = voidAsync(handler);
+  window.addEventListener("erp:sync", onSync);
   window.addEventListener("erp:browser-sync-changed", browserChanged);
   return () => {
-    window.removeEventListener("erp:sync", handler);
+    window.removeEventListener("erp:sync", onSync);
     window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
     window.removeEventListener("erp:browser-sync-changed", browserChanged);
   };
@@ -258,7 +268,11 @@ function FullConnectivityProvider({ children }: Props) {
   }, []);
 
   const triggerSync = useCallback(() => {
-    import("@/lib/syncEngine").then(({ runSync }) => runSync()).catch(() => {});
+    import("@/lib/syncEngine")
+      .then(({ runSync }) => runSync())
+      .catch(() => {
+        // A failed sync leaves the queue intact; the next trigger or reconnect retries it.
+      });
   }, []);
 
   useEffect(() => watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }), [triggerSync]);

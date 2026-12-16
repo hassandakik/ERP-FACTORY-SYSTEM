@@ -30,8 +30,9 @@ export function useGroupedRentalUnits(units: readonly Unit[]) {
   return useMemo(() => {
     const groups = new Map<string, Unit[]>();
     units.forEach((u) => {
-      if (!groups.has(u.locationGroup)) groups.set(u.locationGroup, []);
-      groups.get(u.locationGroup)!.push(u);
+      const group = groups.get(u.locationGroup);
+      if (group) group.push(u);
+      else groups.set(u.locationGroup, [u]);
     });
     const naturalCmp = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
     return Array.from(groups.entries())

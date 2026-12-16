@@ -98,8 +98,8 @@ export function useAdvancesDataModel() {
       return json;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       toast({ title: "Accounting posted", description: `${data.posted} advance(s) posted successfully` });
       setPostAccountingOpen(false);
       setPostCashAccountId("");
@@ -137,8 +137,8 @@ export function useAdvancesDataModel() {
       return { ...data, month };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advance-repayments"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advance-repayments"] });
       toast({
         title: "Repayments recorded",
         description: `${data.repaid} advance(s) repaid — total $${parseFloat(data.total).toFixed(2)}`,

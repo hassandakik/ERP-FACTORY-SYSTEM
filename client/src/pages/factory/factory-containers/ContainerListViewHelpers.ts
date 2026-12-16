@@ -9,12 +9,8 @@ export function containerTotalValue(c: ContainerWithSupplier): number {
   const freightAmt = parseFloat(c.freight || "0");
   const freightSameCcy = (c.freightCurrencyCode || ccy) === ccy;
   const legacyOtherAmt = parseFloat(c.otherCharges || "0");
-  const charges = c as unknown as ContainerWithSupplier & {
-    preRegisteredChargesSum?: string;
-    additionalChargesSum?: string;
-  };
-  const preRegisteredAmt = parseFloat(charges.preRegisteredChargesSum || "0");
-  const additionalAmt = parseFloat(charges.additionalChargesSum || "0");
+  const preRegisteredAmt = parseFloat(c.preRegisteredChargesSum || "0");
+  const additionalAmt = parseFloat(c.additionalChargesSum || "0");
   return baseValue + (freightSameCcy ? freightAmt : 0) + legacyOtherAmt + preRegisteredAmt + additionalAmt;
 }
 

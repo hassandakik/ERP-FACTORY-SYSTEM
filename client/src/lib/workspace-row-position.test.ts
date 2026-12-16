@@ -1,6 +1,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { captureWorkspaceScroll, restoreWorkspaceScroll, followRestoredRows } from "./workspace-scroll-snapshot";
 
+/** A single client rect, typed as the DOMRectList getClientRects returns. */
+function oneClientRect(): DOMRectList {
+  const rects = [new DOMRect()];
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
@@ -16,7 +22,7 @@ it("anchors the returned row until the first user input and never resets horizon
   main.scrollTop = 300;
   main.scrollLeft = 73;
   Object.defineProperties(row, { clientHeight: { value: 30 }, clientWidth: { value: 150 } });
-  vi.spyOn(row, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  vi.spyOn(row, "getClientRects").mockReturnValue(oneClientRect());
   vi.spyOn(row, "getBoundingClientRect").mockImplementation(
     () => new DOMRect(0, 312 + main.childElementCount * 30 - main.scrollTop, 150, 30)
   );
@@ -43,7 +49,7 @@ it.each([281, -281])("restores independent horizontal regions at %i after remoun
     strip.setAttribute("aria-label", "Periods");
     strip.dir = left < 0 ? "rtl" : "ltr";
     Object.defineProperties(strip, { clientHeight: { value: 32 }, clientWidth: { value: 390 } });
-    vi.spyOn(strip, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    vi.spyOn(strip, "getClientRects").mockReturnValue(oneClientRect());
     main.replaceChildren(strip);
     return strip;
   }
@@ -65,7 +71,7 @@ it("reacquires a replaced row by key after a refresh without following a differe
     const node = document.createElement("div");
     node.dataset.rowId = id;
     Object.defineProperties(node, { clientHeight: { value: 30 }, clientWidth: { value: 150 } });
-    vi.spyOn(node, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    vi.spyOn(node, "getClientRects").mockReturnValue(oneClientRect());
     vi.spyOn(node, "getBoundingClientRect").mockImplementation(
       () => new DOMRect(0, 50 + top - main.scrollTop, 150, 30)
     );

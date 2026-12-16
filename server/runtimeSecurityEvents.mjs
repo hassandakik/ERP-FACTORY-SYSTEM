@@ -1,3 +1,4 @@
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 const MAX_RECENT_EVENTS = 50;
 
 const counters = new Map();
@@ -24,12 +25,14 @@ export function recordSecurityEvent({ code, method, statusCode, detail }) {
   recentEvents.push(event);
   if (recentEvents.length > MAX_RECENT_EVENTS) recentEvents.shift();
 
-  console.warn(JSON.stringify({
-    level: "WARN",
-    module: "runtime-security",
-    action: "request-rejected",
-    ...event,
-  }));
+  runtimeConsole.warn(
+    JSON.stringify({
+      level: "WARN",
+      module: "runtime-security",
+      action: "request-rejected",
+      ...event,
+    })
+  );
 }
 
 export function getSecurityEventSnapshot() {

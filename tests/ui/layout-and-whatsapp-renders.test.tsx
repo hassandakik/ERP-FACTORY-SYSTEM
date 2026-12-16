@@ -13,12 +13,16 @@
  * `resolveWhatsAppPrompt` the save mutation uses, instead of a look-alike
  * harness.
  */
+import { defined } from "@shared/defined";
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { resolveWhatsAppPrompt, type WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import { renderWithProviders } from "./helpers";
+import type { JournalFormDialogs as JournalFormDialogsComponent } from "@/pages/vouchers/journalform/JournalFormDialogs";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
+
+type JournalFormDialogsModel = Parameters<typeof JournalFormDialogsComponent>[0]["model"];
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
@@ -63,7 +67,7 @@ describe("layout shells", () => {
         addListener: vi.fn(),
         removeListener: vi.fn(),
         dispatchEvent: vi.fn(),
-      })) as any;
+      })) as typeof window.matchMedia;
     });
 
     afterEach(() => {
@@ -80,7 +84,7 @@ describe("layout shells", () => {
       expect(await screen.findByTestId("input-mobile-product-search")).toBeInTheDocument();
       const mobile = container.querySelector('[data-pos-mobile-page="true"]');
       expect(mobile).not.toBeNull();
-      expect(mobile!.className).toContain("lg:hidden");
+      expect(defined(mobile, "mobile").className).toContain("lg:hidden");
 
       // The desktop grid stays mounted and is only hidden by CSS, so resizing to a
       // desktop width never loses the rows a cashier typed.
@@ -113,6 +117,19 @@ describe("layout shells", () => {
 
 vi.mock("@/components/vouchers/CreateAccountModal", () => ({ CreateAccountModal: () => null }));
 
+/** The journal-form model members the dialogs read. */
+interface DialogsModelDouble {
+  showCreateAccountModal: boolean;
+  setShowCreateAccountModal(open: boolean): void;
+  setCreateAccountContext(context: null): void;
+  selectedCompany?: { id: number } | null;
+  handleAccountCreated(...args: unknown[]): unknown;
+  modeApiRequest(...args: unknown[]): unknown;
+  waPendingPrompt: WhatsAppPromptState;
+  setWaPendingPrompt(prompt: WhatsAppPromptState): void;
+  sendWaStatementMutation: { isPending: boolean; mutate(prompt: NonNullable<WhatsAppPromptState>): void };
+}
+
 function DialogsHarness({
   initial,
   mutate,
@@ -123,12 +140,12 @@ function DialogsHarness({
   isPending?: boolean;
 }) {
   const [waPendingPrompt, setWaPendingPrompt] = useState<WhatsAppPromptState>(initial);
-  const [JournalFormDialogs, setComponent] = useState<any>(null);
+  const [JournalFormDialogs, setComponent] = useState<typeof JournalFormDialogsComponent | null>(null);
   React.useEffect(() => {
     import("@/pages/vouchers/journalform/JournalFormDialogs").then((m) => setComponent(() => m.JournalFormDialogs));
   }, []);
   if (!JournalFormDialogs) return null;
-  const model = {
+  const model: DialogsModelDouble = {
     showCreateAccountModal: false,
     setShowCreateAccountModal: vi.fn(),
     setCreateAccountContext: vi.fn(),
@@ -142,7 +159,7 @@ function DialogsHarness({
   return (
     <>
       <button data-testid="simulate-save" onClick={() => setWaPendingPrompt(resolveWhatsAppPrompt(saveResponse))} />
-      <JournalFormDialogs model={model} />
+      <JournalFormDialogs model={model as JournalFormDialogsModel} />
     </>
   );
 }
@@ -172,7 +189,7 @@ describe("journal form WhatsApp prompt", () => {
         mutate={vi.fn()}
       />
     );
-    await act(async () => {});
+    await act(async () => undefined);
     expect(screen.queryByTestId("dialog-whatsapp-prompt")).not.toBeInTheDocument();
   });
 
@@ -209,7 +226,7 @@ describe("journal form WhatsApp prompt", () => {
     // prompts once per month), so the dialog must stay closed.
     saveResponse = { voucher: { id: 9 } };
     fireEvent.click(screen.getByTestId("simulate-save"));
-    await act(async () => {});
+    await act(async () => undefined);
     expect(screen.queryByTestId("dialog-whatsapp-prompt")).not.toBeInTheDocument();
   });
 });

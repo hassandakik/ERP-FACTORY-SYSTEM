@@ -67,7 +67,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Salary advance deleted" });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
     },
     onError: (error: Error) => {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });
@@ -82,8 +82,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Saved", description: "Deduction recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
       setDeductionDialogOpen(false);
       deductionForm.reset();
       setSelectedAdvance(null);
@@ -106,8 +106,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Deduction added", description: "Worker deduction recorded successfully." });
-      queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
       setAddWorkerDeductionDialogOpen(false);
       addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
@@ -127,8 +127,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Worker deduction deleted." });
-      queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
     },
     onError: (error: Error) => {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });

@@ -20,6 +20,7 @@ import {
 } from "./linkedJournal";
 import { EXPLAINED_NARRATION, factoryStockJournalNumber, STOCK_ACCOUNTS } from "./factoryStockJournalHelpers";
 import type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
+import { defined } from "@shared/defined";
 
 /** The lock, the removal of today's earlier journal, the skips and the stock accounts' movements. */
 export async function syncFactoryStockJournalStep1(tx: DbTransaction, companyId: number, date: string) {
@@ -91,20 +92,20 @@ export async function syncFactoryStockJournalStep2(
 
   const lines: LinkedJournalLine[] = [
     ...accounts.map((account) => ({
-      ledgerAccountId: accountIds.get(account.code)!,
+      ledgerAccountId: defined(accountIds.get(account.code), `${account.code} system account`),
       debit: account.amount.isPositive() ? account.amount : zero,
       credit: account.amount.isNegative() ? account.amount.negated() : zero,
       narration: "Factory stock at its costing value",
     })),
     ...receiptLines,
     ...explainedLines.map((line) => ({
-      ledgerAccountId: accountIds.get(line.code)!,
+      ledgerAccountId: defined(accountIds.get(line.code), `${line.code} system account`),
       debit: line.amount.isPositive() ? line.amount : zero,
       credit: line.amount.isNegative() ? line.amount.negated() : zero,
       narration: EXPLAINED_NARRATION[line.code],
     })),
     {
-      ledgerAccountId: accountIds.get("PRODUCTION_VARIANCE")!,
+      ledgerAccountId: defined(accountIds.get("PRODUCTION_VARIANCE"), "PRODUCTION_VARIANCE system account"),
       debit: variance.isPositive() ? variance : zero,
       credit: variance.isNegative() ? variance.negated() : zero,
       narration: "Production variance: mixing and pressing differences not explained by a tagged change",

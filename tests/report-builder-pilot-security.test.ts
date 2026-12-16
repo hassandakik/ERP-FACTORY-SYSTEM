@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { pilotMembershipAllowed, reportBuilderEnabled } from "../server/services/reportBuilder/report-grant/pilotPolicy";
+import {
+  pilotMembershipAllowed,
+  reportBuilderEnabled,
+} from "../server/services/reportBuilder/report-grant/pilotPolicy";
 import { KNOWN_SECURITY_PERMISSIONS } from "../server/services/security/namedPermissionService";
 import { REPORT_BUILDER_USE_PERMISSION } from "../shared/reportBuilder/pilotRoles";
 import { accountCursor, readAccountCursor } from "../server/services/reportBuilder/reportApiCursor";
@@ -63,7 +66,7 @@ describe("Report Builder pilot boundary", () => {
     expect(() => readAccountCursor("wrong", scope, token)).toThrow();
   });
   it("declares every pilot endpoint with active owner and authorized company scope", () => {
-    const resolver = new RouteAccessResolver(manifest as unknown as RouteAccessManifest);
+    const resolver = new RouteAccessResolver(manifest as RouteAccessManifest);
     const routes = manifest.routes.filter((r) => r.id.startsWith("POST /api/report-builder/"));
     expect(routes).toHaveLength(37);
     for (const route of routes) {

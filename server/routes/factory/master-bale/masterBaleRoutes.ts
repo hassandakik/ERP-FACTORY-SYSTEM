@@ -53,7 +53,7 @@ export function registerFactoryMasterBaleRoutes(app: Express) {
       const headers = parseMasterBaleHeaders(query);
       if (!headers) return res.status(400).json({ message: "Invalid master bale column filters" });
       res.set("Cache-Control", "private, no-store");
-      if (headers.facet) return res.json(await listMasterBaleFacet(ctx, query, headers));
+      if (headers.facet) return res.json(await listMasterBaleFacet(ctx, query, headers, headers.facet));
       return res.json(
         await (headers.active ? listFilteredMasterBales(ctx, query, headers) : listMasterBales(ctx, query))
       );

@@ -115,7 +115,9 @@ export function useContinuousPressingScannerCameraState(
   // prohibit audio, especially iOS, degrade to the visible feedback.
   const unlockAudio = () => {
     if (audioRef.current) {
-      void audioRef.current.resume().catch(() => {});
+      void audioRef.current.resume().catch(() => {
+        // Audio refused: scanning falls back to visible feedback.
+      });
       return;
     }
     try {
@@ -123,7 +125,9 @@ export function useContinuousPressingScannerCameraState(
       if (!Ctor) return;
       const context = new Ctor();
       audioRef.current = context;
-      void context.resume().catch(() => {});
+      void context.resume().catch(() => {
+        // Audio refused: scanning falls back to visible feedback.
+      });
     } catch {
       /* Visual feedback remains available. */
     }
@@ -160,7 +164,9 @@ export function useContinuousPressingScannerCameraState(
   useEffect(
     () => () => {
       // Closing the tab or unmounting must not leave an AudioContext running.
-      void audioRef.current?.close().catch(() => {});
+      void audioRef.current?.close().catch(() => {
+        // The context may already be closed; nothing else holds it after unmount.
+      });
       audioRef.current = null;
     },
     []

@@ -21,7 +21,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 
-interface Candidate {
+type Candidate = {
   voucher_id: number;
   voucher_number: string;
   company_id: number;
@@ -37,7 +37,7 @@ interface Candidate {
   customer_debits: string;
   charge_account_credits: string;
   entry_count: number;
-}
+};
 
 function positiveId(name: string): number | null {
   const raw = process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
@@ -57,7 +57,7 @@ const confirmedIds = confirmation
   : [];
 
 async function auditCandidates(): Promise<Candidate[]> {
-  const result = await db.execute(sql`
+  const result = await db.execute<Candidate>(sql`
     SELECT v.id AS voucher_id, v.voucher_number, v.company_id,
            o.id AS order_id, o.status AS order_status, o.customer_id,
            c.legal_name AS customer_name, ch.id AS charge_id,
@@ -90,7 +90,7 @@ async function auditCandidates(): Promise<Candidate[]> {
               ch.ledger_account_id, ch.amount
      ORDER BY o.customer_id, o.id, ch.id
   `);
-  return result.rows as unknown as Candidate[];
+  return result.rows;
 }
 
 function errors(candidate: Candidate): string[] {

@@ -12,8 +12,14 @@ function importWithTimeout<T>(factory: ModuleFactory<T>): Promise<{ default: T }
     const timeout = window.setTimeout(() => reject(new Error("Page module loading timed out")), IMPORT_TIMEOUT_MS);
     try {
       factory().then(
-        (module) => { window.clearTimeout(timeout); resolve(module); },
-        (error) => { window.clearTimeout(timeout); reject(error); },
+        (module) => {
+          window.clearTimeout(timeout);
+          resolve(module);
+        },
+        (error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        }
       );
     } catch (error) {
       window.clearTimeout(timeout);
@@ -62,9 +68,14 @@ type LoadableComponent = ComponentType<Record<string, unknown>>;
 
 type LazyResult<T> = T extends ComponentType<infer Props> ? LazyExoticComponent<ComponentType<Props>> : never;
 
-export function lazyRetry<T>(factory: ModuleFactory<T>, attempts: number = DEFAULT_ATTEMPTS): LazyResult<T> {
-  const load = async (): Promise<{ default: LoadableComponent }> =>
-    (await importWithRetry(factory, attempts)) as unknown as { default: LoadableComponent };
-
-  return lazy(load) as unknown as LazyResult<T>;
+/**
+ * The public signature keeps each page's own props type; the implementation
+ * hands React.lazy the module unchanged, exactly as the dynamic import produced it.
+ */
+export function lazyRetry<T>(factory: ModuleFactory<T>, attempts?: number): LazyResult<T>;
+export function lazyRetry(
+  factory: ModuleFactory<LoadableComponent>,
+  attempts: number = DEFAULT_ATTEMPTS
+): LazyExoticComponent<LoadableComponent> {
+  return lazy(async () => importWithRetry(factory, attempts));
 }

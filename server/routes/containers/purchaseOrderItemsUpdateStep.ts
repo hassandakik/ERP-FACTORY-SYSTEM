@@ -7,6 +7,7 @@ import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { amountInput, cents } from "./purchaseOrderItemsUpdateHelpers";
 import type { Request } from "express";
 import type { PurchaseOrderItemInput, PurchaseOrderItemsUpdateContext } from "./purchaseOrderItemsUpdate";
+import { defined } from "@shared/defined";
 
 export async function purchaseOrderItemsUpdateStep({
   ctx,
@@ -68,7 +69,7 @@ export async function purchaseOrderItemsUpdateStep({
   // Native ZMW is revalued at the ORIGINAL purchase rate, never a current rate.
   const nativeCost = nativeZmw
     ? valueZmwPurchaseAtLockedRate({
-        date: existingPO.historicalRateDate!,
+        date: defined(existingPO.historicalRateDate, "locked native PO rate date"),
         historicalRate: String(existingPO.historicalExchangeRate),
         lines: newItems.map((item) => ({ quantity: item.quantity, rate: item.rate })),
         charges: {

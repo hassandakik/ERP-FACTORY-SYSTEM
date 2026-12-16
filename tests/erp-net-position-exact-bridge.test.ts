@@ -5,6 +5,7 @@ import {
   differenceErpReconciliation,
   type ErpNetPositionReconciliation,
 } from "../shared/erpNetPositionReconciliation";
+import { defined } from "@shared/defined";
 const opening: ErpNetPositionReconciliation = {
   periodicInventory: true,
   salesRevenue: 0,
@@ -33,7 +34,10 @@ describe("ERP signed inventory movement bridge", () => {
       linkedReceiptValuationDifference: -0.8,
       inventoryExcludedAnomalyValue: -0.27,
     };
-    const period = differenceErpReconciliation(closing, opening)!;
+    const period = defined(
+      differenceErpReconciliation(closing, opening),
+      "differenceErpReconciliation(closing, opening)"
+    );
     const result = calculateErpOperatingBridge(period, {
       incomeTotal: 87460,
       expensesTotal: 46418,
@@ -49,7 +53,7 @@ describe("ERP signed inventory movement bridge", () => {
     // Salary 1000 gross: 850 paid in cash (expense), 150 recovered from an advance.
     const closing = { ...opening, advanceDeductionEffect: -400 };
     const start = { ...opening, advanceDeductionEffect: -250 };
-    const period = differenceErpReconciliation(closing, start)!;
+    const period = defined(differenceErpReconciliation(closing, start), "differenceErpReconciliation(closing, start)");
     const result = calculateErpOperatingBridge(period, { incomeTotal: 0, expensesTotal: 850, netPosition: -1000 });
     expect(result.advanceDeductionEffect).toBe(-150);
     expect(result.otherBalanceSheetMovements).toBe(0);

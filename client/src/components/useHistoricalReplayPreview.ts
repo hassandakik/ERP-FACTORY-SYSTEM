@@ -116,7 +116,7 @@ export function useHistoricalReplayPreview() {
         delete next[variables.adjustmentId];
         return next;
       });
-      queryClient.invalidateQueries({ queryKey: PREVIEW_KEY });
+      void queryClient.invalidateQueries({ queryKey: PREVIEW_KEY });
       toast({
         title: "Adjustment classified",
         description: "Historical Replay is recalculating its safety preview.",

@@ -10,6 +10,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -41,7 +42,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
           size="sm"
           className="inventory-export-button"
           label="Export Excel (All Locations)"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             const p = new URLSearchParams({ view: "book" });
             if (hideAvgCost) p.set("includeCost", "0");
             if (hideSellingPrice) p.set("includeSellPrice", "0");
@@ -57,7 +58,7 @@ export function FactoryLocationInventoryLocationView({ inventory }: { inventory:
                 variant: "destructive",
               });
             }
-          }}
+          })}
           data-testid="button-export-all-locations"
         />
       </PageHeader>

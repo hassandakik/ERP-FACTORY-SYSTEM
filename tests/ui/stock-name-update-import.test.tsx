@@ -17,9 +17,9 @@ vi.mock("@/lib/excelHelper", () => ({
     sheet_to_json: () => sheet.rows,
     json_to_sheet: () => ({}),
     book_new: () => ({}),
-    book_append_sheet: () => {},
+    book_append_sheet: () => undefined,
   },
-  writeFile: async () => {},
+  writeFile: async () => undefined,
 }));
 vi.mock("@/lib/queryClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/queryClient")>()),
@@ -71,7 +71,7 @@ describe("stock item rename import", () => {
     expect(apply).not.toBeDisabled();
 
     // useMutation adopts the latest mutationFn in an effect; let it run first.
-    await act(async () => {});
+    await act(async () => undefined);
     fireEvent.click(apply);
     await waitFor(() =>
       expect(apiRequest).toHaveBeenCalledWith("POST", "/api/stock-items/update-names-by-code", {
@@ -96,11 +96,11 @@ describe("Stock Items import dialog", () => {
   it("offers the rename flow under Items / Names", async () => {
     const { CombinedImportDialog } = await import("@/components/CombinedImportDialog");
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+      defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
     });
     render(
       <QueryClientProvider client={client}>
-        <CombinedImportDialog open onOpenChange={() => {}} />
+        <CombinedImportDialog open onOpenChange={() => undefined} />
       </QueryClientProvider>
     );
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Items / Names" }));

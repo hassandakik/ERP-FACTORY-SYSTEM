@@ -12,6 +12,7 @@ import {
   createTenantDatabaseScope,
 } from "../services/security/databaseScopeRuntimeContext";
 import { EdgeRefusal } from "./edgeRefusal";
+import { printLine, printError } from "../lib/cliOutput";
 
 const SHA = /^[0-9a-f]{64}$/;
 const POSITIVE = /^[1-9][0-9]{0,15}$/;
@@ -63,15 +64,15 @@ export async function runPhase8OperatorApply(sequence: string) {
 if (process.argv[1] && /stagedVoucherOperatorApply\.(?:ts|js)$/.test(process.argv[1])) {
   const sequence = process.argv[2];
   if (!sequence || process.argv.length !== 3) {
-    console.error("Usage: node --import tsx server/edge/stagedVoucherOperatorApply.ts <staged-sequence>");
+    printError("Usage: node --import tsx server/edge/stagedVoucherOperatorApply.ts <staged-sequence>");
     process.exitCode = 2;
   } else {
     runPhase8OperatorApply(sequence)
       .then((receipt) => {
-        console.log(JSON.stringify({ phase: 8, result: receipt }));
+        printLine(JSON.stringify({ phase: 8, result: receipt }));
       })
       .catch((err: unknown) => {
-        console.error("PHASE8_APPLY_REFUSED", err instanceof Error ? err.message : String(err));
+        printError("PHASE8_APPLY_REFUSED", err instanceof Error ? err.message : String(err));
         process.exitCode = 1;
       })
       .finally(async () => {

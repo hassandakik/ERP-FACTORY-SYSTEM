@@ -29,7 +29,7 @@ export function isPcLocalId(id: number): boolean {
 
 /** Writes a finished envelope to the PC's outbox inside the route's own transaction. */
 export async function capturePcLocalEnvelopeTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   envelope: { kind: string; requestId: string; companyId: number; actorUserId: string },
   localRef: number
 ): Promise<void> {

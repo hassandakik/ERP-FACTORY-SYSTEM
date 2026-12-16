@@ -15,6 +15,7 @@ import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-o
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";
+import { defined } from "@shared/defined";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -37,9 +38,12 @@ describe("new proforma articles on already-created loadings", () => {
       { article_code: "HMD10027", quantity: 2 },
     ];
     const plan = mergeNewProformaArticles(oldPlan, editedProforma, true);
-    const jogging = plan.find((line) => line.article_code === "HMD10027");
+    const jogging = defined(
+      plan.find((line) => line.article_code === "HMD10027"),
+      "jogging"
+    );
     expect(jogging?.quantity).toBe(2);
-    expect(jogging!.quantity - 1).toBe(1);
+    expect(jogging.quantity - 1).toBe(1);
   });
 
   it("keeps per-loading quantities while adding codes missing from the snapshot", () => {
@@ -96,13 +100,16 @@ databaseDescribe("new proforma articles on already-created loadings (database)",
   };
 
   const capacity = async (orderId: number) => {
-    const snapshot = await getProformaCapacitySnapshot(db, {
-      companyId: fixture.companyId,
-      proformaId,
-      currentOrderId: orderId,
-    });
+    const snapshot = defined(
+      await getProformaCapacitySnapshot(db, {
+        companyId: fixture.companyId,
+        proformaId,
+        currentOrderId: orderId,
+      }),
+      "snapshot"
+    );
     return Object.fromEntries(
-      snapshot!.articles.map((article) => [
+      snapshot.articles.map((article) => [
         article.normalizedArticleCode,
         { requested: article.requestedQty, loaded: article.currentOrderLoadedQty, remaining: article.remainingQty },
       ])

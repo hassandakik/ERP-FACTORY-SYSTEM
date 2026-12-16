@@ -7,6 +7,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
+import { voidAsync } from "@/lib/voidAsync";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 
@@ -38,7 +39,7 @@ function PurchaseOrderActions({
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => m.handleDeletePO(po.id, po.poNumber)}
+          onClick={voidAsync(() => m.handleDeletePO(po.id, po.poNumber))}
           disabled={m.deletePOMutation.isPending}
           aria-label="Delete"
           data-testid={`button-delete-po-${po.id}`}

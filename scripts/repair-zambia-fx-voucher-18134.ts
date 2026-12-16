@@ -81,7 +81,7 @@ async function main() {
       .where(and(eq(auditLog.id, AUDIT), eq(auditLog.companyId, COMPANY)));
     check(audit?.action === "update" && audit.tableName === "vouchers" &&
       audit.recordId === VOUCHER, "correction audit evidence missing");
-    const change = audit.changes as Record<string, any> | null;
+    const change = audit.changes as { entryRows?: { old?: unknown; new?: unknown } } | null;
     const previous = change?.entryRows?.old as EvidenceLine[] | undefined;
     const replaced = change?.entryRows?.new as EvidenceLine[] | undefined;
     check(previous?.length === 3 && replaced?.length === 3,

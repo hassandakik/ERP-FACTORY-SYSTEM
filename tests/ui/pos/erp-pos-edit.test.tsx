@@ -3,6 +3,7 @@
  * receipt loads into the grid, and Update sends the changed lines to the voucher
  * sales editor.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { CASH_LEDGER, openErpPos, setCell, SHOP } from "./erpPosPage";
@@ -115,7 +116,7 @@ describe("ERP POS edit export", () => {
     const { default: ExcelJS } = await import("exceljs");
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await blob.arrayBuffer());
-    const sheet = workbook.getWorksheet("Transaction")!;
+    const sheet = defined(workbook.getWorksheet("Transaction"), "workbook.getWorksheet('Transaction')");
     expect((sheet.getRow(1).values as unknown[]).slice(1, 7)).toEqual([
       "#",
       "Item",

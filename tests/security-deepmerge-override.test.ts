@@ -2,8 +2,8 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 type DeepMerge = {
-  (target: unknown, source: unknown, options?: Record<string, unknown>): any;
-  all: (parts: unknown[]) => any;
+  (target: unknown, source: unknown, options?: Record<string, unknown>): Record<string, unknown>;
+  all: (parts: unknown[]) => Record<string, unknown>;
 };
 const merge = require("../vendor/secure-deepmerge/index.cjs") as DeepMerge;
 

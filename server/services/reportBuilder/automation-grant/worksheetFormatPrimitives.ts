@@ -10,6 +10,7 @@ import {
 } from "@shared/reportBuilder/worksheetLayout";
 import { element } from "./importXml";
 import { cellValue } from "./worksheetRenderer";
+import { defined } from "@shared/defined";
 
 export type Role = PlannedCell["role"];
 export const key = (r: number, c: number) => r + ":" + c;
@@ -49,9 +50,11 @@ export function sampleRow(sample: ImportedStyleSample, section: SectionRange, ro
     case "empty":
       source = sample.emptyRow ?? sample.detailRows?.[0];
       break;
-    case "detail":
-      source = sample.detailRows?.[(row - section.data!.top) % sample.detailRows.length];
+    case "detail": {
+      const detailRows = sample.detailRows;
+      source = detailRows?.[(row - defined(section.data, "section data range").top) % detailRows.length];
       break;
+    }
   }
   return source ?? fail("Missing imported style sample row");
 }

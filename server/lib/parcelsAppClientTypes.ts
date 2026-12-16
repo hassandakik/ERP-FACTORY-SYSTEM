@@ -16,7 +16,7 @@ export interface ParcelsAppShipment {
   // ParcelsApp normally returns attributes as an array of {l, val} objects,
   // but malformed/partial entries are possible and must be tolerated.
   attributes?:
-    | Array<{ l?: unknown; val?: unknown; [k: string]: unknown }>
+    | Array<{ l?: unknown; val?: unknown; [k: string]: unknown } | null>
     | {
         status?: string;
         location?: string;

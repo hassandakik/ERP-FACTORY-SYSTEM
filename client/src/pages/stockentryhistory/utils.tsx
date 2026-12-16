@@ -90,8 +90,11 @@ export function buildWorkerMatrix(filteredGroups: GroupRow[]): WorkerMatrix {
 
       workerSet.add(workerKey);
 
-      if (!productMap.has(productLabel)) productMap.set(productLabel, {});
-      const row = productMap.get(productLabel)!;
+      let row = productMap.get(productLabel);
+      if (!row) {
+        row = {};
+        productMap.set(productLabel, row);
+      }
       row[workerKey] = (row[workerKey] || 0) + 1;
     }
   }

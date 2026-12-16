@@ -1,4 +1,5 @@
 // Extracted from ./DeductionsView.tsx
+import { defined } from "@shared/defined";
 import { useState, useMemo } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -12,6 +13,11 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
+async function fetchFactoryWorkers(): Promise<FactoryWorker[]> {
+  const res = await fetch(API.factory.workers.path, { credentials: "include" });
+  return res.json();
+}
+
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
   const { selectedCompany } = useCompany();
@@ -40,10 +46,7 @@ export function useDeductionsViewState() {
 
   const { data: workers = [] } = useQuery<FactoryWorker[]>({
     queryKey: [API.factory.workers.path],
-    queryFn: async () => {
-      const res = await fetch(API.factory.workers.path, { credentials: "include" });
-      return res.json();
-    },
+    queryFn: fetchFactoryWorkers,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
@@ -51,7 +54,8 @@ export function useDeductionsViewState() {
   const { data, isLoading, isError, error, refetch } = useQuery<DeductionRecord[]>({
     queryKey: ["/api/factory/worker-deductions", selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id,
-    queryFn: ({ signal }) => readCompleteWorkerDeductions<DeductionRecord>(selectedCompany!.id, signal),
+    queryFn: ({ signal }) =>
+      readCompleteWorkerDeductions<DeductionRecord>(defined(selectedCompany, "selected company").id, signal),
   });
   const deductions = useMemo(() => (isError ? [] : (data ?? [])), [isError, data]);
 
@@ -68,7 +72,7 @@ export function useDeductionsViewState() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction recorded" });
       setAddOpen(false);
       setForm({ workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) });
@@ -93,7 +97,7 @@ export function useDeductionsViewState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-deductions"] });
       toast({ title: "Deduction deleted" });
       setDeleteTarget(null);
     },

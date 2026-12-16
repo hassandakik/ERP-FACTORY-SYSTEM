@@ -44,6 +44,7 @@ import {
 import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } from "./accountMigrationExecuteTx";
 import { executePropertiesFreightHandoverTx } from "../../services/intercompany/propertiesFreightHandover";
 import { withTradeScope } from "../../services/intercompany/tradeSync";
+import { defined } from "@shared/defined";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(
@@ -194,7 +195,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
             // voucher or line. A later Move Back treats that pre-existing
             // destination history as current history and safely returns it.
             const sourceVoucherIds = touchedVoucherIds.filter(
-              (voucherId) => voucherById.get(voucherId)!.companyId === srcCompanyId
+              (voucherId) => defined(voucherById.get(voucherId), "touched voucher").companyId === srcCompanyId
             );
             const voucherPlans = sourceVoucherIds.map((voucherId) => {
               const plan = buildMigrationVoucherPlan(
@@ -202,7 +203,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
                 entriesByVoucher.get(voucherId) ?? [],
                 selectedAccountSet
               );
-              const sourceVoucher = voucherById.get(voucherId)!;
+              const sourceVoucher = defined(voucherById.get(voucherId), "touched voucher");
               const mutationReason = voucherMutationBlockReason(sourceVoucher);
               return {
                 plan,
@@ -316,7 +317,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
               const remappedEntries = plan.selectedEntries.map((entry) => ({
                 entryId: entry.id,
-                originalLedgerAccountId: entry.ledgerAccountId!,
+                originalLedgerAccountId: defined(entry.ledgerAccountId, "selected entry ledger account"),
               }));
               if (remappedEntries.length > 0) {
                 await tx

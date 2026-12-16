@@ -121,7 +121,7 @@ export function UserNotesPanel() {
   const saveMutation = useMutation({
     mutationFn: (content: string) => apiRequest("PUT", NOTES_KEY, { content }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [NOTES_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [NOTES_KEY] });
       setSavedRecently(true);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);

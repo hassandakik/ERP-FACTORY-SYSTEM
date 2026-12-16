@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   legacyLoaded: false,
-  post: vi.fn(async (companyId: number, module: string) => ({
+  post: vi.fn(async (companyId: number, module: string, _options?: { trigger: string }) => ({
     accrued: companyId === 2 && module === "PROPERTIES" ? 3 : 0,
     scheduledPaymentsPosted: 1,
     scheduledPaymentsFailed: 0,

@@ -11,6 +11,7 @@ import { NotesCell } from "../factoryotwtrackingtab/components/NotesCell";
 import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
 import type { FactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 
 async function copyContainerNumber(
   containerNumber: string | null | undefined,
@@ -126,7 +127,7 @@ export function FactoryOtwTrackingTable({
                         title="Copy container number"
                         aria-label={"Copy container number " + c.containerNumber}
                         data-testid={"button-otw-copy-number-" + c.id}
-                        onClick={() => copyContainerNumber(c.containerNumber, m.toast)}
+                        onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
                       >
                         {c.containerNumber}
                       </button>
@@ -169,7 +170,7 @@ export function FactoryOtwTrackingTable({
                   <TableCell className="py-3 text-center" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       checked={!!c.otwDocsReceived}
-                      onCheckedChange={(v) => m.toggleDoc(c.id, !!v)}
+                      onCheckedChange={voidAsync((v) => m.toggleDoc(c.id, !!v))}
                       disabled={!m.recordChanges.allowed}
                       data-testid={"checkbox-docs-" + c.id}
                       aria-label={"Docs received for " + (c.containerNumber || "container")}
@@ -179,7 +180,7 @@ export function FactoryOtwTrackingTable({
                     <NotesCell
                       containerId={c.id}
                       note={c.otwNote ?? ""}
-                      onSave={m.saveNote}
+                      onSave={voidAsync(m.saveNote)}
                       readOnly={!m.recordChanges.allowed}
                     />
                   </TableCell>
@@ -193,7 +194,7 @@ export function FactoryOtwTrackingTable({
                         aria-label={"Copy number " + (c.containerNumber || "")}
                         data-testid={"button-otw-copy-" + c.id}
                         disabled={!c.containerNumber}
-                        onClick={() => copyContainerNumber(c.containerNumber, m.toast)}
+                        onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
                       >
                         <Copy className="h-4 w-4" />
                       </Button>

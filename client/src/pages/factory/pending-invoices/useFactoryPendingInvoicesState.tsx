@@ -110,7 +110,7 @@ export function useFactoryPendingInvoicesState() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Invoice deleted successfully." });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

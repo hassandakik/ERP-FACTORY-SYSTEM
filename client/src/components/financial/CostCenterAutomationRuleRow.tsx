@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2 } from "lucide-react";
 import { confirmAction } from "@/components/ConfirmHost";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type Rule = {
   id: number;
@@ -62,7 +63,7 @@ export function CostCenterAutomationRuleRow({
             size="icon"
             title="Disable rule"
             disabled={remove.isPending}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               const confirmed = await confirmAction({
                 title: "Disable this mapping?",
                 description: "It will stop applying to future entries. Existing tagged costs stay unchanged.",
@@ -70,7 +71,7 @@ export function CostCenterAutomationRuleRow({
                 tone: "warning",
               });
               if (confirmed) remove.mutate(rows);
-            }}
+            })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>

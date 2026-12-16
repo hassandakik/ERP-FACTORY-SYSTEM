@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { locationMonthlyScopeKey, projectLocationMonthlySales } from "@/pages/location-monthly-summary/useLocationMonthlySummaryState";
+import {
+  locationMonthlyScopeKey,
+  projectLocationMonthlySales,
+  type MonthlyData,
+} from "@/pages/location-monthly-summary/useLocationMonthlySummaryState";
 import { stockMovementMonthlyValues } from "@shared/stockMovementMonthlyHeaders";
 import { buildLocationMonthlyExportColumns } from "@/pages/location-monthly-summary/LocationMonthlySummary";
 
 describe("location monthly sales projection", () => {
   it("keeps transfer cost in inventory outward valuation but never calls it selling price", () => {
-    const raw = {
+    const raw: MonthlyData = {
+      month: 3,
+      monthName: "March",
+      openingQty: 0,
+      openingValue: 0,
+      openingRate: 0,
+      inwardQty: 0,
+      inwardValue: 0,
+      inwardRate: 0,
       outwardQty: 3,
       outwardValue: 145,
       outwardRate: 145 / 3,
@@ -28,9 +40,9 @@ describe("location monthly sales projection", () => {
 
     const columns = buildLocationMonthlyExportColumns(false);
     const byHeader = new Map(columns.map((column) => [column.header, column]));
-    expect(byHeader.get("Stock Out Sold Qty")?.value(displayed as never)).toBe(2);
-    expect(byHeader.get("Stock Out Selling Price")?.value(displayed as never)).toBe(140);
-    expect(byHeader.get("Stock Out Sales Value")?.value(displayed as never)).toBe(280);
+    expect(byHeader.get("Stock Out Sold Qty")?.value(displayed)).toBe(2);
+    expect(byHeader.get("Stock Out Selling Price")?.value(displayed)).toBe(140);
+    expect(byHeader.get("Stock Out Sales Value")?.value(displayed)).toBe(280);
   });
 
   it("changes the picker and header scope at every authorization/report boundary", () => {

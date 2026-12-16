@@ -23,6 +23,7 @@ import { invalidateCompanyFxRateCachesEverywhere } from "../../services/accounti
 import { MonetaryFxError } from "../../services/accounting/monetary-fx/monetaryFxRates";
 import { rateSaveAccess, rateSaveRefusal, revalueAfterRateSave } from "./exchangeRateSaveSteps";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Shape only: the handler still parses with insertExchangeRateSchema (rate and date rules)
 // and answers its own "Validation error". `daily` marks the daily popup's save.
@@ -96,7 +97,7 @@ function requestedPairMatches(
   return configured;
 }
 
-function validRateRow(row: { rate: string } | null | undefined): boolean {
+function validRateRow<T extends { rate: string }>(row: T | null | undefined): row is T {
   return !!row && companyRateValueSchema.safeParse(String(row.rate)).success;
 }
 
@@ -143,9 +144,9 @@ export function registerExchangeRateRoutes(app: Express) {
         return res.json({ hasRate: false, today, latestRate: null, missingRate: true });
       }
       const effectiveDate =
-        typeof latestRate!.effectiveDate === "string"
-          ? latestRate!.effectiveDate.slice(0, 10)
-          : new Date(latestRate!.effectiveDate).toISOString().slice(0, 10);
+        typeof latestRate.effectiveDate === "string"
+          ? latestRate.effectiveDate.slice(0, 10)
+          : new Date(latestRate.effectiveDate).toISOString().slice(0, 10);
       res.json({ hasRate: effectiveDate === today, latestRate, today, missingRate: false });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -253,7 +254,7 @@ export function registerExchangeRateRoutes(app: Express) {
       const { fromCurrency, toCurrency } = requested;
 
       const rate = await saveCompanyExchangeRate(
-        { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
+        { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
         { fromCurrency, toCurrency, rate: parsed.data.rate, effectiveDate: parsed.data.effectiveDate }
       );
       // This runs AFTER the audited rate transaction commits: no invalidation

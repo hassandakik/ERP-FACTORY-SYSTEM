@@ -7,8 +7,12 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { useMergeBaleProductsState } from "./useMergeBaleProductsState";
 import { labelled } from "../shared/factoryA11yProps";
+import { voidAsync } from "@/lib/voidAsync";
 
 const BACK_BUTTON = labelled("Back", "button-back");
+
+type MergeState = ReturnType<typeof useMergeBaleProductsState>;
+type MergeCompleteCardProps = Pick<MergeState, "reset" | "navigate"> & { result: NonNullable<MergeState["result"]> };
 
 export default function MergeBaleProducts() {
   const {
@@ -53,34 +57,7 @@ export default function MergeBaleProducts() {
 
       {/* Done */}
       {step === "done" && result ? (
-        <div className="rounded-md border p-6 space-y-4">
-          <div className="flex items-center gap-2 text-success-soft-foreground">
-            <Check className="h-5 w-5" />
-            <p className="font-semibold text-lg">Merge complete</p>
-          </div>
-          <div className="rounded-md border p-4 space-y-2 text-sm">
-            <div>
-              <span className="text-muted-foreground">Primary product kept: </span>
-              <strong>{result.targetName}</strong>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Duplicates deactivated: </span>
-              <strong>{result.mergedProducts}</strong>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Bales reassigned: </span>
-              <strong>{result.movedBales}</strong>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={reset} data-testid="button-merge-again">
-              Merge More Products
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/factory/settings")} data-testid="button-merge-done">
-              Back to Settings
-            </Button>
-          </div>
-        </div>
+        <MergeCompleteCard result={result} reset={reset} navigate={navigate} />
       ) : step === "confirm" ? (
         /* Confirm step */
         <div className="space-y-4">
@@ -134,8 +111,9 @@ export default function MergeBaleProducts() {
             </Button>
             <Button
               onClick={() => {
+                if (targetId == null) return;
                 const sourceIds = Array.from(selected).filter((id) => id !== targetId);
-                mergeMutation.mutate({ targetId: targetId!, sourceIds });
+                mergeMutation.mutate({ targetId, sourceIds });
               }}
               disabled={mergeMutation.isPending}
               data-testid="button-merge-confirm"
@@ -174,7 +152,7 @@ export default function MergeBaleProducts() {
           ) : isError ? (
             <div className="rounded-md border p-6 text-center space-y-2">
               <p className="text-sm text-muted-foreground">{(error as Error)?.message || "Failed to load products"}</p>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <Button variant="outline" size="sm" onClick={voidAsync(() => refetch())}>
                 Try Again
               </Button>
             </div>
@@ -284,6 +262,39 @@ export default function MergeBaleProducts() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function MergeCompleteCard({ result, reset, navigate }: MergeCompleteCardProps) {
+  return (
+    <div className="rounded-md border p-6 space-y-4">
+      <div className="flex items-center gap-2 text-success-soft-foreground">
+        <Check className="h-5 w-5" />
+        <p className="font-semibold text-lg">Merge complete</p>
+      </div>
+      <div className="rounded-md border p-4 space-y-2 text-sm">
+        <div>
+          <span className="text-muted-foreground">Primary product kept: </span>
+          <strong>{result.targetName}</strong>
+        </div>
+        <div>
+          <span className="text-muted-foreground">Duplicates deactivated: </span>
+          <strong>{result.mergedProducts}</strong>
+        </div>
+        <div>
+          <span className="text-muted-foreground">Bales reassigned: </span>
+          <strong>{result.movedBales}</strong>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button onClick={reset} data-testid="button-merge-again">
+          Merge More Products
+        </Button>
+        <Button variant="outline" onClick={() => navigate("/factory/settings")} data-testid="button-merge-done">
+          Back to Settings
+        </Button>
+      </div>
     </div>
   );
 }

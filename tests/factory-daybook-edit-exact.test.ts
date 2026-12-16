@@ -5,13 +5,37 @@
  * - a cost edit whose FX rate does not parse answers 400 instead of writing
  *   NaN as the entry's USD amount.
  */
+import type { Table } from "drizzle-orm";
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ d: null as any, writes: [] as unknown[] }));
+/** Fixture rows per table name, and what recalculateContainerCosts answers. */
+interface DaybookFixture {
+  tables: Record<string, Array<Record<string, unknown>>>;
+  recalc?: unknown;
+}
+/** A thenable drizzle query chain stub. */
+interface QueryChain {
+  where(): QueryChain;
+  orderBy(): QueryChain;
+  limit(): QueryChain;
+  returning(): QueryChain;
+  then(ok: (value: unknown) => unknown, bad: (reason: unknown) => unknown): Promise<unknown>;
+}
+interface DbStub {
+  select: () => { from: (t: Table) => QueryChain };
+  insert: (t: Table) => { values: (v: Record<string, unknown>) => QueryChain };
+  update: (t: Table) => { set: (v: Record<string, unknown>) => QueryChain };
+  delete: (t: Table) => { where: () => QueryChain };
+  execute?: () => Promise<{ rows: unknown[] }>;
+  transaction?: (fn: (tx: DbStub) => unknown) => Promise<unknown>;
+}
+
+const h = vi.hoisted(() => ({ d: null as DaybookFixture | null, writes: [] as unknown[] }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/routes/factory/helpers/_helpers", () => ({
-  writeDaybookEntry: async (_d: unknown, e: any) => void h.writes.push(["daybook", e]),
-  recalculateContainerCosts: async () => h.d.recalc,
+  writeDaybookEntry: async (_d: unknown, e: unknown) => void h.writes.push(["daybook", e]),
+  recalculateContainerCosts: async () => defined(h.d, "h.d").recalc,
 }));
 // Phase 19 (A): the void retires the voucher through the retirement service
 // (lines kept, audited); its own suite covers it against the database.
@@ -30,75 +54,76 @@ vi.mock("../server/services/factory/fxAgentSettlementCancellation", () => ({
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: () => unknown) => {
-    const q: any = {};
-    for (const step of ["where", "orderBy", "limit"]) q[step] = () => q;
-    q.returning = () => q;
-    q.then = (ok: any, bad: any) => Promise.resolve().then(value).then(ok, bad);
-    return q;
+    const q: Partial<QueryChain> = {};
+    for (const step of ["where", "orderBy", "limit"] as const) q[step] = () => q as QueryChain;
+    q.returning = () => q as QueryChain;
+    q.then = (ok: (value: unknown) => unknown, bad: (reason: unknown) => unknown) =>
+      Promise.resolve().then(value).then(ok, bad);
+    return q as QueryChain;
   };
-  const strip = (v: any) => {
-    const o: any = {};
+  const strip = (v: Record<string, unknown>) => {
+    const o: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v)) if (!(x instanceof Date)) o[k] = x;
     return o;
   };
-  const db: any = {
-    select: () => ({ from: (t: any) => chain(() => h.d.tables[getTableName(t)] ?? []) }),
-    insert: (t: any) => ({
-      values: (v: any) => {
+  const db: DbStub = {
+    select: () => ({ from: (t: Table) => chain(() => defined(h.d, "h.d").tables[getTableName(t)] ?? []) }),
+    insert: (t: Table) => ({
+      values: (v: Record<string, unknown>) => {
         h.writes.push(["insert", getTableName(t), strip(v)]);
         return chain(() => [{ id: 99, ...v }]);
       },
     }),
-    update: (t: any) => ({
-      set: (v: any) => {
+    update: (t: Table) => ({
+      set: (v: Record<string, unknown>) => {
         h.writes.push(["update", getTableName(t), strip(v)]);
         return chain(() => [{ id: 1, ...v }]);
       },
     }),
-    delete: (t: any) => ({
+    delete: (t: Table) => ({
       // A delete returns the fixture rows of its table (the void deletes the
       // repayment and restores its advance from the returned row).
       where: () => {
         h.writes.push(["delete", getTableName(t)]);
-        return chain(() => h.d.tables[getTableName(t)] ?? []);
+        return chain(() => defined(h.d, "h.d").tables[getTableName(t)] ?? []);
       },
     }),
   };
   // Raw reads (the FX wallet voucher lock probes its tables first): no FX
   // wallet tables in this fixture, so the void is not wallet-locked.
   db.execute = async () => ({ rows: [] });
-  db.transaction = async (fn: any) => fn(db);
+  db.transaction = async (fn: (tx: DbStub) => unknown) => fn(db);
   return { db };
 });
 
+import type { Response } from "express";
 import { registerFactoryDaybookEditRoutes } from "../server/routes/factory/docs-users/daybookEditRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown) => Promise<void>;
-const handlers = new Map<string, Handler>();
+const handlers = new Map<string, RouteTestHandler>();
 // The terminal handler; guards and validateRequest come before it.
-const register =
-  (method: string) =>
-  (path: string, ...chain: unknown[]) =>
-    handlers.set(method + path, chain[chain.length - 1] as Handler);
-registerFactoryDaybookEditRoutes({
-  get: register("GET"),
-  put: register("PUT"),
-  patch: register("PATCH"),
-  delete: register("DELETE"),
-} as never);
+for (const [key, handler] of captureRouteHandlers(registerFactoryDaybookEditRoutes)) {
+  handlers.set(key.replace(" ", ""), handler);
+}
 const session = { currentCompanyId: 7, userId: 1, currentRole: "admin" };
-const response = () => ({
-  statusCode: 200,
-  body: undefined as unknown,
-  status(code: number) {
-    this.statusCode = code;
-    return this;
-  },
-  json(value: unknown) {
-    this.body = value;
-    return this;
-  },
-});
+interface CollectingResponse extends Pick<Response, "statusCode" | "status" | "json"> {
+  body?: unknown;
+}
+const response = () => {
+  const res: CollectingResponse = {
+    statusCode: 200,
+    body: undefined,
+    status(code: number) {
+      res.statusCode = code;
+      return res as Response;
+    },
+    json(value: unknown) {
+      res.body = value;
+      return res as Response;
+    },
+  };
+  return res;
+};
 
 /** Bound values of a drizzle sql`` fragment, in order. */
 function sqlParams(fragment: unknown): unknown[] {
@@ -128,10 +153,10 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("DELETE/api/factory/daybook/entry/:id/void")!(
-      { params: { id: "-5" }, session, headers: {} },
-      res
-    );
+    await defined(
+      handlers.get("DELETE/api/factory/daybook/entry/:id/void"),
+      "DELETE/api/factory/daybook/entry/:id/void handler"
+    )({ params: { id: "-5" }, session, headers: {} }, res);
     expect(res.statusCode).toBe(200);
     const advanceUpdate = h.writes.find(
       (w) => Array.isArray(w) && w[0] === "update" && w[1] === "factory_worker_advances"
@@ -151,10 +176,10 @@ describe("daybook edits", () => {
   ])("refuses to void a rental %s independently", async (voucherType, voucherNumber) => {
     h.d = { tables: { vouchers: [{ id: 5, voucherType, voucherNumber }] } };
     const res = response();
-    await handlers.get("DELETE/api/factory/daybook/entry/:id/void")!(
-      { params: { id: "-5" }, session, headers: {} },
-      res
-    );
+    await defined(
+      handlers.get("DELETE/api/factory/daybook/entry/:id/void"),
+      "DELETE/api/factory/daybook/entry/:id/void handler"
+    )({ params: { id: "-5" }, session, headers: {} }, res);
     expect(res.statusCode).toBe(409);
     expect(res.body).toMatchObject({ message: expect.stringContaining("Rentals > Payments") });
     expect(h.writes).toEqual([]);
@@ -168,7 +193,7 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("PUT/api/factory/daybook/:entryId")!(
+    await defined(handlers.get("PUT/api/factory/daybook/:entryId"), "PUT/api/factory/daybook/:entryId handler")(
       { params: { entryId }, session, headers: {}, body: { reason: "change date", txDate: "2026-11-12" } },
       res
     );
@@ -189,7 +214,10 @@ describe("daybook edits", () => {
       },
     };
     const res = response();
-    await handlers.get("PATCH/api/factory/daybook/:entryId/cost-edit")!(
+    await defined(
+      handlers.get("PATCH/api/factory/daybook/:entryId/cost-edit"),
+      "PATCH/api/factory/daybook/:entryId/cost-edit handler"
+    )(
       { params: { entryId: "7" }, session, headers: {}, body: { reason: "fix", newAmount: "10", newFxRate: "abc" } },
       res
     );

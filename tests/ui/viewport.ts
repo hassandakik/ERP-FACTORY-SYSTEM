@@ -23,18 +23,29 @@ export function emulateViewport(width: number, height = 844) {
     });
   const listeners = new Set<() => void>();
   window.innerWidth = width;
-  window.matchMedia = ((query: string) => ({
-    get matches() {
-      return matches(query);
-    },
-    media: query,
-    onchange: null,
-    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
-    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
-    addListener: (listener: () => void) => listeners.add(listener),
-    removeListener: (listener: () => void) => listeners.delete(listener),
-    dispatchEvent: () => true,
-  })) as unknown as typeof window.matchMedia;
+  window.matchMedia = (query: string) => {
+    const list = {
+      get matches() {
+        return matches(query);
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (_: string, listener: (...args: never[]) => void) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_: string, listener: (...args: never[]) => void) => {
+        listeners.delete(listener);
+      },
+      addListener: (listener: (...args: never[]) => void) => {
+        listeners.add(listener);
+      },
+      removeListener: (listener: (...args: never[]) => void) => {
+        listeners.delete(listener);
+      },
+      dispatchEvent: () => true,
+    };
+    return list as MediaQueryList;
+  };
   return {
     /** Resize, then notify every subscribed media query (as a rotation or window resize does). */
     resize(nextWidth: number, nextHeight = height) {

@@ -2,7 +2,8 @@ import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { SpContainerRowView } from "./useContainerSpViewControls";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
-const day = (value: string | null | undefined) => (/^\d{4}-\d{2}-\d{2}/.test(value ?? "") ? value!.slice(0, 10) : null);
+const day = (value: string | null | undefined) =>
+  value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
 
 /*
  * Supplier Partner /containers merges /api/sp/containers (every SP container of

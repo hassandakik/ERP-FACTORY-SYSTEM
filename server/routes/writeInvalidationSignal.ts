@@ -19,7 +19,7 @@ import { resolveActiveCompanyId } from "./helpers/resolveActiveCompanyId";
  * transaction; the posting code records those companies
  * (`noteRealtimeCompanyWrite`) and each of them gets the same invalidation.
  */
-export function registerWriteInvalidationSignal(app: Express): void {
+export function registerWriteInvalidationSignal(app: Pick<Express, "use">): void {
   app.use((req, res, next) => {
     const url = req.originalUrl || req.url;
     if (!shouldEmitWriteInvalidation(req.method, url)) {

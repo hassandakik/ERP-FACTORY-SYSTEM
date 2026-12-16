@@ -4,9 +4,13 @@ import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getSupplierRate } from "./CreateMixBatchDialogTypes";
+import { getSupplierRate, type SupplierRawStock } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
+
+function hasSupplierId(stock: SupplierRawStock): stock is SupplierRawStock & { supplierId: number } {
+  return stock.supplierId !== null;
+}
 
 export function CreateMixBatchDialogSection({
   addSourceType,
@@ -74,8 +78,8 @@ export function CreateMixBatchDialogSection({
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
-              {availableSuppliers?.map((stock) => (
-                <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
+              {availableSuppliers?.filter(hasSupplierId).map((stock) => (
+                <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
                   <ViewUsd value={getSupplierRate(stock)} precision={4} />
                   /kg)

@@ -24,7 +24,7 @@ async function partlyShipped(w: FactoryWorld) {
   return { ...loading, dispatchId, unshipped: loading.bales[2] };
 }
 
-const remove = (w: FactoryWorld, orderId: number, body: Record<string, unknown>, agent = w.agent) =>
+const remove = (w: FactoryWorld, orderId: number | string, body: Record<string, unknown>, agent = w.agent) =>
   agent.post(`${recon(orderId)}/remove-unshipped`).send(body);
 const approve = (w: FactoryWorld, orderId: number, body: Record<string, unknown>, agent = w.agent) =>
   agent.post(`${recon(orderId)}/approve`).send(body);
@@ -36,7 +36,7 @@ describe("order reconciliation: remove unshipped bales", () => {
       const before = await snapshot(w, orderId);
       expect(before.ready).toBe(false);
       expect(before.canApprove).toBe(false);
-      expect(before.missingBales.map((b: any) => b.baleId)).toEqual([unshipped.baleId]);
+      expect(before.missingBales.map((b: { baleId: number }) => b.baleId)).toEqual([unshipped.baleId]);
 
       const res = await remove(w, orderId, {
         confirm: true,
@@ -89,7 +89,7 @@ describe("order reconciliation: remove unshipped bales", () => {
       const dup = await remove(w, orderId, { ...good, orderBaleIds: [unshipped.orderBaleId, unshipped.orderBaleId] });
       expect(dup.body.message).toMatch(/Duplicate or invalid/);
       expect((await remove(w, orderId, { ...good, orderBaleIds: [0] })).status).toBe(400);
-      expect((await remove(w, "abc" as never, good)).body.code).toBe("INVALID_ORDER_ID");
+      expect((await remove(w, "abc", good)).body.code).toBe("INVALID_ORDER_ID");
 
       const stale = await remove(w, orderId, { ...good, expectedFingerprint: "f".repeat(64) });
       expect(stale.status).toBe(409);

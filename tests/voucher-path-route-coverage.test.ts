@@ -20,7 +20,7 @@ describe("Phase 5 endpoint-level voucher coverage", () => {
       path: "/api/factory/workers/42/advances",
       body: { companyId: 91 },
       session: { userId: 7, currentCompanyId: 12, factoryCompanyId: 34 },
-    } as unknown as Parameters<typeof resolveVoucherPathCompanyId>[0];
+    };
 
     expect(resolveVoucherPathCompanyId(request)).toBe(91);
   });
@@ -30,7 +30,7 @@ describe("Phase 5 endpoint-level voucher coverage", () => {
       path: "/api/sp/migration/opening-balance",
       body: { companyId: 12, targetCompanyId: 77 },
       session: { userId: 7, currentCompanyId: 12 },
-    } as unknown as Parameters<typeof resolveVoucherPathCompanyId>[0];
+    };
 
     expect(resolveVoucherPathCompanyId(request)).toBe(77);
   });
@@ -50,7 +50,7 @@ describe("Phase 5 endpoint-level voucher coverage", () => {
         assignedLocationId: 3,
         canDeleteRecords: true,
       },
-    } as unknown as Parameters<typeof replayAuthorizationContext>[0];
+    };
     const changedRequest = {
       session: {
         userId: 7,
@@ -65,7 +65,7 @@ describe("Phase 5 endpoint-level voucher coverage", () => {
         assignedLocationId: 3,
         canDeleteRecords: false,
       },
-    } as unknown as Parameters<typeof replayAuthorizationContext>[0];
+    };
 
     const original = voucherPathRequestFingerprint(
       "POST",
@@ -87,11 +87,11 @@ describe("Phase 5 endpoint-level voucher coverage", () => {
     const withCreatePermission = {
       session: { userId: 7, currentRole: "Admin", currentCompanyId: 12 },
       user: { id: 7, role: "Admin", permissions: ["act_create_voucher", "act_view_voucher"] },
-    } as unknown as Parameters<typeof replayAuthorizationContext>[0];
+    };
     const withoutCreatePermission = {
       session: { userId: 7, currentRole: "Admin", currentCompanyId: 12 },
       user: { id: 7, role: "Admin", permissions: ["act_view_voucher"] },
-    } as unknown as Parameters<typeof replayAuthorizationContext>[0];
+    };
 
     const permitted = voucherPathRequestFingerprint(
       "POST",

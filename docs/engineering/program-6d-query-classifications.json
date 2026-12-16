@@ -7125,7 +7125,7 @@
       "boundingEvidence": "Loop iterates the source->target location map of one migration (locMap); one aggregate per location, run by the one-off SP migration operator route."
     },
     {
-      "id": "P6D-346fcbce7f9d",
+      "id": "P6D-c6d64b057871",
       "reviewedAt": "2026-11-27",
       "status": "intentional-full-read",
       "rationale": "SP migration stock-opening reconciliation compares per-location target totals after the opening is written.",
@@ -7289,7 +7289,7 @@
       "orderingDependency": "Each row lock must be taken in write order immediately before its digest comparison inside the replay transaction, so the compared state cannot change before the replay applies; a batched read would not hold the per-row locks."
     },
     {
-      "id": "P6D-9bd71e47a908",
+      "id": "P6D-e4022f00b506",
       "reviewedAt": "2026-12-01",
       "status": "transaction-order-dependency",
       "rationale": "Hadi rental unlink takes one transaction advisory lock per reviewed contract over the fixed five-ID HADI_UNLINK_CONTRACT_IDS list.",
@@ -7480,7 +7480,7 @@
       "orderingDependency": "Each check must observe the current locked amount_used_usd after earlier reversals in the same transaction, especially when multiple charges reference the same prepaid record."
     },
     {
-      "id": "P6D-09dc4cb0961d",
+      "id": "P6D-80060c5e910b",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "SP offload locks each prepaid charge before calculating remaining paid funds, recording the matching credit and increasing the used amount.",
@@ -7564,7 +7564,7 @@
       "falsePositiveReason": "There can be at most three fiscal-date checks; each database guard takes the accounting shared lock. This is a fixed-size date validation, not a lookup per journal line."
     },
     {
-      "id": "P6D-fc8ea99203c9",
+      "id": "P6D-9c4ddb047504",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "Properties credit handover validates enrolled companies and then switches transaction company scope for each enrolled child's settings and original balance checks.",
@@ -7627,14 +7627,14 @@
       "orderingDependency": "For each journal the editability guard runs before its entries are locked, and the locked amounts feed legacyDelta, which must reconcile with current inventory value before the correction deletes and reposts. The number of legacy journals per receipt is small and the voucher-then-entries lock order matches the posting engine."
     },
     {
-      "id": "P6D-b01926c61dd8",
+      "id": "P6D-d38ec6e65968",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "Linked receipt hold/restore reads each local charge voucher's date, scoped to the destination company, before flipping its optional flag; the list is only this receipt's own local charge vouchers (normally one or two).",
       "orderingDependency": "Every voucher must be proven to exist in this company and its date checked against the closed-period guard before the single UPDATE flips the vouchers in the same transaction; a missing voucher must refuse the hold before any optional flag changes."
     },
     {
-      "id": "P6D-a188ddc06ce6",
+      "id": "P6D-8925f24d9ab6",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "For each local charge voucher, public.erp_assert_accounting_date_open takes the company's shared closing lock and raises ACCOUNTING_PERIOD_CLOSED when the voucher date is inside a closed period.",

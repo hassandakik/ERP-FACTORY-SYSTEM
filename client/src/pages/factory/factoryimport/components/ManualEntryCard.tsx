@@ -27,11 +27,11 @@ export function ManualEntryCard<T>({
   rows: T[];
   onAdd: () => void;
   onRemove: (i: number) => void;
-  onChange: (i: number, field: string, value: string) => void;
+  onChange: (i: number, field: keyof T & string, value: string) => void;
   onSubmit: () => void;
   isPending: boolean;
   onBack: () => void;
-  renderRow: (row: T, i: number, onChange: (i: number, field: string, value: string) => void) => ReactElement;
+  renderRow: (row: T, i: number, onChange: (i: number, field: keyof T & string, value: string) => void) => ReactElement;
 }) {
   return (
     <Card>

@@ -111,7 +111,7 @@ export function useFactoryStockAllocationV5DataModel() {
       toast({ title: `Linked ${orderIds.length} container${orderIds.length !== 1 ? "s" : ""} to proforma.` });
       setLinkDialog(null);
       setLinkSelected(new Set());
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Linking failed", description: err.message ?? "Unknown error", variant: "destructive" });
@@ -151,8 +151,8 @@ export function useFactoryStockAllocationV5DataModel() {
     },
     onSuccess: (data: { restoredTo?: string }) => {
       toast({ title: `Container restored to ${data?.restoredTo === "LOADING" ? "Loading" : "Draft"}.` });
-      cancelledContainersQuery.refetch();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void cancelledContainersQuery.refetch();
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Restore failed", description: err.message ?? "Unknown error", variant: "destructive" });

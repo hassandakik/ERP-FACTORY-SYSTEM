@@ -23,6 +23,24 @@ import {
 } from "./FinalizedSaleReturnImportHelpers";
 import { API } from "@/lib/api/endpoints";
 
+function groupMatchedRowsByInvoice(rows: PreviewRow[]) {
+  const grouped = new Map<number, InvoiceGroup>();
+  for (const row of rows) {
+    if (row.status !== "matched" || row.orderId == null || row.baleId == null || !row.grandTotal) continue;
+    const group = grouped.get(row.orderId) ?? {
+      orderId: row.orderId,
+      invoiceNumber: row.invoiceNumber || "",
+      containerNumber: row.containerNumber || null,
+      customerName: row.customerName || null,
+      grandTotal: row.grandTotal,
+      rows: [],
+    };
+    group.rows.push(row as PreviewRow & { baleId: number; orderId: number });
+    grouped.set(row.orderId, group);
+  }
+  return [...grouped.values()];
+}
+
 export function useFinalizedSaleReturnImportState() {
   const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
@@ -58,23 +76,7 @@ export function useFinalizedSaleReturnImportState() {
     setOutcomes({});
   }, [selectedCompany?.id]);
 
-  const groups = useMemo(() => {
-    const grouped = new Map<number, InvoiceGroup>();
-    for (const row of preview?.rows ?? []) {
-      if (row.status !== "matched" || row.orderId == null || row.baleId == null || !row.grandTotal) continue;
-      const group = grouped.get(row.orderId) ?? {
-        orderId: row.orderId,
-        invoiceNumber: row.invoiceNumber || "",
-        containerNumber: row.containerNumber || null,
-        customerName: row.customerName || null,
-        grandTotal: row.grandTotal,
-        rows: [],
-      };
-      group.rows.push(row as PreviewRow & { baleId: number; orderId: number });
-      grouped.set(row.orderId, group);
-    }
-    return [...grouped.values()];
-  }, [preview]);
+  const groups = useMemo(() => groupMatchedRowsByInvoice(preview?.rows ?? []), [preview]);
 
   const chosen = groups.filter((group) => selectedOrders.includes(group.orderId));
   const totalSelected = chosen.reduce((sum, group) => sum + group.rows.length, 0);
@@ -110,7 +112,9 @@ export function useFinalizedSaleReturnImportState() {
       const mapped = await postJson<Preview>(endpoint + "/import-preview", { references, customerId });
       if (mapped.customerId !== customerId) throw new Error(copy.importCustomerRequired);
       setPreview(mapped);
-      setSelectedOrders([...new Set(mapped.rows.filter((r) => r.status === "matched").map((r) => r.orderId!))]);
+      setSelectedOrders([
+        ...new Set(mapped.rows.flatMap((r) => (r.status === "matched" && r.orderId != null ? [r.orderId] : []))),
+      ]);
     } catch (error) {
       toast({
         title: copy.importReadFailed,

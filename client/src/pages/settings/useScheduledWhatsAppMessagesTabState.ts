@@ -45,8 +45,8 @@ export function useScheduledWhatsAppMessagesTabState() {
   const groups = recipients.filter((r) => r.active && r.isGroup);
 
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules/history"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/message-schedules/history"] });
   };
   const save = useMutation({
     mutationFn: async (payload: { id?: string; values: Form }) =>

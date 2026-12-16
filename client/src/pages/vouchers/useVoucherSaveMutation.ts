@@ -31,6 +31,32 @@ type VoucherSubmission = VoucherFormData & {
   localSupplierVoucher?: true;
 };
 
+function invalidateVoucherSaveQueries(
+  paymentAccountType: string,
+  paymentAccountId: number,
+  companyId: number | undefined
+) {
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+  void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
+  void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
+  void queryClient.invalidateQueries({
+    queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"],
+  });
+  void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+  void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] });
+  void queryClient.invalidateQueries({ queryKey: [API.customers.list.path, companyId] });
+  void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+}
+
 export function useVoucherSaveMutation({
   activeTab,
   voucherIdToEdit,
@@ -170,23 +196,7 @@ export function useVoucherSaveMutation({
       if (waPrompt) setWaPendingPrompt(waPrompt);
       discardPaymentDraft();
       resetWalletPayment();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
-      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"] });
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      invalidateVoucherSaveQueries(paymentAccountType, paymentAccountId, selectedCompany?.id);
       if (isEditMode) {
         invalidateContainerLandedCostQueries();
         if (data?.transportRevalued) {

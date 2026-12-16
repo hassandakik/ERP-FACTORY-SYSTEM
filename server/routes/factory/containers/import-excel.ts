@@ -47,6 +47,77 @@ const importContainersInput = {
   }),
 } satisfies RequestSchemas;
 
+/** Daybook description parts of an imported container: number, supplier, kg and rate when present. */
+function containerImportDescriptionParts(input: {
+  containerNumber: string;
+  supplierName: string | null | undefined;
+  totalKg: number;
+  ratePerKg: number;
+  currencyCode: string;
+}) {
+  const { containerNumber, supplierName, totalKg, ratePerKg, currencyCode } = input;
+  return [
+    containerNumber,
+    supplierName?.trim() || null,
+    totalKg > 0 ? `${totalKg.toLocaleString()} kg` : null,
+    ratePerKg > 0 ? `${ratePerKg} ${currencyCode}/kg` : null,
+  ].filter(Boolean);
+}
+
+const VALID_STATUSES = ["PENDING", "IN_TRANSIT", "AVAILABLE", "OFFLOADED"];
+const VALID_CURRENCIES = ["USD", "EUR", "AUD", "LBP", "GBP", "XOF", "XAF", "CFA"];
+
+type ImportRow = NonNullable<z.infer<typeof importContainersInput.body>["rows"]>[number];
+type RowError = { error: string };
+type ImportFx = { fxSource: "manual" | "auto"; manualRate: number | null };
+type ParsedImportRow = ImportFx & { status: string; currencyCode: string; ratePerKg: number; totalKg: number };
+
+/** The row's FX source and, for a MANUAL row, its own rate to USD. */
+function parseImportFx(row: ImportRow, rowNum: number, currencyCode: string): RowError | ImportFx {
+  const fxSource = (row.fxSource || "").toUpperCase() === "MANUAL" ? "manual" : "auto";
+  let manualRate: number | null = null;
+  if (fxSource === "manual" && row.fxRateToUsd) {
+    const parsedManualRate = toMoney(row.fxRateToUsd).toNumber();
+    if (currencyCode !== "USD" && !(parsedManualRate > 0)) {
+      return { error: `Row ${rowNum} (${row.containerNumber}): Invalid manual fxRateToUsd for ${currencyCode}` };
+    }
+    manualRate = parsedManualRate;
+  } else if (fxSource === "manual") {
+    return { error: `Row ${rowNum} (${row.containerNumber}): fxSource is MANUAL but fxRateToUsd was not provided` };
+  }
+  return { fxSource, manualRate };
+}
+
+/** Checks one import row's status, currency, amounts and FX source; the first problem is reported. */
+function parseImportRow(row: ImportRow, rowNum: number): RowError | ParsedImportRow {
+  const status = (row.status || "PENDING").toUpperCase();
+  if (!VALID_STATUSES.includes(status)) {
+    return {
+      error: `Row ${rowNum} (${row.containerNumber}): Invalid status "${row.status}". Must be one of: ${VALID_STATUSES.join(", ")}`,
+    };
+  }
+
+  const currencyCode = (row.currencyCode || "USD").toUpperCase();
+  if (!VALID_CURRENCIES.includes(currencyCode)) {
+    return { error: `Row ${rowNum} (${row.containerNumber}): Invalid currency "${row.currencyCode}"` };
+  }
+
+  const ratePerKg = toMoney(row.ratePerKg).toNumber();
+  const totalKg = toMoney(row.totalKg).toNumber();
+
+  if (row.totalKg && parseMoneyInput(row.totalKg) === null) {
+    return { error: `Row ${rowNum} (${row.containerNumber}): Invalid Total Kg value` };
+  }
+  if (row.ratePerKg && parseMoneyInput(row.ratePerKg) === null) {
+    return { error: `Row ${rowNum} (${row.containerNumber}): Invalid Rate/Kg value` };
+  }
+
+  const fx = parseImportFx(row, rowNum, currencyCode);
+  if ("error" in fx) return fx;
+  const { fxSource, manualRate } = fx;
+  return { status, currencyCode, ratePerKg, totalKg, fxSource, manualRate };
+}
+
 export function registerFactoryContainerImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // 4b. Factory Containers - Excel Import
@@ -66,9 +137,6 @@ export function registerFactoryContainerImportRoutes(app: Express) {
           return res.status(400).json({ message: "No rows to import" });
         }
 
-        const VALID_STATUSES = ["PENDING", "IN_TRANSIT", "AVAILABLE", "OFFLOADED"];
-        const VALID_CURRENCIES = ["USD", "EUR", "AUD", "LBP", "GBP", "XOF", "XAF", "CFA"];
-
         const allSuppliers = await db.select().from(factorySuppliers).where(eq(factorySuppliers.companyId, companyId));
 
         const supplierMap = new Map<string, number>();
@@ -86,50 +154,15 @@ export function registerFactoryContainerImportRoutes(app: Express) {
               continue;
             }
 
-            const status = (row.status || "PENDING").toUpperCase();
-            if (!VALID_STATUSES.includes(status)) {
-              errors.push(
-                `Row ${rowNum} (${row.containerNumber}): Invalid status "${row.status}". Must be one of: ${VALID_STATUSES.join(", ")}`
-              );
+            const parsedRow = parseImportRow(row, rowNum);
+            if ("error" in parsedRow) {
+              errors.push(parsedRow.error);
               continue;
             }
-
-            const currencyCode = (row.currencyCode || "USD").toUpperCase();
-            if (!VALID_CURRENCIES.includes(currencyCode)) {
-              errors.push(`Row ${rowNum} (${row.containerNumber}): Invalid currency "${row.currencyCode}"`);
-              continue;
-            }
-
-            const ratePerKg = toMoney(row.ratePerKg).toNumber();
-            const totalKg = toMoney(row.totalKg).toNumber();
-
-            if (row.totalKg && parseMoneyInput(row.totalKg) === null) {
-              errors.push(`Row ${rowNum} (${row.containerNumber}): Invalid Total Kg value`);
-              continue;
-            }
-            if (row.ratePerKg && parseMoneyInput(row.ratePerKg) === null) {
-              errors.push(`Row ${rowNum} (${row.containerNumber}): Invalid Rate/Kg value`);
-              continue;
-            }
-
-            const fxSource = (row.fxSource || "").toUpperCase() === "MANUAL" ? "manual" : "auto";
+            const { status, currencyCode, ratePerKg, totalKg, fxSource, manualRate } = parsedRow;
             const today = getClientDate(req);
             const importDate = row.arrivalDate || today;
 
-            let manualRate: number | null = null;
-            if (fxSource === "manual" && row.fxRateToUsd) {
-              const parsedManualRate = toMoney(row.fxRateToUsd).toNumber();
-              if (currencyCode !== "USD" && !(parsedManualRate > 0)) {
-                errors.push(`Row ${rowNum} (${row.containerNumber}): Invalid manual fxRateToUsd for ${currencyCode}`);
-                continue;
-              }
-              manualRate = parsedManualRate;
-            } else if (fxSource === "manual") {
-              errors.push(
-                `Row ${rowNum} (${row.containerNumber}): fxSource is MANUAL but fxRateToUsd was not provided`
-              );
-              continue;
-            }
             // Phase 19 C (M2): the recorded factory rate on or before the row's date
             // (a manual row rate is used only where one exists); the row is refused
             // otherwise. It used to fetch an external rate and mark it confirmed.
@@ -155,8 +188,9 @@ export function registerFactoryContainerImportRoutes(app: Express) {
               let supplierId: number | null = null;
               if (row.supplierName && row.supplierName.trim()) {
                 const key = row.supplierName.toLowerCase().trim();
-                if (supplierMap.has(key)) {
-                  supplierId = supplierMap.get(key)!;
+                const knownSupplierId = supplierMap.get(key);
+                if (knownSupplierId !== undefined) {
+                  supplierId = knownSupplierId;
                 } else {
                   const [newSupplier] = await tx
                     .insert(factorySuppliers)
@@ -201,12 +235,13 @@ export function registerFactoryContainerImportRoutes(app: Express) {
                 })
                 .returning();
 
-              const excelDescParts = [
-                container.containerNumber,
-                row.supplierName?.trim() || null,
-                totalKg > 0 ? `${totalKg.toLocaleString()} kg` : null,
-                ratePerKg > 0 ? `${ratePerKg} ${currencyCode}/kg` : null,
-              ].filter(Boolean);
+              const excelDescParts = containerImportDescriptionParts({
+                containerNumber: container.containerNumber,
+                supplierName: row.supplierName,
+                totalKg,
+                ratePerKg,
+                currencyCode,
+              });
               await writeDaybookEntry(tx, {
                 companyId,
                 txDate: container.arrivalDate || importDate,

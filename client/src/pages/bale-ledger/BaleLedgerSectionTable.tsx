@@ -22,8 +22,9 @@ export function groupByCategory(rows: BucketRow[]): { category: string; items: B
   const map = new Map<string, BucketRow[]>();
   for (const row of rows) {
     const cat = row.categoryName || "—";
-    if (!map.has(cat)) map.set(cat, []);
-    map.get(cat)!.push(row);
+    const bucket = map.get(cat);
+    if (bucket) bucket.push(row);
+    else map.set(cat, [row]);
   }
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }

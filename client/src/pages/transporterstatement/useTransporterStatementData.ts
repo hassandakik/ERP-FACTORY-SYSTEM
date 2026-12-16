@@ -77,7 +77,7 @@ export function useTransporterStatementData() {
 
   // Settings mutation callback
   function handleSettingsSaved() {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
     });
   }
@@ -87,7 +87,7 @@ export function useTransporterStatementData() {
     mutationFn: ({ entryId, dueDate }: { entryId: number; dueDate: string | null }) =>
       apiRequest("PUT", `/api/transporter-entry-due-dates/${entryId}`, { dueDate }),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
       });
     },

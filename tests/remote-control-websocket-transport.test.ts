@@ -26,7 +26,7 @@ vi.mock("../server/services/remote-support-audit/remoteSupportAuditService", asy
   writeRemoteSupportAudit: audit.blocked,
 }));
 
-import type { WebSocket } from "ws";
+import { WebSocket } from "ws";
 import {
   cleanupRemoteControlWebSocket,
   handleRemoteControlWebSocketMessage,
@@ -49,12 +49,21 @@ import { updateRemoteSupportFlags } from "../server/services/remote-support-runt
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
 type Sent = Record<string, unknown>;
+/**
+ * ws's own server builds each accepted socket as `new WebSocket(null, undefined, serverOptions)`;
+ * the declared constructor names only the address, so the server-side form is spelled out here.
+ */
+const ServerSideWebSocket: new (address: null, protocols: undefined, options: { autoPong: boolean }) => WebSocket =
+  WebSocket;
+
+/** A real server-side socket (never connected): open or closed, with what it sends recorded. */
 function fakeSocket(open = true) {
   const sent: Sent[] = [];
-  const socket = {
-    readyState: open ? 1 : 3,
-    send: vi.fn((payload: string) => sent.push(JSON.parse(payload))),
-  } as unknown as WebSocket;
+  const socket = new ServerSideWebSocket(null, undefined, { autoPong: false });
+  Object.defineProperty(socket, "readyState", { value: open ? WebSocket.OPEN : WebSocket.CLOSED });
+  vi.spyOn(socket, "send").mockImplementation((payload) => {
+    sent.push(JSON.parse(String(payload)));
+  });
   return { socket, sent };
 }
 

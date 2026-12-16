@@ -133,7 +133,7 @@ export function postingInput(
  * path-based company scope never sees: each must be the user's own.
  */
 export async function refusedSaleBodyId(
-  session: Request["session"],
+  session: Pick<Request["session"], "factoryCompanyId" | "currentCompanyId">,
   companyId: number,
   locationId: unknown,
   cashAccountId: unknown,

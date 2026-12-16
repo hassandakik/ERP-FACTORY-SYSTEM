@@ -161,10 +161,10 @@ describe("strict supplier company ownership", () => {
 
     expect(parentResponse.status).toBe(200);
     expect(childResponse.status).toBe(200);
-    expect(parentResponse.body.some((supplier: any) => supplier.id === parentSupplierId)).toBe(true);
-    expect(parentResponse.body.some((supplier: any) => supplier.id === childSupplierId)).toBe(false);
-    expect(childResponse.body.some((supplier: any) => supplier.id === childSupplierId)).toBe(true);
-    expect(childResponse.body.some((supplier: any) => supplier.id === parentSupplierId)).toBe(false);
+    expect(parentResponse.body.some((supplier: { id: number }) => supplier.id === parentSupplierId)).toBe(true);
+    expect(parentResponse.body.some((supplier: { id: number }) => supplier.id === childSupplierId)).toBe(false);
+    expect(childResponse.body.some((supplier: { id: number }) => supplier.id === childSupplierId)).toBe(true);
+    expect(childResponse.body.some((supplier: { id: number }) => supplier.id === parentSupplierId)).toBe(false);
   });
 
   it("does not expose a foreign supplier by ID, balance, or stats", async () => {
@@ -177,7 +177,7 @@ describe("strict supplier company ownership", () => {
     expect(detail.status).toBe(404);
     expect(balance.status).toBe(404);
     expect(stats.status).toBe(200);
-    expect(stats.body.some((supplier: any) => supplier.id === parentSupplierId)).toBe(false);
+    expect(stats.body.some((supplier: { id: number }) => supplier.id === parentSupplierId)).toBe(false);
   });
 
   it("rejects an active-company override in the supplier list", async () => {

@@ -16,7 +16,7 @@ const switched = {
 };
 
 /** What a request that loaded the session before the switch would save. */
-function staleWrite(overrides: Record<string, unknown> = {}) {
+function staleWrite(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     userId: "user-1",
     currentCompanyId: 30,
@@ -25,7 +25,7 @@ function staleWrite(overrides: Record<string, unknown> = {}) {
     companyRevision: "rev-1",
     lastSeenAt: 999,
     ...overrides,
-  } as Record<string, unknown>;
+  };
 }
 
 describe("session company write guard", () => {
@@ -73,19 +73,19 @@ describe("session company write guard", () => {
     let readError: unknown = null;
     const store = {
       get: (_sid: string, callback: (error: unknown, session?: unknown) => void) => callback(readError, stored),
-      set: (_sid: string, session: never, callback?: (error?: unknown) => void) => {
-        saved.push(session as Record<string, unknown>);
+      set: (_sid: string, session: Record<string, unknown>, callback?: (error?: unknown) => void) => {
+        saved.push(session);
         callback?.();
       },
     };
     guardCompanySelectionWrites(store);
 
-    store.set("sid", staleWrite() as never);
+    store.set("sid", staleWrite());
     expect(saved[0].currentCompanyId).toBe(31);
 
     readError = new Error("database unavailable");
     stored = null;
-    store.set("sid", staleWrite() as never);
+    store.set("sid", staleWrite());
     expect(saved[1].currentCompanyId).toBe(30);
   });
 });

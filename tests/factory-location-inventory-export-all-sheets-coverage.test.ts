@@ -11,13 +11,14 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { loadingWithBales } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const URL = "/api/factory/location-inventory/export/all";
 let seq = 0;
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 
@@ -66,7 +67,7 @@ async function workbook(w: FactoryWorld, query = "") {
   expect(res.status).toBe(200);
   expect(res.headers["content-disposition"]).toMatch(/inventory_all_locations_/);
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(res.body as unknown as ExcelJS.Buffer);
+  await wb.xlsx.load(res.body as ExcelJS.Buffer);
   return wb;
 }
 
@@ -85,29 +86,31 @@ describe("factory all-locations inventory workbook", () => {
         "Bale Details",
         "Garbage & Wiper Details",
       ]);
-      const summary = text(wb.getWorksheet("Stock Summary")!);
+      const summary = text(defined(wb.getWorksheet("Stock Summary"), "Stock Summary worksheet"));
       expect(summary).toContain("Yard");
       expect(summary).toContain("Annex");
       expect(summary).toContain("Unknown");
-      const wg = text(wb.getWorksheet("Wipers & Garbage")!);
+      const wg = text(defined(wb.getWorksheet("Wipers & Garbage"), "Wipers & Garbage worksheet"));
       expect(wg).toContain("Wiper Mix");
       expect(wg).toContain("Location #0");
-      expect(text(wb.getWorksheet("Bale Details")!)).not.toContain(reservedRef);
-      expect(headers(wb.getWorksheet("Bale Details")!)).toMatch(/Cost/i);
+      expect(text(defined(wb.getWorksheet("Bale Details"), "Bale Details worksheet"))).not.toContain(reservedRef);
+      expect(headers(defined(wb.getWorksheet("Bale Details"), "Bale Details worksheet"))).toMatch(/Cost/i);
     }));
 
   it("drops the cost columns when the request or the factory settings hide cost", () =>
     withFactoryWorld(async (w) => {
       await seed(w);
       const noCost = await workbook(w, "?includeCost=0");
-      expect(headers(noCost.getWorksheet("Bale Details")!)).not.toMatch(/Cost/i);
+      expect(headers(defined(noCost.getWorksheet("Bale Details"), "Bale Details worksheet"))).not.toMatch(/Cost/i);
       await w.q(
         `INSERT INTO factory_settings (company_id, hide_avg_cost) VALUES ($1, TRUE)
            ON CONFLICT (company_id) DO UPDATE SET hide_avg_cost = TRUE`,
         [w.companyId]
       );
       const hidden = await workbook(w);
-      expect(headers(hidden.getWorksheet("Garbage & Wiper Details")!)).not.toMatch(/Cost/i);
+      expect(
+        headers(defined(hidden.getWorksheet("Garbage & Wiper Details"), "Garbage & Wiper Details worksheet"))
+      ).not.toMatch(/Cost/i);
     }));
 
   it("writes empty sheets when nothing is in stock", () =>

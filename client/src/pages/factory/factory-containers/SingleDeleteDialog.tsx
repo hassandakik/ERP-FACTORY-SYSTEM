@@ -43,7 +43,7 @@ export function SingleDeleteDialog({ containerId, onClose }: SingleDeleteDialogP
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       toast({ title: "Deleted", description: "Container removed" });
       onClose();
     },

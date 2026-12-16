@@ -27,33 +27,24 @@ import { registerRawStockReceiptRoutes } from "../server/routes/factory/raw-stoc
 import { registerRawStockAdjRoutes } from "../server/routes/factory/raw-stock/rawStockAdjRoutes";
 import { registerFactoryMixBatchFinalizeDeleteRoutes } from "../server/routes/factory/mix-batches/finalize-delete";
 import { registerFactoryMixBatchConsumeRoutes } from "../server/routes/factory/mix-batches/consume";
+import express, { type Request, type Response } from "express";
+import { registeredRoutes } from "./helpers/fakeRouteApp";
 
 const PREFIX = "w11fuf";
 const today = new Date().toISOString().slice(0, 10);
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler[]>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 let companyId: number;
 let supplierId: number;
 let containerId: number;
 
 async function call(route: string, req: Record<string, unknown> = {}) {
-  const handlers = routes.get(route);
+  const handlers = registeredRoutes(fakeApp).get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
   let body: unknown;
-  const res: Record<string, unknown> = {
+  const double: Pick<Response, "status" | "json"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -63,6 +54,7 @@ async function call(route: string, req: Record<string, unknown> = {}) {
       return res;
     },
   };
+  const res = double as Response;
   const headers: Record<string, string> = { "x-client-date": today };
   const request = {
     params: {},
@@ -76,7 +68,7 @@ async function call(route: string, req: Record<string, unknown> = {}) {
   };
   for (const [index, handler] of handlers.entries()) {
     let next = false;
-    await handler(request, res, () => {
+    await handler(request as Request, res, () => {
       next = true;
     });
     if (index < handlers.length - 1 && !next) break;

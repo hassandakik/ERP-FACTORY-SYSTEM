@@ -120,8 +120,8 @@ export function useFactoryBaleRelabelingState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/relabel/sessions"], refetchType: "active" });
       setApplyResult(data);
       setStep("done");
       toast({ title: "Relabeling applied", description: `${data.items.length} bales recoded successfully` });

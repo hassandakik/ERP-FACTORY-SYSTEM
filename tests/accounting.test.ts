@@ -4,14 +4,26 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "accttest";
 
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 
-function accountsFromResponse(body: any): any[] {
-  return Array.isArray(body) ? body : Array.isArray(body?.accounts) ? body.accounts : [];
+interface AccountRow {
+  id: number | string;
+  code?: string;
+}
+
+interface VoucherRow {
+  id: number;
+}
+
+function accountsFromResponse(body: unknown): AccountRow[] {
+  if (Array.isArray(body)) return body;
+  const accounts = (body as { accounts?: unknown } | null | undefined)?.accounts;
+  return Array.isArray(accounts) ? accounts : [];
 }
 
 async function loginAsTestUser() {
@@ -81,8 +93,9 @@ function paymentReceiptBody(
   };
 }
 
-function voucherIdFrom(body: any): number | undefined {
-  return body?.voucher?.id ?? body?.id ?? body?.voucherId;
+function voucherIdFrom(body: unknown): number | undefined {
+  const posted = body as { voucher?: { id?: number }; id?: number; voucherId?: number } | null | undefined;
+  return posted?.voucher?.id ?? posted?.id ?? posted?.voucherId;
 }
 
 async function assertVoucherBalanced(voucherId: number) {
@@ -115,7 +128,7 @@ describe("Ledger Accounts — API", () => {
   it("accounts/all includes the seeded cash account", async () => {
     const res = await agent.get("/api/accounts/all");
     expect(res.status).toBe(200);
-    const found = accountsFromResponse(res.body).some((account: any) => {
+    const found = accountsFromResponse(res.body).some((account) => {
       const numId = typeof account.id === "string" ? parseInt(account.id.replace(/\D/g, ""), 10) : account.id;
       return numId === ctx.cashAccountId;
     });
@@ -125,7 +138,7 @@ describe("Ledger Accounts — API", () => {
   it("accounts/all includes the seeded sales account", async () => {
     const res = await agent.get("/api/accounts/all");
     expect(res.status).toBe(200);
-    const found = accountsFromResponse(res.body).some((account: any) => {
+    const found = accountsFromResponse(res.body).some((account) => {
       const numId = typeof account.id === "string" ? parseInt(account.id.replace(/\D/g, ""), 10) : account.id;
       return numId === ctx.salesAccountId;
     });
@@ -153,7 +166,7 @@ describe("Ledger Accounts — API", () => {
 
     try {
       const res = await agent.get("/api/accounts/all");
-      const codes = accountsFromResponse(res.body).map((account: any) => account.code);
+      const codes = accountsFromResponse(res.body).map((account) => account.code);
       expect(codes).not.toContain(uniqueCode);
     } finally {
       await db.delete(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, otherAccount.id));
@@ -184,7 +197,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("Payment voucher entries balance (debit = credit)", async () => {
@@ -195,7 +208,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("Receipt voucher entries balance (debit = credit)", async () => {
@@ -206,7 +219,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(createRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(createRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 
   it("a POS sale creates balanced voucher entries", async () => {
@@ -233,7 +246,7 @@ describe("Accounting — Voucher DR=CR Invariant", () => {
     expect(saleRes.status).toBeLessThan(300);
     const voucherId = voucherIdFrom(saleRes.body);
     expect(voucherId).toBeDefined();
-    await assertVoucherBalanced(voucherId!);
+    await assertVoucherBalanced(defined(voucherId, "voucherId"));
   });
 });
 
@@ -297,7 +310,7 @@ describe("Accounting — Company Isolation", () => {
 
     try {
       const res = await agent.get("/api/accounts/all");
-      const codes = accountsFromResponse(res.body).map((account: any) => account.code);
+      const codes = accountsFromResponse(res.body).map((account) => account.code);
       expect(codes).not.toContain(uniqueCode);
     } finally {
       await db.delete(schema.ledgerAccounts).where(eq(schema.ledgerAccounts.id, otherAccount.id));
@@ -315,7 +328,7 @@ describe("Accounting — Company Isolation", () => {
       .values({
         companyId: otherCompany.id,
         voucherType: "Journal",
-        voucherDate: new Date(),
+        voucherDate: new Date().toISOString().slice(0, 10),
         description: "Leak test voucher",
         voucherNumber: `LEAK-${Date.now()}`,
         totalAmount: "0",
@@ -327,7 +340,7 @@ describe("Accounting — Company Isolation", () => {
       const res = await agent.get("/api/vouchers");
       expect(res.status).toBe(200);
       const vouchers = Array.isArray(res.body) ? res.body : (res.body?.vouchers ?? []);
-      expect(vouchers.some((voucher: any) => voucher.id === otherVoucher.id)).toBe(false);
+      expect(vouchers.some((voucher: VoucherRow) => voucher.id === otherVoucher.id)).toBe(false);
     } finally {
       await db.delete(schema.vouchers).where(eq(schema.vouchers.id, otherVoucher.id));
       await db.delete(schema.companies).where(eq(schema.companies.id, otherCompany.id));

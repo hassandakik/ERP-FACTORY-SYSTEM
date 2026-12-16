@@ -24,7 +24,7 @@ type Row = Record<string, unknown>;
 
 async function rows<T extends Row>(query: ReturnType<typeof sql>): Promise<T[]> {
   const result = await db.execute<T>(query);
-  return result.rows as unknown as T[];
+  return result.rows as T[];
 }
 
 function warnCheck(key: string, explanation: string, samples: Row[], amount: string | null): IntegrityCheck {

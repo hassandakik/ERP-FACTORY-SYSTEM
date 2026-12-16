@@ -64,7 +64,7 @@ describe("mix-batch costing integrity", () => {
       afterTotalCost: "240",
       unitCostPerKg: "0.8",
     });
-    expect(deps.persistSupplierStates).toHaveBeenCalledBefore(deps.persistMixBatchCost as any);
+    expect(deps.persistSupplierStates).toHaveBeenCalledBefore(vi.mocked(deps.persistMixBatchCost));
   });
 
   it("rejects a stale displayed supplier rate", async () => {
@@ -115,8 +115,6 @@ describe("mix-batch costing integrity", () => {
   it("rejects duplicate supplier components", async () => {
     const changed = request();
     changed.components[1].supplierId = 10;
-    await expect(createMixBatchCostTx({}, changed, adapter())).rejects.toBeInstanceOf(
-      MixBatchCostingValidationError
-    );
+    await expect(createMixBatchCostTx({}, changed, adapter())).rejects.toBeInstanceOf(MixBatchCostingValidationError);
   });
 });

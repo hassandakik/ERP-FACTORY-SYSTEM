@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState, useEffect, useRef } from "react";
 import { searchAny } from "@shared/searchNormalization";
 import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";
@@ -118,7 +119,7 @@ export function useFactoryStockAllocationV5Model() {
       });
       // Retain the legacy red/green meaning for available balance. Header,
       // filters and export design come from the universal workbook builder.
-      const worksheet = workbook.getWorksheet("Stock Allocation")!;
+      const worksheet = defined(workbook.getWorksheet("Stock Allocation"), "Stock Allocation worksheet");
       rows.forEach((row, i) => {
         const cell = worksheet.getRow(i + 6).getCell(6);
         cell.fill = {

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, type RefObject } from "react";
 import type { Company } from "@/contexts/CompanyContext";
 import type { CompanySwitchQueue } from "@/lib/companySwitchQueue";
@@ -5,6 +6,7 @@ import { subscribeToCompanySessionChanges, type CompanySessionSignal } from "@/l
 import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
 import { queryClient } from "@/lib/queryClient";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
+import { clientLog } from "@/lib/clientLog";
 
 // Machine-readable diagnostics, not user-facing copy. Keep them out of Error
 // literal arguments so the UI translation audit treats them as identifiers.
@@ -88,7 +90,7 @@ export function useCompanySessionFollower({
           // A resume probe detected an actual change: unmount all old-company
           // UI before admitting any newly scoped business responses.
           onTransitionStart("selection");
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             if (disposed) return;
             // Another local switch may have completed while waiting in the
             // queue; always re-read after obtaining the session boundary.
@@ -118,7 +120,7 @@ export function useCompanySessionFollower({
               reconcile(attempt + 1);
             }, 2000);
           } else if (!rerunRequested) {
-            console.error("[Company] Could not verify the shared company session.", error);
+            clientLog.error("[Company] Could not verify the shared company session.", error);
           }
         })
         .finally(() => {

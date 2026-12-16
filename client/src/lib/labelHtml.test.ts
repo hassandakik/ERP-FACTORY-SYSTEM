@@ -7,6 +7,7 @@
  * reference number under a barcode is worse than one that fails to print, and
  * nothing here was covered beyond the number formatter.
  */
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import { getPriorityScanLetter, getPriorityScanLetterInk, PRIORITY_SCAN_COLORS } from "@shared/priorityScanColors";
 import {
@@ -349,9 +350,13 @@ describe("Automatic Priority Printing labels", () => {
       expect(html).toContain('data-priority-color="#dc2626"');
       expect(html).toContain('data-priority-color="#2563eb"');
       const doc = new DOMParser().parseFromString(html, "text/html");
-      const normal = [...doc.querySelectorAll(".barcode-number, .ref-barcode-number")]
-        .find((node) => node.textContent === "NORMAL-02")!
-        .closest(".code-label, .label")!;
+      const normalNumber = defined(
+        [...doc.querySelectorAll(".barcode-number, .ref-barcode-number")].find(
+          (node) => node.textContent === "NORMAL-02"
+        ),
+        "NORMAL-02 barcode number"
+      );
+      const normal = defined(normalNumber.closest(".code-label, .label"), "NORMAL-02 label");
       expect(normal).not.toBeNull();
       expect(normal.querySelector(".priority-color-box")).toBeNull();
       expect(normal.querySelector('img[alt="Logo"]')).not.toBeNull();
@@ -385,7 +390,10 @@ describe("Pressing/Production priority logo replacement", () => {
     // The ordinary logo text is replaced; the box shows only its small "HMD" mark.
     expect(html).not.toContain('class="logo-text"');
     expect(html).not.toContain("INTERNATIONAL GROUP");
-    const box = new DOMParser().parseFromString(html, "text/html").querySelector(".priority-color-box")!;
+    const box = defined(
+      new DOMParser().parseFromString(html, "text/html").querySelector(".priority-color-box"),
+      "priority color box"
+    );
     expect(box.children).toHaveLength(1);
     expect(box.textContent).toBe("HMD");
     expect(() => renderLegacyPriorityLogo({ referenceNumber: "R1", priorityColor: "url(x)" })).toThrow(

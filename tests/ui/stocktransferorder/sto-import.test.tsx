@@ -3,6 +3,7 @@
  * previewed as quantity changes to the current order, then applied; the
  * template and the preview can be downloaded.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
@@ -19,8 +20,8 @@ vi.mock("@/lib/downloadBlob", () => ({
 const pdf = vi.hoisted(() => ({ saved: [] as string[], tables: [] as unknown[] }));
 vi.mock("jspdf", () => ({
   jsPDF: class {
-    setFontSize() {}
-    text() {}
+    setFontSize = vi.fn();
+    text = vi.fn();
     save(name: string) {
       pdf.saved.push(name);
     }
@@ -40,7 +41,9 @@ async function sheetRows(blob: Blob): Promise<unknown[][]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await blob.arrayBuffer());
   const rows: unknown[][] = [];
-  workbook.getWorksheet(1)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+  defined(workbook.getWorksheet(1), "workbook.getWorksheet(1)").eachRow((row) =>
+    rows.push((row.values as unknown[]).slice(1))
+  );
   return rows;
 }
 

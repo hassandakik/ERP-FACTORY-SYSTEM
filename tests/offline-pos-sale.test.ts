@@ -56,7 +56,7 @@ function sale(body: Record<string, unknown>) {
           items: [{ stockItemId: ctx.stockItemIds[0], quantity: 2, rate: 12.5 }],
           voucherDate: "2026-10-31",
           ...body,
-        } as never,
+        },
       },
       { isSpCompany: false }
     )
@@ -370,7 +370,7 @@ describe("Phase 9 offline POS sale cloud replay", () => {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const event = editEvent as unknown as Phase9PosSaleEditEvent;
+        const event = editEvent as Phase9PosSaleEditEvent;
         await phase9PosSaleEditApplyHandler.authorize(client, event);
         const result = await phase9PosSaleEditApplyHandler.apply(client, event, { overrideConflicts: [] });
         expect(await phase9PosSaleEditApplyHandler.verify(client, event, result)).toBe(true);
@@ -434,7 +434,7 @@ describe("Phase 9 offline POS sale cloud replay", () => {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const event = cancelEvent as unknown as Phase9PosSaleCancelEvent;
+        const event = cancelEvent as Phase9PosSaleCancelEvent;
         await phase9PosSaleCancelApplyHandler.authorize(client, event);
         const result = await phase9PosSaleCancelApplyHandler.apply(client, event);
         expect(await phase9PosSaleCancelApplyHandler.verify(client, event, result)).toBe(true);

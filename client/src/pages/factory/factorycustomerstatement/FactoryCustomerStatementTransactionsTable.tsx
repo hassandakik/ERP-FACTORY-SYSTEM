@@ -8,6 +8,7 @@ import { drCrClass } from "@/lib/formatNumber";
 import { fmtMoney, fmtNum } from "./statementHelpers";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "../shared/factoryA11yProps";
+import { voidAsync } from "@/lib/voidAsync";
 
 type StatementNoteProps = Pick<
   ReturnType<typeof useFactoryCustomerStatementState>,
@@ -30,7 +31,7 @@ function StatementNoteCell({
         onChange={(e) =>
           typeof entry.id === "number" && setRowNotes((prev) => ({ ...prev, [entry.id]: e.target.value }))
         }
-        onBlur={() => saveRowNote(entry.id, rowNotes[entry.id] ?? "")}
+        onBlur={voidAsync(() => saveRowNote(entry.id, rowNotes[entry.id] ?? ""))}
         placeholder={typeof entry.id === "string" ? "—" : "Add note…"}
         disabled={!recordChanges.allowed || savingRowNote === entry.id || typeof entry.id === "string"}
         title={recordChanges.reason ?? undefined}

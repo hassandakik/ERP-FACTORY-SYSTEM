@@ -22,6 +22,7 @@ import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { getCompanyBusinessDate } from "../server/lib/dateUtils";
+import { defined } from "@shared/defined";
 
 const PREFIX = "concretaillast";
 let ctx: TestContext;
@@ -193,7 +194,10 @@ describe("Retail POS: two sales of the last unit", () => {
 
     const responses = await Promise.all([sell("till-1"), sell("till-2")]);
     expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
-    const refused = responses.find((response) => response.status !== 201)!;
+    const refused = defined(
+      responses.find((response) => response.status !== 201),
+      "responses entry with status !== 201"
+    );
     expect(refused.body.message).toMatch(/Insufficient stock/);
 
     expect(await onHand()).toBe(0);

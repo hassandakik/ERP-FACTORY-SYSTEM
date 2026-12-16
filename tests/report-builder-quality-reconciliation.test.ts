@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { compileTemplateSnapshot, templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
-import type { ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
+import type { ReportCellValue, ReportSourceResult, ReportSourceRow } from "../shared/reportBuilder/dataSources";
 import type { ReportSnapshot, ReportSnapshotMetadata } from "../shared/reportBuilder/snapshot";
 import type { PlannedCell, WorksheetPlan } from "../shared/reportBuilder/worksheetLayout";
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/report-generation/qualityWorkbook";
-import { reconcileDataset, reconcilePlan } from "../server/services/reportBuilder/report-generation/qualityReconciliation";
-import { describeDataset, normalizeSourceRequest, sha256 } from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
+import {
+  reconcileDataset,
+  reconcilePlan,
+} from "../server/services/reportBuilder/report-generation/qualityReconciliation";
+import {
+  describeDataset,
+  normalizeSourceRequest,
+  sha256,
+} from "../server/services/reportBuilder/automation-grant/snapshotProvenance";
 
 // Independent tamper checks for reconcilePlan: every restructured section and
 // source verifier must still turn a wrong value into the same issue code.
@@ -419,7 +426,7 @@ describe("dataset reconciliation branches", () => {
       { ...common, recordId: 4, rowKind: "closing", entryId: null, debit: "0", credit: "0", runningBalance: "12" },
     ];
     const statement = (changed: ReportSourceRow[]) => () => reconcileDataset(captured("account-statement", changed));
-    const patch = (i: number, values: Record<string, unknown>) =>
+    const patch = (i: number, values: Record<string, ReportCellValue>) =>
       rows.map((r, j) => (i === j ? { ...r, ...values } : r));
     expect(statement(rows)).not.toThrow();
     for (const changed of [

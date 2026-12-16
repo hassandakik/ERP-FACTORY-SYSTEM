@@ -9,6 +9,7 @@ import {
 } from "./useAnalyticsLegacyWithExpenseParents";
 import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 import { useAnalyticsLegacyStockAndContainers } from "./useAnalyticsLegacyStockAndContainers";
+import { clientLog } from "@/lib/clientLog";
 
 export function useAnalyticsLegacyProfitAndLoss({
   accounts,
@@ -96,7 +97,8 @@ export function useAnalyticsLegacyProfitAndLoss({
       if (plEndDate) params.set("endDate", plEndDate);
       const suffix = params.toString() ? `?${params}` : "";
       const indirectParams = new URLSearchParams(params);
-      if (appMode !== "factory" && selectedCompany?.companyType === "erp") indirectParams.set("includeStockMixing", "1");
+      if (appMode !== "factory" && selectedCompany?.companyType === "erp")
+        indirectParams.set("includeStockMixing", "1");
       const indirectSuffix = indirectParams.toString() ? `?${indirectParams}` : "";
       const [directResponse, indirectResponse] = await Promise.all([
         fetch(`${base}/direct-expenses${suffix}`, { credentials: "include" }),
@@ -175,7 +177,7 @@ export function useAnalyticsLegacyProfitAndLoss({
             setStockGroupItems(new Map(stockGroupItems).set(groupId, data));
           }
         } catch (error) {
-          console.error("Failed to fetch stock group items:", error);
+          clientLog.error("Failed to fetch stock group items:", error);
         }
       }
     }

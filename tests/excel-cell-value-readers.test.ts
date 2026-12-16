@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { cellErrorText, cellFormula, cellResultText, cellText, isCellErrorValue } from "../server/lib/excelCellValue";
 import { scanErrors } from "../server/services/sp-sales-form-v2/workbookErrorScanner";
+import { defined } from "@shared/defined";
 
 /** Round-trips a workbook through xlsx so cells come back as ExcelJS parses them, not as they were set. */
 async function roundTrip(build: (ws: ExcelJS.Worksheet) => void): Promise<ExcelJS.Workbook> {
@@ -133,7 +134,7 @@ describe("scanErrors on a re-read workbook", () => {
     });
 
     expect(scanErrors(wb)).toEqual([]);
-    expect(cellErrorText(wb.getWorksheet("ENTRY")!.getCell("A1").value)).toBe("#DIV/0!");
+    expect(cellErrorText(defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet").getCell("A1").value)).toBe("#DIV/0!");
   });
 
   it("skips hidden sheets", async () => {

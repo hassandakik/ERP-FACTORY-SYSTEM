@@ -21,7 +21,7 @@ beforeEach(async () => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   const { logger } = await import("../server/lib/logger");
-  info = vi.spyOn(logger, "info").mockImplementation(() => logger) as never;
+  info = vi.spyOn(logger, "info").mockImplementation(() => logger);
   ({ track } = await import("../server/lib/trackingProviders/maerskPublicProvider"));
 });
 

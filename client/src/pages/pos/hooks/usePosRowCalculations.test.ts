@@ -39,7 +39,7 @@ function setup(overrides: Partial<Parameters<typeof usePosRowCalculations>[0]> =
     usePosRowCalculations({
       rows,
       activeRow: null,
-      setRows: setRows as never,
+      setRows,
       setSearchTerm: vi.fn(),
       setZeroStockItem: vi.fn(),
       setZeroStockAlert,

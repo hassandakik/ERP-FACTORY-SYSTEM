@@ -5,31 +5,43 @@
  * under a row lock (tests/pos-sale-stock-lock.test.ts) and /api/auth/me is reset on
  * a company switch (tests/ui/company-query-scope.test.ts).
  */
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { usePosRowCalculations } from "@/pages/pos/hooks/usePosRowCalculations";
+import type { AuthMe } from "@shared/apiTypes";
 
 function sellable(
   stock: number,
-  authUser?: { canSellNegativeStock?: boolean },
-  posUser?: { canSellNegativeStock?: boolean }
+  authUser?: Pick<AuthMe, "canSellNegativeStock">,
+  posUser?: Pick<AuthMe, "canSellNegativeStock">
 ) {
   const setZeroStockItem = vi.fn();
   const setZeroStockAlert = vi.fn();
-  const { ensureItemSellable } = usePosRowCalculations({
-    rows: [],
-    activeRow: 0,
-    setRows: vi.fn(),
-    setSearchTerm: vi.fn(),
-    setZeroStockItem,
-    setZeroStockAlert,
-    lastSoldPrices: {},
-    activeCurrency: "USD",
-    exchangeRate: 1,
-    authUser,
-    posUser,
-    focusCell: vi.fn(),
-  } as never);
-  const allowed = ensureItemSellable({ name: "Last bale", stock: String(stock) } as never);
+  const { result } = renderHook(() =>
+    usePosRowCalculations({
+      rows: [],
+      activeRow: 0,
+      setRows: vi.fn(),
+      setSearchTerm: vi.fn(),
+      setZeroStockItem,
+      setZeroStockAlert,
+      lastSoldPrices: {},
+      activeCurrency: "USD",
+      exchangeRate: 1,
+      // The hook reads only canSellNegativeStock from either user.
+      authUser: authUser as AuthMe | undefined,
+      posUser: posUser as AuthMe | undefined,
+      focusCell: vi.fn(),
+    })
+  );
+  const allowed = result.current.ensureItemSellable({
+    code: "LB",
+    name: "Last bale",
+    stock,
+    price: 0,
+    configuredPrice: 0,
+    stockItemId: 1,
+  });
   return { allowed, alerted: setZeroStockAlert.mock.calls.length > 0, item: setZeroStockItem.mock.calls[0]?.[0] };
 }
 

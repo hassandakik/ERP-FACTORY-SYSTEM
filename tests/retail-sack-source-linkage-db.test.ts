@@ -53,6 +53,7 @@ import {
   withRunningBalances,
 } from "../server/routes/factory/customers-core/statementRows";
 import { finalizeCombinedInvoiceTx } from "../server/routes/factory/customer-orders/loading-dispatch-combined-invoice/loadingDispatchCombinedInvoiceService";
+import { defined } from "@shared/defined";
 
 async function inPair<T>(
   w: FactoryWorld,
@@ -111,7 +112,7 @@ describe("Factory to Retail sack source persistence", () => {
         const preview = await financialPreview(w, orderId, dispatchId);
         const res = await finalizeTrip(w, orderId, dispatchId, {
           confirm: true,
-          sourceFingerprint: preview.source!.sourceFingerprint,
+          sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
           chargeFingerprint: preview.chargeFingerprint,
         });
         expect(res.status).toBe(200);
@@ -143,7 +144,7 @@ describe("Factory to Retail sack source persistence", () => {
         dispatchId,
         baleId: bales[0].baleId,
         expectedRevision: Number(posting.revision),
-        expectedSourceFingerprint: preview.source!.sourceFingerprint,
+        expectedSourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         expectedPayableCost: payableCost,
       };
 
@@ -383,7 +384,11 @@ describe("Factory to Retail sack source persistence", () => {
         ).rejects.toThrow(/already booked|not the original/);
         receiptRequest = { expectedVersion: 1, adoptPayableVoucherId: voucherId, confirmExistingPayable: true };
       }
-      const confirmed = await confirm(receiptRequest);
+      // A first confirmation returns the saved receipt metadata, voucher and version included.
+      const confirmed = (await confirm(receiptRequest)) as Awaited<ReturnType<typeof confirm>> & {
+        voucherId: number;
+        version: number;
+      };
       await expect(confirm(receiptRequest)).resolves.toMatchObject({ replayed: true });
       expect(confirmed).toMatchObject({ status: "pending", receiptKind: "factory", baseTotal: payableCost + "0000" });
       const [actual] = await w.q(
@@ -474,7 +479,7 @@ describe("Factory to Retail sack source persistence", () => {
       const firstPreview = await financialPreview(w, orderId, dispatchId);
       const firstPost = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: firstPreview.source!.sourceFingerprint,
+        sourceFingerprint: defined(firstPreview.source, "firstPreview.source").sourceFingerprint,
         chargeFingerprint: firstPreview.chargeFingerprint,
       });
       expect(firstPost.status).toBe(200);

@@ -31,19 +31,42 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../server/db";
 import { queryClient } from "@/lib/queryClient";
+import type { Query } from "@tanstack/react-query";
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
 import { computeContainerLandedCost } from "../server/services/factory/costing-engine/containerLandedCost";
-import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/costing-engine/factoryCostingEngine";
+import {
+  calculateMovingAverageRate,
+  formatFactoryLockedRate,
+} from "../server/services/factory/costing-engine/factoryCostingEngine";
 import { computeEstimatedAvgCostKg } from "../client/src/pages/factory/production-raw-stock/offloadFormCalculations";
 import { invalidateChargeQueries } from "../client/src/pages/factory/factory-containers/postoffloaddialog/utils";
 import { writeFirstReceiptStockTx } from "../server/services/factory/rawStockOffload/offloadStockTx";
 import { registerRawStockAdjustmentReadRoutes } from "../server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes";
+import type {
+  OffloadCostingResult,
+  OffloadReceiptTerms,
+  OffloadRequest,
+} from "../server/services/factory/rawStockOffload/offloadTypes";
+import type { DbTransaction } from "../server/db";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** A drizzle-style select chain: `from` starts it, every other stage is optional, and it awaits to rows. */
+interface SelectChain {
+  from(source: unknown): unknown;
+  innerJoin?(...args: unknown[]): unknown;
+  leftJoin?(...args: unknown[]): unknown;
+  where?(...args: unknown[]): unknown;
+  for?(...args: unknown[]): unknown;
+  orderBy?(...args: unknown[]): unknown;
+  then?(resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown): Promise<unknown>;
+}
 
 /** A drizzle-style select chain that resolves to the next queued result. */
 function selectFrom(queue: unknown[][]) {
   return () => {
     const result = queue.shift() ?? [];
-    const builder: Record<string, unknown> = {
+    const builder: SelectChain = {
       from: () => builder,
       innerJoin: () => builder,
       leftJoin: () => builder,
@@ -59,28 +82,42 @@ function selectFrom(queue: unknown[][]) {
 
 type LandedCostContainer = Parameters<typeof computeContainerLandedCost>[0];
 type OffloadTxArgs = Parameters<typeof writeFirstReceiptStockTx>;
-type RouteHandler = (req: unknown, res: unknown) => Promise<unknown>;
 
-const buildContainer = (actualReceivedKg: string) =>
-  ({
-    id: 1,
-    companyId: 1,
-    containerNumber: "CMAU7353468",
-    currencyCode: "USD",
-    fxRateToUsd: "1",
-    fxRateToUsdOffload: "1",
-    fxRateConfirmed: true,
-    totalKg: "24000",
-    declaredKg: "24000",
-    actualReceivedKg,
-    ratePerKg: "0.500000",
-    freight: "648",
-    freightCurrencyCode: "USD",
-    otherCharges: "0",
-    commissionAmount: "0",
-    dutyStatus: "NONE",
-    dutyAmount: "0",
-  }) as unknown as LandedCostContainer;
+/** The transaction members the first-receipt stage calls before the test stops it. */
+interface OffloadTxDouble {
+  select?(fields?: unknown): unknown;
+  update?(table: unknown): unknown;
+}
+type ContainerRow = OffloadRequest["container"];
+/** The plan sections the first-receipt stage reads. */
+interface OffloadPlanDouble {
+  request: Omit<Partial<OffloadRequest>, "container"> & { container?: Partial<ContainerRow> };
+  receipt: Partial<OffloadReceiptTerms>;
+  costing: Partial<OffloadCostingResult>;
+}
+
+const buildContainerRow = (actualReceivedKg: string): Partial<ContainerRow> => ({
+  id: 1,
+  companyId: 1,
+  containerNumber: "CMAU7353468",
+  currencyCode: "USD",
+  fxRateToUsd: "1",
+  fxRateToUsdOffload: "1",
+  fxRateConfirmed: true,
+  totalKg: "24000",
+  declaredKg: "24000",
+  actualReceivedKg,
+  ratePerKg: "0.500000",
+  freight: "648",
+  freightCurrencyCode: "USD",
+  otherCharges: "0",
+  commissionAmount: "0",
+  dutyStatus: "NONE",
+  dutyAmount: "0",
+});
+
+// The landed-cost engine reads only these container columns.
+const buildContainer = (actualReceivedKg: string) => buildContainerRow(actualReceivedKg) as LandedCostContainer;
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -174,7 +211,12 @@ describe("partial offload cost consistency", () => {
       [{ netAdjustedKg: "0" }],
     ];
     const supplierUpdates: Array<Record<string, unknown>> = [];
-    const tx = {
+    const plan: OffloadPlanDouble = {
+      request: { companyId: 1, containerId: 1, container: { ...buildContainerRow("21340"), supplierId: 7 } },
+      receipt: { isSubsequentReceipt: false, dReceivedKg: new Decimal("21340") },
+      costing: { dCostPerKgUsd: new Decimal(landed.costPerKgUsd) },
+    };
+    const tx: OffloadTxDouble = {
       select: selectFrom(selects),
       update: () => ({
         set: (values: Record<string, unknown>) => {
@@ -184,17 +226,7 @@ describe("partial offload cost consistency", () => {
       }),
     };
 
-    await expect(
-      writeFirstReceiptStockTx(
-        tx as unknown as OffloadTxArgs[0],
-        {
-          request: { companyId: 1, containerId: 1, container: { ...buildContainer("21340"), supplierId: 7 } },
-          receipt: { isSubsequentReceipt: false, dReceivedKg: new Decimal("21340") },
-          costing: { dCostPerKgUsd: new Decimal(landed.costPerKgUsd) },
-        } as unknown as OffloadTxArgs[1],
-        null
-      )
-    ).rejects.toBe(stop);
+    await expect(writeFirstReceiptStockTx(tx as DbTransaction, plan as OffloadTxArgs[1], null)).rejects.toBe(stop);
 
     expect(selects).toHaveLength(0);
     const expectedRate = calculateMovingAverageRate({
@@ -216,49 +248,47 @@ describe("partial offload cost consistency", () => {
   });
 
   it("receipt history shows the USD rate set at offload, falling back to the native rate", async () => {
-    const handlers = new Map<string, RouteHandler>();
-    const app = {
-      get: (route: string, ...chain: RouteHandler[]) => handlers.set(route, chain[chain.length - 1]),
-    };
-    registerRawStockAdjustmentReadRoutes(app as unknown as Parameters<typeof registerRawStockAdjustmentReadRoutes>[0]);
-
-    vi.spyOn(db, "select").mockImplementation(
-      selectFrom([
-        [],
-        [],
-        [
-          {
-            id: 1,
-            receivedKg: "21340",
-            usedKg: "0",
-            costPerKgUsd: "0.592690",
-            costPerKg: "0.500000",
-            offloadedAt: new Date("2026-05-02T00:00:00Z"),
-            containerNumber: "CMAU7353468",
-            origin: null,
-            currencyCode: "USD",
-          },
-          {
-            id: 2,
-            receivedKg: "10000",
-            usedKg: "0",
-            costPerKgUsd: "0",
-            costPerKg: "0.630000",
-            offloadedAt: new Date("2026-05-01T00:00:00Z"),
-            containerNumber: "LEGACY1",
-            origin: null,
-            currencyCode: "USD",
-          },
-        ],
-      ]) as unknown as typeof db.select
+    const historyHandler = routeHandler(
+      appWithRoutes(registerRawStockAdjustmentReadRoutes),
+      "GET /api/factory/raw-stock/history/:supplierId"
     );
+
+    const nextSelect = selectFrom([
+      [],
+      [],
+      [
+        {
+          id: 1,
+          receivedKg: "21340",
+          usedKg: "0",
+          costPerKgUsd: "0.592690",
+          costPerKg: "0.500000",
+          offloadedAt: new Date("2026-05-02T00:00:00Z"),
+          containerNumber: "CMAU7353468",
+          origin: null,
+          currencyCode: "USD",
+        },
+        {
+          id: 2,
+          receivedKg: "10000",
+          usedKg: "0",
+          costPerKgUsd: "0",
+          costPerKg: "0.630000",
+          offloadedAt: new Date("2026-05-01T00:00:00Z"),
+          containerNumber: "LEGACY1",
+          origin: null,
+          currencyCode: "USD",
+        },
+      ],
+    ]);
+    // Each select the route runs starts a chain that resolves to the next queued result.
+    vi.spyOn(db, "select").mockImplementation(() => nextSelect() as ReturnType<typeof db.select>);
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
+    const request: RequestDouble = { params: { supplierId: "7" }, session: { factoryCompanyId: 1 } };
+    const response: Pick<Response, "status" | "json"> = res;
 
-    await handlers.get("/api/factory/raw-stock/history/:supplierId")!(
-      { params: { supplierId: "7" }, session: { factoryCompanyId: 1 } },
-      res
-    );
+    await historyHandler(request as Request, response as Response, vi.fn());
 
     expect(res.status).not.toHaveBeenCalled();
     const rows = res.json.mock.calls[0][0] as Array<{ rawStockId: number; costPerKg: number }>;
@@ -272,8 +302,13 @@ describe("partial offload cost consistency", () => {
 
     const predicates = invalidateQueries.mock.calls
       .map(([filters]) => filters?.predicate)
-      .filter((predicate): predicate is (query: { queryKey: unknown[] }) => boolean => Boolean(predicate));
-    const matches = (key: unknown) => predicates.some((predicate) => predicate({ queryKey: [key] }));
+      .filter((predicate): predicate is NonNullable<typeof predicate> => Boolean(predicate));
+    const matches = (key: unknown) =>
+      predicates.some((predicate) => {
+        // The predicate reads only the query key.
+        const query: Pick<Query, "queryKey"> = { queryKey: [key] };
+        return predicate(query as Query);
+      });
 
     expect(matches("/api/factory/raw-stock/history/7")).toBe(true);
     expect(matches("/api/factory/raw-stock/history/42")).toBe(true);

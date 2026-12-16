@@ -82,8 +82,8 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Created", description: "Customer created" });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setIsCreateOpen(false);
       resetForm();
     },
@@ -105,7 +105,7 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Updated", description: "Customer updated" });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       setEditingCustomer(null);
       resetForm();
     },
@@ -121,9 +121,9 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Customer deleted", description: "You can restore them from the deleted customers list." });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
       setDeletingCustomer(null);
     },
     onError: (error: Error) => {
@@ -143,9 +143,9 @@ export function useFactoryCustomersState() {
     },
     onSuccess: () => {
       toast({ title: "Customer restored", description: "The customer is now active again." });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customers/deleted"] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;

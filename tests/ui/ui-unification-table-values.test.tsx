@@ -227,7 +227,7 @@ it("shows historical REF SAC currency codes separately on generated sacks and th
     canManage: false,
   };
   installFakeApi().get("/api/factory/master-bales/3/ref-sacs", page);
-  renderWithProviders(<FactoryRefSacPanel companyId={1} master={master} canManage={false} onClose={() => {}} />);
+  renderWithProviders(<FactoryRefSacPanel companyId={1} master={master} canManage={false} onClose={() => undefined} />);
 
   const generated = await screen.findByRole("table");
   expect(within(generated).getByRole("cell", { name: "9,007,199,254,740,993.12 XAF" })).toBeInTheDocument();

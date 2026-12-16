@@ -295,7 +295,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+          void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
           setWeightEditBale(null);
         }}
       />

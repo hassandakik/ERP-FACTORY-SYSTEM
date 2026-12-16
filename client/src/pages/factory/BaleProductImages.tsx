@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { labelled } from "./shared/factoryA11yProps";
 import { activationProps } from "@/lib/keyboardActivation";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 const IMAGE_FILE_INPUT = {
   type: "file",
@@ -74,7 +75,7 @@ export default function BaleProductImages() {
       return res.json();
     },
     onSuccess: () => {
-      if (imagesQueryKey) queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
+      if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
       toast({ title: "Image uploaded" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Upload failed", description: e.message, variant: "destructive" }),
@@ -93,7 +94,7 @@ export default function BaleProductImages() {
       return res.json();
     },
     onSuccess: () => {
-      if (imagesQueryKey) queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
+      if (imagesQueryKey) void queryClient.invalidateQueries({ queryKey: [imagesQueryKey] });
       toast({ title: "Image deleted" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
@@ -259,7 +260,7 @@ export default function BaleProductImages() {
                             size="icon"
                             variant="destructive"
                             className="opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 touch:opacity-100"
-                            onClick={async () => {
+                            onClick={voidAsync(async () => {
                               const confirmed = await confirmAction({
                                 title: "Delete this image?",
                                 description: img.fileName ?? undefined,
@@ -267,7 +268,7 @@ export default function BaleProductImages() {
                                 tone: "destructive",
                               });
                               if (confirmed) deleteMutation.mutate(img.id);
-                            }}
+                            })}
                             disabled={deleteMutation.isPending}
                             aria-label={`Delete ${img.fileName ?? "product image"}`}
                             data-testid={`button-delete-image-${img.id}`}

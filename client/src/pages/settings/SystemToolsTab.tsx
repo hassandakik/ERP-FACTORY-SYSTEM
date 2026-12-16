@@ -48,7 +48,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
     mutationFn: async (parentCompanyId: number | null) =>
       apiRequest("POST", "/api/system/parent-company", { parentCompanyId }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
       toast({ title: "Saved", description: "Parent company updated." });
     },
     onError: () => {

@@ -6,6 +6,8 @@ import { applyPosSaleUpdateTx } from "./edit/updateSaleService";
 import { fetchSpEditAccountingContext } from "./edit/posEditSaleHelpers";
 import { logAudit } from "../../routes/helpers/auditHelpers";
 import { buildPosReplacementSaleItems, type PosItemReplacementInput } from "./itemReplacementPlan";
+import { defined } from "@shared/defined";
+import { PosReplacementAbort, groupValidatedReplacements } from "./itemReplacementValidation";
 
 export type { PosItemReplacementInput } from "./itemReplacementPlan";
 
@@ -16,15 +18,6 @@ export interface PosItemReplacementActor {
   username: string;
   userRole?: string | null;
   canSellNegativeStock: boolean;
-}
-
-class PosReplacementAbort extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: Record<string, unknown>
-  ) {
-    super(String(body.message || "POS item replacement failed"));
-  }
 }
 
 export async function listPosItemReplacementCandidates(params: {
@@ -166,32 +159,7 @@ export async function applyPosItemReplacements(
         }
       }
 
-      const replacementsBySaleItem = new Map<number, PosItemReplacementInput[]>();
-      for (const replacement of replacements) {
-        if (!Number.isFinite(replacement.quantity) || replacement.quantity <= 0) {
-          throw new PosReplacementAbort(400, { message: "Replacement quantity must be greater than zero" });
-        }
-        const sourceRow = saleRowById.get(replacement.saleItemId)!;
-        if (sourceRow.saleItem.stockItemId === replacement.replacementStockItemId) {
-          throw new PosReplacementAbort(400, { message: "Replacement item must be different from the original item" });
-        }
-        const rows = replacementsBySaleItem.get(replacement.saleItemId) || [];
-        rows.push(replacement);
-        replacementsBySaleItem.set(replacement.saleItemId, rows);
-      }
-
-      for (const [saleItemId, rows] of replacementsBySaleItem) {
-        const originalQty = toInventoryDecimal(saleRowById.get(saleItemId)!.saleItem.quantity);
-        const totalReplaceQty = rows.reduce(
-          (sum, row) => sum.plus(toInventoryDecimal(row.quantity)),
-          toInventoryDecimal(0)
-        );
-        if (totalReplaceQty.greaterThan(originalQty)) {
-          throw new PosReplacementAbort(400, {
-            message: `Replacement quantity for sale item ${saleItemId} exceeds the sold quantity ${originalQty.toString()}`,
-          });
-        }
-      }
+      const replacementsBySaleItem = groupValidatedReplacements(replacements, saleRowById);
 
       const voucherRows = await tx.select().from(vouchers).where(inArray(vouchers.id, voucherIds));
       const voucherById = new Map(voucherRows.map((row) => [row.id, row]));
@@ -248,7 +216,8 @@ export async function applyPosItemReplacements(
           .filter((row) => saleRowById.get(row.saleItemId)?.voucherId === voucherId)
           .map((row) => ({
             saleItemId: row.saleItemId,
-            fromStockItemId: saleRowById.get(row.saleItemId)!.saleItem.stockItemId,
+            fromStockItemId: defined(saleRowById.get(row.saleItemId), `sale item ${row.saleItemId}`).saleItem
+              .stockItemId,
             toStockItemId: row.replacementStockItemId,
             quantity: row.quantity,
           }));

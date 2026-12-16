@@ -28,7 +28,7 @@ import { resetPerformanceDashboardForTests } from "../lib/performanceDashboard";
 import { getRequestMetricsSnapshot, requestLogger, resetRequestMetricsForTests } from "./requestLogger";
 
 interface FakeResponse extends Response {
-  destroy(error?: Error): FakeResponse;
+  destroy(error?: Error): this;
   emit(eventName: string | symbol, ...args: unknown[]): boolean;
   writableFinished: boolean;
 }
@@ -42,27 +42,45 @@ function createRequest(path = "/api/reports/slow", headers: Request["headers"] =
     headers,
     session: {},
     route: { path },
-  } as unknown as Request;
+  } as Request;
+}
+
+const responseHeaders = new WeakMap<object, Map<string, unknown>>();
+
+function headerStore(response: object): Map<string, unknown> {
+  let headers = responseHeaders.get(response);
+  if (!headers) {
+    headers = new Map<string, unknown>();
+    responseHeaders.set(response, headers);
+  }
+  return headers;
+}
+
+// Only the members requestLogger touches; FakeResponse is assignable to it, so
+// a single assertion turns it into the Express response the middleware takes.
+class ResponseDouble extends EventEmitter {
+  statusCode = 200;
+  headersSent = false;
+  writableFinished = false;
+  setHeader(name: string, value: unknown): void {
+    headerStore(this).set(name.toLowerCase(), value);
+  }
+  getHeader(name: string): unknown {
+    return headerStore(this).get(name.toLowerCase());
+  }
+  write(..._args: unknown[]): boolean {
+    return true;
+  }
+  end(): this {
+    return this;
+  }
+  destroy(): this {
+    return this;
+  }
 }
 
 function createResponse(): FakeResponse {
-  const emitter = new EventEmitter();
-  const headers = new Map<string, unknown>();
-  const response = Object.assign(emitter, {
-    statusCode: 200,
-    headersSent: false,
-    writableFinished: false,
-    setHeader: vi.fn((name: string, value: unknown) => {
-      headers.set(name.toLowerCase(), value);
-    }),
-    getHeader: vi.fn((name: string) => headers.get(name.toLowerCase())),
-    write: vi.fn(() => true),
-    end: vi.fn(),
-    destroy: vi.fn(),
-  });
-  response.end.mockImplementation(() => response);
-  response.destroy.mockImplementation(() => response);
-  return response as unknown as FakeResponse;
+  return new ResponseDouble() as FakeResponse;
 }
 
 describe("requestLogger health metrics", () => {

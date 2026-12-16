@@ -12,6 +12,7 @@ import {
 } from "../server/services/accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "postidem";
 const IDEMPOTENCY_KEY = "phase2-concurrent-request";
@@ -126,7 +127,12 @@ describe("canonical accounting posting idempotency", () => {
     const persisted = await db
       .select({ id: vouchers.id })
       .from(vouchers)
-      .where(and(eq(vouchers.companyId, ctx.companyId), eq(vouchers.voucherNumber, request.voucher.voucherNumber)));
+      .where(
+        and(
+          eq(vouchers.companyId, ctx.companyId),
+          eq(vouchers.voucherNumber, defined(request.voucher.voucherNumber, "request.voucher.voucherNumber"))
+        )
+      );
     expect(persisted).toHaveLength(1);
   });
 

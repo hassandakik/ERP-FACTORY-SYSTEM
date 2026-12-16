@@ -26,13 +26,14 @@ describe("ERP POS after a sale", () => {
   afterEach(() => vi.useRealTimers());
 
   it("opens the server receipt PDF for printing", async () => {
-    const receipt = { opener: {}, location: { replace: vi.fn() } };
-    vi.spyOn(window, "open").mockReturnValue(receipt as unknown as Window);
+    const replace = vi.fn();
+    const receipt = { opener: {}, location: { replace: (url: string) => replace(url) } };
+    vi.spyOn(window, "open").mockReturnValue(receipt as Window);
     const page = openErpPos({ api: saved });
     const dialog = await saveOneSale(page);
     await page.user.click(within(dialog).getByTestId("button-confirm-print"));
     expect(window.open).toHaveBeenCalledWith("", "_blank");
-    expect(receipt.location.replace).toHaveBeenCalledWith("/api/pos/invoice/900/pdf");
+    expect(replace).toHaveBeenCalledWith("/api/pos/invoice/900/pdf");
     expect(receipt.opener).toBeNull();
   });
 

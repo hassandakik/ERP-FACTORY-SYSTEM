@@ -26,7 +26,7 @@ function step1(overrides: Partial<Step1>): Step1 {
     stockGroups: [],
     inventory: [],
     ...overrides,
-  } as unknown as Step1;
+  } as Step1;
 }
 
 describe("loadErpSalesAndPricingContext", () => {
@@ -133,7 +133,7 @@ describe("loadErpSalesAndPricingContext", () => {
           { stockItemId: loser, locationId: 1, quantity: "2", averageRate: "15", totalValue: "30" },
           { stockItemId: loose, locationId: 1, quantity: "4", averageRate: "8", totalValue: "32" },
         ],
-      } as unknown as Partial<Step1>);
+      } as Partial<Step1>);
 
       const result = await loadErpSalesAndPricingContext({ erc1, companyId });
 

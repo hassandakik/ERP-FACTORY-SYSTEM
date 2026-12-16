@@ -13,6 +13,7 @@
  * IndexedDB is replaced by an in-memory table with the same Dexie surface the
  * engine uses; the legacy localStorage queue is the real module.
  */
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Item = {
@@ -30,10 +31,10 @@ type Item = {
 };
 
 const store = vi.hoisted(() => ({
-  rows: new Map<number, any>(),
+  rows: new Map<number, Item & Record<string, unknown>>(),
   nextId: 1,
   logs: [] as Array<{ type: string; message: string }>,
-  conflicts: [] as any[],
+  conflicts: [] as unknown[],
   state: {} as Record<string, unknown>,
 }));
 
@@ -82,12 +83,12 @@ function enqueue(item: Partial<Item> & { url: string }): number {
 
 function respondWith(map: Record<string, Response | Error>) {
   const calls: string[] = [];
-  window.fetch = vi.fn(async (url: any) => {
+  window.fetch = vi.fn(async (url: RequestInfo | URL, _init?: RequestInit) => {
     calls.push(String(url));
     const r = map[String(url)];
     if (r instanceof Error) throw r;
     return r ? r.clone() : new Response("{}", { status: 200 });
-  }) as any;
+  });
   return calls;
 }
 
@@ -118,8 +119,8 @@ describe("runSync outcome classification", () => {
   it("removes items the server accepted and records the run as idle", async () => {
     const id = enqueue({ url: "/api/factory/bales" });
     respondWith({});
-    const events: any[] = [];
-    window.addEventListener("erp:sync", (e: any) => events.push(e.detail));
+    const events: unknown[] = [];
+    window.addEventListener("erp:sync", (e: Event) => events.push((e as CustomEvent).detail));
 
     const { runSync } = await load();
     await runSync();
@@ -177,8 +178,8 @@ describe("runSync outcome classification", () => {
     const row = store.rows.get(id);
     expect(row).toMatchObject({ status: "pending", retryCount: 3, lastError: "db down" });
     // 3s * 2^3 = 24s backoff.
-    expect(row.nextRetryAt - before).toBeGreaterThanOrEqual(24_000);
-    expect(row.nextRetryAt - before).toBeLessThan(26_000);
+    expect(defined(defined(row, "row").nextRetryAt, "row!.nextRetryAt") - before).toBeGreaterThanOrEqual(24_000);
+    expect(defined(defined(row, "row").nextRetryAt, "row!.nextRetryAt") - before).toBeLessThan(26_000);
   });
 
   it("fails an item for good on its fifth network error", async () => {
@@ -223,8 +224,10 @@ describe("runSync outcome classification", () => {
     const { runSync } = await load();
     await runSync();
 
-    const sent = (window.fetch as any).mock.calls.find((c: any[]) => c[0] === "/api/factory/waste");
-    expect(sent[1].headers["X-Client-Date"]).toBe("2026-09-01");
+    const sent = vi.mocked(window.fetch).mock.calls.find((c) => c[0] === "/api/factory/waste");
+    expect((defined(defined(sent, "sent")[1], "sent![1]").headers as Record<string, string>)["X-Client-Date"]).toBe(
+      "2026-09-01"
+    );
     const left = getQueue();
     expect(left).toHaveLength(1);
     expect(left[0]).toMatchObject({ url: "/api/factory/waste-bad", status: "failed" });
@@ -238,7 +241,7 @@ describe("runSync outcome classification", () => {
         new Promise<Response>((resolve) => {
           release = () => resolve(new Response("{}"));
         })
-    ) as any;
+    );
 
     const { runSync, isSyncInProgress } = await load();
     const first = runSync();

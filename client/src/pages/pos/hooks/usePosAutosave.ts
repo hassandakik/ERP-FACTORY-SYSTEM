@@ -4,6 +4,7 @@ import { upsertPosDraftSummary } from "@/api/posApi";
 import type { PosAutoSaveState } from "../pos-components/posTypes";
 import { prepareAutoSave } from "./posDraftFingerprint";
 import { draftSaveItems } from "../sale/posDraftDisplay";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface PosAutosaveParams {
   autoSaveStateRef: React.MutableRefObject<PosAutoSaveState>;
@@ -43,44 +44,47 @@ export function usePosAutosave({
     let retryNotBefore = 0;
     let transientFailureCount = 0;
 
-    const interval = setInterval(async () => {
-      if (sessionLost) return;
-      const s = { ...autoSaveStateRef.current };
-      if (!s.activeLocation) return;
-      if (autoSaveInProgressRef.current || s.saveDraftIsPending) return;
-      const prepared = prepareAutoSave(s);
-      if (!prepared) return;
-      const { fingerprint } = prepared;
-      if (fingerprint === lastSavedFingerprintRef.current || fingerprint === blockedFingerprint) return;
-      if (Date.now() < retryNotBefore) return;
-      autoSaveInProgressRef.current = true;
-      try {
-        const { data, items } = await persistAutoSave(s, s.activeLocation.id, prepared);
-        if (data?.id) setCurrentDraftId(data.id);
-        upsertPosDraftSummary(s.activeLocation.id, data, items);
-        lastSavedFingerprintRef.current = fingerprint;
-        blockedFingerprint = null;
-        retryNotBefore = 0;
-        transientFailureCount = 0;
-        setLastAutosaved(new Date());
-      } catch (err: unknown) {
-        const status = errorStatus(err);
-        if (status === 401) {
-          sessionLost = true;
-        } else if (status !== null && status >= 400 && status < 500 && ![408, 425, 429].includes(status)) {
-          // Permission/validation/not-found failures will not heal on a timer.
-          // Retry only after the operator changes the draft fingerprint.
-          blockedFingerprint = fingerprint;
-        } else {
-          // Network, 5xx and explicitly retryable HTTP failures get bounded
-          // exponential backoff instead of a fixed three-second retry loop.
-          transientFailureCount += 1;
-          retryNotBefore = Date.now() + Math.min(60_000, 5_000 * 2 ** (transientFailureCount - 1));
+    const interval = setInterval(
+      voidAsync(async () => {
+        if (sessionLost) return;
+        const s = { ...autoSaveStateRef.current };
+        if (!s.activeLocation) return;
+        if (autoSaveInProgressRef.current || s.saveDraftIsPending) return;
+        const prepared = prepareAutoSave(s);
+        if (!prepared) return;
+        const { fingerprint } = prepared;
+        if (fingerprint === lastSavedFingerprintRef.current || fingerprint === blockedFingerprint) return;
+        if (Date.now() < retryNotBefore) return;
+        autoSaveInProgressRef.current = true;
+        try {
+          const { data, items } = await persistAutoSave(s, s.activeLocation.id, prepared);
+          if (data?.id) setCurrentDraftId(data.id);
+          upsertPosDraftSummary(s.activeLocation.id, data, items);
+          lastSavedFingerprintRef.current = fingerprint;
+          blockedFingerprint = null;
+          retryNotBefore = 0;
+          transientFailureCount = 0;
+          setLastAutosaved(new Date());
+        } catch (err: unknown) {
+          const status = errorStatus(err);
+          if (status === 401) {
+            sessionLost = true;
+          } else if (status !== null && status >= 400 && status < 500 && ![408, 425, 429].includes(status)) {
+            // Permission/validation/not-found failures will not heal on a timer.
+            // Retry only after the operator changes the draft fingerprint.
+            blockedFingerprint = fingerprint;
+          } else {
+            // Network, 5xx and explicitly retryable HTTP failures get bounded
+            // exponential backoff instead of a fixed three-second retry loop.
+            transientFailureCount += 1;
+            retryNotBefore = Date.now() + Math.min(60_000, 5_000 * 2 ** (transientFailureCount - 1));
+          }
+        } finally {
+          autoSaveInProgressRef.current = false;
         }
-      } finally {
-        autoSaveInProgressRef.current = false;
-      }
-    }, 3000);
+      }),
+      3000
+    );
     return () => clearInterval(interval);
   }, [disabled, autoSaveInProgressRef, autoSaveStateRef, lastSavedFingerprintRef, setCurrentDraftId, setLastAutosaved]);
 }

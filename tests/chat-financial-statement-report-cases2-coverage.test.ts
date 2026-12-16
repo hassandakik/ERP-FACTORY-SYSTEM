@@ -17,6 +17,7 @@ import {
   runPhase5ProfitByLocation,
   runPhase5StockTransfers,
 } from "../server/chat/reports/implementations/financialStatementReportCases2";
+import { defined } from "@shared/defined";
 
 const fmt = (n: number) => n.toFixed(2);
 const fmtDec = (n: number) => n.toFixed(3);
@@ -152,17 +153,17 @@ describe("ledger account balance", () => {
         params: { queryType: "x", locationName: "sales inc" },
       });
       // A sideless Income opening sits on the credit side.
-      expect(res.table!.rows.map((r) => [r[4], r[5], r[6]])).toEqual([
+      expect(defined(res.table, "res.table").rows.map((r) => [r[4], r[5], r[6]])).toEqual([
         ["30.00", "—", "70.00 Cr"],
         ["—", "200.00", "270.00 Cr"],
       ]);
-      expect(res.stats![0].value).toMatch(/ — Sales Income$/);
+      expect(defined(res.stats, "res.stats")[0].value).toMatch(/ — Sales Income$/);
 
       const cash = await ledger(w, "Petty Cash", "Cash", "10", "Dr");
       const v3 = await voucher(w, "Payment", "2026-06-04", "5");
       await entry(w, v3, cash, "0", "5");
       const petty = await runPhase5LedgerAccountBalance({ ...base, params: { queryType: "x", entityName: "petty" } });
-      expect(petty.stats![4]).toMatchObject({ value: "5.00 Dr" });
+      expect(defined(petty.stats, "petty.stats")[4]).toMatchObject({ value: "5.00 Dr" });
     }));
 });
 

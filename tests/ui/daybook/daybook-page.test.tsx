@@ -2,6 +2,7 @@
  * Daybook page: the day's vouchers in detailed and condensed layouts, the
  * loading/empty/error states, and the read-only view for View Only users.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
@@ -66,19 +67,28 @@ describe("Daybook page", () => {
     await screen.findAllByText("Payment desc 1");
     await view.user.click(screen.getByRole("button", { name: /Condensed/ }));
     const table = await screen.findByRole("region", { name: "Condensed daybook" });
-    const dateRow = within(table).getByText(DAY_LABEL).closest("tr")!;
+    const dateRow = defined(
+      within(table).getByText(DAY_LABEL).closest("tr"),
+      "...e).getByText(DAY_LABEL).closest('tr')"
+    );
     expect(dateRow).toHaveTextContent("3");
     expect(dateRow).toHaveTextContent("$ 500");
 
     await view.user.click(dateRow);
-    const paymentRow = within(table).getByText("Payment").closest("tr")!;
+    const paymentRow = defined(
+      within(table).getByText("Payment").closest("tr"),
+      "...e).getByText('Payment').closest('tr')"
+    );
     expect(paymentRow).toHaveTextContent("2");
     expect(paymentRow).toHaveTextContent("$ 200");
     expect(within(table).getByText("Journal").closest("tr")).toHaveTextContent("$ 300");
     expect(within(table).queryByText("Payment desc 2")).toBeNull();
 
     await view.user.click(paymentRow);
-    const rent = within(table).getByText("Payment desc 2").closest("tr")!;
+    const rent = defined(
+      within(table).getByText("Payment desc 2").closest("tr"),
+      "...yText('Payment desc 2').closest('tr')"
+    );
     expect(rent).toHaveTextContent("$ 79.50");
     await view.user.click(within(rent).getByTitle("View"));
     const dialog = await screen.findByRole("dialog", { name: "Voucher Details" });

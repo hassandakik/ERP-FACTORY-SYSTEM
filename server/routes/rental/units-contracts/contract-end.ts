@@ -12,12 +12,16 @@ import { db, type DbTransaction } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { eq, and, ne, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
-import { postErpVoucherTx, sessionPostingActor } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  postErpVoucherTx,
+  sessionPostingActor,
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
 import { logAudit } from "../../helpers/_helpers";
 import { parseMoneyInput } from "../../../lib/money";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { endContractInput } from "../rentalWriteRouteSchemas";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 type Contract = typeof propertyContracts.$inferSelect;
 
@@ -156,7 +160,7 @@ export function registerRentalContractEndRoutes(app: Express, ctx: RentalRoutesC
           // Phase 21 (B): the end-of-contract audit commits with it.
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update",

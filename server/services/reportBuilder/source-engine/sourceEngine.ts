@@ -218,7 +218,9 @@ function assertIntercompanyLinksComplete(request: ReportSourceRequest, rows: rea
 export async function executeReportSource(
   tx: DbTransaction,
   request: ReportSourceRequest,
-  checkpoint: () => void = () => {},
+  checkpoint: () => void = () => {
+    // Callers without a cancellation or budget check pass no checkpoint.
+  },
   pageSize?: number,
   maxBytes?: number
 ): Promise<ReportSourceResult> {

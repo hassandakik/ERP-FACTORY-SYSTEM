@@ -20,7 +20,7 @@ import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { transitionFactoryBalesTx } from "../factoryStockState";
 
 async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await tx.execute(query)).rows as unknown as T[];
+  return (await tx.execute(query)).rows as T[];
 }
 
 /** Records the bales a sale took (idempotent per sale and bale). */

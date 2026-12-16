@@ -19,6 +19,7 @@ import { reimportInput, spreadsheetUpload } from "./balesReimportRoutesUpload";
 import { readBaleReimportWorkbook } from "./readBaleReimportWorkbook";
 import { prepareBaleReimportBatchTx } from "./prepareBaleReimportBatchTx";
 import { createReimportedBalesTx } from "./createReimportedBalesTx";
+import { factoryStockGroupCode } from "./factoryStockGroupCode";
 
 export function registerBaleReimportRoute(app: Express) {
   // Wave 18 C (owner decision): a spreadsheet creates stock value with no
@@ -86,13 +87,7 @@ export function registerBaleReimportRoute(app: Express) {
                   stockGroupId = existingGroup.id;
                 } else {
                   // Use the category's own ID for a collision-free code
-                  const groupCode = catId
-                    ? `FCAT-${catId}`
-                    : "F-" +
-                      catName
-                        .replace(/[^A-Z0-9]/gi, "")
-                        .substring(0, 10)
-                        .toUpperCase();
+                  const groupCode = factoryStockGroupCode(catId, catName);
                   const [created] = await tx
                     .insert(stockGroups)
                     .values({ companyId, name: catName, code: groupCode })
@@ -108,7 +103,7 @@ export function registerBaleReimportRoute(app: Express) {
                     stockGroupId = byCode?.id;
                   }
                 }
-                stockGroupCache.set(cacheKey, stockGroupId!);
+                if (stockGroupId !== undefined) stockGroupCache.set(cacheKey, stockGroupId);
               }
             }
 
@@ -138,16 +133,16 @@ export function registerBaleReimportRoute(app: Express) {
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
               }
-              stockItemCache.set(itemCode, erpStockItemId!);
+              stockItemCache.set(itemCode, erpStockItemId);
             }
 
             const baleCost = lineAmount(bale.weightKg, bale.costPerKg);
-            await adjustInventory(tx, locId, erpStockItemId!, 1, companyId, baleCost.toNumber());
+            await adjustInventory(tx, locId, erpStockItemId, 1, companyId, baleCost.toNumber());
             await postStockMovementTx(
               tx,
               {
                 companyId,
-                stockItemId: erpStockItemId!,
+                stockItemId: erpStockItemId,
                 kind: "receipt",
                 quantity: "1",
                 unitCost: MoneyDecimal.max(baleCost, 0).toFixed(),

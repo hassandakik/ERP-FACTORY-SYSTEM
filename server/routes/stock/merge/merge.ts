@@ -73,8 +73,7 @@ export function registerStockItemMergeRoutes(app: Express) {
       const dupMap = new Map(dupInv.map((r) => [r.locationId, r]));
 
       const impactLocations = [];
-      for (const locId of Array.from(dupMap.keys())) {
-        const dupRow = dupMap.get(locId)!;
+      for (const [locId, dupRow] of dupMap) {
         const keptRow = keptMap.get(locId);
         // The preview adds exactly, as the merge itself does below.
         const combinedQty = addInventoryValues(keptRow?.quantity, dupRow.quantity);
@@ -94,9 +93,8 @@ export function registerStockItemMergeRoutes(app: Express) {
           action: keptRow ? "combine" : "reassign",
         });
       }
-      for (const locId of Array.from(keptMap.keys())) {
+      for (const [locId, r] of keptMap) {
         if (!dupMap.has(locId)) {
-          const r = keptMap.get(locId)!;
           impactLocations.push({
             locationId: locId,
             locationName: locationNameMap.get(locId) ?? `Location ${locId}`,

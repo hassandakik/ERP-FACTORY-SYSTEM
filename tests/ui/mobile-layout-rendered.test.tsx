@@ -14,9 +14,11 @@
  *  - Critical master/detail flows: Agents, Account Groups and Chat stack below
  *    md with bounded master panes.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Container } from "@shared/schema";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubSeededFetch } from "./pageMocks";
 
@@ -46,7 +48,7 @@ function expectClasses(element: Element | null | undefined, classes: string) {
 function expectSomeElement(classes: string) {
   const wanted = classes.split(/\s+/);
   const match = [...document.querySelectorAll("[class]")].find((element) => {
-    const actual = new Set(element.getAttribute("class")!.split(/\s+/));
+    const actual = new Set(defined(element.getAttribute("class"), "element.getAttribute('class')").split(/\s+/));
     return wanted.every((name) => actual.has(name));
   });
   expect(match, classes).toBeTruthy();
@@ -92,7 +94,7 @@ describe("Factory floor on phones", () => {
     };
     renderWithProviders(
       <RawStockTable
-        rawStock={[row] as never}
+        rawStock={[row]}
         onAdjust={vi.fn()}
         onDeduct={vi.fn()}
         onAddToBatch={vi.fn()}
@@ -113,12 +115,20 @@ describe("Factory floor on phones", () => {
   });
 
   it("stacks the loading scanner and keeps wide strips scrollable", async () => {
-    await mountPage(() => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"), "FactoryContainerLoadingScan", true);
+    await mountPage(
+      () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"),
+      "FactoryContainerLoadingScan",
+      true
+    );
     expect(screen.getByTestId("factory-container-loading-page")).toBeInTheDocument();
     expectSomeElement("flex min-h-0 min-w-0 flex-1 flex-col gap-4 xl:flex-row");
     cleanup();
 
-    await mountPage(() => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"), "FactoryBaleRelabeling", true);
+    await mountPage(
+      () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"),
+      "FactoryBaleRelabeling",
+      true
+    );
     expectClasses(screen.getByTestId("relabeling-progress-strip"), "overflow-x-auto");
     cleanup();
 
@@ -147,11 +157,11 @@ describe("ERP operations on phones", () => {
     ["SalesToolsHub", () => import("@/pages/sales-tools-hub/SalesToolsHub")],
     ["PartiesHub", () => import("@/pages/parties-hub/PartiesHub")],
   ])("%s uses the shared responsive tab bar", async (name, load) => {
-    await mountPage(load as never, name);
+    await mountPage(load, name);
     // Tabs that do not fit fold into the shared "More" menu instead of a scrolling row (#3769).
     const row = document.querySelector('.ui-tabs-list[data-responsive-tabs="true"]');
     expect(row, name).toBeTruthy();
-    const tabs = row!.querySelectorAll('[role="tab"]');
+    const tabs = defined(row, "row").querySelectorAll('[role="tab"]');
     expect(tabs.length).toBeGreaterThan(1);
     for (const tab of tabs) expectClasses(tab, "ui-tab");
   });
@@ -164,9 +174,7 @@ describe("ERP operations on phones", () => {
       containerNumber: "MSCU1234567",
       supplierId: 2,
       status: "OTW",
-      totalAmount: "100",
-      invoiceDate: "2026-11-01",
-    };
+    } as Container;
     renderWithProviders(
       <>
         <ContainerFilters
@@ -181,9 +189,8 @@ describe("ERP operations on phones", () => {
           onClearFilters={vi.fn()}
         />
         <ActiveContainersTable
-          containers={[container] as never}
-          allContainers={[container] as never}
-          isLoading={false}
+          containers={[container]}
+          allContainers={[container]}
           hideContainerCosts={false}
           formatDisplayDate={String}
           formatAmount={String}
@@ -212,7 +219,7 @@ describe("ERP operations on phones", () => {
     for (const id of ["voucher-type-tj", "currency-tj", "status-tj"]) {
       const select = document.getElementById(id);
       expectClasses(select, "w-full");
-      expect(select!.getAttribute("class")).toMatch(/(^|\s)sm:w-\[\d+px\](\s|$)/);
+      expect(defined(select, "select").getAttribute("class")).toMatch(/(^|\s)sm:w-\[\d+px\](\s|$)/);
     }
     expectSomeElement("flex flex-col gap-2 sm:flex-row");
   });
@@ -222,7 +229,7 @@ describe("ERP operations on phones", () => {
     ["StockQuery", () => import("@/pages/StockQuery")],
     ["OptionalVouchers", () => import("@/pages/optional-vouchers/OptionalVouchers")],
   ])("%s keeps its phone view on landscape phones", async (name, load) => {
-    await mountPage(load as never, name);
+    await mountPage(load, name);
     expectSomeElement("md:hidden phone-land:block");
     expectSomeElement("hidden md:block phone-land:hidden");
   });

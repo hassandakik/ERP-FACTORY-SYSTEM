@@ -174,7 +174,7 @@ function useFactoryCustomerStatementActions({
     setSavingRowNote(entryId);
     try {
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/balance/${entryId}/note`, { rowNote: note });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
     } catch {
       toast({ title: "Failed to save row note", variant: "destructive" });
     } finally {

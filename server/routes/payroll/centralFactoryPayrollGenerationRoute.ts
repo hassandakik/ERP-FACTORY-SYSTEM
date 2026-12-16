@@ -10,6 +10,7 @@ import { generateFactoryPayrollBatch } from "../../services/payroll/factoryPayro
 import { PayrollPeriodOverlapError } from "../../services/payroll/payrollPeriodOverlapPolicy";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The handler reads the dates with String() and the generation service answers
 // its own 400s for a missing company or bad dates. The client still sends
@@ -66,8 +67,8 @@ export function registerCentralFactoryPayrollGenerationRoute(app: Express, requi
             if (generated.createdCount <= 0) return;
             await logAudit(
               {
-                userId: req.session.userId!,
-                username: req.session.username || req.session.userId!,
+                userId: getSessionUserId(req),
+                username: req.session.username || getSessionUserId(req),
                 companyId,
                 action: "create",
                 tableName: "factory_payrolls",

@@ -43,6 +43,7 @@ import { seedTestData, cleanupTestData, closeTestServer, getInventoryQty, type T
 import { db } from "../server/db";
 import { eq, and, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "wftest";
 const TODAY = new Date().toISOString().split("T")[0];
@@ -90,8 +91,21 @@ async function cleanupVouchers() {
 }
 
 /** Extract the new voucher ID from any create-endpoint response shape. */
-function extractId(body: any): number | undefined {
-  return body?.voucher?.id ?? body?.id ?? body?.voucherId;
+function extractId(body: unknown): number | undefined {
+  const created = body as { voucher?: { id?: number }; id?: number; voucherId?: number } | null | undefined;
+  return created?.voucher?.id ?? created?.id ?? created?.voucherId;
+}
+
+interface LedgerTransactionRow {
+  voucherId?: number;
+  voucher_id?: number;
+  debitAmount?: string;
+  debit_amount?: string;
+  amount?: string;
+}
+interface VoucherListRow {
+  id: number;
+  totalAmount?: string | null;
 }
 
 function posSaleBody(qty = 5, rate = 20) {
@@ -250,12 +264,12 @@ describe("Workflow — POS sale → ledger chain", () => {
     const txRes = await agent.get(`/api/accounts/ledger/${ctx.cashAccountId}/transactions`);
     expect(txRes.status).toBe(200);
 
-    const transactions: any[] = Array.isArray(txRes.body)
+    const transactions: LedgerTransactionRow[] = Array.isArray(txRes.body)
       ? txRes.body
       : (txRes.body?.transactions ?? txRes.body?.entries ?? []);
 
     const match = transactions.some(
-      (t: any) =>
+      (t) =>
         (t.voucherId === voucherId || t.voucher_id === voucherId) &&
         parseFloat(t.debitAmount ?? t.debit_amount ?? t.amount ?? "0") > 0
     );
@@ -289,13 +303,10 @@ describe("Workflow — POS sale → ledger chain", () => {
   it("POS sale voucher entries are balanced (DR = CR) in the database", async () => {
     const res = await agent.post("/api/pos/sales").send(posSaleBody(4, 25)); // 100
     expect(res.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(res.body);
+    const voucherId = defined(extractId(res.body), "voucherId");
     expect(voucherId).toBeDefined();
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
 
     expect(entries.length).toBeGreaterThan(0);
     const totalDR = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
@@ -344,13 +355,10 @@ describe("Workflow — Payment voucher → balance change → delete → revert"
   it("Receipt voucher entries are balanced in DB and the voucher is retrievable", async () => {
     const res = await agent.post("/api/vouchers/payment-receipt").send(paymentBody("Receipt", 150));
     expect(res.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(res.body);
+    const voucherId = defined(extractId(res.body), "voucherId");
     expect(voucherId).toBeDefined();
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
     const dr = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
     const cr = entries.reduce((s, e) => s + parseFloat(e.creditAmount ?? "0"), 0);
     expect(Math.abs(dr - cr)).toBeLessThan(0.01);
@@ -369,9 +377,9 @@ describe("Workflow — Payment voucher → balance change → delete → revert"
     const listRes = await agent.get("/api/vouchers");
     expect(listRes.status).toBe(200);
 
-    const list: any[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
+    const list: VoucherListRow[] = Array.isArray(listRes.body) ? listRes.body : (listRes.body?.vouchers ?? []);
 
-    const found = list.some((v: any) => v.id === voucherId);
+    const found = list.some((v) => v.id === voucherId);
     expect(found).toBe(true);
   });
 });
@@ -386,7 +394,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
   it("editing a journal voucher (PATCH) updates its entries in the database", async () => {
     const createRes = await agent.post("/api/vouchers/journal").send(journalBody(500, "Initial amount"));
     expect(createRes.status).toBeGreaterThanOrEqual(200);
-    const voucherId = extractId(createRes.body);
+    const voucherId = defined(extractId(createRes.body), "voucherId");
     expect(voucherId).toBeDefined();
 
     const editRes = await agent.patch(`/api/vouchers/${voucherId}/journal`).send(journalBody(800, "Updated amount"));
@@ -396,10 +404,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
     ).toBeGreaterThanOrEqual(200);
     expect(editRes.status).toBeLessThan(300);
 
-    const entries = await db
-      .select()
-      .from(schema.voucherEntries)
-      .where(eq(schema.voucherEntries.voucherId, voucherId!));
+    const entries = await db.select().from(schema.voucherEntries).where(eq(schema.voucherEntries.voucherId, voucherId));
 
     const totalDR = entries.reduce((s, e) => s + parseFloat(e.debitAmount ?? "0"), 0);
     const totalCR = entries.reduce((s, e) => s + parseFloat(e.creditAmount ?? "0"), 0);
@@ -409,7 +414,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
 
   it("deleting a journal voucher soft-deletes the voucher (no longer active)", async () => {
     const createRes = await agent.post("/api/vouchers/journal").send(journalBody(250, "Delete test"));
-    const voucherId = extractId(createRes.body);
+    const voucherId = defined(extractId(createRes.body), "voucherId");
     expect(voucherId).toBeDefined();
 
     const delRes = await agent.delete(`/api/vouchers/${voucherId}`);
@@ -418,7 +423,7 @@ describe("Workflow — Journal voucher edit and delete", () => {
 
     // The DELETE route soft-deletes: voucher gets a deletedAt timestamp.
     // Entries remain in DB as an audit trail but are excluded from live calculations.
-    const vRows = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, voucherId!));
+    const vRows = await db.select().from(schema.vouchers).where(eq(schema.vouchers.id, voucherId));
     const active = vRows.filter((v) => !v.deletedAt);
     expect(active.length).toBe(0); // no active (non-deleted) voucher row
   });
@@ -499,7 +504,7 @@ describe("Workflow — Reports reflect seeded transactions", () => {
     const res = await agent.get("/api/vouchers");
     expect(res.status).toBe(200);
 
-    const list: any[] = Array.isArray(res.body) ? res.body : (res.body?.vouchers ?? []);
+    const list: VoucherListRow[] = Array.isArray(res.body) ? res.body : (res.body?.vouchers ?? []);
     for (const v of list) {
       if (v.totalAmount !== undefined && v.totalAmount !== null) {
         expect(isNaN(parseFloat(v.totalAmount)), `Voucher ${v.id} has NaN totalAmount: ${v.totalAmount}`).toBe(false);
@@ -532,8 +537,8 @@ describe("Workflow — Reports reflect seeded transactions", () => {
     expect(res.status).toBe(200);
 
     // Cash ledger account appears in assets.ledgers — find it by our known ID.
-    const ledgers: any[] = res.body?.assets?.ledgers ?? [];
-    const cashEntry = ledgers.find((l: any) => l.id === ctx.cashAccountId);
+    const ledgers: Array<{ id: number; balance: number }> = res.body?.assets?.ledgers ?? [];
+    const cashEntry = ledgers.find((l) => l.id === ctx.cashAccountId);
 
     if (cashEntry !== undefined) {
       // Direct balance sheet check: cash DR 400, opening 0 → balance 400.

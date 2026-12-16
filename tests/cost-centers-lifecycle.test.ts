@@ -15,6 +15,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "costctrlife";
 const DATE = "2026-09-11";
@@ -112,7 +113,10 @@ async function binary(url: string) {
 }
 
 function center(report: Awaited<ReturnType<typeof summary>>, id: number) {
-  return report.centers.find((row) => row.costCenterId === id)!;
+  return defined(
+    report.centers.find((row) => row.costCenterId === id),
+    "report.centers entry with costCenterId === id"
+  );
 }
 
 beforeAll(async () => {
@@ -210,7 +214,10 @@ describe("Cost centers lifecycle (migrations applied)", () => {
     expect(saved.body.unallocatedBase).toBe("0.000000");
 
     // A payment/cash line is never allocatable.
-    const cashLine = original.find((line) => line.ledger_account_id === ctx.cashAccountId)!;
+    const cashLine = defined(
+      original.find((line) => line.ledger_account_id === ctx.cashAccountId),
+      "original entry with ledger_account_id === ctx.cashAccountId"
+    );
     expect((await agent.get(`${BASE}/allocations/voucher_entry/${cashLine.id}`)).status).toBe(409);
 
     expect(await lines(voucherId)).toEqual(original);
@@ -314,7 +321,7 @@ describe("Cost centers lifecycle (migrations applied)", () => {
         expect(xlsx.headers["content-disposition"]).toContain(`cost-centers-${view}-2026-09-01-2026-09-30.xlsx`);
         const book = new ExcelJS.Workbook();
         await book.xlsx.load(xlsx.body);
-        const sheet = book.getWorksheet("Cost Centers")!;
+        const sheet = defined(book.getWorksheet("Cost Centers"), "Cost Centers worksheet");
         expect((sheet.getRow(1).values as unknown[]).slice(1)).toEqual(headers[view]);
         expect(sheet.rowCount).toBe(table.length);
         // Numeric finance amounts must remain Excel numbers, not string values

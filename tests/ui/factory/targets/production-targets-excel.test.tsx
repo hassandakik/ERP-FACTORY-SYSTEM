@@ -4,6 +4,7 @@
  * future), then each production day is fetched on its own and written to a
  * workbook — only the file download is replaced.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -28,7 +29,7 @@ async function openExport(page: ReturnType<typeof mountTargets>) {
 async function sheetRows(name: string): Promise<unknown[][]> {
   await waitFor(() => expect(downloadBlob).toHaveBeenCalled());
   const workbook = await readFromBuffer(await downloadBlob.mock.calls[0][0].arrayBuffer());
-  const sheet = workbook.getWorksheet(name)!;
+  const sheet = defined(workbook.getWorksheet(name), "workbook.getWorksheet(name)");
   const rows: unknown[][] = [];
   sheet.eachRow((row, number) => {
     if (number >= 5) rows.push((row.values as unknown[]).slice(1));

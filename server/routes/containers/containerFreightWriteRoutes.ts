@@ -22,6 +22,7 @@ import { runWithVerifiedPoParentScope } from "../../services/security/parentComp
 import { containerFreightWriteRoutesStep } from "./containerFreightWriteRoutesStep";
 import { updateLockedPurchaseOrder } from "./updateLockedPurchaseOrder";
 import { resyncPurchaseOrderVoucher } from "./containerFreightWriteRoutesVoucherResync";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerContainerFreightWriteRoutes(app: Express) {
   app.patch("/api/purchase-orders/:id", requireAuth, validateRequest(updatePurchaseOrderInput), async (req, res) => {
@@ -247,9 +248,9 @@ export function registerContainerFreightWriteRoutes(app: Express) {
             }
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
-                companyId: req.session.currentCompanyId!,
+                companyId: req.session.currentCompanyId,
                 action: "update",
                 tableName: "purchase_orders",
                 recordId: id,

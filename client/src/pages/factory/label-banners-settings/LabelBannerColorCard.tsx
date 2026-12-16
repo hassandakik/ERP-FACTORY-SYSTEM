@@ -11,6 +11,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
 import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
+import { voidAsync } from "@/lib/voidAsync";
 
 type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
 type BannerColor = BannerState["colors"][number];
@@ -70,14 +71,14 @@ function BannerViewActions({ c, state }: { c: BannerColor; state: Pick<BannerSta
           size="icon"
           variant="ghost"
           className="h-7 w-7 text-destructive"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             const confirmed = await confirmAction({
               title: "Delete this label banner?",
               confirmText: "Delete",
               tone: "destructive",
             });
             if (confirmed) deleteMutation.mutate(c.slug);
-          }}
+          })}
           disabled={deleteMutation.isPending}
           data-testid={`button-delete-${c.slug}`}
         >
@@ -194,7 +195,7 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
       size="sm"
       variant="outline"
       disabled={disabled || downloading || !c.hasCustom}
-      onClick={handleDownload}
+      onClick={voidAsync(handleDownload)}
       data-testid={`button-download-banner-${c.slug}`}
     >
       {downloading ? (
@@ -257,7 +258,7 @@ function BannerUploadControls({
           size="sm"
           variant="ghost"
           disabled={isBusy}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               await confirmAction({
                 title: "Remove uploaded banner image?",
@@ -267,7 +268,7 @@ function BannerUploadControls({
             ) {
               revertMutation.mutate(c.slug);
             }
-          }}
+          })}
           data-testid={`button-revert-banner-${c.slug}`}
         >
           {isReverting ? (

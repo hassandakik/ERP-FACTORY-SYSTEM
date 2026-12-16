@@ -199,7 +199,7 @@ describe("the posted journal", () => {
   });
 
   it("carries a Golden Coast programme voucher number and its own source type", () => {
-    expect(String((built.voucher as Record<string, string>).voucherNumber)).toMatch(/^GC-ESC-C7-/);
+    expect(String(built.voucher.voucherNumber)).toMatch(/^GC-ESC-C7-/);
     expect(built.source?.sourceType).toBe(GOLDEN_COAST_EQUITY_SALES_CASH_SOURCE_TYPE);
   });
 

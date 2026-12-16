@@ -9,6 +9,7 @@ import { accountHistoryErrorResponse, requestRole } from "../../services/account
 import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { LedgerAccountUpdateRefusal, updateLedgerAccountTx } from "./ledgerAccountUpdate";
 import { capturePcLedgerAccountUpdateTx, pcLedgerAccountBeforeTx } from "./ledgerAccountPcCapture";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerLedgerAccountUpdateRoutes(app: Express) {
   app.put(
@@ -28,7 +29,7 @@ export function registerLedgerAccountUpdateRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid account ID" });
         }
 
-        const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
+        const actor = { userId: getSessionUserId(req), username: req.session.username || "unknown" };
         const updatedAccount = await db.transaction(async (tx) => {
           const edit = { companyId, accountId, input: req.body, role: requestRole(req), actor };
           // A PC in entry mode records the change for the cloud in this transaction (Phase D5).

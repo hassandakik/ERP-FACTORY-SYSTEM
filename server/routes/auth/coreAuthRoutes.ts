@@ -19,6 +19,7 @@ import { sharedRateLimitStore } from "../../security/postgresRateLimitStore";
 import { loginFailureLockout } from "../../security/loginFailureLockout";
 import { isMasterPasswordWindowActive } from "../helpers/masterPasswordPolicy";
 import { registerCoreAuthSessionRoutes } from "./coreAuthSessionRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const MASTER_PASSWORD = process.env.MASTER_PASSWORD;
 const MASTER_PASSWORD_HASH: Promise<string> | null = MASTER_PASSWORD ? bcrypt.hash(MASTER_PASSWORD, 12) : null;
@@ -213,7 +214,7 @@ export function registerCoreAuthRoutes(app: Express) {
     try {
       const { password } = req.body;
       if (!password || typeof password !== "string") return res.status(400).json({ message: "Password is required" });
-      const user = await storage.getUser(req.session.userId!);
+      const user = await storage.getUser(getSessionUserId(req));
       if (!user) return res.status(401).json({ message: "User not found" });
       const { valid } = await verifyPassword(password, user.password);
       // Step-up re-authentication never accepts the emergency master password:

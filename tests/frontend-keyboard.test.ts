@@ -18,18 +18,17 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { KeyboardEvent } from "react";
 import { handlePaymentKeyDown } from "@/pages/vouchers/keyboardHandlers";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-type MockEvent = {
-  key: string;
-  shiftKey: boolean;
-  preventDefault: ReturnType<typeof vi.fn>;
-};
+// Only the members the handler reads are given; preventDefault is a vi.fn spy.
+type MockEvent = Pick<KeyboardEvent, "key" | "shiftKey" | "preventDefault">;
 
-function makeEvent(key: string, shiftKey = false): MockEvent {
-  return { key, shiftKey, preventDefault: vi.fn() };
+function makeEvent(key: string, shiftKey = false): KeyboardEvent {
+  const event: MockEvent = { key, shiftKey, preventDefault: vi.fn() };
+  return event as KeyboardEvent;
 }
 
 // A mock element that records focus/select calls

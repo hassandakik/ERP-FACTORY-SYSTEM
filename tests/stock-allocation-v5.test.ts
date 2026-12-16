@@ -1,7 +1,14 @@
+import express, { type Request, type Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { registeredRoutes, type RegisteredRoute, type RequestDouble } from "./helpers/routeCapture";
+
+interface SelectBuilder extends PromiseLike<unknown[]> {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+}
 
 const harness = vi.hoisted(() => {
-  const registrations: Array<{ path: string; handlers: Array<(...args: any[]) => any> }> = [];
+  const registrations: Array<{ path: string; handlers: RegisteredRoute["handlers"] }> = [];
   const selectResults: unknown[][] = [];
   const executeResults: unknown[] = [];
   const poolResults: unknown[] = [];
@@ -10,11 +17,13 @@ const harness = vi.hoisted(() => {
     execute: vi.fn(async () => executeResults.shift() ?? { rows: [] }),
     select: vi.fn(() => {
       const result = selectResults.shift() ?? [];
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
-        then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-          Promise.resolve(result).then(resolve, reject),
+        then: <TResult1 = unknown[], TResult2 = never>(
+          resolve?: ((value: unknown[]) => TResult1 | PromiseLike<TResult1>) | null,
+          reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+        ) => Promise.resolve(result).then(resolve, reject),
       };
       return builder;
     }),
@@ -32,35 +41,48 @@ import { registerV5StockAllocationRoutes } from "../server/routes/factory/stock-
 
 function register() {
   harness.registrations.splice(0);
-  const app = {
-    get: (path: string, ...handlers: Array<(...args: any[]) => any>) => {
-      harness.registrations.push({ path, handlers });
-    },
-  } as any;
+  const app = express();
   registerV5StockAllocationRoutes(app);
+  for (const route of registeredRoutes(app)) {
+    if (route.method === "GET") harness.registrations.push({ path: route.path, handlers: route.handlers });
+  }
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  headers?: Record<string, string>;
+  status: (code: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  set: (key: string, value: string) => ResponseDouble;
 }
 
 function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined, headers: {} };
-  res.status = vi.fn((code: number) => {
-    res.statusCode = code;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
-  res.set = vi.fn((key: string, value: string) => {
-    res.headers[key] = value;
-    return res;
-  });
+  const headers: Record<string, string> = {};
+  const res: ResponseDouble = {
+    statusCode: 200,
+    headers,
+    status: vi.fn((code: number) => {
+      res.statusCode = code;
+      return res;
+    }),
+    json: vi.fn((body: unknown) => {
+      res.body = body;
+      return res;
+    }),
+    set: vi.fn((key: string, value: string) => {
+      headers[key] = value;
+      return res;
+    }),
+  };
   return res;
 }
 
-async function invoke(path: string, req: any) {
-  const route = harness.registrations.find((entry) => entry.path === path)!;
+async function invoke(path: string, req: RequestDouble) {
+  const handler = harness.registrations.find((entry) => entry.path === path)?.handlers.at(-1);
+  if (!handler) throw new Error(`route not registered: ${path}`);
   const res = responseDouble();
-  await route.handlers.at(-1)!(req, res, () => undefined);
+  await handler(req as Request, res as Response, () => undefined);
   return res;
 }
 
@@ -91,7 +113,7 @@ describe("Phase 33 3C V5 stock allocation", () => {
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.headers["Cache-Control"]).toBe("private, max-age=60");
+    expect(res.headers?.["Cache-Control"]).toBe("private, max-age=60");
     expect(res.body).toEqual({
       rows: [],
       totals: {
@@ -134,6 +156,6 @@ describe("Phase 33 3C V5 stock allocation", () => {
       expectedToLoad: 35,
       freeToPromise: 67,
     });
-    expect(res.headers["Cache-Control"]).toBe("private, max-age=60");
+    expect(res.headers?.["Cache-Control"]).toBe("private, max-age=60");
   });
 });

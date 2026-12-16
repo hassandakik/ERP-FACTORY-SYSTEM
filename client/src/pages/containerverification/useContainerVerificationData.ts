@@ -90,8 +90,8 @@ export function useContainerVerificationData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
-      if (verificationResult) generateComparison();
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+      if (verificationResult) void generateComparison();
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -105,8 +105,8 @@ export function useContainerVerificationData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
-      if (verificationResult) generateComparison();
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+      if (verificationResult) void generateComparison();
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -119,8 +119,8 @@ export function useContainerVerificationData() {
       await apiRequest("DELETE", `/api/container-loaded-items/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
-      if (verificationResult) generateComparison();
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+      if (verificationResult) void generateComparison();
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -158,9 +158,9 @@ export function useContainerVerificationData() {
       return res.json() as Promise<{ imported: number; items: LoadedItem[] }>;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path, containerId, "loaded-items"] });
       toast({ title: "Import complete", description: `${data.imported} items imported` });
-      if (verificationResult) generateComparison();
+      if (verificationResult) void generateComparison();
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;

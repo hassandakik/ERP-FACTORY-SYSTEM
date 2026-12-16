@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SessionData } from "express-session";
+import type { Database, DatabaseOrTransaction, DatabasePool, DbTransaction } from "../server/db";
 
 const harness = vi.hoisted(() => ({
   permissions: { userId: "permission.userId", companyId: "permission.companyId", permission: "permission.permission" },
@@ -24,15 +26,28 @@ import {
   replaceNamedPermissions,
 } from "../server/services/security/namedPermissionService";
 
-function selectDb(rows: any[] | Promise<any[]>) {
-  const builder: any = {
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => Promise<unknown[]>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+
+function selectDb(rows: unknown[] | Promise<unknown[]>): DatabaseOrTransaction {
+  const builder: SelectBuilder = {
     from: vi.fn(() => builder),
     where: vi.fn(() => builder),
     limit: vi.fn(async () => (await rows).slice(0, 1)),
-    then: (resolve: (value: any[]) => unknown, reject: (reason: unknown) => unknown) =>
+    then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
       Promise.resolve(rows).then(resolve, reject),
   };
-  return { select: vi.fn(() => builder) };
+  const db: Partial<Database> = { select: vi.fn().mockReturnValue(builder) };
+  return db as DatabaseOrTransaction;
+}
+
+/** A session holding only the given fields, as the code under test reads it. */
+function session(fields: Partial<SessionData>): SessionData {
+  return fields as SessionData;
 }
 
 describe("named permission service behavior", () => {
@@ -55,8 +70,7 @@ describe("named permission service behavior", () => {
     ]);
     await expect(loadNamedPermissions(db, "u1", 4)).resolves.toEqual(["administration.repair", "files.download"]);
 
-    const schemaError: any = new Error("missing table");
-    schemaError.code = "42P01";
+    const schemaError = Object.assign(new Error("missing table"), { code: "42P01" });
     const failing = selectDb(Promise.reject(schemaError));
     await expect(loadNamedPermissions(failing, "u1", 4)).rejects.toBeInstanceOf(SecuritySchemaUnavailableError);
 
@@ -70,18 +84,24 @@ describe("named permission service behavior", () => {
   });
 
   it("replaces permissions transactionally and supports clearing all permissions", async () => {
-    const membershipBuilder: any = {
+    interface MembershipBuilder {
+      from: () => MembershipBuilder;
+      where: () => MembershipBuilder;
+      limit: () => Promise<unknown[]>;
+    }
+    const membershipBuilder: MembershipBuilder = {
       from: vi.fn(() => membershipBuilder),
       where: vi.fn(() => membershipBuilder),
       limit: vi.fn(async () => [{ userId: "u1" }]),
     };
-    const deleteBuilder: any = { where: vi.fn(async () => undefined) };
-    const insertBuilder: any = { values: vi.fn(async () => undefined) };
-    const tx: any = {
-      select: vi.fn(() => membershipBuilder),
-      delete: vi.fn(() => deleteBuilder),
-      insert: vi.fn(() => insertBuilder),
+    const deleteBuilder = { where: vi.fn(async () => undefined) };
+    const insertBuilder = { values: vi.fn(async () => undefined) };
+    const txDouble: Partial<DbTransaction> = {
+      select: vi.fn().mockReturnValue(membershipBuilder),
+      delete: vi.fn().mockReturnValue(deleteBuilder),
+      insert: vi.fn().mockReturnValue(insertBuilder),
     };
+    const tx = txDouble as DbTransaction;
 
     await expect(
       replaceNamedPermissions(tx, {
@@ -104,28 +124,28 @@ describe("named permission service behavior", () => {
   });
 
   it("hydrates invalid, cached, legacy cached, and company-switched sessions correctly", async () => {
-    const invalid: any = {};
+    const invalid = session({});
     await expect(hydrateSessionNamedPermissions(selectDb([]), invalid)).resolves.toEqual([]);
     expect(invalid).toMatchObject({ securityPermissions: [], securityPermissionsCompanyId: null });
 
-    const cached: any = {
+    const cached = session({
       userId: "u1",
       currentCompanyId: 3,
       securityPermissions: ["files.download"],
       securityPermissionsCompanyId: 3,
-    };
+    });
     await expect(hydrateSessionNamedPermissions(selectDb([]), cached)).resolves.toEqual(["files.download"]);
 
-    const legacyCached: any = { userId: "u1", currentCompanyId: 3, securityPermissions: ["files.download"] };
+    const legacyCached = session({ userId: "u1", currentCompanyId: 3, securityPermissions: ["files.download"] });
     await expect(hydrateSessionNamedPermissions(selectDb([]), legacyCached)).resolves.toEqual(["files.download"]);
     expect(legacyCached.securityPermissionsCompanyId).toBe(3);
 
-    const switched: any = {
+    const switched = session({
       userId: "u1",
       currentCompanyId: 4,
       securityPermissions: ["files.download"],
       securityPermissionsCompanyId: 3,
-    };
+    });
     await expect(
       hydrateSessionNamedPermissions(selectDb([{ permission: "security.anomalies.read" }]), switched)
     ).resolves.toEqual(["security.anomalies.read"]);
@@ -156,19 +176,19 @@ describe("named permission service behavior", () => {
   // check is ever evaluated.
   it("refuses to hydrate when the company id is absent or not a usable positive integer", async () => {
     for (const currentCompanyId of [undefined, 0, -3, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
-      const session: any = {
+      const stale = session({
         userId: "u1",
         currentCompanyId,
         securityPermissions: ["files.download"],
         securityPermissionsCompanyId: 9,
-      };
-      await expect(hydrateSessionNamedPermissions(selectDb([]), session)).resolves.toEqual([]);
-      expect(session).toMatchObject({ securityPermissions: [], securityPermissionsCompanyId: null });
+      });
+      await expect(hydrateSessionNamedPermissions(selectDb([]), stale)).resolves.toEqual([]);
+      expect(stale).toMatchObject({ securityPermissions: [], securityPermissionsCompanyId: null });
     }
   });
 
   it("loads from the database when the session carries no cached permission array", async () => {
-    const fresh: any = { userId: "u1", currentCompanyId: 7 };
+    const fresh = session({ userId: "u1", currentCompanyId: 7 });
     await expect(
       hydrateSessionNamedPermissions(selectDb([{ permission: "inventory.cost.view" }]), fresh)
     ).resolves.toEqual(["inventory.cost.view"]);
@@ -178,7 +198,11 @@ describe("named permission service behavior", () => {
     });
 
     // A non-array cache is treated the same as none: it must not be trusted.
-    const poisoned: any = { userId: "u1", currentCompanyId: 7, securityPermissions: "files.download" };
+    // Sessions are deserialized from the JSON session store, so a stored value of
+    // the wrong shape arrives exactly as parsed.
+    const poisoned: SessionData = JSON.parse(
+      JSON.stringify({ userId: "u1", currentCompanyId: 7, securityPermissions: "files.download" })
+    );
     await expect(
       hydrateSessionNamedPermissions(selectDb([{ permission: "files.download" }]), poisoned)
     ).resolves.toEqual(["files.download"]);
@@ -200,8 +224,8 @@ describe("named permission service behavior", () => {
   });
 
   it("invalidates only sessions belonging to the affected user and company", async () => {
-    const pool = { query: vi.fn(async () => undefined) };
-    await invalidateUserCompanySessions(pool, "u9", 12);
+    const pool: Partial<DatabasePool> = { query: vi.fn().mockResolvedValue(undefined) };
+    await invalidateUserCompanySessions(pool as DatabasePool, "u9", 12);
     expect(pool.query).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM session"), ["u9", 12]);
   });
 });

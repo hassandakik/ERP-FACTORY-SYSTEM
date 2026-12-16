@@ -105,7 +105,9 @@ export function registerOrderFinalizeRoutes(app: Express) {
           entityId: result.id,
           triggeredByUserId: req.session?.userId ?? null,
           companyId: result.companyId ?? companyId,
-        }).catch(() => {});
+        }).catch(() => {
+          // Notifications are best-effort; the invoice is already finalized.
+        });
 
         res.json(result);
       } catch (error: unknown) {

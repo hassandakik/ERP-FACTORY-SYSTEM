@@ -63,8 +63,10 @@ let usdContainer: number;
 let customerId: number;
 let supervisorId: string;
 
-const one = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 async function setCutover(active: boolean) {
   await pool.query(`DELETE FROM gl_inventory_cutovers WHERE company_id = $1`, [companyId]);
@@ -136,25 +138,25 @@ beforeAll(async () => {
   }
 
   companyId = (
-    await one(
+    await one<{ id: number }>(
       `INSERT INTO companies (code, name, company_type) VALUES ($1::varchar, $1::text, 'factory') RETURNING id`,
       [PREFIX.toUpperCase()]
     )
   ).id;
   locationId = (
-    await one(`INSERT INTO locations (company_id, code, name) VALUES ($1, $2::varchar, $2::text) RETURNING id`, [
-      companyId,
-      `${PREFIX}-LOC`,
-    ])
+    await one<{ id: number }>(
+      `INSERT INTO locations (company_id, code, name) VALUES ($1, $2::varchar, $2::text) RETURNING id`,
+      [companyId, `${PREFIX}-LOC`]
+    )
   ).id;
   customerId = (
-    await one(`INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2::varchar, $2::text) RETURNING id`, [
-      companyId,
-      `${PREFIX}-CUST`,
-    ])
+    await one<{ id: number }>(
+      `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2::varchar, $2::text) RETURNING id`,
+      [companyId, `${PREFIX}-CUST`]
+    )
   ).id;
   productId = (
-    await one(
+    await one<{ id: number }>(
       `INSERT INTO factory_bale_products (company_id, code, name, article_code, production_price, selling_price)
        VALUES ($1, $2::varchar, $2::text, $3, '40.00', '60.00') RETURNING id`,
       [companyId, `${PREFIX}P`.toUpperCase(), `${PREFIX}ART`]
@@ -163,14 +165,14 @@ beforeAll(async () => {
   // A supplier with no locked rate yet: its containers' sources are priced at
   // the container's landed USD cost.
   const supplierId = (
-    await one(`INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2) RETURNING id`, [
+    await one<{ id: number }>(`INSERT INTO factory_suppliers (company_id, name) VALUES ($1, $2) RETURNING id`, [
       companyId,
       `${PREFIX} supplier`,
     ])
   ).id;
   const container = async (number: string, currency: string, fx: string) =>
     (
-      await one(
+      await one<{ id: number }>(
         `INSERT INTO factory_containers (company_id, container_number, currency_code, fx_rate_to_usd, supplier_id)
          VALUES ($1, $2, $3, $4, $5) RETURNING id`,
         [companyId, `${PREFIX}-${number}`, currency, fx, supplierId]
@@ -180,7 +182,7 @@ beforeAll(async () => {
   audNoRateContainer = await container("AUD-NR", "AUD", "1");
   usdContainer = await container("USD", "USD", "1");
   supervisorId = (
-    await one(`INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id`, [
+    await one<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id`, [
       `${PREFIX}_supervisor`,
       await bcrypt.hash("supervisor-pass", 4),
     ])
@@ -314,14 +316,14 @@ describe("mix sources at their USD rate", () => {
 describe("bale cost from pressing and stock entry", () => {
   it("prices pressed bales at the mix's USD cost: WIP relieved = finished goods added; the ERP mirror at rate 0", async () => {
     const mixId = (
-      await one(
+      await one<{ id: number }>(
         `INSERT INTO factory_mix_batches (company_id, batch_code, batch_number, total_weight_kg, used_kg, cost_per_kg, total_cost, status)
          VALUES ($1, $2::varchar, $2::text, 100, 0, 1.3, 130, 'ACTIVE') RETURNING id`,
         [companyId, `${PREFIX}-PRESS`]
       )
     ).id;
     const pressingId = (
-      await one(
+      await one<{ id: number }>(
         `INSERT INTO factory_pressing_batches (company_id, product_id, expected_count) VALUES ($1, $2, 2) RETURNING id`,
         [companyId, productId]
       )
@@ -330,7 +332,7 @@ describe("bale cost from pressing and stock entry", () => {
     for (const index of [1, 2]) {
       bales.push(
         (
-          await one(
+          await one<{ id: number }>(
             `INSERT INTO factory_bales (company_id, pressing_batch_id, product_id, bale_code, reference_number,
                                         article_code, weight_kg, status)
              VALUES ($1, $2, $3, $4, $5, $6, 25, 'PENDING_PRESSING') RETURNING id`,
@@ -430,7 +432,7 @@ describe("after the cut-over", () => {
 
   beforeAll(async () => {
     cascadeMix = (
-      await one(
+      await one<{ id: number }>(
         `INSERT INTO factory_mix_batches (company_id, batch_code, batch_number, total_weight_kg, used_kg, cost_per_kg, total_cost, status)
          VALUES ($1, $2::varchar, $2::text, 20, 20, 1.0, 20, 'CLOSED') RETURNING id`,
         [companyId, `${PREFIX}-CASC`]
@@ -816,7 +818,7 @@ describe("factory net position", () => {
       product: true,
     });
     const orderId = (
-      await one(
+      await one<{ id: number }>(
         `INSERT INTO customer_orders (company_id, customer_id, order_date, status, grand_total)
          VALUES ($1, $2, $3, 'PENDING_VERIFICATION', 500) RETURNING id`,
         [companyId, customerId, today]

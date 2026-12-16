@@ -3,9 +3,10 @@
  * cash and bank tenders, and a cart preview computed the way the server prices
  * a cart (list price × quantity, line then order discount, no tax by default).
  */
+import { defined } from "@shared/defined";
 import type { FakeApi, FakeRequest } from "../fakeApi";
 import type { RetailPosItem, RetailSale } from "@/pages/pos/retailPosTypes";
-import type { RetailCartPreview } from "@/pages/pos/retailTypes";
+import type { RetailCartPreview, RetailPricedLinePreview } from "@/pages/pos/retailTypes";
 import type { CartRequestLine, CartRequestOrderDiscount } from "@/pages/pos/retailApi";
 
 export const STORE = { id: 5, code: "ST", name: "Downtown Store", city: null, state: null, country: null };
@@ -57,7 +58,10 @@ export function priceCart(
   discountLimitPercent = 20
 ): RetailCartPreview {
   const lines = items.map((line) => {
-    const item = catalog.find((entry) => entry.variantId === line.variantId)!;
+    const item = defined(
+      catalog.find((entry) => entry.variantId === line.variantId),
+      "...> entry.variantId === line.variantId)"
+    );
     const unit = line.priceOverride ?? item.price;
     const gross = unit * line.quantity;
     const discount =
@@ -66,16 +70,25 @@ export function priceCart(
         : line.discountType === "fixed"
           ? (line.discountValue ?? 0) * line.quantity // a fixed line discount is per unit
           : 0;
-    return {
+    const priced: RetailPricedLinePreview = {
       variantId: line.variantId,
       quantity: line.quantity,
-      listPrice: item.price,
+      originalUnitPrice: item.price,
       unitPrice: unit,
+      grossUnitPrice: unit,
       lineDiscountAmount: discount,
+      lineDiscountType: line.priceOverride != null ? "override" : (line.discountType ?? "none"),
+      lineDiscountValue: line.discountValue ?? 0,
+      discountReason: null,
+      priceOverride: line.priceOverride != null,
+      promotionId: null,
+      promotionAmount: 0,
+      taxAmount: 0,
       lineTotal: gross - discount,
     };
+    return priced;
   });
-  const listSubtotal = lines.reduce((sum, line) => sum + line.listPrice * line.quantity, 0);
+  const listSubtotal = lines.reduce((sum, line) => sum + line.originalUnitPrice * line.quantity, 0);
   const afterLines = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const orderDiscountAmount =
     order?.type === "percent"
@@ -88,7 +101,15 @@ export function priceCart(
   const hasPriceOverride = items.some((line) => line.priceOverride != null);
   const requiresApproval = hasPriceOverride || effectiveDiscountPercent > discountLimitPercent;
   return {
-    settings: { taxEnabled: false, taxLabel: null, taxRate: 0, taxInclusive: false, discountLimitPercent } as never,
+    settings: {
+      discountLimitPercent,
+      requireManagerApproval: true,
+      priceOverrideRequiresApproval: true,
+      taxEnabled: false,
+      taxLabel: "Tax",
+      taxRate: 0,
+      taxInclusive: false,
+    },
     policy: {
       requiresApproval,
       reasons: [
@@ -108,7 +129,7 @@ export function priceCart(
       taxAmount: 0,
       totalAmount: subtotal,
       orderDiscountAmount,
-      lines: lines as never,
+      lines: lines,
     },
   };
 }

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
   return (
@@ -19,7 +20,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
           </DialogDescription>
         </DialogHeader>
         <Form {...m.form}>
-          <form noValidate onSubmit={m.form.handleSubmit(m.handleSellSubmit)} className="space-y-4">
+          <form noValidate onSubmit={voidAsync(m.form.handleSubmit(m.handleSellSubmit))} className="space-y-4">
             <FormField
               control={m.form.control}
               name="customerId"
@@ -59,13 +60,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
               )}
             />
 
-            <div className="rounded-md border p-4 bg-muted/50">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium">Container Cost</span>
-                <span className="text-lg font-bold">{m.formatAmount(m.linkedTrade?.received ? Number(m.linkedTrade.received.landedCost ?? v.grandTotal) + Number(m.linkedTrade.received.localChargeTotal ?? 0) : v.grandTotal)}</span>
-              </div>
-              <p className="text-xs text-muted-foreground">Full balance will be charged to customer</p>
-            </div>
+            <ContainerSaleCostSummary m={m} v={v} />
 
             <FormField
               control={m.form.control}
@@ -81,28 +76,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
               )}
             />
 
-            <FormField
-              control={m.form.control}
-              name="commissionAccountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Commission Account (Optional)</FormLabel>
-                  <UnifiedAccountPicker
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    options={m.incomeAccounts.map((account) => ({
-                      value: String(account.id),
-                      name: account.name,
-                    }))}
-                    placeholder="Default commission account"
-                    testId="select-commission-account"
-                    allowClear
-                  />
-                  <p className="text-xs text-muted-foreground">Leave empty to use the existing default commission revenue account</p>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <CommissionAccountField m={m} />
 
             <div className="flex justify-end gap-2">
               <Button
@@ -121,5 +95,53 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ContainerSaleCostSummary({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  return (
+    <div className="rounded-md border p-4 bg-muted/50">
+      <div className="flex justify-between items-center mb-2">
+        <span className="text-sm font-medium">Container Cost</span>
+        <span className="text-lg font-bold">
+          {m.formatAmount(
+            m.linkedTrade?.received
+              ? Number(m.linkedTrade.received.landedCost ?? v.grandTotal) +
+                  Number(m.linkedTrade.received.localChargeTotal ?? 0)
+              : v.grandTotal
+          )}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">Full balance will be charged to customer</p>
+    </div>
+  );
+}
+
+function CommissionAccountField({ m }: { m: ContainerDetailErpViewModel }) {
+  return (
+    <FormField
+      control={m.form.control}
+      name="commissionAccountId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Commission Account (Optional)</FormLabel>
+          <UnifiedAccountPicker
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            options={m.incomeAccounts.map((account) => ({
+              value: String(account.id),
+              name: account.name,
+            }))}
+            placeholder="Default commission account"
+            testId="select-commission-account"
+            allowClear
+          />
+          <p className="text-xs text-muted-foreground">
+            Leave empty to use the existing default commission revenue account
+          </p>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

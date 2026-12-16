@@ -161,13 +161,13 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
         title: "Saved",
         description: `Production/Consumption voucher ${isEditMode ? "updated" : "created"} successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-adjustments"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ queryKey: ["analytics-period-expenses"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-adjustments"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics-period-expenses"] });
       if (isEditMode) {
         setLocation(`${modePrefix}/daybook`);
       } else {

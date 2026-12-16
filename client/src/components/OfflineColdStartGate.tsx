@@ -12,6 +12,7 @@ import { ApplicationLanguageProvider, useOptionalApplicationLanguage } from "@/c
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { voidAsync } from "@/lib/voidAsync";
 
 type TranslationKey = keyof typeof applicationEnglishTranslations;
 
@@ -68,7 +69,7 @@ export function ColdStartUnlockScreen({ onUnlocked }: { onUnlocked: () => void }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4" data-testid="cold-start-unlock">
-      <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-lg border bg-card p-6 shadow-sm">
+      <form onSubmit={voidAsync(submit)} className="w-full max-w-md space-y-4 rounded-lg border bg-card p-6 shadow-sm">
         <h1 className="text-lg font-semibold">{t("offline.coldStart.unlockTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("offline.coldStart.unlockBody")}</p>
         <label className="block space-y-1 text-sm font-medium">

@@ -91,6 +91,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../services/security/databaseScopeRuntimeContext";
 import { EdgeRefusal } from "./edgeRefusal";
+import { printLine, printError } from "../lib/cliOutput";
 
 const SHA = /^[0-9a-f]{64}$/;
 const POSITIVE = /^[1-9][0-9]{0,15}$/;
@@ -231,10 +232,10 @@ async function main(argv: string[]): Promise<unknown> {
 
 if (process.argv[1] && /eventStreamOperatorApply\.(?:ts|js)$/.test(process.argv[1])) {
   main(process.argv.slice(2))
-    .then((result) => console.log(JSON.stringify({ phase: 9, result })))
+    .then((result) => printLine(JSON.stringify({ phase: 9, result })))
     .catch((error: unknown) => {
       if (error instanceof Error && error.message === "PHASE9_USAGE") {
-        console.error(
+        printError(
           "Usage: node --import tsx server/edge/eventStreamOperatorApply.ts status | apply <stream> | " +
             "reject|approve <stream> <sequence> <reviewer-username> <reason...>"
         );
@@ -242,7 +243,7 @@ if (process.argv[1] && /eventStreamOperatorApply\.(?:ts|js)$/.test(process.argv[
         return;
       }
       const detail = error instanceof Phase9EventConflict ? error.detail : undefined;
-      console.error("PHASE9_OPERATOR_REFUSED", error instanceof Error ? error.message : String(error), detail ?? "");
+      printError("PHASE9_OPERATOR_REFUSED", error instanceof Error ? error.message : String(error), detail ?? "");
       process.exitCode = 1;
     })
     .finally(async () => {

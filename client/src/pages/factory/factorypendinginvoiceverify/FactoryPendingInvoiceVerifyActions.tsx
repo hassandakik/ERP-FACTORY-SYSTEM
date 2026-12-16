@@ -6,6 +6,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { OrderDetail } from "@/pages/factory/factorypendinginvoiceverify/types";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryPendingInvoiceVerifyActions({
   isPending,
@@ -66,7 +67,7 @@ export function FactoryPendingInvoiceVerifyActions({
         )}
         {isVerified && canChange && (
           <Button
-            onClick={fetchFinalizePreview}
+            onClick={voidAsync(fetchFinalizePreview)}
             disabled={finalizeMutation.isPending || previewLoading}
             data-testid="button-finalize-invoice"
           >

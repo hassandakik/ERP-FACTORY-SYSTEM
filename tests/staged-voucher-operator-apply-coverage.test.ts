@@ -21,6 +21,7 @@ vi.mock("../server/edge/voucherPosting", () => ({
 }));
 
 import { pool } from "../server/db";
+import { printedLines } from "./helpers/printedLines";
 import { readPhase8OperatorConfig, runPhase8OperatorApply } from "../server/edge/stagedVoucherOperatorApply";
 import { getDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
 
@@ -131,7 +132,7 @@ describe("runPhase8OperatorApply", () => {
   it("applies under the tenant scope, posts through the same client and releases it", async () => {
     Object.assign(process.env, validEnv(9));
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
-    vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);
+    vi.spyOn(pool, "connect").mockImplementation(async () => client);
     let scope: unknown;
     store.apply.mockImplementation(async (queryable, _input, posting) => {
       scope = getDatabaseScopeRuntimeContext();
@@ -153,7 +154,7 @@ describe("runPhase8OperatorApply", () => {
   it("releases the client when the store refuses", async () => {
     Object.assign(process.env, validEnv(9));
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
-    vi.spyOn(pool, "connect").mockImplementation((async () => client) as never);
+    vi.spyOn(pool, "connect").mockImplementation(async () => client);
     store.apply.mockRejectedValue(new Error("PHASE8_BASELINE_MISMATCH"));
     await expect(runPhase8OperatorApply("4")).rejects.toThrow("PHASE8_BASELINE_MISMATCH");
     expect(client.release).toHaveBeenCalledTimes(1);
@@ -166,8 +167,8 @@ describe("phase 8 operator CLI", () => {
     const client = { release: vi.fn(), query: vi.fn(async () => ({ rows: [] })) };
     const fakePool = { connect: vi.fn(async () => client), end: vi.fn(async () => undefined) };
     const realDb = await import("../server/db");
-    const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const argv = process.argv;
     const exitCode = process.exitCode;
     try {
@@ -179,13 +180,15 @@ describe("phase 8 operator CLI", () => {
       return {
         fakePool,
         exitCode: process.exitCode,
-        log: out.mock.calls.map((call) => call.map(String).join(" ")),
-        error: err.mock.calls.map((call) => call.map(String).join(" ")),
+        log: printedLines(out.mock.calls),
+        error: printedLines(err.mock.calls),
       };
     } finally {
       process.argv = argv;
       process.exitCode = exitCode;
       vi.doUnmock("../server/db");
+      out.mockRestore();
+      err.mockRestore();
     }
   }
 

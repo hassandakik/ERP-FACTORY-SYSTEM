@@ -29,7 +29,7 @@ import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { makePcLocalReadOnlyGuard } from "../server/offline/pcLocal/localReadOnlyGuard";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import { createCustomerTx } from "../server/routes/customers/customerService";
@@ -41,6 +41,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pccust_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -55,7 +56,7 @@ let localId = 1_000_000_100;
 function customerEnvelope(legalName: string, phone: string | null = null, openingBalance = "0") {
   localId += 2;
   const requestId = randomUUID();
-  return phase9CustomerCreateEnvelope({
+  const envelope = phase9CustomerCreateEnvelope({
     requestId,
     companyId: ctx.companyId,
     actorUserId: ctx.userId,
@@ -74,6 +75,7 @@ function customerEnvelope(legalName: string, phone: string | null = null, openin
       ledgerAccountId: null,
     },
   });
+  return { ...envelope, localLedgerAccountId: defined(envelope.localLedgerAccountId, "localLedgerAccountId") };
 }
 
 function deliver(
@@ -167,7 +169,7 @@ describe("PC offline customers: in the cloud", () => {
     expect(rows[0]).toMatchObject({ company_id: ctx.companyId, legal_name: envelope.customer.legalName });
     const cloudLedger = Number(rows[0].ledger_account_id);
     expect(await mapping(envelope.localCustomerId)).toEqual([{ type: "customer", cloudId: cloudCustomer }]);
-    expect(await mapping(envelope.localLedgerAccountId!)).toEqual([{ type: "ledger_account", cloudId: cloudLedger }]);
+    expect(await mapping(envelope.localLedgerAccountId)).toEqual([{ type: "ledger_account", cloudId: cloudLedger }]);
 
     // A Sales voucher the PC made for its own customer names its local ids.
     const sale = await agent.post("/api/offline/pc-sync/operations").send({
@@ -265,11 +267,11 @@ describe("PC offline customers: in the cloud", () => {
     expect(created.status, JSON.stringify(created.body)).toBe(200);
     expect(await mapping(envelope.localCustomerId, PC_KEY)).toHaveLength(1);
     expect(await mapping(envelope.localCustomerId)).toEqual([]);
-    const ledger = (await mapping(envelope.localLedgerAccountId!, PC_KEY))[0].cloudId;
+    const ledger = (await mapping(envelope.localLedgerAccountId, PC_KEY))[0].cloudId;
 
     // The second person's entries come from another delivery device id: with the
     // PC's key they resolve the customer; without it they would wait for ever.
-    const local = [envelope.localCustomerId, envelope.localLedgerAccountId!] as const;
+    const local = [envelope.localCustomerId, envelope.localLedgerAccountId] as const;
     const without = await salesVoucher(...local, { deviceId: SECOND_DEVICE });
     expect(without.status).toBe(202);
     const sale = await salesVoucher(...local, { deviceId: SECOND_DEVICE, pcKey: PC_KEY });
@@ -294,7 +296,7 @@ describe("PC offline customers: in the cloud", () => {
     const first = await deliver(existing);
     expect(first.status).toBe(200);
     const existingId = Number(first.body.cloudRef);
-    const existingLedger = (await mapping(existing.localLedgerAccountId!))[0].cloudId;
+    const existingLedger = (await mapping(existing.localLedgerAccountId))[0].cloudId;
 
     const lookalike = customerEnvelope(`${PREFIX} BANDA HARDWARE`);
     const held = await deliver(lookalike);
@@ -313,7 +315,7 @@ describe("PC offline customers: in the cloud", () => {
     expect(merged.status, JSON.stringify(merged.body)).toBe(200);
     expect(merged.body).toMatchObject({ outcome: "already-present", cloudRef: existingId });
     expect(await mapping(lookalike.localCustomerId)).toEqual([{ type: "customer", cloudId: existingId }]);
-    expect(await mapping(lookalike.localLedgerAccountId!)).toEqual([
+    expect(await mapping(lookalike.localLedgerAccountId)).toEqual([
       { type: "ledger_account", cloudId: existingLedger },
     ]);
     const named = await pool.query(
@@ -322,7 +324,7 @@ describe("PC offline customers: in the cloud", () => {
     );
     expect(named.rows[0].n).toBe(1);
 
-    const sale = await salesVoucher(lookalike.localCustomerId, lookalike.localLedgerAccountId!);
+    const sale = await salesVoucher(lookalike.localCustomerId, lookalike.localLedgerAccountId);
     expect(sale.status, JSON.stringify(sale.body)).toBe(200);
     expect(await debitLine(Number(sale.body.cloudRef))).toEqual([[existingId, existingLedger]]);
   });
@@ -363,11 +365,11 @@ describe("PC offline customers: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_customer_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_customer_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_customer_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_customer_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     // The company and person the PC copied from the cloud (ids below the local range).
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
@@ -385,8 +387,8 @@ describe("PC offline customers: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = await pcDb.transaction(async (tx) => {
-        const row = await createCustomerTx(tx as unknown as DbTransaction, 7, { legalName: "Chanda Stores" }, actor);
-        await capturePcCustomerCreateTx(tx as unknown as DbTransaction, row, { legalName: "Chanda Stores" }, actor);
+        const row = await createCustomerTx(tx, 7, { legalName: "Chanda Stores" }, actor);
+        await capturePcCustomerCreateTx(tx, row, { legalName: "Chanda Stores" }, actor);
         return row;
       });
       expect(created.id).toBeGreaterThanOrEqual(1_000_000_000);
@@ -406,8 +408,8 @@ describe("PC offline customers: on the PC", () => {
       await expect(
         pcDb.transaction(async (tx) => {
           const input = { legalName: "Negative Opening", openingBalance: "-5" };
-          const row = await createCustomerTx(tx as unknown as DbTransaction, 7, input, actor);
-          await capturePcCustomerCreateTx(tx as unknown as DbTransaction, row, input, actor);
+          const row = await createCustomerTx(tx, 7, input, actor);
+          await capturePcCustomerCreateTx(tx, row, input, actor);
         })
       ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
       const kept = await local.query("SELECT 1 FROM customers WHERE legal_name = 'Negative Opening'");
@@ -434,7 +436,7 @@ describe("PC offline customers: on the PC", () => {
     const credit = await add("pending", { isCreditSale: true, paymentAccountId: envelope.localLedgerAccountId });
     const unrelated = await add("pending", { entries: [{ customerId: 42 }], localVoucherId: envelope.localCustomerId });
 
-    const result = await resolveConflict(local, null as never, held, "discard");
+    const result = await resolveConflict(local, null, held, "discard");
     expect(result).toEqual({ discarded: true, dependentsRefused: 2 });
     const { rows } = await local.query("SELECT operation_id, status, code FROM pc_local.outbox");
     const byId = new Map(rows.map((r) => [r.operation_id, [r.status, r.code]]));
@@ -453,11 +455,13 @@ describe("PC offline customers: on the PC", () => {
        RETURNING operation_id`,
       [randomUUID()]
     );
+    // outbox.mjs gives its options no JSDoc type, so TypeScript infers `{ mergeInto?: null }`
+    // from the default value; Reflect.apply passes a merge id the way a runtime caller does.
     await expect(
-      resolveConflict(local, null as never, rows[0].operation_id, "approve", { mergeInto: 5 })
+      Reflect.apply(resolveConflict, undefined, [local, null, rows[0].operation_id, "approve", { mergeInto: 5 }])
     ).rejects.toMatchObject({ code: "PC_SYNC_MERGE_NOT_ALLOWED" });
     await expect(
-      resolveConflict(local, null as never, rows[0].operation_id, "discard", { mergeInto: 5 })
+      Reflect.apply(resolveConflict, undefined, [local, null, rows[0].operation_id, "discard", { mergeInto: 5 }])
     ).rejects.toMatchObject({ code: "PC_SYNC_DECISION_INVALID" });
     await local.query("DELETE FROM pc_local.outbox");
   });
@@ -472,7 +476,7 @@ describe("PC offline customers: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 7 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 7 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

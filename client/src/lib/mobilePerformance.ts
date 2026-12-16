@@ -48,7 +48,9 @@ export function getQueueRefreshDelay(visible = isDocumentVisible()): number {
 export function runWhenIdle(callback: () => void, timeout = 1_500): () => void {
   if (typeof window === "undefined") {
     callback();
-    return () => {};
+    return () => {
+      // The callback already ran synchronously; there is nothing left to cancel.
+    };
   }
 
   const idleWindow = window as Window & {

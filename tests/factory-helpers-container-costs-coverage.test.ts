@@ -1,3 +1,4 @@
+import type { SessionData } from "express-session";
 /**
  * Factory route helpers (server/routes/factory/helpers/_helpers.ts) driven directly
  * inside one rolled-back transaction: recalculateContainerCosts' refusals
@@ -78,7 +79,7 @@ async function company(w: FactoryWorld) {
 }
 
 const recalc = (companyId: number, containerId: number) =>
-  db.transaction((tx) => recalculateContainerCosts(tx as never, companyId, containerId));
+  db.transaction((tx) => recalculateContainerCosts(tx, companyId, containerId));
 
 describe("recalculateContainerCosts", () => {
   it("refuses a missing container, no received weight and unresolved rates", () =>
@@ -249,7 +250,7 @@ describe("recalculateOrderTotals", () => {
         [orderId]
       );
 
-      await recalculateOrderTotals(db as never, orderId);
+      await recalculateOrderTotals(db, orderId);
       const lines = await c.q(
         `SELECT article_code, bale_name, qty, total_price::text AS total, pricing_mode, price_per_kg::text AS per_kg
            FROM customer_order_lines WHERE order_id = $1 ORDER BY article_code`,
@@ -284,7 +285,7 @@ describe("recalculateOrderTotals", () => {
 
       // No proforma and no bales: zero totals, no lines.
       const plain = await order("LOADING", null);
-      await db.transaction((tx) => recalculateOrderTotals(tx as never, plain));
+      await db.transaction((tx) => recalculateOrderTotals(tx, plain));
       const [empty] = await c.q(
         `SELECT grand_total::text AS grand, total_qty_bales AS qty FROM customer_orders WHERE id = $1`,
         [plain]
@@ -318,40 +319,42 @@ describe("small factory helpers", () => {
   it("checks admin access, override windows and the hide-all-costs profile", () =>
     withFactoryWorld(async (w) => {
       const c = await company(w);
+      interface Collector {
+        status(code: number): Collector;
+        json(payload: unknown): Collector;
+      }
       const response = () => {
-        const res = { statusCode: 0, body: null as unknown } as { statusCode: number; body: unknown };
-        return Object.assign(res, {
+        const sent: { statusCode: number; body: unknown } = { statusCode: 0, body: null };
+        const collector: Collector = {
           status(code: number) {
-            res.statusCode = code;
-            return this;
+            sent.statusCode = code;
+            return collector;
           },
           json(payload: unknown) {
-            res.body = payload;
-            return this;
+            sent.body = payload;
+            return collector;
           },
-        });
+        };
+        return { res: collector as Response, sent };
       };
-      const req = (session: Record<string, unknown> | undefined) => ({ session }) as unknown as Request;
+      const req = (session: Partial<SessionData> | undefined) => ({ session }) as Request;
       const allowed = response();
-      expect(checkFactoryAdmin(req({ currentRole: "Developer" }), allowed as unknown as Response)).toBe(true);
+      expect(checkFactoryAdmin(req({ currentRole: "Developer" }), allowed.res)).toBe(true);
       expect(
-        checkFactoryAdmin(
-          req({ currentRole: "Manager", factoryAdminOverrideUntil: Date.now() + 60000 }),
-          allowed as never
-        )
+        checkFactoryAdmin(req({ currentRole: "Manager", factoryAdminOverrideUntil: Date.now() + 60000 }), allowed.res)
       ).toBe(true);
-      expect(allowed.statusCode).toBe(0);
+      expect(allowed.sent.statusCode).toBe(0);
       for (const session of [{ currentRole: "Manager", factoryAdminOverrideUntil: Date.now() - 1 }, {}, undefined]) {
         const denied = response();
-        expect(checkFactoryAdmin(req(session), denied as never)).toBe(false);
-        expect(denied.statusCode).toBe(403);
-        expect(denied.body).toMatchObject({ requiresAdminOverride: true });
+        expect(checkFactoryAdmin(req(session), denied.res)).toBe(false);
+        expect(denied.sent.statusCode).toBe(403);
+        expect(denied.sent.body).toMatchObject({ requiresAdminOverride: true });
       }
 
-      const [user] = await c.q(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
+      const [user] = await c.q<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
         `${c.tag.toLowerCase()}_hide`,
       ]);
-      const [bare] = await c.q(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
+      const [bare] = await c.q<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [
         `${c.tag.toLowerCase()}_bare`,
       ]);
       await c.q(

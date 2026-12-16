@@ -13,6 +13,7 @@
  * shapes the generic seed cannot provide are covered by their own behaviour
  * suites instead of being listed here.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -31,7 +32,7 @@ const MAX_BUTTONS = 30;
 
 const PAGES: Array<{
   name: string;
-  load: () => Promise<any>;
+  load: () => Promise<Record<string, unknown>>;
   factory?: boolean;
   /** Payloads for endpoints whose rows nest the record (see stubSeededFetch). */
   seedRoutes?: Record<string, () => unknown>;
@@ -77,7 +78,10 @@ const PAGES: Array<{
   { name: "POImport", load: () => import("@/pages/poimport/POImport") },
   { name: "POSItemReplacement", load: () => import("@/pages/item-replacement/POSItemReplacement") },
   { name: "SalesReportComparison", load: () => import("@/pages/sales-report-comparison/SalesReportComparison") },
-  { name: "StockInSalesReportComparison", load: () => import("@/pages/stock-in-sales-report/StockInSalesReportComparison") },
+  {
+    name: "StockInSalesReportComparison",
+    load: () => import("@/pages/stock-in-sales-report/StockInSalesReportComparison"),
+  },
   { name: "StockItemVouchers", load: () => import("@/pages/stock-item-vouchers/StockItemVouchers") },
   { name: "StockTransfers", load: () => import("@/pages/sales-tools-hub/StockTransfers") },
   { name: "TransporterStatement", load: () => import("@/pages/transporterstatement/TransporterStatement") },
@@ -87,33 +91,85 @@ const PAGES: Array<{
   { name: "BaleProductImages", load: () => import("@/pages/factory/BaleProductImages"), factory: true },
   { name: "CustomerLoading", load: () => import("@/pages/factory/bales-hub/CustomerLoading"), factory: true },
   { name: "CustomerLogosSettings", load: () => import("@/pages/factory/CustomerLogosSettings"), factory: true },
-  { name: "FactoryBaleRelabeling", load: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"), factory: true },
-  { name: "FactoryContainerCreate", load: () => import("@/pages/factory/container-create/FactoryContainerCreate"), factory: true },
-  { name: "FactoryContainers", load: () => import("@/pages/factory/factory-containers/FactoryContainers"), factory: true },
+  {
+    name: "FactoryBaleRelabeling",
+    load: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"),
+    factory: true,
+  },
+  {
+    name: "FactoryContainerCreate",
+    load: () => import("@/pages/factory/container-create/FactoryContainerCreate"),
+    factory: true,
+  },
+  {
+    name: "FactoryContainers",
+    load: () => import("@/pages/factory/factory-containers/FactoryContainers"),
+    factory: true,
+  },
   {
     name: "FactoryEmployeeAdvancesTab",
     load: () => import("@/pages/factory/payroll-hub/FactoryEmployeeAdvancesTab"),
     factory: true,
   },
-  { name: "FactoryEmployeeBonusesTab", load: () => import("@/pages/factory/payroll-hub/FactoryEmployeeBonusesTab"), factory: true },
-  { name: "FactoryEmployeePayrollTab", load: () => import("@/pages/factory/payroll-hub/FactoryEmployeePayrollTab"), factory: true },
+  {
+    name: "FactoryEmployeeBonusesTab",
+    load: () => import("@/pages/factory/payroll-hub/FactoryEmployeeBonusesTab"),
+    factory: true,
+  },
+  {
+    name: "FactoryEmployeePayrollTab",
+    load: () => import("@/pages/factory/payroll-hub/FactoryEmployeePayrollTab"),
+    factory: true,
+  },
   {
     name: "FactoryEmployeeWithdrawalsTab",
     load: () => import("@/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab"),
     factory: true,
   },
   { name: "FactoryEmployees", load: () => import("@/pages/factory/employees/FactoryEmployees"), factory: true },
-  { name: "FactoryPendingInvoices", load: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices"), factory: true },
-  { name: "FactoryPendingLoadings", load: () => import("@/pages/factory/pendingloadings/FactoryPendingLoadings"), factory: true },
+  {
+    name: "FactoryPendingInvoices",
+    load: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices"),
+    factory: true,
+  },
+  {
+    name: "FactoryPendingLoadings",
+    load: () => import("@/pages/factory/pendingloadings/FactoryPendingLoadings"),
+    factory: true,
+  },
   { name: "FactoryPriceList", load: () => import("@/pages/factory/price-list/FactoryPriceList"), factory: true },
   { name: "FactorySupplierReport", load: () => import("@/pages/factory/FactorySupplierReport"), factory: true },
-  { name: "FactorySupplierStatement", load: () => import("@/pages/factory/supplier-statement/FactorySupplierStatement"), factory: true },
-  { name: "FactoryTransporters", load: () => import("@/pages/factory/transporters/FactoryTransporters"), factory: true },
+  {
+    name: "FactorySupplierStatement",
+    load: () => import("@/pages/factory/supplier-statement/FactorySupplierStatement"),
+    factory: true,
+  },
+  {
+    name: "FactoryTransporters",
+    load: () => import("@/pages/factory/transporters/FactoryTransporters"),
+    factory: true,
+  },
   { name: "FactoryWaste", load: () => import("@/pages/factory/waste/FactoryWaste"), factory: true },
-  { name: "FactoryWorkerBonusesTab", load: () => import("@/pages/factory/workers-hub/FactoryWorkerBonusesTab"), factory: true },
-  { name: "LabelBannersSettings", load: () => import("@/pages/factory/label-banners-settings/LabelBannersSettings"), factory: true },
-  { name: "MergeBaleProducts", load: () => import("@/pages/factory/merge-bale-products/MergeBaleProducts"), factory: true },
-  { name: "ProductionRawStock", load: () => import("@/pages/factory/production-raw-stock/ProductionRawStock"), factory: true },
+  {
+    name: "FactoryWorkerBonusesTab",
+    load: () => import("@/pages/factory/workers-hub/FactoryWorkerBonusesTab"),
+    factory: true,
+  },
+  {
+    name: "LabelBannersSettings",
+    load: () => import("@/pages/factory/label-banners-settings/LabelBannersSettings"),
+    factory: true,
+  },
+  {
+    name: "MergeBaleProducts",
+    load: () => import("@/pages/factory/merge-bale-products/MergeBaleProducts"),
+    factory: true,
+  },
+  {
+    name: "ProductionRawStock",
+    load: () => import("@/pages/factory/production-raw-stock/ProductionRawStock"),
+    factory: true,
+  },
   { name: "ProformaAddLine", load: () => import("@/pages/factory/proforma-add-line/ProformaAddLine"), factory: true },
   {
     name: "FactoryBaleProductAllMonths",
@@ -192,14 +248,26 @@ const PAGES: Array<{
     load: () => import("@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify"),
     factory: true,
   },
-  { name: "FactoryLocationInventory", load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"), factory: true },
+  {
+    name: "FactoryLocationInventory",
+    load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
+    factory: true,
+  },
   { name: "GroundScan", load: () => import("@/pages/factory/bale-stock-entry/GroundScan"), factory: true },
-  { name: "FactoryStatusBuilder", load: () => import("@/pages/factory/dailyproductionreport/FactoryStatusBuilder"), factory: true },
+  {
+    name: "FactoryStatusBuilder",
+    load: () => import("@/pages/factory/dailyproductionreport/FactoryStatusBuilder"),
+    factory: true,
+  },
   { name: "FactoryProformas", load: () => import("@/pages/factory/factory-proformas/FactoryProformas"), factory: true },
   { name: "FactorySettings", load: () => import("@/pages/factory/factorysettings/FactorySettings"), factory: true },
   { name: "WipersReEntry", load: () => import("@/pages/factory/wipersreentry/WipersReEntry"), factory: true },
   { name: "BaleProducts", load: () => import("@/pages/baleproducts/BaleProducts") },
-  { name: "FactoryInvoiceCreate", load: () => import("@/pages/factory/invoice-create/FactoryInvoiceCreate"), factory: true },
+  {
+    name: "FactoryInvoiceCreate",
+    load: () => import("@/pages/factory/invoice-create/FactoryInvoiceCreate"),
+    factory: true,
+  },
   {
     name: "FactoryContainerLoadingScan",
     load: () => import("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan"),
@@ -228,7 +296,11 @@ const PAGES: Array<{
   { name: "CombinedInventory", load: () => import("@/pages/stockotw/CombinedInventory") },
   { name: "Agents", load: () => import("@/pages/agents/Agents") },
   { name: "FactoryInsurance", load: () => import("@/pages/factory/payroll-hub/FactoryInsurance"), factory: true },
-  { name: "FactoryReprintLabels", load: () => import("@/pages/factory/reprint-labels/FactoryReprintLabels"), factory: true },
+  {
+    name: "FactoryReprintLabels",
+    load: () => import("@/pages/factory/reprint-labels/FactoryReprintLabels"),
+    factory: true,
+  },
 ];
 
 describe("wave 4 page interaction sweep", () => {
@@ -244,17 +316,17 @@ describe("wave 4 page interaction sweep", () => {
   };
 
   beforeAll(() => {
-    (URL as any).createObjectURL = () => "blob:sweep";
-    (URL as any).revokeObjectURL = () => {};
-    window.print = () => {};
+    URL.createObjectURL = () => "blob:sweep";
+    URL.revokeObjectURL = () => undefined;
+    window.print = () => undefined;
     window.open = (() => null) as typeof window.open;
-    HTMLAnchorElement.prototype.click = function () {};
+    HTMLAnchorElement.prototype.click = () => undefined;
     window.addEventListener("error", onWindowError);
   });
 
   afterAll(() => {
-    (URL as any).createObjectURL = originalCreateObjectURL;
-    (URL as any).revokeObjectURL = originalRevokeObjectURL;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     window.print = originalPrint;
     window.open = originalOpen;
     HTMLAnchorElement.prototype.click = originalAnchorClick;
@@ -287,7 +359,7 @@ describe("wave 4 page interaction sweep", () => {
       // Buttons rendered `asChild` over an anchor (e.g. download links) keep their
       // button-* test id on the <a>, so the sweep presses those too.
       const buttonIds = Array.from(document.querySelectorAll('button[data-testid], a[data-testid^="button-"]'))
-        .map((button) => button.getAttribute("data-testid")!)
+        .map((button) => defined(button.getAttribute("data-testid"), "button.getAttribute('data-testid')"))
         .slice(0, MAX_BUTTONS);
       let pressed = 0;
       for (const id of buttonIds) {
@@ -299,7 +371,7 @@ describe("wave 4 page interaction sweep", () => {
             await new Promise((resolve) => setTimeout(resolve, 20));
           });
         } catch (error) {
-          throw new Error(`${name}: clicking ${id} failed: ${String(error)}`);
+          throw new Error(`${name}: clicking ${id} failed: ${String(error)}`, { cause: error });
         }
         pressed += 1;
         fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });

@@ -90,7 +90,7 @@ export function useProductEditorDraft(
       return response.json() as Promise<Brand>;
     },
     onSuccess: (brand) => {
-      queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
+      void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
       setDraft((current) => ({ ...current, brandId: brand.id }));
       setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
       toast({ title: t("retail.useProductEditorDraft.brandAdded"), description: brand.name });

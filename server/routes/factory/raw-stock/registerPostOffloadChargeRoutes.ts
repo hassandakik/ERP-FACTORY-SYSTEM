@@ -17,6 +17,19 @@ import { and, desc, eq } from "drizzle-orm";
 import { positiveRequestAmount, resolvePostOffloadChargeFx } from "./registerContainerDutyConfirmRoute";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createPostOffloadChargesInput } from "./containerChargeRouteSchemas";
+import { defined } from "@shared/defined";
+
+function affectedBatchesResponse(cascadeResult: CascadeResult | null) {
+  return (cascadeResult?.affectedBatches ?? []).map((b) => ({
+    batchId: b.batchId,
+    batchCode: b.batchCode,
+    status: b.status ?? null,
+    wasCompleted: b.wasCompleted,
+    weightKgFromContainer: b.weightKgFromContainer,
+    oldCostPerKg: b.oldCostPerKg,
+    newCostPerKg: b.newCostPerKg,
+  }));
+}
 
 export function registerPostOffloadChargeRoutes(app: Express) {
   // ── Post-offload charges: add duties/charges after a container has been offloaded ──
@@ -139,10 +152,10 @@ export function registerPostOffloadChargeRoutes(app: Express) {
         const oldContainerCostPerKgUsd = toMoney(container.ratePerKgUsd).toNumber();
         const oldContainerTotalUsd = toMoney(container.finalPayableAmountUsd).toNumber();
 
-        let lastResult = null;
         const allCascadeResults: CascadeResult[] = [];
 
-        await db.transaction(async (tx) => {
+        const lastResult = await db.transaction(async (tx) => {
+          let last: Awaited<ReturnType<typeof applyPostOffloadChargeMutation>> | null = null;
           for (let i = 0; i < validCharges.length; i++) {
             const charge = validCharges[i];
             const { fxRateToUsd, fxRateConfirmed, fxRateDate, accountingCtx } = resolvedChargeInputs[i];
@@ -155,7 +168,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
               userId,
               chargeData: {
                 description: charge.description || "Post-offload charge",
-                amount: positiveRequestAmount(charge.amount)!.toNumber(),
+                amount: defined(positiveRequestAmount(charge.amount), "validated charge amount").toNumber(),
                 currencyCode: charge.currencyCode || "USD",
                 fxRateToUsd,
                 fxRateConfirmed,
@@ -166,13 +179,14 @@ export function registerPostOffloadChargeRoutes(app: Express) {
               accountingCtx,
             });
 
-            lastResult = mutResult;
+            last = mutResult;
             if (mutResult.cascadeResult) allCascadeResults.push(mutResult.cascadeResult);
           }
+          return last;
         });
 
         const cascadeResult = allCascadeResults[allCascadeResults.length - 1] || null;
-        const r = lastResult!;
+        const r = defined(lastResult, "post-offload charge result");
 
         // Fetch updated raw-stock row for response
         const [newRawStock] = await db
@@ -210,15 +224,7 @@ export function registerPostOffloadChargeRoutes(app: Express) {
           supplierLockedRateOldExact: r.supplierLockedRateBefore,
           supplierLockedRateNewExact: r.supplierLockedRateAfter,
           rawStockRateWasStale: false,
-          affectedBatches: (cascadeResult?.affectedBatches ?? []).map((b) => ({
-            batchId: b.batchId,
-            batchCode: b.batchCode,
-            status: b.status ?? null,
-            wasCompleted: b.wasCompleted,
-            weightKgFromContainer: b.weightKgFromContainer,
-            oldCostPerKg: b.oldCostPerKg,
-            newCostPerKg: b.newCostPerKg,
-          })),
+          affectedBatches: affectedBatchesResponse(cascadeResult),
           affectedBalesCount: cascadeResult?.affectedBales?.length ?? 0,
           rawStock: newRawStock,
         });

@@ -106,9 +106,8 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
     validateRequest(salesImportValidateInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const { locationId, items } = req.body;
 
@@ -121,7 +120,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         const validatedItems: Record<string, unknown>[] = [];
 
         const location = await storage.getLocationById(locationId);
-        if (!location || location.companyId !== req.session.currentCompanyId) {
+        if (!location || location.companyId !== companyId) {
           errors.push("Selected location not found");
           return res.json({ errors, warnings, validatedItems });
         }
@@ -129,7 +128,7 @@ export function registerCreditSalesImportPreviewRoutes(app: Express) {
         for (const item of items) {
           const validatedItem = { ...item };
 
-          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
 
           if (!stockItem) {
             validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;

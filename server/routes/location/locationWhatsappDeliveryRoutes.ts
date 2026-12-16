@@ -28,6 +28,8 @@ import {
   type RetryDeliveryRow,
 } from "./locationWhatsappDeliveryRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
+import { defined } from "@shared/defined";
 
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
 const requireTotalValueAccess = requireSensitiveAccess("fld_total_value");
@@ -45,12 +47,12 @@ function requireRetryCostAccess(req: Request, res: Response, next: NextFunction)
     next();
     return;
   }
-  requireCostPriceAccess(req, res, (error?: unknown) => {
+  void requireCostPriceAccess(req, res, (error?: unknown) => {
     if (error) {
       next(error);
       return;
     }
-    requireTotalValueAccess(req, res, next);
+    void requireTotalValueAccess(req, res, next);
   });
 }
 
@@ -80,7 +82,7 @@ function unsentRetryResponse(result: RetryResult): { status: number; body: Recor
 async function auditRetry(req: Request, original: RetryDelivery, locationName: string, result: RetryResult) {
   try {
     await logAudit({
-      userId: req.session.userId!,
+      userId: getSessionUserId(req),
       username: req.session.username || "unknown",
       companyId: original.company_id,
       action: "retry_location_stock_whatsapp",
@@ -158,7 +160,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
     requireRetryCostAccess,
     validateRequest(retryLocationStockDeliveryInput),
     async (req, res) => {
-      const original = req._locationStockRetryDelivery!;
+      const original = defined(req._locationStockRetryDelivery, "retry delivery loaded by middleware");
       try {
         const location = await storage.getLocationById(original.location_id);
         if (!location) return res.status(404).json({ message: "Location not found" });
@@ -174,7 +176,7 @@ export function registerLocationWhatsappDeliveryRoutes(app: Express) {
           stockGroupId,
           categoryId: original.category_id,
           source: "retry",
-          initiatedByUserId: req.session.userId!,
+          initiatedByUserId: getSessionUserId(req),
           scheduledFor,
           retryOfId: original.id,
           idempotencyKey: retryIdempotencyKey(req, original.company_id, original.location_id, original.id),

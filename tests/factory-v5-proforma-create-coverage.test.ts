@@ -109,13 +109,21 @@ describe("V5 proforma with loading", () => {
     await withFactoryWorld(async (w) => {
       const customerId = await seedCatalog(w);
       const res = await w.agent.post(CREATE).send({
-        customerId, name: "Unpriced", destination: "Mali", lines,
-        sendToLoading: true, containerNames: ["UNPRICED"],
+        customerId,
+        name: "Unpriced",
+        destination: "Mali",
+        lines,
+        sendToLoading: true,
+        containerNames: ["UNPRICED"],
       });
       expect(res.status).toBe(400);
       expect(res.body.message).toContain("No price is available for ART-FREE");
       expect(await proformaCount(w)).toBe(0);
-      expect(await w.q(`SELECT id FROM customer_orders WHERE company_id = $1 AND container_number = 'UNPRICED'`, [w.companyId])).toEqual([]);
+      expect(
+        await w.q(`SELECT id FROM customer_orders WHERE company_id = $1 AND container_number = 'UNPRICED'`, [
+          w.companyId,
+        ])
+      ).toEqual([]);
     });
   });
 
@@ -172,9 +180,10 @@ describe("V5 add containers to a proforma", () => {
       expect((await add(proformaId + 100000, ["X"])).status).toBe(404);
       expect((await add(proformaId, [" EXIST-1 "])).body.message).toMatch(/already exist under this proforma: EXIST-1/);
 
-      const [{ customer_id: customerId }] = await w.q(`SELECT customer_id FROM customer_proformas WHERE id = $1`, [
-        proformaId,
-      ]);
+      const [{ customer_id: customerId }] = await w.q<{ customer_id: number }>(
+        `SELECT customer_id FROM customer_proformas WHERE id = $1`,
+        [proformaId]
+      );
       const inactiveId = await activeProforma(w, false, customerId);
       expect((await add(inactiveId, ["Z"])).body.message).toBe("Proforma is not active");
     });
@@ -195,4 +204,3 @@ describe("V5 add containers to a proforma", () => {
     });
   });
 });
-

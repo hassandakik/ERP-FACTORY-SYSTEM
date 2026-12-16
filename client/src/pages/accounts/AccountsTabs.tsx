@@ -149,7 +149,13 @@ export function AccountsTabs({
                 toggleVoucherSelection={model.toggleVoucherSelection}
                 handleOpenVoucher={model.handleOpenVoucher}
                 waRule={selectedAccountIsLedger ? (model.waRule ?? null) : null}
-                openWaRuleDialog={selectedAccountIsLedger ? model.openWaRuleDialog : () => {}}
+                openWaRuleDialog={
+                  selectedAccountIsLedger
+                    ? model.openWaRuleDialog
+                    : () => {
+                        // WhatsApp statement rules only apply to ledger accounts.
+                      }
+                }
                 sendWaStatementMutation={model.sendWaStatementMutation}
                 isBrokerSupplier={false}
                 factoryStatementLoading={false}

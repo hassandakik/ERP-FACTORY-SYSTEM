@@ -126,7 +126,7 @@ export function useContainerDetailDataState(
     enabled: !!companyId,
   });
 
-  const containerSale = containerSales.find((sale: ContainerSale) => sale.containerId === parseInt(containerId!));
+  const containerSale = containerSales.find((sale: ContainerSale) => sale.containerId === parseInt(containerId ?? ""));
 
   const { data: docsData } = useQuery<{
     documents: (typeof containerDocumentsTable.$inferSelect & { isGhost: boolean })[];
@@ -195,7 +195,7 @@ export function useContainerDetailDataState(
       setShowPriceImportDialog(false);
       setPriceImportPreview(null);
       setPriceImportError(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
     },
     onError: (e: ClientErrorLike) => {
       toast({ title: "Apply failed", description: e.message, variant: "destructive" });
@@ -229,8 +229,8 @@ export function useContainerDetailDataState(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "documents"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "documents"] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
       setShowUploadDialog(false);
       setUploadDocTypeId("");
       setUploadFile(null);

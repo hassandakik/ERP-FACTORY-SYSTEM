@@ -18,6 +18,7 @@ import type { PosPriceListModel } from "./usePosPriceListModel";
 import { SearchField } from "@/components/ui/search-field";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 export { PriceListUnpricedGroups } from "./PriceListUnpricedGroups";
 
 export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
@@ -48,7 +49,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             variant="outline"
             size="sm"
             data-testid="button-download-price-template"
-            onClick={model.downloadTemplate}
+            onClick={voidAsync(model.downloadTemplate)}
             disabled={masters.length === 0}
             className="gap-1.5"
           >
@@ -73,7 +74,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             variant="outline"
             size="sm"
             data-testid="button-export-price-list"
-            onClick={model.exportToExcel}
+            onClick={voidAsync(model.exportToExcel)}
             disabled={model.exporting || model.filteredItems.length === 0}
             className="gap-1.5"
           >
@@ -88,7 +89,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
           type="file"
           accept=".xlsx,.xls"
           className="hidden"
-          onChange={model.handleImportFile}
+          onChange={voidAsync(model.handleImportFile)}
           aria-label={t("pos.priceListToolbar.priceListSpreadsheet")}
           data-testid="input-import-price-file"
         />

@@ -8,20 +8,25 @@ import { __bandwidthDebugTesting } from "../server/middleware/bandwidthDebug";
 
 const MB = 1024 * 1024;
 
-function aggregate(overrides: Partial<{
-  method: string;
-  path: string;
-  requestCount: number;
-  errorCount: number;
-  totalResponseBytes: number;
-  maxResponseBytes: number;
-  totalDurationMs: number;
-  maxDurationMs: number;
-  totalHeapDeltaBytes: number;
-  maxHeapDeltaBytes: number;
-  dbQueryCount: number;
-  dbDurationMs: number;
-}> = {}) {
+type EndpointAggregate = Parameters<typeof __bandwidthDebugTesting.calculateRankScore>[0];
+
+function aggregate(
+  overrides: Partial<{
+    method: string;
+    path: string;
+    requestCount: number;
+    errorCount: number;
+    totalResponseBytes: number;
+    maxResponseBytes: number;
+    totalDurationMs: number;
+    maxDurationMs: number;
+    totalHeapDeltaBytes: number;
+    maxHeapDeltaBytes: number;
+    dbQueryCount: number;
+    dbDurationMs: number;
+  }> = {}
+): EndpointAggregate {
+  // Only the traffic counters the ranking reads; the status and context tallies stay unset.
   return {
     method: "GET",
     path: "/api/test",
@@ -36,7 +41,7 @@ function aggregate(overrides: Partial<{
     dbQueryCount: 0,
     dbDurationMs: 0,
     ...overrides,
-  };
+  } as EndpointAggregate;
 }
 
 describe("Program 6A endpoint ranking", () => {
@@ -72,7 +77,7 @@ describe("Program 6A endpoint ranking", () => {
         maxHeapDeltaBytes: MB,
         dbQueryCount: 40,
         dbDurationMs: 2_000,
-      }),
+      })
     );
 
     expect(heavy).toBeGreaterThan(light);
@@ -86,7 +91,7 @@ describe("Program 6A endpoint ranking", () => {
         apiWindowBytes: 25 * MB,
         staticWindowBytes: 10 * MB,
         endpointWindowBytes: 20 * MB,
-      },
+      }
     );
 
     expect(result.totalApiResponseBytes).toBe(30 * MB);

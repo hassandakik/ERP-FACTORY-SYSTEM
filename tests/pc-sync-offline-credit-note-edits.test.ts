@@ -15,7 +15,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { db, pool, type DbTransaction } from "../server/db";
+import { db, pool } from "../server/db";
 import { capturePcCreditNoteEditTx } from "../server/services/inventory/creditNotePcCapture";
 import { phase9VoucherSnapshotTx } from "../server/edge/paymentSnapshot";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
@@ -27,6 +27,7 @@ import {
   type Phase9CreditNoteEditEvidence,
 } from "../server/edge/creditNoteEnvelope.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pccnedit_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -143,7 +144,7 @@ describe("PC offline credit note edits: in the cloud", () => {
     const envelope = editEnvelope(
       { origin: "cloud", voucherId: note.voucherId },
       note.voucherId,
-      (await digest(note.voucherId))!
+      defined(await digest(note.voucherId), "(await digest(note.voucherId))")
     );
     const first = await deliver("credit-note.edit.v1", envelope);
     expect(first.status, JSON.stringify(first.body)).toBe(200);
@@ -160,7 +161,7 @@ describe("PC offline credit note edits: in the cloud", () => {
       editEnvelope(
         { origin: "lan", localVoucherId: note.localVoucherId },
         note.localVoucherId,
-        (await digest(note.voucherId))!
+        defined(await digest(note.voucherId), "(await digest(note.voucherId))")
       )
     );
     expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -182,9 +183,12 @@ describe("PC offline credit note edits: in the cloud", () => {
 
     const refused = await deliver(
       "credit-note.edit.v1",
-      editEnvelope({ origin: "cloud", voucherId: note.voucherId }, note.voucherId, (await digest(note.voucherId))!, [
-        item("1", "10", 999_999),
-      ])
+      editEnvelope(
+        { origin: "cloud", voucherId: note.voucherId },
+        note.voucherId,
+        defined(await digest(note.voucherId), "(await digest(note.voucherId))"),
+        [item("1", "10", 999_999)]
+      )
     );
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: "PHASE9_CREDIT_NOTE_EDIT_REFUSED", overridable: false });
@@ -215,11 +219,11 @@ describe("PC offline credit note edits: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_credit_note_edit_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_credit_note_edit_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_credit_note_edit_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_credit_note_edit_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -242,7 +246,7 @@ describe("PC offline credit note edits: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+        capturePcCreditNoteEditTx(t, {
           companyId: 7,
           voucherId: 1_000_000_802,
           beforeSha256: "b".repeat(64),
@@ -251,7 +255,7 @@ describe("PC offline credit note edits: on the PC", () => {
         })
       );
       await pcDb.transaction((t) =>
-        capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+        capturePcCreditNoteEditTx(t, {
           companyId: 7,
           voucherId: 55,
           beforeSha256: "c".repeat(64),
@@ -273,7 +277,7 @@ describe("PC offline credit note edits: on the PC", () => {
       });
       await expect(
         pcDb.transaction((t) =>
-          capturePcCreditNoteEditTx(t as unknown as DbTransaction, {
+          capturePcCreditNoteEditTx(t, {
             companyId: 7,
             voucherId: 55,
             beforeSha256: null,

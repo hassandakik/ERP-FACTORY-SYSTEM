@@ -3,6 +3,7 @@
  * zero-balance toggle and supplier history, the Excel export of the visible
  * rows, load states and what read-only roles may do.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -14,7 +15,11 @@ const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
 beforeEach(() => downloads.downloadBlob.mockReset());
 
-const stockTable = () => screen.getByRole("columnheader", { name: "Source / Supplier" }).closest("table")!;
+const stockTable = () =>
+  defined(
+    screen.getByRole("columnheader", { name: "Source / Supplier" }).closest("table"),
+    "...ource / Supplier' }).closest('table')"
+  );
 const cells = (row: HTMLElement) =>
   within(row)
     .getAllByRole("cell")
@@ -38,16 +43,11 @@ describe("Raw Production stock", () => {
     const page = openRawStock();
     await screen.findByTestId("row-raw-stock-3");
     const table = stockTable();
-    const cyprus = within(table).getByText("Cyprus").closest("tr")!;
+    const cyprus = defined(within(table).getByText("Cyprus").closest("tr"), "...le).getByText('Cyprus').closest('tr')");
     expect(cells(cyprus)).toEqual(["Cyprus2 sources", "15,000", "5,500", "9,500", "$8,575", ""]);
-    expect(cells(within(table).getByText("Uncategorized").closest("tr")!)).toEqual([
-      "Uncategorized1 source",
-      "500",
-      "250.5",
-      "249.5",
-      "$49.9",
-      "",
-    ]);
+    expect(
+      cells(defined(within(table).getByText("Uncategorized").closest("tr"), "...ByText('Uncategorized').closest('tr')"))
+    ).toEqual(["Uncategorized1 source", "500", "250.5", "249.5", "$49.9", ""]);
     expect(screen.queryByTestId("row-raw-stock-1")).toBeNull();
 
     await page.user.click(within(cyprus).getByText("Cyprus"));

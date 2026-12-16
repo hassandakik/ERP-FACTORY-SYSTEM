@@ -29,6 +29,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { cleanupTestData, closeTestServer, seedTestData, setupTestApp, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "p9item";
 const SITE = randomUUID();
@@ -61,7 +62,7 @@ function editEvent(sequence: number, changes: Phase9StockItemChange[]): Phase9St
     payloadSha256: hashEvidence(payload),
   };
   validatePhase9Event("stock", event);
-  return event as unknown as Phase9StockItemEditEvent;
+  return event as Phase9StockItemEditEvent;
 }
 
 async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -110,7 +111,7 @@ async function lastSequence(): Promise<number> {
   return Number(row.rows[0]?.n ?? 0);
 }
 
-async function asLan<T>(run: () => Promise<T>): Promise<T> {
+async function asLan<T>(run: () => PromiseLike<T>): Promise<T> {
   edge.config = LAN;
   try {
     return await run();
@@ -131,7 +132,7 @@ beforeAll(async () => {
     ctx.stockItemIds,
   ]);
   const byId = new Map(items.rows.map((row) => [Number(row.id), String(row.code)]));
-  codes = ctx.stockItemIds.map((id) => byId.get(id)!);
+  codes = ctx.stockItemIds.map((id) => defined(byId.get(id), "byId.get(id)"));
   edge.config = CLOUD;
 }, 120_000);
 
@@ -188,7 +189,7 @@ describe("Phase 9 offline stock-item edits on the factory LAN server", () => {
     };
     validatePhase9Event("stock", event);
     await inRolledBackTx(async (client) => {
-      expect(await replay(client, event as unknown as Phase9StockItemEditEvent)).toMatchObject({
+      expect(await replay(client, event as Phase9StockItemEditEvent)).toMatchObject({
         outcome: "already-present",
       });
     });

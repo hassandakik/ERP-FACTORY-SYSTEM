@@ -38,10 +38,14 @@ import { registerStatsMultiCurrencyRoutes } from "../server/routes/stats/statsMu
 import { registerStatsNetPositionRoutes } from "../server/routes/stats/statsNetPositionRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import express, { type Request, type Response } from "express";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w10npb";
 const AS_OF = "2026-09-30";
@@ -56,20 +60,9 @@ function asCompany<T>(companyId: number, read: () => Promise<T>): Promise<T> {
   return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), read);
 }
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const middleware: Handler[] = [];
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (method === "use" && typeof path === "function") middleware.push(path as Handler, ...handlers);
-        else if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-) as never;
+const app = express();
+/** Handlers mounted with `app.use` (the live cash/bank translation), in order. */
+const appMiddleware = () => app.router.stack.filter((layer) => !layer.route).map((layer) => layer.handle);
 
 type AccountRow = { name: string; value: number };
 /** The JSON fields of the net position responses these tests read. */
@@ -87,14 +80,14 @@ type FakeResponse = {
   status(code: number): FakeResponse;
   json(value: unknown): FakeResponse;
   end(value: Buffer): FakeResponse;
-  set(): FakeResponse;
-  setHeader(): FakeResponse;
+  set(field: string, value?: string | string[]): FakeResponse;
+  setHeader(name: string, value: number | string | readonly string[]): FakeResponse;
 };
 
 /** Calls a route through the registered app-level middleware (the live cash/bank translation). */
-async function call(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
-  if (!handler) throw new Error(`route not registered: ${route}`);
+async function call(route: string, req: RequestDouble & { session: { currentCompanyId: number } }) {
+  const handler = routeHandler(app, route);
+  const middleware = appMiddleware();
   const [method, path] = route.split(" ");
   let statusCode = 200;
   let body!: NetPositionBody;
@@ -115,17 +108,25 @@ async function call(route: string, req: Record<string, unknown>) {
     set: () => res,
     setHeader: () => res,
   };
-  const request = { method, path, params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req };
+  const request: RequestDouble = {
+    method,
+    path,
+    params: {},
+    query: {},
+    headers: { "x-client-date": "2026-10-08" },
+    body: {},
+    ...req,
+  };
   const dispatch = async (index: number): Promise<void> => {
     if (index < middleware.length) {
       let nextCalled: Promise<void> | undefined;
-      await middleware[index](request, res, () => (nextCalled = dispatch(index + 1)));
+      await middleware[index](request as Request, res as Response, () => (nextCalled = dispatch(index + 1)));
       if (nextCalled) await nextCalled;
       return;
     }
-    await handler(request, res);
+    await handler(request as Request, res as Response, () => undefined);
   };
-  const { currentCompanyId } = (request as { session: { currentCompanyId: number } }).session;
+  const { currentCompanyId } = req.session;
   await asCompany(currentCompanyId, () => dispatch(0));
   return { statusCode, body, ended };
 }
@@ -267,10 +268,10 @@ beforeAll(async () => {
     "2026-09-05"
   );
 
-  registerStatsMultiCurrencyRoutes(fakeApp);
-  registerStatsNetProfitRoutes(fakeApp);
-  registerStatsNetPositionRoutes(fakeApp);
-  registerEmployeeNetPositionRoutes(fakeApp);
+  registerStatsMultiCurrencyRoutes(app);
+  registerStatsNetProfitRoutes(app);
+  registerStatsNetPositionRoutes(app);
+  registerEmployeeNetPositionRoutes(app);
 }, 120_000);
 
 afterAll(async () => {
@@ -323,10 +324,12 @@ describe("banks in every dated net position", () => {
     expect(body).toBeUndefined();
     expect(ended).toBeInstanceOf(Buffer);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(ended! as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+    await workbook.xlsx.load(toArrayBuffer(defined(ended, "ended")));
     const cells = (sheet: string) => {
       const rows: unknown[][] = [];
-      workbook.getWorksheet(sheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1)));
+      defined(workbook.getWorksheet(sheet), "workbook.getWorksheet(sheet)").eachRow((row) =>
+        rows.push((row.values as unknown[]).slice(1))
+      );
       return rows;
     };
     const rows = cells("Detailed");
@@ -338,7 +341,9 @@ describe("banks in every dated net position", () => {
     expect(find(assets, `${PREFIX} bank LINKED`)[0]).toContain(250);
     expect(find(assets, `${PREFIX} LINKCASH`)[0]).toContain(600);
     expect(find(liabilities, `${PREFIX} bank OD`)[0]).toContain(300);
-    expect(workbook.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 2140 });
+    expect(defined(workbook.getWorksheet("Detailed"), '"Detailed" worksheet').getCell("E4").value).toMatchObject({
+      result: 2140,
+    });
   });
 
   it("the dated snapshot (monthly Excel, schedulers, WhatsApp)", async () => {

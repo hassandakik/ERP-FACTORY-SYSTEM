@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { statementCustomer } from "./helpers/customerStatementFixture";
+import { defined } from "@shared/defined";
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -34,7 +35,7 @@ afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
 function binary(res: { on: (e: string, cb: (c?: Buffer) => void) => void }, cb: (e: Error | null, b: Buffer) => void) {
   const chunks: Buffer[] = [];
-  res.on("data", (c) => chunks.push(c!));
+  res.on("data", (c) => chunks.push(defined(c, "c")));
   res.on("end", () => cb(null, Buffer.concat(chunks)));
 }
 

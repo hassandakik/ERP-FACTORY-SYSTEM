@@ -235,7 +235,7 @@ export function useErpPOImportData() {
           ? `Factory dispatch ${data.factoryDispatchReceipt.origin.factoryDispatchId} linked to ERP container ${data.containerNumber}. Supplier purchase recorded through the existing ERP workflow.`
           : `Container ${data.containerNumber} imported with ${data.itemsCount} items`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       navigate("/containers");
     },
     onError: (error: ClientErrorLike) => {

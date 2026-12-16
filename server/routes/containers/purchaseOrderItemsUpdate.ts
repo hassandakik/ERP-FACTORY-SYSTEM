@@ -16,6 +16,8 @@ import { runWithVerifiedPoParentScope } from "../../services/security/parentComp
 import { cents } from "./purchaseOrderItemsUpdateHelpers";
 import { purchaseOrderItemsUpdateStep } from "./purchaseOrderItemsUpdateStep";
 import { rewritePurchaseOrderItems } from "./rewritePurchaseOrderItems";
+import { getSessionUserId } from "../../lib/requestContext";
+import { defined } from "@shared/defined";
 
 type PurchaseOrderRecord = NonNullable<Awaited<ReturnType<typeof storage.getPurchaseOrderById>>>;
 
@@ -147,7 +149,7 @@ export async function applyPurchaseOrderItemsUpdate(
             _b1HasParentFreight
               ? {
                   freightAmount: freight,
-                  freightParentAccountId: _b1FreightParentAccountId!,
+                  freightParentAccountId: defined(_b1FreightParentAccountId, "parent freight account"),
                   subsidiaryCompanyId: existingPO.companyId,
                 }
               : undefined,
@@ -257,9 +259,9 @@ export async function applyPurchaseOrderItemsUpdate(
         _poItemChanges.itemsTotal = { old: existingPO.itemsTotal, new: updatedRow?.itemsTotal };
       await logAudit(
         {
-          userId: req.session.userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
-          companyId: req.session.currentCompanyId!,
+          companyId: req.session.currentCompanyId,
           action: "update",
           tableName: "purchase_orders",
           recordId: id,

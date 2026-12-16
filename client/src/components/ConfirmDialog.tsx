@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Loader2, type LucideIcon } from "lucide-react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type ConfirmDialogTone = "default" | "destructive" | "warning";
 
@@ -39,6 +40,11 @@ export interface ConfirmDialogProps {
   /** Restore a programmatic opener on cancellation; successful handoffs keep their own focus. */
   returnFocusOnCancel?: boolean;
   "data-testid"?: string;
+}
+
+function primaryButtonClassName(tone: ConfirmDialogTone, showSecond: boolean) {
+  if (tone === "destructive" || showSecond) return "bg-destructive text-destructive-foreground hover:bg-destructive/90";
+  return tone === "warning" ? "bg-warning text-warning-foreground hover:bg-warning/90" : "";
 }
 
 export function ConfirmDialog({
@@ -136,17 +142,13 @@ export function ConfirmDialog({
   };
 
   const ResolvedIcon = Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
-  const showSecond = doubleConfirm && stage === 2;
-  const headerTitle = showSecond ? doubleConfirm!.title : title;
-  const headerDescription = showSecond ? doubleConfirm!.description : description;
-  const primaryLabel = showSecond ? (doubleConfirm!.confirmText ?? confirmText) : confirmText;
+  const second = stage === 2 ? doubleConfirm : undefined;
+  const showSecond = !!second;
+  const headerTitle = second ? second.title : title;
+  const headerDescription = second ? second.description : description;
+  const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
 
-  const primaryClassName =
-    tone === "destructive" || showSecond
-      ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-      : tone === "warning"
-        ? "bg-warning text-warning-foreground hover:bg-warning/90"
-        : "";
+  const primaryClassName = primaryButtonClassName(tone, showSecond);
 
   return (
     <AlertDialog open={open} onOpenChange={(nextOpen) => !isLoading && setOpen(nextOpen)}>
@@ -238,7 +240,7 @@ export function ConfirmDialog({
             {cancelText}
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={handlePrimary}
+            onClick={voidAsync(handlePrimary)}
             disabled={isLoading || !phraseMatches || !!confirmDisabled}
             data-testid={confirmButtonTestId}
             className={cn("w-full sm:w-auto", primaryClassName)}

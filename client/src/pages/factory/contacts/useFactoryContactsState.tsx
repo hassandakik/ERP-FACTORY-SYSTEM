@@ -36,7 +36,7 @@ export function roleAccent(role: string): string {
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
-    navigator.clipboard.writeText(text).then(() => {
+    void navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
@@ -175,7 +175,7 @@ export function useFactoryContactsState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
       toast({ title: editingContact ? "Contact updated" : "Contact added" });
       setDialogOpen(false);
     },
@@ -191,7 +191,7 @@ export function useFactoryContactsState() {
       if (!res.ok) throw new Error("Delete failed");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/contacts"] });
       toast({ title: "Contact deleted" });
       setDeleteTarget(null);
     },

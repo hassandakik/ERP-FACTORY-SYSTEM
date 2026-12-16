@@ -26,7 +26,7 @@ const SAMPLE_LIMIT = 20;
 type Row = Record<string, unknown>;
 
 async function rows<T extends Row>(query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await db.execute<T>(query)).rows as unknown as T[];
+  return (await db.execute(query)).rows as T[];
 }
 
 export async function auditTrailChecks(companyId: number): Promise<IntegrityCheck[]> {

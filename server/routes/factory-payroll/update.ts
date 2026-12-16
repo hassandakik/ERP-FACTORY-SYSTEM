@@ -13,6 +13,7 @@ import { parseId } from "../../lib/parseId";
 import { updateFactoryPayroll } from "../../services/payroll/factoryPayrollUpdate";
 import { PayrollServiceError } from "../../services/payroll/payrollServiceError";
 import { registerFactoryPayrollUndoRoutes } from "./registerFactoryPayrollUndoRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: RequestHandler, db: Database) {
   app.patch(
@@ -30,7 +31,7 @@ export function registerFactoryPayrollUpdateRoutes(app: Express, requireAuth: Re
           companyId,
           changes: req.body,
           clientDate: getClientDate(req),
-          actor: { userId: req.session.userId!, username: req.session.username || req.session.userId! },
+          actor: { userId: getSessionUserId(req), username: req.session.username || getSessionUserId(req) },
         });
         res.json(updated);
       } catch (error: unknown) {

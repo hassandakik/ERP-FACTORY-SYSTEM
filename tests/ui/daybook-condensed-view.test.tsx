@@ -2,6 +2,7 @@
  * Condensed Daybook view (client/src/pages/daybook/DaybookCondensedView.tsx):
  * rows grouped by date, then by voucher type, expanded and collapsed by clicking.
  */
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -74,12 +75,12 @@ function CondensedTable(
       visibleRows={rows}
       viewMode="condensed"
       selectedRowId={null}
-      setSelectedRowId={() => {}}
+      setSelectedRowId={() => undefined}
       hiddenRowIds={new Set()}
-      setHiddenRowIds={() => {}}
+      setHiddenRowIds={() => undefined}
       showHidden={false}
       expandedVoucherId={null}
-      setExpandedVoucherId={() => {}}
+      setExpandedVoucherId={() => undefined}
       expandedCondensedGroups={expanded}
       setExpandedCondensedGroups={setExpanded}
       hideAmounts={false}
@@ -89,23 +90,23 @@ function CondensedTable(
       formatAmount={(amount: unknown) => `K${Number(amount).toFixed(2)}`}
       formatDisplayDate={(date: string | Date) => (typeof date === "string" ? date : format(date, "yyyy-MM-dd"))}
       formatDisplayTime={(date: string) => date}
-      handleView={props.handleView ?? (() => {})}
-      handleEdit={() => {}}
-      handleDelete={() => {}}
+      handleView={props.handleView ?? (() => undefined)}
+      handleEdit={() => undefined}
+      handleDelete={() => undefined}
       canEdit={() => true}
       canDelete={() => true}
       linkedVoucherIds={new Set()}
       daybookRowLimit={200}
-      setDaybookRowLimit={() => {}}
+      setDaybookRowLimit={() => undefined}
       DAYBOOK_PAGE_SIZE={200}
-      navigate={props.navigate ?? (() => {})}
+      navigate={props.navigate ?? (() => undefined)}
       {...props}
     />
   );
 }
 
 function rowOf(text: string) {
-  return screen.getByText(text).closest("tr")!;
+  return defined(screen.getByText(text).closest("tr"), "getByText(text).closest('tr')");
 }
 
 describe("Daybook condensed view", () => {

@@ -124,7 +124,9 @@ async function materializeOneEvent(): Promise<boolean> {
     await client.query("COMMIT");
     return true;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
     client.release();
@@ -208,7 +210,9 @@ async function claimDelivery(channel: "email" | "whatsapp"): Promise<Delivery | 
     await client.query("COMMIT");
     return d;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
     client.release();
@@ -268,7 +272,9 @@ async function deliverInApp(): Promise<boolean> {
     await client.query("COMMIT");
     return true;
   } catch (e) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw e;
   } finally {
     client.release();

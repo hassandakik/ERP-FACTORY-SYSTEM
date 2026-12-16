@@ -14,6 +14,7 @@ import path from "path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const ROWS = "/api/factory/shipping-container-rows";
 const DOC_DIR = path.join(process.cwd(), "uploads", "shipping-container-docs");
@@ -174,10 +175,10 @@ describe("shipping-company invoice", () => {
         .attach("file", Buffer.from("inv"), { filename: "inv.pdf", contentType: "application/pdf" });
       expect(up.body).toMatchObject({ originalName: "inv.pdf", fileType: "application/pdf" });
       const { name } = await invoiceOf(rowId);
-      written.push(path.join(INVOICE_DIR, name!));
+      written.push(path.join(INVOICE_DIR, defined(name, "name")));
       const url = `/api/factory/shipping-invoice-docs/${name}`;
       expect((await w.agent.get(url)).status).toBe(200);
-      fs.rmSync(path.join(INVOICE_DIR, name!), { force: true });
+      fs.rmSync(path.join(INVOICE_DIR, defined(name, "name")), { force: true });
       const fromDb = await w.agent.get(url);
       expect([fromDb.status, fromDb.headers["content-type"]]).toEqual([200, "application/pdf"]);
       await w.q(`UPDATE factory_shipping_container_rows SET shipping_invoice_file_type = NULL WHERE id = $1`, [rowId]);

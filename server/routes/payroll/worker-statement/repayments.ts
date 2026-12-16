@@ -20,7 +20,11 @@ import { logAudit } from "../../helpers/auditHelpers";
 
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 // The handler reads an optional ?companyId and parses the id itself.
 const deleteRepaymentInput = {
@@ -110,8 +114,8 @@ export function registerWorkerRepaymentDeleteRoutes(app: Express) {
           });
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "delete",
               tableName: "factory_advance_repayments",

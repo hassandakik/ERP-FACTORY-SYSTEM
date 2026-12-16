@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "mbstable";
 
@@ -121,12 +122,22 @@ async function reopenUnused(batchId: number): Promise<void> {
   await pool.query(`UPDATE factory_mix_batches SET status = 'OPEN', used_kg = 0 WHERE id = $1`, [batchId]);
 }
 
-async function getSupplierRow(supplierName: string): Promise<any> {
+/** The /api/factory/raw-stock supplier-row figures these assertions read (numeric strings or numbers). */
+interface SupplierRawStockRow {
+  supplierName: string;
+  costPerKgUsd: string | number;
+  freeKg: string | number;
+  remainingKg: string | number;
+  usedValueUsd: string | number;
+  valueRemainingUsd: string | number;
+}
+
+async function getSupplierRow(supplierName: string): Promise<SupplierRawStockRow> {
   const response = await agent.get("/api/factory/raw-stock");
   expect(response.status).toBe(200);
-  const row = (response.body as any[]).find((entry) => entry.supplierName === supplierName);
+  const row = (response.body as SupplierRawStockRow[]).find((entry) => entry.supplierName === supplierName);
   expect(row).toBeTruthy();
-  return row;
+  return defined(row, "row");
 }
 
 beforeAll(async () => {
@@ -377,7 +388,8 @@ describe("Adjustments, tamper resistance and explicit corrections", () => {
 
 describe("Landed-cost correction", () => {
   it("does not reintroduce already-consumed kilograms", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
     const [supplier] = await db
       .insert(schema.factorySuppliers)
       .values({ companyId: ctx.companyId, name: `${TEST_PREFIX}_SupplierD` })
@@ -400,7 +412,8 @@ describe("Landed-cost correction", () => {
   });
 
   it("updates an open container-direct source but preserves supplier-owned historical sources", async () => {
-    const { cascadeContainerCostChange } = await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
+    const { cascadeContainerCostChange } =
+      await import("../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade");
     const [supplier] = await db
       .insert(schema.factorySuppliers)
       .values({ companyId: ctx.companyId, name: `${TEST_PREFIX}_SupplierE` })

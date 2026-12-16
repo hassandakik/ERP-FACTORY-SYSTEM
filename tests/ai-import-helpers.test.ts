@@ -38,6 +38,7 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
 }));
 
+import type { DatabaseOrTransaction } from "../server/db";
 import {
   assertJobOwnership,
   postRows,
@@ -208,14 +209,15 @@ describe("AI import validators", () => {
 });
 
 describe("AI import posters", () => {
-  function txWithIds(ids: number[]) {
-    return {
-      insert: vi.fn(() => ({
+  function txWithIds(ids: number[]): DatabaseOrTransaction {
+    const double: Pick<DatabaseOrTransaction, "insert"> = {
+      insert: vi.fn().mockImplementation(() => ({
         values: vi.fn(() => ({
           returning: vi.fn(async () => [{ id: ids.shift() ?? 999 }]),
         })),
       })),
     };
+    return double as DatabaseOrTransaction;
   }
 
   it("posts stock items, customers, and suppliers and records an audit for each", async () => {
@@ -231,7 +233,7 @@ describe("AI import posters", () => {
           mappedData: { name: "Hammer", code: "H1", sellingPrice: "10.00", reorderLevel: "2.00", stockGroupId: 9 },
         },
       ],
-      stockTx as never
+      stockTx
     );
     expect(stock).toEqual([{ rowId: 1, recordType: "stock_item", recordId: 501 }]);
 
@@ -247,7 +249,7 @@ describe("AI import posters", () => {
           mappedData: { name: "Alice", legalName: "Alice Ltd", code: "C1", phone: "1", email: "a@example.com" },
         },
       ],
-      customerTx as never
+      customerTx
     );
     expect(customer).toEqual([{ rowId: 2, recordType: "customer", recordId: 601 }]);
 
@@ -258,11 +260,11 @@ describe("AI import posters", () => {
       "Operator",
       "suppliers",
       [{ id: 3, mappedData: { legalName: "Supply Co", code: "S1", openingBalance: "50" } }],
-      supplierTx as never
+      supplierTx
     );
     expect(supplier).toEqual([{ rowId: 3, recordType: "supplier", recordId: 701 }]);
 
     expect(harness.logAudit).toHaveBeenCalledTimes(3);
-    expect(await postRows(7, "u1", "Operator", "vouchers", [], supplierTx as never)).toEqual([]);
+    expect(await postRows(7, "u1", "Operator", "vouchers", [], supplierTx)).toEqual([]);
   });
 });

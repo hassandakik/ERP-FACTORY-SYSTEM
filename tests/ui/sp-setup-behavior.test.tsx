@@ -31,7 +31,7 @@ import { useSpSetupPanelState } from "@/pages/sp/useSpSetupPanelState";
 
 function client(seed: Array<[unknown[], unknown]> = []) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   for (const [key, value] of seed) queryClient.setQueryData(key, value);
   return queryClient;

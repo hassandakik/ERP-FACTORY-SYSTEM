@@ -12,6 +12,7 @@ import request from "supertest";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "revroute";
 
@@ -112,14 +113,17 @@ describe("POST /api/vouchers/:voucherId/exact-reversal", () => {
     const reversalEntries = await entriesFor(reversalId);
     expect(reversalEntries).toHaveLength(originalEntries.length);
     for (const original of originalEntries) {
-      const mirrored = reversalEntries.find(
-        (entry) =>
-          String(entry.ledger_account_id) === String(original.ledger_account_id) &&
-          String(entry.bank_account_id) === String(original.bank_account_id)
+      const mirrored = defined(
+        reversalEntries.find(
+          (entry) =>
+            String(entry.ledger_account_id) === String(original.ledger_account_id) &&
+            String(entry.bank_account_id) === String(original.bank_account_id)
+        ),
+        "mirrored"
       );
       expect(mirrored).toBeDefined();
-      expect(Number(mirrored!.debit_amount)).toBeCloseTo(Number(original.credit_amount), 6);
-      expect(Number(mirrored!.credit_amount)).toBeCloseTo(Number(original.debit_amount), 6);
+      expect(Number(mirrored.debit_amount)).toBeCloseTo(Number(original.credit_amount), 6);
+      expect(Number(mirrored.credit_amount)).toBeCloseTo(Number(original.debit_amount), 6);
     }
 
     // The original is immutable: reversal is append-only, never an edit.

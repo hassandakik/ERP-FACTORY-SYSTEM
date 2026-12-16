@@ -88,7 +88,7 @@ export async function auditFactoryDispatchInvoiceTx(
   // even when a damaged historical row has lost its signoff timestamp.
   const signedReconciliation=Boolean(order.reconciledAt)||finalized;
   // Type-only: the SELECT above returns exactly the DispatchPostingRow columns.
-  const snapshot=inspectDispatchTripPostingSnapshot(trips as unknown as DispatchPostingRow[],{
+  const snapshot=inspectDispatchTripPostingSnapshot(trips as DispatchPostingRow[],{
     isSigned:signedReconciliation,
     postingIds:order.postingIds,
     goods:order.signedGoods,

@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { todayStr, CompanyCard, type GroupNetPositionData } from "./GroupNetPositionPageParts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
   const { formatAmount: formatDisplayAmount } = useCurrencyContext();
@@ -99,7 +100,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
           </Button>
           <div className="flex flex-col gap-1">
-            <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
+            <ExportButton kind="excel" busy={exporting} onClick={voidAsync(exportExcel)} disabled={!data} />
             <span className="text-[11px] text-muted-foreground text-center">Original USD workbook</span>
           </div>
           {data && <GroupViewingExport data={data} />}
@@ -122,7 +123,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             <p className="text-sm text-muted-foreground mt-1">
               {error instanceof Error ? error.message : "Unknown error"}
             </p>
-            <Button className="mt-4" variant="outline" onClick={() => refetch()}>
+            <Button className="mt-4" variant="outline" onClick={voidAsync(() => refetch())}>
               Try Again
             </Button>
           </CardContent>

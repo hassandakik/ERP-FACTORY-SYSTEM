@@ -9,8 +9,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
-import { removeRetiredLocalChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
-import { db, pool } from "../../db";
+import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -31,6 +30,8 @@ import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
+import { getSessionUserId } from "../../lib/requestContext";
+import { removeRetiredDaybookPayment } from "./centralPaymentReceiptRetiredDaybook";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
 
@@ -72,17 +73,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     }
     const blockedVoucherReason = voucherMutationBlockReason(voucher);
     if (req.query.daybook === "1") {
-      if (!userId || !voucher.optional || voucher.voucherType !== "Payment" ||
-          voucher.sourceModule !== "INTERCOMPANY_CONTAINER" || phase9PaymentFollowUpCaptureActive()) {
-        res.status(409).json({ message: "Payment unavailable for Daybook removal. Refresh and review." });
-        return;
-      }
-      const removed = await pool.query(removeRetiredLocalChargeSql, [companyId, voucherId, userId]);
-      if (removed.rows.length) {
-        res.json({ removedFromDaybook: true });
-        return;
-      }
-      res.status(409).json({ message: "No removable reversed payment found. Refresh Daybook and check the original offload or transfer." });
+      await removeRetiredDaybookPayment(res, { voucher, companyId, voucherId, userId });
       return;
     }
     if (blockedVoucherReason) {
@@ -237,7 +228,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
       const entrySnapshot = await snapshotVoucherEntries(entries, tx);
       await logAudit(
         {
-          userId: userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
           companyId,
           action: "delete",

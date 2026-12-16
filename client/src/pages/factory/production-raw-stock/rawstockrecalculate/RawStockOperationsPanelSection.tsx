@@ -12,6 +12,7 @@ import { useRawStockOperationsPanelState } from "./useRawStockOperationsPanelSta
 import { RawStockRecalcActions } from "./RawStockRecalcActions";
 import { RawStockRecalcContainersHeader } from "./RawStockRecalcContainersHeader";
 import { RawStockRecalcBatchesHeader } from "./RawStockRecalcBatchesHeader";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RawStockOperationsPanelSection({
   affectedBatches,
@@ -81,7 +82,7 @@ export function RawStockOperationsPanelSection({
           <div className="text-xs">
             {getRawStockErrorMessage(previewErrorMsg, "An unexpected error occurred. Check server logs.")}
           </div>
-          <Button size="sm" variant="outline" onClick={() => refetch()}>
+          <Button size="sm" variant="outline" onClick={voidAsync(() => refetch())}>
             Retry
           </Button>
         </div>

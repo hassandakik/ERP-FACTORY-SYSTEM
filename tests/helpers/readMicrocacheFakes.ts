@@ -3,7 +3,7 @@ import type { Request, RequestHandler, Response } from "express";
 
 // The handlers under test expect express Request/Response. These lightweight
 // fakes carry only the fields the middleware reads, plus the extra capture
-// fields the assertions inspect, so we cast through the real types.
+// fields the assertions inspect, presented once as the real types.
 export type MockResponse = Response & {
   sentBody: unknown;
   jsonBody: unknown;
@@ -20,15 +20,14 @@ export function makeRequest(overrides: Record<string, unknown> = {}): Request {
     query: {},
     body: undefined,
     session: {
-      userId: 7,
+      userId: "7",
       currentCompanyId: 3,
-      factoryCompanyId: null,
       currentRole: "Admin",
       currentLocationId: 2,
       currentPOSStation: 1,
     },
     ...overrides,
-  } as unknown as Request;
+  } as Request;
 }
 
 export function makeResponse(statusCode = 200) {
@@ -43,7 +42,7 @@ export function makeResponse(statusCode = 200) {
       this.statusCode = code;
       return this;
     },
-    type() {
+    type(_contentType?: string) {
       return this;
     },
     setHeader(name: string, value: string) {
@@ -70,12 +69,13 @@ export function makeResponse(statusCode = 200) {
       return this;
     },
     emit(event: string) {
-      for (const listener of listeners.get(event) ?? []) listener();
+      const pending = listeners.get(event) ?? [];
+      for (const listener of pending) listener();
       listeners.delete(event);
-      return this;
+      return pending.length > 0;
     },
   };
-  return response as unknown as MockResponse;
+  return response as MockResponse;
 }
 
 export function storeJson(middleware: RequestHandler, request: Request, response: MockResponse, body: unknown) {

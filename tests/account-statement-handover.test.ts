@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { createStatementHandoverFixture } from "./helpers/statementHandoverFixture";
+import { defined } from "@shared/defined";
 
 /**
  * Real-database workflow for the audited statement handover (migration 0053):
@@ -132,8 +133,14 @@ describe("audited statement handover", () => {
     ]).toEqual([
       "CDF",
       "CDF",
-      originalsBefore.find((e) => e.voucherId === cdf && e.ledgerAccountId === a)!.transactionDebitAmount,
-      originalsBefore.find((e) => e.voucherId === cdf && e.ledgerAccountId === a)!.narration,
+      defined(
+        originalsBefore.find((e) => e.voucherId === cdf && e.ledgerAccountId === a),
+        "originalsBefore entry with voucherId === cdf && ledgerAccountId === a"
+      ).transactionDebitAmount,
+      defined(
+        originalsBefore.find((e) => e.voucherId === cdf && e.ledgerAccountId === a),
+        "originalsBefore entry with voucherId === cdf && ledgerAccountId === a"
+      ).narration,
     ]);
     // Consolidated position: only the account pair and the clearing pair moved.
     expect([

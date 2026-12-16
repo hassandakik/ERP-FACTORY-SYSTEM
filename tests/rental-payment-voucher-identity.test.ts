@@ -5,11 +5,13 @@ import {
   rentalPaymentVoucherSuffix,
 } from "../server/services/rental/rentalPostingIdentity";
 import { recognitionVoucherNumber } from "../server/services/rental/rentalPaymentDeletionServiceHelpers";
+import { defined } from "@shared/defined";
 
 describe("rental payment voucher identity", () => {
   const financialPayload = { amount: "5000", paymentDate: "2026-12-01", currency: "USD" };
   const base = { companyId: 13, module: "PROPERTIES" as const, contractId: 8, requestId: "test", financialPayload };
-  const group = (changes: Partial<typeof base> = {}) => rentalPaymentGroupIdentity({ ...base, ...changes }).groupId!;
+  const group = (changes: Partial<typeof base> = {}) =>
+    defined(rentalPaymentGroupIdentity({ ...base, ...changes }).groupId, "changes }).groupId");
   const date = "2026-12-01";
 
   it("separates equal financial payloads by contract, company and request scope", () => {
@@ -38,7 +40,9 @@ describe("rental payment voucher identity", () => {
     for (const suffix of [rentalPaymentVoucherSuffix(id), legacyRentalPaymentVoucherSuffix(id)]) {
       expect(recognitionVoucherNumber(date, id, `RENT-20261201-${suffix}`)).toBe(`ADV-REC-20261201-${suffix}`);
     }
-    expect(recognitionVoucherNumber(date, id, `RENT-20261201-${rentalPaymentVoucherSuffix(group({ contractId: 30 }))}`)).toBeNull();
+    expect(
+      recognitionVoucherNumber(date, id, `RENT-20261201-${rentalPaymentVoucherSuffix(group({ contractId: 30 }))}`)
+    ).toBeNull();
     expect(recognitionVoucherNumber(date, id, "RENT-20261201-unrelated")).toBeNull();
     expect(recognitionVoucherNumber(date, id, "")).toBeNull();
   });

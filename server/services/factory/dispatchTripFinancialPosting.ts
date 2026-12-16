@@ -23,6 +23,7 @@ import { postFactoryVoucherTx, type FactoryVoucherLine } from "./factory-voucher
 import { loadDispatchTripFinancialSource } from "./dispatchTripFinancialSource";
 import { buildTripChargePreview, tripChargeFingerprint } from "../../routes/factory/customer-orders/loadingDispatchFinancialChargeModel";
 import { assertChargeAccounts, assertHardenedFinancialSchemaTx, keyOf, lockTripOrder, money, numberId, readCharges, readFinancial, refuse, requireDate, rows, writeAudit, type DispatchPostingRequest, type DispatchPostingResult, type DispatchPostingScope } from "./assertHardenedFinancialSchemaTx";
+import { defined } from "@shared/defined";
 export { TripFinancialPostingError } from "./assertHardenedFinancialSchemaTx";
 export type { DispatchPostingRequest, DispatchPostingResult, DispatchPostingScope } from "./assertHardenedFinancialSchemaTx";
 export { reverseDispatchTripFinancialTx } from "./dispatchTripFinancialPostingReversal";
@@ -183,7 +184,7 @@ export async function postDispatchTripFinancialTx(
       source: { sourceType: "factory-dispatch-trip-internal", sourceId: `${financialId}:${revision}:${charge.id}`, phase: "expense" },
       lines: [
         { ledgerAccountId: charge.ledgerAccountId, debit: amount, narration: charge.name },
-        { ledgerAccountId: charge.offsetLedgerAccountId!, credit: amount, narration: charge.name },
+        { ledgerAccountId: defined(charge.offsetLedgerAccountId, "internal charge offset account"), credit: amount, narration: charge.name },
       ], actor: { userId: scope.userId, username: scope.username },
     });
     voucherIds.push(r.voucher.id);

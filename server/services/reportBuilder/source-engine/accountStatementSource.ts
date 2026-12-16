@@ -64,9 +64,9 @@ export async function readAccountStatement(
   const [account] = await readAccountBalances(tx, { ...request, source: "account-balances" }, companyId);
   const column = kind === "customer" ? null : (fields[kind] as PartyTargetColumn);
   let predicate =
-    kind === "customer"
+    column === null
       ? sql.raw(customerOwnedLinePredicate("ve", intLiteral(companyId), intLiteral(id)))
-      : sql`ve.${sql.identifier(column!)} = ${id} AND ${sql.raw(higherPriorityTargetsAbsent("ve", column!))}`;
+      : sql`ve.${sql.identifier(column)} = ${id} AND ${sql.raw(higherPriorityTargetsAbsent("ve", column))}`;
   if (kind === "ledger" && companyId === HADI_ERP_RENT_MERGE.companyId && id === HADI_ERP_RENT_MERGE.targetLedgerId) {
     const legacy = HADI_ERP_RENT_MERGE.legacyLedgerId;
     predicate = sql`(${predicate} OR (ve.ledger_account_id = ${legacy} AND EXISTS (

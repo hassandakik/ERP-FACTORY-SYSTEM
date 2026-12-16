@@ -3,6 +3,7 @@
  * quantities and value, and its revision history; and a Mixed adjustment's
  * production-minus-consumption value.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -48,7 +49,8 @@ async function openDetails(v: ReturnType<typeof voucher>, entries: unknown[], ex
   await view.user.click(await screen.findByTitle("View detail"));
   return { view, dialog: await screen.findByRole("dialog", { name: "Voucher Details" }) };
 }
-const rowOf = (el: HTMLElement, text: string) => within(el).getByText(text).closest("tr")!;
+const rowOf = (el: HTMLElement, text: string) =>
+  defined(within(el).getByText(text).closest("tr"), "within(el).getByText(text).closest('tr')");
 
 const TRANSFER = voucher(5, "Stock Transfer", "0");
 const TRANSFER_LINES = [
@@ -147,7 +149,11 @@ describe("Daybook stock voucher details", () => {
     ]);
     expect(within(rowOf(dialog, "Yarn Spool")).getByText("Production")).toBeInTheDocument();
     expect(within(rowOf(dialog, "Raw Cotton")).getByText("Consumption")).toBeInTheDocument();
-    const footer = within(dialog).getByText("52 units").parentElement!.parentElement!;
+    const footer = defined(
+      defined(within(dialog).getByText("52 units").parentElement, "...).getByText('52 units').parentElement")
+        .parentElement,
+      "... units').parentElement!.parentElement"
+    );
     expect(footer).toHaveTextContent("$ 50"); // 100 − (40 + 10)
     expect(within(dialog).queryByText("Revision History")).toBeNull();
   });

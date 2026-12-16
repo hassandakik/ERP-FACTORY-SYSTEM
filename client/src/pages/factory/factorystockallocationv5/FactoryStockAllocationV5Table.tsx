@@ -15,6 +15,7 @@ import { useCardLayout } from "@/hooks/use-card-layout";
 import { V5ArticleSummaryRow } from "./components/V5ArticleSummaryRow";
 import { V5TotalsRow } from "./components/V5TotalsRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryStockAllocationV5Table({
   model,
@@ -41,7 +42,7 @@ export function FactoryStockAllocationV5Table({
       ) : model.query.isError ? (
         <div className="p-6 flex flex-col items-center gap-4">
           <p className="text-muted-foreground text-sm">{(model.query.error as Error)?.message || "Failed to load."}</p>
-          <Button variant="outline" onClick={() => model.query.refetch()}>
+          <Button variant="outline" onClick={voidAsync(() => model.query.refetch())}>
             <RefreshCw className="h-4 w-4 me-2" />
             Try Again
           </Button>

@@ -7,18 +7,18 @@ vi.mock("@/contexts/CompanyContext", () => ({
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface MutationConfigDouble {
+  mutationFn: (value?: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value?: unknown) => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+}
+
 const harness = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   invalidateQueries: vi.fn(),
   toast: vi.fn(),
 }));
-
-type MutationConfig = {
-  mutationFn: (value?: unknown) => Promise<unknown>;
-  onSuccess?: (result: unknown, value?: unknown) => void;
-  onError?: (error: unknown) => void;
-  onSettled?: () => void;
-};
 
 vi.mock("@tanstack/react-query", () => ({
   useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
@@ -82,7 +82,7 @@ vi.mock("@tanstack/react-query", () => ({
   },
   // The closed column-filter menus never load facet values.
   useInfiniteQuery: () => ({ data: undefined, isFetching: false, isError: false, hasNextPage: false }),
-  useMutation: (config: MutationConfig) => ({
+  useMutation: (config: MutationConfigDouble) => ({
     isPending: false,
     mutate: vi.fn(async (value?: unknown) => {
       try {

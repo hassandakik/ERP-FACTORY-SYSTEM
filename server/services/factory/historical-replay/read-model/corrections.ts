@@ -43,8 +43,7 @@ export function computeBatchCorrections(
   const queue = [...allBatchIds].filter((id) => (inDegree.get(id) ?? 0) === 0);
   const order: number[] = [];
   const visited = new Set<number>();
-  while (queue.length) {
-    const current = queue.shift()!;
+  for (let current = queue.shift(); current !== undefined; current = queue.shift()) {
     if (visited.has(current)) continue;
     visited.add(current);
     order.push(current);

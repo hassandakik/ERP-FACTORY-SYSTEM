@@ -7,6 +7,7 @@
  * shared-supplier pattern (a subsidiary posting against its parent's
  * supplier), and leave existing rows editable for non-financial fields.
  */
+import type { QueryResultRow } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
@@ -24,14 +25,14 @@ let accountSub: number;
 let voucherA: number;
 let voucherSub: number;
 
-async function maintenance<T>(
+async function maintenance<T extends QueryResultRow>(
   work: (q: (text: string, values?: unknown[]) => Promise<{ rows: T[] }>) => Promise<void>
 ) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    await work((text, values) => client.query(text, values) as never);
+    await work((text, values) => client.query<T>(text, values));
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

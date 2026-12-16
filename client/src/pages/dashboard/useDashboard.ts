@@ -62,7 +62,7 @@ export function useDashboard() {
       return await modeApiRequest("DELETE", `/api/dashboard-payable-accounts/${id}`);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
       toast({
@@ -90,7 +90,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
     },
@@ -103,7 +103,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
     },

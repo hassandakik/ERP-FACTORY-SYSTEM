@@ -134,7 +134,9 @@ async function waitForSettledUi(page) {
       () => Boolean(document.getElementById("main-content") || document.querySelector('[data-testid="input-username"]')),
       { timeout: TIMEOUT_MS },
     )
-    .catch(() => {});
+    .catch(() => {
+      // Pages without either marker are still captured after the settle delay.
+    });
   await new Promise((resolve) => setTimeout(resolve, 1_500));
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
@@ -171,7 +173,9 @@ async function dismissFirstRunPrompts(page) {
   const clickIfPresent = async (selector) => {
     const handle = await page.$(selector);
     if (!handle) return false;
-    await handle.click().catch(() => {});
+    await handle.click().catch(() => {
+      // The prompt may close on its own; a missed click is harmless.
+    });
     return true;
   };
   try {

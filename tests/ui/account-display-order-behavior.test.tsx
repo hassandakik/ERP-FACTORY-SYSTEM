@@ -4,6 +4,7 @@
  * The new order is applied optimistically, saved with PUT, and rolled back if
  * the save fails. Only Admin and Developer roles may arrange.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -159,7 +160,7 @@ describe("useAccountDisplayOrder", () => {
     act(() => result.current.move("l:cash", "g:income"));
 
     await waitFor(() => expect(orderOf(result.current.layout?.nodes, "g:income")).toEqual(["l:sales", "l:cash"]));
-    const nodes = result.current.layout!.nodes;
+    const nodes = defined(result.current.layout, "result.current.layout").nodes;
     expect(orderOf(nodes, "g:assets")).toEqual(["l:bank", "l:stock"]);
     expect(
       nodes
@@ -207,7 +208,7 @@ describe("useAccountDisplayOrder", () => {
     api.put("/api/accounts/display-layout", respond(500, { message: "Database unavailable" }));
     const { result } = await renderArranger();
     // Hold the refetch that follows the failure, so only the rollback can restore the order.
-    api.get("/api/accounts/display-layout", () => new Promise(() => {}));
+    api.get("/api/accounts/display-layout", () => new Promise(() => undefined));
 
     act(() => result.current.swap("l:cash", "l:bank"));
 

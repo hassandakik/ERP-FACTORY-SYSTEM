@@ -1,4 +1,5 @@
 // Extracted from ./AccountingOpenItems.tsx
+import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ export function useAccountingOpenItemsData() {
   }, [ready, domain, rentalModule, id, asOfDate]);
   const query = useQuery<Result>({
     queryKey: ["/api/accounting/open-items/view", url],
-    queryFn: () => fetchView(url!),
+    queryFn: () => fetchView(defined(url, "open items URL")),
     enabled: !!url,
     retry: false,
   });
@@ -77,7 +78,7 @@ export function useAccountingOpenItemsData() {
     onSuccess: () => {
       requestRef.current = null;
       toast({ title: "Entries matched" });
-      client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
     onError: (error: Error) => toast({ title: "Matching refused", description: error.message, variant: "destructive" }),
   });
@@ -90,7 +91,7 @@ export function useAccountingOpenItemsData() {
     },
     onSuccess: () => {
       toast({ title: "Match cancelled; original vouchers unchanged" });
-      client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
     },
     onError: (error: Error) =>
       toast({ title: "Cancellation refused", description: error.message, variant: "destructive" }),

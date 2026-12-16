@@ -4,6 +4,7 @@
  * 0.30000000000000004).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const results: unknown[][] = [];
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
@@ -20,6 +21,13 @@ vi.mock("../server/db", () => {
 });
 
 import { registerImportCycleDiagnosticRoutes } from "../server/routes/import-cycle/diagnostics";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("import-cycle diagnostics", () => {
   it("sums voucher imbalances exactly", async () => {
@@ -35,22 +43,21 @@ describe("import-cycle diagnostics", () => {
       [], // employees
       [] // loans accounts
     );
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerImportCycleDiagnosticRoutes({
-      get: (_path: string, _auth: unknown, h: typeof handler) => {
-        handler = h;
-      },
-    } as never);
+    const handler = routeHandler(
+      appWithRoutes(registerImportCycleDiagnosticRoutes),
+      "GET /api/stats/import-cycle-diagnostics"
+    );
     let body: { issues: Array<{ id: string; impact: number; description: string }>; summary: { totalImpact: number } } =
       { issues: [], summary: { totalImpact: 0 } };
-    const res = {
+    const res: JsonResponse = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
     };
-    await handler({ session: { currentCompanyId: 7 } }, res);
+    const req: RequestDouble = { session: { currentCompanyId: 7 } };
+    await handler(req as Request, res as Response, () => undefined);
 
     const unbalanced = body.issues.find((issue) => issue.id === "unbalanced-vouchers");
     expect(unbalanced?.impact).toBe(0.3);

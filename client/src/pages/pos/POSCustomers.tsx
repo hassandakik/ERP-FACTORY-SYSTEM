@@ -18,6 +18,7 @@ import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/use
 import type { POSCustomer } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 
 const customerColumns = defineLoadedTableColumns(
   ["name", "phone"] as const,
@@ -91,7 +92,7 @@ export default function POSCustomers() {
               <DialogTitle>{t("pos.pOSCustomers.createNewCustomer")}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
                 <FormField
                   control={form.control}
                   name="legalName"

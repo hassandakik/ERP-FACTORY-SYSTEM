@@ -1,24 +1,26 @@
 // @vitest-environment node
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OfflineReadGrant, OfflineReadSnapshot } from "../../client/src/lib/db";
 
 const store = vi.hoisted(() => ({
-  snapshots: new Map<string, any>(),
-  grants: new Map<string, any>(),
+  snapshots: new Map<string, OfflineReadSnapshot>(),
+  grants: new Map<string, OfflineReadGrant>(),
 }));
 
 vi.mock("../../client/src/lib/db", () => {
-  const table = (map: Map<string, any>) => ({
+  const table = <Row extends { key: string }>(map: Map<string, Row>) => ({
     get: async (key: string) => map.get(key),
-    put: async (row: any) => {
+    put: async (row: Row) => {
       map.set(row.key, { ...row });
     },
-    bulkPut: async (rows: any[]) => {
+    bulkPut: async (rows: Row[]) => {
       for (const row of rows) map.set(row.key, { ...row });
     },
   });
   return {
     db: {
-      transaction: async (_mode: string, _snapshots: any, _grants: any, cb: () => Promise<void>) => cb(),
+      transaction: async (_mode: string, _snapshots: unknown, _grants: unknown, cb: () => Promise<void>) => cb(),
       offlineReadSnapshots: table(store.snapshots),
       offlineReadGrants: table(store.grants),
     },
@@ -143,7 +145,7 @@ describe("Phase 5 encrypted read-cache integration", () => {
     await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 });
     expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual(JSON.parse(body));
     cache.lockVerifiedOfflineReadVault();
-    store.snapshots.values().next().value.body = JSON.stringify({
+    defined(store.snapshots.values().next().value, "store.snapshots.values().next().value").body = JSON.stringify({
       format: "erp-offline-aes-gcm-v1",
       nonce: "AA==",
       ciphertext: "AA==",

@@ -75,7 +75,7 @@ export function useStockItemDetailsDialog({
       return apiRequest("POST", `/api/stock-items/${stockItemId}/location-prices`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
       setNewLocationId("");
       setNewLocationPrice("");
       setEditingLocationPriceId(null);
@@ -99,7 +99,7 @@ export function useStockItemDetailsDialog({
       await apiRequest("DELETE", `/api/stock-item-location-prices/${priceId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/location-prices`] });
       toast({
         title: "Deleted",
         description: "Location price deleted successfully",

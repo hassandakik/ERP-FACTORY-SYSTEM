@@ -18,6 +18,7 @@ import { useAccountMigrationState } from "./useAccountMigrationState";
 import { AccountMigrationCard } from "./AccountMigrationCard";
 import { StatementHandoverCard } from "../StatementHandoverCard";
 import { LegacyFreightAdjustmentCard } from "../LegacyFreightAdjustmentCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function AccountMigration() {
   const {
@@ -221,7 +222,7 @@ export default function AccountMigration() {
             {loadingPending ? (
               <Skeleton className="h-12 w-full" />
             ) : pendingError ? (
-              <Button variant="outline" onClick={() => refetchPendingMigrations()}>
+              <Button variant="outline" onClick={voidAsync(() => refetchPendingMigrations())}>
                 Retry loading migrations
               </Button>
             ) : (

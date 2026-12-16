@@ -286,7 +286,7 @@ describe("native login: returning user", () => {
   it("signs in from the biometric button only after the device prompt succeeds", async () => {
     harness.secure.set(CREDS_KEY, SAVED);
     loginSucceeds();
-    let releasePrompt: () => void = () => {};
+    let releasePrompt: () => void = () => undefined;
     harness.authenticate.mockReturnValue(
       new Promise<void>((resolve) => {
         releasePrompt = resolve;
@@ -437,7 +437,9 @@ describe("native login: what the device supports", () => {
 
   it("does not offer browser passkeys inside the native shell", async () => {
     Object.defineProperty(window, "PublicKeyCredential", {
-      value: function PublicKeyCredential() {},
+      value: function PublicKeyCredential() {
+        // Presence-only stub: the native shell must still hide browser passkeys.
+      },
       configurable: true,
     });
     localStorage.setItem("passkey_registered_operator", "1");
@@ -448,7 +450,7 @@ describe("native login: what the device supports", () => {
 
       expect(screen.queryByTestId("button-passkey-login")).not.toBeInTheDocument();
     } finally {
-      delete (window as unknown as Record<string, unknown>).PublicKeyCredential;
+      Reflect.deleteProperty(window, "PublicKeyCredential");
     }
   });
 });

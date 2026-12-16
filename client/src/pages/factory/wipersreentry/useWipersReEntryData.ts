@@ -183,10 +183,10 @@ export function useWipersReEntryData() {
       setCreatedBales(data.bales || []);
       setCart([]);
       setConfirmOpen(false);
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({ title: "Bales Created", description: `${data.bales?.length || 0} bales entered under ${entryDate}` });
     },
     onError: (err: Error) => {
@@ -213,7 +213,7 @@ export function useWipersReEntryData() {
       setCleanupSelectedIds(new Set());
       setSupervisorUsername("");
       setSupervisorPassword("");
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       toast({
         title: "Bales Removed",
         description: `${data.removed} bales removed from stock`,

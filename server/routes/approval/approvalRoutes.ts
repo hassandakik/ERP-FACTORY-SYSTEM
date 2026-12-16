@@ -2,73 +2,28 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
-import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { validateRequest } from "../../lib/validateRequest";
 import { approvalRequests } from "@shared/schema";
-import { eq, and, desc, ne } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { IGNORE_PROFORMA_ACTION } from "../../services/factory/ignoreProformaApproval";
 import { logAudit } from "../helpers/_helpers";
 import { createApprovalInput, reviewApprovalInput, approvalActionInput } from "./approvalRoutesHelpers";
+import { getSessionUserId } from "../../lib/requestContext";
+import { listMyApprovals, listCompanyApprovals } from "./approvalListHandlers";
 
 export function registerApprovalRoutes(app: Express) {
   // ── List all requests for company (Admin / Developer / Owner only) ──────────
-  app.get("/api/approvals", requireAuth, async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (!isPrivilegedRole(req.session.currentRole)) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      const { status } = req.query;
-      const byStatus = status && typeof status === "string" ? eq(approvalRequests.status, status) : undefined;
-      const rows = await db
-        .select()
-        .from(approvalRequests)
-        .where(
-          and(
-            eq(approvalRequests.companyId, companyId),
-            ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION),
-            byStatus
-          )
-        )
-        .orderBy(desc(approvalRequests.requestedAt))
-        .limit(300);
-      res.json(rows);
-    } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
-    }
-  });
+  app.get("/api/approvals", requireAuth, (req, res) => listCompanyApprovals(req, res));
 
   // ── List my own requests (any authenticated user) ───────────────────────────
-  app.get("/api/approvals/my", requireAuth, async (req, res) => {
-    try {
-      const userId = req.session.userId!;
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await db
-        .select()
-        .from(approvalRequests)
-        .where(
-          and(
-            eq(approvalRequests.companyId, companyId),
-            ne(approvalRequests.actionType, IGNORE_PROFORMA_ACTION),
-            eq(approvalRequests.requestedByUserId, userId)
-          )
-        )
-        .orderBy(desc(approvalRequests.requestedAt))
-        .limit(100);
-      res.json(rows);
-    } catch (e: unknown) {
-      res.status(500).json({ message: getErrorMessage(e) });
-    }
-  });
+  app.get("/api/approvals/my", requireAuth, (req, res) => listMyApprovals(req, res));
 
   // ── Create a new approval request ──────────────────────────────────────────
   app.post("/api/approvals", requireAuth, validateRequest(createApprovalInput), async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const { actionType, targetTable, targetRecordId, targetIdentifier, payload, oldValue, newValue, amountValue } =
         req.body;
@@ -122,7 +77,7 @@ export function registerApprovalRoutes(app: Express) {
       if (!["Admin", "Developer"].includes(role)) {
         return res.status(403).json({ message: "Only Admin or Developer can approve requests" });
       }
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -180,7 +135,7 @@ export function registerApprovalRoutes(app: Express) {
       if (!["Admin", "Developer"].includes(role)) {
         return res.status(403).json({ message: "Only Admin or Developer can reject requests" });
       }
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -238,7 +193,7 @@ export function registerApprovalRoutes(app: Express) {
       if (!["Admin", "Developer"].includes(role)) {
         return res.status(403).json({ message: "Only Admin or Developer can mark requests as executed" });
       }
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const username = req.session.username ?? "Unknown";
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -284,7 +239,7 @@ export function registerApprovalRoutes(app: Express) {
   // ── Cancel own pending request ──────────────────────────────────────────────
   app.delete("/api/approvals/:id", requireAuth, validateRequest(approvalActionInput), async (req, res) => {
     try {
-      const userId = req.session.userId!;
+      const userId = getSessionUserId(req);
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseInt(req.params.id);

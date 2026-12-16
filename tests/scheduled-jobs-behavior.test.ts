@@ -60,6 +60,7 @@ vi.mock(
 import cron from "node-cron";
 import { logger } from "../server/lib/logger";
 import { runDailyRentalAccrual, startScheduler } from "../server/services/scheduler/scheduled-jobs";
+import { defined } from "@shared/defined";
 
 type Row = Record<string, unknown>;
 const ticks = new Map<string, () => Promise<void>>();
@@ -88,7 +89,7 @@ function answer(sql: string): { rows: Row[]; rowCount: number } {
   return { rows, rowCount: rows.length };
 }
 
-const tick = (expression: string) => ticks.get(expression)!();
+const tick = (expression: string) => defined(ticks.get(expression), "ticks.get(expression)")();
 const nyHour = (hour: number, day = "2026-10-21") => {
   // October 2026 is EDT (UTC-4).
   vi.setSystemTime(new Date(`${day}T${String(hour + 4).padStart(2, "0")}:00:00Z`));
@@ -96,20 +97,25 @@ const nyHour = (hour: number, day = "2026-10-21") => {
 
 let registrations = 0;
 beforeAll(() => {
-  vi.spyOn(cron, "schedule").mockImplementation(((expression: string, run: () => Promise<void>, options?: unknown) => {
+  vi.spyOn(cron, "schedule").mockImplementation((expression, func, options) => {
     registrations += 1;
-    ticks.set(expression, run);
+    ticks.set(expression, async () => {
+      if (typeof func === "string") throw new Error("the scheduler registers functions, not task files");
+      const now = new Date();
+      await func({ date: now, dateLocalIso: now.toISOString(), triggeredAt: now });
+    });
     scheduleOptions.set(expression, options);
-    return { stop: vi.fn() };
-  }) as never);
+    // A real, never-started task stands in for the scheduled one.
+    return cron.createTask(expression, func, options);
+  });
   startScheduler();
   startScheduler();
 });
 
 beforeEach(() => {
-  vi.spyOn(logger, "info").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "warn").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
+  vi.spyOn(logger, "info").mockImplementation(() => undefined);
+  vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+  vi.spyOn(logger, "error").mockImplementation(() => undefined);
   vi.useFakeTimers({ toFake: ["Date"] });
   tables = {};
   for (const fn of Object.values(jobs)) fn.mockReset();

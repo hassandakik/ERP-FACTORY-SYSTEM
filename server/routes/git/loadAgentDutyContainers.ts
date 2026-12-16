@@ -239,6 +239,6 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
     );
   }
   const allAgentContainers = [...baseAgentContainers, ...linkedById.values()];
-  const uniqueAgents = [...new Set(allAgentContainers.map((row) => row.agent!.trim()).filter(Boolean))];
+  const uniqueAgents = [...new Set(allAgentContainers.map((row) => (row.agent ?? "").trim()).filter(Boolean))];
   return { done: false as const, allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance, trackingOnlyIds };
 }

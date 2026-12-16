@@ -3,6 +3,7 @@
  * Retail dashboard): the ledger each payment and posting goes to, the exact
  * mapping saved per scope, and the sales whose payments or postings disagree.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
@@ -83,8 +84,8 @@ describe("Retail dashboard — accounting mapping", () => {
     openFinancial({
       api: (api) =>
         api
-          .get(SETTINGS_URL, () => new Promise(() => {}))
-          .get("/api/retail/financial/reconciliation", () => new Promise(() => {})),
+          .get(SETTINGS_URL, () => new Promise(() => undefined))
+          .get("/api/retail/financial/reconciliation", () => new Promise(() => undefined)),
     });
     expect(await screen.findByText("Loading accounting mapping…")).toBeInTheDocument();
     expect(screen.getByText("Loading reconciliation…")).toBeInTheDocument();
@@ -100,8 +101,15 @@ describe("Retail dashboard — accounting mapping", () => {
     expect(screen.queryByRole("button", { name: "Save cash movement accounts" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Apply opening" })).toBeNull();
     expect(
-      within(screen.getByText("Retail accounting mapping").parentElement!.parentElement!).getAllByRole("combobox")
-        .length
+      within(
+        defined(
+          defined(
+            screen.getByText("Retail accounting mapping").parentElement,
+            "...il accounting mapping').parentElement"
+          ).parentElement,
+          "...apping').parentElement!.parentElement"
+        )
+      ).getAllByRole("combobox").length
     ).toBe(13);
     expect(page.writes()).toEqual([]);
   });

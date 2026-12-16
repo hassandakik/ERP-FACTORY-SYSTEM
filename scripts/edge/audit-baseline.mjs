@@ -195,7 +195,9 @@ async function captureClone({ connectionString, scope, uploadsDir, snapshotSha25
       return { protocol: PHASE7_BASELINE_PROTOCOL, scope, snapshotSha256,
         schemaSha256, tables, sequences, uploads };
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      await client.query("ROLLBACK").catch(() => {
+        // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+      });
       throw error;
     }
   } finally {

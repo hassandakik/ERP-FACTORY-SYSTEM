@@ -13,6 +13,7 @@ import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/vali
 import { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
 import { lockSupplierReturnInventoryDemand } from "./lockSupplierReturnInventoryDemand";
 import { postSupplierReturnCommit } from "./postSupplierReturnCommit";
+import { defined } from "@shared/defined";
 
 // Sent by client/src/pages/factory/supplier-returns/useFactorySupplierReturns.ts. Shape only: the
 // handler and validateReturnCommitRows keep the request-key, date, quantity,
@@ -45,6 +46,20 @@ const commitReturnInput = {
   }),
 } satisfies RequestSchemas;
 
+/** Requested lines by offload item id; an invalid or repeated offload item is refused. */
+function sortedReturnLines(lines: { offloadItemId?: unknown; quantity?: unknown }[]) {
+  const input = lines
+    .map((line) => ({ id: Number(line.offloadItemId), qty: quantity(line.quantity) }))
+    .sort((a, b) => a.id - b.id);
+  if (input.some((x) => !Number.isInteger(x.id) || x.id < 1) || input.some((x, i) => i > 0 && x.id === input[i - 1].id))
+    throw new ReturnError(
+      400,
+      "RETURN_LINES_DUPLICATE",
+      "Each offload item may appear only once per return; combine duplicate quantities"
+    );
+  return input;
+}
+
 export function registerErpSupplierReturnCommitRoute(app: Express) {
   const guards = [requireAuth, requireRole("Admin", "Developer")] as const;
   app.post("/api/erp/supplier-returns/commit", ...guards, validateRequest(commitReturnInput), async (req, res) => {
@@ -65,18 +80,7 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
         throw new ReturnError(400, "RETURN_DATE_INVALID", "Return date must be a valid YYYY-MM-DD");
       if (!Array.isArray(body.lines) || body.lines.length === 0 || body.lines.length > 1000)
         throw new ReturnError(400, "RETURN_LINES_INVALID", "Select at least one matched line (max 1000)");
-      const input = body.lines
-        .map((line) => ({ id: Number(line.offloadItemId), qty: quantity(line.quantity) }))
-        .sort((a, b) => a.id - b.id);
-      if (
-        input.some((x) => !Number.isInteger(x.id) || x.id < 1) ||
-        input.some((x, i) => i > 0 && x.id === input[i - 1].id)
-      )
-        throw new ReturnError(
-          400,
-          "RETURN_LINES_DUPLICATE",
-          "Each offload item may appear only once per return; combine duplicate quantities"
-        );
+      const input = sortedReturnLines(body.lines);
       let requestedTotal: string | null = null;
       if (body.requestedRows !== undefined) {
         try {
@@ -91,11 +95,12 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
       const result = await db.transaction(async (tx) => {
         // Serialize the same idempotency key BEFORE reading or changing stock.
         // Concurrent retries cannot both see a missing batch and double-post.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(${companyId}, hashtext(${body.requestKey!}))`);
+        const requestKey = defined(body.requestKey, "validated request key");
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(${companyId}, hashtext(${requestKey}))`);
         const [existing] = resultRows<{ id: number }>(
           await tx.execute(sql`
           SELECT id FROM erp_supplier_return_batches
-           WHERE company_id=${companyId} AND request_key=${body.requestKey!} FOR UPDATE
+           WHERE company_id=${companyId} AND request_key=${requestKey} FOR UPDATE
         `)
         );
         if (existing) return { id: existing.id, replayed: true };
@@ -137,12 +142,7 @@ export function registerErpSupplierReturnCommitRoute(app: Express) {
             );
           matched.push({ source, qty: line.qty });
         }
-        const supplierReturnInventoryDemandResult = await lockSupplierReturnInventoryDemand(
-          { body, companyId },
-          matched,
-          tx
-        );
-        const { orderedDemand } = supplierReturnInventoryDemandResult;
+        const { orderedDemand } = await lockSupplierReturnInventoryDemand({ body, companyId }, matched, tx);
         for (const [key] of orderedDemand) {
           const [locationId, stockItemId] = key.split(":").map(Number);
           const [stock] = resultRows<{ quantity: string; total_value: string }>(

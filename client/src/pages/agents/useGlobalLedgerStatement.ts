@@ -13,7 +13,7 @@ type StatementMetadata = {
 };
 
 function statementRowKey(entry: StatementRow): string {
-  if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0)
+  if (entry.kind === "memo" && entry.memoIndex != null && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex >= 0)
     return "memo:" + entry.memoIndex;
   if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0)
     return "posted:" + entry.row.entryId;

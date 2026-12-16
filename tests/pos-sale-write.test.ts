@@ -1,15 +1,44 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import type { FactoryPosReceiptInput } from "../server/services/accounting/factoryPosReceipt";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
+
+type Settle = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  orderBy: Mock<() => SelectBuilder>;
+  limit: Mock<() => SelectBuilder>;
+  for: Mock<() => Promise<unknown[]>>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface MutationBuilder {
+  set: Mock<(values: Record<string, unknown>) => MutationBuilder>;
+  where: Mock<() => MutationBuilder>;
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface InsertBuilder {
+  returning: Mock<() => Promise<unknown[]>>;
+  then: Settle;
+}
+interface TxDouble {
+  insert: Mock<(table: unknown) => { values: Mock<(values: Record<string, unknown>) => InsertBuilder> }>;
+  select: Mock<() => SelectBuilder>;
+  update: Mock<(table: unknown) => MutationBuilder>;
+  delete: Mock<(table: unknown) => MutationBuilder>;
+}
 
 const harness = vi.hoisted(() => {
   const dbSelectResults: unknown[][] = [];
   const txSelectResults: unknown[][] = [];
   const returningResults: unknown[][] = [];
-  const inserted: Array<{ table: unknown; values: any }> = [];
-  const updated: Array<{ table: unknown; values: any }> = [];
+  const inserted: Array<{ table: unknown; values: Record<string, unknown> }> = [];
+  const updated: Array<{ table: unknown; values: Record<string, unknown> }> = [];
   const deleted: Array<{ table: unknown }> = [];
 
   const selectBuilder = (result: unknown[], _lockTerminal = false) => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       orderBy: vi.fn(() => builder),
@@ -22,8 +51,8 @@ const harness = vi.hoisted(() => {
   };
 
   const mutationBuilder = (kind: "update" | "delete", table: unknown) => {
-    const builder: any = {
-      set: vi.fn((values: any) => {
+    const builder: MutationBuilder = {
+      set: vi.fn((values: Record<string, unknown>) => {
         if (kind === "update") updated.push({ table, values });
         return builder;
       }),
@@ -36,12 +65,12 @@ const harness = vi.hoisted(() => {
     return builder;
   };
 
-  const tx: any = {
+  const tx: TxDouble = {
     insert: vi.fn((table: unknown) => ({
-      values: vi.fn((values: any) => {
+      values: vi.fn((values: Record<string, unknown>) => {
         inserted.push({ table, values });
         const result = returningResults.shift();
-        const builder: any = {
+        const builder: InsertBuilder = {
           returning: vi.fn(async () => result ?? []),
           then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
             Promise.resolve(undefined).then(resolve, reject),
@@ -55,9 +84,9 @@ const harness = vi.hoisted(() => {
     delete: vi.fn((table: unknown) => mutationBuilder("delete", table)),
   };
 
-  const db: any = {
+  const db = {
     select: vi.fn(() => selectBuilder(dbSelectResults.shift() ?? [])),
-    transaction: vi.fn(async (callback: (tx: any) => unknown) => callback(tx)),
+    transaction: vi.fn(async (callback: (tx: TxDouble) => unknown) => callback(tx)),
   };
 
   return {
@@ -70,12 +99,14 @@ const harness = vi.hoisted(() => {
     db,
     tx,
     getOrCreateLedgerAccount: vi.fn(async () => 900),
-    withDurableFinancialOperation: vi.fn(async (_options: unknown, callback: (tx: any) => unknown) => callback(tx)),
+    withDurableFinancialOperation: vi.fn(async (_options: unknown, callback: (tx: TxDouble) => unknown) =>
+      callback(tx)
+    ),
     resolveFinancialOperationKey: vi.fn(() => "phase33d-key"),
     financialOperationFingerprint: vi.fn(() => "fingerprint"),
     financialOperationRequestPayload: vi.fn((body: unknown) => body),
     loggerError: vi.fn(),
-    postReceipt: vi.fn(async (_tx: unknown, _input: any) => 1),
+    postReceipt: vi.fn(async (_tx: unknown, _input: FactoryPosReceiptInput) => 1),
   };
 });
 
@@ -92,8 +123,10 @@ vi.mock("../server/services/factory/factoryPosSale/factoryPosSaleBales", () => (
   releasePosSaleBalesTx: async () => ({ legacy: true, restored: [] }),
   posSaleBalesCostTx: async () => ({ toDecimalPlaces: () => ({ gt: () => false }) }),
 }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+  getOrCreateLedgerAccount: harness.getOrCreateLedgerAccount,
+}));
 // Wave 8.4 continuation: the sale's ledger voucher (FPOS-RCPT) is posted by
 // services/accounting/factoryPosReceipt.ts, covered with a database by
 // tests/factory-pos-commission.test.ts. Here the posting call is
@@ -121,7 +154,7 @@ vi.mock("../server/routes/helpers/companyOwnership", () => ({
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-09-17" }));
 vi.mock("../server/lib/httpHandlers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/lib/httpHandlers")>()),
-  getErrorMessage: (error: any) => error?.message || String(error),
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
 }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
 
@@ -135,38 +168,40 @@ function postedReceipt(index = 0) {
     input,
     cash: factoryPosCashLeg(input).toFixed(2),
     unpaid: factoryPosUnpaid(input).toFixed(2),
-    deductions: input.deductions.map((row: any) => [row.accountId, row.amount.toFixed(2)]),
+    deductions: input.deductions.map((row) => [row.accountId, row.amount.toFixed(2)]),
   };
 }
 
-type Handler = (req: any, res: any) => unknown;
-
 function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Handler[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1)!);
-  const app: any = { post: register("POST"), put: register("PUT") };
-  registerPosSaleWriteRoutes(app);
-  return routes;
+  return appWithRoutes(registerPosSaleWriteRoutes);
+}
+const app = buildRoutes();
+
+async function invoke(key: string, request: Request, res: ResponseHarness) {
+  await routeHandler(app, key)(request, res as Response, vi.fn());
 }
 
 function req(overrides: Record<string, unknown> = {}) {
   return {
     method: "POST",
     path: "/api/factory/pos/sale",
-    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: "55", username: "tester" },
+    session: { factoryCompanyId: 7, currentCompanyId: 8, userId: "55", username: "tester" } as Request["session"],
     params: {},
     body: {},
     ...overrides,
-  } as any;
+  } as Request;
+}
+
+interface ResponseHarness {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResponseHarness;
+  json: (body: unknown) => ResponseHarness;
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResponseHarness = {
     statusCode: 200,
-    body: undefined,
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -180,8 +215,6 @@ function resHarness() {
 }
 
 describe("Phase 33D factory POS sale writes", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.dbSelectResults.splice(0);
@@ -197,7 +230,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
   it("rejects requests without a selected company or sale lines before any financial write", async () => {
     const noCompany = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({ session: {}, body: { items: [{ productName: "Bale", quantity: 1 }] } }),
       noCompany
     );
@@ -205,7 +239,7 @@ describe("Phase 33D factory POS sale writes", () => {
     expect(noCompany.body).toEqual({ message: "No company selected" });
 
     const noItems = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(req({ body: { items: [] } }), noItems);
+    await invoke("POST /api/factory/pos/sale", req({ body: { items: [] } }), noItems);
     expect(noItems.statusCode).toBe(400);
     expect(noItems.body).toEqual({ message: "At least one item is required" });
     expect(harness.withDurableFinancialOperation).not.toHaveBeenCalled();
@@ -213,15 +247,13 @@ describe("Phase 33D factory POS sale writes", () => {
 
   it("rejects lines without a product and non-positive quantities", async () => {
     const noProduct = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
-      req({ body: { items: [{ quantity: 1, unitPrice: 10 }] } }),
-      noProduct
-    );
+    await invoke("POST /api/factory/pos/sale", req({ body: { items: [{ quantity: 1, unitPrice: 10 }] } }), noProduct);
     expect(noProduct.statusCode).toBe(400);
     expect(noProduct.body).toEqual({ message: "Each item needs a product" });
 
     const badQty = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({ body: { items: [{ productName: "Bale", quantity: 0, unitPrice: 10 }] } }),
       badQty
     );
@@ -234,7 +266,8 @@ describe("Phase 33D factory POS sale writes", () => {
     harness.returningResults.push([{ id: 101, saleNumber: "FPOS-0001" }], [{ id: 501 }]);
     const res = resHarness();
 
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           locationId: null,
@@ -291,7 +324,8 @@ describe("Phase 33D factory POS sale writes", () => {
     harness.returningResults.push([{ id: 102, saleNumber: "FPOS-0001" }], [{ id: 502 }]);
     const res = resHarness();
 
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           cashAccountId: 12,
@@ -312,7 +346,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
   it("refuses an amount that does not parse before any write", async () => {
     const res = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           paymentType: "CREDIT",
@@ -333,7 +368,8 @@ describe("Phase 33D factory POS sale writes", () => {
     harness.txSelectResults.push([{ net: "10" }]);
     const res = resHarness();
 
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           customerId: "9",
@@ -372,7 +408,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
   it("refuses a sale the ledger cannot carry before any write", async () => {
     const noCash = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({ body: { paymentType: "CASH", items: [{ productName: "Bale", quantity: 1, unitPrice: "10" }] } }),
       noCash
     );
@@ -380,7 +417,8 @@ describe("Phase 33D factory POS sale writes", () => {
     expect(noCash.body).toEqual({ message: "Choose the cash account that receives this sale's payment." });
 
     const noCustomer = resHarness();
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           paymentType: "CREDIT",
@@ -402,7 +440,8 @@ describe("Phase 33D factory POS sale writes", () => {
     harness.txSelectResults.push([{ id: 1 }]);
     const res = resHarness();
 
-    await routes.get("POST /api/factory/pos/sale")!(
+    await invoke(
+      "POST /api/factory/pos/sale",
       req({
         body: {
           locationId: 4,
@@ -415,15 +454,16 @@ describe("Phase 33D factory POS sale writes", () => {
     );
 
     expect(res.statusCode).toBe(400);
-    expect(res.body.message).toContain("INSUFFICIENT_BALE_STOCK");
-    expect(res.body.message).toContain("only 1 available");
+    expect((res.body as { message: string }).message).toContain("INSUFFICIENT_BALE_STOCK");
+    expect((res.body as { message: string }).message).toContain("only 1 available");
     expect(harness.txSelectResults).toHaveLength(0);
     expect(harness.updated).toHaveLength(0);
   });
 
   it("guards edits by company, existence, void state, and line presence before a transaction", async () => {
     const noCompany = resHarness();
-    await routes.get("PUT /api/factory/pos/sales/:id")!(
+    await invoke(
+      "PUT /api/factory/pos/sales/:id",
       req({ method: "PUT", path: "/api/factory/pos/sales/1", session: {}, params: { id: "1" }, body: { items: [{}] } }),
       noCompany
     );
@@ -431,7 +471,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
     harness.dbSelectResults.push([]);
     const missing = resHarness();
-    await routes.get("PUT /api/factory/pos/sales/:id")!(
+    await invoke(
+      "PUT /api/factory/pos/sales/:id",
       req({ method: "PUT", params: { id: "1" }, body: { items: [{ productName: "Bale", quantity: 1 }] } }),
       missing
     );
@@ -440,7 +481,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
     harness.dbSelectResults.push([{ id: 1, status: "VOIDED" }]);
     const voided = resHarness();
-    await routes.get("PUT /api/factory/pos/sales/:id")!(
+    await invoke(
+      "PUT /api/factory/pos/sales/:id",
       req({ method: "PUT", params: { id: "1" }, body: { items: [{ productName: "Bale", quantity: 1 }] } }),
       voided
     );
@@ -449,7 +491,8 @@ describe("Phase 33D factory POS sale writes", () => {
 
     harness.dbSelectResults.push([{ id: 2, status: "COMPLETED", txDate: "2026-09-17", saleNumber: "FPOS-0002" }]);
     const noLines = resHarness();
-    await routes.get("PUT /api/factory/pos/sales/:id")!(
+    await invoke(
+      "PUT /api/factory/pos/sales/:id",
       req({ method: "PUT", params: { id: "2" }, body: { items: [] } }),
       noLines
     );

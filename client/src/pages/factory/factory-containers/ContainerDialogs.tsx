@@ -35,11 +35,11 @@ export function BulkDeleteDialog({ open, selectedIds, onClose, onDeleted }: Bulk
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       onDeleted();
       onClose();
       toast({
@@ -126,10 +126,10 @@ export function ReverseOffloadDialog({ container, onClose }: ReverseOffloadDialo
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       onClose();
       toast({
         title: "Offload Reversed",

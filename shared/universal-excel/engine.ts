@@ -122,8 +122,7 @@ function renderDataSheet(
       });
     }
   }
-  for (let i = 0; i < (sheet.prefaceRows?.length ?? 0); i += 1) {
-    const preface = sheet.prefaceRows![i];
+  for (const [i, preface] of (sheet.prefaceRows ?? []).entries()) {
     if (preface.length > cols.length) throw new Error("Preface width exceeds column count");
     for (let j = 0; j < preface.length; j += 1) {
       ws.getRow(i + 1).getCell(j + 1).value = safeText(preface[j]);
@@ -144,8 +143,8 @@ function renderDataSheet(
     if (next > MAX_EXCEL_ROWS) throw new Error("Excel worksheet row limit exceeded: " + sheet.name);
     writeRow(ws, next, cols, record, { validateRequired, reportMode: !!design });
     if (isDetail) {
-      if (useAlternating && detailRowIndex % 2 === 1) {
-        paintExcelRow(ws, next, cols.length, design!.palette.alternating);
+      if (design && useAlternating && detailRowIndex % 2 === 1) {
+        paintExcelRow(ws, next, cols.length, design.palette.alternating);
       }
       detailRowIndex += 1;
     }

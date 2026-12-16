@@ -8,7 +8,8 @@ export function hasSingleUsdBasis(rows: readonly { currency?: string | null }[])
 }
 
 /** A financial figure explicitly identifies the source of its calculation. */
-export type RentalReportingBasis = "posted-cash" | "contract-paid" | "reconciled-account-balances" | "posted-ledger-expense";
+export type RentalReportingBasis =
+  "posted-cash" | "contract-paid" | "reconciled-account-balances" | "posted-ledger-expense";
 export type RentalReportingFigure = Readonly<{
   amount: number | null;
   currency: "USD";
@@ -19,7 +20,7 @@ export type RentalReportingFigure = Readonly<{
 export function rentalReportingFigure(
   amount: number | null,
   basis: RentalReportingBasis,
-  asOfDate: string | null = null,
+  asOfDate: string | null = null
 ): RentalReportingFigure {
   return { amount, currency: "USD", basis, asOfDate };
 }
@@ -56,9 +57,12 @@ export function isRentalDayInPeriod(paymentDate: string, since: string | null): 
 export type RentalPeriodBounds = Readonly<{ since: string; through: string }>;
 
 /** "All" stays unbounded; invalid business dates fail closed for dated periods. */
-export function rentalPeriodBounds(period: PaymentsPeriod, businessToday: string = getAppDate()): RentalPeriodBounds | null {
-  if (period === "all" || !validDayKey(businessToday)) return null;
-  return { since: rentalPeriodStart(period, businessToday)!, through: businessToday };
+export function rentalPeriodBounds(
+  period: PaymentsPeriod,
+  businessToday: string = getAppDate()
+): RentalPeriodBounds | null {
+  const since = rentalPeriodStart(period, businessToday);
+  return since === null ? null : { since, through: businessToday };
 }
 
 export function isRentalDayInRange(paymentDate: string, bounds: RentalPeriodBounds): boolean {

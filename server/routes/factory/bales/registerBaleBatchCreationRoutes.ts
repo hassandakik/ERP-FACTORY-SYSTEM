@@ -11,6 +11,7 @@ import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
+import { defined } from "@shared/defined";
 
 export const QUANTITY_MESSAGE = "quantity must be a whole number of at least 1";
 
@@ -108,7 +109,7 @@ export function registerBaleBatchCreationRoutes(app: Express) {
           for (const [itemIndex, item] of items.entries()) {
             const qty = quantities[itemIndex];
             const weight = item.weightPerBale;
-            const product = productById.get(item.productId)!;
+            const product = defined(productById.get(item.productId), "bale batch product");
 
             for (let i = 0; i < qty; i++) {
               const refNum = `REF${String(nextNumber + baleIndex).padStart(6, "0")}`;

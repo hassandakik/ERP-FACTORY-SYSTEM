@@ -38,6 +38,7 @@ import {
 } from "../server/services/inventory/stock-valuation/stockValuation";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w11val";
 const day = (offset: number) => {
@@ -263,9 +264,12 @@ describe("as-of reconciliation", () => {
     });
 
     const inventoryLine = async (asOf: string) =>
-      (await reconcilePerpetualInventory(db, ctx.companyId, asOf)).lines.find(
-        (line) => line.accountCode === "INVENTORY"
-      )!;
+      defined(
+        (await reconcilePerpetualInventory(db, ctx.companyId, asOf)).lines.find(
+          (line) => line.accountCode === "INVENTORY"
+        ),
+        'lines entry "INVENTORY"'
+      );
     // Booked on its effective date (two days ago) on both sides: the ledger
     // books the voucher on it, and since wave 15 (M1) the sub-ledger replay
     // dates a document line by its voucher's effective date too.

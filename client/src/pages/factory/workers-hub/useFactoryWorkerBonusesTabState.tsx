@@ -138,7 +138,7 @@ export function useFactoryWorkerBonusesTabState() {
       toast({ title: "Bonus recorded as pending" });
       setAddOpen(false);
       setAddForm({ workerId: "", bonusDate: today(), amount: "", notes: "" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -163,7 +163,7 @@ export function useFactoryWorkerBonusesTabState() {
       toast({ title: "Bonus marked as paid" });
       setPayOpen(null);
       setPayForm({ cashAccountId: "", paidDate: today() });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
@@ -180,7 +180,7 @@ export function useFactoryWorkerBonusesTabState() {
     onSuccess: () => {
       toast({ title: "Bonus deleted" });
       setDeleteConfirm(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-bonuses"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });

@@ -22,7 +22,8 @@ const valid: CorrectLinkedReceiptInput = {
   reason: "Wrong container received",
   confirmedLocalChargeCorrection: false,
 };
-const actor = { initiatingCompanyId: 1, actorUserId: "user", actorRole: "Owner" } as never;
+const actor = { initiatingCompanyId: 1, actorUserId: "user", actorRole: "Owner" };
+const unknownAction: string = "delete";
 
 describe("correctLinkedReceipt input", () => {
   it.each<[string, Partial<CorrectLinkedReceiptInput>]>([
@@ -33,9 +34,9 @@ describe("correctLinkedReceipt input", () => {
     ["a short reason", { reason: "  x " }],
     ["a long reason", { reason: "x".repeat(1001) }],
     ["long charge evidence", { localChargeEvidence: "x".repeat(2001) }],
-    ["an unknown action", { action: "delete" as never }],
+    ["an unknown action", { action: unknownAction as CorrectLinkedReceiptInput["action"] }],
     ["a replace without a replacement", { action: "replace" }],
-    ["a reverse with a replacement", { replacement: {} as never }],
+    ["a reverse with a replacement", { replacement: {} as CorrectLinkedReceiptInput["replacement"] }],
   ])("rejects %s", async (_name, change) => {
     await expect(correctLinkedReceipt({ ...valid, ...change }, actor)).rejects.toMatchObject({
       code: "IC_RECEIPT_CORRECTION_INPUT",

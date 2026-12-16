@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Candidate = {
   factoryCompanyId: number;
@@ -99,14 +101,13 @@ function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupProps, "s
   );
   const candidates = useQuery<Candidate[]>({
     queryKey: ["retail-sack-factory-candidates", companyId, search],
-    queryFn: () =>
-      getJson(
+    queryFn: () => {
+      const lookup = defined(search, "factory sack search");
+      return getJson(
         "/api/retail/sack-intake/factory-candidates?" +
-          new URLSearchParams({
-            factoryCompanyId: String(search!.factoryCompanyId),
-            reference: search!.reference,
-          })
-      ),
+          new URLSearchParams({ factoryCompanyId: String(lookup.factoryCompanyId), reference: lookup.reference })
+      );
+    },
     enabled: active && factoryAllowed && search !== null,
   });
   const link = useMutation<{ destinationReservationId: number }>({
@@ -334,7 +335,7 @@ function ReservationForm({
       </div>
       <Button
         disabled={locked || !supplier || !location}
-        onClick={async () => {
+        onClick={voidAsync(async () => {
           if (
             (await confirmAction({
               title: "Reserve this dispatched bale?",
@@ -345,7 +346,7 @@ function ReservationForm({
             reviewed()
           )
             link.mutate();
-        }}
+        })}
       >
         {link.isPending ? "Reserving…" : "Reserve for Retail"}
       </Button>

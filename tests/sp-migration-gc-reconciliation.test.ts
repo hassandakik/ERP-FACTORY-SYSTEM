@@ -27,6 +27,7 @@ import {
   linkRows,
   type SpMigrationPair,
 } from "./helpers/spMigrationCoverageFixture";
+import { defined } from "@shared/defined";
 
 const PREFIX = "spmigcov_gcrecon";
 const CLEAN = "spmigcov_gcreconok";
@@ -35,12 +36,23 @@ let pair: SpMigrationPair;
 let clean: SpMigrationPair;
 let partial: SpMigrationPair;
 const { call } = captureRouteHandlers((app) => registerSpMigrationReconciliationRoutes(app));
-const reconcile = (p: SpMigrationPair) =>
-  call("GET /api/sp/migration/gc-reconciliation", {
+type Area = { area: string; status: string; detail: string; mismatches?: string[] };
+interface ReconciliationBody {
+  overall: string;
+  partialMigrationWarning: string | null;
+  areas: Area[];
+}
+const reconcile = async (p: SpMigrationPair) => {
+  const result = await call("GET /api/sp/migration/gc-reconciliation", {
     query: { sourceCompanyId: String(p.sourceId), targetCompanyId: String(p.targetId) },
   });
-type Area = { area: string; status: string; detail: string; mismatches?: string[] };
-const area = (areas: Area[], name: string) => areas.find((a) => a.area === name)!;
+  return { status: result.status, body: result.body as ReconciliationBody };
+};
+const area = (areas: Area[], name: string) =>
+  defined(
+    areas.find((a) => a.area === name),
+    "areas.find(...)"
+  );
 
 async function container(p: SpMigrationPair, supplierId: number, number: string, status: string) {
   const result = await pool.query<{ id: number }>(
@@ -118,7 +130,7 @@ describe("gc-reconciliation", () => {
     expect(status).toBe(200);
     expect(body.overall).toBe("PASS");
     expect(body.partialMigrationWarning).toBeNull();
-    expect(body.areas.map((a: Area) => [a.area, a.status])).toEqual([
+    expect(body.areas.map((a) => [a.area, a.status])).toEqual([
       ["Stock master", "PASS"],
       ["Stock in hand", "PASS"],
       ["Historical sales", "PASS"],

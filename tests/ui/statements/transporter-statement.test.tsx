@@ -151,7 +151,7 @@ describe("Transporter statement", () => {
   });
 
   it("exports the statement as an image", async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const page = await open();
     await page.user.click(await screen.findByTestId("btn-print"));
     expect(await screen.findByText("Statement saved as PNG image.")).toBeInTheDocument();

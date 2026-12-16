@@ -28,12 +28,12 @@ describe("blanket invalidation", () => {
         calls += 1;
         signals.push(signal);
         if (calls === 1) return Promise.resolve("loaded");
-        return new Promise<string>(() => {});
+        return new Promise<string>(() => undefined);
       },
       retry: false,
       staleTime: 0,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     void client.invalidateQueries({ refetchType: "active" });

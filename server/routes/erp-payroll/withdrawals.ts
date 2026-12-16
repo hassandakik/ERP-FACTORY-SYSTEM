@@ -1,4 +1,8 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
+import {
+  payrollPaymentRate,
+  payrollPaymentLines,
+  payrollPaymentMeta,
+} from "../../services/payroll/payrollPaymentCurrency";
 import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWithdrawal endpoints.
@@ -23,6 +27,28 @@ import {
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { parseMoneyInput } from "../../lib/money";
 
+/** Dr the employee / Cr the cash ledger or bank account, in the payment currency. */
+function withdrawalLines(input: {
+  employeeId: number;
+  accountType: string;
+  accountId: unknown;
+  withdrawalAmount: Parameters<typeof pairLines>[2];
+  fxRate: Parameters<typeof payrollPaymentLines>[1];
+}) {
+  const { employeeId, accountType, accountId, withdrawalAmount, fxRate } = input;
+  const narration = "Salary withdrawal";
+  return payrollPaymentLines(
+    pairLines(
+      { employeeId },
+      accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
+      withdrawalAmount,
+      narration
+    ),
+    fxRate,
+    "native"
+  );
+}
+
 export function registerPayrollWithdrawalRoutes(app: Express) {
   // Payroll - Employee Withdrawal
   app.post(
@@ -32,7 +58,8 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
     validateRequest(withdrawEmployeeInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -53,13 +80,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
           return res.status(400).json({ message: "Amount must be a positive number" });
         }
 
-        const fxRate = await payrollPaymentRate(req.session.currentCompanyId, date, req.body.currency, req.body.exchangeRate);
+        const fxRate = await payrollPaymentRate(companyId, date, req.body.currency, req.body.exchangeRate);
 
         // Get employee
         const [employee] = await db
           .select()
           .from(employees)
-          .where(and(eq(employees.id, employeeId), eq(employees.companyId, req.session.currentCompanyId)));
+          .where(and(eq(employees.id, employeeId), eq(employees.companyId, companyId)));
         if (!employee) {
           return res.status(404).json({ message: "Employee not found" });
         }
@@ -69,17 +96,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
           const [cash] = await db
             .select({ id: ledgerAccounts.id })
             .from(ledgerAccounts)
-            .where(
-              and(eq(ledgerAccounts.id, Number(accountId)), eq(ledgerAccounts.companyId, req.session.currentCompanyId))
-            );
+            .where(and(eq(ledgerAccounts.id, Number(accountId)), eq(ledgerAccounts.companyId, companyId)));
           if (!cash) return res.status(404).json({ message: "Cash account not found" });
         } else {
           const [bank] = await db
             .select({ id: bankAccounts.id })
             .from(bankAccounts)
-            .where(
-              and(eq(bankAccounts.id, Number(accountId)), eq(bankAccounts.companyId, req.session.currentCompanyId))
-            );
+            .where(and(eq(bankAccounts.id, Number(accountId)), eq(bankAccounts.companyId, companyId)));
           if (!bank) return res.status(404).json({ message: "Payment account not found" });
         }
 
@@ -87,19 +110,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
         // (number allocated there; a resent request returns the same voucher).
         const requestSourceId = erpRequestSourceId(req);
         const voucher = await db.transaction(async (tx) => {
-          const narration = "Salary withdrawal";
           const posted = await postErpVoucherTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Payment",
             voucherDate: date,
             description: notes || `Salary withdrawal for ${employee.firstName} ${employee.lastName}`,
             ...payrollPaymentMeta(fxRate),
-            lines: payrollPaymentLines(pairLines(
-              { employeeId: employee.id },
-              accountType === "cash" ? { ledgerAccountId: Number(accountId) } : { bankAccountId: Number(accountId) },
-              withdrawalAmount,
-              narration
-            ), fxRate, "native"),
+            lines: withdrawalLines({ employeeId: employee.id, accountType, accountId, withdrawalAmount, fxRate }),
             source: { type: "employee-salary-withdrawal", id: `${employee.id}:${requestSourceId}` },
             actor: sessionPostingActor(req, "Salary withdrawal"),
           });
@@ -111,11 +128,13 @@ export function registerPayrollWithdrawalRoutes(app: Express) {
               {
                 ledgerAccountId: null,
                 employeeId: employee.id,
-                debitAmount: fxRate ? (posted.entries.find((entry) => entry.employeeId === employee.id)?.debitAmount ?? "0") : withdrawalAmount.toFixed(2),
+                debitAmount: fxRate
+                  ? (posted.entries.find((entry) => entry.employeeId === employee.id)?.debitAmount ?? "0")
+                  : withdrawalAmount.toFixed(2),
                 creditAmount: "0",
               },
             ],
-            req.session.currentCompanyId!,
+            companyId,
             false,
             tx
           );

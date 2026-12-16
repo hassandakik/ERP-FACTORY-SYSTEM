@@ -83,7 +83,7 @@ export function ItemFormDialog({
       return apiRequest("POST", "/api/factory/sheets-sacks", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
       toast({ title: existing ? "Item updated" : "Item added" });
       onClose();
     },

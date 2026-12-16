@@ -14,7 +14,14 @@ const TEST_PREFIX = "p6acct";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 
-function voucherIdFrom(body: Record<string, any>): number {
+interface VoucherCreateBody {
+  voucher?: { id?: unknown };
+  posted?: { voucher?: { id?: unknown } };
+  voucherId?: unknown;
+  id?: unknown;
+}
+
+function voucherIdFrom(body: VoucherCreateBody): number {
   return Number(body?.voucher?.id ?? body?.posted?.voucher?.id ?? body?.voucherId ?? body?.id);
 }
 

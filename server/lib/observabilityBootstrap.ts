@@ -94,7 +94,7 @@ function installExternalFetchTracing(): void {
 }
 
 function installCronTracing(): void {
-  const cronAny = cron as unknown as { __erpTracePatched: unknown } & { schedule: unknown };
+  const cronAny: { __erpTracePatched?: unknown; schedule: unknown } = cron;
   if (cronAny.__erpTracePatched) return;
   cronAny.__erpTracePatched = true;
   const originalSchedule = cron.schedule.bind(cron);

@@ -83,7 +83,7 @@ export function useFactoryStockAllocationV5State() {
     onSuccess: (_data, { names }) => {
       toast({ title: `Added ${names.length} container${names.length !== 1 ? "s" : ""}.` });
       setAddCtDialog(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Error adding containers", description: err.message ?? "Unknown error", variant: "destructive" });
@@ -116,7 +116,7 @@ export function useFactoryStockAllocationV5State() {
     onSuccess: () => {
       toast({ title: "Proforma closed." });
       setCloseDialog(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Error closing proforma", description: err.message ?? "Unknown error", variant: "destructive" });

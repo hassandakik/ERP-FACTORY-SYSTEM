@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RevisionDialog({
   computeRevisionItems,
@@ -109,7 +110,7 @@ export function RevisionDialog({
             Cancel
           </Button>
           <Button
-            onClick={confirmSaveAsRevision}
+            onClick={voidAsync(confirmSaveAsRevision)}
             disabled={isSavingRevision || computeRevisionItems().length === 0}
             data-testid="button-confirm-revision"
           >

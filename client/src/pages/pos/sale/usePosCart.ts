@@ -1,5 +1,6 @@
 // The sale lines and note. Lines follow the display currency: a switch between
 // USD and a local currency (or a new dated rate) re-prices every line.
+import { defined } from "@shared/defined";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Decimal from "decimal.js";
 import type { Currency } from "@/contexts/CurrencyContext";
@@ -69,7 +70,10 @@ function repricedDisplayRate(usd: number, next: DisplayedFx, editVoucherId?: str
       : usd;
   }
   const places = next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2;
-  return new Decimal(usd).times(next.rate!).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).toNumber();
+  return new Decimal(usd)
+    .times(defined(next.rate, "display exchange rate"))
+    .toDecimalPlaces(places, Decimal.ROUND_HALF_UP)
+    .toNumber();
 }
 
 function repricePosRow(
@@ -81,7 +85,9 @@ function repricePosRow(
 ): SaleRow {
   if (!row.stockItemId || !Number.isFinite(row.rateUSD)) return row;
   const newUsd =
-    !editingUsdSale && old.currency === next.currency && next.currency !== "USD" ? row.rate / next.rate! : row.rateUSD;
+    !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
+      ? row.rate / defined(next.rate, "display exchange rate")
+      : row.rateUSD;
   const displayRate = repricedDisplayRate(newUsd, next, editVoucherId, editingUsdSale);
   return {
     ...row,

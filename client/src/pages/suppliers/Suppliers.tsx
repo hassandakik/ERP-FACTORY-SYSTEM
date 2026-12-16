@@ -11,6 +11,7 @@ import { SuppliersSection, useSuppliersState } from "./useSuppliersState";
 import { SuppliersContent } from "./SuppliersContent";
 import { supplierDirectoryColumns } from "./supplierColumns";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function Suppliers({ embedded = false }: { embedded?: boolean } = {}) {
   const {
@@ -226,12 +227,12 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
         dialogTab={dialogTab}
         onDialogTabChange={setDialogTab}
         onClose={handleCloseDialog}
-        onExport={handleExportToExcel}
+        onExport={voidAsync(handleExportToExcel)}
         canExport={mayExportSupplier.allowed}
         exportUnavailableReason={canDenialMessage(mayExportSupplier.reason)}
-        onTransactionClick={handleTransactionClick}
-        onPOClick={handlePOClick}
-        onContainerClick={handleContainerClick}
+        onTransactionClick={voidAsync(handleTransactionClick)}
+        onPOClick={voidAsync(handlePOClick)}
+        onContainerClick={voidAsync(handleContainerClick)}
       />
 
       {/* Centralized destructive confirmation, with the existing permission checks. */}

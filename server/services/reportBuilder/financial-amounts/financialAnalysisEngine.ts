@@ -233,7 +233,14 @@ export function prepareFinancialAnalysis(
   sheetKey: string,
   inputs: FinancialAnalysisInputs
 ): PreparedFinancial {
-  const { bindings, datasets, consume = () => {}, reportingDate } = inputs;
+  const {
+    bindings,
+    datasets,
+    consume = () => {
+      // Callers that do not meter account usage pass no consumer.
+    },
+    reportingDate,
+  } = inputs;
   const config = section.financial;
   const scan: GroupScan = { seen: new Set<string>(), assumedOpeningSideCount: 0 };
   const rows: DisplayRow[] = [];

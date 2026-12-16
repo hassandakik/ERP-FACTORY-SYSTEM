@@ -32,6 +32,14 @@ import {
   fetchWithCsrfFactoryStep,
   fetchWithCsrfFallback,
 } from "./queryClientFetchWithCsrf";
+import { clientLog } from "@/lib/clientLog";
+
+declare global {
+  interface Window {
+    __csrfFetchPatched?: boolean;
+  }
+}
+
 export {
   _testOnly_setRedirectFn,
   getAppDate,
@@ -95,11 +103,8 @@ function requestPathname(input: RequestInfo | URL) {
 //   • Falls through cleanly if the token cannot be fetched
 //   • Auto-retries once on CSRF_TOKEN_MISMATCH (stale cached token after
 //     server restart / session regeneration on Render)
-if (
-  typeof window !== "undefined" &&
-  !(window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: number }).__csrfFetchPatched
-) {
-  (window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: true }).__csrfFetchPatched = true;
+if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
+  window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
 
   async function fetchWithCsrf(
@@ -175,7 +180,7 @@ if (
       } catch (error) {
         // Cache invalidation must not turn a successful server write into a
         // client failure or trigger a duplicate POST.
-        console.warn("[Company] Failed to refresh mutation cache.", error);
+        clientLog.warn("[Company] Failed to refresh mutation cache.", error);
       }
     };
 

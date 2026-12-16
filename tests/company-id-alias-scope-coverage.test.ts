@@ -108,7 +108,9 @@ describe("git agent routes", () => {
       ];
       for (const call of calls) {
         const res = await call();
-        expect(res.status, `${res.req.method} ${res.req.path}`).toBe(400);
+        // superagent exposes the underlying ClientRequest at runtime; its typings omit it.
+        const sent = (res as typeof res & { req: { method: string; path: string } }).req;
+        expect(res.status, `${sent.method} ${sent.path}`).toBe(400);
         expect(res.text).not.toContain("secret");
         expect(res.text).not.toContain("B fee");
       }

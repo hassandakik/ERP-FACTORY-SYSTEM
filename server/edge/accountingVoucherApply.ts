@@ -11,10 +11,7 @@
  * the customer's linked ledger) is a conflict that can only be rejected; the
  * cloud keeps its state.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { getCurrentExchangeRate } from "../routes/helpers/_helpers";
 import { postCentralGenericVoucherTx } from "../services/accounting/centralGenericVoucherCreate";
@@ -26,6 +23,7 @@ import type {
   Phase9AccountingVoucherType,
 } from "./accountingVoucherEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -83,7 +81,7 @@ async function apply(
   event: Phase9AccountingVoucherEvent
 ): Promise<Phase9AccountingVoucherApplyResult> {
   const p = event.payload;
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     // As the live route: the rate entered, else the company's current rate.
     const currentRate = p.voucher.exchangeRate === null ? await getCurrentExchangeRate(event.companyId) : null;
@@ -91,7 +89,7 @@ async function apply(
       companyId: event.companyId,
       clientRequestId: `pc-${event.operationId}`,
       voucher: { ...p.voucher, currency: "USD", optional: false },
-      entries: p.entries as unknown as Array<Record<string, unknown>>,
+      entries: p.entries,
       exchangeRate: p.voucher.exchangeRate ?? (currentRate != null ? String(currentRate) : null),
       actor: {
         userId: event.actorUserId,

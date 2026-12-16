@@ -80,10 +80,12 @@ function filterAndSortLoads(loads: PendingLoad[], customerFilter: string, search
 function groupLoadsByCustomer(visibleLoads: PendingLoad[]) {
   const groups = new Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>();
   for (const load of visibleLoads) {
-    if (!groups.has(load.customerId)) {
-      groups.set(load.customerId, { customerId: load.customerId, customerName: customerLabel(load), loads: [] });
+    let group = groups.get(load.customerId);
+    if (!group) {
+      group = { customerId: load.customerId, customerName: customerLabel(load), loads: [] };
+      groups.set(load.customerId, group);
     }
-    groups.get(load.customerId)!.loads.push(load);
+    group.loads.push(load);
   }
   return groups;
 }
@@ -128,7 +130,7 @@ export function useFactoryPendingLoadingsData() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setEditingNoteId(null);
       toast({ title: "Note saved" });
     },
@@ -178,8 +180,8 @@ export function useFactoryPendingLoadingsData() {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/cancel`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Delete failed", description: err.message, variant: "destructive" });
@@ -191,8 +193,8 @@ export function useFactoryPendingLoadingsData() {
       await apiRequest("POST", `/api/factory/customer-orders/${id}/restore-loading`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Restore failed", description: err.message, variant: "destructive" });
@@ -235,8 +237,8 @@ export function useFactoryPendingLoadingsData() {
       return await apiRequest("PATCH", `/api/factory/customer-orders/${orderId}/link-proforma`, { proformaId });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/v5/stock-allocation") });
       toast({ title: "Proforma updated", description: "The loading's proforma has been saved successfully." });
       closeLinkDialog();
     },

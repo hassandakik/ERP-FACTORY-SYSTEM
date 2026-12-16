@@ -197,8 +197,8 @@ export function SpContainerDetailView() {
         onOpenChange={setShowOffloadDialog}
         container={spc}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
-          queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
+          void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
+          void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
           setShowOffloadDialog(false);
         }}
       />

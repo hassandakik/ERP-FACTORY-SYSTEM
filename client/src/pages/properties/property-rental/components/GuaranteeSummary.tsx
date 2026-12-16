@@ -6,6 +6,7 @@ import type { Contract } from "../types";
 import { fmtMoneyCurrency } from "../utils";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function GuaranteeSummary({
   contract,
@@ -38,9 +39,9 @@ export function GuaranteeSummary({
             variant="outline"
             className="ms-auto text-xs"
             disabled={resetGuarantee.isPending}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if (await confirmDestructive("Reset")) resetGuarantee.mutate();
-            }}
+            })}
             data-testid={`button-${testIdPrefix}-guarantee-reset`}
           >
             {resetGuarantee.isPending ? "Resetting…" : "Reset Status"}

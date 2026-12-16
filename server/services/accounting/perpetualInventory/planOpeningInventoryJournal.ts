@@ -72,7 +72,7 @@ function dayBefore(date: string): string {
 }
 
 export async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 /** The opening journal's debit side: the lines it debits, and equity when the lines net to a credit. */

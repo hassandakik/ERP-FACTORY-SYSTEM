@@ -72,7 +72,7 @@ beforeEach(() => {
   history.replaceState({}, "", "/stock");
   uninstall = installErpNavigationHistory("1:7");
   history.pushState({}, "", "/edit");
-  back = vi.spyOn(history, "back").mockImplementation(() => {});
+  back = vi.spyOn(history, "back").mockImplementation(() => undefined);
 });
 afterEach(() => {
   cleanup();

@@ -21,6 +21,7 @@ import {
   repairRate,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { statesEqual } from "./historicalSalesCostRepairEngineReverse";
+import { defined } from "@shared/defined";
 
 export function historicalSaleProposalFromState(
   movement: HistoricalSalesRepairMovement,
@@ -186,7 +187,7 @@ export function reverseCollapsedPosIssueGroup(
 ): HistoricalInventoryState[][] {
   const original = groupDescending[groupDescending.length - 1];
   if (!original || !isRecordedLiveRateObservation(original)) return [];
-  const recorded = repairRate(original.unitCost!);
+  const recorded = repairRate(defined(original.unitCost, "recorded unit cost"));
   const dropped = groupDescending.slice(0, -1);
   if (dropped.length === 0 || dropped.some((movement) => movement.canonicalPosRole !== "dropped-line")) return [];
 

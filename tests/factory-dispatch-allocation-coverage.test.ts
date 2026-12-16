@@ -185,7 +185,9 @@ describe("PUT truck allocations: saved plans", () => {
       expect(active).toHaveLength(2);
       expect(active.map((r) => r.bale_id)).toContain(bales[1].baleId);
       expect(await articleTargets(w, dispatchId)).toEqual([{ article_code: "ART-A", expected_qty: 2 }]);
-      const [event] = await w.q(
+      const [event] = await w.q<{
+        event_data: { autoAssignBales?: unknown; removedBales?: unknown; exactBales?: unknown[] };
+      }>(
         `SELECT event_data FROM factory_loading_dispatch_events
           WHERE dispatch_id = $1 AND event_type = 'TRIP_ALLOCATION_UPDATED' ORDER BY id DESC LIMIT 1`,
         [dispatchId]

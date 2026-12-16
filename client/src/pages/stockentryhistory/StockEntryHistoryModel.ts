@@ -1,4 +1,5 @@
 // Extracted from ./StockEntryHistory.tsx: state, queries and handlers for StockEntryHistory.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -17,6 +18,11 @@ import { useStockEntryHistoryMutations } from "./useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+function fetchProductionForDay(targetDate: string | null) {
+  const day = defined(targetDate, "production target date");
+  return fetchProduction("daily", day, day);
+}
+
 /** The bounded, paged stock-entry history read (100 groups a page). */
 const HISTORY_ENDPOINT = "/api/factory/bales/stock-entry-history";
 
@@ -117,7 +123,7 @@ export function useStockEntryHistoryModel({
   const { data: productionTargets } = useQuery<ProductionResponse>({
     // prettier-ignore
     queryKey: companyQueryKey("/api/factory/staff-tracking", selectedCompany?.id, "production", "daily", targetDate, targetDate),
-    queryFn: () => fetchProduction("daily", targetDate!, targetDate!),
+    queryFn: () => fetchProductionForDay(targetDate),
     enabled: canReadProductionTargets && Boolean(targetDate),
     staleTime: 30_000,
     refetchOnWindowFocus: false,

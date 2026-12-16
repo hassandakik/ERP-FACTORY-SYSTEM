@@ -12,6 +12,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { days, formatDays } from "./ScheduledWhatsAppMessagesTabHelpers";
 import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMessagesTabState";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ScheduledWhatsAppMessagesTab() {
   const {
@@ -240,7 +241,7 @@ export function ScheduledWhatsAppMessagesTab() {
                     size="sm"
                     variant="ghost"
                     disabled={remove.isPending}
-                    onClick={async () => {
+                    onClick={voidAsync(async () => {
                       const confirmed = await confirmAction({
                         title: "Delete this scheduled message?",
                         description: "The message and its history will be deleted.",
@@ -248,7 +249,7 @@ export function ScheduledWhatsAppMessagesTab() {
                         tone: "destructive",
                       });
                       if (confirmed) remove.mutate(item.id);
-                    }}
+                    })}
                     aria-label={"Delete " + item.title}
                   >
                     <Trash2 className="w-4 h-4" />

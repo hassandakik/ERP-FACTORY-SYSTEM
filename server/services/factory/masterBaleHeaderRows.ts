@@ -73,9 +73,10 @@ function headerRows(terms: SQL[]): SQL {
 export function listMasterBaleFacet(
   ctx: ActiveCompanyPermissionContext,
   filters: MasterBaleListFilters,
-  request: MasterBaleHeaderRequest
+  request: MasterBaleHeaderRequest,
+  facet: NonNullable<MasterBaleHeaderRequest["facet"]>
 ) {
-  return baleListFacet(headerRows(masterBaleListTerms(ctx, filters)), columns, { ...request, facet: request.facet! });
+  return baleListFacet(headerRows(masterBaleListTerms(ctx, filters)), columns, { ...request, facet });
 }
 
 /** A page of master bales matching the rules, newest business date first like the unfiltered list. */

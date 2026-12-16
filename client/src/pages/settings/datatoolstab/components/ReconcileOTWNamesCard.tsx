@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, RotateCcw } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ReconcileOTWNamesCard() {
   const { toast } = useToast();
@@ -26,8 +27,8 @@ export function ReconcileOTWNamesCard() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Reconcile failed");
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/purchase-orders"] });
       toast({
         title: data.fixed > 0 ? `Fixed ${data.fixed} OTW line item(s)` : "All OTW names are already up to date",
       });
@@ -63,7 +64,7 @@ export function ReconcileOTWNamesCard() {
         <Button
           variant="outline"
           className="w-full"
-          onClick={handleRun}
+          onClick={voidAsync(handleRun)}
           disabled={running}
           data-testid="button-reconcile-otw-names"
         >

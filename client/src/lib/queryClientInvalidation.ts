@@ -23,22 +23,22 @@ export function keyStartsWith(prefix: string) {
  * server, so the offload detail and inventory cost per bale must refetch.
  */
 export function invalidateContainerLandedCostQueries() {
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/offloads") });
-  queryClient.invalidateQueries({ predicate: keyStartsWith(API.containers.list.path) });
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/inventory") });
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/location-inventory") });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/offloads") });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.containers.list.path) });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/inventory") });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/location-inventory") });
 }
 
 export function invalidateCustomerBalances(customerId?: number | string) {
   // Customers list (factory + ERP)
-  queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
-  queryClient.invalidateQueries({ predicate: keyStartsWith(API.customers.list.path) });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.customers.list.path) });
   // Accounts list / ledger balance / pre-period
-  queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts") });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts") });
   // Voucher list (caller may also invalidate detail key directly)
-  queryClient.invalidateQueries({ predicate: keyStartsWith(API.vouchers.root.path) });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.vouchers.root.path) });
   if (customerId !== undefined && customerId !== null) {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: [API.factory.customers.path, customerId, "statement"],
     });
   }

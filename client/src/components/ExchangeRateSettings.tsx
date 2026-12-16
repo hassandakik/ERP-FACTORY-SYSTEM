@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Plus, TrendingUp } from "lucide-react";
 import { useExchangeRateSettingsData, type ExchangeRateFormData } from "./useExchangeRateSettingsData";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ExchangeRateSettings() {
   const exchangeRateSettingsData = useExchangeRateSettingsData();
@@ -111,7 +112,7 @@ export function ExchangeRateSettings() {
           <Card className="border-dashed">
             <CardContent className="pt-4">
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+                <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}

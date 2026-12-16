@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Hold the whole codebase to strict typing with no allowances: no type escapes or double casts in application code or tests, zero type errors in tests, zero lint findings, no unhandled promises, no stray console logging and no unchecked non-null assertions."
+    ]
+  },
+  {
     "version": "3.10.0",
     "date": "2026-12-16",
     "changes": [

@@ -30,6 +30,7 @@ import {
   locationImportConcurrency,
 } from "./location-importsHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerLocationImportRoutes(app: Express) {
   // Update cost prices by barcode for a location
@@ -62,7 +63,8 @@ export function registerLocationImportRoutes(app: Express) {
           return res.status(400).json(apiError("INVALID_LOCATION_ID"));
         }
 
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -72,7 +74,7 @@ export function registerLocationImportRoutes(app: Express) {
           return res.status(404).json({ message: "Location not found" });
         }
 
-        if (location.companyId !== req.session.currentCompanyId) {
+        if (location.companyId !== companyId) {
           return res.status(403).json({
             message: "Access denied: Location belongs to a different company",
           });
@@ -86,7 +88,7 @@ export function registerLocationImportRoutes(app: Express) {
         // Wave 11: after the perpetual-inventory cut-over the import is posted,
         // so it must be labelled (see locationImportJournal).
         const importPlan = await planLocationImport(db, {
-          companyId: req.session.currentCompanyId,
+          companyId: companyId,
           importKind: req.body.importKind,
           role: req.user?.role,
         });
@@ -94,14 +96,14 @@ export function registerLocationImportRoutes(app: Express) {
 
         // Factory LAN server: each row becomes a recorded quantity change (plan batch 3).
         if (isPhase9LanPrimary()) {
-          if (!(await lanCanImportInventory(req, req.session.currentCompanyId))) {
+          if (!(await lanCanImportInventory(req, companyId))) {
             return res.status(403).json({
               code: "EDGE_INVENTORY_IMPORT_NEEDS_ADJUST_RIGHT",
               message: offlineEdgeText("inventoryImportNeedsAdjustRight", req.headers["accept-language"]),
             });
           }
           const offline = await importLocationInventoryOnLan(req, {
-            companyId: req.session.currentCompanyId,
+            companyId: companyId,
             location: { id: location.id, name: location.name },
             items,
           });
@@ -110,8 +112,8 @@ export function registerLocationImportRoutes(app: Express) {
         const postedRows: PostedImportRow[] = [];
 
         // Get all stock items and stock groups for code matching
-        const allStockItems = await storage.getAllStockItems(req.session.currentCompanyId);
-        const allStockGroups = await storage.getAllStockGroups(req.session.currentCompanyId);
+        const allStockItems = await storage.getAllStockItems(companyId);
+        const allStockGroups = await storage.getAllStockGroups(companyId);
 
         const results = {
           created: [] as { code: unknown; itemName: string; quantity: number }[],
@@ -134,8 +136,7 @@ export function registerLocationImportRoutes(app: Express) {
 
             // 2. If not seen this session, look up in DB (code field OR alias)
             if (!stockItem) {
-              stockItem =
-                (await storage.getStockItemByCodeOrAlias(item.Item_barcode, req.session.currentCompanyId)) ?? null;
+              stockItem = (await storage.getStockItemByCodeOrAlias(item.Item_barcode, companyId)) ?? null;
               if (stockItem) barcodeItemMap.set(barcodeKey, stockItem);
             }
 
@@ -158,7 +159,7 @@ export function registerLocationImportRoutes(app: Express) {
                     .values({
                       stockItemId: nameMatch.id,
                       aliasCode: item.Item_barcode.trim(),
-                      companyId: req.session.currentCompanyId!,
+                      companyId,
                     })
                     .onConflictDoNothing();
                 }
@@ -205,7 +206,7 @@ export function registerLocationImportRoutes(app: Express) {
 
                 // Create the stock item
                 const newStockItem = await storage.createStockItem({
-                  companyId: req.session.currentCompanyId,
+                  companyId: companyId,
                   code: item.Item_barcode,
                   name: item.Item_barcode, // Use Item_barcode as name if not provided
                   uom: "PCS", // Default unit
@@ -230,7 +231,7 @@ export function registerLocationImportRoutes(app: Express) {
             }
 
             // Check if inventory already exists for this item at this location
-            const existingInventory = await storage.getLocationInventory(req.session.currentCompanyId!, locationId);
+            const existingInventory = await storage.getLocationInventory(companyId, locationId);
             const existing = existingInventory.find((inv) => inv.stockItemId === stockItem.id);
 
             if (existing) {
@@ -279,11 +280,11 @@ export function registerLocationImportRoutes(app: Express) {
 
         if (importPlan.posted && postedRows.length > 0) {
           const applied = await applyPostedLocationImport({
-            companyId: req.session.currentCompanyId,
+            companyId: companyId,
             locationId,
             plan: importPlan,
             rows: postedRows,
-            actor: { userId: req.session.userId!, username: req.session.username || "unknown" },
+            actor: { userId: getSessionUserId(req), username: req.session.username || "unknown" },
           });
           results.created.push(...applied.created);
           results.updated.push(...applied.updated);

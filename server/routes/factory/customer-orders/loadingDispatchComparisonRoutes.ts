@@ -26,7 +26,9 @@ function numeric(value: unknown): number {
   const n = Number(value ?? 0);
   return Number.isFinite(n) ? n : 0;
 }
-function stringValue(value: unknown): string { return value == null ? "" : String(value); }
+function stringValue(value: unknown): string {
+  return value == null ? "" : String(value);
+}
 
 /**
  * Reusable company-scoped reconciliation data loader.
@@ -34,26 +36,33 @@ function stringValue(value: unknown): string { return value == null ? "" : Strin
  * lock so this exact snapshot is validated before status changes.
  */
 export async function loadFactoryLoadingDispatchComparisonSnapshot(
-  tx: DbTransaction, companyId: number, orderId: number, selectedDispatchId?: number
+  tx: DbTransaction,
+  companyId: number,
+  orderId: number,
+  selectedDispatchId?: number
 ) {
-  const orderRows = resultRows(await tx.execute(sql`
+  const orderRows = resultRows(
+    await tx.execute(sql`
     SELECT id, status, invoice_number AS "invoiceNumber", container_number AS "containerNumber",
            deleted_at AS "deletedAt"
       FROM customer_orders
      WHERE id = ${orderId} AND company_id = ${companyId}
      LIMIT 1
-  `));
+  `)
+  );
   const order = orderRows[0];
   if (!order) return null;
 
-  const tripsRows = resultRows(await tx.execute(sql`
+  const tripsRows = resultRows(
+    await tx.execute(sql`
     SELECT id, dispatch_number AS "dispatchNumber", status,
            truck_plate AS "truckPlate"
       FROM factory_loading_dispatches
      WHERE company_id = ${companyId} AND order_id = ${orderId}
        AND status <> 'CANCELLED'
      ORDER BY dispatch_number
-  `));
+  `)
+  );
   const trips: ComparisonTrip[] = tripsRows.map((row) => ({
     id: stringValue(row.id),
     dispatchNumber: numeric(row.dispatchNumber),
@@ -65,14 +74,16 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
   }
 
   // Loaded barcode IDs define the current order expectation.
-  const loadedRows = resultRows(await tx.execute(sql`
+  const loadedRows = resultRows(
+    await tx.execute(sql`
     SELECT cob.id AS "orderBaleId", cob.bale_id AS "baleId", cob.bale_reference AS "baleReference",
            cob.article_code AS "articleCode", cob.bale_name AS "productName",
            cob.weight AS "weightKg"
       FROM customer_order_bales cob
      WHERE cob.order_id = ${orderId}
      ORDER BY cob.id
-  `));
+  `)
+  );
   const loaded: ComparisonBale[] = loadedRows.map((row) => ({
     orderBaleId: numeric(row.orderBaleId),
     baleId: numeric(row.baleId),
@@ -84,7 +95,8 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
 
   // Active physical-verification evidence only. Removed scans stay visible
   // on the existing audit/scan-history page, but do not count as verified.
-  const scanRows = resultRows(await tx.execute(sql`
+  const scanRows = resultRows(
+    await tx.execute(sql`
     SELECT s.id AS "scanId", s.bale_id AS "baleId",
            s.bale_reference AS "baleReference",
            s.article_code AS "articleCode", s.product_name AS "productName",
@@ -100,7 +112,8 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
      WHERE s.company_id = ${companyId} AND s.order_id = ${orderId}
        AND s.removed_at IS NULL AND d.status <> 'CANCELLED'
      ORDER BY s.id
-  `));
+  `)
+  );
   const scans: ComparisonScan[] = scanRows.map((row) => ({
     scanId: stringValue(row.scanId),
     baleId: numeric(row.baleId),
@@ -114,7 +127,8 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
     scannedAt: stringValue(row.scannedAt),
   }));
 
-  const expectedBaleRows = resultRows(await tx.execute(sql`
+  const expectedBaleRows = resultRows(
+    await tx.execute(sql`
     SELECT e.dispatch_id AS "dispatchId", e.bale_id AS "baleId",
            COALESCE(
              (SELECT cob.bale_reference FROM customer_order_bales cob
@@ -142,7 +156,8 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
      WHERE e.company_id = ${companyId} AND e.order_id = ${orderId}
        AND e.removed_at IS NULL
      ORDER BY e.id
-  `));
+  `)
+  );
   const expectedBales: ComparisonExpectedBale[] = expectedBaleRows.map((row) => ({
     dispatchId: stringValue(row.dispatchId),
     baleId: numeric(row.baleId),
@@ -152,14 +167,16 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
     weightKg: numeric(row.weightKg),
   }));
 
-  const expectedArticleRows = resultRows(await tx.execute(sql`
+  const expectedArticleRows = resultRows(
+    await tx.execute(sql`
     SELECT dispatch_id AS "dispatchId", article_code AS "articleCode",
            product_name AS "productName", expected_qty AS "expectedQty",
            priority_rank AS "priorityRank"
       FROM factory_loading_dispatch_expected_articles
      WHERE company_id = ${companyId} AND order_id = ${orderId}
      ORDER BY priority_rank NULLS LAST, id
-  `));
+  `)
+  );
   const expectedArticles: ComparisonExpectedArticle[] = expectedArticleRows.map((row) => ({
     dispatchId: stringValue(row.dispatchId),
     articleCode: stringValue(row.articleCode),
@@ -169,7 +186,12 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
   }));
 
   return {
-    order, loaded, scans, trips, expectedBales, expectedArticles,
+    order,
+    loaded,
+    scans,
+    trips,
+    expectedBales,
+    expectedArticles,
   };
 }
 
@@ -185,10 +207,9 @@ async function respondWithComparison(req: Request, res: Response, tripScoped: bo
     const companyId = state.companyId;
     // Every table read occurs within one stable read-only snapshot. This
     // prevents counters and missing-reference lists disagreeing mid-scan.
-      const snapshot = await db.transaction(async (tx) => {
+    const snapshot = await db.transaction(async (tx) => {
       await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
-      return loadFactoryLoadingDispatchComparisonSnapshot(tx, companyId, orderId,
-        tripScoped ? dispatchId! : undefined);
+      return loadFactoryLoadingDispatchComparisonSnapshot(tx, companyId, orderId, dispatchId ?? undefined);
     });
 
     if (!snapshot) return res.status(404).json({ message: "Loading order not found in this company" });
@@ -219,13 +240,16 @@ async function respondWithComparison(req: Request, res: Response, tripScoped: bo
 
 export function registerFactoryLoadingDispatchComparisonRoutes(app: Express): void {
   // IMPORTANT: register before /:dispatchId in loadingDispatchRoutes.
-  app.get("/api/factory/customer-orders/:id/loading-dispatches/comparison",
-    requireAuth, loadingAccess, (req, res) => {
-      void respondWithComparison(req, res, false);
-    });
+  app.get("/api/factory/customer-orders/:id/loading-dispatches/comparison", requireAuth, loadingAccess, (req, res) => {
+    void respondWithComparison(req, res, false);
+  });
 
-  app.get("/api/factory/customer-orders/:id/loading-dispatches/:dispatchId/comparison",
-    requireAuth, loadingAccess, (req, res) => {
+  app.get(
+    "/api/factory/customer-orders/:id/loading-dispatches/:dispatchId/comparison",
+    requireAuth,
+    loadingAccess,
+    (req, res) => {
       void respondWithComparison(req, res, true);
-    });
+    }
+  );
 }

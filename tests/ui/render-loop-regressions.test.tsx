@@ -85,7 +85,7 @@ describe("factory daybook View entry", () => {
       <Dialog open>
         <DialogContent>
           <ViewEntryModal
-            entry={{ ...baseEntry, ...fields } as any}
+            entry={{ ...baseEntry, ...fields } as Parameters<typeof ViewEntryModal>[0]["entry"]}
             onClose={vi.fn()}
             onNavigate={vi.fn()}
             formatDisplayDate={(d) => d}
@@ -99,11 +99,18 @@ describe("factory daybook View entry", () => {
 
 describe("price groups settings", () => {
   it("settles when the price-group request fails", async () => {
-    (global as any).fetch = vi.fn(async (url: string) =>
-      String(url).startsWith("/api/location-price-groups")
-        ? { ok: false, status: 500, json: async () => ({ message: "boom" }), text: async () => "boom" }
-        : { ok: true, status: 200, json: async () => [], text: async () => "[]" }
-    );
+    Object.assign(globalThis, {
+      fetch: vi.fn(async (url: string) =>
+        String(url).startsWith("/api/location-price-groups")
+          ? {
+              ok: false,
+              status: 500,
+              json: async () => ({ message: "boom" }),
+              text: async (): Promise<string> => "boom",
+            }
+          : { ok: true, status: 200, json: async () => [], text: async (): Promise<string> => "[]" }
+      ),
+    });
     const state = counted(<PriceGroupsTab />);
     await expectSettles(state);
   });

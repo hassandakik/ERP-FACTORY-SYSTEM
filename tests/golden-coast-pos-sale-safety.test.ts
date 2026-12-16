@@ -15,7 +15,6 @@ import * as schema from "../shared/schema";
 import { closeTestServer } from "./setup";
 import {
   GOLDEN_COAST_PHASE5_SALE_DATE,
-  GOLDEN_COAST_PHASE5_SALE_URL,
   goldenCoastPhase5SaleUrl,
   clearLots,
   inventoryQuantity,

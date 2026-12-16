@@ -15,6 +15,7 @@ import {
 import { parseFactoryTripPoIdentity } from "../server/routes/import/factoryDispatchPoImportGuard";
 import { loadingWithBales, postedTrip } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 async function truck(w: FactoryWorld) {
   const { orderId, bales } = await loadingWithBales(w, ["10.00"]);
@@ -26,7 +27,7 @@ async function truck(w: FactoryWorld) {
   const origin = `${w.companyId}-${orderId}-${dispatchId}`;
   const parsed = parseFactoryTripPoIdentity(`FD-${origin}`, [`FDPO-${origin}`]);
   expect(parsed.errors).toEqual([]);
-  const identity = parsed.identity!;
+  const identity = defined(parsed.identity, "parsed.identity");
   const scope = (companyId = w.companyId) => ({
     companyId,
     supplierId,

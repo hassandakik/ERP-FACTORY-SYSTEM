@@ -27,14 +27,14 @@ describe("supplier balance by currency", () => {
       { creditAmount: "0", debitAmount: "0.10", transactionCurrency: "USD" },
     ];
     vi.mocked(getVoucherEntriesBySupplierBatched).mockResolvedValue(
-      entries as unknown as Awaited<ReturnType<typeof getVoucherEntriesBySupplierBatched>>
+      entries as Awaited<ReturnType<typeof getVoucherEntriesBySupplierBatched>>
     );
     vi.mocked(getSupplierEngineBalanceBatched).mockResolvedValue({
       masterOpening: "0.00",
       opening: "0.00",
       closing: "-0.20",
       historicalBaseClosing: "-0.20",
-    } as unknown as Awaited<ReturnType<typeof getSupplierEngineBalanceBatched>>);
+    } as Awaited<ReturnType<typeof getSupplierEngineBalanceBatched>>);
 
     const result = await getSupplierBalanceForContext({ id: 1, companyId: 5, openingBalance: "0" }, 5);
 

@@ -9,9 +9,7 @@ import { respond, type FakeHandler } from "./fakeApi";
 import { renderPage } from "./pageHarness";
 
 // A spy on the real export module (no vi.mock) records each workbook request.
-const exportOperationalWorkbook = vi
-  .spyOn(operationalExcelExport, "exportOperationalWorkbook")
-  .mockResolvedValue(undefined as never);
+const exportOperationalWorkbook = vi.spyOn(operationalExcelExport, "exportOperationalWorkbook").mockResolvedValue([]);
 
 const date = "2026-11-11";
 const entry = {
@@ -60,7 +58,7 @@ it.each(["restricted", "pending", "failed", "malformed"])(
   async (state) => {
     const replies: Record<string, FakeHandler> = {
       restricted: { hiddenErpCostFields: ["daybook_amounts"] },
-      pending: () => new Promise(() => {}),
+      pending: () => new Promise(() => undefined),
       failed: respond(503, { message: "Unavailable" }),
       malformed: { pageKeys: [] },
     };

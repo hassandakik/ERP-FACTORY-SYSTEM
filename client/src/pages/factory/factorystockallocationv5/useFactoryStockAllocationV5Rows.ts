@@ -48,7 +48,7 @@ export function useFactoryStockAllocationV5Rows() {
     onSuccess: () => {
       hs.toast({ title: "Container cancelled." });
       setCancelDialog(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       hs.toast({ title: "Cancel failed", description: err.message ?? "Unknown error", variant: "destructive" });
@@ -151,7 +151,7 @@ export function useFactoryStockAllocationV5Rows() {
 
   const { setRefreshFlash } = hs;
   const handleRefresh = useCallback(() => {
-    query.refetch().then(() => {
+    void query.refetch().then(() => {
       setRefreshFlash(true);
       setTimeout(() => setRefreshFlash(false), 1500);
     });

@@ -53,7 +53,7 @@ export function PriceGroupsTab() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/location-price-groups"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-price-groups"] });
       setDirty(false);
       toast({ title: "Price groups saved" });
     },

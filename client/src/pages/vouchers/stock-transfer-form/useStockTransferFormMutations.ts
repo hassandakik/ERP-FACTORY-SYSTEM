@@ -68,11 +68,11 @@ export function useStockTransferFormMutations({
       setApproveRevisionTarget(null);
       setTransferRevisionsExpanded(true);
       hydratedVoucherIdRef.current = null;
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [API.stockTransfers.root.path, lastKnownTransferIdRef.current, "revisions"],
       });
-      queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Approval failed", description: err.message, variant: "destructive" });
@@ -136,12 +136,12 @@ export function useStockTransferFormMutations({
     },
     onSuccess: (data) => {
       toast({ title: "Import successful", description: `${data.itemsCount} items transferred successfully.` });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       setImportDialogOpen(false);
       setImportFile(null);
       setImportPreview(null);
@@ -236,12 +236,12 @@ export function useStockTransferFormMutations({
       if (!savingTransferRevisionRef.current) {
         toast({ title: "Saved", description: `Stock transfer ${isEditMode ? "updated" : "created"} successfully` });
       }
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-transfers/list"] });
       if (isEditMode) {
         if (!savingTransferRevisionRef.current) setLocation(`${modePrefix}/daybook`);
       } else {

@@ -66,15 +66,17 @@ describe("upsertStatusSheet", () => {
           [companyId]
         )
       ).rows[0].id;
+      // Stored sheet cells are not always numbers: text, { value } objects and empty cells.
+      const emptyCell: unknown = null;
       await upsertStatusSheet(companyId, [
         {
           name: "Production 2026",
           columns: ["Item", { id: "d", label: "diff" }],
           rows: [
-            { label: "a", cells: [0, "1,000"] as never },
-            { label: "b", cells: [0, { value: -200 }] as never },
+            { label: "a", cells: [0, "1,000"] as number[] },
+            { label: "b", cells: [0, { value: -200 }] as number[] },
             { label: "c", cells: [0, Number.NaN] },
-            { label: "d", cells: [0, "abc"] as never },
+            { label: "d", cells: [0, "abc"] as number[] },
           ],
         },
         { name: "stock in", columns: ["فرق"], rows: [{ label: "s", cells: [50] }] },
@@ -83,7 +85,7 @@ describe("upsertStatusSheet", () => {
           columns: ["Weight"],
           rows: [
             { label: "i", cells: [12] },
-            { label: "j", cells: [null] as never },
+            { label: "j", cells: [emptyCell as number] },
           ],
         },
         { name: "Unrelated", columns: [], rows: [] },

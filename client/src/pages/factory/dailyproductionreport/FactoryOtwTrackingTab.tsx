@@ -25,6 +25,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { useFactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { FactoryOtwTrackingTable } from "./FactoryOtwTrackingTable";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 const IMPORT_INPUT = {
   id: "otw-import-input",
   "aria-label": "Choose File",
@@ -235,7 +236,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
                       )}{" "}
                       Import CSV
                     </Button>
-                    <input {...IMPORT_INPUT} className="hidden" onChange={m.handleImportFile} />
+                    <input {...IMPORT_INPUT} className="hidden" onChange={voidAsync(m.handleImportFile)} />
                   </>
                 )}
               </div>

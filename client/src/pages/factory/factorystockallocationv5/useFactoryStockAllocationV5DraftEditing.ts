@@ -75,7 +75,7 @@ export function useFactoryStockAllocationV5DraftEditing({
     onSuccess: (data: { updated?: number }) => {
       toast({ title: `Draft quantities updated (${data?.updated ?? 0} lines changed).` });
       setEditDraftDialog(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
     },
     onError: (err: ClientErrorLike) => {
       toast({

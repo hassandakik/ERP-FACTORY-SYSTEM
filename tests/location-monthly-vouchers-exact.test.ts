@@ -6,6 +6,7 @@
  * value by that residue showed a closing rate in the trillions.
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const harness = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]> }));
 
@@ -42,20 +43,32 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerLocationMonthlyVoucherRoutes } from "../server/routes/stock-summary-location/monthly-vouchers";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
 
 type Row = { closingQty: number; closingRate: number; closingValue: number };
 
 async function ledger() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  registerLocationMonthlyVoucherRoutes({
-    get: (_path: string, ...handlers: never[]) => (handler = handlers.at(-1)),
-  } as never);
-  let body: { transactions: Row[] } | undefined;
-  await handler!(
-    { params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },
-    { status: () => ({ json: () => undefined }), json: (b: typeof body) => (body = b) }
+  const handler = routeHandler(
+    appWithRoutes(registerLocationMonthlyVoucherRoutes),
+    "GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month"
   );
-  return body!.transactions;
+  let body: { transactions: Row[] } | undefined;
+  // An error answer (status(...).json(...)) is not recorded.
+  const ignored: JsonResponse = { status: () => ignored, json: () => ignored };
+  const res: JsonResponse = {
+    status: () => ignored,
+    json: (b) => {
+      body = b as typeof body;
+      return res;
+    },
+  };
+  const req: RequestDouble = {
+    params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" },
+    session: { currentCompanyId: 7 },
+  };
+  await handler(req as Request, res as Response, () => undefined);
+  return defined(body, "body").transactions;
 }
 
 const transfer = (day: string, quantity: string, totalAmount: string, inward: boolean) => ({
@@ -67,6 +80,12 @@ const transfer = (day: string, quantity: string, totalAmount: string, inward: bo
   sourceLocationId: inward ? 3 : 1,
   destinationLocationId: inward ? 1 : 3,
 });
+
+/** The part of Express's response the route under test writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 describe("location monthly voucher ledger", () => {
   it("runs the balance to exactly zero, without a float-residue closing rate", async () => {

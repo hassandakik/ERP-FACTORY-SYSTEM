@@ -101,7 +101,7 @@ export function UserRolesCard({ userId, companies }: UserRolesCardProps) {
       await apiRequest("DELETE", `/api/user-company-roles/${roleId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/company-roles`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/users/${userId}/company-roles`] });
       toast({ title: "Role removed" });
       setRoleToDelete(null);
     },

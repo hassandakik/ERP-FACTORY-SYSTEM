@@ -30,6 +30,7 @@ import {
   verifyOriginalPayrollJournalTx,
   buildPayrollCorrectionLines,
 } from "./closedPayrollCorrectionEvidence";
+import { defined } from "@shared/defined";
 type Item = typeof erpPayrollRunItems.$inferSelect;
 type Run = typeof erpPayrollRuns.$inferSelect;
 type Money = ReturnType<typeof toMoney>;
@@ -110,7 +111,10 @@ function readRequestedItems(items: CorrectionItemInput[], old: Item[]) {
   return requested;
 }
 const originalItemOf = (ctx: ItemCorrectionContext, i: Item) =>
-  ctx.original.find((o) => o.employeeId === i.employeeId)!;
+  defined(
+    ctx.original.find((o) => o.employeeId === i.employeeId),
+    `original payroll item for employee ${i.employeeId}`
+  );
 async function reviewWorkerDeductionChangeTx(ctx: ItemCorrectionContext, i: Item, previous: Money, worker: Money) {
   const originalItem = originalItemOf(ctx, i);
   const rows = await ctx.tx
@@ -250,20 +254,18 @@ async function recordPayrollCorrectionTx(
   });
   return { revision, changed: true, voucherId: posted?.voucher.id ?? null, date, ...payload };
 }
+type ClosedPayrollCorrectionInput = {
+  companyId: number;
+  runId: number;
+  actor: SourceActor;
+  reason: string;
+  expectedRevision: number;
+  items: CorrectionItemInput[];
+  paymentAccountId?: number;
+};
 /** Correct net pay/base salary on an existing paid run. Historical advances are retained. Run-linked one-time deductions can be refunded
  * against exact original source rows; no monthly allocation is inferred. */
-export async function correctClosedPayrollTx(
-  tx: DbTransaction,
-  p: {
-    companyId: number;
-    runId: number;
-    actor: SourceActor;
-    reason: string;
-    expectedRevision: number;
-    items: CorrectionItemInput[];
-    paymentAccountId?: number;
-  }
-) {
+export async function correctClosedPayrollTx(tx: DbTransaction, p: ClosedPayrollCorrectionInput) {
   const { companyId, runId, actor, reason, expectedRevision } = p;
   const { through, date } = await beginSourceCorrection(tx, {
     companyId,
@@ -302,7 +304,14 @@ export async function correctClosedPayrollTx(
     advanceDeductionEvidence: [],
   };
   const next: Item[] = [];
-  for (const i of old) next.push(await correctPayrollItemTx(ctx, i, requested.get(i.employeeId)!));
+  for (const i of old)
+    next.push(
+      await correctPayrollItemTx(
+        ctx,
+        i,
+        defined(requested.get(i.employeeId), `corrected salary for employee ${i.employeeId}`)
+      )
+    );
   const groupIds = await verifyOriginalPayrollJournalTx(tx, companyId, original, entries, run);
   const { lines, oldTotal, newTotal } = buildPayrollCorrectionLines({
     runId,

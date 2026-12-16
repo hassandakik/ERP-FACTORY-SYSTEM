@@ -4,6 +4,7 @@ import {
   linkedPoChargeRows,
   liveLinkedLocalCharges,
 } from "../server/services/intercompany/linked-offload-read-model/linkedOffloadChargeDisplay";
+import { defined } from "@shared/defined";
 
 const po = {
   freight: "9230.71",
@@ -43,15 +44,13 @@ describe("linked offload charges", () => {
       ["Freight", "9230.71"],
       ["Document Charges", "70.00"],
     ]);
-    const live = liveLinkedLocalCharges(
-      entries,
-      bookedLinkedLocalCharges(evidence, "20000.00"),
-      label,
-      "20000.00",
+    const live = defined(
+      liveLinkedLocalCharges(entries, bookedLinkedLocalCharges(evidence, "20000.00"), label, "20000.00"),
+      "live"
     );
     expect(live?.duties.toFixed(2)).toBe("8500.00");
     expect(live?.transportFees.toFixed(2)).toBe("11500.00");
-    const total = live!.total.plus(imports[0].amount).plus(imports[1].amount);
+    const total = live.total.plus(imports[0].amount).plus(imports[1].amount);
     expect(total.toFixed(2)).toBe("29300.71");
     expect(total.dividedBy(647).toFixed(2)).toBe("45.29");
   });
@@ -80,18 +79,14 @@ describe("linked offload charges", () => {
       entries.map((row) => ({ ...row, code: null })),
       bookedLinkedLocalCharges(evidence, "20000"),
       label,
-      "20000",
+      "20000"
     );
     expect(local?.duties.toFixed(2)).toBe("8500.00");
-    expect(
-      linkedPoChargeRows({ ...po, discount: "25" }).map((row) => row.amount),
-    ).toContain("-25.00");
+    expect(linkedPoChargeRows({ ...po, discount: "25" }).map((row) => row.amount)).toContain("-25.00");
   });
   it("rejects mismatched source totals rather than treating them as live", () => {
     expect(bookedLinkedLocalCharges(evidence, "1.00")).toBeNull();
-    expect(
-      liveLinkedLocalCharges(entries.slice(0, 2), null, label, "20000.00"),
-    ).toBeNull();
+    expect(liveLinkedLocalCharges(entries.slice(0, 2), null, label, "20000.00")).toBeNull();
     expect(liveLinkedLocalCharges(entries, null, label, "19000.00")).toBeNull();
   });
 });

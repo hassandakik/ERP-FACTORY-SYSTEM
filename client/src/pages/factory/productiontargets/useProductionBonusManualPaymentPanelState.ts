@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusManualPaymentPanel.tsx
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -127,7 +128,7 @@ export function useProductionBonusManualPaymentPanelState({
   const reverse = useMutation({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return api("POST", endpoint + "/" + reverseRow!.id + "/reverse", {
+      return api("POST", endpoint + "/" + defined(reverseRow, "manual payment to reverse").id + "/reverse", {
         confirm: true,
         reversalDate: paymentDate,
         reason: reverseReason.trim(),

@@ -6,6 +6,7 @@
  * 30s under jsdom, a pegged CPU in the browser). Found by the wave 4 page
  * sweep; this counts real model renders through a stubbed view.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { act } from "@testing-library/react";
 import { renderWithProviders } from "./helpers";
@@ -16,9 +17,12 @@ vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).c
 vi.mock("@/contexts/CurrencyContext", async () => (await import("./pageMocks")).currencyMock);
 vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")).dateFormatMock);
 
-const renders = vi.hoisted(() => ({ count: 0, last: null as any }));
+const renders = vi.hoisted(() => ({
+  count: 0,
+  last: null as { supplierId?: unknown; qtyMap?: unknown } | null,
+}));
 vi.mock("@/pages/supplierprofitcheck/SupplierProfitCheckView", () => ({
-  SupplierProfitCheckView: ({ model }: { model: unknown }) => {
+  SupplierProfitCheckView: ({ model }: { model: { supplierId?: unknown; qtyMap?: unknown } }) => {
     renders.count += 1;
     renders.last = model;
     // A render loop starves the timers vitest's own timeout relies on, so fail
@@ -55,8 +59,8 @@ describe("Supplier Profit Check render stability", () => {
 
     expect(settled).toBeLessThan(15);
     expect(renders.count).toBe(settled);
-    expect(renders.last.supplierId).toBe("");
-    expect(renders.last.qtyMap).toEqual({});
+    expect(defined(renders.last, "renders.last").supplierId).toBe("");
+    expect(defined(renders.last, "renders.last").qtyMap).toEqual({});
   });
 
   it("settles with suppliers and lookups loaded", async () => {

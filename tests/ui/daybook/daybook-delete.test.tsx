@@ -3,6 +3,7 @@
  * ownership cannot be verified), deleting a retail transfer against the
  * revision shown, and hiding rows from the list.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -27,7 +28,10 @@ function open(rows: unknown[], extra?: RenderPageOptions["api"]) {
           total: rows.length,
           active: rows.length,
           optional: 0,
-          totalAmount: rows.reduce((sum, row) => sum + Number((row as { totalAmount?: string }).totalAmount ?? 0), 0),
+          totalAmount: rows.reduce(
+            (sum: number, row) => sum + Number((row as { totalAmount?: string }).totalAmount ?? 0),
+            0
+          ),
         },
       });
       api.get(LINKS, { linked: {} });
@@ -35,7 +39,8 @@ function open(rows: unknown[], extra?: RenderPageOptions["api"]) {
     }),
   });
 }
-const rowOf = (text: string) => within(screen.getByRole("table")).getByText(text).closest("tr")!;
+const rowOf = (text: string) =>
+  defined(within(screen.getByRole("table")).getByText(text).closest("tr"), "...able')).getByText(text).closest('tr')");
 const confirm = () => screen.findByRole("alertdialog");
 
 describe("Daybook row actions", () => {

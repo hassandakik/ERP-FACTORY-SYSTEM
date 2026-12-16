@@ -7,6 +7,8 @@ import { ALL_COLUMNS, DEFAULT_COL_VISIBILITY, STORAGE_KEY_COLS } from "./utils";
 import { errorMessage, useSupplierProfitCheckState, type SaveProformaResult } from "./useSupplierProfitCheckState";
 import { useSupplierProfitCheckItemEditing } from "./useSupplierProfitCheckItemEditing";
 import { useSupplierProfitCheckStatusFilter } from "./useSupplierProfitCheckStatusFilter";
+import { voidAsync } from "@/lib/voidAsync";
+import { profitStatus } from "./safeModel";
 
 export function useSupplierProfitCheckResults({
   activeStatuses,
@@ -89,14 +91,7 @@ export function useSupplierProfitCheckResults({
       const landingCost = poPrice != null ? poPrice + extraCostPerBale : null;
       const costProfit = sell != null && landingCost != null ? sell - landingCost : null;
       const costProfitPct = costProfit != null && sell != null && sell > 0 ? (costProfit / sell) * 100 : null;
-      const computedStatus =
-        sell == null || poPrice == null
-          ? "no_sales_data"
-          : costProfit! > 0
-            ? "gaining"
-            : costProfit! < 0
-              ? "losing"
-              : "break_even";
+      const computedStatus = profitStatus(sell, poPrice, costProfit);
       return {
         ...row,
         landingCost,
@@ -116,30 +111,33 @@ export function useSupplierProfitCheckResults({
     if (!targetId) return;
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     setAutosaveStatus("saving");
-    autosaveTimerRef.current = setTimeout(async () => {
-      try {
-        const items = computedRows
-          .filter((row) => Number(qtyMap[row.stockItemId]) > 0)
-          .map((row) => ({
-            barcode: row.code,
-            code: row.code,
-            name: row.name,
-            itemName: row.name,
-            qty: Number(qtyMap[row.stockItemId]) || 0,
-            supplierPrice: row.poPrice ?? row.nCost,
-            weight: 0,
-          }));
-        const response = await apiRequest("PUT", `/api/supplier-profit-check/proforma/${targetId}/update-items`, {
-          items,
-        });
-        if (!response.ok) throw new Error("Save failed");
-        setAutosaveStatus("saved");
-        setTimeout(() => setAutosaveStatus("idle"), 2500);
-      } catch {
-        setAutosaveStatus("error");
-        setTimeout(() => setAutosaveStatus("idle"), 3000);
-      }
-    }, 1200);
+    autosaveTimerRef.current = setTimeout(
+      voidAsync(async () => {
+        try {
+          const items = computedRows
+            .filter((row) => Number(qtyMap[row.stockItemId]) > 0)
+            .map((row) => ({
+              barcode: row.code,
+              code: row.code,
+              name: row.name,
+              itemName: row.name,
+              qty: Number(qtyMap[row.stockItemId]) || 0,
+              supplierPrice: row.poPrice ?? row.nCost,
+              weight: 0,
+            }));
+          const response = await apiRequest("PUT", `/api/supplier-profit-check/proforma/${targetId}/update-items`, {
+            items,
+          });
+          if (!response.ok) throw new Error("Save failed");
+          setAutosaveStatus("saved");
+          setTimeout(() => setAutosaveStatus("idle"), 2500);
+        } catch {
+          setAutosaveStatus("error");
+          setTimeout(() => setAutosaveStatus("idle"), 3000);
+        }
+      }),
+      1200
+    );
   });
   useEffect(() => {
     if (qtyVersion === 0) return;

@@ -56,18 +56,18 @@ export function mixBatchCategoryTargetKg(
   categoryId: number | "uncategorized",
   selectedTons: MixBatchTargetTons,
   allocations: Record<string, number>,
-  suppliers: MixBatchSupplierCategoryLink[],
+  suppliers: MixBatchSupplierCategoryLink[]
 ): number | null {
   const key = `cat:${categoryId}`;
   // A saved category allocation of exactly zero is a legitimate plan target.
   const base20 = Object.prototype.hasOwnProperty.call(allocations, key)
     ? num(allocations[key])
     : suppliers
-      .filter(s => categoryId === "uncategorized"
-        ? s.supplierCategoryId == null
-        : s.supplierCategoryId === categoryId)
-      .reduce((sum, s) => sum + num(allocations[String(s.id)]), 0);
-  return base20 * selectedTons / 20;
+        .filter((s) =>
+          categoryId === "uncategorized" ? s.supplierCategoryId == null : s.supplierCategoryId === categoryId
+        )
+        .reduce((sum, s) => sum + num(allocations[String(s.id)]), 0);
+  return (base20 * selectedTons) / 20;
 }
 
 /**
@@ -81,21 +81,20 @@ export function buildMixBatchCategoryReport(
   categories: MixBatchSupplierCategory[],
   allocations: Record<string, number> | null,
   suppliers: MixBatchSupplierCategoryLink[],
-  selectedTons: MixBatchTargetTons,
+  selectedTons: MixBatchTargetTons
 ): MixBatchCategoryReportRow[] {
   const grouped = new Map<string, { id: string; name: string; weightKg: number; totalCost: number }>();
-  const known = new Map(categories.map(c => [c.id, c.name]));
+  const known = new Map(categories.map((c) => [c.id, c.name]));
   for (const s of sources) {
-    const cat = s.categoryId !== null && s.categoryId !== undefined && known.has(s.categoryId)
-      ? s.categoryId : null;
+    const categoryId = s.categoryId ?? null;
+    const knownName = categoryId !== null ? known.get(categoryId) : undefined;
+    const cat = knownName !== undefined ? categoryId : null;
     // Source batches cannot be safely attributed to a supplier category.
     // A supplier source without an assigned category belongs to the saved
     // Fixed Production Planner's "cat:uncategorized" pool instead.
     const isUncategorizedSupplier = cat === null && s.sourceBatchId == null && s.supplierId != null;
-    const id = cat !== null ? `cat:${cat}`
-      : isUncategorizedSupplier ? "cat:uncategorized" : "unmapped";
-    const name = cat !== null ? known.get(cat)!
-      : isUncategorizedSupplier ? "Uncategorized" : "Existing Batch / Unmapped";
+    const id = cat !== null ? `cat:${cat}` : isUncategorizedSupplier ? "cat:uncategorized" : "unmapped";
+    const name = knownName ?? (isUncategorizedSupplier ? "Uncategorized" : "Existing Batch / Unmapped");
     const row = grouped.get(id) ?? { id, name, weightKg: 0, totalCost: 0 };
     row.weightKg += num(s.weightKg);
     row.totalCost += num(s.totalCost);
@@ -113,16 +112,22 @@ export function buildMixBatchCategoryReport(
       }
     }
   }
-  const categoryOrder = new Map([...categories]
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name))
-    .map((c, i) => [`cat:${c.id}`, i]));
+  const categoryOrder = new Map(
+    [...categories]
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name))
+      .map((c, i) => [`cat:${c.id}`, i])
+  );
   return [...grouped.values()]
-    .sort((a, b) => (categoryOrder.get(a.id) ?? 99999) - (categoryOrder.get(b.id) ?? 99999) || a.name.localeCompare(b.name))
-    .map(row => {
-      const categoryId = row.id === "cat:uncategorized" ? "uncategorized"
-        : row.id.startsWith("cat:") ? Number(row.id.slice(4)) : null;
-      const targetKg = allocations !== null && categoryId !== null
-        ? mixBatchCategoryTargetKg(categoryId, selectedTons, allocations, suppliers) : null;
+    .sort(
+      (a, b) => (categoryOrder.get(a.id) ?? 99999) - (categoryOrder.get(b.id) ?? 99999) || a.name.localeCompare(b.name)
+    )
+    .map((row) => {
+      const categoryId =
+        row.id === "cat:uncategorized" ? "uncategorized" : row.id.startsWith("cat:") ? Number(row.id.slice(4)) : null;
+      const targetKg =
+        allocations !== null && categoryId !== null
+          ? mixBatchCategoryTargetKg(categoryId, selectedTons, allocations, suppliers)
+          : null;
       return {
         ...row,
         averageCostPerKg: row.weightKg > 0 ? row.totalCost / row.weightKg : 0,

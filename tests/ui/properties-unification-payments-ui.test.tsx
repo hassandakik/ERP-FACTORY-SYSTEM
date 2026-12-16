@@ -78,7 +78,7 @@ describe("rental payments log deletion", () => {
     ["PROPERTIES", "/api/properties/rental", "do not automatically transfer"],
     ["ERP", "/api/erp/rental", "Any linked inter-company transfer"],
   ] as const)("%s opens one shared deletion dialog and sends one DELETE", async (module, apiBase, impact) => {
-    const company = module === "ERP" ? { companyType: "erp", code: "ERP" } : {};
+    const company: Partial<Company> = module === "ERP" ? { companyType: "erp", code: "ERP" } : {};
     const { api } = renderLogPage(module, company, (fake) => {
       fake.get(`${apiBase}/payments`, [payment(1, { sourceModule: module })]);
       fake.delete(`${apiBase}/payments/:id`, { ok: true, deletedCount: 1 });

@@ -9,6 +9,7 @@ import { recordVoucherEditAuditTx } from "../../accounting/voucherCorrection";
 import { salesItems, stockItems, vouchers } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
 import type { PosSaleUpdateTransactionResult } from "./updateSaleService";
+import { defined } from "@shared/defined";
 
 export async function writePosSaleUpdateAuditTx(
   tx: DbTransaction,
@@ -16,7 +17,7 @@ export async function writePosSaleUpdateAuditTx(
   transactionResult: PosSaleUpdateTransactionResult
 ): Promise<void> {
   const { voucherId } = params;
-  const existingVoucher = transactionResult.existingVoucher!;
+  const existingVoucher = defined(transactionResult.existingVoucher, "existing POS voucher");
   const [updatedVoucher] = await tx.select().from(vouchers).where(eq(vouchers.id, voucherId)).limit(1);
   const updatedSalesItems = await tx
     .select({

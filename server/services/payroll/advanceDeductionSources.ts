@@ -79,13 +79,13 @@ type RunLinkContext = {
 
 async function readUnlinkedMonthDeductions(ctx: RunLinkContext, employeeId: number, month: string) {
   const { executor, companyId } = ctx;
-  const pending = await executor.execute(sql`
+  const pending = await executor.execute<UnlinkedDeduction>(sql`
       SELECT d.id, d.salary_advance_id AS "salaryAdvanceId", d.deduction_amount::text AS amount
       FROM salary_advance_deductions d JOIN salary_advances a ON a.id=d.salary_advance_id
       WHERE a.company_id=${companyId} AND a.employee_id=${employeeId} AND d.payroll_month=${month}
         AND NOT EXISTS (SELECT 1 FROM salary_advance_deduction_sources s WHERE s.deduction_id=d.id)
       ORDER BY d.id ${ctx.lock ? sql`FOR UPDATE OF d` : sql``}`);
-  return pending.rows as unknown as UnlinkedDeduction[];
+  return pending.rows;
 }
 
 /** The same deterministic rule as migration 0078's backfill: the month's
@@ -177,7 +177,7 @@ export async function runAdvanceDeductionsTx(
     .from(erpPayrollRunItems)
     .where(eq(erpPayrollRunItems.runId, runId))
     .orderBy(erpPayrollRunItems.id);
-  const result = await executor.execute(sql`
+  const result = await executor.execute<RunAdvanceDeduction>(sql`
     SELECT d.id, d.salary_advance_id AS "salaryAdvanceId", d.deduction_amount::text AS amount,
       s.source_kind AS kind, s.payroll_run_item_id AS "runItemId", s.employee_id AS "employeeId"
     FROM salary_advance_deduction_sources s
@@ -186,7 +186,7 @@ export async function runAdvanceDeductionsTx(
     ORDER BY d.id
     ${options.lock ? sql`FOR UPDATE OF d` : sql``}
   `);
-  const rows = result.rows as unknown as RunAdvanceDeduction[];
+  const rows = result.rows;
   const byEmployee = new Map<number, RunAdvanceDeduction[]>();
   for (const row of rows) byEmployee.set(row.employeeId, [...(byEmployee.get(row.employeeId) ?? []), row]);
   const [run] = await executor

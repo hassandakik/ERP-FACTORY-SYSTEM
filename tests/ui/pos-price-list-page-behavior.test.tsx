@@ -1,6 +1,15 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StockMovementDialog as StockMovementDialogComponent } from "@/pages/location-inventory/StockMovementDialog";
+import type { PeriodFilter as PeriodFilterComponent } from "@/components/ui/period-filter";
+
+type Kids = { children?: React.ReactNode };
+interface MutationConfigDouble {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown) => void;
+  onError?: (error: unknown) => void;
+}
 
 const harness = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -99,7 +108,7 @@ vi.mock("@tanstack/react-query", () => ({
     hasNextPage: false,
     fetchNextPage: vi.fn(),
   }),
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me") return { data: { role: "Admin" } };
     if (root === "/api/my-locations") {
@@ -122,9 +131,9 @@ vi.mock("@tanstack/react-query", () => ({
     }
     return { data: [], isLoading: false, isError: false, error: null };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigDouble) => ({
     isPending: false,
-    mutate: vi.fn(async (value: any) => {
+    mutate: vi.fn(async (value: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result);
@@ -144,7 +153,10 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/sales-tools?tab=pricelist", harness.navigate],
 }));
 vi.mock("@/pages/location-inventory/StockMovementDialog", () => ({
-  StockMovementDialog: ({ stockMovementOpen, stockMovementItem }: any) =>
+  StockMovementDialog: ({
+    stockMovementOpen,
+    stockMovementItem,
+  }: Pick<React.ComponentProps<typeof StockMovementDialogComponent>, "stockMovementOpen" | "stockMovementItem">) =>
     stockMovementOpen ? (
       <div
         data-testid="price-stock-movement-dialog"
@@ -156,7 +168,7 @@ vi.mock("@/pages/location-inventory/StockMovementDialog", () => ({
     ) : null,
 }));
 vi.mock("@/components/ui/period-filter", () => ({
-  PeriodFilter: ({ onChange }: any) => (
+  PeriodFilter: ({ onChange }: Pick<React.ComponentProps<typeof PeriodFilterComponent>, "onChange">) => (
     <button type="button" onClick={() => onChange({ fromDate: "", toDate: "", preset: "all_time" })}>
       Set sales period
     </button>
@@ -171,7 +183,7 @@ vi.mock("@/lib/operationalExcelExport", () => ({
   columnsFromOperationalRows: () => [],
   exportOperationalWorkbook: harness.exportOperationalWorkbook,
 }));
-vi.mock("@/lib/utils", () => ({ cn: (...values: any[]) => values.filter(Boolean).join(" ") }));
+vi.mock("@/lib/utils", () => ({ cn: (...values: unknown[]) => values.filter(Boolean).join(" ") }));
 
 vi.mock("@/components/ui/input", () => ({
   Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => (
@@ -179,40 +191,47 @@ vi.mock("@/components/ui/input", () => ({
   )),
 }));
 vi.mock("@/components/ui/badge", () => ({
-  Badge: ({ children }: any) => <span>{children}</span>,
+  Badge: ({ children }: Kids) => <span>{children}</span>,
 }));
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, variant: _v, size: _s, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({
+    children,
+    variant: _v,
+    size: _s,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: unknown; size?: unknown }) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/table", () => ({
-  Table: ({ children }: any) => <table>{children}</table>,
-  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
-  TableCell: ({ children, ...props }: any) => <td {...props}>{children}</td>,
-  TableHead: ({ children }: any) => <th>{children}</th>,
-  TableHeader: ({ children }: any) => <thead>{children}</thead>,
-  TableRow: ({ children, ...props }: any) => <tr {...props}>{children}</tr>,
+  Table: ({ children }: Kids) => <table>{children}</table>,
+  TableBody: ({ children }: Kids) => <tbody>{children}</tbody>,
+  TableCell: ({ children, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) => <td {...props}>{children}</td>,
+  TableHead: ({ children }: Kids) => <th>{children}</th>,
+  TableHeader: ({ children }: Kids) => <thead>{children}</thead>,
+  TableRow: ({ children, ...props }: React.HTMLAttributes<HTMLTableRowElement>) => <tr {...props}>{children}</tr>,
 }));
 vi.mock("@/components/ui/skeleton", () => ({ Skeleton: () => <div>loading</div> }));
 vi.mock("@/components/ui/alert", () => ({
-  Alert: ({ children }: any) => <div>{children}</div>,
-  AlertDescription: ({ children }: any) => <div>{children}</div>,
+  Alert: ({ children }: Kids) => <div>{children}</div>,
+  AlertDescription: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children }: any) => <div>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  Select: ({ children }: Kids) => <div>{children}</div>,
+  SelectContent: ({ children }: Kids) => <div>{children}</div>,
+  SelectItem: ({ children }: Kids) => <div>{children}</div>,
+  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: React.ReactNode }) => <span>{placeholder}</span>,
 }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children, open }: any) => (open ? <div>{children}</div> : null),
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <div>{children}</div>,
-  DialogFooter: ({ children }: any) => <div>{children}</div>,
+  Dialog: ({ children, open }: Kids & { open?: boolean }) => (open ? <div>{children}</div> : null),
+  DialogContent: ({ children }: Kids) => <div>{children}</div>,
+  DialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  DialogTitle: ({ children }: Kids) => <div>{children}</div>,
+  DialogFooter: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/scroll-area", () => ({
-  ScrollArea: ({ children }: any) => <div>{children}</div>,
+  ScrollArea: ({ children }: Kids) => <div>{children}</div>,
 }));
 
 import POSPriceList from "@/pages/pos/POSPriceList";

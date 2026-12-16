@@ -45,6 +45,7 @@ import {
   parseGoldenCoastPhase10SettlementInput,
   planGoldenCoastPhase10Settlement,
 } from "./golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
+import { defined } from "@shared/defined";
 
 const COMPANY_ID = 7;
 const HADI_COMPANY_ID = 8;
@@ -118,7 +119,7 @@ describe("Phase 6 special-location deduction reduces the payable", () => {
     const plan = planGoldenCoastPhase6SpecialLocationDeduction({ salePlan, deductionPerQtyUsd: "2.50" });
     expect(plan).not.toBeNull();
     const posting = buildGoldenCoastPhase6SpecialLocationDeductionPosting({
-      plan: plan!,
+      plan: defined(plan, "plan"),
       gcSalesCashAccountId: GC_SALES_CASH,
       hassanSavingsAccountId: 103,
       saleDigest: "deadbeef",
@@ -170,7 +171,10 @@ describe("Phase 7 HADI transfers", () => {
       hadiExchangeRate: null,
     });
 
-    const goldenCoast = batch.postings.find((posting) => posting.role === "golden_coast")!.request;
+    const goldenCoast = defined(
+      batch.postings.find((posting) => posting.role === "golden_coast"),
+      "matching entry"
+    ).request;
     expect(netDebitOnSalesCash(goldenCoast.entries as Entry[])).toBe(-600);
     for (const posting of batch.postings) expectBalanced(posting.request.entries as Entry[]);
   });
@@ -333,7 +337,10 @@ describe("retired Phase 5/6 pos-sale endpoint", () => {
       exchangeRate: null,
     });
 
-    const revenue = batch.postings.find((posting) => posting.role === "revenue")!.request;
+    const revenue = defined(
+      batch.postings.find((posting) => posting.role === "revenue"),
+      "matching entry"
+    ).request;
     // Positive: the legacy sale DEBITS the payable account. Every live path in
     // the suites above credits it on a sale and debits it only on a payment.
     expect(netDebitOnSalesCash(revenue.entries as Entry[])).toBe(1800);

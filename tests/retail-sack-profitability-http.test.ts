@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { IncomingMessage } from "node:http";
+import type { Response as SuperagentResponse } from "superagent";
 import ExcelJS from "exceljs";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { retailSackPosFixture } from "./helpers/retailSackPosFixture";
 import type { SackProfitReport } from "../shared/retailSackProfitability";
+import { defined } from "@shared/defined";
 
 const path = "/api/retail/sack-profitability";
-function asBinary(stream: IncomingMessage, done: (error: Error | null, data?: Buffer) => void) {
+function asBinary(stream: SuperagentResponse, done: (error: Error | null, data?: Buffer) => void) {
   const chunks: Buffer[] = [];
   stream.on("data", (part: Buffer) => chunks.push(Buffer.from(part)));
   stream.on("end", () => done(null, Buffer.concat(chunks)));
@@ -62,13 +63,19 @@ describe("Online Retail sack profitability HTTP report and download", () => {
       expect(downloaded.headers["content-disposition"]).toContain(".xlsx");
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(downloaded.body);
-      const rows = book.getWorksheet("Sacks")!.getSheetValues();
+      const rows = defined(book.getWorksheet("Sacks"), '"Sacks" worksheet').getSheetValues();
       const sheetJson = JSON.stringify(rows);
       expect(sheetJson).toContain(w.tag + "-B-A");
       expect(sheetJson).toContain(w.tag + "-B-B");
       expect(sheetJson).not.toContain(w.tag + "-B-C");
-      expect(JSON.stringify(book.getWorksheet("Items by location")!.getSheetValues())).toContain("Jeans");
-      expect(JSON.stringify(book.getWorksheet("Summary")!.getSheetValues())).toContain("480");
+      expect(
+        JSON.stringify(
+          defined(book.getWorksheet("Items by location"), '"Items by location" worksheet').getSheetValues()
+        )
+      ).toContain("Jeans");
+      expect(JSON.stringify(defined(book.getWorksheet("Summary"), '"Summary" worksheet').getSheetValues())).toContain(
+        "480"
+      );
 
       const stockPath = "/api/retail/sack-location-inventory";
       const stockFilters = {

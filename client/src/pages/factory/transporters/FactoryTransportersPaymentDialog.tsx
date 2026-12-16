@@ -57,8 +57,8 @@ export function ChargeDialog({
       }),
     onSuccess: () => {
       toast({ title: "Charge recorded" });
-      queryClient.invalidateQueries({ queryKey: [API] });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
+      void queryClient.invalidateQueries({ queryKey: [API] });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
       setAmount("");
       setDescription("");
       onClose();
@@ -168,8 +168,8 @@ export function PaymentDialog({
       }),
     onSuccess: () => {
       toast({ title: "Payment recorded" });
-      queryClient.invalidateQueries({ queryKey: [API] });
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
+      void queryClient.invalidateQueries({ queryKey: [API] });
+      void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, selectedCompany?.id, transporterId) });
       setAmount("");
       setDescription("");
       onClose();

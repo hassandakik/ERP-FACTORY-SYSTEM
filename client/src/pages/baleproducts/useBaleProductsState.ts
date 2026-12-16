@@ -233,7 +233,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       setNewCategoryName("");
       toast({ title: "Category created" });
     },
@@ -250,8 +250,8 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingCategory(null);
       toast({ title: "Category updated" });
     },
@@ -268,7 +268,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       toast({ title: "Category deleted" });
     },
     onError: (error: Error) => {

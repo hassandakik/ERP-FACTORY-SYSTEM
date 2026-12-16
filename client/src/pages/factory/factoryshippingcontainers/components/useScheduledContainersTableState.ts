@@ -55,7 +55,7 @@ export function useScheduledContainersTableState() {
         details: newRow.details.trim() || null,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       setNewRow({ date: "", shippingCompany: "", scheduledContainers: "", note: "", details: "" });
       setAdding(false);
       toast({ title: "Row added" });
@@ -73,7 +73,7 @@ export function useScheduledContainersTableState() {
         details: row.details.trim() || null,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       setEditing(null);
       toast({ title: "Row saved" });
     },
@@ -83,7 +83,7 @@ export function useScheduledContainersTableState() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${SCHEDULED_KEY}/${id}`, undefined),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [SCHEDULED_KEY] });
       toast({ title: "Row deleted" });
     },
     onError: (e: ClientErrorLike) =>

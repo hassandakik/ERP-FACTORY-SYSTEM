@@ -6,6 +6,7 @@ import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { runAlertChecks } from "./businessAlertsRoutesHelpers";
+import { getSessionUserId } from "../../lib/requestContext";
 export { runAlertChecks } from "./businessAlertsRoutesHelpers";
 
 const runChecksInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -89,7 +90,7 @@ export function registerBusinessAlertRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         const id = parseInt(req.params.id);
         await pool.query(
           `UPDATE business_alerts

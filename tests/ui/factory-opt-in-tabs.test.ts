@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import {
   FACTORY_TAB_REGISTRY,
@@ -6,8 +7,14 @@ import {
   setFactoryTabVisibleInProfile,
 } from "@shared/factoryPermissionCatalog";
 
-const customerLoading = FACTORY_TAB_REGISTRY.find((tab) => tab.key === "hide_tab_bales_customer_loading")!;
-const products = FACTORY_TAB_REGISTRY.find((tab) => tab.key === "hide_tab_bales_products")!;
+const customerLoading = defined(
+  FACTORY_TAB_REGISTRY.find((tab) => tab.key === "hide_tab_bales_customer_loading"),
+  "...== 'hide_tab_bales_customer_loading')"
+);
+const products = defined(
+  FACTORY_TAB_REGISTRY.find((tab) => tab.key === "hide_tab_bales_products"),
+  "...ab.key === 'hide_tab_bales_products')"
+);
 
 describe("opt-in Factory tabs", () => {
   it("hides Customer Loading for users without an explicit grant", () => {

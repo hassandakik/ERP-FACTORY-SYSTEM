@@ -48,6 +48,20 @@ const productColumns = defineLoadedTableColumns(
   }
 );
 
+function groupProductsByCategory(rows: ProductRow[]) {
+  const map = new Map<string, ProductRow[]>();
+  for (const p of rows) {
+    const key = p.categoryName;
+    let bucket = map.get(key);
+    if (!bucket) {
+      bucket = [];
+      map.set(key, bucket);
+    }
+    bucket.push(p);
+  }
+  return map;
+}
+
 export function CategoryProductBreakdown({
   categories,
   products,
@@ -115,15 +129,10 @@ export function CategoryProductBreakdown({
     }
   }
 
-  const productsByCategory = useMemo(() => {
-    const map = new Map<string, typeof products>();
-    for (const p of productRules.filteredRows) {
-      const key = p.categoryName;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(p);
-    }
-    return map;
-  }, [productRules.filteredRows]);
+  const productsByCategory = useMemo(
+    () => groupProductsByCategory(productRules.filteredRows),
+    [productRules.filteredRows]
+  );
 
   return (
     <div className="overflow-x-auto">

@@ -101,7 +101,9 @@ export function registerSpMigrationStockRoutes(app: Express) {
           .execute(
             sql`UPDATE sp_migration_rehearsal_runs SET status = 'failed', error_message = ${getErrorMessage(err)}, completed_at = now() WHERE id = ${runId}`
           )
-          .catch(() => {});
+          .catch(() => {
+            // Status update is best-effort; the original error is logged and returned below.
+          });
         logger.error("[SP Migration] gc-stock-master error:", { error: err });
         return res.status(500).json({ message: "Stock master migration failed", runId });
       }

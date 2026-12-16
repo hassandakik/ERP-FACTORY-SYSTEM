@@ -6,7 +6,7 @@
  * the rest of the UI suite and asserts a control or empty-state unique to that
  * production surface.
  */
-import React from "react";
+import React, { type ComponentType, type ReactNode } from "react";
 import { screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithProviders, stubFetch } from "./helpers";
@@ -18,16 +18,18 @@ vi.mock("wouter", () => ({
   useRoute: () => [false, {}],
   useSearch: () => "",
   useParams: () => ({}),
-  Link: ({ children, ...p }: any) => <a {...p}>{children}</a>,
-  Route: ({ component: C }: any) => (C ? <C /> : null),
-  Switch: ({ children }: any) => <>{children}</>,
+  Link: ({ children, ...p }: { children?: ReactNode } & React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a {...p}>{children}</a>
+  ),
+  Route: ({ component: C }: { component?: ComponentType }) => (C ? <C /> : null),
+  Switch: ({ children }: { children?: ReactNode }) => <>{children}</>,
   Redirect: () => null,
 }));
 
 vi.mock("@/contexts/AppModeContext", () => ({
   useAppMode: () => "erp",
   useModePrefix: () => "",
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
   getModePrefix: () => "",
 }));
 
@@ -39,7 +41,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CurrencyContext", () => ({
@@ -51,9 +53,9 @@ vi.mock("@/contexts/CurrencyContext", () => ({
     baseCurrency: "USD",
     displayCurrency: "USD",
     isMultiCurrency: false,
-    formatAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatAmountRaw: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatCashAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmountRaw: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatCashAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
     convertToDisplay: (v: number) => v,
     convertToUSD: (v: number) => v,
     setCurrency: vi.fn(),
@@ -65,10 +67,10 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (d: any) => String(d),
-    formatShortDate: (d: any) => String(d),
-    formatDisplayTime: (d: any) => String(d),
-    formatDisplayDateTime: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
+    formatShortDate: (d: unknown) => String(d),
+    formatDisplayTime: (d: unknown) => String(d),
+    formatDisplayDateTime: (d: unknown) => String(d),
     isLoading: false,
     isPending: false,
   }),
@@ -90,12 +92,12 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 
 vi.mock("@/contexts/LocationContext", () => ({
   useLocation: () => ({ selectedLocation: null, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CursorNavContext", () => ({
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn(), config: {} }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 describe("Wave H zero-coverage production surfaces", () => {
@@ -106,19 +108,22 @@ describe("Wave H zero-coverage production surfaces", () => {
   });
 
   it("mounts FactoryInvoiceDetail and reaches its missing-invoice contract", async () => {
-    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
+    const { default: FactoryInvoiceDetail } =
+      await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
     renderWithProviders(<FactoryInvoiceDetail />);
     expect(await screen.findByTestId("text-not-found")).toHaveTextContent("Invoice not found");
   });
 
   it("mounts FactoryOtwTrackingTab and renders its empty OTW state", async () => {
-    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
+    const { default: FactoryOtwTrackingTab } =
+      await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
     renderWithProviders(<FactoryOtwTrackingTab />);
     expect(await screen.findByText("No containers currently on the way.")).toBeInTheDocument();
   });
 
   it("mounts FactoryStockAllocationV5 and exposes the create-proforma action", async () => {
-    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
+    const { default: FactoryStockAllocationV5 } =
+      await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
     renderWithProviders(
       <TooltipProvider>
         <FactoryStockAllocationV5 />
@@ -128,7 +133,8 @@ describe("Wave H zero-coverage production surfaces", () => {
   });
 
   it("mounts the V5 create-proforma drawer with a real allocation row", async () => {
-    const { default: CreateProformaV5Drawer } = await import("@/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer");
+    const { default: CreateProformaV5Drawer } =
+      await import("@/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer");
     const articleRows = [
       {
         articleCode: "BAL-101",

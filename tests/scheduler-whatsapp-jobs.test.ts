@@ -58,8 +58,8 @@ import { runDailyWhatsAppSend, shouldSendStockReport } from "../server/services/
 
 beforeEach(() => {
   for (const fn of Object.values(deps)) fn.mockReset();
-  vi.spyOn(logger, "info").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
+  vi.spyOn(logger, "info").mockImplementation(() => undefined);
+  vi.spyOn(logger, "error").mockImplementation(() => undefined);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -192,7 +192,8 @@ describe("overdue customer reminder", () => {
 });
 
 describe("daily export WhatsApp send", () => {
-  const zip = { kind: "buffer" } as never;
+  // An opaque on-disk ZIP; its size comes from the mocked getExportAttachmentSize.
+  const zip = { filePath: "DailyExport_2026-10-21.zip", sizeBytes: 0 };
   const companies = [{ id: 1, name: "Acme" }];
 
   beforeEach(() => {

@@ -173,9 +173,14 @@ describe("axe scan: content and status", () => {
           title="No invoices"
           description="Create the first invoice."
           actionLabel="New invoice"
-          onAction={() => {}}
+          onAction={() => undefined}
         />
-        <ErrorState title="Could not load invoices" description="Try again." actionLabel="Retry" onAction={() => {}} />
+        <ErrorState
+          title="Could not load invoices"
+          description="Try again."
+          actionLabel="Retry"
+          onAction={() => undefined}
+        />
       </div>
     );
     await expectNoAxeViolations(document.body);
@@ -221,7 +226,7 @@ describe("axe scan: content and status", () => {
             value="$ 1,200"
             fields={[{ label: "Account", value: "Cash" }]}
             details={[{ label: "Memo", value: "Opening" }]}
-            onOpen={() => {}}
+            onOpen={() => undefined}
             openLabel="Open JV-12"
           />
           <ErpMobileRecordCard title="JV-13" actions={<Button size="sm">Post</Button>} />
@@ -230,7 +235,6 @@ describe("axe scan: content and status", () => {
     );
     await expectNoAxeViolations(document.body);
   });
-
 });
 
 describe("axe scan: form controls", () => {
@@ -238,7 +242,7 @@ describe("axe scan: form controls", () => {
     const form = useForm({ defaultValues: { reference: "", notes: "" } });
     return (
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(() => {})}>
+        <form onSubmit={form.handleSubmit(() => undefined)}>
           <FormField
             control={form.control}
             name="reference"
@@ -314,7 +318,7 @@ describe("axe scan: form controls", () => {
   });
 
   it("search field falls back to its placeholder as the accessible name", async () => {
-    render(<SearchField value="" onValueChange={() => {}} placeholder="Search customers" />);
+    render(<SearchField value="" onValueChange={() => undefined} placeholder="Search customers" />);
     expect(screen.getByRole("searchbox", { name: "Search customers" })).toBeInTheDocument();
     await expectNoAxeViolations(document.body);
   });

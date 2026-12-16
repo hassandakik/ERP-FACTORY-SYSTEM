@@ -10,6 +10,17 @@ import { subscribeRealtimeChatEvents } from "@/hooks/use-ws-invalidation";
 import type { DirectMessage } from "@shared/schema";
 import type { ChatUser, PendingFile } from "./ChatTypes";
 
+function postTypingSignal(receiverId: string, typing: boolean) {
+  fetch("/api/chat/typing", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ receiverId, isTyping: typing }),
+  }).catch(() => {
+    // Typing indicators are ephemeral; a lost signal is replaced by the next keystroke.
+  });
+}
+
 export function useChatConversationData() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [messageText, setMessageText] = useState("");
@@ -53,12 +64,7 @@ export function useChatConversationData() {
   const sendTypingSignal = useCallback(
     (typing: boolean) => {
       if (!selectedUserId) return;
-      fetch("/api/chat/typing", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receiverId: selectedUserId, isTyping: typing }),
-      }).catch(() => {});
+      postTypingSignal(selectedUserId, typing);
     },
     [selectedUserId]
   );
@@ -93,8 +99,8 @@ export function useChatConversationData() {
     onSuccess: () => {
       // The direct WebSocket event normally patches the conversation first. A
       // focused invalidation remains as recovery if the socket was reconnecting.
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedUserId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/conversations", selectedUserId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setMessageText("");
       setPendingFile(null);
       stopLocalTyping();
@@ -116,8 +122,8 @@ export function useChatConversationData() {
       return await modeApiRequest("POST", `/api/chat/mark-read/${userId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/unread-count"] });
     },
   });
 
@@ -132,7 +138,7 @@ export function useChatConversationData() {
     },
     onSuccess: () => {
       queryClient.setQueryData<DirectMessage[]>(["/api/chat/conversations", selectedUserId], []);
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chat/users"] });
       setClearConfirmOpen(false);
       toast({ title: "Conversation cleared" });
     },

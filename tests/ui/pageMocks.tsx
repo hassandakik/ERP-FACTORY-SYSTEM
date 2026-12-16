@@ -10,6 +10,10 @@
  * `pageState` is mutable so a suite can switch company type, app mode or
  * location between cases without re-declaring the mocks.
  */
+import type { ComponentProps, ComponentType, ReactNode } from "react";
+
+/** Props of the stand-in components below that only render their children. */
+type ChildrenProps = { children?: ReactNode };
 import React from "react";
 import { completeReadAnswer } from "./completeReadStubs";
 
@@ -39,21 +43,27 @@ export const wouterMock = {
   useSearch: () => pageState.search,
   useParams: () => pageState.params,
   useSearchParams: () => [new URLSearchParams(pageState.search), vi.fn()],
-  Link: ({ children, href, ...p }: any) => (
+  Link: ({ children, href, ...p }: ComponentProps<"a"> & { href?: string }) => (
     <a href={href} {...p}>
       {children}
     </a>
   ),
-  Route: ({ component: C, children }: any) => (C ? <C /> : typeof children === "function" ? children({}) : children),
-  Switch: ({ children }: any) => <>{children}</>,
+  Route: ({
+    component: C,
+    children,
+  }: {
+    component?: ComponentType;
+    children?: ReactNode | ((params: Record<string, string>) => ReactNode);
+  }) => (C ? <C /> : typeof children === "function" ? children({}) : children),
+  Switch: ({ children }: ChildrenProps) => <>{children}</>,
   Redirect: () => null,
-  Router: ({ children }: any) => <>{children}</>,
+  Router: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 export const appModeMock = {
   useAppMode: () => pageState.appMode,
   useModePrefix: () => (pageState.appMode === "factory" ? "/factory" : ""),
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: ChildrenProps) => <>{children}</>,
   getModePrefix: (mode?: string) => (mode === "factory" ? "/factory" : ""),
 };
 
@@ -73,10 +83,10 @@ export const companyMock = {
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
-const money = (v: any) => `$${Number(v ?? 0).toFixed(2)}`;
+const money = (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`;
 
 export const currencyMock = {
   useCurrencyContext: () => ({
@@ -96,21 +106,21 @@ export const currencyMock = {
     setCurrency: vi.fn(),
     toggleCurrency: vi.fn(),
   }),
-  CurrencyProvider: ({ children }: any) => <>{children}</>,
+  CurrencyProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 export const dateFormatMock = {
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (d: any) => String(d ?? ""),
-    formatShortDate: (d: any) => String(d ?? ""),
-    formatDisplayTime: (d: any) => String(d ?? ""),
-    formatDisplayDateTime: (d: any) => String(d ?? ""),
+    formatDisplayDate: (d: unknown) => String(d ?? ""),
+    formatShortDate: (d: unknown) => String(d ?? ""),
+    formatDisplayTime: (d: unknown) => String(d ?? ""),
+    formatDisplayDateTime: (d: unknown) => String(d ?? ""),
     isLoading: false,
     isPending: false,
   }),
-  DateFormatProvider: ({ children }: any) => <>{children}</>,
+  DateFormatProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 export const connectivityMock = {
@@ -125,17 +135,17 @@ export const connectivityMock = {
     triggerSync: vi.fn(),
     refreshCounts: vi.fn(),
   }),
-  ConnectivityProvider: ({ children }: any) => <>{children}</>,
+  ConnectivityProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 export const locationContextMock = {
   useLocation: () => ({ selectedLocation: pageState.selectedLocation, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 export const cursorNavMock = {
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn(), config: {} }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: ChildrenProps) => <>{children}</>,
 };
 
 /**
@@ -168,8 +178,8 @@ export function factoryFullAccess() {
 export function stubFetchRoutes(overrides: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = { [FACTORY_MY_ACCESS_URL]: factoryFullAccess(), ...overrides };
   const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
-  const fetchMock = vi.fn(async (input: any) => {
-    const url = String(typeof input === "string" ? input : (input?.url ?? input));
+  const fetchMock = vi.fn(async (input: unknown) => {
+    const url = String(typeof input === "string" ? input : ((input as { url?: unknown } | null)?.url ?? input));
     const match = prefixes.find((p) => url.startsWith(p));
     const body = match ? routes[match] : (completeReadAnswer(url, []) ?? []);
     return {
@@ -182,9 +192,9 @@ export function stubFetchRoutes(overrides: Record<string, unknown> = {}) {
       clone() {
         return this;
       },
-    } as any;
+    };
   });
-  (global as any).fetch = fetchMock;
+  Object.assign(globalThis, { fetch: fetchMock });
   return fetchMock;
 }
 
@@ -263,21 +273,23 @@ export function seededPayload() {
  */
 export function stubSeededFetch(routeOverrides: Record<string, () => unknown> = {}) {
   const overrides: Record<string, () => unknown> = { [FACTORY_MY_ACCESS_URL]: factoryFullAccess, ...routeOverrides };
-  (global as any).fetch = vi.fn(async (input: unknown) => ({
-    ok: true,
-    status: 200,
-    json: async () => {
-      const url = String(input);
-      const match = Object.keys(overrides).find((fragment) => url.includes(fragment));
-      if (match) return overrides[match]();
-      return completeReadAnswer(url, [seededRecord(1), seededRecord(2), seededRecord(3)]) ?? seededPayload();
-    },
-    text: async () => "",
-    blob: async () => new Blob([]),
-    arrayBuffer: async () => new ArrayBuffer(0),
-    headers: new Headers({ "content-type": "application/json" }),
-    clone() {
-      return this;
-    },
-  }));
+  Object.assign(globalThis, {
+    fetch: vi.fn(async (input: unknown) => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        const url = String(input);
+        const match = Object.keys(overrides).find((fragment) => url.includes(fragment));
+        if (match) return overrides[match]();
+        return completeReadAnswer(url, [seededRecord(1), seededRecord(2), seededRecord(3)]) ?? seededPayload();
+      },
+      text: async () => "",
+      blob: async () => new Blob([]),
+      arrayBuffer: async () => new ArrayBuffer(0),
+      headers: new Headers({ "content-type": "application/json" }),
+      clone() {
+        return this;
+      },
+    })),
+  });
 }

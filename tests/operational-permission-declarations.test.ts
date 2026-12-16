@@ -18,6 +18,7 @@ import {
   RouteAccessResolver,
   type RouteAccessManifest,
 } from "../server/security/access/routeAccessManifest";
+import { defined } from "@shared/defined";
 
 const manifest = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), "config/route-access-manifest.json"), "utf8")
@@ -116,7 +117,7 @@ describe("operational permission declarations", () => {
   it("requires an explicit decision for every route that looks operational", () => {
     const undecided = manifest.routes
       .filter((rule) => {
-        const parsed = parseRuleId(rule.id)!;
+        const parsed = defined(parseRuleId(rule.id), "parsed");
         const key = `${parsed.method} ${parsed.path}`;
         if (!looksOperational(parsed.method, parsed.path) || key in REVIEWED_UNGUARDED_ROUTES) return false;
         // Registrations of one route are prerequisites of each other; one declaration covers them.

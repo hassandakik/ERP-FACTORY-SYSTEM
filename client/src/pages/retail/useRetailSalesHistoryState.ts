@@ -1,4 +1,5 @@
 // Extracted from ./RetailSalesHistory.tsx
+import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -73,7 +74,7 @@ export function useRetailSalesHistoryState() {
 
   const customerHistoryQuery = useQuery({
     queryKey: ["retail-customer-history", companyKey, customer?.id],
-    queryFn: () => fetchRetailCustomerHistory(customer!.id),
+    queryFn: () => fetchRetailCustomerHistory(defined(customer, "selected customer").id),
     enabled: retailEnabled && Boolean(customer),
   });
   return {

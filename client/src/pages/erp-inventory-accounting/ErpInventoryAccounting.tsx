@@ -123,8 +123,8 @@ export default function ErpInventoryAccounting() {
               variant="outline"
               disabled={audit.isFetching}
               onClick={() => {
-                audit.refetch();
-                readiness.refetch();
+                void audit.refetch();
+                void readiness.refetch();
               }}
             >
               Refresh audit

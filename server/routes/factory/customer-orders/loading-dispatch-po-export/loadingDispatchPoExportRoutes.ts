@@ -194,8 +194,8 @@ export function registerFactoryLoadingDispatchPoExportRoutes(app: Express): void
             fail("PO_PREVIEW_CHANGED", "ERP PO contents changed before export registration", 409);
           }
           const previous = await findTripPoExportTx(tx, scope, source.financialId);
-          if (await ensureExistingIsSame(previous, source, exact)) {
-            return { exportId: previous!.id, replayed: true };
+          if (previous && (await ensureExistingIsSame(previous, source, exact))) {
+            return { exportId: previous.id, replayed: true };
           }
           const previewJson = tripExportPreview(source, exact);
           const [inserted] = resultRows(

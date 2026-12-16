@@ -72,7 +72,7 @@ function transfer(overrides: Partial<CentralPostingRequest> = {}): CentralPostin
   };
 }
 
-const unbalanced = expect.objectContaining<PostingValidationError>({ code: "POSTING_UNBALANCED" });
+const unbalanced = expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_UNBALANCED" });
 
 describe("Zambia USD/ZMW cash transfer tolerance in validateCentralPostingRequest", () => {
   it("accepts the audited mixed-currency transfer with sub-cent translation noise", () => {

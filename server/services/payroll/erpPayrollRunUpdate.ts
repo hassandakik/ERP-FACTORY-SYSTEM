@@ -28,6 +28,7 @@ import { recordDeductionSourceTx } from "./advanceDeductionSources";
 import { PayrollServiceError } from "./payrollServiceError";
 import { payrollPaymentLines, payrollPaymentMeta, payrollPaymentRate } from "./payrollPaymentCurrency";
 import { payrollDeductionOf, payrollItemRows, type PayrollItemInput } from "./payrollRunItems";
+import { defined } from "@shared/defined";
 
 type PayrollRun = typeof erpPayrollRuns.$inferSelect;
 type PayrollRunItem = typeof erpPayrollRunItems.$inferSelect;
@@ -135,7 +136,7 @@ async function paymentTotalsByGroup(
     const amount = nativeInput
       ? item.nativeNetPayZmw != null
         ? toMoney(item.nativeNetPayZmw)
-        : toMoney(item.netPay).times(fxRate!).toDecimalPlaces(2)
+        : toMoney(item.netPay).times(defined(fxRate, "payroll payment FX rate")).toDecimalPlaces(2)
       : toMoney(item.netPay);
     itemsByGroup.set(grp, (itemsByGroup.get(grp) ?? new MoneyDecimal(0)).plus(amount));
   }

@@ -1,4 +1,6 @@
 // Extracted from ./accountStatementPdfGenerator.ts
+import arabicReshaper from "arabic-reshaper";
+import bidiFactory from "bidi-js";
 import type { buildAccountStatementRows } from "./buildAccountStatementRows";
 import type { loadAccountStatementCompanyInfo } from "./loadAccountStatementCompanyInfo";
 
@@ -47,17 +49,9 @@ export async function renderAccountStatementPdf({
   const normalFont = isRTL && hasArabicFont ? "Arabic" : "Helvetica";
 
   let convertArabic: ((t: string) => string) | null = null;
-  // bidi-js ships no types; the embedding-levels value is opaque and is only
-  // ever passed straight back into getReorderedString.
-  interface BidiInstance {
-    getEmbeddingLevels: (text: string, direction: string) => unknown;
-    getReorderedString: (text: string, levels: unknown) => string;
-  }
-  let bidiInst: BidiInstance | null = null;
+  let bidiInst: ReturnType<typeof bidiFactory> | null = null;
   try {
-    const reshaperMod = require("arabic-reshaper") as { convertArabic: (t: string) => string };
-    convertArabic = reshaperMod.convertArabic;
-    const bidiFactory = require("bidi-js") as () => BidiInstance;
+    convertArabic = arabicReshaper.convertArabic;
     bidiInst = bidiFactory();
   } catch {
     // Failure here is non-fatal and the surrounding flow continues deliberately.

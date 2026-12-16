@@ -10,6 +10,7 @@ import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factoryworkers/types";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -94,7 +95,7 @@ export function FactoryWorkerEndContractDialog({
               </div>
             </div>
             <Button
-              onClick={handleCalculate}
+              onClick={voidAsync(handleCalculate)}
               disabled={endCalculating || !endStart || !endEnd}
               className="w-full"
               data-testid="button-calculate-settlement"
@@ -168,7 +169,7 @@ export function FactoryWorkerEndContractDialog({
                 <>
                   <Button
                     className="flex-1"
-                    onClick={() => handleEndContract(true)}
+                    onClick={voidAsync(() => handleEndContract(true))}
                     disabled={endSubmitting || !endCashAccountId}
                     data-testid="button-pay-now"
                   >
@@ -177,7 +178,7 @@ export function FactoryWorkerEndContractDialog({
                   <Button
                     variant="outline"
                     className="flex-1"
-                    onClick={() => handleEndContract(false)}
+                    onClick={voidAsync(() => handleEndContract(false))}
                     disabled={endSubmitting}
                     data-testid="button-pay-later"
                   >
@@ -187,7 +188,7 @@ export function FactoryWorkerEndContractDialog({
               ) : (
                 <Button
                   className="flex-1"
-                  onClick={() => handleEndContract(false)}
+                  onClick={voidAsync(() => handleEndContract(false))}
                   disabled={endSubmitting}
                   data-testid="button-end-contract-confirm"
                 >

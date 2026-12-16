@@ -83,10 +83,9 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
         const mixBatchIdsByContainer = new Map<number, Set<number>>();
         for (const src of allMixSources) {
           if (src.containerId) {
-            if (!mixBatchIdsByContainer.has(src.containerId)) {
-              mixBatchIdsByContainer.set(src.containerId, new Set());
-            }
-            mixBatchIdsByContainer.get(src.containerId)!.add(src.mixBatchId);
+            const batchIds = mixBatchIdsByContainer.get(src.containerId);
+            if (batchIds) batchIds.add(src.mixBatchId);
+            else mixBatchIdsByContainer.set(src.containerId, new Set([src.mixBatchId]));
           }
         }
 
@@ -95,10 +94,9 @@ export function registerFactorySupplierUsageReportRoutes(app: Express, requireAu
 
         for (const container of allContainers) {
           const sid = container.supplierId || 0;
-          if (!supplierGroups.has(sid)) {
-            supplierGroups.set(sid, []);
-          }
-          supplierGroups.get(sid)!.push(container);
+          const group = supplierGroups.get(sid);
+          if (group) group.push(container);
+          else supplierGroups.set(sid, [container]);
         }
 
         for (const [sid, sContainers] of Array.from(supplierGroups.entries())) {

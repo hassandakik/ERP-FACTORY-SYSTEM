@@ -30,7 +30,7 @@ const URL = "/api/factory/raw-stock/recalc/historical-replay/verification";
 /** Apply the stale supplier's replay and store the exact undo envelope like the V4 apply route. */
 async function appliedReplay(w: FactoryWorld): Promise<{ seeded: StaleReplayWorld; undoLogId: number }> {
   const seeded = await seedStaleReplaySupplier(w.client, w.companyId);
-  const executor = w.client as unknown as ReplayQueryExecutor;
+  const executor = w.client as ReplayQueryExecutor;
   const internal = await buildHistoricalReplayScopeInternal({
     companyId: w.companyId,
     selectedSupplierIds: new Set([seeded.supplierId]),

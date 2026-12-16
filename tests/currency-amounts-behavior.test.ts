@@ -11,6 +11,7 @@ import {
   resolveLegacyTransactionAmounts,
   sumNormalizedEntries,
   validateHistoricalRate,
+  type RateConventionValue,
 } from "../server/services/accounting/currencyAmounts";
 
 describe("currency amount domain behavior", () => {
@@ -42,8 +43,14 @@ describe("currency amount domain behavior", () => {
     expect(convertBaseToTransaction("15", "EUR", "USD", "1.2", RateConvention.BASE_PER_TRANSACTION)).toBe("12.500000");
     expect(convertTransactionToBase("9.25", "USD", "USD", null, RateConvention.IDENTITY)).toBe("9.250000");
     expect(convertBaseToTransaction("9.25", "USD", "USD", null, RateConvention.IDENTITY)).toBe("9.250000");
-    expect(() => convertTransactionToBase("1", "CFA", "USD", "2500", "BAD" as any)).toThrow("Unknown rate convention");
-    expect(() => convertBaseToTransaction("1", "CFA", "USD", "2500", "BAD" as any)).toThrow("Unknown rate convention");
+    // An unrecognised convention arriving from untyped input (legacy rows, JSON).
+    const unknownConvention: string = "BAD";
+    expect(() => convertTransactionToBase("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)).toThrow(
+      "Unknown rate convention"
+    );
+    expect(() => convertBaseToTransaction("1", "CFA", "USD", "2500", unknownConvention as RateConventionValue)).toThrow(
+      "Unknown rate convention"
+    );
   });
 
   it("normalizes debit and credit entries while preserving historical base amounts", () => {

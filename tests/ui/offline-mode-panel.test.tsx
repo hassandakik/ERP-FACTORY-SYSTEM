@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   online: true,
   role: "Admin",
-  records: [] as any[],
+  records: [] as Array<Record<string, unknown>>,
   paused: false,
   calls: [] as string[],
 }));

@@ -15,6 +15,7 @@ import {
 } from "../../../services/factory/target-bonus-review/targetBonusReview";
 import { numberLike, decideInput, parseDecision, totals, type BonusDecision } from "./factoryTargetBonusRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 const rateInput = {
   query: emptyQuery,
@@ -159,7 +160,7 @@ export function registerFactoryTargetBonusRoutes(app: Express): void {
             }
             // A company-selected weekly-flat method excludes NEW daily per-bale reviews.
             // Already reviewed daily rows may still replay their immutable decision above.
-            const monday = mondayOfProductionBonusWeek(choice.date)!;
+            const monday = defined(mondayOfProductionBonusWeek(choice.date), "production bonus week start");
             let method = weeklyModes.get(monday);
             if (method === undefined) {
               const methodRow = resultRows(
