@@ -1,3 +1,5 @@
+import { MhdDraftEditor } from "./MhdDraftEditor";
+import { draftScope } from "./mhdDraftStorage";
 import { MhdSales } from "./MhdSales";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +14,13 @@ import { MhdCoverage, type MhdRow } from "./MhdCoverage";
 import { MhdCompanies } from "./MhdCompanies";
 import { mhdQuery } from "./mhdFilters";
 
-type Props = { active: Company | null; children?: React.ReactNode; companies: Company[]; rows: MhdRow[] };
+type Props = {
+  userId?: string | number;
+  active: Company | null;
+  children?: React.ReactNode;
+  companies: Company[];
+  rows: MhdRow[];
+};
 
 function eligible(c: Company) {
   return c.active && c.companyType === "erp" && !hasRolePermission(c.role, "pos.terminal");
@@ -39,6 +47,10 @@ export function MhdToolbar(props: Props) {
     refetchOnWindowFocus: false,
   });
   if (!allowed) return <>{children}</>;
+  const scope =
+    enabled && props.userId != null && !hasRolePermission(active.role, "restricted.view_only")
+      ? draftScope(String(props.userId), active.id)
+      : null;
   const params = new URLSearchParams(url?.split("?")[1]);
   const start = params.get("startDate");
   const end = params.get("endDate") ?? today;
@@ -119,7 +131,13 @@ export function MhdToolbar(props: Props) {
           </>
         )}
       </div>
-      {children}
+      {scope ? (
+        <MhdDraftEditor key={scope} scope={scope}>
+          {children}
+        </MhdDraftEditor>
+      ) : (
+        children
+      )}
     </MhdSales.Provider>
   );
 }

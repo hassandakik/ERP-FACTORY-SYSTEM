@@ -1,3 +1,4 @@
+import { DraftCell } from "./mhd/MhdDraftEditor";
 import { MhdName, SoldCell } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockViewContent.tsx
@@ -96,7 +97,10 @@ export function CombinedStockItemRow({
 }) {
   return (
     <tr
-      className={cn("transition-colors", isSelected ? "bg-accent text-accent-foreground" : "hover-elevate")}
+      className={cn(
+        "transition-colors has-[td[data-mhd-selected=true]]:bg-emerald-500/10",
+        isSelected ? "bg-accent text-accent-foreground" : "hover-elevate"
+      )}
       data-testid={`row-allstock-${row.stockItemId}`}
       data-allstock-row-index={rowIndex}
     >
@@ -145,6 +149,7 @@ export function CombinedStockItemRow({
         )}
       </td>
       <SoldCell id={row.stockItemId} />
+      <DraftCell row={row} />
     </tr>
   );
 }

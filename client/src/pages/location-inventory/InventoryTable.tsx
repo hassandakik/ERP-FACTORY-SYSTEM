@@ -1,3 +1,4 @@
+import { DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
 import { useContext } from "react";
 import { MhdSales, SoldCell } from "./mhd/MhdSales";
 import { Card } from "@/components/ui/card";
@@ -48,7 +49,8 @@ export function InventoryTable({
   selectedGroup,
 }: InventoryTableProps) {
   const mobileCards = useMobileCardTable();
-  const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!useContext(MhdSales));
+  const colSpan =
+    inventoryColSpan(canViewCost, showMovement) + Number(!!useContext(MhdSales)) + Number(useDraftColumn());
   // Footer totals are summed once per data change, in the same order as before.
   const totals = useMemo(() => {
     let opening = 0;
@@ -149,6 +151,7 @@ export function InventoryTable({
                   </>
                 )}
                 <SoldCell />
+                <DraftCell />
               </tr>
             </tfoot>
           )}

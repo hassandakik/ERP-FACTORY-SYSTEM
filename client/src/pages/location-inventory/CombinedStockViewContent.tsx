@@ -1,3 +1,4 @@
+import { DraftHeader, DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
 import { useContext } from "react";
 import { MhdSales, SoldCell, SoldHeader } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
@@ -29,6 +30,7 @@ export function CombinedStockViewContent({
     renderColumnHeader: (field: CombinedInventoryField) => ReactNode;
     sortActive: boolean;
   }) {
+  const draftColumn = useDraftColumn();
   const mhd = useContext(MhdSales);
   return (
     <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
@@ -57,6 +59,7 @@ export function CombinedStockViewContent({
             {renderColumnHeader("totalValue")}
           </th>
           <SoldHeader />
+          <DraftHeader />
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -74,7 +77,13 @@ export function CombinedStockViewContent({
                   key={`group-${row.stockGroupName}`}
                   groupName={row.stockGroupName}
                   groupRows={filteredCombinedRows.filter((r) => r.stockGroupName === row.stockGroupName)}
-                  colSpan={visibleLocations.length + 4 + Number(!!mhd) + (uniqueCategories.length > 0 ? 1 : 0)}
+                  colSpan={
+                    visibleLocations.length +
+                    4 +
+                    Number(!!mhd) +
+                    Number(draftColumn) +
+                    (uniqueCategories.length > 0 ? 1 : 0)
+                  }
                   formatAmount={formatAmount}
                 />
               );
@@ -126,6 +135,7 @@ export function CombinedStockViewContent({
             {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
           </td>
           <SoldCell />
+          <DraftCell />
         </tr>
       </tfoot>
     </MobileCardsTable>

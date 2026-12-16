@@ -1,3 +1,4 @@
+import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
 import { MhdToolbar } from "./location-inventory/mhd/MhdToolbar";
 import { LocationInventoryMovementFilter } from "./location-inventory/LocationInventoryMovementFilter";
 import type { AuthMe } from "@shared/apiTypes";
@@ -33,6 +34,7 @@ export default function LocationInventory({
   posUser,
   stockQueryEnabled = false,
 }: { posUser?: AuthMe; stockQueryEnabled?: boolean } = {}) {
+  const { user } = useAuthenticatedUser();
   const { selectedCompany, companies } = useCompany();
   const companyId = selectedCompany?.id;
   const filters = useLocationStockFilters();
@@ -63,6 +65,7 @@ export default function LocationInventory({
       <LocationInventoryPageHeader posUser={posUser} selection={selection} directory={directory} />
 
       <MhdToolbar
+        userId={user?.id}
         key={companyId}
         active={posUser ? null : selectedCompany}
         companies={companies}

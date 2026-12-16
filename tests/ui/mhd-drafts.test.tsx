@@ -1,0 +1,75 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  checkpoint,
+  commitDraft,
+  draftScope,
+  draftTotals,
+  listDrafts,
+  newDraft,
+  setQuantity,
+} from "@/pages/location-inventory/mhd/mhdDraftStorage";
+import { DraftCell, MhdDraftEditor } from "@/pages/location-inventory/mhd/MhdDraftEditor";
+
+const scope = draftScope("user", 4);
+const row = { stockItemId: 4, stockItemName: "Joggers 40KG", stockItemCode: "A1" };
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+});
+it("counts the same item once, flags unknown weights and rejects fractional quantities", () => {
+  const draft = setQuantity(setQuantity(newDraft(), row, 10), row, 5);
+  expect(draftTotals(setQuantity(draft, { ...row, stockItemId: 9, stockItemName: "Shirts" }, 3))).toEqual({
+    items: 2,
+    bales: 8,
+    kg: 200,
+    unknown: 3,
+  });
+  expect(draftTotals(setQuantity(draft, row, 0)).items).toBe(0);
+  expect(() => setQuantity(draft, row, 1.5)).toThrow();
+});
+it("isolates drafts and preserves stale writes in a separate copy", async () => {
+  const { saved } = await commitDraft(scope, "one", setQuantity(newDraft(), row, 1));
+  await commitDraft(scope, "one", setQuantity(saved, row, 2));
+  const result = await commitDraft(scope, "two", setQuantity(saved, row, 3));
+  expect(result.conflict).toBe(true);
+  expect(
+    listDrafts(scope)
+      .map((d) => d.lines[4].qty)
+      .sort()
+  ).toEqual([2, 3]);
+  expect(listDrafts(draftScope("other", 4))).toEqual([]);
+  expect(listDrafts(draftScope("user", 5))).toEqual([]);
+});
+it("recovers a checkpoint after closing before the timer and consumes it on save", async () => {
+  checkpoint(scope, "old", setQuantity(newDraft(), row, 9));
+  const restored = listDrafts(scope)[0];
+  expect(restored.lines[4].qty).toBe(9);
+  await commitDraft(scope, "new", restored);
+  expect(listDrafts(scope)).toHaveLength(1);
+});
+it("advances on Enter and saves after five seconds without moving focus", async () => {
+  vi.useFakeTimers();
+  render(
+    <MhdDraftEditor scope={scope}>
+      <table>
+        <tbody>
+          <tr>
+            <DraftCell row={row} />
+            <DraftCell row={{ ...row, stockItemId: 8, stockItemName: "Shirts" }} />
+          </tr>
+        </tbody>
+      </table>
+    </MhdDraftEditor>
+  );
+  const [first, second] = screen.getAllByLabelText(/Proforma quantity/);
+  fireEvent.change(first, { target: { value: "11" } });
+  fireEvent.keyDown(first, { key: "Enter" });
+  expect(document.activeElement).toBe(second);
+  await act(async () => vi.advanceTimersByTimeAsync(4999));
+  expect(screen.getByText("Unsaved")).toBeTruthy();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(screen.getByText("Saved on this browser")).toBeTruthy();
+  expect(document.activeElement).toBe(second);
+  expect(listDrafts(scope)[0].lines[4].qty).toBe(11);
+});
