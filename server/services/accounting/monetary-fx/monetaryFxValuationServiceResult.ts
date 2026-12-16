@@ -30,13 +30,7 @@ export function buildMonetaryFxValuationResult(
   rateResolution: { rates: MonetaryFxRateMap; errors: Record<string, string> }
 ): MonetaryFxValuationResult {
   const rates = rateResolution.rates;
-  const movementsByKey = new Map<string, NativeMovementRow[]>();
-  for (const movement of movements) {
-    const key = `${movement.kind}:${movement.target_id}`;
-    const list = movementsByKey.get(key) ?? [];
-    list.push(movement);
-    movementsByKey.set(key, list);
-  }
+  const movementsByKey = groupMovements(movements);
 
   let excludedMasters = 0;
   const customerLinkedLedgerMasters = masters.filter((m) => m.kind === "customer" && m.linked_ledger_id != null).length;
@@ -79,11 +73,7 @@ export function buildMonetaryFxValuationResult(
     // A zero historical opening cannot quietly carry a nonzero *native*
     // opening. Such a discrepancy needs review, not a newly invented USD
     // balance after a rate change.
-    if (
-      opening.isZero() &&
-      ((master.opening_balance_base_amount != null && decimal(master.opening_balance_base_amount).abs().gt("0.03")) ||
-        (master.opening_balance_native_amount != null && !decimal(master.opening_balance_native_amount).isZero()))
-    ) {
+    if (isZeroOpening(opening, master)) {
       unresolvedOpening = true;
       openingBookMismatch = true;
     }
@@ -110,33 +100,36 @@ export function buildMonetaryFxValuationResult(
 
     // No source current USD can be trusted if original currency is unresolved,
     // or if an unverified non-USD company base is mistaken for USD.
-    const unresolved = buildUnresolved(unresolvedOpening, unresolvedEntryCount, baseCurrency);
-    const calculation = translateMonetaryFxBalance(native, unresolved ? null : historical, rates, unresolved);
-    accounts.push({
-      accountKey,
-      accountKind: master.kind,
-      id: Number(master.id),
-      linkedLedgerId: master.linked_ledger_id === null ? null : Number(master.linked_ledger_id),
-      code: master.code ?? "",
-      name: master.name,
-      category: eligibility,
-      eligibility,
-      deleted: Boolean(master.deleted),
-      nativeBalancesByCurrency: calculation.nativeBalancesByCurrency,
-      historicalBaseUsd: calculation.historicalBaseUsd,
-      bookClosingUsd: bookClosing.toDecimalPlaces(6).toFixed(6),
-      ...((movementsByKey.get(accountKey) ?? []).some((movement) => movement.manual_fx_book_override === true)
-        ? { manualFxBookOverride: true }
-        : {}),
-      // Unapproved generic assets must never receive an automatic valuation.
-      currentTranslatedUsd: eligibility === "needs_review" ? null : calculation.currentTranslatedUsd,
-      translationDifferenceUsd: eligibility === "needs_review" ? null : calculation.translationDifferenceUsd,
-      unresolvedCurrencies: calculation.unresolvedCurrencies,
-      unresolvedEntryCount,
-      unresolvedOpening,
-      openingBookMismatch,
-      provisional: eligibility === "needs_review" || calculation.provisional,
-    });
+    const recordUnresolvedBalance = () => {
+      const unresolved = buildUnresolved(unresolvedOpening, unresolvedEntryCount, baseCurrency);
+      const calculation = translateMonetaryFxBalance(native, unresolved ? null : historical, rates, unresolved);
+      accounts.push({
+        accountKey,
+        accountKind: master.kind,
+        id: Number(master.id),
+        linkedLedgerId: master.linked_ledger_id === null ? null : Number(master.linked_ledger_id),
+        code: master.code ?? "",
+        name: master.name,
+        category: eligibility,
+        eligibility,
+        deleted: Boolean(master.deleted),
+        nativeBalancesByCurrency: calculation.nativeBalancesByCurrency,
+        historicalBaseUsd: calculation.historicalBaseUsd,
+        bookClosingUsd: bookClosing.toDecimalPlaces(6).toFixed(6),
+        ...((movementsByKey.get(accountKey) ?? []).some((movement) => movement.manual_fx_book_override === true)
+          ? { manualFxBookOverride: true }
+          : {}),
+        // Unapproved generic assets must never receive an automatic valuation.
+        currentTranslatedUsd: eligibility === "needs_review" ? null : calculation.currentTranslatedUsd,
+        translationDifferenceUsd: eligibility === "needs_review" ? null : calculation.translationDifferenceUsd,
+        unresolvedCurrencies: calculation.unresolvedCurrencies,
+        unresolvedEntryCount,
+        unresolvedOpening,
+        openingBookMismatch,
+        provisional: eligibility === "needs_review" || calculation.provisional,
+      });
+    };
+    recordUnresolvedBalance();
   }
   accounts.sort((a, b) => a.accountKey.localeCompare(b.accountKey));
   // prettier-ignore
@@ -169,4 +162,23 @@ function buildEligibility(master: MonetaryMasterRow, policy: MonetaryFxEligibili
 
 function buildUnresolved(unresolvedOpening: boolean, unresolvedEntryCount: number, baseCurrency: string) {
   return unresolvedOpening || unresolvedEntryCount > 0 || baseCurrency !== "USD";
+}
+
+function isZeroOpening(opening: Decimal, master: MonetaryMasterRow) {
+  return (
+    opening.isZero() &&
+    ((master.opening_balance_base_amount != null && decimal(master.opening_balance_base_amount).abs().gt("0.03")) ||
+      (master.opening_balance_native_amount != null && !decimal(master.opening_balance_native_amount).isZero()))
+  );
+}
+
+function groupMovements(movements: NativeMovementRow[]) {
+  const movementsByKey = new Map<string, NativeMovementRow[]>();
+  for (const movement of movements) {
+    const key = `${movement.kind}:${movement.target_id}`;
+    const list = movementsByKey.get(key) ?? [];
+    list.push(movement);
+    movementsByKey.set(key, list);
+  }
+  return movementsByKey;
 }

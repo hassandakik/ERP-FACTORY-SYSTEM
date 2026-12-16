@@ -38,10 +38,8 @@ export function proveClosedEras(
   while (index < movements.length) {
     const anchor = movements[index];
     const delta = repairQuantity(anchor.quantityDelta);
-    const priced =
-      (anchor.exactValue !== null && anchor.exactValue !== undefined) ||
-      (anchor.unitCost !== null && anchor.unitCost !== undefined && !posJournalCostIsNotInventoryRate(anchor));
-    if (!delta.gt(0) || !priced || !quantityBefore[index].isZero() || isExactValuationReset(anchor)) {
+    const priced = getPriced(anchor);
+    if (pricedDelta(delta, priced, quantityBefore, index, anchor)) {
       index += 1;
       continue;
     }
@@ -119,4 +117,21 @@ export function proveClosedEras(
     index = closedAt + 1;
   }
   return { proven: eraProvenSales, conflicts: eraConflictSales };
+}
+
+function getPriced(anchor: HistoricalSalesRepairMovement) {
+  return (
+    (anchor.exactValue !== null && anchor.exactValue !== undefined) ||
+    (anchor.unitCost !== null && anchor.unitCost !== undefined && !posJournalCostIsNotInventoryRate(anchor))
+  );
+}
+
+function pricedDelta(
+  delta: Decimal,
+  priced: boolean,
+  quantityBefore: Decimal[],
+  index: number,
+  anchor: HistoricalSalesRepairMovement
+) {
+  return !delta.gt(0) || !priced || !quantityBefore[index].isZero() || isExactValuationReset(anchor);
 }

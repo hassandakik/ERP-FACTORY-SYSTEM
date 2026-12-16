@@ -15,19 +15,13 @@ import { HttpError } from "../../lib/httpError";
 
 /** The workbook figures for the request's company; throws HttpError(400) when no company is selected. */
 export async function computeNetProfitExcelFigures(req: Request) {
-  const role = req.user?.role;
-  const isAdminOrDev = hasRolePermission(role, "system.admin");
-  const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
-  const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
-  if (!companyId) throw new HttpError(400, "No company selected");
+  const companyId = resolveCompanyId(req);
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : null;
-  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : null;
-  const periodLabel = (req.query.periodLabel as string) || "All Time";
+  const { endDate, startDate, periodLabel } = reportPeriod(req);
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.
@@ -81,16 +75,7 @@ export async function computeNetProfitExcelFigures(req: Request) {
       : [];
 
   // Map entries by voucherId for fast monthly lookup
-  const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
-  for (const e of allPeriodEntries) {
-    if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
-    entriesByVoucherId.get(e.voucherId)?.push(e);
-  }
-
-  // Fetch ALL sales with dates for the period
-  const salesConditions = [eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)];
-  if (startDate) salesConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
-  if (endDate) salesConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
+  const { salesConditions, entriesByVoucherId } = prepareSalesInputs(allPeriodEntries, companyId, startDate, endDate);
   const allSalesRows = await db
     .select({ voucherDate: sql`${voucherBookedOnSql}::text`.mapWith(String), total: salesItems.totalSales })
     .from(salesItems)
@@ -185,4 +170,39 @@ export async function computeNetProfitExcelFigures(req: Request) {
     totalSalesAll,
     importChargesIds,
   };
+}
+
+function resolveCompanyId(req: Request) {
+  const role = req.user?.role;
+  const isAdminOrDev = hasRolePermission(role, "system.admin");
+  const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
+  const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
+  if (!companyId) throw new HttpError(400, "No company selected");
+  return companyId;
+}
+
+function prepareSalesInputs(
+  allPeriodEntries: { ledgerAccountId: number | null; voucherId: number; debitAmount: string; creditAmount: string }[],
+  companyId: number,
+  startDate: Date | null,
+  endDate: Date | null
+) {
+  const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
+  for (const e of allPeriodEntries) {
+    if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
+    entriesByVoucherId.get(e.voucherId)?.push(e);
+  }
+
+  // Fetch ALL sales with dates for the period
+  const salesConditions = [eq(vouchers.companyId, companyId), isNull(vouchers.deletedAt), eq(vouchers.optional, false)];
+  if (startDate) salesConditions.push(gte(voucherBookedOnSql, startDate.toISOString().split("T")[0]));
+  if (endDate) salesConditions.push(lte(voucherBookedOnSql, endDate.toISOString().split("T")[0]));
+  return { salesConditions, entriesByVoucherId };
+}
+
+function reportPeriod(req: Request) {
+  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : null;
+  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : null;
+  const periodLabel = (req.query.periodLabel as string) || "All Time";
+  return { endDate, startDate, periodLabel };
 }

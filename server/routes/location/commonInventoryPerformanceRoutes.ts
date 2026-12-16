@@ -117,26 +117,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
       const conditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
 
       const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      if (search) {
-        conditions.push(
-          or(
-            punctuationInsensitiveSearch(stockItems.name, search),
-            punctuationInsensitiveSearch(stockItems.code, search)
-          )
-        );
-      }
-
-      if (req.query.stockGroupId && req.query.stockGroupId !== "all") {
-        conditions.push(eq(stockItems.stockGroupId, Number.parseInt(String(req.query.stockGroupId), 10)));
-      }
-      if (req.query.gradeId === "none") conditions.push(isNull(stockItems.gradeId));
-      else if (req.query.gradeId && req.query.gradeId !== "all") {
-        conditions.push(eq(stockItems.gradeId, Number.parseInt(String(req.query.gradeId), 10)));
-      }
-      if (req.query.categoryId === "none") conditions.push(isNull(stockItems.categoryId));
-      else if (req.query.categoryId && req.query.categoryId !== "all") {
-        conditions.push(eq(stockItems.categoryId, Number.parseInt(String(req.query.categoryId), 10)));
-      }
+      addSearchConditions(search, conditions, req);
       if (req.query.active === "true") conditions.push(eq(stockItems.active, true));
       else if (req.query.active === "false") conditions.push(eq(stockItems.active, false));
 
@@ -146,9 +127,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
         if (!isStockItemHeaderField(req.query.headerField)) {
           return res.status(400).json({ message: "Invalid stock item column" });
         }
-        const rawOffset = req.query.headerOffset ?? "0";
-        const offset = typeof rawOffset === "string" && /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : -1;
-        const search = req.query.headerSearch ?? "";
+        const { offset, search } = searchPage(req);
         if (
           offset < 0 ||
           offset > 100000 ||
@@ -286,4 +265,31 @@ function buildDataQuery(companyId: number, where: SQL<unknown> | undefined, page
     .orderBy(asc(stockItems.code), asc(locations.name), asc(inventory.id))
     .limit(pageSize)
     .offset(offset);
+}
+
+function addSearchConditions(search: string, conditions: (SQL | undefined)[], req: Request) {
+  if (search) {
+    conditions.push(
+      or(punctuationInsensitiveSearch(stockItems.name, search), punctuationInsensitiveSearch(stockItems.code, search))
+    );
+  }
+
+  if (req.query.stockGroupId && req.query.stockGroupId !== "all") {
+    conditions.push(eq(stockItems.stockGroupId, Number.parseInt(String(req.query.stockGroupId), 10)));
+  }
+  if (req.query.gradeId === "none") conditions.push(isNull(stockItems.gradeId));
+  else if (req.query.gradeId && req.query.gradeId !== "all") {
+    conditions.push(eq(stockItems.gradeId, Number.parseInt(String(req.query.gradeId), 10)));
+  }
+  if (req.query.categoryId === "none") conditions.push(isNull(stockItems.categoryId));
+  else if (req.query.categoryId && req.query.categoryId !== "all") {
+    conditions.push(eq(stockItems.categoryId, Number.parseInt(String(req.query.categoryId), 10)));
+  }
+}
+
+function searchPage(req: Request) {
+  const rawOffset = req.query.headerOffset ?? "0";
+  const offset = typeof rawOffset === "string" && /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : -1;
+  const search = req.query.headerSearch ?? "";
+  return { offset, search };
 }

@@ -41,34 +41,7 @@ export function AnalyticsNetPositionReconciliation({
 }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["/api/stats/net-profit", companyId, "analytics-reconciliation", startDate, endDate],
-    queryFn: async () => {
-      const closing = await snapshot(endDate);
-      if (!startDate) return closing;
-      const opening = await snapshot(previousDay(startDate));
-      const settlement = (report: NetProfitData) =>
-        report.expenses.accounts
-          .filter((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
-          .reduce((sum, account) => new Decimal(sum).plus(account.value).toNumber(), 0);
-      // Only the fields consumed by the reconciliation panel are period-diffed.
-      return {
-        ...closing,
-        incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),
-        expensesTotal: diff(closing.expensesTotal, opening.expensesTotal),
-        netPosition: diff(closing.netPosition, opening.netPosition),
-        erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
-        expenses: {
-          ...closing.expenses,
-          accounts: [
-            {
-              name: "Supplier Settlement / Invoice Variance",
-              code: "SUPPLIER_SETTLEMENT_VARIANCE",
-              category: "Indirect Expense",
-              value: diff(settlement(closing), settlement(opening)),
-            },
-          ],
-        },
-      };
-    },
+    queryFn: fetchReport(endDate, startDate),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -122,57 +95,91 @@ export function AnalyticsNetPositionReconciliation({
     { label: startDate ? "Net Position Change" : "Net Position", value: data.netPosition, total: true },
   ];
   const dated = !!(startDate || endDate);
-  const stale = (data as NetProfitData & { _dashboardData?: { status?: string } })._dashboardData?.status === "stale";
-  const provisional =
-    stale ||
-    data.currency?.totalsProvisional === true ||
-    source.inventoryCostBasisDifference == null ||
-    source.legacyMixingLineCount > 0 ||
-    source.missingMixingDocumentCount > 0;
-  return (
-    <Card className="p-5 space-y-3" data-testid="analytics-net-position-reconciliation">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-base font-semibold">Net Position Reconciliation</h3>
-          <p className="text-xs text-muted-foreground">
-            {startDate ? "Change over selected period" : endDate ? "As of selected end date" : "All time"}
-          </p>
+  const staleProfitResult = () => {
+    const stale = (data as NetProfitData & { _dashboardData?: { status?: string } })._dashboardData?.status === "stale";
+    const provisional =
+      stale ||
+      data.currency?.totalsProvisional === true ||
+      source.inventoryCostBasisDifference == null ||
+      source.legacyMixingLineCount > 0 ||
+      source.missingMixingDocumentCount > 0;
+    return (
+      <Card className="p-5 space-y-3" data-testid="analytics-net-position-reconciliation">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold">Net Position Reconciliation</h3>
+            <p className="text-xs text-muted-foreground">
+              {startDate ? "Change over selected period" : endDate ? "As of selected end date" : "All time"}
+            </p>
+          </div>
+          <RowsExportMenu
+            title="Net Position Reconciliation"
+            period={{ from: startDate ?? undefined, to: endDate ?? undefined }}
+            rows={rows.filter((row) => !row.total)}
+            columns={[
+              { header: "Component", value: (row) => row.label },
+              { header: "Amount", value: (row) => row.value ?? null, type: "number" },
+            ]}
+            footer={[startDate ? "Net Position Change" : "Net Position", data.netPosition]}
+            resource="erp.analytics"
+            data-testid="button-export-net-position-reconciliation"
+          />
         </div>
-        <RowsExportMenu
-          title="Net Position Reconciliation"
-          period={{ from: startDate ?? undefined, to: endDate ?? undefined }}
-          rows={rows.filter((row) => !row.total)}
-          columns={[
-            { header: "Component", value: (row) => row.label },
-            { header: "Amount", value: (row) => row.value ?? null, type: "number" },
-          ]}
-          footer={[startDate ? "Net Position Change" : "Net Position", data.netPosition]}
-          resource="erp.analytics"
-          data-testid="button-export-net-position-reconciliation"
+        <Table mobileLayout="cards">
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
+                <TableCell className="text-sm">{row.label}</TableCell>
+                <TableCell
+                  className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
+                >
+                  {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <AnalyticsNetPositionReconciliationNotes
+          data={data}
+          source={source}
+          bridge={bridge}
+          stale={stale}
+          dated={dated}
+          provisional={provisional}
         />
-      </div>
-      <Table mobileLayout="cards">
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
-              <TableCell className="text-sm">{row.label}</TableCell>
-              <TableCell
-                className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
-              >
-                {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <AnalyticsNetPositionReconciliationNotes
-        data={data}
-        source={source}
-        bridge={bridge}
-        stale={stale}
-        dated={dated}
-        provisional={provisional}
-      />
-    </Card>
-  );
+      </Card>
+    );
+  };
+  return staleProfitResult();
+}
+
+function fetchReport(endDate: string | null, startDate: string | null) {
+  return async () => {
+    const closing = await snapshot(endDate);
+    if (!startDate) return closing;
+    const opening = await snapshot(previousDay(startDate));
+    const settlement = (report: NetProfitData) =>
+      report.expenses.accounts
+        .filter((account) => account.code === "SUPPLIER_SETTLEMENT_VARIANCE")
+        .reduce((sum, account) => new Decimal(sum).plus(account.value).toNumber(), 0);
+    // Only the fields consumed by the reconciliation panel are period-diffed.
+    return {
+      ...closing,
+      incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),
+      expensesTotal: diff(closing.expensesTotal, opening.expensesTotal),
+      netPosition: diff(closing.netPosition, opening.netPosition),
+      erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
+      expenses: {
+        ...closing.expenses,
+        accounts: [
+          {
+            name: "Supplier Settlement / Invoice Variance",
+            code: "SUPPLIER_SETTLEMENT_VARIANCE",
+            category: "Indirect Expense",
+            value: diff(settlement(closing), settlement(opening)),
+          },
+        ],
+      },
+    };
+  };
 }

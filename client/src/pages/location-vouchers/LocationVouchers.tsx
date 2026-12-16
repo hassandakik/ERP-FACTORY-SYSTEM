@@ -72,26 +72,26 @@ export default function LocationVouchers(props: { posUser?: unknown }) {
 
   const colSpanFull = posUser ? 6 : 12;
 
+  const getStockItemLocation = () =>
+    data?.stockItem &&
+    data?.location && (
+      <div className="flex items-center gap-2 text-muted-foreground" data-testid="text-item-location">
+        <span>
+          {data.stockItem.name} ({data.stockItem.code})
+        </span>
+        <span>•</span>
+        <MapPin className="h-4 w-4" />
+        <span>{data.location.name}</span>
+        <span>•</span>
+        <span>{showAllMonths ? String(year) : `${"monthName" in data ? data.monthName : ""} ${year}`}</span>
+      </div>
+    );
   return (
     <div className="container mx-auto space-y-4 p-0 sm:p-6">
       <PageHeader
         title="Location Vouchers"
         onBack={() => navigate(`/locations/${locationId}/stock-items/${stockItemId}/history`)}
-        meta={
-          data?.stockItem &&
-          data?.location && (
-            <div className="flex items-center gap-2 text-muted-foreground" data-testid="text-item-location">
-              <span>
-                {data.stockItem.name} ({data.stockItem.code})
-              </span>
-              <span>•</span>
-              <MapPin className="h-4 w-4" />
-              <span>{data.location.name}</span>
-              <span>•</span>
-              <span>{showAllMonths ? String(year) : `${"monthName" in data ? data.monthName : ""} ${year}`}</span>
-            </div>
-          )
-        }
+        meta={getStockItemLocation()}
       >
         <Button
           variant={showAllMonths ? "default" : "outline"}

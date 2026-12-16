@@ -65,7 +65,7 @@ export function applyCurrentBalanceSheetFxOverlay(
     skipped,
     translationDifferenceUsd: "0.000000",
   });
-  if (payload.asOfDate || !payload.assets || !payload.liabilities || !payload.equity) return none();
+  if (resolveAsOfDate(payload)) return none();
   const sum = (lines: MonetaryBalanceSheetLine[]) =>
     lines.reduce((total, line) => total.plus(line.balance), new Decimal(0));
   const assets = [...payload.assets.lines];
@@ -115,24 +115,10 @@ export function applyCurrentBalanceSheetFxOverlay(
   }
   if (appliedKeys.length === 0) return none();
 
-  const equityLines = [...payload.equity.lines];
-  const rounded = difference.toDecimalPlaces(2);
-  if (!rounded.isZero()) {
-    equityLines.push({
-      kind: "fxTranslation",
-      id: null,
-      code: BALANCE_SHEET_FX_TRANSLATION_CODE,
-      name: BALANCE_SHEET_FX_TRANSLATION_NAME,
-      accountType: "Equity",
-      balance: rounded.toFixed(2),
-      currencyRevalued: true,
-      journalPosted: false,
-    });
-  }
-  const assetsTotal = sum(assets);
+  const { equityLines, assetsTotal } = summarizeEquity(payload, difference, sum, assets);
   const liabilitiesTotal = sum(liabilities);
   const equityTotal = sum(equityLines).plus(payload.equity.currentEarnings);
-  const unclassifiedTotal = new Decimal(payload.unclassified?.total ?? 0);
+  const unclassifiedTotal = unclassifiedAmount(payload);
   const nextDifference = assetsTotal.minus(liabilitiesTotal).minus(equityTotal).minus(unclassifiedTotal);
   return {
     payload: {
@@ -153,4 +139,36 @@ export function applyCurrentBalanceSheetFxOverlay(
 
 function buildSignedBook(line: MonetaryBalanceSheetLine, side: "assets" | "liabilities") {
   return new Decimal(line.balance).mul(side === "assets" ? 1 : -1);
+}
+
+function summarizeEquity(
+  payload: MonetaryBalanceSheetPayload,
+  difference: Decimal,
+  sum: (lines: MonetaryBalanceSheetLine[]) => Decimal,
+  assets: MonetaryBalanceSheetLine[]
+) {
+  const equityLines = [...payload.equity.lines];
+  const rounded = difference.toDecimalPlaces(2);
+  if (!rounded.isZero()) {
+    equityLines.push({
+      kind: "fxTranslation",
+      id: null,
+      code: BALANCE_SHEET_FX_TRANSLATION_CODE,
+      name: BALANCE_SHEET_FX_TRANSLATION_NAME,
+      accountType: "Equity",
+      balance: rounded.toFixed(2),
+      currencyRevalued: true,
+      journalPosted: false,
+    });
+  }
+  const assetsTotal = sum(assets);
+  return { equityLines, assetsTotal };
+}
+
+function resolveAsOfDate(payload: MonetaryBalanceSheetPayload) {
+  return payload.asOfDate || !payload.assets || !payload.liabilities || !payload.equity;
+}
+
+function unclassifiedAmount(payload: MonetaryBalanceSheetPayload) {
+  return new Decimal(payload.unclassified?.total ?? 0);
 }

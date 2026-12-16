@@ -80,31 +80,37 @@ export function registerSpMigrationSalesRoutes(app: Express) {
         } = req.body ?? {};
         const targetId = parseInt(String(targetCompanyId ?? ""), 10);
         // Request values: parsed like parseFloat, and NaN (rejected below) when missing or malformed.
-        const profit = parseMoneyInput(accumulatedProfit)?.toNumber() ?? NaN;
-        const ourPct =
-          ourSplitPct !== undefined && ourSplitPct !== null && ourSplitPct !== ""
-            ? (parseMoneyInput(ourSplitPct)?.toNumber() ?? NaN)
-            : 50;
+        const calculateProfitShares = () => {
+          const profit = parseMoneyInput(accumulatedProfit)?.toNumber() ?? NaN;
+          const ourPct =
+            ourSplitPct !== undefined && ourSplitPct !== null && ourSplitPct !== ""
+              ? (parseMoneyInput(ourSplitPct)?.toNumber() ?? NaN)
+              : 50;
 
-        // Manual split amounts take priority over the percentage when both are provided.
-        const manualOurShare =
-          ourShareAmountRaw !== undefined && ourShareAmountRaw !== null && ourShareAmountRaw !== ""
-            ? (parseMoneyInput(ourShareAmountRaw)?.toNumber() ?? NaN)
-            : null;
-        const manualSupplierShare =
-          supplierShareAmountRaw !== undefined && supplierShareAmountRaw !== null && supplierShareAmountRaw !== ""
-            ? (parseMoneyInput(supplierShareAmountRaw)?.toNumber() ?? NaN)
-            : null;
-        const manualSplit: [number, number] | null =
-          manualOurShare !== null && manualSupplierShare !== null ? [manualOurShare, manualSupplierShare] : null;
+          // Manual split amounts take priority over the percentage when both are provided.
+          const manualOurShare =
+            ourShareAmountRaw !== undefined && ourShareAmountRaw !== null && ourShareAmountRaw !== ""
+              ? (parseMoneyInput(ourShareAmountRaw)?.toNumber() ?? NaN)
+              : null;
+          return { manualOurShare, profit, ourPct };
+        };
+        const { manualOurShare, profit, ourPct } = calculateProfitShares();
+        const buildManualSplit = () => {
+          const manualSupplierShare =
+            supplierShareAmountRaw !== undefined && supplierShareAmountRaw !== null && supplierShareAmountRaw !== ""
+              ? (parseMoneyInput(supplierShareAmountRaw)?.toNumber() ?? NaN)
+              : null;
+          const manualSplit: [number, number] | null =
+            manualOurShare !== null && manualSupplierShare !== null ? [manualOurShare, manualSupplierShare] : null;
+          return manualSplit;
+        };
+        const manualSplit = buildManualSplit();
         const usingManualSplit = manualSplit !== null;
 
         if (!targetId) return res.status(400).json({ message: "targetCompanyId is required" });
         if (!cutoffDate) return res.status(400).json({ message: "cutoffDate is required" });
-        if (isNaN(profit) || profit < 0)
-          return res.status(400).json({ message: "accumulatedProfit must be a non-negative number" });
-        if (!usingManualSplit && (isNaN(ourPct) || ourPct < 0 || ourPct > 100))
-          return res.status(400).json({ message: "ourSplitPct must be between 0 and 100" });
+        const validateProfitResult = validateProfit(profit, res, usingManualSplit, ourPct);
+        if (validateProfitResult !== undefined) return validateProfitResult;
         const manualSplitMessage = manualSplit ? manualSplitValidationError(manualSplit, profit) : null;
         if (manualSplitMessage) return res.status(400).json({ message: manualSplitMessage });
 
@@ -130,15 +136,7 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           });
         }
 
-        const runId = await logRun(
-          targetId,
-          targetId,
-          "gc_profit_opening",
-          "running",
-          0,
-          null,
-          `User: ${req.session?.userId ?? "unknown"} | Target: ${targetComp.name}`
-        );
+        const runId = await logTarget(targetId, req, targetComp);
 
         const { profitCents, ourShare, supplierShare } = splitProfitCents(profit, ourPct, manualSplit);
         const splitDescLabel = usingManualSplit ? "manual split" : `${ourPct}% / ${100 - ourPct}% split`;
@@ -227,5 +225,24 @@ export function registerSpMigrationSalesRoutes(app: Express) {
         return res.status(500).json({ message: "Internal server error" });
       }
     }
+  );
+}
+
+function validateProfit(profit: number, res: Response, usingManualSplit: boolean, ourPct: number) {
+  if (isNaN(profit) || profit < 0)
+    return res.status(400).json({ message: "accumulatedProfit must be a non-negative number" });
+  if (!usingManualSplit && (isNaN(ourPct) || ourPct < 0 || ourPct > 100))
+    return res.status(400).json({ message: "ourSplitPct must be between 0 and 100" });
+}
+
+function logTarget(targetId: number, req: Request, targetComp: Record<string, unknown>) {
+  return logRun(
+    targetId,
+    targetId,
+    "gc_profit_opening",
+    "running",
+    0,
+    null,
+    `User: ${req.session?.userId ?? "unknown"} | Target: ${targetComp.name}`
   );
 }

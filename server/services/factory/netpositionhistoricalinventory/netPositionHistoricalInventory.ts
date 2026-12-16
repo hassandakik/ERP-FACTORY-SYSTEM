@@ -44,12 +44,7 @@ export type { HistoricalInventorySnapshot } from "./replayHistoricalRawEvents";
  *   counts as still in stock and the gap is reported.
  */
 async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf, valuationMode: "cost" | "selling") {
-  const orderLiveThen = sql`${nextCutoff(scope, "co.created_at")}
-                  AND (co.deleted_at IS NULL OR NOT ${nextCutoff(scope, "co.deleted_at")})
-                  AND NOT (co.status = 'CANCELLED' AND (${nextCutoff(scope, "co.updated_at")}
-                    OR EXISTS (SELECT 1 FROM factory_daybook_entries d
-                                WHERE d.company_id = co.company_id AND d.tx_type = 'ORDER_CANCELLED'
-                                  AND d.reference_id = co.id AND ${nextCutoff(scope, "d.created_at")})))`;
+  const orderLiveThen = isLiveOrder(scope);
   const rows = resultRows<{
     total_cost: string;
     total_selling: string;
@@ -160,13 +155,17 @@ async function finishedStockAt(companyId: number, scope: FactoryNetPositionAsOf,
       FROM in_stock
   `)
   );
-  const row = rows[0] ?? {};
-  const warnings: string[] = [];
-  if (Number(row.legacy_entry || 0) > 0) warnings.push("HISTORICAL_STOCK_FINALIZATION_TIME_MISSING");
-  if (Number(row.missing_scan_time || 0) > 0) warnings.push("HISTORICAL_STOCK_SCAN_TIME_MISSING");
-  if (Number(row.uncertain_removals || 0) > 0) warnings.push("HISTORICAL_STOCK_REMOVAL_TIME_UNKNOWN");
-  const productCounts = row.product_counts ?? [];
-  if (!Array.isArray(productCounts)) throw new Error("HISTORICAL_STOCK_PRODUCT_GROUPS_INVALID");
+  const summarizeProductCounts = () => {
+    const row = rows[0] ?? {};
+    const warnings: string[] = [];
+    if (Number(row.legacy_entry || 0) > 0) warnings.push("HISTORICAL_STOCK_FINALIZATION_TIME_MISSING");
+    if (Number(row.missing_scan_time || 0) > 0) warnings.push("HISTORICAL_STOCK_SCAN_TIME_MISSING");
+    if (Number(row.uncertain_removals || 0) > 0) warnings.push("HISTORICAL_STOCK_REMOVAL_TIME_UNKNOWN");
+    const productCounts = row.product_counts ?? [];
+    if (!Array.isArray(productCounts)) throw new Error("HISTORICAL_STOCK_PRODUCT_GROUPS_INVALID");
+    return { productCounts, row, warnings };
+  };
+  const { productCounts, row, warnings } = summarizeProductCounts();
   const productIds = productCounts.filter((item) => item.id != null).map((item) => Number(item.id));
   const productHistory = productIds.length
     ? await loadFactoryRowsKnownAt("factory_bale_products", companyId, scope, productIds)
@@ -213,4 +212,13 @@ export async function computeHistoricalFactoryInventory(
     // Historic removal/repack timestamps are not complete for legacy bales.
     warnings: [...new Set([...raw.warnings, ...stock.warnings, "HISTORICAL_WIP_BALE_LIFECYCLE_UNVERSIONED"])],
   };
+}
+
+function isLiveOrder(scope: FactoryNetPositionAsOf) {
+  return sql`${nextCutoff(scope, "co.created_at")}
+                  AND (co.deleted_at IS NULL OR NOT ${nextCutoff(scope, "co.deleted_at")})
+                  AND NOT (co.status = 'CANCELLED' AND (${nextCutoff(scope, "co.updated_at")}
+                    OR EXISTS (SELECT 1 FROM factory_daybook_entries d
+                                WHERE d.company_id = co.company_id AND d.tx_type = 'ORDER_CANCELLED'
+                                  AND d.reference_id = co.id AND ${nextCutoff(scope, "d.created_at")})))`;
 }

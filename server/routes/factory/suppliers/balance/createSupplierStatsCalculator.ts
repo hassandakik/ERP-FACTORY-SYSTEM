@@ -82,49 +82,56 @@ export function createSupplierStatsCalculator({
     }
 
     for (const c of payableContainers) {
-      const cc = c.currencyCode || "USD";
-      const baseVal = toMoney(c.totalKg).times(toMoney(c.ratePerKg));
-      const freightAmt = isSupplierPaidFreight(c) ? toMoney(c.freight) : ZERO;
-      const freightCc = c.freightCurrencyCode || cc;
-      const fx = resolveDisplayFx(cc, configuredFxRates[cc], c.fxRateToUsd, c.fxRateConfirmed);
-      markIfUnresolved(cc, fx);
+      const resolveCurrency = () => {
+        const cc = c.currencyCode || "USD";
+        const baseVal = toMoney(c.totalKg).times(toMoney(c.ratePerKg));
+        const freightAmt = isSupplierPaidFreight(c) ? toMoney(c.freight) : ZERO;
+        const freightCc = c.freightCurrencyCode || cc;
+        const fx = resolveDisplayFx(cc, configuredFxRates[cc], c.fxRateToUsd, c.fxRateConfirmed);
+        markIfUnresolved(cc, fx);
 
-      addTo(byCurrencyNative, cc, baseVal);
-      addTo(byCurrencyUsd, cc, baseVal.times(cc === "USD" ? 1 : fx));
+        addTo(byCurrencyNative, cc, baseVal);
+        addTo(byCurrencyUsd, cc, baseVal.times(cc === "USD" ? 1 : fx));
 
-      // Freight in its own currency bucket with its effective USD value
-      if (freightAmt.gt(0)) {
-        // Same-cc freight converts at container fx; cross-cc USD freight stays as USD
-        // A third-currency freight converts at its own confirmed freight rate,
-        // never at the container's rate (wave 13); unresolved when it has none.
-        const freightFx =
-          freightCc === "USD"
-            ? 1
-            : (configuredFxRates[freightCc] ??
-              (freightCc === cc
-                ? fx
-                : resolveDisplayFx(freightCc, undefined, c.freightFxRateToUsd, c.freightFxRateConfirmed)));
-        markIfUnresolved(freightCc, freightFx);
-        addTo(byCurrencyNative, freightCc, freightAmt);
-        addTo(byCurrencyUsd, freightCc, freightAmt.times(freightCc === "USD" ? 1 : freightFx));
-      }
+        // Freight in its own currency bucket with its effective USD value
+        if (freightAmt.gt(0)) {
+          // Same-cc freight converts at container fx; cross-cc USD freight stays as USD
+          // A third-currency freight converts at its own confirmed freight rate,
+          // never at the container's rate (wave 13); unresolved when it has none.
+          const freightFx =
+            freightCc === "USD"
+              ? 1
+              : (configuredFxRates[freightCc] ??
+                (freightCc === cc
+                  ? fx
+                  : resolveDisplayFx(freightCc, undefined, c.freightFxRateToUsd, c.freightFxRateConfirmed)));
+          markIfUnresolved(freightCc, freightFx);
+          addTo(byCurrencyNative, freightCc, freightAmt);
+          addTo(byCurrencyUsd, freightCc, freightAmt.times(freightCc === "USD" ? 1 : freightFx));
+        }
+        return { cc, fx };
+      };
+      const { cc, fx } = resolveCurrency();
 
       // Commission from own containers
       const commAmt = toMoney(c.commissionAmount);
       if (commAmt.gt(0)) {
-        const commCc = c.commissionCurrencyCode || cc;
-        if (!(s.parentId && commCc === "USD")) {
-          const commFx =
-            commCc === "USD"
-              ? 1
-              : (configuredFxRates[commCc] ??
-                (commCc === cc
-                  ? fx
-                  : resolveDisplayFx(commCc, undefined, c.commissionFxRateToUsd, c.commissionFxRateConfirmed)));
-          markIfUnresolved(commCc, commFx);
-          addTo(byCurrencyNative, commCc, commAmt);
-          addTo(byCurrencyUsd, commCc, commAmt.times(commCc === "USD" ? 1 : commFx));
-        }
+        const addCommission = () => {
+          const commCc = c.commissionCurrencyCode || cc;
+          if (!(s.parentId && commCc === "USD")) {
+            const commFx =
+              commCc === "USD"
+                ? 1
+                : (configuredFxRates[commCc] ??
+                  (commCc === cc
+                    ? fx
+                    : resolveDisplayFx(commCc, undefined, c.commissionFxRateToUsd, c.commissionFxRateConfirmed)));
+            markIfUnresolved(commCc, commFx);
+            addTo(byCurrencyNative, commCc, commAmt);
+            addTo(byCurrencyUsd, commCc, commAmt.times(commCc === "USD" ? 1 : commFx));
+          }
+        };
+        addCommission();
       }
     }
 
@@ -147,23 +154,26 @@ export function createSupplierStatsCalculator({
     addSupplierFxTransfers(supplierRows(transfersBySupplier, s.id), s.id, byCurrencyNative, byCurrencyUsd);
 
     // Other charges attributed to this supplier (container-column otherCharges)
-    for (const c of supplierRows(columnChargesBySupplier, s.id)) {
-      const oc = toMoney(c.otherCharges);
-      if (oc.lte(0)) continue;
-      const cc = c.otherChargesCurrencyCode || "USD";
-      if (s.parentId && cc === "USD") continue;
-      // The container's rate converts only the container's own currency (wave 13).
-      const sameAsContainer = cc === (c.currencyCode || "USD");
-      const fx = resolveDisplayFx(
-        cc,
-        configuredFxRates[cc],
-        sameAsContainer ? c.fxRateToUsd : undefined,
-        sameAsContainer ? c.fxRateConfirmed : undefined
-      );
-      markIfUnresolved(cc, fx);
-      addTo(byCurrencyNative, cc, oc);
-      addTo(byCurrencyUsd, cc, oc.times(fx));
-    }
+    const addSupplierCharges = () => {
+      for (const c of supplierRows(columnChargesBySupplier, s.id)) {
+        const oc = toMoney(c.otherCharges);
+        if (oc.lte(0)) continue;
+        const cc = c.otherChargesCurrencyCode || "USD";
+        if (s.parentId && cc === "USD") continue;
+        // The container's rate converts only the container's own currency (wave 13).
+        const sameAsContainer = cc === (c.currencyCode || "USD");
+        const fx = resolveDisplayFx(
+          cc,
+          configuredFxRates[cc],
+          sameAsContainer ? c.fxRateToUsd : undefined,
+          sameAsContainer ? c.fxRateConfirmed : undefined
+        );
+        markIfUnresolved(cc, fx);
+        addTo(byCurrencyNative, cc, oc);
+        addTo(byCurrencyUsd, cc, oc.times(fx));
+      }
+    };
+    addSupplierCharges();
 
     // Post-offload additional charges explicitly assigned to this supplier
     for (const oc of supplierRows(offloadChargesBySupplier, s.id)) {
@@ -193,22 +203,7 @@ export function createSupplierStatsCalculator({
       ZERO
     );
 
-    const currencyBuckets = Object.entries(byCurrencyNative)
-      .filter(([, native]) => native.abs().gt(0.001))
-      .map(([currencyCode, native]) => ({
-        currencyCode,
-        balance: native,
-        fxRateToUsd: bucketRate(currencyCode, native),
-      }))
-      .sort((a, _b) => (a.currencyCode === "USD" ? 1 : -1)); // non-USD first
-    const currencyBalances = currencyBuckets.map((b) => ({
-      currencyCode: b.currencyCode,
-      balance: b.balance.toNumber(),
-      fxRateToUsd: b.fxRateToUsd.toNumber(),
-    }));
-
-    // Due containers: offloaded >30 days ago and supplier still has a positive balance
-    const now = new Date();
+    const { now, currencyBalances, currencyBuckets } = initializeSupplierBalances(byCurrencyNative, bucketRate);
     const dueContainers = balance.gt(0.01)
       ? payableContainers
           .filter((c): c is typeof c & { fxRateDateOffload: string } => {
@@ -265,4 +260,27 @@ export function createSupplierStatsCalculator({
     };
   };
   return { computeStats };
+}
+
+function initializeSupplierBalances(
+  byCurrencyNative: MoneyBucket,
+  bucketRate: (cc: string, native: Decimal) => Decimal
+) {
+  const currencyBuckets = Object.entries(byCurrencyNative)
+    .filter(([, native]) => native.abs().gt(0.001))
+    .map(([currencyCode, native]) => ({
+      currencyCode,
+      balance: native,
+      fxRateToUsd: bucketRate(currencyCode, native),
+    }))
+    .sort((a, _b) => (a.currencyCode === "USD" ? 1 : -1)); // non-USD first
+  const currencyBalances = currencyBuckets.map((b) => ({
+    currencyCode: b.currencyCode,
+    balance: b.balance.toNumber(),
+    fxRateToUsd: b.fxRateToUsd.toNumber(),
+  }));
+
+  // Due containers: offloaded >30 days ago and supplier still has a positive balance
+  const now = new Date();
+  return { now, currencyBalances, currencyBuckets };
 }

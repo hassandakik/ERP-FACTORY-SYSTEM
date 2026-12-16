@@ -84,35 +84,30 @@ export function createContainerImportPlan(
   container: ParsedContainerPreview,
   selection: ConfirmedContainerSelection
 ): ContainerImportPlan {
-  const name = container.containerNumber.trim();
-  if (!name || name.length > 100 || name !== selection.containerNumber.trim()) {
-    throw new Error("Container number and selected destination must match the uploaded workbook");
-  }
-  if (!Number.isSafeInteger(selection.relationshipId) || selection.relationshipId <= 0) {
-    throw new Error(name + ": select a valid destination company");
-  }
-  if (!container.items.length || container.items.length > 2000) {
-    throw new Error(name + ": container must contain between 1 and 2,000 purchase lines");
-  }
+  const name = resolveItemName(container, selection);
   const groups = new Map<string, ImportLine[]>();
   for (const item of container.items) {
-    const quantity = toMoney(item.quantity);
-    const rate = exactExcelRate(item.rate);
-    const computedLine = quantity.times(rate).toDecimalPlaces(2);
-    const workbookLine = cents(item.lineTotal);
-    if (
-      !Number.isFinite(item.quantity) ||
-      !Number.isFinite(item.rate) ||
-      !Number.isFinite(item.lineTotal) ||
-      quantity.lte(0) ||
-      quantity.decimalPlaces() > 3 ||
-      rate.lt(0) ||
-      rate.decimalPlaces() > 2 ||
-      !computedLine.eq(workbookLine) ||
-      computedLine.lt(0)
-    ) {
-      throw new Error(name + ": invalid quantity, rate or extended price on Excel row " + item.rowNum);
-    }
+    const calculateLineAmount = () => {
+      const quantity = toMoney(item.quantity);
+      const rate = exactExcelRate(item.rate);
+      const computedLine = quantity.times(rate).toDecimalPlaces(2);
+      const workbookLine = cents(item.lineTotal);
+      if (
+        !Number.isFinite(item.quantity) ||
+        !Number.isFinite(item.rate) ||
+        !Number.isFinite(item.lineTotal) ||
+        quantity.lte(0) ||
+        quantity.decimalPlaces() > 3 ||
+        rate.lt(0) ||
+        rate.decimalPlaces() > 2 ||
+        !computedLine.eq(workbookLine) ||
+        computedLine.lt(0)
+      ) {
+        throw new Error(name + ": invalid quantity, rate or extended price on Excel row " + item.rowNum);
+      }
+      return { quantity, rate, computedLine };
+    };
+    const { quantity, rate, computedLine } = calculateLineAmount();
     if (item.currency.toUpperCase() !== "USD") {
       throw new Error(name + ": Phase 2 accepts USD invoices only; foreign-currency imports need the FX phase");
     }
@@ -222,4 +217,18 @@ export function createContainerImportPlan(
     lines: groupList.flatMap(([, lines]) => lines),
     charges,
   };
+}
+
+function resolveItemName(container: ParsedContainerPreview, selection: ConfirmedContainerSelection) {
+  const name = container.containerNumber.trim();
+  if (!name || name.length > 100 || name !== selection.containerNumber.trim()) {
+    throw new Error("Container number and selected destination must match the uploaded workbook");
+  }
+  if (!Number.isSafeInteger(selection.relationshipId) || selection.relationshipId <= 0) {
+    throw new Error(name + ": select a valid destination company");
+  }
+  if (!container.items.length || container.items.length > 2000) {
+    throw new Error(name + ": container must contain between 1 and 2,000 purchase lines");
+  }
+  return name;
 }

@@ -40,8 +40,8 @@ export async function trackViaParcelsAppFallback(
     };
   }
   ep(containerId, "ParcelsApp API", "running");
-  const effectiveHint = manualCarrierHint || (detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : null);
-  let result = await trackContainer(containerNumber, destinationCountry, effectiveHint ?? undefined);
+  const effectiveHint = resolveEffectiveHint(manualCarrierHint, detectedCarrier);
+  let result = await retryTracking(containerNumber, destinationCountry, effectiveHint);
   await saveTrackingCheck(
     containerId,
     "parcelsapp",
@@ -62,9 +62,9 @@ export async function trackViaParcelsAppFallback(
     if (retryResult.success && retryResult.shipment) result = { ...retryResult, rawResponse: retryResult.rawResponse };
   }
   if (!result.success || !result.shipment) {
-    const errMsg = result.timedOut
-      ? `Carrier timed out (dest=${destinationCountry})`
-      : (result.error ?? "Tracking failed");
+    const resolveTrackingError = () =>
+      result.timedOut ? `Carrier timed out (dest=${destinationCountry})` : (result.error ?? "Tracking failed");
+    const errMsg = resolveTrackingError();
     await db
       .update(factoryContainers)
       .set({ trackingLastCheckedAt: now, trackingError: errMsg, trackingProvider: "parcelsapp" })
@@ -108,4 +108,12 @@ export async function trackViaParcelsAppFallback(
   if (finalEta) updateSet.arrivalDate = finalEta;
   await db.update(factoryContainers).set(updateSet).where(eq(factoryContainers.id, containerId));
   return { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null };
+}
+
+function resolveEffectiveHint(manualCarrierHint: string | null, detectedCarrier: string | null) {
+  return manualCarrierHint || (detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : null);
+}
+
+function retryTracking(containerNumber: string, destinationCountry: string, effectiveHint: string | null) {
+  return trackContainer(containerNumber, destinationCountry, effectiveHint ?? undefined);
 }

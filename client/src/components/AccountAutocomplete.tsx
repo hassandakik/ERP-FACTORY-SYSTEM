@@ -142,12 +142,7 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
           onEnterWithoutSelection?.();
         }
       } else if (e.key === "Tab") {
-        cancelPendingBlur();
-        setOpen(false);
-        if (onTabPressed && !e.shiftKey) {
-          e.preventDefault();
-          onTabPressed();
-        }
+        closePendingSelection(cancelPendingBlur, setOpen, onTabPressed, e);
       } else if (e.key === "Escape") {
         e.preventDefault();
         cancelPendingBlur();
@@ -257,7 +252,10 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
                 {account.balance !== undefined && (
                   <span className="text-sm text-muted-foreground font-mono">
                     $
-                    {formatNumber(parseFloat(account.balance || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    {formatNumber(parseFloat(account.balance || "0"), {
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 2,
+                    })}
                   </span>
                 )}
               </button>
@@ -270,3 +268,17 @@ export const AccountAutocomplete = forwardRef<AccountAutocompleteHandle, Account
 );
 
 AccountAutocomplete.displayName = "AccountAutocomplete";
+
+function closePendingSelection(
+  cancelPendingBlur: () => void,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  onTabPressed: (() => void) | undefined,
+  e: React.KeyboardEvent
+) {
+  cancelPendingBlur();
+  setOpen(false);
+  if (onTabPressed && !e.shiftKey) {
+    e.preventDefault();
+    onTabPressed();
+  }
+}

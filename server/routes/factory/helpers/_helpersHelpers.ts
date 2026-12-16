@@ -33,13 +33,7 @@ export async function recalculateContainerCostsInner(
 
   const containerCcy = container.currencyCode || "USD";
   const { fxRate, looksSet: containerFxLooksSet } = resolveStoredFxRate(containerCcy, container.fxRateToUsd);
-  if (!containerFxLooksSet) {
-    throw new UnresolvedExchangeRateError(containerCcy);
-  }
-  const containerFx = toMoney(fxRate);
-  // An amount in `ccy`, its USD value (`usd`) given, expressed in the container currency.
-  const inContainerCcy = (amount: Decimal, ccy: string, usd: Decimal) =>
-    ccy === containerCcy ? amount : containerFx.greaterThan(0) ? usd.dividedBy(containerFx) : amount;
+  const { inContainerCcy, containerFx } = resolveContainerFx(containerFxLooksSet, containerCcy, fxRate);
 
   // Base material cost
   const basePayable = actualKg.times(toMoney(container.ratePerKg));
@@ -67,27 +61,31 @@ export async function recalculateContainerCostsInner(
     .select()
     .from(factoryContainerCommissions)
     .where(eq(factoryContainerCommissions.containerId, containerId));
-  const commVal = commission ? toMoney(commission.commissionTotal) : toMoney(container.commissionAmount);
-  const commCcy = commission ? commission.currencyCode || "USD" : containerCcy;
-  let commFx = fxRate;
-  if (commission && commCcy !== "USD") {
-    if (commCcy === containerCcy) {
-      commFx = fxRate; // same currency as container — reuse the already-validated container rate
-    } else {
-      const { fxRate: resolvedCommFx, looksSet: commFxLooksSet } = resolveStoredFxRate(
-        commCcy,
-        commission.fxRateToUsd,
-        commission.fxRateConfirmed
-      );
-      if (!commFxLooksSet) throw new UnresolvedExchangeRateError(commCcy);
-      commFx = resolvedCommFx;
+  const commissionAndDuty = () => {
+    const commVal = commission ? toMoney(commission.commissionTotal) : toMoney(container.commissionAmount);
+    const commCcy = commission ? commission.currencyCode || "USD" : containerCcy;
+    let commFx = fxRate;
+    if (commission && commCcy !== "USD") {
+      if (commCcy === containerCcy) {
+        commFx = fxRate; // same currency as container — reuse the already-validated container rate
+      } else {
+        const { fxRate: resolvedCommFx, looksSet: commFxLooksSet } = resolveStoredFxRate(
+          commCcy,
+          commission.fxRateToUsd,
+          commission.fxRateConfirmed
+        );
+        if (!commFxLooksSet) throw new UnresolvedExchangeRateError(commCcy);
+        commFx = resolvedCommFx;
+      }
     }
-  }
-  const commUsdAmt = commCcy === "USD" ? commVal : commVal.times(toMoney(commFx));
-  const commInCcy = inContainerCcy(commVal, commCcy, commUsdAmt);
+    const commUsdAmt = commCcy === "USD" ? commVal : commVal.times(toMoney(commFx));
+    const commInCcy = inContainerCcy(commVal, commCcy, commUsdAmt);
 
-  // Duty (only included when CONFIRMED)
-  const dutyVal = container.dutyStatus === "CONFIRMED" ? toMoney(container.dutyAmount) : new MoneyDecimal(0);
+    // Duty (only included when CONFIRMED)
+    const dutyVal = container.dutyStatus === "CONFIRMED" ? toMoney(container.dutyAmount) : new MoneyDecimal(0);
+    return { commInCcy, dutyVal };
+  };
+  const { commInCcy, dutyVal } = commissionAndDuty();
 
   // Additional offload charges
   const additionalCharges = await tx
@@ -210,4 +208,15 @@ export async function getUserHideAllCosts(req: import("express").Request): Promi
   } catch {
     return false;
   }
+}
+
+function resolveContainerFx(containerFxLooksSet: boolean, containerCcy: string, fxRate: number) {
+  if (!containerFxLooksSet) {
+    throw new UnresolvedExchangeRateError(containerCcy);
+  }
+  const containerFx = toMoney(fxRate);
+  // An amount in `ccy`, its USD value (`usd`) given, expressed in the container currency.
+  const inContainerCcy = (amount: Decimal, ccy: string, usd: Decimal) =>
+    ccy === containerCcy ? amount : containerFx.greaterThan(0) ? usd.dividedBy(containerFx) : amount;
+  return { inContainerCcy, containerFx };
 }

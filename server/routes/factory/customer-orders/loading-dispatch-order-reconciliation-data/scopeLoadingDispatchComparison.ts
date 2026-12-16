@@ -118,20 +118,12 @@ export function scopeLoadingDispatchComparison(input: {
   const scopedScans = byTrip ? scans.filter((s) => s.dispatchId === selectedDispatchId) : scans;
   const scopedPlannedBales = byTrip ? expectedBales.filter((b) => b.dispatchId === selectedDispatchId) : [];
   const scopedPlannedArticles = byTrip ? expectedArticles.filter((a) => a.dispatchId === selectedDispatchId) : [];
-  const hasTripPlan = scopedPlannedBales.length > 0 || scopedPlannedArticles.length > 0;
-  const planSource: LoadingDispatchComparison["planSource"] = !byTrip
-    ? "loading"
-    : scopedPlannedBales.length && scopedPlannedArticles.length
-      ? "mixed"
-      : scopedPlannedBales.length
-        ? "bale"
-        : scopedPlannedArticles.length
-          ? "article"
-          : "none";
-
-  // Loading is authoritative for every currently loaded bale.
-  const loadedMap = new Map<number, ComparisonBale>();
-  for (const bale of loaded) loadedMap.set(bale.baleId, bale);
+  const { loadedMap, hasTripPlan, planSource } = resolveTripPlan(
+    scopedPlannedBales,
+    scopedPlannedArticles,
+    byTrip,
+    loaded
+  );
   const plannedByBale = new Map<number, ComparisonExpectedBale>();
   for (const bale of expectedBales) plannedByBale.set(bale.baleId, bale);
   const scansByBale = new Map<number, ComparisonScan[]>();
@@ -158,69 +150,75 @@ export function scopeLoadingDispatchComparison(input: {
     }
   } else if (hasTripPlan) {
     // Exact trip missing refs are known only when an exact allocation exists.
-    for (const planned of scopedPlannedBales) {
-      if (!activeScanIds.has(planned.baleId)) {
-        const actual = loadedMap.get(planned.baleId) ?? planned;
-        missingBales.push(
-          baleFinding(actual, loadedMap.has(planned.baleId) ? "EXPECTED_NOT_SCANNED" : "PLAN_BALE_NO_LONGER_LOADED")
-        );
-        const elsewhere = (scansByBale.get(planned.baleId) ?? []).find((s) => s.dispatchId !== selectedDispatchId);
-        if (elsewhere) {
-          crossTripBales.push({
-            ...actual,
-            reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
-            dispatchId: elsewhere.dispatchId,
-            dispatchNumber: elsewhere.dispatchNumber,
-            scannedBy: elsewhere.scannedBy,
-            scannedAt: elsewhere.scannedAt,
-          });
+    const collectPlannedBales = () => {
+      for (const planned of scopedPlannedBales) {
+        if (!activeScanIds.has(planned.baleId)) {
+          const actual = loadedMap.get(planned.baleId) ?? planned;
+          missingBales.push(
+            baleFinding(actual, loadedMap.has(planned.baleId) ? "EXPECTED_NOT_SCANNED" : "PLAN_BALE_NO_LONGER_LOADED")
+          );
+          const elsewhere = (scansByBale.get(planned.baleId) ?? []).find((s) => s.dispatchId !== selectedDispatchId);
+          if (elsewhere) {
+            crossTripBales.push({
+              ...actual,
+              reason: "PLANNED_HERE_SCANNED_ELSEWHERE",
+              dispatchId: elsewhere.dispatchId,
+              dispatchNumber: elsewhere.dispatchNumber,
+              scannedBy: elsewhere.scannedBy,
+              scannedAt: elsewhere.scannedAt,
+            });
+          }
         }
       }
-    }
+    };
+    collectPlannedBales();
   }
 
   // Unexpected physical scans are still visible when a bale is removed from
   // the main loading after scanning, or when an exact plan assigns it elsewhere.
   for (const scan of scopedScans) {
-    const assigned = plannedByBale.get(scan.baleId);
-    if (!loadedMap.has(scan.baleId)) {
-      unexpectedBales.push({
-        ...scan,
-        reason: "NO_LONGER_IN_LOADING",
-        dispatchId: scan.dispatchId,
-        dispatchNumber: scan.dispatchNumber,
-        scannedBy: scan.scannedBy,
-        scannedAt: scan.scannedAt,
-      });
-    } else if (assigned && assigned.dispatchId !== scan.dispatchId) {
-      const mismatch: ComparisonBaleFinding = {
-        ...scan,
-        reason: "ASSIGNED_TO_ANOTHER_TRIP",
-        dispatchId: scan.dispatchId,
-        dispatchNumber: scan.dispatchNumber,
-        expectedDispatchNumber: tripNumber(assigned.dispatchId),
-        scannedBy: scan.scannedBy,
-        scannedAt: scan.scannedAt,
-      };
-      unexpectedBales.push(mismatch);
-      if (!byTrip) {
-        crossTripBales.push({ ...mismatch, reason: "SCANNED_DIFFERENT_TRIP" });
+    const indexAssignedBales = () => {
+      const assigned = plannedByBale.get(scan.baleId);
+      if (!loadedMap.has(scan.baleId)) {
+        unexpectedBales.push({
+          ...scan,
+          reason: "NO_LONGER_IN_LOADING",
+          dispatchId: scan.dispatchId,
+          dispatchNumber: scan.dispatchNumber,
+          scannedBy: scan.scannedBy,
+          scannedAt: scan.scannedAt,
+        });
+      } else if (assigned && assigned.dispatchId !== scan.dispatchId) {
+        const mismatch: ComparisonBaleFinding = {
+          ...scan,
+          reason: "ASSIGNED_TO_ANOTHER_TRIP",
+          dispatchId: scan.dispatchId,
+          dispatchNumber: scan.dispatchNumber,
+          expectedDispatchNumber: tripNumber(assigned.dispatchId),
+          scannedBy: scan.scannedBy,
+          scannedAt: scan.scannedAt,
+        };
+        unexpectedBales.push(mismatch);
+        if (!byTrip) {
+          crossTripBales.push({ ...mismatch, reason: "SCANNED_DIFFERENT_TRIP" });
+        }
+      } else if (
+        byTrip &&
+        hasTripPlan &&
+        !selectedPlanIds.has(scan.baleId) &&
+        !scopedPlannedArticles.some((article) => articleKey(article.articleCode) === articleKey(scan.articleCode))
+      ) {
+        unexpectedBales.push({
+          ...scan,
+          reason: "NOT_IN_TRIP_PLAN",
+          dispatchId: scan.dispatchId,
+          dispatchNumber: scan.dispatchNumber,
+          scannedBy: scan.scannedBy,
+          scannedAt: scan.scannedAt,
+        });
       }
-    } else if (
-      byTrip &&
-      hasTripPlan &&
-      !selectedPlanIds.has(scan.baleId) &&
-      !scopedPlannedArticles.some((article) => articleKey(article.articleCode) === articleKey(scan.articleCode))
-    ) {
-      unexpectedBales.push({
-        ...scan,
-        reason: "NOT_IN_TRIP_PLAN",
-        dispatchId: scan.dispatchId,
-        dispatchNumber: scan.dispatchNumber,
-        scannedBy: scan.scannedBy,
-        scannedAt: scan.scannedAt,
-      });
-    }
+    };
+    indexAssignedBales();
   }
 
   // Database uniqueness should make this empty. Report anomalous data rather
@@ -256,4 +254,27 @@ export function scopeLoadingDispatchComparison(input: {
     crossTripBales,
     duplicateBales,
   };
+}
+
+function resolveTripPlan(
+  scopedPlannedBales: ComparisonExpectedBale[],
+  scopedPlannedArticles: ComparisonExpectedArticle[],
+  byTrip: boolean,
+  loaded: ComparisonBale[]
+) {
+  const hasTripPlan = scopedPlannedBales.length > 0 || scopedPlannedArticles.length > 0;
+  const planSource: LoadingDispatchComparison["planSource"] = !byTrip
+    ? "loading"
+    : scopedPlannedBales.length && scopedPlannedArticles.length
+      ? "mixed"
+      : scopedPlannedBales.length
+        ? "bale"
+        : scopedPlannedArticles.length
+          ? "article"
+          : "none";
+
+  // Loading is authoritative for every currently loaded bale.
+  const loadedMap = new Map<number, ComparisonBale>();
+  for (const bale of loaded) loadedMap.set(bale.baleId, bale);
+  return { loadedMap, hasTripPlan, planSource };
 }

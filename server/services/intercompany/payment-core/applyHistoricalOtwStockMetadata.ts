@@ -148,21 +148,7 @@ export async function sourceStockIds(
           )
         );
       if (codeClash.length || aliasClash.length) throw new Error("Properties stock identity changed");
-      const [newItem] = await tx
-        .insert(stockItems)
-        .values({
-          companyId: properties,
-          code: a.code,
-          name: a.name,
-          uom: a.uom,
-          stockGroupId: groupId,
-          categoryId,
-          openingQty: "0",
-          openingRate: "0",
-          openingValue: "0",
-          active: true,
-        })
-        .returning({ id: stockItems.id });
+      const [newItem] = await insertStockItem(tx, properties, a, groupId, categoryId);
       id = newItem.id;
       created.set(key, id);
     }
@@ -171,16 +157,19 @@ export async function sourceStockIds(
       .from(stockItems)
       .where(and(eq(stockItems.id, id), eq(stockItems.companyId, properties)))
       .for("update");
-    if (
-      !item ||
-      !item.active ||
-      item.deletedAt ||
-      norm(item.code) !== norm(a.code) ||
-      norm(item.name) !== norm(a.name) ||
-      norm(item.uom) !== norm(a.uom) ||
-      (item.categoryId ?? null) !== categoryId
-    )
-      throw new Error("Properties stock identity changed or requires exact metadata mapping");
+    const validateExistingStock = () => {
+      if (
+        !item ||
+        !item.active ||
+        item.deletedAt ||
+        norm(item.code) !== norm(a.code) ||
+        norm(item.name) !== norm(a.name) ||
+        norm(item.uom) !== norm(a.uom) ||
+        (item.categoryId ?? null) !== categoryId
+      )
+        throw new Error("Properties stock identity changed or requires exact metadata mapping");
+    };
+    validateExistingStock();
     if (groupId !== null && item.stockGroupId !== groupId) {
       if (item.stockGroupId !== null) throw new Error("Properties item group changed for " + a.code);
       await tx
@@ -199,4 +188,28 @@ export async function sourceStockIds(
     out.set(a.originalPoLineId, id);
   }
   return out;
+}
+
+function insertStockItem(
+  tx: DbTransaction,
+  properties: number,
+  a: HistoricalStockAssignment,
+  groupId: number | null,
+  categoryId: number | null
+) {
+  return tx
+    .insert(stockItems)
+    .values({
+      companyId: properties,
+      code: a.code,
+      name: a.name,
+      uom: a.uom,
+      stockGroupId: groupId,
+      categoryId,
+      openingQty: "0",
+      openingRate: "0",
+      openingValue: "0",
+      active: true,
+    })
+    .returning({ id: stockItems.id });
 }

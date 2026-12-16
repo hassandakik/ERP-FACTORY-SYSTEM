@@ -52,8 +52,11 @@ export async function trackOneContainer(
         logger.info(`[FactoryTracking] ${containerNumber}: jsoncargo → ${jc.status} (${jc.message})`);
       }
     } catch (err: unknown) {
-      ep(containerId, "JSON Cargo ETA", "fail", getErrorMessage(err) ?? "Unexpected error");
-      logger.warn(`[FactoryTracking] : jsoncargo pre-check error`, { error: getErrorMessage(err) ?? err });
+      const recordAttempt = () => {
+        ep(containerId, "JSON Cargo ETA", "fail", getErrorMessage(err) ?? "Unexpected error");
+        logger.warn(`[FactoryTracking] : jsoncargo pre-check error`, { error: getErrorMessage(err) ?? err });
+      };
+      recordAttempt();
     }
   }
 
@@ -64,14 +67,7 @@ export async function trackOneContainer(
       .update(factoryContainers)
       .set({ trackingLastCheckedAt: now, trackingError: errMsg })
       .where(eq(factoryContainers.id, containerId));
-    return {
-      success: false,
-      lastStatus: null,
-      lastLocation: null,
-      lastDescription: null,
-      lastCheckedAt: now,
-      error: errMsg,
-    };
+    return buildTrackingResult(now, errMsg);
   }
 
   const { detectedCarrier, tryDirect } = resolveProvider(containerNumber);
@@ -112,7 +108,8 @@ export async function trackOneContainer(
         error: null,
       };
     }
-    const checkStatus = result.blocked ? "blocked" : result.noData ? "no_data" : "error";
+    const resolveCheckStatus = () => (result.blocked ? "blocked" : result.noData ? "no_data" : "error");
+    const checkStatus = resolveCheckStatus();
     await saveTrackingCheck(containerId, result.provider, checkStatus, result.error ?? null, null);
     lastDirectFallbackReason = result.provider + "_failed";
   }
@@ -126,4 +123,15 @@ export async function trackOneContainer(
     destinationCountry,
     manualCarrierHint
   );
+}
+
+function buildTrackingResult(now: Date, errMsg: string) {
+  return {
+    success: false,
+    lastStatus: null,
+    lastLocation: null,
+    lastDescription: null,
+    lastCheckedAt: now,
+    error: errMsg,
+  };
 }

@@ -58,40 +58,43 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
     // Manual (no-supplier) adjustments are kept separate per material label, matching
     // /api/factory/raw-stock's `MANUAL__${materialLabel}` bucket keying — collapsing them
     // into a single MANUAL bucket would incorrectly blend distinct materials' weighted costs.
-    const key = a.supplier_id ? `s${a.supplier_id}` : `MANUAL__${a.material_label || "unknown"}`;
-    const kg = col(a.kg);
-    // An adjustment's cost per kg is in its own currency; only a USD one is a
-    // USD value (wave 11: never a native-currency value).
-    const cpk = a.currency === "USD" ? col(a.cpk) : ZERO;
-    const isAdd = a.type === "ADD";
-    const ex = supMap.get(key);
-    if (ex) {
-      if (isAdd) {
-        // Mirror rawStockReceiptRoutes: new stock's full value joins the remaining-value
-        // pool directly (manual adjustments have no separate USD leg, so local and USD
-        // move together); the received-weighted rate also shifts, same as a new container.
-        const prevLocalVal = ex.recv.times(ex.cpkLocal);
-        ex.recv = ex.recv.plus(kg);
-        ex.cpkLocal = ex.recv.gt(0) ? prevLocalVal.plus(kg.times(cpk)).div(ex.recv) : ZERO;
-        ex.cpkUsd = ex.cpkLocal;
-        ex.remValLocal = ex.remValLocal.plus(kg.times(cpk));
-        ex.remValUsd = ex.remValUsd.plus(kg.times(cpk));
-      } else {
-        // Manual usage isn't tied to a specific container/source, so it draws down the
-        // supplier's remaining stock at that stock's current blended remaining cost/kg —
-        // mirrors rawStockReceiptRoutes.ts's avgCostBefore/avgCostLocalBefore depletion.
-        drawDown(ex, kg);
+    const groupSupplierStock = () => {
+      const key = a.supplier_id ? `s${a.supplier_id}` : `MANUAL__${a.material_label || "unknown"}`;
+      const kg = col(a.kg);
+      // An adjustment's cost per kg is in its own currency; only a USD one is a
+      // USD value (wave 11: never a native-currency value).
+      const cpk = a.currency === "USD" ? col(a.cpk) : ZERO;
+      const isAdd = a.type === "ADD";
+      const ex = supMap.get(key);
+      if (ex) {
+        if (isAdd) {
+          // Mirror rawStockReceiptRoutes: new stock's full value joins the remaining-value
+          // pool directly (manual adjustments have no separate USD leg, so local and USD
+          // move together); the received-weighted rate also shifts, same as a new container.
+          const prevLocalVal = ex.recv.times(ex.cpkLocal);
+          ex.recv = ex.recv.plus(kg);
+          ex.cpkLocal = ex.recv.gt(0) ? prevLocalVal.plus(kg.times(cpk)).div(ex.recv) : ZERO;
+          ex.cpkUsd = ex.cpkLocal;
+          ex.remValLocal = ex.remValLocal.plus(kg.times(cpk));
+          ex.remValUsd = ex.remValUsd.plus(kg.times(cpk));
+        } else {
+          // Manual usage isn't tied to a specific container/source, so it draws down the
+          // supplier's remaining stock at that stock's current blended remaining cost/kg —
+          // mirrors rawStockReceiptRoutes.ts's avgCostBefore/avgCostLocalBefore depletion.
+          drawDown(ex, kg);
+        }
+      } else if (isAdd) {
+        supMap.set(key, {
+          recv: kg,
+          used: ZERO,
+          cpkUsd: cpk,
+          cpkLocal: cpk,
+          remValLocal: kg.times(cpk),
+          remValUsd: kg.times(cpk),
+        });
       }
-    } else if (isAdd) {
-      supMap.set(key, {
-        recv: kg,
-        used: ZERO,
-        cpkUsd: cpk,
-        cpkLocal: cpk,
-        remValLocal: kg.times(cpk),
-        remValUsd: kg.times(cpk),
-      });
-    }
+    };
+    groupSupplierStock();
   }
 
   // MANUAL-only suppliers (no factoryRawStock container rows) never get usedKg
@@ -162,23 +165,7 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
   // Settings → FX Rates, e.g. EUR=1.18, AUD=0.75). This was previously hardcoded
   // (EUR×1.17, AUD×0.75), which drifted from the user's actual configured rates and
   // produced a wrong OTW total on this page.
-  const otwStatuses = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
-  const otwCurrBuckets: Record<string, Decimal> = {};
-  const otwAdd = (cc: string, amt: Decimal) => {
-    if (amt.gt(0) && cc) otwCurrBuckets[cc] = (otwCurrBuckets[cc] ?? ZERO).plus(amt);
-  };
-  for (const c of ctx.allContainersF) {
-    if (!c.status || !otwStatuses.has(c.status)) continue;
-    const containerCcy = c.currencyCode || "USD";
-    const finalPayable = col(c.finalPayableAmount);
-    const goods = finalPayable.gt(0) ? finalPayable : col(c.ratePerKg).times(col(c.totalKg));
-    otwAdd(containerCcy, goods);
-    const freightCcy = c.freightCurrencyCode || containerCcy;
-    otwAdd(freightCcy, col(c.freight));
-    const commCcy = c.commissionCurrencyCode || "USD";
-    otwAdd(commCcy, col(c.commissionAmount));
-    otwAdd(containerCcy, col(c.otherCharges));
-  }
+  const otwCurrBuckets = createTransitBuckets(ctx);
   const stockOtwValue = cents(
     Object.entries(otwCurrBuckets).reduce(
       (sum: Decimal, [cc, amt]) => sum.plus(amt.times(cc === "USD" ? 1 : ctx.getConfigFx(cc))),
@@ -218,4 +205,25 @@ export async function computeNetPositionInventory(ctx: NetPositionInventoryConte
     reservedBaleCount,
     reservedBaleCost,
   };
+}
+
+function createTransitBuckets(ctx: NetPositionInventoryContext) {
+  const otwStatuses = new Set(["PENDING", "IN_TRANSIT", "ARRIVED"]);
+  const otwCurrBuckets: Record<string, Decimal> = {};
+  const otwAdd = (cc: string, amt: Decimal) => {
+    if (amt.gt(0) && cc) otwCurrBuckets[cc] = (otwCurrBuckets[cc] ?? ZERO).plus(amt);
+  };
+  for (const c of ctx.allContainersF) {
+    if (!c.status || !otwStatuses.has(c.status)) continue;
+    const containerCcy = c.currencyCode || "USD";
+    const finalPayable = col(c.finalPayableAmount);
+    const goods = finalPayable.gt(0) ? finalPayable : col(c.ratePerKg).times(col(c.totalKg));
+    otwAdd(containerCcy, goods);
+    const freightCcy = c.freightCurrencyCode || containerCcy;
+    otwAdd(freightCcy, col(c.freight));
+    const commCcy = c.commissionCurrencyCode || "USD";
+    otwAdd(commCcy, col(c.commissionAmount));
+    otwAdd(containerCcy, col(c.otherCharges));
+  }
+  return otwCurrBuckets;
 }

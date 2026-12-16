@@ -78,14 +78,8 @@ export function FactoryLoadingDispatchScannerCardSection({
   | "visibleScans"
 > & { embedded?: boolean }) {
   return (
-    <Card
-      className={
-        embedded
-          ? "border-0 bg-transparent shadow-none"
-          : "border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
-      }
-    >
-      <CardContent className={embedded ? "space-y-3 p-0" : "space-y-3 p-4 sm:p-5"}>
+    <Card className={containerClass(embedded)}>
+      <CardContent className={layoutClass(embedded)}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold">Verified truck bales</h3>
@@ -125,18 +119,14 @@ export function FactoryLoadingDispatchScannerCardSection({
               onClick={() => selectAllFiltered(!allFilteredSelected)}
               data-testid="button-select-filtered-dispatch-scans"
             >
-              {allFilteredSelected ? "Deselect filtered" : "Select all filtered"} ({filtered.length})
+              {selectionLabel(allFilteredSelected)} ({filtered.length})
             </Button>
             <span className="text-xs text-muted-foreground">{activeSelection.length} selected</span>
-            {activeSelection.length > 0 && (
-              <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
-                Clear selection
-              </Button>
-            )}
+            {renderSelectionAction(activeSelection, setSelectedIds)}
             <Button
               size="sm"
               variant="destructive"
-              disabled={activeSelection.length === 0 || correcting || bulkBusy || pendingCount > 0}
+              disabled={renderSelectionState(activeSelection, correcting, bulkBusy, pendingCount)}
               onClick={() => {
                 setBulkReason("");
                 setBulkMode("selected");
@@ -160,22 +150,12 @@ export function FactoryLoadingDispatchScannerCardSection({
             </Button>
           </div>
         )}
-        {isLoading && (
-          <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading verified bales…
-          </div>
-        )}
-        {isError && (
-          <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
-            {error instanceof Error ? error.message : "Unable to fetch scans"}
-          </div>
-        )}
+        {renderLoading(isLoading)}
+        {renderError(isError, error)}
         {!isLoading && !isError && filtered.length === 0 && (
           <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
             <Package className="mx-auto mb-2 h-6 w-6" />
-            {filterText
-              ? "No scans match your search."
-              : "No verified bales yet. Start scanning as each bale enters the truck."}
+            {filterScans(filterText)}
           </div>
         )}
         {visibleScans.length > 0 && (
@@ -242,4 +222,61 @@ export function FactoryLoadingDispatchScannerCardSection({
       </CardContent>
     </Card>
   );
+}
+
+function renderError(isError: boolean, error: Error | null) {
+  return (
+    isError && (
+      <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3 text-sm text-destructive-soft-foreground">
+        {error instanceof Error ? error.message : "Unable to fetch scans"}
+      </div>
+    )
+  );
+}
+
+function renderSelectionState(activeSelection: string[], correcting: boolean, bulkBusy: boolean, pendingCount: number) {
+  return activeSelection.length === 0 || correcting || bulkBusy || pendingCount > 0;
+}
+
+function renderLoading(isLoading: boolean) {
+  return (
+    isLoading && (
+      <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading verified bales…
+      </div>
+    )
+  );
+}
+
+function renderSelectionAction(
+  activeSelection: string[],
+  setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>
+) {
+  return (
+    activeSelection.length > 0 && (
+      <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+        Clear selection
+      </Button>
+    )
+  );
+}
+
+function containerClass(embedded: boolean) {
+  return embedded
+    ? "border-0 bg-transparent shadow-none"
+    : "border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]";
+}
+
+function filterScans(filterText: string) {
+  return filterText
+    ? "No scans match your search."
+    : "No verified bales yet. Start scanning as each bale enters the truck.";
+}
+
+function selectionLabel(allFilteredSelected: boolean) {
+  return allFilteredSelected ? "Deselect filtered" : "Select all filtered";
+}
+
+function layoutClass(embedded: boolean) {
+  return embedded ? "space-y-3 p-0" : "space-y-3 p-4 sm:p-5";
 }

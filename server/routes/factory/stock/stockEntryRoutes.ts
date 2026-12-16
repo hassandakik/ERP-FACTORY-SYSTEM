@@ -64,17 +64,21 @@ function registerBaleStockImportRoute(app: Express) {
           }
         }
 
-        const allIntendedRefs: string[] = [];
-        const payloadDupes = new Set<string>();
-        for (const b of bales) {
-          const base = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : b.barcode.trim();
-          const qty = parseInt(b.quantity) || 1;
-          const refs = qty === 1 ? [base] : Array.from({ length: qty }, (_, i) => `${base}-${i + 1}`);
-          for (const ref of refs) {
-            if (allIntendedRefs.includes(ref)) payloadDupes.add(ref);
-            allIntendedRefs.push(ref);
+        const collectDuplicateReferences = () => {
+          const allIntendedRefs: string[] = [];
+          const payloadDupes = new Set<string>();
+          for (const b of bales) {
+            const base = b.refNumber && b.refNumber.trim() ? b.refNumber.trim() : b.barcode.trim();
+            const qty = parseInt(b.quantity) || 1;
+            const refs = qty === 1 ? [base] : Array.from({ length: qty }, (_, i) => `${base}-${i + 1}`);
+            for (const ref of refs) {
+              if (allIntendedRefs.includes(ref)) payloadDupes.add(ref);
+              allIntendedRefs.push(ref);
+            }
           }
-        }
+          return { payloadDupes, allIntendedRefs };
+        };
+        const { payloadDupes, allIntendedRefs } = collectDuplicateReferences();
         if (payloadDupes.size > 0) {
           return res
             .status(400)
@@ -86,14 +90,7 @@ function registerBaleStockImportRoute(app: Express) {
             .select({ referenceNumber: factoryBales.referenceNumber })
             .from(factoryBales)
             .where(eq(factoryBales.companyId, companyId));
-          const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
-
-          const conflicting = allIntendedRefs.filter((ref) => existingRefSet.has(ref));
-          if (conflicting.length > 0) {
-            throw new Error(
-              `Barcodes already exist in system: ${conflicting.slice(0, 10).join(", ")}${conflicting.length > 10 ? ` and ${conflicting.length - 10} more` : ""}`
-            );
-          }
+          validateExistingReferences(existingBarcodes, allIntendedRefs);
 
           const allProducts = await tx
             .select()
@@ -237,4 +234,15 @@ function registerBaleStockImportRoute(app: Express) {
       }
     }
   );
+}
+
+function validateExistingReferences(existingBarcodes: { referenceNumber: string }[], allIntendedRefs: string[]) {
+  const existingRefSet = new Set(existingBarcodes.map((b) => b.referenceNumber));
+
+  const conflicting = allIntendedRefs.filter((ref) => existingRefSet.has(ref));
+  if (conflicting.length > 0) {
+    throw new Error(
+      `Barcodes already exist in system: ${conflicting.slice(0, 10).join(", ")}${conflicting.length > 10 ? ` and ${conflicting.length - 10} more` : ""}`
+    );
+  }
 }

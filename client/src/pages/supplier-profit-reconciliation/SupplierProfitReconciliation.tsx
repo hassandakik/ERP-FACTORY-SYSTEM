@@ -171,9 +171,7 @@ export default function SupplierProfitReconciliation() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold">{report.supplier.name}</h2>
-                    <p className="text-xs text-muted-foreground">
-                      {isAllTime ? "All time" : (range.from || "Beginning") + " — " + (range.to || "Now")}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{isFullHistory(isAllTime, range)}</p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => navigate(salesReportUrl)}>
                     <ExternalLink className="me-2 h-4 w-4" />
@@ -223,13 +221,7 @@ export default function SupplierProfitReconciliation() {
                   )}
                   <SummaryRow
                     label="Amount owed to supplier"
-                    value={
-                      supplierBalanceQuery.isLoading
-                        ? "…"
-                        : supplierBalanceQuery.data
-                          ? dollars(supplierBalanceQuery.data.balance)
-                          : "Unavailable"
-                    }
+                    value={renderBalanceStatus(supplierBalanceQuery)}
                     emphasis
                   />
                 </SummarySection>
@@ -246,4 +238,18 @@ export default function SupplierProfitReconciliation() {
       </div>
     </div>
   );
+}
+
+function isFullHistory(isAllTime: boolean, range: { from: string; to: string }) {
+  return isAllTime ? "All time" : (range.from || "Beginning") + " — " + (range.to || "Now");
+}
+
+function renderBalanceStatus(
+  supplierBalanceQuery: import("@tanstack/react-query").UseQueryResult<{ balance: string | number }, Error>
+) {
+  return supplierBalanceQuery.isLoading
+    ? "…"
+    : supplierBalanceQuery.data
+      ? dollars(supplierBalanceQuery.data.balance)
+      : "Unavailable";
 }

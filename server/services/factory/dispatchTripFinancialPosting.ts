@@ -107,12 +107,8 @@ export async function postDispatchTripFinancialTx(
     SELECT account_type AS "accountType",active,is_hidden AS "hidden",deleted_at AS "deletedAt"
       FROM ledger_accounts WHERE id=${clearingId} AND company_id=${scope.companyId}
   `);
-  if (!clearing || !clearing.active || clearing.hidden || clearing.deletedAt ||
-      !/liability|clearing/i.test(String(clearing.accountType))) {
-    refuse("TRIP_CLEARING_ACCOUNT_INVALID",
-      "Factory Dispatch Clearing must be an active company-owned liability/clearing account");
-  }
-  const customerTotal = money(totals.customerTotal);
+  applyClearing(clearing);
+  const buildInvoiceLines = () => {const customerTotal = money(totals.customerTotal);
   const goods = money(source.goodsSubtotal);
   const positive = (v: Decimal) => v.gt(0);
   const invoiceLines: FactoryVoucherLine[] = [];
@@ -137,6 +133,8 @@ export async function postDispatchTripFinancialTx(
   if (!voucherDebits.eq(voucherCredits)) {
     refuse("TRIP_JOURNAL_UNBALANCED", "Customer receivable and trip charge journal does not balance");
   }
+return invoiceLines;};
+const invoiceLines = buildInvoiceLines();
   const voucherIds: number[] = [];
   let salesVoucherId: number | null = null;
   if (invoiceLines.length > 0) {
@@ -254,4 +252,12 @@ async function replayPostedTrip(
       voucherIds: record.voucherIds.map(numberId),
       replayed: true,
     };
+}
+
+function applyClearing(clearing: Record<string, unknown>){
+if (!clearing || !clearing.active || clearing.hidden || clearing.deletedAt ||
+      !/liability|clearing/i.test(String(clearing.accountType))) {
+    refuse("TRIP_CLEARING_ACCOUNT_INVALID",
+      "Factory Dispatch Clearing must be an active company-owned liability/clearing account");
+  }
 }

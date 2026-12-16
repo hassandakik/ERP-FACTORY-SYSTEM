@@ -220,7 +220,7 @@ export function useIntercompanyLifecycleContentState({
     onError: (error: Error) =>
       toast({ title: "Linked deletion refused", description: error.message, variant: "destructive" }),
   });
-  const canReceive = Boolean(
+  const activeTradeState = () =>
     trade &&
     trade.state === "active" &&
     !trade.received &&
@@ -230,12 +230,9 @@ export function useIntercompanyLifecycleContentState({
     locationId &&
     date &&
     evidence.trim().length >= 8 &&
-    reason.trim().length >= 3 &&
-    arrivalVerified &&
-    costVerified &&
-    !receive.isPending
-  );
-  const canCancel = Boolean(
+    reason.trim().length >= 3;
+  const canReceive = Boolean(activeTradeState() && arrivalVerified && costVerified && !receive.isPending);
+  const getTradeState = () =>
     trade &&
     trade.state === "active" &&
     !trade.received &&
@@ -243,12 +240,9 @@ export function useIntercompanyLifecycleContentState({
     ["Owner", "Developer"].includes(selectedCompany?.role ?? "") &&
     !trade.pendingSharedAllocation &&
     (!trade.hasSharedInvoices || redistributed) &&
-    evidence.trim().length >= 8 &&
-    reason.trim().length >= 3 &&
-    goodsNotReceived &&
-    cashUnchanged &&
-    date &&
-    !cancel.isPending
+    evidence.trim().length >= 8;
+  const canCancel = Boolean(
+    getTradeState() && reason.trim().length >= 3 && goodsNotReceived && cashUnchanged && date && !cancel.isPending
   );
   return {
     arrivalVerified,

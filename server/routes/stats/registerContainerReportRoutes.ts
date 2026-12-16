@@ -47,19 +47,23 @@ export function registerContainerReportRoutes(app: Express) {
         reportCompanyIds = [requestedCompanyId];
       }
       const supportsLinkedReports = await hasLinkedOffloadReadSchema();
-      const conditions = [inArray(containers.companyId, reportCompanyIds), sql`${containers}."deleted_at" IS NULL`];
-      if (supportsLinkedReports) conditions.push(excludeSelectedReportDestinations(reportCompanyIds));
-      const isOffloaded = (status as string | undefined)?.toLowerCase() === "offloaded";
-      const normalizedStatus = isOffloaded ? "OFFLOADED" : typeof status === "string" ? status : undefined;
-      if (status) conditions.push(eq(containers.status, isOffloaded ? "OFFLOADED" : (status as string)));
-      if (supplierId) conditions.push(eq(containers.supplierId, parseInt(supplierId as string)));
-      if (isOffloaded) {
-        if (startDate) conditions.push(sql`${containers.offloadDate} >= ${startDate}`);
-        if (endDate) conditions.push(sql`${containers.offloadDate} <= ${endDate}`);
-      } else {
-        if (startDate) conditions.push(sql`${containers.importDate} >= ${startDate}`);
-        if (endDate) conditions.push(sql`${containers.importDate} <= ${endDate}`);
-      }
+      const { conditions, isOffloaded, normalizedStatus } = buildReportScope(
+        reportCompanyIds,
+        supportsLinkedReports,
+        status
+      );
+      const applyContainerFilters = () => {
+        if (status) conditions.push(eq(containers.status, isOffloaded ? "OFFLOADED" : (status as string)));
+        if (supplierId) conditions.push(eq(containers.supplierId, parseInt(supplierId as string)));
+        if (isOffloaded) {
+          if (startDate) conditions.push(sql`${containers.offloadDate} >= ${startDate}`);
+          if (endDate) conditions.push(sql`${containers.offloadDate} <= ${endDate}`);
+        } else {
+          if (startDate) conditions.push(sql`${containers.importDate} >= ${startDate}`);
+          if (endDate) conditions.push(sql`${containers.importDate} <= ${endDate}`);
+        }
+      };
+      applyContainerFilters();
       const containerData = await db
         .select({
           id: containers.id,
@@ -102,10 +106,7 @@ export function registerContainerReportRoutes(app: Express) {
             .where(inArray(containerOffloads.containerId, offloadedIds))
             .orderBy(desc(containerOffloads.id))
         : [];
-      const offloadsByContainer = new Map<number, (typeof offloadRows)[number]>();
-      for (const row of offloadRows) {
-        if (!offloadsByContainer.has(row.containerId)) offloadsByContainer.set(row.containerId, row);
-      }
+      const offloadsByContainer = indexOffloads(offloadRows);
 
       // Active charge vouchers are the same live source used on Offload Detail.
       // A later voucher edit, or a soft-deleted voucher, must be reflected in
@@ -134,27 +135,31 @@ export function registerContainerReportRoutes(app: Express) {
               )
             )
         : [];
-      const voucherAmountsByContainer = new Map<number, Partial<Record<ChargePrefix, string>>>();
-      for (const voucher of activeChargeVouchers) {
-        const prefix = voucherPrefixes.find((item) => voucher.voucherNumber.startsWith(`${item}-`));
-        if (!prefix) continue;
-        const suffix = voucher.voucherNumber.slice(prefix.length + 1);
-        // CHG-<container>-<id>-<index>, other types -<id>;
-        // older rows may have a timestamp suffix instead. Match full container
-        // identities, never an ambiguous substring of a container number.
-        const candidates =
-          prefix === "CHG"
-            ? [suffix.replace(/-\d+-\d+$/, ""), suffix.replace(/-\d+$/, "")]
-            : [suffix.replace(/-\d+$/, "")];
-        const containerId = candidates
-          .filter((candidate) => candidate !== suffix)
-          .map((candidate) => containerLookup.get(`${voucher.companyId}:${candidate}`))
-          .find((id): id is number => id !== undefined);
-        if (containerId === undefined || !offloadsByContainer.has(containerId)) continue;
-        const byType = voucherAmountsByContainer.get(containerId) ?? {};
-        byType[prefix] = sumMoney([byType[prefix], voucher.totalAmount]).toFixed(2);
-        voucherAmountsByContainer.set(containerId, byType);
-      }
+      const indexVoucherAmounts = () => {
+        const voucherAmountsByContainer = new Map<number, Partial<Record<ChargePrefix, string>>>();
+        for (const voucher of activeChargeVouchers) {
+          const prefix = voucherPrefixes.find((item) => voucher.voucherNumber.startsWith(`${item}-`));
+          if (!prefix) continue;
+          const suffix = voucher.voucherNumber.slice(prefix.length + 1);
+          // CHG-<container>-<id>-<index>, other types -<id>;
+          // older rows may have a timestamp suffix instead. Match full container
+          // identities, never an ambiguous substring of a container number.
+          const candidates =
+            prefix === "CHG"
+              ? [suffix.replace(/-\d+-\d+$/, ""), suffix.replace(/-\d+$/, "")]
+              : [suffix.replace(/-\d+$/, "")];
+          const containerId = candidates
+            .filter((candidate) => candidate !== suffix)
+            .map((candidate) => containerLookup.get(`${voucher.companyId}:${candidate}`))
+            .find((id): id is number => id !== undefined);
+          if (containerId === undefined || !offloadsByContainer.has(containerId)) continue;
+          const byType = voucherAmountsByContainer.get(containerId) ?? {};
+          byType[prefix] = sumMoney([byType[prefix], voucher.totalAmount]).toFixed(2);
+          voucherAmountsByContainer.set(containerId, byType);
+        }
+        return voucherAmountsByContainer;
+      };
+      const voucherAmountsByContainer = indexVoucherAmounts();
 
       const legacyReportContainers = containerData.map((container) => {
         const offload = offloadsByContainer.get(container.id);
@@ -224,15 +229,53 @@ export function registerContainerReportRoutes(app: Express) {
             ...reportContainers.map((container) => container.totalContainerCost)
           ).toNumber(),
         },
-        filters: {
-          status: status || null,
-          supplierId: supplierId || null,
-          startDate: startDate || null,
-          endDate: endDate || null,
-        },
+        filters: getFilters(status, supplierId, startDate, endDate),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function getFilters(
+  status: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  supplierId: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  startDate: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  endDate: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined
+) {
+  return {
+    status: status || null,
+    supplierId: supplierId || null,
+    startDate: startDate || null,
+    endDate: endDate || null,
+  };
+}
+
+function buildReportScope(
+  reportCompanyIds: number[],
+  supportsLinkedReports: boolean,
+  status: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined
+) {
+  const conditions = [inArray(containers.companyId, reportCompanyIds), sql`${containers}."deleted_at" IS NULL`];
+  if (supportsLinkedReports) conditions.push(excludeSelectedReportDestinations(reportCompanyIds));
+  const isOffloaded = (status as string | undefined)?.toLowerCase() === "offloaded";
+  const normalizedStatus = isOffloaded ? "OFFLOADED" : typeof status === "string" ? status : undefined;
+  return { conditions, isOffloaded, normalizedStatus };
+}
+
+function indexOffloads(
+  offloadRows: {
+    containerId: number;
+    duties: string;
+    officeCharges: string;
+    transportFees: string;
+    transferCharges: string;
+    totalCharges: string;
+  }[]
+) {
+  const offloadsByContainer = new Map<number, (typeof offloadRows)[number]>();
+  for (const row of offloadRows) {
+    if (!offloadsByContainer.has(row.containerId)) offloadsByContainer.set(row.containerId, row);
+  }
+  return offloadsByContainer;
 }

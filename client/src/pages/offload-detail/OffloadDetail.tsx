@@ -38,14 +38,18 @@ export default function OffloadDetail() {
   const storedDuties = Number(offload?.duties || 0);
   const storedOfficeCharges = Number(offload?.officeCharges || 0);
   const storedTransportFees = Number(offload?.transportFees || 0);
-  const storedTransferCharges = Number(offload?.transferCharges || 0);
+  const summarizeVoucherCharges = () => {
+    const storedTransferCharges = Number(offload?.transferCharges || 0);
 
-  const anyVoucherUpdated =
-    live?.hasVouchers &&
-    (Math.abs(live.duties - storedDuties) >= 0.01 ||
-      Math.abs(live.officeCharges - storedOfficeCharges) >= 0.01 ||
-      Math.abs(live.transportFees - storedTransportFees) >= 0.01 ||
-      Math.abs(live.transferCharges - storedTransferCharges) >= 0.01);
+    const anyVoucherUpdated =
+      live?.hasVouchers &&
+      (Math.abs(live.duties - storedDuties) >= 0.01 ||
+        Math.abs(live.officeCharges - storedOfficeCharges) >= 0.01 ||
+        Math.abs(live.transportFees - storedTransportFees) >= 0.01 ||
+        Math.abs(live.transferCharges - storedTransferCharges) >= 0.01);
+    return { anyVoucherUpdated, storedTransferCharges };
+  };
+  const { anyVoucherUpdated, storedTransferCharges } = summarizeVoucherCharges();
 
   return (
     <div className="w-full space-y-6 sm:p-8">
@@ -99,28 +103,8 @@ export default function OffloadDetail() {
             navigate={navigate}
           />
         </>
-      ) : isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      ) : isError ? (
-        <div className="text-center py-12 space-y-2">
-          <p className="text-muted-foreground font-medium">Could not load offload #{id}</p>
-          <p className="text-sm text-muted-foreground">{error?.message || "Unknown error"}</p>
-          <Button variant="outline" className="mt-4" onClick={handleBack}>
-            <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
-            Go Back
-          </Button>
-        </div>
       ) : (
-        <div className="text-center py-12 space-y-2">
-          <p className="text-muted-foreground font-medium">Offload #{id} not found.</p>
-          <Button variant="outline" className="mt-4" onClick={handleBack}>
-            <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
-            Go Back
-          </Button>
-        </div>
+        renderLoading(isLoading, isError, id, error, handleBack)
       )}
     </div>
   );
@@ -166,5 +150,31 @@ function OffloadStockExport({
       currencyCode={projection.currencyCode}
       resource="erp.containers"
     />
+  );
+}
+
+function renderLoading(isLoading: boolean, isError: boolean, id: string, error: Error | null, handleBack: () => void) {
+  return isLoading ? (
+    <div className="space-y-4">
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </div>
+  ) : isError ? (
+    <div className="text-center py-12 space-y-2">
+      <p className="text-muted-foreground font-medium">Could not load offload #{id}</p>
+      <p className="text-sm text-muted-foreground">{error?.message || "Unknown error"}</p>
+      <Button variant="outline" className="mt-4" onClick={handleBack}>
+        <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
+        Go Back
+      </Button>
+    </div>
+  ) : (
+    <div className="text-center py-12 space-y-2">
+      <p className="text-muted-foreground font-medium">Offload #{id} not found.</p>
+      <Button variant="outline" className="mt-4" onClick={handleBack}>
+        <ArrowLeft className="w-4 h-4 me-2 rtl:-scale-x-100" />
+        Go Back
+      </Button>
+    </div>
   );
 }

@@ -99,18 +99,22 @@ async function recordedWorkerAdvancesAsOf(
   }
   const activeIds = new Set(selected.map((r) => r.id));
   const workers = new Set(selected.map((r) => r.workerId));
-  const byAdvance = new Map<number, string[]>();
-  const payrollsWithRepayments = new Set<number>();
-  for (const r of repayments.rows.values()) {
-    if (r.deleted_at != null || String(r.repayment_date ?? "").slice(0, 10) > scope.asOf) continue;
-    const payrollId = Number(r.payroll_id);
-    if (Number.isSafeInteger(payrollId) && payrollId > 0) payrollsWithRepayments.add(payrollId);
-    const id = Number(r.advance_id);
-    if (!activeIds.has(id)) continue;
-    const bucket = byAdvance.get(id) ?? [];
-    bucket.push(String(r.amount ?? "0"));
-    byAdvance.set(id, bucket);
-  }
+  const indexAdvancePayments = () => {
+    const byAdvance = new Map<number, string[]>();
+    const payrollsWithRepayments = new Set<number>();
+    for (const r of repayments.rows.values()) {
+      if (r.deleted_at != null || String(r.repayment_date ?? "").slice(0, 10) > scope.asOf) continue;
+      const payrollId = Number(r.payroll_id);
+      if (Number.isSafeInteger(payrollId) && payrollId > 0) payrollsWithRepayments.add(payrollId);
+      const id = Number(r.advance_id);
+      if (!activeIds.has(id)) continue;
+      const bucket = byAdvance.get(id) ?? [];
+      bucket.push(String(r.amount ?? "0"));
+      byAdvance.set(id, bucket);
+    }
+    return { payrollsWithRepayments, byAdvance };
+  };
+  const { payrollsWithRepayments, byAdvance } = indexAdvancePayments();
   const deductions = new Map<number, string>();
   for (const r of payrolls.rows.values()) {
     const id = Number(r.id);

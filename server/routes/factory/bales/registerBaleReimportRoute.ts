@@ -74,7 +74,7 @@ export function registerBaleReimportRoute(app: Express) {
             if (bale.category) {
               const catName = bale.category as string;
               const catId = product?.categoryId as number | undefined;
-              const cacheKey = catId ? String(catId) : catName;
+              const cacheKey = getCacheKey(catId, catName);
               const cached = stockGroupCache.get(cacheKey);
               if (cached) {
                 stockGroupId = cached;
@@ -171,7 +171,7 @@ export function registerBaleReimportRoute(app: Express) {
           await writeAuditEvent(
             {
               userId: req.session.userId ?? "unknown",
-              username: req.session.username || "unknown",
+              username: getUsername(req),
               companyId,
               action: "import",
               tableName: "factory_bale_import_batches",
@@ -209,4 +209,12 @@ export function registerBaleReimportRoute(app: Express) {
       }
     }
   );
+}
+
+function getCacheKey(catId: number | undefined, catName: string) {
+  return catId ? String(catId) : catName;
+}
+
+function getUsername(req: Request) {
+  return req.session.username || "unknown";
 }

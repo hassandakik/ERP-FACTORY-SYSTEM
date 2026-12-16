@@ -39,25 +39,28 @@ export async function collectLocationMonthOffloadRows({
   | "year"
 >) {
   for (const item of noteData) {
-    const exactQty = toMoney(item.quantity).abs();
-    const exactRate = MoneyDecimal.max(toMoney(item.inventoryCost), 0);
-    const qty = exactQty.toNumber();
-    const rate = exactRate.toNumber();
-    const value = exactQty.times(exactRate).toNumber();
-    const isCredit = item.noteType === "Credit Note";
+    const addExactQuantities = () => {
+      const exactQty = toMoney(item.quantity).abs();
+      const exactRate = MoneyDecimal.max(toMoney(item.inventoryCost), 0);
+      const qty = exactQty.toNumber();
+      const rate = exactRate.toNumber();
+      const value = exactQty.times(exactRate).toNumber();
+      const isCredit = item.noteType === "Credit Note";
 
-    transactions.push({
-      date: item.voucherDate,
-      particulars: item.voucherNumber || item.noteType || "Credit/Debit Note",
-      vchType: isCredit ? "Credit Note" : "Debit Note",
-      voucherId: item.voucherId,
-      inwardQty: isCredit ? qty : 0,
-      inwardRate: isCredit ? rate : 0,
-      inwardValue: isCredit ? value : 0,
-      outwardQty: isCredit ? 0 : qty,
-      outwardRate: isCredit ? 0 : rate,
-      outwardValue: isCredit ? 0 : value,
-    });
+      transactions.push({
+        date: item.voucherDate,
+        particulars: item.voucherNumber || item.noteType || "Credit/Debit Note",
+        vchType: isCredit ? "Credit Note" : "Debit Note",
+        voucherId: item.voucherId,
+        inwardQty: isCredit ? qty : 0,
+        inwardRate: isCredit ? rate : 0,
+        inwardValue: isCredit ? value : 0,
+        outwardQty: isCredit ? 0 : qty,
+        outwardRate: isCredit ? 0 : rate,
+        outwardValue: isCredit ? 0 : value,
+      });
+    };
+    addExactQuantities();
   }
 
   // 5. Container Offloads at this location (Inwards from PO imports)
@@ -160,6 +163,56 @@ export async function collectLocationMonthOffloadRows({
   // Calculate running balance - start with the full expected opening (includes imports)
   let runningQty = openingQty;
   let runningValue = openingValue;
+  const { transactionsWithBalance, opening } = buildOpeningMovements(
+    openingQty,
+    openingRate,
+    openingValue,
+    monthStartStr
+  );
+
+  // Calculate running balance for each transaction using weighted average cost
+  for (const t of transactions) {
+    const outwardQty = toMoney(t.outwardQty);
+    const currentAvgRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+    runningQty = runningQty.plus(toMoney(t.inwardQty)).minus(outwardQty);
+    const storedOutwardCost = outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
+    const actualOutwardCost = outwardCost(outwardQty, storedOutwardCost, currentAvgRate);
+    runningValue = runningValue.plus(toMoney(t.inwardValue)).minus(actualOutwardCost);
+    const avgClosingRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+
+    const displayOutwardRate = outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber();
+    const displayOutwardValue = outwardQty.isZero() ? 0 : actualOutwardCost.toNumber();
+
+    transactionsWithBalance.push({
+      ...t,
+      outwardRate: displayOutwardRate,
+      outwardValue: displayOutwardValue,
+      closingQty: runningQty.toNumber(),
+      closingRate: avgClosingRate.toNumber(),
+      closingValue: runningValue.toNumber(),
+    });
+  }
+
+  // Re-anchor the month close to the same historical inventory snapshot used
+  // by the monthly summary so both views show identical quantity/value.
+  const closingHistory = await calculateHistoricalLocationInventory(locationId, companyId, monthEndStr);
+  const closingHistoryRow = closingHistory.find((row) => row.stockItemId === stockItemId);
+  const finalClosingQty = (closingHistoryRow ? toMoney(closingHistoryRow.quantity) : expectedClosingQty)
+    .toDecimalPlaces(3, MoneyDecimal.ROUND_HALF_CEIL)
+    .toNumber();
+  const exactClosingValue = closingHistoryRow ? toMoney(closingHistoryRow.totalValue) : expectedClosingValue;
+  const closingStoredRate = closingHistoryRow ? toMoney(closingHistoryRow.averageRate) : expectedClosingRate;
+  const finalClosingValue = exactClosingValue.toNumber();
+  const finalClosingRate = resolveClosingRate(finalClosingQty, exactClosingValue, closingStoredRate);
+  return { finalClosingQty, finalClosingRate, finalClosingValue, opening, transactionsWithBalance };
+}
+
+function buildOpeningMovements(
+  openingQty: import("decimal.js").default,
+  openingRate: import("decimal.js").default,
+  openingValue: import("decimal.js").default,
+  monthStartStr: string
+) {
   const opening = { qty: openingQty.toNumber(), rate: openingRate.toNumber(), value: openingValue.toNumber() };
 
   const transactionsWithBalance: Array<{
@@ -202,47 +255,27 @@ export async function collectLocationMonthOffloadRows({
       isOpeningBalance: true,
     });
   }
+  return { transactionsWithBalance, opening };
+}
 
-  // Calculate running balance for each transaction using weighted average cost
-  for (const t of transactions) {
-    const outwardQty = toMoney(t.outwardQty);
-    const currentAvgRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
-    runningQty = runningQty.plus(toMoney(t.inwardQty)).minus(outwardQty);
-    const storedOutwardCost = outwardQty.gt(0) ? MoneyDecimal.max(toMoney(t.outwardValue), 0) : new MoneyDecimal(0);
-    const actualOutwardCost = outwardQty.gt(0)
-      ? storedOutwardCost.gt(0)
-        ? storedOutwardCost
-        : outwardQty.times(currentAvgRate)
-      : new MoneyDecimal(0);
-    runningValue = runningValue.plus(toMoney(t.inwardValue)).minus(actualOutwardCost);
-    const avgClosingRate = runningQty.gt(0) ? runningValue.div(runningQty) : new MoneyDecimal(0);
+function outwardCost(
+  outwardQty: import("decimal.js").default,
+  storedOutwardCost: import("decimal.js").default,
+  currentAvgRate: import("decimal.js").default
+) {
+  return outwardQty.gt(0)
+    ? storedOutwardCost.gt(0)
+      ? storedOutwardCost
+      : outwardQty.times(currentAvgRate)
+    : new MoneyDecimal(0);
+}
 
-    const displayOutwardRate = outwardQty.isZero() ? 0 : actualOutwardCost.div(outwardQty).toNumber();
-    const displayOutwardValue = outwardQty.isZero() ? 0 : actualOutwardCost.toNumber();
-
-    transactionsWithBalance.push({
-      ...t,
-      outwardRate: displayOutwardRate,
-      outwardValue: displayOutwardValue,
-      closingQty: runningQty.toNumber(),
-      closingRate: avgClosingRate.toNumber(),
-      closingValue: runningValue.toNumber(),
-    });
-  }
-
-  // Re-anchor the month close to the same historical inventory snapshot used
-  // by the monthly summary so both views show identical quantity/value.
-  const closingHistory = await calculateHistoricalLocationInventory(locationId, companyId, monthEndStr);
-  const closingHistoryRow = closingHistory.find((row) => row.stockItemId === stockItemId);
-  const finalClosingQty = (closingHistoryRow ? toMoney(closingHistoryRow.quantity) : expectedClosingQty)
-    .toDecimalPlaces(3, MoneyDecimal.ROUND_HALF_CEIL)
-    .toNumber();
-  const exactClosingValue = closingHistoryRow ? toMoney(closingHistoryRow.totalValue) : expectedClosingValue;
-  const closingStoredRate = closingHistoryRow ? toMoney(closingHistoryRow.averageRate) : expectedClosingRate;
-  const finalClosingValue = exactClosingValue.toNumber();
-  const finalClosingRate =
-    finalClosingQty > 0 && exactClosingValue.gt(0)
-      ? exactClosingValue.div(finalClosingQty).toNumber()
-      : MoneyDecimal.max(closingStoredRate, 0).toNumber();
-  return { finalClosingQty, finalClosingRate, finalClosingValue, opening, transactionsWithBalance };
+function resolveClosingRate(
+  finalClosingQty: number,
+  exactClosingValue: import("decimal.js").default,
+  closingStoredRate: import("decimal.js").default
+) {
+  return finalClosingQty > 0 && exactClosingValue.gt(0)
+    ? exactClosingValue.div(finalClosingQty).toNumber()
+    : MoneyDecimal.max(closingStoredRate, 0).toNumber();
 }

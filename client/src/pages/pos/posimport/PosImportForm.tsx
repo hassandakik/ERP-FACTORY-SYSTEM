@@ -24,6 +24,38 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
   const { isCreditSale, saleCurrency, displayCurrency, exchangeRate, isValidated, hasValidationErrors } = model;
+  const renderCurrencySelector = () =>
+    model.showCurrencySelector && (
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="currency">{t("pos.posImportForm.currencyExcelRatesAreIn")}</Label>
+          <Select value={saleCurrency} onValueChange={(v) => model.setSaleCurrency(v as "USD" | "CFA" | "ZMW")}>
+            <SelectTrigger id="currency" data-testid="select-currency">
+              <SelectValue placeholder={t("pos.posImportForm.selectCurrency")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="USD">USD</SelectItem>
+              {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
+              {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("pos.posImportForm.zmwKwacha")}</SelectItem>}
+            </SelectContent>
+          </Select>
+          {saleCurrency !== "USD" && exchangeRate && (
+            <p className="text-sm text-muted-foreground">
+              {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
+                exchangeRate: formatNumber(exchangeRate, 6),
+                saleCurrency,
+                saleCurrency2: saleCurrency,
+              })}
+            </p>
+          )}
+          {saleCurrency !== "USD" && !exchangeRate && (
+            <p className="text-sm text-destructive">
+              {tNode("pos.posImportForm.noApplicableUsdRateForThis", { saleCurrency })}
+            </p>
+          )}
+        </div>
+      </div>
+    );
   return (
     <Card>
       <CardHeader>
@@ -80,37 +112,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
           </div>
         </div>
 
-        {model.showCurrencySelector && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="currency">{t("pos.posImportForm.currencyExcelRatesAreIn")}</Label>
-              <Select value={saleCurrency} onValueChange={(v) => model.setSaleCurrency(v as "USD" | "CFA" | "ZMW")}>
-                <SelectTrigger id="currency" data-testid="select-currency">
-                  <SelectValue placeholder={t("pos.posImportForm.selectCurrency")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USD">USD</SelectItem>
-                  {displayCurrency === "CFA" && <SelectItem value="CFA">CFA</SelectItem>}
-                  {displayCurrency === "ZMW" && <SelectItem value="ZMW">{t("pos.posImportForm.zmwKwacha")}</SelectItem>}
-                </SelectContent>
-              </Select>
-              {saleCurrency !== "USD" && exchangeRate && (
-                <p className="text-sm text-muted-foreground">
-                  {tNode("pos.posImportForm.rate1UsdAmountsWillBe", {
-                    exchangeRate: formatNumber(exchangeRate, 6),
-                    saleCurrency,
-                    saleCurrency2: saleCurrency,
-                  })}
-                </p>
-              )}
-              {saleCurrency !== "USD" && !exchangeRate && (
-                <p className="text-sm text-destructive">
-                  {tNode("pos.posImportForm.noApplicableUsdRateForThis", { saleCurrency })}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+        {renderCurrencySelector()}
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
@@ -184,13 +186,7 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
             variant="outline"
             data-testid="button-validate"
           >
-            {isValidated ? (
-              hasValidationErrors ? (
-                <XCircle className="h-4 w-4 me-2 text-destructive" />
-              ) : (
-                <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
-              )
-            ) : null}
+            {renderValidationState(isValidated, hasValidationErrors)}
             {model.validateMutation.isPending ? "Validating..." : "Validate"}
           </Button>
 
@@ -211,4 +207,14 @@ export function PosImportForm({ model }: { model: PosImportModel }) {
       </CardContent>
     </Card>
   );
+}
+
+function renderValidationState(isValidated: boolean, hasValidationErrors: boolean | undefined) {
+  return isValidated ? (
+    hasValidationErrors ? (
+      <XCircle className="h-4 w-4 me-2 text-destructive" />
+    ) : (
+      <CheckCircle className="h-4 w-4 me-2 text-success-soft-foreground" />
+    )
+  ) : null;
 }

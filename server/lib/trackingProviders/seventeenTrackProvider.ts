@@ -204,49 +204,57 @@ export async function track(containerNumber: string, carrierCode?: number): Prom
     const latestStatus = trackInfo.latest_status?.status ?? null;
     const latestLocation = trackInfo.latest_event?.location ?? null;
     const latestEventDate = parseIsoDate(trackInfo.latest_event?.time_iso ?? trackInfo.latest_event?.time_utc);
-    const latestDescription = trackInfo.latest_event?.description ?? null;
-
-    // ── Parse full events list from tracking.providers[0].events ─────────────
-    const rawEvents: T17Event[] = trackInfo.tracking?.providers?.[0]?.events ?? [];
-    const events: TrackingEvent[] = rawEvents.map((ev) => ({
-      date: parseIsoDate(ev.time_iso ?? ev.time_utc),
-      status: ev.sub_status ?? ev.stage ?? null,
-      location: ev.location ?? null,
-      description: ev.description ?? null,
-    }));
+    const { latestDescription, events } = parseTrackingEvents(trackInfo);
 
     // ── Parse ETA from time_metrics.estimated_delivery_date ──────────────────
-    let eta: string | null = null;
-    const edFrom = trackInfo.time_metrics?.estimated_delivery_date?.from;
-    const edTo = trackInfo.time_metrics?.estimated_delivery_date?.to;
-    const edRaw = edTo ?? edFrom;
-    if (edRaw) {
-      const d = new Date(edRaw);
-      if (!isNaN(d.getTime())) eta = d.toISOString().slice(0, 10);
-    }
+    const resolveEta = () => {
+      let eta: string | null = null;
+      const edFrom = trackInfo.time_metrics?.estimated_delivery_date?.from;
+      const edTo = trackInfo.time_metrics?.estimated_delivery_date?.to;
+      const edRaw = edTo ?? edFrom;
+      if (edRaw) {
+        const d = new Date(edRaw);
+        if (!isNaN(d.getTime())) eta = d.toISOString().slice(0, 10);
+      }
 
-    // If no explicit ETA, fall back to the arrival milestone date
-    if (!eta && latestEventDate && latestStatus?.toLowerCase().includes("delivered")) {
-      // Container already delivered — use latest event date as ETA
-      eta = latestEventDate.toISOString().slice(0, 10);
-    }
+      // If no explicit ETA, fall back to the arrival milestone date
+      if (!eta && latestEventDate && latestStatus?.toLowerCase().includes("delivered")) {
+        // Container already delivered — use latest event date as ETA
+        eta = latestEventDate.toISOString().slice(0, 10);
+      }
 
-    return {
-      success: true,
-      provider: "17track",
-      carrier: null,
-      containerNumber,
-      latestStatus,
-      latestLocation,
-      latestEventDate,
-      latestDescription,
-      eta,
-      events,
-      raw: data,
+      return {
+        success: true,
+        provider: "17track",
+        carrier: null,
+        containerNumber,
+        latestStatus,
+        latestLocation,
+        latestEventDate,
+        latestDescription,
+        eta,
+        events,
+        raw: data,
+      };
     };
+    return resolveEta();
   } catch (err: unknown) {
     return emptyResult(containerNumber, {
       error: getErrorMessage(err) ?? "Unknown error",
     });
   }
+}
+
+function parseTrackingEvents(trackInfo: T17TrackInfo) {
+  const latestDescription = trackInfo.latest_event?.description ?? null;
+
+  // ── Parse full events list from tracking.providers[0].events ─────────────
+  const rawEvents: T17Event[] = trackInfo.tracking?.providers?.[0]?.events ?? [];
+  const events: TrackingEvent[] = rawEvents.map((ev) => ({
+    date: parseIsoDate(ev.time_iso ?? ev.time_utc),
+    status: ev.sub_status ?? ev.stage ?? null,
+    location: ev.location ?? null,
+    description: ev.description ?? null,
+  }));
+  return { latestDescription, events };
 }

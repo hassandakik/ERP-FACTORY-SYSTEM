@@ -39,9 +39,7 @@ function dates(req: Request) {
 }
 
 async function build(req: Request): Promise<EurStatement> {
-  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
-  const walletId = Number(req.params.id);
-  if (!companyId || !Number.isSafeInteger(walletId) || walletId <= 0) throw new Error("Select a valid FX wallet");
+  const { companyId, walletId } = readWalletScope(req);
   if (!(await fxAgentTablesExist())) throw new Error("FX wallet migration required");
   const { fromDate, toDate } = dates(req);
   const showDeleted = req.query.showDeleted === "true";
@@ -77,10 +75,7 @@ async function build(req: Request): Promise<EurStatement> {
   for (const op of ops.rows) {
     const kind = String(op.kind),
       date = String(op.date).slice(0, 10);
-    const eurIn = kind === "USD_TO_EUR" ? toMoney(String(op.targetAmount)) : toMoney(0);
-    const eurOut =
-      kind === "EUR_SETTLEMENT" || kind === "EUR_TO_USD_REVERSAL" ? toMoney(String(op.sourceAmount)) : toMoney(0);
-    if (eurIn.isZero() && eurOut.isZero()) throw new Error("Unsupported EUR wallet operation");
+    const { eurIn, eurOut } = calculateEuroFlow(kind, op);
     balance = balance.plus(eurIn).minus(eurOut);
     if (balance.lt(0)) throw new Error("Invalid negative EUR wallet balance");
     if (fromDate && date < fromDate) {
@@ -89,26 +84,29 @@ async function build(req: Request): Promise<EurStatement> {
     }
     totalIn = totalIn.plus(eurIn);
     totalOut = totalOut.plus(eurOut);
-    const beneficiary = op.beneficiary ? String(op.beneficiary) : null;
-    const description =
-      kind === "USD_TO_EUR"
-        ? "USD converted to EUR"
-        : kind === "EUR_TO_USD_REVERSAL"
-          ? "EUR conversion reversed"
-          : "EUR payment" + (beneficiary ? " to " + beneficiary : "");
-    rows.push({
-      id: Number(op.id),
-      date,
-      kind,
-      description,
-      detail: String(op.narration || ""),
-      eurIn: eurIn.toFixed(6),
-      eurOut: eurOut.toFixed(6),
-      balance: balance.toFixed(6),
-      rateUsdPerEur: String(op.rate),
-      voucherId: op.voucherId == null ? null : Number(op.voucherId),
-      deleted: false,
-    });
+    const formatBeneficiary = () => {
+      const beneficiary = op.beneficiary ? String(op.beneficiary) : null;
+      const description =
+        kind === "USD_TO_EUR"
+          ? "USD converted to EUR"
+          : kind === "EUR_TO_USD_REVERSAL"
+            ? "EUR conversion reversed"
+            : "EUR payment" + (beneficiary ? " to " + beneficiary : "");
+      rows.push({
+        id: Number(op.id),
+        date,
+        kind,
+        description,
+        detail: String(op.narration || ""),
+        eurIn: eurIn.toFixed(6),
+        eurOut: eurOut.toFixed(6),
+        balance: balance.toFixed(6),
+        rateUsdPerEur: String(op.rate),
+        voucherId: op.voucherId == null ? null : Number(op.voucherId),
+        deleted: false,
+      });
+    };
+    formatBeneficiary();
   }
   // Cancelled EUR payouts have been removed from active balances. Show the
   // immutable audit snapshot on request without replaying its cash movement.
@@ -257,4 +255,19 @@ export function registerFactoryFxAgentStatementRoutes(app: Express) {
       if (!res.headersSent) res.status(400).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function readWalletScope(req: Request) {
+  const companyId = Number(req.session.factoryCompanyId || req.session.currentCompanyId || 0);
+  const walletId = Number(req.params.id);
+  if (!companyId || !Number.isSafeInteger(walletId) || walletId <= 0) throw new Error("Select a valid FX wallet");
+  return { companyId, walletId };
+}
+
+function calculateEuroFlow(kind: string, op: Record<string, unknown>) {
+  const eurIn = kind === "USD_TO_EUR" ? toMoney(String(op.targetAmount)) : toMoney(0);
+  const eurOut =
+    kind === "EUR_SETTLEMENT" || kind === "EUR_TO_USD_REVERSAL" ? toMoney(String(op.sourceAmount)) : toMoney(0);
+  if (eurIn.isZero() && eurOut.isZero()) throw new Error("Unsupported EUR wallet operation");
+  return { eurIn, eurOut };
 }

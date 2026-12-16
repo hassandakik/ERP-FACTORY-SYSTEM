@@ -66,16 +66,8 @@ export function classifyPermission(req: Pick<Request, "path" | "method">): SpPer
   // classified before the generic sales rule below: the path contains "sales",
   // which would otherwise grant it to any sales-entry user via sp_sales_create.
   if (path === "/golden-coast/equity-sales-cash-settlement" && method === "POST") return "sp_owner_withdrawal";
-  if (
-    path.includes("/report/") ||
-    path.includes("/export") ||
-    path.includes("reconciliation") ||
-    path.includes("profit-splits") ||
-    path.includes("profit-correction")
-  )
-    return "sp_reports";
-  if (path.includes("/sales/") && path.endsWith("/reverse")) return "sp_sales_reverse";
-  if (path.includes("offload") && path.endsWith("/reverse")) return "sp_offload_reverse";
+  const resolveExportResult = resolveExport(path);
+  if (resolveExportResult !== undefined) return resolveExportResult;
   if ((path === "/offload" || path === "/golden-coast/phase8/offload") && method === "POST") return "sp_offload";
   if (path.includes("container") && method !== "GET") return "sp_container_manage";
   if ((path.includes("sales") || path.includes("sale")) && method !== "GET") return "sp_sales_create";
@@ -126,14 +118,7 @@ function sensitiveRequirement(req: Request): { confirmation: string; requireReas
     return { confirmation: "REVERSE SP OFFLOAD", requireReason: true };
   if (path.includes("opening-stock") && req.method !== "GET")
     return { confirmation: "POST SP OPENING STOCK", requireReason: true };
-  if (path === "/golden-coast/profit-correction" && req.method === "POST")
-    return { confirmation: "ADJUST SP PROFIT", requireReason: true };
-  if (path.includes("profit-splits") && req.method === "POST")
-    return { confirmation: "FINALIZE SP PROFIT SPLIT", requireReason: true };
-  if ((path.includes("migration") || path.includes("cutover")) && req.method !== "GET")
-    return { confirmation: "RUN SP MIGRATION", requireReason: true };
-  if (path.includes("setup") && req.method !== "GET") return { confirmation: "CHANGE SP SETUP", requireReason: true };
-  return null;
+  return resolveGoldenCoast(path, req);
 }
 
 function sanitizedBody(body: unknown): unknown {
@@ -167,9 +152,7 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
     const companyId = await requireSpCompany(req, res);
     if (!companyId) return;
 
-    const permission = classifyPermission(req);
-    const userId = String(req.user?.id ?? req.session.userId ?? "");
-    const role = String(req.user?.role ?? req.session.currentRole ?? "");
+    const { userId, role, permission } = actorPermission(req);
     if (!userId || !(await hasPermission(companyId, userId, role, permission))) {
       await db.execute(sql`
         INSERT INTO sp_audit_events(company_id, user_id, username, role, permission, action, method, path, status_code, request_body)
@@ -182,9 +165,7 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
       return;
     }
 
-    const sensitive = sensitiveRequirement(req);
-    const reason = String(req.body?.reason ?? "").trim();
-    const confirmation = String(req.body?.confirmation ?? "").trim();
+    const { reason, sensitive, confirmation } = readConfirmation(req);
     // Correction value/reason are stored in the Developer-only correction audit,
     // not copied into the broadly accessible Supplier Partner activity feed.
     const isPrivateProfitCorrection = req.path === "/golden-coast/profit-correction";
@@ -275,4 +256,42 @@ export function registerSpAccessControl(app: SpMiddlewareMount): void {
   app.use("/api/sp", requireAuth, (req, res, next) => {
     void enforceSpAccess(req, res, next);
   });
+}
+
+function resolveExport(path: string) {
+  if (
+    path.includes("/report/") ||
+    path.includes("/export") ||
+    path.includes("reconciliation") ||
+    path.includes("profit-splits") ||
+    path.includes("profit-correction")
+  )
+    return "sp_reports";
+  if (path.includes("/sales/") && path.endsWith("/reverse")) return "sp_sales_reverse";
+  if (path.includes("offload") && path.endsWith("/reverse")) return "sp_offload_reverse";
+}
+
+function resolveGoldenCoast(path: string, req: Request) {
+  if (path === "/golden-coast/profit-correction" && req.method === "POST")
+    return { confirmation: "ADJUST SP PROFIT", requireReason: true };
+  if (path.includes("profit-splits") && req.method === "POST")
+    return { confirmation: "FINALIZE SP PROFIT SPLIT", requireReason: true };
+  if ((path.includes("migration") || path.includes("cutover")) && req.method !== "GET")
+    return { confirmation: "RUN SP MIGRATION", requireReason: true };
+  if (path.includes("setup") && req.method !== "GET") return { confirmation: "CHANGE SP SETUP", requireReason: true };
+  return null;
+}
+
+function actorPermission(req: Request) {
+  const permission = classifyPermission(req);
+  const userId = String(req.user?.id ?? req.session.userId ?? "");
+  const role = String(req.user?.role ?? req.session.currentRole ?? "");
+  return { userId, role, permission };
+}
+
+function readConfirmation(req: Request) {
+  const sensitive = sensitiveRequirement(req);
+  const reason = String(req.body?.reason ?? "").trim();
+  const confirmation = String(req.body?.confirmation ?? "").trim();
+  return { reason, sensitive, confirmation };
 }

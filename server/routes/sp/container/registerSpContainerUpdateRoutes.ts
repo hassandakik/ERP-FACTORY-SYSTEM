@@ -7,7 +7,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { spContainers, voucherEntries, vouchers } from "@shared/schema";
 import { getSpAccount, parseNum, requireSpCompany } from "../spHelpers";
 import { parseMoneyInput, toMoney } from "../../../lib/money";
-import { postFactoryPartyLineVoucherTx, usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryPartyLineVoucherTx,
+  usdLineAmounts,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,
@@ -85,9 +88,8 @@ export function registerSpContainerUpdateRoutes(app: Express) {
           const newInvoiceDate = invoiceDate ?? lockedExisting.invoiceDate;
 
           // Update container fields
-          const [updatedContainer] = await tx
-            .update(spContainers)
-            .set({
+          const updatePartnerContainer = () =>
+            tx.update(spContainers).set({
               supplierId: supplierIdNum,
               supplierName: newSupplierName,
               containerNumber: containerNumber !== undefined ? containerNumber || null : lockedExisting.containerNumber,
@@ -100,7 +102,8 @@ export function registerSpContainerUpdateRoutes(app: Express) {
               fumigationUsd: String(parseNum(fumigationUsd ?? lockedExisting.fumigationUsd)),
               documentChargesUsd: String(parseNum(documentChargesUsd ?? lockedExisting.documentChargesUsd)),
               notes: notes !== undefined ? notes || null : lockedExisting.notes,
-            })
+            });
+          const [updatedContainer] = await updatePartnerContainer()
             .where(and(eq(spContainers.id, containerId), eq(spContainers.companyId, companyId)))
             .returning();
 

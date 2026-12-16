@@ -82,7 +82,7 @@ export function registerLocationReportRoutes(app: Express) {
         if (location.companyId !== companyId) return res.status(403).json({ message: "Access denied" });
 
         const includeCost = parseIncludeCost(req.body?.includeCost);
-        const hasGroupFilter = Object.prototype.hasOwnProperty.call(req.body ?? {}, "stockGroupId");
+        const hasGroupFilter = resolveHasGroupFilter(req);
         let stockGroupId: number | null | undefined = undefined;
         let stockGroupName: string | null = null;
 
@@ -146,7 +146,7 @@ export function registerLocationReportRoutes(app: Express) {
         try {
           await logAudit({
             userId: getSessionUserId(req),
-            username: req.session.username || "unknown",
+            username: getUsername(req),
             companyId,
             action: "send_location_stock_whatsapp",
             tableName: "location_whatsapp_stock_deliveries",
@@ -155,7 +155,7 @@ export function registerLocationReportRoutes(app: Express) {
             changes: {
               source: { old: null, new: "manual" },
               includeCost: { old: null, new: includeCost },
-              stockGroupId: { old: null, new: stockGroupId ?? null },
+              stockGroupId: getStockGroupId(stockGroupId),
               stockGroupName: { old: null, new: stockGroupName },
               itemCount: { old: null, new: result.itemCount },
               pageCount: { old: null, new: result.pageCount },
@@ -185,4 +185,16 @@ export function registerLocationReportRoutes(app: Express) {
       }
     }
   );
+}
+
+function resolveHasGroupFilter(req: Request) {
+  return Object.prototype.hasOwnProperty.call(req.body ?? {}, "stockGroupId");
+}
+
+function getStockGroupId(stockGroupId: number | null | undefined) {
+  return { old: null, new: stockGroupId ?? null };
+}
+
+function getUsername(req: Request) {
+  return req.session.username || "unknown";
 }

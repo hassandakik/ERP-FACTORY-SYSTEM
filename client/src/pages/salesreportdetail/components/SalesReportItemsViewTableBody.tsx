@@ -118,6 +118,18 @@ export function SalesReportItemsViewTableBody({
               group.locationBreakdown.map((loc) => {
                 const locRowKey = `${itemKey}-${loc.locationKey}`;
                 const isLocExpanded = expandedLocations.has(locRowKey);
+                const renderLocationCount = () =>
+                  multipleLocations ? (
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-normal ${locationColorMap.get(loc.locationKey)?.badge ?? ""}`}
+                    >
+                      {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
+                    </span>
+                  ) : (
+                    <Badge variant="outline" className="text-xs font-normal">
+                      {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
+                    </Badge>
+                  );
                 return (
                   <Fragment key={locRowKey}>
                     {/* Location summary row for this item */}
@@ -127,13 +139,7 @@ export function SalesReportItemsViewTableBody({
                       className="cursor-pointer hover-elevate text-sm"
                       onClick={() => toggleLocation(locRowKey)}
                     >
-                      <TableCell className="py-1.5 pe-0 w-6 ps-8">
-                        {isLocExpanded ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
-                        )}
-                      </TableCell>
+                      <TableCell className="py-1.5 pe-0 w-6 ps-8">{renderExpansionIcon(isLocExpanded)}</TableCell>
                       <TableCell className="py-1.5 ps-4">
                         <div className="flex items-center gap-2">
                           {multipleLocations &&
@@ -152,17 +158,7 @@ export function SalesReportItemsViewTableBody({
                           >
                             {loc.locationName}
                           </span>
-                          {multipleLocations ? (
-                            <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-normal ${locationColorMap.get(loc.locationKey)?.badge ?? ""}`}
-                            >
-                              {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
-                            </span>
-                          ) : (
-                            <Badge variant="outline" className="text-xs font-normal">
-                              {loc.items.length} sale{loc.items.length !== 1 ? "s" : ""}
-                            </Badge>
-                          )}
+                          {renderLocationCount()}
                         </div>
                       </TableCell>
                       {col("qty") && (
@@ -267,5 +263,13 @@ export function SalesReportItemsViewTableBody({
         );
       })}
     </TableBody>
+  );
+}
+
+function renderExpansionIcon(isLocExpanded: boolean) {
+  return isLocExpanded ? (
+    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+  ) : (
+    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
   );
 }

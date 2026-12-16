@@ -161,7 +161,7 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
     for (const candidate of candidates) {
       if (candidate.state === "acknowledged") continue;
       // Stop after a conflict/rejection: later writes may depend on this one.
-      if (candidate.state !== "pending" && candidate.state !== "sending") break;
+      if (getCandidateState(candidate)) break;
       if (!isAutoReplayAllowed(candidate.method, candidate.url)) break;
       if (candidate.dependencies.length > 0) {
         const parents = await db.offlineOperations.bulkGet(candidate.dependencies);
@@ -190,17 +190,8 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
       } catch {
         savedPayload = null;
       }
-      const savedId =
-        savedPayload && typeof savedPayload === "object" && !Array.isArray(savedPayload)
-          ? (savedPayload as Record<string, unknown>).clientRequestId
-          : undefined;
-      if (
-        item.mode !== "erp" ||
-        item.entityType !== "voucher-with-entries" ||
-        savedId !== item.id ||
-        !validateOfflinePayload(savedPayload) ||
-        !isVettedOfflineVoucherPayload(savedPayload)
-      ) {
+      const savedId = getSavedId(savedPayload);
+      if (isErpMode(item, savedId, savedPayload)) {
         await settleOperation(item.id, "needs_review", {
           lastError: "OFFLINE_SAVED_OPERATION_SHAPE_UNSUPPORTED",
         });
@@ -270,7 +261,7 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
         await settleOperation(item.id, "pending", {
           attempts,
           nextAttemptAt: Date.now() + offlineRetryDelay(attempts),
-          lastError: error instanceof Error ? error.message : String("OFFLINE_TRANSPORT_FAILED"),
+          lastError: getLastError(error),
         });
         summary.retried++;
         break;
@@ -280,4 +271,28 @@ export async function deliverOfflineOperations(transport: typeof fetch = fetch):
   } finally {
     processing = false;
   }
+}
+
+function getSavedId(savedPayload: unknown) {
+  return savedPayload && typeof savedPayload === "object" && !Array.isArray(savedPayload)
+    ? (savedPayload as Record<string, unknown>).clientRequestId
+    : undefined;
+}
+
+function isErpMode(item: OfflineOperation, savedId: unknown, savedPayload: unknown) {
+  return (
+    item.mode !== "erp" ||
+    item.entityType !== "voucher-with-entries" ||
+    savedId !== item.id ||
+    !validateOfflinePayload(savedPayload) ||
+    !isVettedOfflineVoucherPayload(savedPayload)
+  );
+}
+
+function getLastError(error: unknown) {
+  return error instanceof Error ? error.message : String("OFFLINE_TRANSPORT_FAILED");
+}
+
+function getCandidateState(candidate: OfflineOperation) {
+  return candidate.state !== "pending" && candidate.state !== "sending";
 }

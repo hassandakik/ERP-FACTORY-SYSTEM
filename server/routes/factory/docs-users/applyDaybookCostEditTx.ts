@@ -52,19 +52,20 @@ export async function applyDaybookCostEditTx(
   if (sourceType === "BASE_MATERIAL" || entry.txType === "OFFLOAD_RAW_STOCK") {
     // Editing base material cost: derive new ratePerKg from amount / actualKg
     const actualKg = toMoney(container.actualReceivedKg);
-    if (actualKg.lessThanOrEqualTo(0)) throw new Error("Container has no received weight");
-    const newRate = parsedAmount.dividedBy(actualKg);
-    const ccy = newCurrencyCode || container.currencyCode || "USD";
+    const newRate = getNewRate(actualKg, parsedAmount);
+    const updatedCurrency = () => newCurrencyCode || container.currencyCode || "USD";
+    const ccy = updatedCurrency();
     await tx
       .update(factoryContainers)
       .set({ ratePerKg: newRate.toFixed(6), currencyCode: ccy, updatedAt: new Date() })
       .where(eq(factoryContainers.id, containerId));
   } else if (sourceType === "FREIGHT" || entry.txType === "FREIGHT") {
-    const ccy =
+    const getCurrency = () =>
       newCurrencyCode ||
       (container as { freightCurrencyCode: unknown }).freightCurrencyCode ||
       container.currencyCode ||
       "USD";
+    const ccy = getCurrency();
     let fx: string;
     if (requestFx) {
       fx = requestFx.toFixed(); // fresh explicit request input — trust it even if it equals 1
@@ -115,12 +116,12 @@ export async function applyDaybookCostEditTx(
     await tx.insert(factoryDutyAuditLog).values({
       companyId,
       containerId,
-      oldDutyAmount: oldDuty || "0",
+      oldDutyAmount: previousDutyAmount(oldDuty),
       newDutyAmount: amountText,
       oldDutyStatus: "CONFIRMED",
       newDutyStatus: "CONFIRMED",
       notes: `Edited via daybook cost-edit. Reason: ${reason.trim()}`,
-      updatedByUserId: String(userId || "system"),
+      updatedByUserId: getEditorId(userId),
     });
   } else if (sourceType === "CONTAINER_OC") {
     await tx
@@ -128,8 +129,7 @@ export async function applyDaybookCostEditTx(
       .set({ otherCharges: amountText, updatedAt: new Date() })
       .where(eq(factoryContainers.id, containerId));
   } else if (sourceType === "OFFLOAD_ADDITIONAL" || sourceType === "POST_OFFLOAD_ADDITIONAL") {
-    const chargeId = toPositiveInteger(meta.chargeId) ?? null;
-    if (!chargeId) throw new Error("Missing chargeId in metaJson — cannot update individual additional charge");
+    const chargeId = getChargeId(meta);
     await tx
       .update(factoryOffloadAdditionalCharges)
       .set({ amount: amountText })
@@ -145,4 +145,24 @@ export async function applyDaybookCostEditTx(
         .where(eq(factoryContainers.id, containerId));
     }
   }
+}
+
+function getChargeId(meta: Record<string, unknown>) {
+  const chargeId = toPositiveInteger(meta.chargeId) ?? null;
+  if (!chargeId) throw new Error("Missing chargeId in metaJson — cannot update individual additional charge");
+  return chargeId;
+}
+
+function getNewRate(actualKg: import("decimal.js").default, parsedAmount: import("decimal.js").default) {
+  if (actualKg.lessThanOrEqualTo(0)) throw new Error("Container has no received weight");
+  const newRate = parsedAmount.dividedBy(actualKg);
+  return newRate;
+}
+
+function getEditorId(userId: string | null) {
+  return String(userId || "system");
+}
+
+function previousDutyAmount(oldDuty: string | null) {
+  return oldDuty || "0";
 }

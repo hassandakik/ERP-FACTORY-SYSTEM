@@ -82,7 +82,7 @@ export default function FactoryInvoiceLoadingScan() {
   }
 
   if (isError || (!isLoading && !summary)) {
-    const msg = error?.message || "Invoice not found";
+    const msg = getMessage(error);
     return (
       <div className="flex flex-col items-center justify-center h-full p-6 gap-3">
         <p className="text-destructive font-medium">{msg}</p>
@@ -98,6 +98,35 @@ export default function FactoryInvoiceLoadingScan() {
 
   const inv = summary.invoice;
 
+  const renderSessionState = () =>
+    !activeSessionId &&
+    !isFullyLoaded &&
+    summary.totals.remaining > 0 &&
+    summary.sessions.some((s) => s.status === "COMPLETED") && (
+      <Card className="border-warning-soft-border">
+        <CardContent className="pt-4 pb-4 flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <FilePlus className="h-5 w-5 text-warning-soft-foreground shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-warning-soft-foreground">
+                {summary.totals.remaining} bale{summary.totals.remaining !== 1 ? "s" : ""} not loaded
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Create a new proforma with the remaining items so you can start a new loading.
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={() => createRemainingProformaMutation.mutate()}
+            disabled={createRemainingProformaMutation.isPending}
+            data-testid="button-create-remaining-proforma"
+          >
+            <FilePlus className="h-4 w-4 me-1" />
+            {createRemainingProformaMutation.isPending ? "Creating…" : "Create Proforma for Remaining"}
+          </Button>
+        </CardContent>
+      </Card>
+    );
   return (
     <div
       className={`mx-auto flex min-h-full max-w-5xl flex-col space-y-4 sm:p-6 ${activeSessionId && currentSession ? `${FACTORY_MOBILE_ACTION_BAR_CLEARANCE} sm:pb-6` : ""}`}
@@ -177,34 +206,7 @@ export default function FactoryInvoiceLoadingScan() {
         />
       )}
 
-      {!activeSessionId &&
-        !isFullyLoaded &&
-        summary.totals.remaining > 0 &&
-        summary.sessions.some((s) => s.status === "COMPLETED") && (
-          <Card className="border-warning-soft-border">
-            <CardContent className="pt-4 pb-4 flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <FilePlus className="h-5 w-5 text-warning-soft-foreground shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-warning-soft-foreground">
-                    {summary.totals.remaining} bale{summary.totals.remaining !== 1 ? "s" : ""} not loaded
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Create a new proforma with the remaining items so you can start a new loading.
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={() => createRemainingProformaMutation.mutate()}
-                disabled={createRemainingProformaMutation.isPending}
-                data-testid="button-create-remaining-proforma"
-              >
-                <FilePlus className="h-4 w-4 me-1" />
-                {createRemainingProformaMutation.isPending ? "Creating…" : "Create Proforma for Remaining"}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+      {renderSessionState()}
 
       {summary.sessions.length > 0 && (
         <SessionHistoryCard
@@ -220,14 +222,7 @@ export default function FactoryInvoiceLoadingScan() {
         <EmptyState
           icon={Package}
           title="No loading sessions yet for this invoice."
-          action={
-            !isFullyLoaded ? (
-              <Button onClick={() => setShowStartForm(true)} data-testid="button-show-start-form-empty">
-                <Play className="h-4 w-4 me-1" />
-                Start Loading
-              </Button>
-            ) : undefined
-          }
+          action={renderLoadingAction(isFullyLoaded, setShowStartForm)}
         />
       )}
 
@@ -272,4 +267,17 @@ export default function FactoryInvoiceLoadingScan() {
       />
     </div>
   );
+}
+
+function getMessage(error: Error | null) {
+  return error?.message || "Invoice not found";
+}
+
+function renderLoadingAction(isFullyLoaded: boolean, setShowStartForm: React.Dispatch<React.SetStateAction<boolean>>) {
+  return !isFullyLoaded ? (
+    <Button onClick={() => setShowStartForm(true)} data-testid="button-show-start-form-empty">
+      <Play className="h-4 w-4 me-1" />
+      Start Loading
+    </Button>
+  ) : undefined;
 }

@@ -7,7 +7,10 @@ import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import { ORPHAN_RETIREMENT_REASON } from "./undoScope";
-import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { loadTransferRow, type StoredTransferRow } from "./repairRun";
 import type { DbTransaction } from "../../db";
 import type { repairMissingVoucherEntries } from "./repairMissingVoucherEntries";
@@ -22,20 +25,7 @@ export async function repairOrphanedTransferSides(
 ) {
   // ── 3. Fix orphaned transfer sides ────────────────────────────────────
   // Delete the orphaned voucher (and its entries) and the transfer link.
-  const transferRows = await tx.execute(sql`
-            SELECT
-              ict.id, ict.transfer_type, ict.from_company_id, ict.to_company_id,
-              ict.transfer_date, ict.amount, ict.from_ledger_account_id, ict.to_ledger_account_id,
-              ict.from_voucher_id, ict.to_voucher_id, ict.description, ict.source_payment_id,
-              fv.deleted_at AS from_deleted,
-              tv.deleted_at AS to_deleted,
-              (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = ict.from_voucher_id) AS from_entry_count,
-              (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = ict.to_voucher_id)   AS to_entry_count
-            FROM inter_company_transfers ict
-            LEFT JOIN vouchers fv ON fv.id = ict.from_voucher_id
-            LEFT JOIN vouchers tv ON tv.id = ict.to_voucher_id
-            WHERE ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId}
-          `);
+  const transferRows = await findTransferVoucher(tx, companyId);
 
   for (const row of resultRows<{
     id: number;
@@ -55,33 +45,41 @@ export async function repairOrphanedTransferSides(
     from_entry_count: string | number | null;
     to_entry_count: string | number | null;
   }>(transferRows)) {
-    const fromBroken = !!row.from_deleted || Number(row.from_entry_count ?? 0) === 0;
-    const toBroken = !!row.to_deleted || Number(row.to_entry_count ?? 0) === 0;
-    const fromExists = !!row.from_voucher_id;
-    const toExists = !!row.to_voucher_id;
+    const classifyBrokenTransfer = () => {
+      const fromBroken = !!row.from_deleted || Number(row.from_entry_count ?? 0) === 0;
+      const toBroken = !!row.to_deleted || Number(row.to_entry_count ?? 0) === 0;
+      const fromExists = !!row.from_voucher_id;
+      const toExists = !!row.to_voucher_id;
 
-    const isOrphaned = (fromBroken && toExists && !toBroken) || (toBroken && fromExists && !fromBroken);
+      const isOrphaned = (fromBroken && toExists && !toBroken) || (toBroken && fromExists && !fromBroken);
+      return { isOrphaned, fromBroken };
+    };
+    const { isOrphaned, fromBroken } = classifyBrokenTransfer();
     if (!isOrphaned) continue;
 
     // Save snapshot of the transfer record before deleting
-    const transferSnap = {
-      id: Number(row.id),
-      transferType: row.transfer_type,
-      fromCompanyId: Number(row.from_company_id),
-      toCompanyId: Number(row.to_company_id),
-      transferDate: row.transfer_date,
-      amount: String(row.amount),
-      fromLedgerAccountId: Number(row.from_ledger_account_id),
-      toLedgerAccountId: Number(row.to_ledger_account_id),
-      fromVoucherId: row.from_voucher_id ? Number(row.from_voucher_id) : null,
-      toVoucherId: row.to_voucher_id ? Number(row.to_voucher_id) : null,
-      description: row.description ?? null,
-      sourcePaymentId: row.source_payment_id ? Number(row.source_payment_id) : null,
-    };
+    const getOrphanContext = () => {
+      const transferSnap = {
+        id: Number(row.id),
+        transferType: row.transfer_type,
+        fromCompanyId: Number(row.from_company_id),
+        toCompanyId: Number(row.to_company_id),
+        transferDate: row.transfer_date,
+        amount: String(row.amount),
+        fromLedgerAccountId: Number(row.from_ledger_account_id),
+        toLedgerAccountId: Number(row.to_ledger_account_id),
+        fromVoucherId: row.from_voucher_id ? Number(row.from_voucher_id) : null,
+        toVoucherId: row.to_voucher_id ? Number(row.to_voucher_id) : null,
+        description: row.description ?? null,
+        sourcePaymentId: row.source_payment_id ? Number(row.source_payment_id) : null,
+      };
 
-    // Save the orphaned voucher's data for undo
-    const orphanedVid = fromBroken ? Number(row.from_voucher_id) : Number(row.to_voucher_id);
-    const sideCompanyId = fromBroken ? Number(row.from_company_id) : Number(row.to_company_id);
+      // Save the orphaned voucher's data for undo
+      const orphanedVid = fromBroken ? Number(row.from_voucher_id) : Number(row.to_voucher_id);
+      const sideCompanyId = fromBroken ? Number(row.from_company_id) : Number(row.to_company_id);
+      return { orphanedVid, sideCompanyId, transferSnap };
+    };
+    const { orphanedVid, sideCompanyId, transferSnap } = getOrphanContext();
     const [orphVoucher] = await tx.select().from(vouchers).where(eq(vouchers.id, orphanedVid));
     // A side naming a voucher of some other company is corrupt data, not
     // an orphan: leave the transfer and that voucher untouched.
@@ -91,24 +89,28 @@ export async function repairOrphanedTransferSides(
     // A voucher that was already soft-deleted stays as it is: retiring it
     // again and naming it in the snapshot would let undo bring a voucher
     // deleted on purpose back to life.
-    const retireOrphan = !!orphVoucher && orphVoucher.deletedAt === null;
-    if (retireOrphan) {
-      snapshot.orphanedVouchersDeleted.push({
-        id: orphanedVid,
-        voucherNumber: orphVoucher.voucherNumber,
-        companyId: orphVoucher.companyId,
-        totalAmount: String(orphVoucher.totalAmount ?? "0"),
-        voucherType: orphVoucher.voucherType,
-        voucherDate: String(orphVoucher.voucherDate ?? row.transfer_date),
-        description: orphVoucher.description ?? null,
-        entries: orphEntries.map((e) => ({
-          ledgerAccountId: e.ledgerAccountId,
-          debitAmount: String(e.debitAmount),
-          creditAmount: String(e.creditAmount),
-          narration: e.narration ?? null,
-        })),
-      });
-    }
+    const createOrphanRetirement = () => {
+      const retireOrphan = !!orphVoucher && orphVoucher.deletedAt === null;
+      if (retireOrphan) {
+        snapshot.orphanedVouchersDeleted.push({
+          id: orphanedVid,
+          voucherNumber: orphVoucher.voucherNumber,
+          companyId: orphVoucher.companyId,
+          totalAmount: String(orphVoucher.totalAmount ?? "0"),
+          voucherType: orphVoucher.voucherType,
+          voucherDate: String(orphVoucher.voucherDate ?? row.transfer_date),
+          description: orphVoucher.description ?? null,
+          entries: orphEntries.map((e) => ({
+            ledgerAccountId: e.ledgerAccountId,
+            debitAmount: String(e.debitAmount),
+            creditAmount: String(e.creditAmount),
+            narration: e.narration ?? null,
+          })),
+        });
+      }
+      return retireOrphan;
+    };
+    const retireOrphan = createOrphanRetirement();
     snapshot.transfersDeleted.push(transferSnap);
     deletedTransferRows.push(await loadTransferRow(tx, Number(row.id)));
 
@@ -134,12 +136,7 @@ export async function repairOrphanedTransferSides(
   const guarContractIds2 = new Set<number>();
   const guarAmountMap2 = new Map<number, Decimal>();
   for (const row of resultRows(guarRows2)) {
-    const parts = String(row.voucher_number ?? "").split("-");
-    const cid = parseInt(parts[parts.length - 1]);
-    if (!isNaN(cid)) {
-      guarContractIds2.add(cid);
-      guarAmountMap2.set(cid, toMoney(row.total_amount as string));
-    }
+    formatVoucherReference(row, guarContractIds2, guarAmountMap2);
   }
   for (const c of contracts) {
     const gAmt = toMoney(c.guaranteeAmount).toNumber();
@@ -191,4 +188,34 @@ export async function repairOrphanedTransferSides(
         .where(eq(propertyContracts.id, c.id));
     }
   }
+}
+
+function formatVoucherReference(
+  row: Record<string, unknown>,
+  guarContractIds2: Set<number>,
+  guarAmountMap2: Map<number, Decimal>
+) {
+  const parts = String(row.voucher_number ?? "").split("-");
+  const cid = parseInt(parts[parts.length - 1]);
+  if (!isNaN(cid)) {
+    guarContractIds2.add(cid);
+    guarAmountMap2.set(cid, toMoney(row.total_amount as string));
+  }
+}
+
+function findTransferVoucher(tx: DbTransaction, companyId: number) {
+  return tx.execute(sql`
+            SELECT
+              ict.id, ict.transfer_type, ict.from_company_id, ict.to_company_id,
+              ict.transfer_date, ict.amount, ict.from_ledger_account_id, ict.to_ledger_account_id,
+              ict.from_voucher_id, ict.to_voucher_id, ict.description, ict.source_payment_id,
+              fv.deleted_at AS from_deleted,
+              tv.deleted_at AS to_deleted,
+              (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = ict.from_voucher_id) AS from_entry_count,
+              (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = ict.to_voucher_id)   AS to_entry_count
+            FROM inter_company_transfers ict
+            LEFT JOIN vouchers fv ON fv.id = ict.from_voucher_id
+            LEFT JOIN vouchers tv ON tv.id = ict.to_voucher_id
+            WHERE ict.from_company_id = ${companyId} OR ict.to_company_id = ${companyId}
+          `);
 }

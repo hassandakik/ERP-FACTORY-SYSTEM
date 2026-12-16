@@ -106,9 +106,7 @@ export function InvoiceGroupRow({
           </TableCell>
         )}
         {orderRowContext.isColumnVisible("extras") && (
-          <TableCell className="text-end font-mono">
-            {extras ? `${formatNumber(extras, { maximumFractionDigits: 2 })}` : "—"}
-          </TableCell>
+          <TableCell className="text-end font-mono">{formatExtras(extras)}</TableCell>
         )}
         {orderRowContext.isColumnVisible("total") && (
           <TableCell className="text-end font-mono">
@@ -153,4 +151,8 @@ function renderTableCell(group: InvoiceGroupRowProps["group"], isExpanded: boole
       </div>
     </TableCell>
   );
+}
+
+function formatExtras(extras: number) {
+  return extras ? `${formatNumber(extras, { maximumFractionDigits: 2 })}` : "—";
 }

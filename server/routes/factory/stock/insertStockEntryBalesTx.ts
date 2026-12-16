@@ -69,12 +69,7 @@ export async function insertStockEntryBalesTx(
     .for("update");
 
   // Always derive safe floor from actual DB max to handle stale sequences
-  const [maxRow] = await tx
-    .select({
-      m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 100875)`,
-    })
-    .from(factoryBales)
-    .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
+  const [maxRow] = await countExistingBales(tx, companyId);
   const dbMax = Math.max((Number(maxRow?.m) || 199999) + 1, 300000);
 
   let nextNumber: number;
@@ -145,12 +140,16 @@ export async function insertStockEntryBalesTx(
   const baleAttributionRefs: Awaited<ReturnType<typeof resolveStockEntryProductionAttributions>>[number][] = [];
 
   for (const [itemIndex, item] of items.entries()) {
-    const qty = parseInt(item.quantity || item.qty || "1");
-    const rawWeight = item.weightPerBale ?? item.weightPerBaleKg ?? "25";
-    const parsedWeight = parseMoneyInput(String(rawWeight));
-    const weight = parsedWeight && !parsedWeight.isZero() ? parsedWeight : new MoneyDecimal(25);
-    const product = productMap.get(item.productId);
-    if (!product) throw new Error(`Product ID ${item.productId} not found`);
+    const resolveEntryTerms = () => {
+      const qty = parseInt(item.quantity || item.qty || "1");
+      const rawWeight = item.weightPerBale ?? item.weightPerBaleKg ?? "25";
+      const parsedWeight = parseMoneyInput(String(rawWeight));
+      const weight = parsedWeight && !parsedWeight.isZero() ? parsedWeight : new MoneyDecimal(25);
+      const product = productMap.get(item.productId);
+      if (!product) throw new Error(`Product ID ${item.productId} not found`);
+      return { product, weight, qty };
+    };
+    const { product, weight, qty } = resolveEntryTerms();
     const categoryName: string | null = product.categoryId ? categoryMap.get(product.categoryId)?.name || null : null;
     const attribution = productionAttributions[itemIndex];
     // production_price is per bale (as the production value report, the
@@ -202,4 +201,13 @@ export async function insertStockEntryBalesTx(
     baleAttributionRefs,
     insertedBales,
   };
+}
+
+function countExistingBales(tx: DbTransaction, companyId: number) {
+  return tx
+    .select({
+      m: sql<number>`COALESCE(MAX(CAST(REGEXP_REPLACE(reference_number, '[^0-9]', '', 'g') AS BIGINT)), 100875)`,
+    })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.companyId, companyId), sql`reference_number ~ '^REF[0-9]+'`));
 }

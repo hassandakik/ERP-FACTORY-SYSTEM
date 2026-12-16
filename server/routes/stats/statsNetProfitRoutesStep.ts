@@ -36,26 +36,14 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Balance-sheet "as of" date — cumulative approach (everything up to toDate)
   // fromDate is accepted but intentionally ignored for balance-sheet accounts;
   // the balance sheet is always a point-in-time snapshot (as of toDate), not a period.
-  const toDate = req.query.toDate ? String(req.query.toDate) : null;
-
-  // Rounding helper — defined early so it is available throughout the handler
-  const round2 = roundCents;
-
-  // Fetch company to know its base currency (CFA vs USD)
-  // Check the 30-second TTL cache before touching the DB
-  // Monthly SP display uses the business day rather than the Render server's
-  // UTC midnight. GC operates in Lebanon unless a company timezone is set.
-  const businessToday = currentBusinessDate();
-  const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
-  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
-  // Live financial USD presentation depends on a company-specific dated
-  // rate that may have been saved on another Render worker. A process-
-  // local TTL is not a reliable rate revision fence; rebuild live reads.
-  // Dated historical snapshots use locked posted USD and may remain cached.
-  const freshStockRead = req.query.stockAdjustments === "1";
-  const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
-  if (_cached) return { done: true as const, value: res.json(_cached) };
-  if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
+  const { toDate, businessToday, round2 } = resolveReportPeriod(req);
+  const { _cached, freshStockRead, _cacheKey } = resolveProfitCache(req, companyId, toDate, businessToday);
+  const cachedProfitResult = () => {
+    if (_cached) return { done: true as const, value: res.json(_cached) };
+    if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
+  };
+  const cachedProfitResultResult = cachedProfitResult();
+  if (cachedProfitResultResult !== undefined) return cachedProfitResultResult;
 
   // All the report's raw inputs - company row, ledger accounts and the three
   // grouped balance maps - are loaded in ./netProfitDataLoad.
@@ -74,19 +62,23 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
   // count in the posting company, parent link or not.
   // Build excluded-from-expenses set (needed for the P&L expense pass below)
-  const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
-  const excludedFromExpenses = new Set<number>();
-  if (importChargesParent) {
-    excludedFromExpenses.add(importChargesParent.id);
+  const excludedExpenses = () => {
+    const importChargesParent = companyAccounts.find((acc) => acc.code === "IMPORT_CHARGES");
+    const excludedFromExpenses = new Set<number>();
+    if (importChargesParent) {
+      excludedFromExpenses.add(importChargesParent.id);
+      for (const acc of companyAccounts) {
+        if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+      }
+    }
     for (const acc of companyAccounts) {
-      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+      if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
+        excludedFromExpenses.add(acc.id);
+      }
     }
-  }
-  for (const acc of companyAccounts) {
-    if (acc.code === "PURCHASES" || acc.code?.startsWith("PURCHASES_") || isInventoryValuationOnlyAccount(acc)) {
-      excludedFromExpenses.add(acc.id);
-    }
-  }
+    return excludedFromExpenses;
+  };
+  const excludedFromExpenses = excludedExpenses();
 
   // 1. Classify balance-sheet accounts (assets vs liabilities) via shared helper.
   // SP formula: What We Have = Cash + Customer A/R + Stock (from inventory table); What We Owe includes supplier cash payable and Loan/Loans balances.
@@ -229,4 +221,30 @@ function currentBusinessDate() {
   const localDateParts = buildLocalDateParts();
   const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
   return `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
+}
+
+function resolveProfitCache(req: Request, companyId: number, toDate: string | null, businessToday: string) {
+  const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
+  const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
+  // Live financial USD presentation depends on a company-specific dated
+  // rate that may have been saved on another Render worker. A process-
+  // local TTL is not a reliable rate revision fence; rebuild live reads.
+  // Dated historical snapshots use locked posted USD and may remain cached.
+  const freshStockRead = req.query.stockAdjustments === "1";
+  const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
+  return { _cached, freshStockRead, _cacheKey };
+}
+
+function resolveReportPeriod(req: Request) {
+  const toDate = req.query.toDate ? String(req.query.toDate) : null;
+
+  // Rounding helper — defined early so it is available throughout the handler
+  const round2 = roundCents;
+
+  // Fetch company to know its base currency (CFA vs USD)
+  // Check the 30-second TTL cache before touching the DB
+  // Monthly SP display uses the business day rather than the Render server's
+  // UTC midnight. GC operates in Lebanon unless a company timezone is set.
+  const businessToday = currentBusinessDate();
+  return { toDate, businessToday, round2 };
 }

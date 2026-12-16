@@ -78,16 +78,7 @@ export async function receiveOffloadedStockAndDuties({
     if (index === lastItemIndex && !roundingDifference.isZero()) {
       offloadValue = addInventoryValues(offloadValue, roundingDifference);
     }
-    const adjustedRate = divideInventoryValues(offloadValue, data.totalQuantity);
-
-    offloadItemsToStore.push({
-      stockItemId,
-      quantity: data.totalQuantity,
-      rate: adjustedRate,
-      totalValue: offloadValue,
-    });
-
-    if (!newRate.isFinite()) throw new Error(`Calculated rate is infinite for stock item ${stockItemId}`);
+    const adjustedRate = resolveAdjustedRate(offloadValue, data, offloadItemsToStore, stockItemId, newRate);
 
     const existing = await lockInventoryRow(tx, locationId, stockItemId);
 
@@ -116,9 +107,7 @@ export async function receiveOffloadedStockAndDuties({
         weightedAverageRate = divideInventoryValues(newTotalValue, newQuantity);
       }
 
-      if (!weightedAverageRate.isFinite()) {
-        throw new Error(`Calculated weighted average rate is infinite for stock item ${stockItemId}`);
-      }
+      validateAverageRate(weightedAverageRate, stockItemId);
 
       await tx
         .update(schema.inventory)
@@ -144,14 +133,12 @@ export async function receiveOffloadedStockAndDuties({
     }
   }
 
-  const resolvedOffloadDate = offloadDate || new Date().toISOString().split("T")[0];
-  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
-  if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
+  const containerUpdateSet = buildContainerUpdate(offloadDate, duties);
   await tx.update(schema.containers).set(containerUpdateSet).where(eq(schema.containers.id, containerId));
 
   const location = await getLocationById(locationId);
   if (!location) throw new Error("Location not found");
-  const voucherDate = offloadDate || new Date().toISOString().split("T")[0];
+  const voucherDate = getVoucherDate(offloadDate);
 
   const findOrCreateImportChargesParent = async () => {
     let [parentAccount] = await tx
@@ -214,7 +201,7 @@ export async function receiveOffloadedStockAndDuties({
     }
   }
 
-  if (dutiesAccountId && toInventoryDecimal(duties).isPositive()) {
+  if (dutyInventoryAccount(dutiesAccountId, duties)) {
     const dutiesExpenseAccountId = await findOrCreateExpenseAccount("DUTIES", "Duties", importChargesParentId);
     const voucherNumber = `DUTY-${container.containerNumber}-${containerId}`;
     const amount = inventoryMoney(duties);
@@ -246,4 +233,45 @@ export async function receiveOffloadedStockAndDuties({
   }
 
   return { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId };
+}
+
+function buildContainerUpdate(offloadDate: string | undefined, duties: string) {
+  const resolvedOffloadDate = offloadDate || new Date().toISOString().split("T")[0];
+  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
+  if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
+  return containerUpdateSet;
+}
+
+function getVoucherDate(offloadDate: string | undefined) {
+  return offloadDate || new Date().toISOString().split("T")[0];
+}
+
+function resolveAdjustedRate(
+  offloadValue: Decimal,
+  data: { stockItemId: number; totalQuantity: Decimal; weightedRateSum: Decimal },
+  offloadItemsToStore: { stockItemId: number; quantity: Decimal; rate: Decimal; totalValue: Decimal }[],
+  stockItemId: number,
+  newRate: Decimal
+) {
+  const adjustedRate = divideInventoryValues(offloadValue, data.totalQuantity);
+
+  offloadItemsToStore.push({
+    stockItemId,
+    quantity: data.totalQuantity,
+    rate: adjustedRate,
+    totalValue: offloadValue,
+  });
+
+  if (!newRate.isFinite()) throw new Error(`Calculated rate is infinite for stock item ${stockItemId}`);
+  return adjustedRate;
+}
+
+function validateAverageRate(weightedAverageRate: Decimal, stockItemId: number) {
+  if (!weightedAverageRate.isFinite()) {
+    throw new Error(`Calculated weighted average rate is infinite for stock item ${stockItemId}`);
+  }
+}
+
+function dutyInventoryAccount(dutiesAccountId: number | null | undefined, duties: string) {
+  return dutiesAccountId && toInventoryDecimal(duties).isPositive();
 }

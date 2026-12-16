@@ -4,7 +4,11 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { factoryRawStock, factoryMixBatches, factorySuppliers } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
-import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import {
+  containerUsdRate,
+  MixCostAccumulator,
+  supplierLockedUsdRate,
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {
@@ -45,18 +49,7 @@ export async function insertMixBatchTx(
       and(eq(factoryMixBatches.companyId, companyId), sql`${factoryMixBatches.batchCode} LIKE ${"FMB-" + year + "-%"}`)
     );
 
-  let nextNum = 1;
-  for (const b of existingBatches) {
-    const parts = b.batchCode.split("-");
-    const num = parseInt(parts[2]) || 0;
-    if (num >= nextNum) nextNum = num + 1;
-  }
-  const batchCode = `FMB-${year}-${String(nextNum).padStart(4, "0")}`;
-
-  // Wave 11: every source at its USD rate (services/factory/baleCostBasis.ts);
-  // a source with none refuses under perpetual inventory and leaves the
-  // mix unvalued before the cut-over.
-  const mixCost = new MixCostAccumulator();
+  const { mixCost, batchCode } = getMixTerms(existingBatches, year);
   const sourceRecords = [];
 
   if (hasOpeningBatch) {
@@ -155,12 +148,16 @@ export async function insertMixBatchTx(
     );
     if (supplierRawStocks.length > 0 && remaining.gt(0)) {
       const { adjustmentKg, advanceKg } = splitSupplierShortfall(remaining.toFixed(3), addAllowance.toFixed(3));
-      if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
-        throw new MixRawStockShortageError(
-          `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
-        );
-      }
-      const last = supplierRawStocks[supplierRawStocks.length - 1];
+      const getLastBatch = () => {
+        if (advanceKg.gt(0) && (lockedRate === null || lockedRate.lte(0))) {
+          throw new MixRawStockShortageError(
+            `Supplier #${supplierId} needs a known positive locked USD rate before using stock from a future offload.`
+          );
+        }
+        const last = supplierRawStocks[supplierRawStocks.length - 1];
+        return last;
+      };
+      const last = getLastBatch();
       await tx
         .update(factoryRawStock)
         .set({ usedKg: sql`${factoryRawStock.usedKg} + ${remaining.toFixed(3)}` })
@@ -217,4 +214,20 @@ export async function insertMixBatchTx(
     }
   }
   return { batchCode, mixCost, sourceRecords };
+}
+
+function getMixTerms(existingBatches: { batchCode: string }[], year: number) {
+  let nextNum = 1;
+  for (const b of existingBatches) {
+    const parts = b.batchCode.split("-");
+    const num = parseInt(parts[2]) || 0;
+    if (num >= nextNum) nextNum = num + 1;
+  }
+  const batchCode = `FMB-${year}-${String(nextNum).padStart(4, "0")}`;
+
+  // Wave 11: every source at its USD rate (services/factory/baleCostBasis.ts);
+  // a source with none refuses under perpetual inventory and leaves the
+  // mix unvalued before the cut-over.
+  const mixCost = new MixCostAccumulator();
+  return { mixCost, batchCode };
 }

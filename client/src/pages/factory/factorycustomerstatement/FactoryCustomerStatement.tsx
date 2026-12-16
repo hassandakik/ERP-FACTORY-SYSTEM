@@ -29,7 +29,7 @@ export default function FactoryCustomerStatement() {
   );
 
   if (!model.statement) {
-    return (
+    const buildStatementResult = () => (
       <div className="space-y-4 sm:p-6">
         <PageHeader
           title="Customer Statement"
@@ -54,6 +54,7 @@ export default function FactoryCustomerStatement() {
         )}
       </div>
     );
+    return buildStatementResult();
   }
 
   const { customer, currentBalance, currentBalanceSide, openingBalance, openingBalanceSide } = model.statement;
@@ -111,17 +112,7 @@ export default function FactoryCustomerStatement() {
               {currentBalanceSide}
             </Badge>
           </div>
-          {hasOpeningBalance && (
-            <div className="rounded-xl border p-4">
-              <p className="text-xs text-muted-foreground mb-1">Opening Balance</p>
-              <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
-                {fmtMoney(Number(openingBalance || 0))}
-              </p>
-              <Badge variant="outline" className="mt-1 text-xs">
-                {openingBalanceSide}
-              </Badge>
-            </div>
-          )}
+          {renderOpeningBalance(hasOpeningBalance, openingBalance, openingBalanceSide)}
           <div className="rounded-xl border p-4">
             <p className="text-xs text-muted-foreground mb-1">Total Invoices</p>
             <p className="text-2xl font-bold" data-testid="text-total-invoices">
@@ -232,5 +223,21 @@ export default function FactoryCustomerStatement() {
         <RestrictedTabsState />
       )}
     </div>
+  );
+}
+
+function renderOpeningBalance(hasOpeningBalance: boolean, openingBalance: number, openingBalanceSide: string) {
+  return (
+    hasOpeningBalance && (
+      <div className="rounded-xl border p-4">
+        <p className="text-xs text-muted-foreground mb-1">Opening Balance</p>
+        <p className="text-xl font-semibold font-mono" data-testid="text-opening-balance">
+          {fmtMoney(Number(openingBalance || 0))}
+        </p>
+        <Badge variant="outline" className="mt-1 text-xs">
+          {openingBalanceSide}
+        </Badge>
+      </div>
+    )
   );
 }

@@ -90,13 +90,17 @@ export async function buildFactoryCustomerStatement(
       .where(and(eq(customerBalances.companyId, companyId), eq(customerBalances.customerId, customerId))),
   ]);
 
-  const cacheById = new Map(cacheRows.map((row) => [row.id, row]));
-  const invoiceCacheByOrder = new Map<number, (typeof cacheRows)[number]>();
-  for (const row of cacheRows) {
-    if (row.referenceType === "INVOICE" && row.transactionType === "SALE" && row.referenceId) {
-      if (!invoiceCacheByOrder.has(row.referenceId)) invoiceCacheByOrder.set(row.referenceId, row);
+  const initializeInvoiceCache = () => {
+    const cacheById = new Map(cacheRows.map((row) => [row.id, row]));
+    const invoiceCacheByOrder = new Map<number, (typeof cacheRows)[number]>();
+    for (const row of cacheRows) {
+      if (row.referenceType === "INVOICE" && row.transactionType === "SALE" && row.referenceId) {
+        if (!invoiceCacheByOrder.has(row.referenceId)) invoiceCacheByOrder.set(row.referenceId, row);
+      }
     }
-  }
+    return { invoiceCacheByOrder, cacheById };
+  };
+  const { invoiceCacheByOrder, cacheById } = initializeInvoiceCache();
   // INV-GL-{company}-{order}: the order id of this company's invoice journal.
   const invoiceJournalPrefix = `INV-GL-${companyId}-`;
   const invoiceOrderId = (voucherNumber: string | null): number | null => {
@@ -150,29 +154,35 @@ export async function buildFactoryCustomerStatement(
       ...amountsOf(native),
     };
     if (line.source === "factoryInvoice") {
-      const invoiceCache = invoiceCacheByOrder.get(line.sourceId);
-      rows.push({
-        ...base,
-        id: invoiceCache?.id ?? `memo-invoice-${line.sourceId}`,
-        transactionType: "SALE",
-        referenceType: "INVOICE",
-        referenceId: line.sourceId,
-        referenceNumber: line.reference,
-        description: invoiceCache?.description ?? `Invoice ${line.reference ?? ""}`.trim(),
-        rowNote: invoiceCache?.rowNote ?? null,
-      });
+      const populateInvoiceCache = () => {
+        const invoiceCache = invoiceCacheByOrder.get(line.sourceId);
+        rows.push({
+          ...base,
+          id: invoiceCache?.id ?? `memo-invoice-${line.sourceId}`,
+          transactionType: "SALE",
+          referenceType: "INVOICE",
+          referenceId: line.sourceId,
+          referenceNumber: line.reference,
+          description: invoiceCache?.description ?? `Invoice ${line.reference ?? ""}`.trim(),
+          rowNote: invoiceCache?.rowNote ?? null,
+        });
+      };
+      populateInvoiceCache();
     } else {
-      const cache = cacheById.get(line.sourceId);
-      rows.push({
-        ...base,
-        id: line.sourceId,
-        transactionType: cache?.transactionType ?? line.source,
-        referenceType: cache?.referenceType ?? null,
-        referenceId: cache?.referenceId ?? null,
-        referenceNumber: line.reference,
-        description: cache?.description ?? line.label,
-        rowNote: cache?.rowNote ?? null,
-      });
+      const indexCachedInvoices = () => {
+        const cache = cacheById.get(line.sourceId);
+        rows.push({
+          ...base,
+          id: line.sourceId,
+          transactionType: cache?.transactionType ?? line.source,
+          referenceType: cache?.referenceType ?? null,
+          referenceId: cache?.referenceId ?? null,
+          referenceNumber: line.reference,
+          description: cache?.description ?? line.label,
+          rowNote: cache?.rowNote ?? null,
+        });
+      };
+      indexCachedInvoices();
     }
   }
 
@@ -180,37 +190,24 @@ export async function buildFactoryCustomerStatement(
   // can exclude historical CHARGE-PRE ledger rows until FINALIZED. This
   // changes the customer statement presentation, not posted accounting data.
   const [orders, charges] = await Promise.all([
-    db.select({
-      id: customerOrders.id,
-      containerNumber: customerOrders.containerNumber,
-      status: customerOrders.status,
-    }).from(customerOrders).where(and(
-      eq(customerOrders.companyId, companyId),
-      eq(customerOrders.customerId, customerId)
-    )),
-    db.select({
-      orderId: customerOrderCharges.orderId,
-      voucherId: customerOrderCharges.voucherId,
-    }).from(customerOrderCharges)
+    db
+      .select({
+        id: customerOrders.id,
+        containerNumber: customerOrders.containerNumber,
+        status: customerOrders.status,
+      })
+      .from(customerOrders)
+      .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.customerId, customerId))),
+    db
+      .select({
+        orderId: customerOrderCharges.orderId,
+        voucherId: customerOrderCharges.voucherId,
+      })
+      .from(customerOrderCharges)
       .innerJoin(customerOrders, eq(customerOrderCharges.orderId, customerOrders.id))
-      .where(and(
-        eq(customerOrders.companyId, companyId),
-        eq(customerOrders.customerId, customerId)
-      )),
+      .where(and(eq(customerOrders.companyId, companyId), eq(customerOrders.customerId, customerId))),
   ]);
-  const ordersById = new Map(orders.map((order) => [order.id, {
-    containerNumber: order.containerNumber ?? "",
-    status: order.status,
-  }]));
-  const chargeOrderByVoucherId = new Map<number, number>();
-  for (const charge of charges) {
-    if (!charge.voucherId || !ordersById.has(charge.orderId)) continue;
-    if (chargeOrderByVoucherId.has(charge.voucherId)) {
-      chargeOrderByVoucherId.set(charge.voucherId, -1); // ambiguous; fail closed
-    } else {
-      chargeOrderByVoucherId.set(charge.voucherId, charge.orderId);
-    }
-  }
+  const { ordersById, chargeOrderByVoucherId } = indexChargeOrders(orders, charges);
   const displayedRows = consolidateContainerCharges(rows, ordersById, chargeOrderByVoucherId, window);
 
   // Consolidation preserves ledger totals except for suppressed, linked
@@ -231,7 +228,8 @@ export async function buildFactoryCustomerStatement(
   // also includes separate posted charges. Compute the operational remainder
   // from the combined minus posted ledger movement, not the display flag.
   const notInLedgerTotal = displayedRows.reduce(
-    (sum, row) => sum.plus(row.combinedEffect.minus(row.ledgerEffect)), ZERO
+    (sum, row) => sum.plus(row.combinedEffect.minus(row.ledgerEffect)),
+    ZERO
   );
   return {
     rows: displayedRows,
@@ -252,4 +250,29 @@ export function withRunningBalances(statement: FactoryCustomerStatement) {
     ledger = ledger.plus(row.ledgerEffect);
     return { row, combined, ledger };
   });
+}
+
+function indexChargeOrders(
+  orders: { id: number; containerNumber: string | null; status: string }[],
+  charges: { orderId: number; voucherId: number | null }[]
+) {
+  const ordersById = new Map(
+    orders.map((order) => [
+      order.id,
+      {
+        containerNumber: order.containerNumber ?? "",
+        status: order.status,
+      },
+    ])
+  );
+  const chargeOrderByVoucherId = new Map<number, number>();
+  for (const charge of charges) {
+    if (!charge.voucherId || !ordersById.has(charge.orderId)) continue;
+    if (chargeOrderByVoucherId.has(charge.voucherId)) {
+      chargeOrderByVoucherId.set(charge.voucherId, -1); // ambiguous; fail closed
+    } else {
+      chargeOrderByVoucherId.set(charge.voucherId, charge.orderId);
+    }
+  }
+  return { ordersById, chargeOrderByVoucherId };
 }

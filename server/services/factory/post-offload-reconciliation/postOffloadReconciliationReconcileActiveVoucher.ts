@@ -137,40 +137,37 @@ export async function reconcileActiveVoucher(params: {
     [charge.voucher_id]
   );
   const voucher = voucherResult.rows[0];
-  if (!voucher) {
-    accountingIssues.push(`charge ${charge.id}: linked voucher ${charge.voucher_id} is missing`);
-    return { voucherChecked: false, entriesNormalized: 0 };
-  }
-  if (!hasAccountingTarget) {
-    if (!voucher.deleted_at) {
-      accountingIssues.push(`charge ${charge.id}: voucher remains active without an accounting target`);
-    }
-    return { voucherChecked: true, entriesNormalized: 0 };
-  }
-  if (voucher.deleted_at) {
-    accountingIssues.push(`charge ${charge.id}: linked voucher is deleted while the charge is active`);
-    return { voucherChecked: true, entriesNormalized: 0 };
-  }
+  const reconcileAccountingIssuesResult = reconcileAccountingIssues(
+    voucher,
+    accountingIssues,
+    charge,
+    hasAccountingTarget
+  );
+  if (reconcileAccountingIssuesResult !== undefined) return reconcileAccountingIssuesResult;
 
   const amount = parseDecimal(charge.amount);
   const currency = String(charge.currency_code || "USD").toUpperCase();
   const fxRate = parseDecimal(charge.fx_rate_to_usd);
-  if (amount.lte(0) || fxRate.lte(0)) {
-    accountingIssues.push(`charge ${charge.id}: amount or FX rate is invalid`);
-    return { voucherChecked: true, entriesNormalized: 0 };
-  }
-  if (voucher.source_module !== "FACTORY") {
-    accountingIssues.push(`charge ${charge.id}: linked voucher is not owned by the factory module`);
-  }
-  if (String(voucher.currency || "").toUpperCase() !== currency) {
-    accountingIssues.push(`charge ${charge.id}: voucher currency does not match the charge`);
-  }
-  if (!closeEnough(parseDecimal(voucher.total_amount), amount, "0.01")) {
-    accountingIssues.push(`charge ${charge.id}: voucher total does not match the charge`);
-  }
-  if (!closeEnough(parseDecimal(voucher.exchange_rate), fxRate, "0.000001")) {
-    accountingIssues.push(`charge ${charge.id}: voucher FX rate does not match the charge`);
-  }
+  const resolveChargeAmount = () => {
+    if (amount.lte(0) || fxRate.lte(0)) {
+      accountingIssues.push(`charge ${charge.id}: amount or FX rate is invalid`);
+      return { voucherChecked: true, entriesNormalized: 0 };
+    }
+    if (voucher.source_module !== "FACTORY") {
+      accountingIssues.push(`charge ${charge.id}: linked voucher is not owned by the factory module`);
+    }
+    if (String(voucher.currency || "").toUpperCase() !== currency) {
+      accountingIssues.push(`charge ${charge.id}: voucher currency does not match the charge`);
+    }
+    if (!closeEnough(parseDecimal(voucher.total_amount), amount, "0.01")) {
+      accountingIssues.push(`charge ${charge.id}: voucher total does not match the charge`);
+    }
+    if (!closeEnough(parseDecimal(voucher.exchange_rate), fxRate, "0.000001")) {
+      accountingIssues.push(`charge ${charge.id}: voucher FX rate does not match the charge`);
+    }
+  };
+  const resolveChargeAmountResult = resolveChargeAmount();
+  if (resolveChargeAmountResult !== undefined) return resolveChargeAmountResult;
 
   const entriesResult = await client.query<VoucherEntryRow>(
     `SELECT id, ledger_account_id, factory_supplier_id, debit_amount, credit_amount,
@@ -193,10 +190,7 @@ export async function reconcileActiveVoucher(params: {
   let entriesNormalized = 0;
 
   for (const entry of entriesResult.rows) {
-    const storedDebit = parseDecimal(entry.transaction_debit_amount ?? entry.debit_amount);
-    const storedCredit = parseDecimal(entry.transaction_credit_amount ?? entry.credit_amount);
-    const debitSide = storedDebit.gt(0) && !storedCredit.gt(0);
-    const creditSide = storedCredit.gt(0) && !storedDebit.gt(0);
+    const { debitSide, creditSide } = getPostingSides(entry);
     if (!debitSide && !creditSide) {
       accountingIssues.push(`charge ${charge.id}: voucher entry ${entry.id} has an invalid debit/credit side`);
       continue;
@@ -209,12 +203,7 @@ export async function reconcileActiveVoucher(params: {
       }
     } else {
       creditCount += 1;
-      if (charge.ledger_account_id && entry.ledger_account_id !== charge.ledger_account_id) {
-        accountingIssues.push(`charge ${charge.id}: credit ledger account does not match the charge`);
-      }
-      if (charge.supplier_id && !charge.ledger_account_id && entry.factory_supplier_id !== charge.supplier_id) {
-        accountingIssues.push(`charge ${charge.id}: credit supplier does not match the charge`);
-      }
+      validateChargeAccount(charge, entry, accountingIssues);
     }
 
     const normalized = normalizeFactoryVoucherEntryAmounts({
@@ -268,4 +257,43 @@ export async function reconcileActiveVoucher(params: {
   }
 
   return { voucherChecked: true, entriesNormalized };
+}
+
+function validateChargeAccount(charge: ChargeRow, entry: VoucherEntryRow, accountingIssues: string[]) {
+  if (charge.ledger_account_id && entry.ledger_account_id !== charge.ledger_account_id) {
+    accountingIssues.push(`charge ${charge.id}: credit ledger account does not match the charge`);
+  }
+  if (charge.supplier_id && !charge.ledger_account_id && entry.factory_supplier_id !== charge.supplier_id) {
+    accountingIssues.push(`charge ${charge.id}: credit supplier does not match the charge`);
+  }
+}
+
+function getPostingSides(entry: VoucherEntryRow) {
+  const storedDebit = parseDecimal(entry.transaction_debit_amount ?? entry.debit_amount);
+  const storedCredit = parseDecimal(entry.transaction_credit_amount ?? entry.credit_amount);
+  const debitSide = storedDebit.gt(0) && !storedCredit.gt(0);
+  const creditSide = storedCredit.gt(0) && !storedDebit.gt(0);
+  return { debitSide, creditSide };
+}
+
+function reconcileAccountingIssues(
+  voucher: VoucherRow,
+  accountingIssues: string[],
+  charge: ChargeRow,
+  hasAccountingTarget: boolean
+) {
+  if (!voucher) {
+    accountingIssues.push(`charge ${charge.id}: linked voucher ${charge.voucher_id} is missing`);
+    return { voucherChecked: false, entriesNormalized: 0 };
+  }
+  if (!hasAccountingTarget) {
+    if (!voucher.deleted_at) {
+      accountingIssues.push(`charge ${charge.id}: voucher remains active without an accounting target`);
+    }
+    return { voucherChecked: true, entriesNormalized: 0 };
+  }
+  if (voucher.deleted_at) {
+    accountingIssues.push(`charge ${charge.id}: linked voucher is deleted while the charge is active`);
+    return { voucherChecked: true, entriesNormalized: 0 };
+  }
 }

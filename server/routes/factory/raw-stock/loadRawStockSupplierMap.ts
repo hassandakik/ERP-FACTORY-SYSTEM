@@ -11,7 +11,7 @@ import { toMoney } from "../../../lib/money";
 import { ZERO, amountOrZero, type SupplierStock } from "./rawStockReceiptRoutesTypes";
 
 export async function loadRawStockSupplierMap(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
   // Pre-fetch all suppliers with their category info for this company
@@ -113,18 +113,7 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     // existing stock is consumed in a mix batch — so it's tracked independently of usage.
     const existing = supplierMap.get(key);
     if (existing) {
-      const prevTotalCost = existing._totalReceived.times(existing._avgCostPerKg);
-      const newTotalCost = received.times(costPerKg);
-      const prevTotalCostUsd = existing._totalReceived.times(existing._avgCostPerKgUsd);
-      const newTotalCostUsd = received.times(costPerKgUsd);
-      existing._totalReceived = existing._totalReceived.plus(received);
-      existing._totalUsed = existing._totalUsed.plus(used);
-      existing._avgCostPerKg = existing._totalReceived.gt(0)
-        ? prevTotalCost.plus(newTotalCost).div(existing._totalReceived)
-        : ZERO;
-      existing._avgCostPerKgUsd = existing._totalReceived.gt(0)
-        ? prevTotalCostUsd.plus(newTotalCostUsd).div(existing._totalReceived)
-        : ZERO;
+      accumulatePreviousCost(existing, received, costPerKg, costPerKgUsd, used);
       existing._remainingValueLocal = existing._remainingValueLocal.plus(rowRemainingValueLocal);
       existing._remainingValueUsd = existing._remainingValueUsd.plus(rowRemainingValueUsd);
       if (new Date(r.offloadedAt) > new Date(existing.lastOffloaded as string)) {
@@ -154,4 +143,29 @@ export async function loadRawStockSupplierMap(req: Request, res: Response) {
     }
   }
   return { done: false as const, companyId, supplierCategoryMap, supplierLockedRateMap, results, supplierMap };
+}
+
+function accumulatePreviousCost(
+  existing: SupplierStock,
+  received: Decimal,
+  costPerKg: Decimal,
+  costPerKgUsd: Decimal,
+  used: Decimal
+) {
+  const prevTotalCost = existing._totalReceived.times(existing._avgCostPerKg);
+  const newTotalCost = received.times(costPerKg);
+  const prevTotalCostUsd = existing._totalReceived.times(existing._avgCostPerKgUsd);
+  const newTotalCostUsd = received.times(costPerKgUsd);
+  existing._totalReceived = existing._totalReceived.plus(received);
+  existing._totalUsed = existing._totalUsed.plus(used);
+  existing._avgCostPerKg = existing._totalReceived.gt(0)
+    ? prevTotalCost.plus(newTotalCost).div(existing._totalReceived)
+    : ZERO;
+  existing._avgCostPerKgUsd = existing._totalReceived.gt(0)
+    ? prevTotalCostUsd.plus(newTotalCostUsd).div(existing._totalReceived)
+    : ZERO;
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
 }

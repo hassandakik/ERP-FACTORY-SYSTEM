@@ -47,17 +47,8 @@ export function proveObservedEra(
     let start = -1;
     for (let position = firstObservation - 1; position >= 0; position -= 1) {
       const candidate = movements[position];
-      const candidatePriced =
-        (candidate.exactValue !== null && candidate.exactValue !== undefined) ||
-        (candidate.unitCost !== null &&
-          candidate.unitCost !== undefined &&
-          !posJournalCostIsNotInventoryRate(candidate));
-      if (
-        repairQuantity(candidate.quantityDelta).gt(0) &&
-        candidatePriced &&
-        quantityBefore[position].isZero() &&
-        !isExactValuationReset(candidate)
-      ) {
+      const candidatePriced = priceCandidate(candidate);
+      if (getRepairQuantity(candidate, candidatePriced, quantityBefore, position)) {
         start = position;
         break;
       }
@@ -87,11 +78,13 @@ export function proveObservedEra(
           break;
         }
       }
-      if (!failed && matched === 2 && openProposals.length > 0) {
+      if (hasFailedMatch(failed, matched, openProposals)) {
         let proven = 0;
         let conflicts = 0;
         for (const proposal of openProposals) {
-          const blocks = (blockedSaleCodes.get(proposal.salesItemId) ?? []).filter((block) => block.status === "block");
+          const getBlocks = () =>
+            (blockedSaleCodes.get(proposal.salesItemId) ?? []).filter((block) => block.status === "block");
+          const blocks = getBlocks();
           const existing = proposalsBySaleId.get(proposal.salesItemId);
           if (blocks.length === 0) {
             if (existing && existing.proposedCostPrice !== proposal.proposedCostPrice) {
@@ -111,11 +104,14 @@ export function proveObservedEra(
             continue;
           }
           if (!blocks.every((block) => REWIND_FAILURE_BLOCKS.test(block.code))) continue;
-          for (const block of blocks) {
-            block.status = "warning";
-            block.detail = `${block.detail ?? ""} (superseded: observation-validated era ${movements[start].movementId}..${movements[firstObservation].movementId})`;
-          }
-          proposalsBySaleId.set(proposal.salesItemId, proposal);
+          const collectBlockers = () => {
+            for (const block of blocks) {
+              block.status = "warning";
+              block.detail = `${block.detail ?? ""} (superseded: observation-validated era ${movements[start].movementId}..${movements[firstObservation].movementId})`;
+            }
+            proposalsBySaleId.set(proposal.salesItemId, proposal);
+          };
+          collectBlockers();
           closedEraProvenSaleIds.add(proposal.salesItemId);
           proven += 1;
         }
@@ -137,4 +133,29 @@ export function proveObservedEra(
     }
   }
   return { proven: eraProvenSales, conflicts: eraConflictSales };
+}
+
+function priceCandidate(candidate: HistoricalSalesRepairMovement) {
+  return (
+    (candidate.exactValue !== null && candidate.exactValue !== undefined) ||
+    (candidate.unitCost !== null && candidate.unitCost !== undefined && !posJournalCostIsNotInventoryRate(candidate))
+  );
+}
+
+function getRepairQuantity(
+  candidate: HistoricalSalesRepairMovement,
+  candidatePriced: boolean,
+  quantityBefore: Decimal[],
+  position: number
+) {
+  return (
+    repairQuantity(candidate.quantityDelta).gt(0) &&
+    candidatePriced &&
+    quantityBefore[position].isZero() &&
+    !isExactValuationReset(candidate)
+  );
+}
+
+function hasFailedMatch(failed: boolean, matched: number, openProposals: HistoricalSalesRepairProposal[]) {
+  return !failed && matched === 2 && openProposals.length > 0;
 }

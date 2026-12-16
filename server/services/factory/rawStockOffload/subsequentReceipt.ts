@@ -89,18 +89,15 @@ export async function applySubsequentReceipt(
   if (!lockedRawStock) throw new Error("No raw-stock record found for this container");
 
   // Re-derive all amounts from locked rows — never from pre-transaction reads.
-  const lockedValuationKg = new Decimal(
-    lockedContainer.totalKg || lockedContainer.declaredKg || lockedContainer.actualReceivedKg || "0"
-  );
-  const dPrevReceivedKg = new Decimal(lockedRawStock.receivedKg || "0");
-  const dRemainingKg = lockedValuationKg.minus(dPrevReceivedKg);
-
-  if (dReceivedKg.gt(dRemainingKg.plus(new Decimal("0.001")))) {
-    throw new Error(
-      `Cannot receive ${dReceivedKg.toDecimalPlaces(3).toFixed(3)} kg — only ${dRemainingKg.toDecimalPlaces(3).toFixed(3)} kg remaining from valuation ${lockedValuationKg.toDecimalPlaces(3).toFixed(3)} kg`
+  const previousValuation = () => {
+    const lockedValuationKg = new Decimal(
+      lockedContainer.totalKg || lockedContainer.declaredKg || lockedContainer.actualReceivedKg || "0"
     );
-  }
-  const dNewCumulativeKg = dPrevReceivedKg.plus(dReceivedKg);
+    const dPrevReceivedKg = new Decimal(lockedRawStock.receivedKg || "0");
+    return { lockedValuationKg, dPrevReceivedKg };
+  };
+  const { lockedValuationKg, dPrevReceivedKg } = previousValuation();
+  const dNewCumulativeKg = cumulativeWeight(lockedValuationKg, dPrevReceivedKg, dReceivedKg);
 
   // ── Idempotency check — must happen AFTER locking ────────────────────
   if (idempotencyKey) {
@@ -174,7 +171,7 @@ export async function applySubsequentReceipt(
   }
 
   // 3. Update container cumulative actualReceivedKg and status
-  const subsequentStatus = newCumulativeKg >= lockedValuationKgNum - 0.001 ? "OFFLOADED" : "PARTIALLY_RECEIVED";
+  const subsequentStatus = receiptStatus(newCumulativeKg, lockedValuationKgNum);
   await tx
     .update(factoryContainers)
     .set({
@@ -221,4 +218,20 @@ export async function applySubsequentReceipt(
   });
 
   return { rawStock, receiptId: receipt.id, replayed: false };
+}
+
+function cumulativeWeight(lockedValuationKg: Decimal, dPrevReceivedKg: Decimal, dReceivedKg: Decimal) {
+  const dRemainingKg = lockedValuationKg.minus(dPrevReceivedKg);
+
+  if (dReceivedKg.gt(dRemainingKg.plus(new Decimal("0.001")))) {
+    throw new Error(
+      `Cannot receive ${dReceivedKg.toDecimalPlaces(3).toFixed(3)} kg — only ${dRemainingKg.toDecimalPlaces(3).toFixed(3)} kg remaining from valuation ${lockedValuationKg.toDecimalPlaces(3).toFixed(3)} kg`
+    );
+  }
+  const dNewCumulativeKg = dPrevReceivedKg.plus(dReceivedKg);
+  return dNewCumulativeKg;
+}
+
+function receiptStatus(newCumulativeKg: number, lockedValuationKgNum: number) {
+  return newCumulativeKg >= lockedValuationKgNum - 0.001 ? "OFFLOADED" : "PARTIALLY_RECEIVED";
 }

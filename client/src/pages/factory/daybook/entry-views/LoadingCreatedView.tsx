@@ -193,67 +193,70 @@ export function LoadingCreatedView({
             )}
 
             {/* When no proforma lines exist, show scanned bales grouped by product */}
-            {lines.length === 0 && balesList.length > 0 && (
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
-                  Scanned Bales by Item ({balesList.length} total)
-                </p>
-                <div className="rounded-md border overflow-hidden">
-                  <MobileCardsTable className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted/40 border-b">
-                        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Item
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Bales
-                        </th>
-                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                          Weight (kg)
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(
-                        balesList.reduce((acc: Record<string, { count: number; weight: number }>, b) => {
-                          const key = b.productName || b.baleName || b.articleCode || "Unknown";
-                          if (!acc[key]) acc[key] = { count: 0, weight: 0 };
-                          acc[key].count += 1;
-                          acc[key].weight += apiNumber(b.weight ?? b.weightKg);
-                          return acc;
-                        }, {})
-                      )
-                        .sort(([a], [b]) => a.localeCompare(b))
-                        .map(([name, stats]) => (
-                          <tr key={name} className="border-b last:border-0">
-                            <td className="px-3 py-2 font-medium">{name}</td>
-                            <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
-                            <td className="px-3 py-2 text-end font-mono text-muted-foreground">
-                              {formatNumber(stats.weight)}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-muted/50 border-t font-semibold">
-                        <td className="px-3 py-2 text-xs">Total</td>
-                        <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
-                        <td className="px-3 py-2 text-end font-mono text-muted-foreground">
-                          {formatNumber(
-                            balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0)
-                          )}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </MobileCardsTable>
-                </div>
-              </div>
-            )}
+            {expectedBales(lines, balesList)}
 
             <LoadingFinancialSummary {...{ grandTotal, subtotalBales, freightAmount }} />
           </>
         )}
       </div>
     </>
+  );
+}
+
+function expectedBales(lines: LoadingLine[], balesList: LoadingBale[]) {
+  return (
+    lines.length === 0 &&
+    balesList.length > 0 && (
+      <div>
+        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
+          Scanned Bales by Item ({balesList.length} total)
+        </p>
+        <div className="rounded-md border overflow-hidden">
+          <MobileCardsTable className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/40 border-b">
+                <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Item
+                </th>
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Bales
+                </th>
+                <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Weight (kg)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(
+                balesList.reduce((acc: Record<string, { count: number; weight: number }>, b) => {
+                  const key = b.productName || b.baleName || b.articleCode || "Unknown";
+                  if (!acc[key]) acc[key] = { count: 0, weight: 0 };
+                  acc[key].count += 1;
+                  acc[key].weight += apiNumber(b.weight ?? b.weightKg);
+                  return acc;
+                }, {})
+              )
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([name, stats]) => (
+                  <tr key={name} className="border-b last:border-0">
+                    <td className="px-3 py-2 font-medium">{name}</td>
+                    <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
+                    <td className="px-3 py-2 text-end font-mono text-muted-foreground">{formatNumber(stats.weight)}</td>
+                  </tr>
+                ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-muted/50 border-t font-semibold">
+                <td className="px-3 py-2 text-xs">Total</td>
+                <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
+                <td className="px-3 py-2 text-end font-mono text-muted-foreground">
+                  {formatNumber(balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0))}
+                </td>
+              </tr>
+            </tfoot>
+          </MobileCardsTable>
+        </div>
+      </div>
+    )
   );
 }

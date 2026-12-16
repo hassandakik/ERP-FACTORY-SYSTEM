@@ -114,31 +114,35 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
 
     const approvedRate = await assertApprovedZmwVoucherRate(companyId, voucherDate, currency || "USD", exchangeRate);
 
-    const built = buildManualJournalPostingRequest({
-      companyId,
-      voucherDate,
-      entries: postingEntries,
-      notes,
-      currency: currency || "USD",
-      exchangeRate: approvedRate,
-      effectiveDate: effectiveDate || null,
-      clientRequestId,
-      actor: {
-        userId: userId ?? null,
-        username: req.session.username || "unknown",
-        reason: ownerWithdrawal.transformed ? "Golden Coast owner withdrawal" : "Manual journal creation",
-      },
-    });
-
-    if (!clientRequestId) {
-      logger.warn("Manual journal request did not include a stable clientRequestId", {
-        module: "vouchers",
-        action: "createJournalCentral",
-        userId,
+    const buildJournal = () => {
+      const built = buildManualJournalPostingRequest({
         companyId,
-        generatedRequestId: built.clientRequestId,
+        voucherDate,
+        entries: postingEntries,
+        notes,
+        currency: currency || "USD",
+        exchangeRate: approvedRate,
+        effectiveDate: effectiveDate || null,
+        clientRequestId,
+        actor: {
+          userId: userId ?? null,
+          username: req.session.username || "unknown",
+          reason: ownerWithdrawal.transformed ? "Golden Coast owner withdrawal" : "Manual journal creation",
+        },
       });
-    }
+
+      if (!clientRequestId) {
+        logger.warn("Manual journal request did not include a stable clientRequestId", {
+          module: "vouchers",
+          action: "createJournalCentral",
+          userId,
+          companyId,
+          generatedRequestId: built.clientRequestId,
+        });
+      }
+      return built;
+    };
+    const built = buildJournal();
 
     const result = await db.transaction(async (tx) => {
       const posted = await postBalancedVoucherTx(tx, built.request, postingDependencies);
@@ -195,11 +199,13 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       );
 
       try {
+        const preferredAccount = () =>
+          mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined;
         whatsapp = await checkVoucherWhatsAppPrompt({
           companyId,
           voucherType: "Journal",
           voucherDate,
-          preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+          preferred: preferredAccount(),
           entries,
         });
       } catch (error: unknown) {
@@ -239,13 +245,7 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
       whatsapp,
       replayed: result.replayed,
       clientRequestId: built.clientRequestId,
-      ownerWithdrawal: ownerWithdrawal.transformed
-        ? {
-            amountUsd: ownerWithdrawal.amountUsd,
-            gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
-            hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
-          }
-        : undefined,
+      ownerWithdrawal: getOwnerWithdrawal(ownerWithdrawal),
     });
   } catch (error: unknown) {
     logger.error("central journal create failed", {
@@ -273,4 +273,14 @@ export function registerCentralJournalCreateRoute(app: Express): void {
     requireNonPOS,
     (req, res, next) => void createActiveJournal(req, res, next)
   );
+}
+
+function getOwnerWithdrawal(ownerWithdrawal: GoldenCoastOwnerWithdrawalTransform) {
+  return ownerWithdrawal.transformed
+    ? {
+        amountUsd: ownerWithdrawal.amountUsd,
+        gcSalesCashAccountId: ownerWithdrawal.gcSalesCashAccountId,
+        hassanEquityAccountId: ownerWithdrawal.hassanEquityAccountId,
+      }
+    : undefined;
 }

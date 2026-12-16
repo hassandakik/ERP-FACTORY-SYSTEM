@@ -173,9 +173,7 @@ function mapDeletionError(error: unknown): Error {
  * detached only when nullable; otherwise the operation fails closed.
  */
 export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}): Promise<void> {
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error("Company ID must be a positive integer.");
-  }
+  validateCompanyId(id);
 
   const legacyParentCompanyId = await getParentCompanyId();
   const client = await pool.connect();
@@ -206,22 +204,24 @@ export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}
     }
     // Audited first, in this transaction: if the audit row cannot be written
     // nothing is deleted. It keeps the company id and survives the delete.
-    await client.query(
-      `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_id, record_identifier, changes)
+    const loadCompanyRecords = () =>
+      client.query(
+        `INSERT INTO audit_log (user_id, username, company_id, action, table_name, record_id, record_identifier, changes)
        VALUES ($1, $2, $3, 'delete', 'companies', $3, $4, $5::jsonb)`,
-      [
-        String(actor.userId ?? "system"),
-        String(actor.username || "system"),
-        id,
-        String(company.rows[0].code ?? company.rows[0].name ?? id),
-        JSON.stringify({
-          company: { old: company.rows[0] },
-          permanentDelete: { new: true },
-          forcedHistoryDeletion: { new: history.length > 0 },
-          historyBlockers: { new: history },
-        }),
-      ]
-    );
+        [
+          String(actor.userId ?? "system"),
+          String(actor.username || "system"),
+          id,
+          String(company.rows[0].code ?? company.rows[0].name ?? id),
+          JSON.stringify({
+            company: { old: company.rows[0] },
+            permanentDelete: { new: true },
+            forcedHistoryDeletion: { new: history.length > 0 },
+            historyBlockers: { new: history },
+          }),
+        ]
+      );
+    await loadCompanyRecords();
     const { conditions, nullableReferences } = buildDeletionConditions(columnsByTable, foreignKeys);
 
     // Child companies are configuration, not owned transaction rows. Preserve
@@ -274,5 +274,11 @@ export async function deleteCompany(id: number, actor: CompanyDeletionActor = {}
     } catch (error: unknown) {
       logger.warn("Company deleted but legacy parent-company cache refresh failed", { companyId: id, error });
     }
+  }
+}
+
+function validateCompanyId(id: number) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Company ID must be a positive integer.");
   }
 }

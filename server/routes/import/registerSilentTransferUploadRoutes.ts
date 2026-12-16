@@ -91,9 +91,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
         for (let i = 0; i < rawData.length; i++) {
           const row = rawData[i];
           const rowNum = i + 2;
-          const barcode = String(row.Barcode || row.barcode || row.Code || row.code || "").trim();
-          const quantityRaw = row.Quantity ?? row.quantity ?? row.Qty ?? row.qty;
-          const parsedQuantity = parseMoneyInput(String(quantityRaw ?? "0"));
+          const { barcode, parsedQuantity } = readBarcodeAndQuantity(row);
 
           if (!barcode) continue; // blank row — silently skip
 
@@ -109,7 +107,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
           seenBarcodes.set(barcode, rowNum);
 
           // Invalid quantity
-          if (!parsedQuantity || parsedQuantity.lte(0)) {
+          if (invalidQuantity(parsedQuantity)) {
             errorLines.push({ rowNum, barcode, reason: "Quantity must be a positive number" });
             continue;
           }
@@ -133,7 +131,7 @@ export function registerSilentTransferUploadRoutes(app: Express) {
           const averageRate = toInventoryDecimal(srcInv?.averageRate).toNumber();
           const afterTransfer = Number(inventoryQuantity(subtractInventoryValues(srcInv?.quantity, quantity)));
 
-          const item = {
+          const getItem = () => ({
             rowNum,
             barcode,
             stockItemId: stockItem.id,
@@ -143,7 +141,8 @@ export function registerSilentTransferUploadRoutes(app: Express) {
             currentStock,
             averageRate,
             afterTransfer,
-          };
+          });
+          const item = getItem();
 
           if (currentStock <= 0 && quantity > 0) {
             // No stock at all at this source
@@ -173,4 +172,15 @@ export function registerSilentTransferUploadRoutes(app: Express) {
       }
     }
   );
+}
+
+function readBarcodeAndQuantity(row: Record<string, unknown>) {
+  const barcode = String(row.Barcode || row.barcode || row.Code || row.code || "").trim();
+  const quantityRaw = row.Quantity ?? row.quantity ?? row.Qty ?? row.qty;
+  const parsedQuantity = parseMoneyInput(String(quantityRaw ?? "0"));
+  return { barcode, parsedQuantity };
+}
+
+function invalidQuantity(parsedQuantity: import("decimal.js").default | null) {
+  return !parsedQuantity || parsedQuantity.lte(0);
 }

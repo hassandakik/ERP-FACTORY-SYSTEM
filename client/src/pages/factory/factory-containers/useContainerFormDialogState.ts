@@ -70,14 +70,8 @@ export function useContainerFormDialogState({
         freightAccountId: data.freightAccountId ? parseInt(data.freightAccountId) : null,
         // Always send payer fields explicitly — never rely on spread alone
         freightPaidBy,
-        freightOwnAccountId:
-          freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
-            ? parseInt(data.freightOwnAccountId)
-            : null,
-        freightSupplierId:
-          freightAmt > 0 && freightPaidBy === "supplier" && data.freightSupplierId
-            ? parseInt(data.freightSupplierId)
-            : null,
+        freightOwnAccountId: ownFreightAccountId(freightAmt, freightPaidBy, data),
+        freightSupplierId: resolveFreightSupplierId(freightAmt, freightPaidBy, data),
         // Sync all legacy single-row other-charge columns from the first valid
         // charge line so the offload dialog pre-fills amount, account, and currency
         // correctly.  When there are multiple lines the offload dialog still shows
@@ -101,35 +95,38 @@ export function useContainerFormDialogState({
       // PATCH only the accounting fields the user actually changed. Submitting
       // the entire goods form can make legacy containers with no import journal
       // look like a new payable event even during notes/freight-only edits.
-      if (editingContainer?.id === id) {
-        const original = editingContainer;
-        const patch = payload as Record<string, unknown>;
-        const normalized = (field: string, value: unknown): string => {
-          if (field === "supplierId") return value == null || value === "" ? "" : String(value);
-          if (field === "totalKg" || field === "ratePerKg" || field === "fxRateToUsd")
-            return stripTrailingZeros(value as string | number | null | undefined) || "0";
-          if (field === "currencyCode") return String(value || "USD").toUpperCase();
-          return String(value || "auto").toLowerCase();
-        };
-        const goodsFields = [
-          "supplierId",
-          "totalKg",
-          "ratePerKg",
-          "currencyCode",
-          "fxRateSource",
-          "fxRateToUsd",
-        ] as const;
-        const changedMode =
-          normalized("currencyCode", patch.currencyCode) !== normalized("currencyCode", original.currencyCode) ||
-          normalized("fxRateSource", patch.fxRateSource) !== normalized("fxRateSource", original.fxRateSource);
-        for (const field of goodsFields) {
-          if (patch[field] === undefined) continue;
-          // A deliberate switch to manual mode must retain its explicitly
-          // chosen rate so the server validates it even if numerically equal.
-          if (field === "fxRateToUsd" && changedMode) continue;
-          if (normalized(field, patch[field]) === normalized(field, original[field])) delete patch[field];
+      const initializeContainerForm = () => {
+        if (editingContainer?.id === id) {
+          const original = editingContainer;
+          const patch = payload as Record<string, unknown>;
+          const normalized = (field: string, value: unknown): string => {
+            if (field === "supplierId") return value == null || value === "" ? "" : String(value);
+            if (field === "totalKg" || field === "ratePerKg" || field === "fxRateToUsd")
+              return stripTrailingZeros(value as string | number | null | undefined) || "0";
+            if (field === "currencyCode") return String(value || "USD").toUpperCase();
+            return String(value || "auto").toLowerCase();
+          };
+          const goodsFields = [
+            "supplierId",
+            "totalKg",
+            "ratePerKg",
+            "currencyCode",
+            "fxRateSource",
+            "fxRateToUsd",
+          ] as const;
+          const changedMode =
+            normalized("currencyCode", patch.currencyCode) !== normalized("currencyCode", original.currencyCode) ||
+            normalized("fxRateSource", patch.fxRateSource) !== normalized("fxRateSource", original.fxRateSource);
+          for (const field of goodsFields) {
+            if (patch[field] === undefined) continue;
+            // A deliberate switch to manual mode must retain its explicitly
+            // chosen rate so the server validates it even if numerically equal.
+            if (field === "fxRateToUsd" && changedMode) continue;
+            if (normalized(field, patch[field]) === normalized(field, original[field])) delete patch[field];
+          }
         }
-      }
+      };
+      initializeContainerForm();
       // A change to goods/FX can post or reprice a liability. Record any
       // suggested auto rate for the document date before that server write.
       if (
@@ -157,15 +154,18 @@ export function useContainerFormDialogState({
         }
         container = await res.json();
       } catch (err) {
-        if (getErrorDetails(err).name === "OfflineQueued" && validCharges.length > 0) {
-          enqueueRequest(
-            `/api/factory/containers/${id}/other-charges/sync`,
-            "POST",
-            JSON.stringify({ charges: validCharges }),
-            "Container Charges"
-          );
-        }
-        throw err;
+        const handleSaveError = () => {
+          if (getErrorDetails(err).name === "OfflineQueued" && validCharges.length > 0) {
+            enqueueRequest(
+              `/api/factory/containers/${id}/other-charges/sync`,
+              "POST",
+              JSON.stringify({ charges: validCharges }),
+              "Container Charges"
+            );
+          }
+          throw err;
+        };
+        handleSaveError();
       }
       await factoryApiRequest("POST", `/api/factory/containers/${id}/other-charges/sync`, { charges: validCharges });
       return container;
@@ -225,4 +225,16 @@ export function useContainerFormDialogState({
     setOtherChargeLines,
     updateMutation,
   };
+}
+
+function resolveFreightSupplierId(freightAmt: number, freightPaidBy: "supplier" | "own", data: FormData) {
+  return freightAmt > 0 && freightPaidBy === "supplier" && data.freightSupplierId
+    ? parseInt(data.freightSupplierId)
+    : null;
+}
+
+function ownFreightAccountId(freightAmt: number, freightPaidBy: "supplier" | "own", data: FormData) {
+  return freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
+    ? parseInt(data.freightOwnAccountId)
+    : null;
 }

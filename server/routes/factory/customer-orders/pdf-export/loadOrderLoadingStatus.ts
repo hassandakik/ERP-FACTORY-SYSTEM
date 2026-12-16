@@ -50,36 +50,23 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
 
   // Fetch all bales linked to this order, joining to factoryBales + factoryBaleProducts
   // to get the canonical articleCode (in case the denormalised field on orderBales is null)
-  const baleLinks = await db
-    .select({
-      id: customerOrderBales.id,
-      baleId: customerOrderBales.baleId,
-      orderBaleArticleCode: customerOrderBales.articleCode,
-      baleName: customerOrderBales.baleName,
-      baleArticleCode: factoryBales.articleCode,
-      baleProductId: factoryBales.productId,
-      baleProductName: factoryBales.productName,
-      baleReferenceNumber: factoryBales.referenceNumber,
-      baleCode: factoryBales.baleCode,
-      productArticleCode: factoryBaleProducts.articleCode,
-      productName: factoryBaleProducts.name,
-    })
-    .from(customerOrderBales)
-    .leftJoin(factoryBales, eq(customerOrderBales.baleId, factoryBales.id))
-    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id))
-    .where(eq(customerOrderBales.orderId, orderId));
+  const baleLinks = await loadOrderBales().where(eq(customerOrderBales.orderId, orderId));
 
   // Resolve canonical article code: productArticleCode > baleArticleCode > orderBaleArticleCode
   // Use canonical product name from factoryBaleProducts when available
-  const loadedMap = new Map<string, { count: number; name: string }>();
-  for (const link of baleLinks) {
-    const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
-    if (!code) continue; // skip completely unidentified bales
-    const name = link.productName || link.baleProductName || link.baleName || code;
-    const entry = loadedMap.get(code) || { count: 0, name };
-    entry.count += 1;
-    loadedMap.set(code, entry);
-  }
+  const indexLoadedBales = () => {
+    const loadedMap = new Map<string, { count: number; name: string }>();
+    for (const link of baleLinks) {
+      const code = link.productArticleCode || link.baleArticleCode || link.orderBaleArticleCode || "";
+      if (!code) continue; // skip completely unidentified bales
+      const name = link.productName || link.baleProductName || link.baleName || code;
+      const entry = loadedMap.get(code) || { count: 0, name };
+      entry.count += 1;
+      loadedMap.set(code, entry);
+    }
+    return loadedMap;
+  };
+  const loadedMap = indexLoadedBales();
 
   // Build canonical product name map (already resolved above via join, but also from proforma)
   const allCodes = [...new Set([...proformaMap.keys(), ...loadedMap.keys()])];
@@ -101,4 +88,24 @@ export async function loadOrderLoadingStatus(req: Request, res: Response) {
     }
   }
   return { done: false as const, orderId, order, proformaMap, baleLinks, loadedMap, productNameMap };
+}
+
+function loadOrderBales() {
+  return db
+    .select({
+      id: customerOrderBales.id,
+      baleId: customerOrderBales.baleId,
+      orderBaleArticleCode: customerOrderBales.articleCode,
+      baleName: customerOrderBales.baleName,
+      baleArticleCode: factoryBales.articleCode,
+      baleProductId: factoryBales.productId,
+      baleProductName: factoryBales.productName,
+      baleReferenceNumber: factoryBales.referenceNumber,
+      baleCode: factoryBales.baleCode,
+      productArticleCode: factoryBaleProducts.articleCode,
+      productName: factoryBaleProducts.name,
+    })
+    .from(customerOrderBales)
+    .leftJoin(factoryBales, eq(customerOrderBales.baleId, factoryBales.id))
+    .leftJoin(factoryBaleProducts, eq(factoryBales.productId, factoryBaleProducts.id));
 }

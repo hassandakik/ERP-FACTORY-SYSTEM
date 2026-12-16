@@ -102,27 +102,31 @@ export async function getFullAuditScan(companyId: number): Promise<FullAuditResu
   };
 
   for (const row of previewRows) {
-    const codes = new Set<AuditCode>();
+    const collectSourceMismatches = () => {
+      const codes = new Set<AuditCode>();
 
-    if (row.fxUnresolved) {
-      codes.add("UNRESOLVED_FX");
-      codes.add("MANUAL_REVIEW_REQUIRED");
-    } else if (row.changed) {
-      codes.add("CONTAINER_COST_MISMATCH");
-      if (row.activeRawStockRowExists) codes.add("RAW_STOCK_COST_MISMATCH");
-    }
+      if (row.fxUnresolved) {
+        codes.add("UNRESOLVED_FX");
+        codes.add("MANUAL_REVIEW_REQUIRED");
+      } else if (row.changed) {
+        codes.add("CONTAINER_COST_MISMATCH");
+        if (row.activeRawStockRowExists) codes.add("RAW_STOCK_COST_MISMATCH");
+      }
 
-    if (row.fullyUsed) codes.add("FULLY_USED");
-    if (!row.activeRawStockRowExists) {
-      if (row.rawStockDeleted) codes.add("RAW_STOCK_DELETED");
-      else codes.add("RAW_STOCK_MISSING");
-    }
+      if (row.fullyUsed) codes.add("FULLY_USED");
+      if (!row.activeRawStockRowExists) {
+        if (row.rawStockDeleted) codes.add("RAW_STOCK_DELETED");
+        else codes.add("RAW_STOCK_MISSING");
+      }
 
-    const containerSourceMismatches = sourceMismatchByContainer.get(row.containerId) || [];
-    for (const sm of containerSourceMismatches) {
-      if (sm.oldCostPerKgUsd === 0) codes.add("SOURCE_ZERO_COST");
-      else codes.add("SOURCE_COST_MISMATCH");
-    }
+      const containerSourceMismatches = sourceMismatchByContainer.get(row.containerId) || [];
+      for (const sm of containerSourceMismatches) {
+        if (sm.oldCostPerKgUsd === 0) codes.add("SOURCE_ZERO_COST");
+        else codes.add("SOURCE_COST_MISMATCH");
+      }
+      return { codes, containerSourceMismatches };
+    };
+    const { codes, containerSourceMismatches } = collectSourceMismatches();
 
     if (codes.size === 0) codes.add("CORRECT");
 
@@ -151,14 +155,7 @@ export async function getFullAuditScan(companyId: number): Promise<FullAuditResu
       hasCostIssue &&
       (row.activeRawStockRowExists || row.rawStockDeleted || containerSourceMismatches.length > 0);
 
-    summary.totalContainersScanned++;
-    if (codes.has("CORRECT")) summary.containersCorrect++;
-    if (codes.has("CONTAINER_COST_MISMATCH")) summary.containerCostMismatches++;
-    if (codes.has("RAW_STOCK_COST_MISMATCH")) summary.activeRawStockMismatches++;
-    if (codes.has("FULLY_USED")) summary.fullyUsedContainers++;
-    if (codes.has("FULLY_USED") && !codes.has("CORRECT")) summary.fullyUsedContainersWithMismatches++;
-    if (codes.has("RAW_STOCK_MISSING") || codes.has("RAW_STOCK_DELETED")) summary.missingRawStockContainers++;
-    if (codes.has("UNRESOLVED_FX")) summary.unresolvedFxContainers++;
+    countScannedContainers(summary, codes);
     if (codes.has("MANUAL_REVIEW_REQUIRED")) summary.manualReviewRequired++;
     if (safeToRepair) summary.safeRepairsAvailable++;
     summary.zeroCostSources += containerSourceMismatches.filter((s) => s.oldCostPerKgUsd === 0).length;
@@ -195,3 +192,14 @@ export async function getFullAuditScan(companyId: number): Promise<FullAuditResu
 // ─────────────────────────────────────────────────────────────────────────────
 // computeApplyAllDryRun — dry-run estimate for "Apply All Safe Repairs"
 // ─────────────────────────────────────────────────────────────────────────────
+
+function countScannedContainers(summary: FullAuditSummary, codes: Set<AuditCode>) {
+  summary.totalContainersScanned++;
+  if (codes.has("CORRECT")) summary.containersCorrect++;
+  if (codes.has("CONTAINER_COST_MISMATCH")) summary.containerCostMismatches++;
+  if (codes.has("RAW_STOCK_COST_MISMATCH")) summary.activeRawStockMismatches++;
+  if (codes.has("FULLY_USED")) summary.fullyUsedContainers++;
+  if (codes.has("FULLY_USED") && !codes.has("CORRECT")) summary.fullyUsedContainersWithMismatches++;
+  if (codes.has("RAW_STOCK_MISSING") || codes.has("RAW_STOCK_DELETED")) summary.missingRawStockContainers++;
+  if (codes.has("UNRESOLVED_FX")) summary.unresolvedFxContainers++;
+}

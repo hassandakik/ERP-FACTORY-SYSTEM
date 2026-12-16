@@ -59,9 +59,7 @@ export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleCon
     context
   );
   if (saleItems.length > 0) {
-    if (!voucher.locationId) {
-      throw new HttpError(409, "Cannot change a stocked POS sale without its original stock location");
-    }
+    validateVoucherLocation(voucher);
 
     // Reactivation must not quietly oversell stock that was sold after the
     // voucher became optional. Lock every affected row in a stable order,
@@ -86,12 +84,7 @@ export async function toggleVoucherStockTx(tx: DbTransaction, context: ToggleCon
             FOR UPDATE
           `)
         );
-        if (!current || toMoney(current.quantity).lt(required)) {
-          throw new HttpError(
-            409,
-            `Cannot reactivate POS ${voucher.voucherNumber}: insufficient stock at the original location for item ${stockItemId} (required ${required.toString()}, available ${current?.quantity ?? "0"}).`
-          );
-        }
+        validateCurrentBalance(current, required, voucher, stockItemId);
       }
     }
 
@@ -227,4 +220,24 @@ export async function postOptionalToggleResidualTx(
     actor: params.actor,
     locationId: params.voucher.locationId,
   });
+}
+
+function validateCurrentBalance(
+  current: { quantity: string | number | null } | undefined,
+  required: Decimal,
+  voucher: OptionalToggleVoucher,
+  stockItemId: number
+) {
+  if (!current || toMoney(current.quantity).lt(required)) {
+    throw new HttpError(
+      409,
+      `Cannot reactivate POS ${voucher.voucherNumber}: insufficient stock at the original location for item ${stockItemId} (required ${required.toString()}, available ${current?.quantity ?? "0"}).`
+    );
+  }
+}
+
+function validateVoucherLocation(voucher: OptionalToggleVoucher) {
+  if (!voucher.locationId) {
+    throw new HttpError(409, "Cannot change a stocked POS sale without its original stock location");
+  }
 }

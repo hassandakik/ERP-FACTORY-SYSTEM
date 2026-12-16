@@ -106,13 +106,13 @@ export function registerSalaryAdvanceWriteRoutes(app: Express) {
             }
             const employeeEntries = before.entries.filter((entry) => entry.employeeId !== null);
             const [debitEntry] = employeeEntries;
-            if (
+            const employeeDebitEntry = () =>
               employeeEntries.length !== 1 ||
               !debitEntry ||
               debitEntry.employeeId !== advance.employeeId ||
               !toMoney(debitEntry.debitAmount).eq(toMoney(advance.amount)) ||
-              !toMoney(debitEntry.creditAmount).isZero()
-            ) {
+              !toMoney(debitEntry.creditAmount).isZero();
+            if (employeeDebitEntry()) {
               throw new HttpError(
                 409,
                 "The linked voucher does not match this worker advance. Review the voucher before reassigning it."

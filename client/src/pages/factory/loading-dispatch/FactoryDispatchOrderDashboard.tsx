@@ -42,6 +42,10 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
     value,
   } = useFactoryDispatchOrderDashboardState(props);
   const canFilter = Boolean(value) && !info.isError && !info.isPlaceholderData;
+  const renderGateError = () =>
+    gate.isError ||
+    (gate.data &&
+      (!gate.data.reconciliation.ready || !gate.data.invoice.ready || gate.data.integrity?.passed === false));
   return (
     <Card
       className="overflow-hidden border-border bg-background shadow-sm dark:border-blue-500/20"
@@ -72,11 +76,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
             <DispatchDashboardSummary value={value} label={label} />
             {/* Accounting integrity is checked automatically in the background.
               Healthy/pending checks are not a user task or an operational card. */}
-            {(gate.isError ||
-              (gate.data &&
-                (!gate.data.reconciliation.ready ||
-                  !gate.data.invoice.ready ||
-                  gate.data.integrity?.passed === false))) && (
+            {renderGateError() && (
               <div
                 className="rounded-xl border border-warning-soft-border bg-amber-50/70 p-3 text-xs text-warning-soft-foreground dark:bg-amber-950/20"
                 data-testid="factory-dispatch-accounting-attention"

@@ -35,7 +35,7 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
   const [tab, setTab] = useState("linked");
   const query = useQuery<{ trades: Trade[] }>({
     queryKey: companyQueryKey(API, companyId),
-    enabled: canRead && Number.isSafeInteger(containerId) && containerId > 0,
+    enabled: isEnabled(canRead, containerId),
     queryFn: async () => {
       const response = await fetch(API, { credentials: "include" });
       const data = await response.json().catch(() => ({ message: copy.failed }));
@@ -44,10 +44,7 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
     },
     retry: false,
   });
-  const trade = query.data?.trades.find(
-    (candidate) => candidate.physicalContainerId === containerId && candidate.sourceCompanyId === companyId
-  );
-  const closed = Boolean(trade && (trade.received || trade.canceled || trade.state !== "active"));
+  const { closed, trade } = resolveTradeState(query, containerId, companyId);
 
   useEffect(() => {
     setTab("linked");
@@ -124,4 +121,20 @@ export default function PropertiesIntercompanyContainerWorkflow({ containerId }:
       </CardContent>
     </Card>
   );
+}
+
+function resolveTradeState(
+  query: import("@tanstack/react-query").UseQueryResult<{ trades: Trade[] }, Error>,
+  containerId: number,
+  companyId: number
+) {
+  const trade = query.data?.trades.find(
+    (candidate) => candidate.physicalContainerId === containerId && candidate.sourceCompanyId === companyId
+  );
+  const closed = Boolean(trade && (trade.received || trade.canceled || trade.state !== "active"));
+  return { closed, trade };
+}
+
+function isEnabled(canRead: boolean, containerId: number) {
+  return canRead && Number.isSafeInteger(containerId) && containerId > 0;
 }

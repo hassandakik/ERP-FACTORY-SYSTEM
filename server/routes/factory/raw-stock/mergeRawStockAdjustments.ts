@@ -84,25 +84,28 @@ export async function mergeRawStockAdjustments({
         drawDown(existing, kg);
       }
     } else {
-      const adjCatInfo = supplierId
-        ? supplierCategoryMap.get(supplierId) || { categoryId: null, categoryName: null }
-        : { categoryId: null, categoryName: null };
-      supplierMap.set(key, {
-        supplierName,
-        supplierId,
-        categoryId: adjCatInfo.categoryId,
-        categoryName: adjCatInfo.categoryName,
-        sourceType: "MANUAL",
-        currencyCode: adj.currencyCode || "USD",
-        _totalReceived: isAdd ? kg : ZERO,
-        _totalUsed: isAdd ? ZERO : kg,
-        _avgCostPerKg: costPerKgAdj,
-        _avgCostPerKgUsd: costPerKgAdj,
-        _remainingValueLocal: isAdd ? kg.times(costPerKgAdj) : ZERO,
-        _remainingValueUsd: isAdd ? kg.times(costPerKgAdj) : ZERO,
-        lastOffloaded: adj.createdAt,
-        _adjustmentIds: [adj.id],
-      });
+      const indexAdjustments = () => {
+        const adjCatInfo = supplierId
+          ? supplierCategoryMap.get(supplierId) || { categoryId: null, categoryName: null }
+          : { categoryId: null, categoryName: null };
+        supplierMap.set(key, {
+          supplierName,
+          supplierId,
+          categoryId: adjCatInfo.categoryId,
+          categoryName: adjCatInfo.categoryName,
+          sourceType: "MANUAL",
+          currencyCode: adj.currencyCode || "USD",
+          _totalReceived: isAdd ? kg : ZERO,
+          _totalUsed: isAdd ? ZERO : kg,
+          _avgCostPerKg: costPerKgAdj,
+          _avgCostPerKgUsd: costPerKgAdj,
+          _remainingValueLocal: isAdd ? kg.times(costPerKgAdj) : ZERO,
+          _remainingValueUsd: isAdd ? kg.times(costPerKgAdj) : ZERO,
+          lastOffloaded: adj.createdAt,
+          _adjustmentIds: [adj.id],
+        });
+      };
+      indexAdjustments();
     }
 
     // Track adjustment IDs on existing MANUAL entries too
@@ -157,14 +160,7 @@ export async function mergeRawStockAdjustments({
     )
     .groupBy(factoryMixBatchSources.supplierId);
   const usedValueBySupplierId = new Map<number, Decimal>();
-  for (const r of usedValueRows) {
-    if (r.supplierId) usedValueBySupplierId.set(r.supplierId, amountOrZero(r.usedValueUsd));
-  }
-
-  const reservedBySupplierId = new Map<number, Decimal>();
-  for (const r of reservedRows) {
-    if (r.supplierId) reservedBySupplierId.set(r.supplierId, amountOrZero(r.reservedKg));
-  }
+  const reservedBySupplierId = groupReservedStock(usedValueRows, usedValueBySupplierId, reservedRows);
 
   // Track which supplierIds have actual container raw stock records (those already
   // have usedKg properly maintained on the factoryRawStock rows).
@@ -204,4 +200,20 @@ export async function mergeRawStockAdjustments({
     if (entry) drawDown(entry, consumed);
   }
   return { usedValueBySupplierId, reservedBySupplierId };
+}
+
+function groupReservedStock(
+  usedValueRows: { supplierId: number | null; usedValueUsd: string }[],
+  usedValueBySupplierId: Map<number, Decimal>,
+  reservedRows: { supplierId: number | null; reservedKg: string }[]
+) {
+  for (const r of usedValueRows) {
+    if (r.supplierId) usedValueBySupplierId.set(r.supplierId, amountOrZero(r.usedValueUsd));
+  }
+
+  const reservedBySupplierId = new Map<number, Decimal>();
+  for (const r of reservedRows) {
+    if (r.supplierId) reservedBySupplierId.set(r.supplierId, amountOrZero(r.reservedKg));
+  }
+  return reservedBySupplierId;
 }

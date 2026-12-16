@@ -29,18 +29,7 @@ export function registerLedgerAccountReadRoutes(app: Express) {
       // metadata. Project the compact contract in SQL instead of fetching full
       // rows and trimming them later in the response bridge.
       if (req.query.profile === "picker" || req.query.profile === "voucher-picker") {
-        const conditions = [eq(ledgerAccounts.companyId, effectiveCompanyId), isNull(ledgerAccounts.deletedAt)];
-        if (accountType && typeof accountType === "string" && accountType.trim()) {
-          conditions.push(eq(ledgerAccounts.accountType, accountType.trim()));
-        }
-        if (search && typeof search === "string" && search.trim()) {
-          const term = search.trim();
-          const searchCondition = punctuationInsensitiveSearch(ledgerAccounts.name, term);
-          if (searchCondition) conditions.push(searchCondition);
-        }
-        if (includeHidden !== "true") conditions.push(eq(ledgerAccounts.isHidden, false));
-        // Both posting-picker profiles must omit explicit Group and untagged legacy parents.
-        conditions.push(ledgerPostingLeafCondition(effectiveCompanyId));
+        const conditions = buildConditions(effectiveCompanyId, accountType, search, includeHidden);
 
         const accounts = await db
           .select({
@@ -167,4 +156,25 @@ export function registerLedgerAccountReadRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function buildConditions(
+  effectiveCompanyId: number,
+  accountType: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  search: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  includeHidden: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined
+) {
+  const conditions = [eq(ledgerAccounts.companyId, effectiveCompanyId), isNull(ledgerAccounts.deletedAt)];
+  if (accountType && typeof accountType === "string" && accountType.trim()) {
+    conditions.push(eq(ledgerAccounts.accountType, accountType.trim()));
+  }
+  if (search && typeof search === "string" && search.trim()) {
+    const term = search.trim();
+    const searchCondition = punctuationInsensitiveSearch(ledgerAccounts.name, term);
+    if (searchCondition) conditions.push(searchCondition);
+  }
+  if (includeHidden !== "true") conditions.push(eq(ledgerAccounts.isHidden, false));
+  // Both posting-picker profiles must omit explicit Group and untagged legacy parents.
+  conditions.push(ledgerPostingLeafCondition(effectiveCompanyId));
+  return conditions;
 }

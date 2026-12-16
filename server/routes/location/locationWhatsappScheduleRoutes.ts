@@ -167,14 +167,8 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
           [locationId, companyId]
         );
         const destinationRow = destination.rows[0];
-        if (enabled && (!destinationRow?.whatsapp_group_chat_id || destinationRow.enabled !== true)) {
-          return res
-            .status(400)
-            .json({ message: "Link and enable the location WhatsApp group before enabling automatic stock reports" });
-        }
-        if (enabled && !destinationRow.whatsapp_group_chat_id?.endsWith("@g.us")) {
-          return res.status(400).json({ message: "The linked WhatsApp destination is not a valid group" });
-        }
+        const resolveEnabledDestinationRowResult = resolveEnabledDestinationRow(enabled, destinationRow, res);
+        if (resolveEnabledDestinationRowResult !== undefined) return resolveEnabledDestinationRowResult;
 
         const previousResult = await pool.query(
           `SELECT enabled, frequency, days_of_week, send_time, timezone,
@@ -256,4 +250,19 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
       }
     }
   );
+}
+
+function resolveEnabledDestinationRow(
+  enabled: boolean,
+  destinationRow: { whatsapp_group_chat_id: string | null; enabled: boolean },
+  res: Response
+) {
+  if (enabled && (!destinationRow?.whatsapp_group_chat_id || destinationRow.enabled !== true)) {
+    return res
+      .status(400)
+      .json({ message: "Link and enable the location WhatsApp group before enabling automatic stock reports" });
+  }
+  if (enabled && !destinationRow.whatsapp_group_chat_id?.endsWith("@g.us")) {
+    return res.status(400).json({ message: "The linked WhatsApp destination is not a valid group" });
+  }
 }

@@ -121,59 +121,63 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           { key: "status", width: 12 },
         ];
         addSheetHeader(summarySheet, "Payroll Summary", SUMMARY_COLS, 7);
-        const headerRow = summarySheet.addRow([
-          "Employee Code",
-          "Name",
-          "Position",
-          "Salary Type",
-          "Working Days",
-          "Present Days",
-          "Absent Days",
-          "Base Salary",
-          "Bale Earnings",
-          "KG Earnings",
-          "Overtime Pay",
-          "Production Bonus",
-          "Other Bonus",
-          "Deductions",
-          "Advances",
-          "Net Salary",
-          "Bales Count",
-          "KG Processed",
-          "Status",
-        ]);
-        headerRow.alignment = { horizontal: "center" };
-        headerRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
-          cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        });
-
-        for (const row of payrollData) {
-          const p = row.payroll;
-          const w = row.worker;
-          const productionBonus = productionTotals.get(p.id)?.approved ?? 0;
-          summarySheet.addRow({
-            code: w?.employeeCode || "-",
-            name: w?.fullName || "-",
-            position: w?.position || "-",
-            salaryType: w?.salaryType || "-",
-            totalDays: p.totalWorkingDays || 0,
-            presentDays: money(p.presentDays),
-            absentDays: money(p.absentDays),
-            base: money(p.baseSalary),
-            bale: money(p.baleEarnings),
-            kg: money(p.kgEarnings),
-            ot: money(p.overtimePay),
-            productionBonus,
-            otherBonus: Math.max(0, money(p.bonuses) - productionBonus),
-            deduct: money(p.deductions),
-            advance: money(p.advances),
-            net: money(p.netSalary),
-            balesCount: p.balesCount || 0,
-            kgProcessed: money(p.kgProcessed),
-            status: p.status,
+        const writeHeader = () => {
+          const headerRow = summarySheet.addRow([
+            "Employee Code",
+            "Name",
+            "Position",
+            "Salary Type",
+            "Working Days",
+            "Present Days",
+            "Absent Days",
+            "Base Salary",
+            "Bale Earnings",
+            "KG Earnings",
+            "Overtime Pay",
+            "Production Bonus",
+            "Other Bonus",
+            "Deductions",
+            "Advances",
+            "Net Salary",
+            "Bales Count",
+            "KG Processed",
+            "Status",
+          ]);
+          headerRow.alignment = { horizontal: "center" };
+          headerRow.eachCell((cell) => {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
+            cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
           });
-        }
+
+          for (const row of payrollData) {
+            const p = row.payroll;
+            const w = row.worker;
+            const productionBonus = productionTotals.get(p.id)?.approved ?? 0;
+            summarySheet.addRow({
+              code: w?.employeeCode || "-",
+              name: w?.fullName || "-",
+              position: w?.position || "-",
+              salaryType: w?.salaryType || "-",
+              totalDays: p.totalWorkingDays || 0,
+              presentDays: money(p.presentDays),
+              absentDays: money(p.absentDays),
+              base: money(p.baseSalary),
+              bale: money(p.baleEarnings),
+              kg: money(p.kgEarnings),
+              ot: money(p.overtimePay),
+              productionBonus,
+              otherBonus: Math.max(0, money(p.bonuses) - productionBonus),
+              deduct: money(p.deductions),
+              advance: money(p.advances),
+              net: money(p.netSalary),
+              balesCount: p.balesCount || 0,
+              kgProcessed: money(p.kgProcessed),
+              status: p.status,
+            });
+          }
+          return headerRow;
+        };
+        const headerRow = writeHeader();
         formatPayrollSummary(summarySheet);
 
         const DETAILS_COLS = 12;
@@ -193,20 +197,7 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
           { key: "paymentMethod", width: 16 },
         ];
         addSheetHeader(detailsSheet, "Worker Details", DETAILS_COLS, 3.5);
-        const detailsHeaderRow = detailsSheet.addRow([
-          "Employee Code",
-          "Full Name",
-          "Position",
-          "Department",
-          "Salary Type",
-          "Base Salary",
-          "Per Bale Rate",
-          "Per KG Rate",
-          "Overtime Rate",
-          "Phone",
-          "Date Joined",
-          "Payment Method",
-        ]);
+        const detailsHeaderRow = detailHeaders(detailsSheet);
         detailsHeaderRow.alignment = { horizontal: "center" };
         detailsHeaderRow.eachCell((cell) => {
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
@@ -217,21 +208,24 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
         for (const row of payrollData) {
           const worker = row.worker;
           if (!worker || seenWorkers.has(worker.id)) continue;
-          seenWorkers.add(worker.id);
-          detailsSheet.addRow({
-            code: worker.employeeCode || "-",
-            name: worker.fullName || "-",
-            position: worker.position || "-",
-            department: worker.department || "-",
-            salaryType: worker.salaryType || "-",
-            baseSalary: money(worker.baseSalary),
-            perBaleRate: money(worker.perBaleRate),
-            perKgRate: money(worker.perKgRate),
-            overtimeRate: money(worker.overtimeRate),
-            phone: worker.phone1 || "-",
-            dateJoined: worker.dateJoined || "-",
-            paymentMethod: worker.paymentMethod || "-",
-          });
+          const recordWorker = () => {
+            seenWorkers.add(worker.id);
+            detailsSheet.addRow({
+              code: worker.employeeCode || "-",
+              name: worker.fullName || "-",
+              position: worker.position || "-",
+              department: worker.department || "-",
+              salaryType: worker.salaryType || "-",
+              baseSalary: money(worker.baseSalary),
+              perBaleRate: money(worker.perBaleRate),
+              perKgRate: money(worker.perKgRate),
+              overtimeRate: money(worker.overtimeRate),
+              phone: worker.phone1 || "-",
+              dateJoined: worker.dateJoined || "-",
+              paymentMethod: worker.paymentMethod || "-",
+            });
+          };
+          recordWorker();
         }
         ["baseSalary", "perBaleRate", "perKgRate", "overtimeRate"].forEach((key) => {
           detailsSheet.getColumn(key).numFmt = excelNumberFormat(key === "baseSalary" ? "money" : "unit-price", {
@@ -255,4 +249,21 @@ export function registerFactoryPayrollExportRoutes(app: Express, requireAuth: Re
       }
     }
   );
+}
+
+function detailHeaders(detailsSheet: ExcelJS.Worksheet) {
+  return detailsSheet.addRow([
+    "Employee Code",
+    "Full Name",
+    "Position",
+    "Department",
+    "Salary Type",
+    "Base Salary",
+    "Per Bale Rate",
+    "Per KG Rate",
+    "Overtime Rate",
+    "Phone",
+    "Date Joined",
+    "Payment Method",
+  ]);
 }

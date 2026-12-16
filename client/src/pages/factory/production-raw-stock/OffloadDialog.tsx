@@ -64,6 +64,18 @@ export function OffloadDialog({
     offloadMutation.mutate(payload);
   };
 
+  const resolveCommissionFromContainer = () =>
+    fields.commissionFromContainer &&
+    fields.containerCommissionCcy !== "USD" &&
+    fields.containerCommissionCcy !== fields.currencyCode &&
+    !fields.commissionFxRateLoading &&
+    !(parseFloat(fields.commissionFxRate) > 0) && (
+      <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+        Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be
+        validated by the server — if it fails, check that an exchange rate is configured for{" "}
+        {fields.containerCommissionCcy}.
+      </div>
+    );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -236,23 +248,11 @@ export function OffloadDialog({
 
           {/* Warning: commission FX rate couldn't be resolved — user can still submit;
               server will validate and return an error if the rate is truly missing. */}
-          {fields.commissionFromContainer &&
-            fields.containerCommissionCcy !== "USD" &&
-            fields.containerCommissionCcy !== fields.currencyCode &&
-            !fields.commissionFxRateLoading &&
-            !(parseFloat(fields.commissionFxRate) > 0) && (
-              <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
-                Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be
-                validated by the server — if it fails, check that an exchange rate is configured for{" "}
-                {fields.containerCommissionCcy}.
-              </div>
-            )}
+          {resolveCommissionFromContainer()}
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
             <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-success-soft-foreground">
-                Estimated Avg Cost / kg
-              </span>
+              <span className="text-sm font-medium text-success-soft-foreground">Estimated Avg Cost / kg</span>
               <span className="text-base font-bold font-mono text-success-soft-foreground">
                 ${estimatedAvgCostKg.toFixed(4)} <span className="text-xs font-normal">USD</span>
               </span>

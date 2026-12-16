@@ -126,7 +126,7 @@ function DailyProductionOverview({
     clearKeys: ["tab"],
   });
   const show = (tab: OverviewTab) => visibleTabs.includes(tab);
-  const activeTab = show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
+  const activeTab = getActiveTab(show, requestedTab, visibleTabs);
   const report = useDailyProductionReport(activeTab === "production");
 
   return (
@@ -262,4 +262,8 @@ function DailyProductionOverview({
       )}
     </div>
   );
+}
+
+function getActiveTab(show: (tab: OverviewTab) => boolean, requestedTab: OverviewTab, visibleTabs: OverviewTab[]) {
+  return show(requestedTab) ? requestedTab : show("production") ? "production" : visibleTabs[0];
 }

@@ -53,16 +53,9 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
     "/api/factory/bales/stock-entry-history",
     requireAuth,
     async (req: Request, res: Response, next: NextFunction) => {
-      if (!wantsPagination(req)) {
-        // Column rules exist only for the paged list; the legacy array would ignore them.
-        if (hasStockEntryHistoryHeaderParams(req.query))
-          return res.status(400).json({ message: "Column filters need a paged request" });
-        return next();
-      }
-
+      if (!wantsPagination(req)) return handleLegacyHistory(req, res, next);
       try {
-        const session = req.session;
-        const companyId = session.factoryCompanyId || session.currentCompanyId;
+        const companyId = historyCompany(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const history = readHistoryRequest(req);
@@ -84,14 +77,14 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         conditions.push(`fb.company_id = ${companyParam}`, `${productionDate} IS NOT NULL`);
         // Exact/reference searches are global across production dates. A selected
         // day must not make a valid bale disappear from Stock Entry History.
-        if (!search || req.query.scopeDate === "1") {
+        if (useProductionDates(req, search)) {
           conditions.push(
             `${productionDate} >= ${bind(startDate)}::date`,
             `${productionDate} <= ${bind(endDate)}::date`
           );
         }
 
-        if (!(history.isPrivileged && search)) conditions.push(productionBaleEligibleSql("fb"));
+        if (requiresEligibleBale(history.isPrivileged, search)) conditions.push(productionBaleEligibleSql("fb"));
         if (workerIds.length > 0) {
           const placeholders = workerIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.finalized_by IN (${placeholders})`);
@@ -262,4 +255,21 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
       }
     }
   );
+}
+
+function handleLegacyHistory(req: Request, res: Response, next: NextFunction) {
+  // Column rules exist only for the paged list; the legacy array would ignore them.
+  if (hasStockEntryHistoryHeaderParams(req.query))
+    return res.status(400).json({ message: "Column filters need a paged request" });
+  return next();
+}
+
+function historyCompany(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+function useProductionDates(req: Request, search: string) {
+  return !search || req.query.scopeDate === "1";
+}
+function requiresEligibleBale(privileged: boolean, search: string) {
+  return !(privileged && search);
 }

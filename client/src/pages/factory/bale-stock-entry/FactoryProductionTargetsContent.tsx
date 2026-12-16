@@ -181,11 +181,7 @@ export function FactoryProductionTargetsContent({
             disabled={rows.length === 0 || busy}
             data-testid="button-send-production-whatsapp"
           >
-            {sendWhatsappMutation.isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : (
-              <MessageCircle className="me-2 h-4 w-4" />
-            )}
+            {renderWhatsappAction(sendWhatsappMutation)}
             {sendWhatsappMutation.isPending ? tr("sendingWhatsappImage") : tr("sendWhatsappImage")}
           </Button>
         )}
@@ -208,5 +204,15 @@ export function FactoryProductionTargetsContent({
         )}
       </div>
     </div>
+  );
+}
+
+function renderWhatsappAction(
+  sendWhatsappMutation: import("@tanstack/react-query").UseMutationResult<void, Error, void, unknown>
+) {
+  return sendWhatsappMutation.isPending ? (
+    <Loader2 className="me-2 h-4 w-4 animate-spin" />
+  ) : (
+    <MessageCircle className="me-2 h-4 w-4" />
   );
 }

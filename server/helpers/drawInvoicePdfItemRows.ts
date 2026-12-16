@@ -91,7 +91,7 @@ export function drawInvoicePdfItemRows(
     doc.font("Helvetica-Bold").fontSize(FONT_ROW);
     const descW = COL_DESC_W - 8;
     const descLines = wrapText(doc, item.stockItemName, descW, MAX_DESC_LINES);
-    const dynH = Math.max(ROW_H, descLines.length * LINE_H_PT + (d.compactMode ? 4 : 6));
+    const dynH = rowHeight(ROW_H, descLines, LINE_H_PT, d);
 
     if (y + dynH + PDFKIT_LINE_SAFETY > PAGE_H - MARGIN_Y) {
       doc.addPage({ size: "A4" });
@@ -102,7 +102,7 @@ export function drawInvoicePdfItemRows(
     }
 
     // Alternating row stripe
-    const rowBg = rowIndex % 2 === 1 ? CLR_ROW_ALT : CLR_WHITE;
+    const rowBg = rowBackground(rowIndex);
     doc.save();
     doc.rect(MARGIN_X, y, USABLE_W, dynH).fill(rowBg);
     doc
@@ -170,11 +170,7 @@ export function drawInvoicePdfItemRows(
 
   // A Kwacha sale posts its USD value as the exact Kwacha taken ÷ the locked
   // rate; show that ledger figure rather than a sum of rounded USD lines.
-  const totalUSD = ledgerTotalUSD(d, isZmwInvoice, totalAmt);
-
-  // ── TOTAL + TOTAL PAID + footer — keep together on the same page ─────────────
-  const totH = d.compactMode ? 14 : 18;
-  const paidH = d.compactMode ? 24 : 32;
+  const { totH, paidH, totalUSD } = summaryDimensions(d, isZmwInvoice, totalAmt);
   const SUMMARY_MIN_H = totH + 6 + paidH + 6 + 22;
   if (y + SUMMARY_MIN_H + PDFKIT_LINE_SAFETY > PAGE_H - MARGIN_Y) {
     doc.addPage({ size: "A4" });
@@ -194,7 +190,7 @@ export function drawInvoicePdfItemRows(
   cellText(doc, fmtQty(totalQty), X_QTY, COL_QTY_W, y, totH, "center");
   cellText(doc, fmtUSD(totalUSD), X_AMT, COL_AMT_W, y, totH, "center");
   if (!hideProfitCols) {
-    const plSign = totalPL > 0 ? "+" : totalPL < 0 ? "-" : "";
+    const plSign = lineSign(totalPL);
     doc.fillColor(totalPL >= 0 ? CLR_WHITE : "#ffaaaa");
     cellText(doc, plSign + fmtUSD(Math.abs(totalPL)), X_TPL, COL_TPL_W, y, totH, "center");
   }
@@ -204,22 +200,25 @@ export function drawInvoicePdfItemRows(
   const paidStr = fmtUSD(totalUSD);
   doc.save();
   doc.rect(MARGIN_X, y, USABLE_W, paidH).fill(CLR_BRAND);
-  doc.restore();
+  const restoreDrawing = () => {
+    doc.restore();
 
-  doc
-    .font("Helvetica")
-    .fontSize(d.compactMode ? 7 : 8)
-    .fillColor(CLR_MUTED);
-  doc.text("TOTAL PAID", MARGIN_X + 10, y + (d.compactMode ? 6 : 8), {
-    lineBreak: false,
-  });
+    doc
+      .font("Helvetica")
+      .fontSize(d.compactMode ? 7 : 8)
+      .fillColor(CLR_MUTED);
+    doc.text("TOTAL PAID", MARGIN_X + 10, y + (d.compactMode ? 6 : 8), {
+      lineBreak: false,
+    });
 
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(d.compactMode ? 11 : 14)
-    .fillColor(CLR_WHITE);
-  const paidW = doc.widthOfString(paidStr);
-  doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (d.compactMode ? 7 : 9), { lineBreak: false });
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(d.compactMode ? 11 : 14)
+      .fillColor(CLR_WHITE);
+    const paidW = doc.widthOfString(paidStr);
+    doc.text(paidStr, MARGIN_X + USABLE_W - paidW - 10, y + (d.compactMode ? 7 : 9), { lineBreak: false });
+  };
+  restoreDrawing();
 
   y += paidH + (d.compactMode ? 5 : 8);
 
@@ -258,4 +257,25 @@ export function drawInvoicePdfItemRows(
   y += 4;
   doc.save();
   return { y, pageCount };
+}
+
+function summaryDimensions(d: InvoiceData, isZmwInvoice: boolean, totalAmt: number) {
+  const totalUSD = ledgerTotalUSD(d, isZmwInvoice, totalAmt);
+
+  // ── TOTAL + TOTAL PAID + footer — keep together on the same page ─────────────
+  const totH = d.compactMode ? 14 : 18;
+  const paidH = d.compactMode ? 24 : 32;
+  return { totH, paidH, totalUSD };
+}
+
+function lineSign(totalPL: number) {
+  return totalPL > 0 ? "+" : totalPL < 0 ? "-" : "";
+}
+
+function rowBackground(rowIndex: number) {
+  return rowIndex % 2 === 1 ? CLR_ROW_ALT : CLR_WHITE;
+}
+
+function rowHeight(ROW_H: number, descLines: string[], LINE_H_PT: number, d: InvoiceData) {
+  return Math.max(ROW_H, descLines.length * LINE_H_PT + (d.compactMode ? 4 : 6));
 }

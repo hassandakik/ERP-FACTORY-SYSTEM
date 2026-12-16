@@ -46,56 +46,7 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
   const to = req.query.to as string | undefined;
   // Worker filter — accepts a single `workerId` (legacy) or a comma-separated
   // `workerIds` list (multi-select filter on the Production Comparison page).
-  const workerIdParam = req.query.workerId as string | undefined;
-  const workerIdsParam = req.query.workerIds as string | undefined;
-  const workerIdFilter = [
-    ...new Set(
-      [...(workerIdsParam ? workerIdsParam.split(",") : []), ...(workerIdParam ? [workerIdParam] : [])]
-        .map((v) => parseInt(String(v).trim(), 10))
-        .filter((n) => Number.isFinite(n))
-    ),
-  ];
-
-  // ── Build date range conditions ──
-  // Use COALESCE(stock_entry_date, DATE(created_at)) so bales without a stock_entry_date
-  // (e.g. wipers/garbage entered via stock import) are still included using their creation date.
-  const baleConditions = [
-    eq(factoryBales.companyId, companyId),
-    // Exclude deleted/removed bales and REPACKED originals.
-    // REPACKED: when a bale is repacked a new IN_STOCK bale is created with the same
-    // weight; the original bale stays in the DB with status REPACKED.  Counting both
-    // would double-count that weight in Productions.
-    notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
-    isNull(factoryBales.deletedAt),
-  ];
-  if (from)
-    baleConditions.push(
-      sql`COALESCE(DATE(${factoryBales.stockEntryDate}), DATE(${factoryBales.createdAt})) >= ${from}`
-    );
-  if (to)
-    baleConditions.push(sql`COALESCE(DATE(${factoryBales.stockEntryDate}), DATE(${factoryBales.createdAt})) <= ${to}`);
-  if (workerIdFilter.length === 1) baleConditions.push(eq(factoryBales.finalizedBy, workerIdFilter[0]));
-  else if (workerIdFilter.length > 1) baleConditions.push(inArray(factoryBales.finalizedBy, workerIdFilter));
-
-  // Exclude CARRY_FORWARD batches from the "Original Batches" total.
-  // CARRY_FORWARD batches represent leftover material from a parent batch whose weight is
-  // already counted in the parent's totalWeightKg.  Including them would double-count
-  // that leftover and inflate the raw-material total.
-  // Also exclude soft-deleted batches (deletedAt IS NOT NULL): their bales are deleted
-  // and excluded from Productions, so counting them here would widen the gap unfairly.
-  const mixBatchConditions = [
-    eq(factoryMixBatches.companyId, companyId),
-    sql`${factoryMixBatches.carryForwardFromId} IS NULL`,
-    isNull(factoryMixBatches.deletedAt),
-  ];
-  if (from)
-    mixBatchConditions.push(
-      sql`COALESCE(${factoryMixBatches.batchDate}, DATE(${factoryMixBatches.createdAt})) >= ${from}`
-    );
-  if (to)
-    mixBatchConditions.push(
-      sql`COALESCE(${factoryMixBatches.batchDate}, DATE(${factoryMixBatches.createdAt})) <= ${to}`
-    );
+  const { baleConditions, mixBatchConditions } = buildProductionFilters(req, companyId, from, to);
 
   // Bale and mix-batch reads are independent. Start them together so the
   // report does not pay both database latencies serially.
@@ -257,4 +208,58 @@ export async function productionValueReportStep({ req, res }: { req: Request; re
     totalSellingValue,
     totalProductionCostValue,
   };
+}
+
+function buildProductionFilters(req: Request, companyId: number, from: string | undefined, to: string | undefined) {
+  const workerIdParam = req.query.workerId as string | undefined;
+  const workerIdsParam = req.query.workerIds as string | undefined;
+  const workerIdFilter = [
+    ...new Set(
+      [...(workerIdsParam ? workerIdsParam.split(",") : []), ...(workerIdParam ? [workerIdParam] : [])]
+        .map((v) => parseInt(String(v).trim(), 10))
+        .filter((n) => Number.isFinite(n))
+    ),
+  ];
+
+  // ── Build date range conditions ──
+  // Use COALESCE(stock_entry_date, DATE(created_at)) so bales without a stock_entry_date
+  // (e.g. wipers/garbage entered via stock import) are still included using their creation date.
+  const baleConditions = [
+    eq(factoryBales.companyId, companyId),
+    // Exclude deleted/removed bales and REPACKED originals.
+    // REPACKED: when a bale is repacked a new IN_STOCK bale is created with the same
+    // weight; the original bale stays in the DB with status REPACKED.  Counting both
+    // would double-count that weight in Productions.
+    notInArray(factoryBales.status, [...PRODUCTION_EXCLUDED_STATUSES]),
+    isNull(factoryBales.deletedAt),
+  ];
+  if (from)
+    baleConditions.push(
+      sql`COALESCE(DATE(${factoryBales.stockEntryDate}), DATE(${factoryBales.createdAt})) >= ${from}`
+    );
+  if (to)
+    baleConditions.push(sql`COALESCE(DATE(${factoryBales.stockEntryDate}), DATE(${factoryBales.createdAt})) <= ${to}`);
+  if (workerIdFilter.length === 1) baleConditions.push(eq(factoryBales.finalizedBy, workerIdFilter[0]));
+  else if (workerIdFilter.length > 1) baleConditions.push(inArray(factoryBales.finalizedBy, workerIdFilter));
+
+  // Exclude CARRY_FORWARD batches from the "Original Batches" total.
+  // CARRY_FORWARD batches represent leftover material from a parent batch whose weight is
+  // already counted in the parent's totalWeightKg.  Including them would double-count
+  // that leftover and inflate the raw-material total.
+  // Also exclude soft-deleted batches (deletedAt IS NOT NULL): their bales are deleted
+  // and excluded from Productions, so counting them here would widen the gap unfairly.
+  const mixBatchConditions = [
+    eq(factoryMixBatches.companyId, companyId),
+    sql`${factoryMixBatches.carryForwardFromId} IS NULL`,
+    isNull(factoryMixBatches.deletedAt),
+  ];
+  if (from)
+    mixBatchConditions.push(
+      sql`COALESCE(${factoryMixBatches.batchDate}, DATE(${factoryMixBatches.createdAt})) >= ${from}`
+    );
+  if (to)
+    mixBatchConditions.push(
+      sql`COALESCE(${factoryMixBatches.batchDate}, DATE(${factoryMixBatches.createdAt})) <= ${to}`
+    );
+  return { baleConditions, mixBatchConditions };
 }

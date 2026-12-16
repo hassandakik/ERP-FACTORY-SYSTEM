@@ -42,6 +42,35 @@ export function computeTransferRevisionDiff(
 ): TransferRevisionDiffLine[] {
   if (!savedItems) return [];
 
+  const { originalMap, currentMap } = indexChanges(savedItems, stockItems, locations, currentEntries);
+
+  const result: TransferRevisionDiffLine[] = [];
+  for (const key of new Set([...originalMap.keys(), ...currentMap.keys()])) {
+    const orig = originalMap.get(key);
+    const cur = currentMap.get(key);
+    const origQty = orig?.qty ?? 0;
+    const curQty = parseFloat(cur?.quantity || "0");
+    const delta = curQty - origQty;
+    if (Math.abs(delta) < 0.001) continue;
+    result.push({
+      stockItemId: cur?.stockItemId ?? orig?.stockItemId ?? 0,
+      stockItemName: cur?.stockItemName || orig?.stockItemName || "",
+      sourceLocationId: cur?.sourceLocationId ?? orig?.sourceLocationId ?? null,
+      sourceLocationName: cur?.sourceLocationName || orig?.sourceLocationName || "",
+      originalQuantity: origQty,
+      delta,
+      newQuantity: curQty,
+    });
+  }
+  return result;
+}
+
+function indexChanges(
+  savedItems: SavedTransferItem[],
+  stockItems: NamedRecord[],
+  locations: NamedRecord[],
+  currentEntries: CurrentEntry[]
+) {
   type RevKey = string;
   const keyOf = (stockItemId: number | null | undefined, sourceLocationId: number | null | undefined): RevKey =>
     `${stockItemId}-${sourceLocationId ?? "null"}`;
@@ -73,24 +102,5 @@ export function computeTransferRevisionDiff(
     if (!entry.stockItemId || entry.stockItemId <= 0) continue;
     currentMap.set(keyOf(entry.stockItemId, entry.sourceLocationId), entry);
   }
-
-  const result: TransferRevisionDiffLine[] = [];
-  for (const key of new Set([...originalMap.keys(), ...currentMap.keys()])) {
-    const orig = originalMap.get(key);
-    const cur = currentMap.get(key);
-    const origQty = orig?.qty ?? 0;
-    const curQty = parseFloat(cur?.quantity || "0");
-    const delta = curQty - origQty;
-    if (Math.abs(delta) < 0.001) continue;
-    result.push({
-      stockItemId: cur?.stockItemId ?? orig?.stockItemId ?? 0,
-      stockItemName: cur?.stockItemName || orig?.stockItemName || "",
-      sourceLocationId: cur?.sourceLocationId ?? orig?.sourceLocationId ?? null,
-      sourceLocationName: cur?.sourceLocationName || orig?.sourceLocationName || "",
-      originalQuantity: origQty,
-      delta,
-      newQuantity: curQty,
-    });
-  }
-  return result;
+  return { originalMap, currentMap };
 }

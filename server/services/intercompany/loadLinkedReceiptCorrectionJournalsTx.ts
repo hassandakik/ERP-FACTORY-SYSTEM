@@ -248,7 +248,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         sourceId: `${original.id}:${request.receiptId}:2`,
         allowedCompensationId: null,
       });
-      if (
+      const getCompensationApproved = () =>
         !compensation ||
         approved.has(id) ||
         compensation.available !== true ||
@@ -259,8 +259,8 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
         compensation.total !== original.total ||
         compensation.lines.some((line) => line.ledgerOnly !== true || line.active !== true) ||
         JSON.stringify(compensation.lines.map((line) => signature(line, false)).sort()) !==
-          JSON.stringify(original.lines.map((line) => signature(line, true)).sort())
-      ) {
+          JSON.stringify(original.lines.map((line) => signature(line, true)).sort());
+      if (getCompensationApproved()) {
         throw new Error("Suspension journals no longer match the original accounting");
       }
     }

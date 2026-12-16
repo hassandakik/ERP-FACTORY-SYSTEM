@@ -76,18 +76,22 @@ export async function verifyContainers(
     if (!target.supplier_id) unresolvedSupplier++;
 
     const po = posByContainer.get(sourceContainerId) ?? null;
-    const expectedStatus = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
-      ? "open"
-      : "offloaded";
-    const expectedInvoice = String(po?.po_number ?? sourceContainer.container_number ?? `GC-${sourceContainerId}`);
-    const expectedTotal = pn(po?.items_total ?? sourceContainer.items_total);
-    const expectedFreight = pn(po?.freight);
-    const drift =
-      String(target.status) !== expectedStatus ||
-      String(target.invoice_number) !== expectedInvoice ||
-      String(target.invoice_date) !== String(sourceContainer.import_date) ||
-      numbersDiffer(target.invoice_total_usd, expectedTotal, 0.01) ||
-      numbersDiffer(target.freight_estimate_usd, expectedFreight, 0.01);
+    const assessExpectedStatus = () => {
+      const expectedStatus = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
+        ? "open"
+        : "offloaded";
+      const expectedInvoice = String(po?.po_number ?? sourceContainer.container_number ?? `GC-${sourceContainerId}`);
+      const expectedTotal = pn(po?.items_total ?? sourceContainer.items_total);
+      const expectedFreight = pn(po?.freight);
+      const drift =
+        String(target.status) !== expectedStatus ||
+        String(target.invoice_number) !== expectedInvoice ||
+        String(target.invoice_date) !== String(sourceContainer.import_date) ||
+        numbersDiffer(target.invoice_total_usd, expectedTotal, 0.01) ||
+        numbersDiffer(target.freight_estimate_usd, expectedFreight, 0.01);
+      return { drift, expectedStatus };
+    };
+    const { drift, expectedStatus } = assessExpectedStatus();
     if (drift) {
       headerDrift++;
       mismatchMessages.push(
@@ -115,41 +119,8 @@ export async function verifyContainers(
     }
   }
 
-  if (unresolvedSupplier) {
-    blockers.push({
-      code: "UNRESOLVED_CONTAINER_SUPPLIER",
-      message: `${unresolvedSupplier} migrated container(s) have no resolved supplier link.`,
-      count: unresolvedSupplier,
-    });
-  }
-  if (untrackedTargetLines) {
-    blockers.push({
-      code: "UNTRACKED_CONTAINER_LINES",
-      message: `${untrackedTargetLines} target container line(s) are not migration-owned and cannot be rebuilt automatically.`,
-      count: untrackedTargetLines,
-    });
-  }
-  if (headerDrift) {
-    deltas.push({
-      code: "CONTAINER_HEADER_DELTA",
-      message: `${headerDrift} container header(s) require final synchronization.`,
-      count: headerDrift,
-    });
-  }
-  if (lineDrift) {
-    deltas.push({
-      code: "CONTAINER_LINE_DELTA",
-      message: `${lineDrift} container line set(s) require final rebuilding.`,
-      count: lineDrift,
-    });
-  }
-  if (otwStateDrift) {
-    deltas.push({
-      code: "CONTAINER_OTW_STATE_DELTA",
-      message: `${otwStateDrift} container OTW accounting state(s) require final reconciliation.`,
-      count: otwStateDrift,
-    });
-  }
+  collectSupplierBlockers(unresolvedSupplier, blockers, untrackedTargetLines);
+  collectHeaderDrift(headerDrift, deltas, lineDrift, otwStateDrift);
 
   const supplierVoucherGaps = await getSpSupplierVoucherLinkGapCount(targetId);
   if (supplierVoucherGaps) {
@@ -184,4 +155,54 @@ export async function verifyContainers(
       mismatches: mismatchMessages.slice(0, 50),
     },
   };
+}
+
+function collectHeaderDrift(
+  headerDrift: number,
+  deltas: VerificationIssue[],
+  lineDrift: number,
+  otwStateDrift: number
+) {
+  if (headerDrift) {
+    deltas.push({
+      code: "CONTAINER_HEADER_DELTA",
+      message: `${headerDrift} container header(s) require final synchronization.`,
+      count: headerDrift,
+    });
+  }
+  if (lineDrift) {
+    deltas.push({
+      code: "CONTAINER_LINE_DELTA",
+      message: `${lineDrift} container line set(s) require final rebuilding.`,
+      count: lineDrift,
+    });
+  }
+  if (otwStateDrift) {
+    deltas.push({
+      code: "CONTAINER_OTW_STATE_DELTA",
+      message: `${otwStateDrift} container OTW accounting state(s) require final reconciliation.`,
+      count: otwStateDrift,
+    });
+  }
+}
+
+function collectSupplierBlockers(
+  unresolvedSupplier: number,
+  blockers: VerificationIssue[],
+  untrackedTargetLines: number
+) {
+  if (unresolvedSupplier) {
+    blockers.push({
+      code: "UNRESOLVED_CONTAINER_SUPPLIER",
+      message: `${unresolvedSupplier} migrated container(s) have no resolved supplier link.`,
+      count: unresolvedSupplier,
+    });
+  }
+  if (untrackedTargetLines) {
+    blockers.push({
+      code: "UNTRACKED_CONTAINER_LINES",
+      message: `${untrackedTargetLines} target container line(s) are not migration-owned and cannot be rebuilt automatically.`,
+      count: untrackedTargetLines,
+    });
+  }
 }

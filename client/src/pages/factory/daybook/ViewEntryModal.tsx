@@ -189,30 +189,7 @@ export function ViewEntryModal({
 
   // ── WASTE_DISPOSAL enriched view ───────────────────────────────────────────
   if (isWasteDisposal) {
-    return (
-      <>
-        <DialogHeader>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <DialogTitle>Waste Disposal</DialogTitle>
-            <Badge variant={badgeVariant} className={badgeClass}>
-              Waste Disposal
-            </Badge>
-          </div>
-          <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          {entry.description && (
-            <div className="rounded-md border p-4">
-              <p className="text-sm font-medium">{entry.description}</p>
-            </div>
-          )}
-          <div className="rounded-md border px-4 py-3">
-            <p className="text-xs text-muted-foreground">Written Off Value</p>
-            <DaybookEntryAmount entry={entry} />
-          </div>
-        </div>
-      </>
-    );
+    return renderEntryModal(badgeVariant, badgeClass, formatDisplayDate, entry);
   }
 
   // ── OTHER_CHARGE enriched view ─────────────────────────────────────────────
@@ -265,5 +242,37 @@ export function ViewEntryModal({
       onClose={onClose}
       onNavigate={onNavigate}
     />
+  );
+}
+
+function renderEntryModal(
+  badgeVariant: "destructive" | "default" | "secondary" | "outline",
+  badgeClass: string | undefined,
+  formatDisplayDate: (d: string) => string,
+  entry: DaybookEntry
+) {
+  return (
+    <>
+      <DialogHeader>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <DialogTitle>Waste Disposal</DialogTitle>
+          <Badge variant={badgeVariant} className={badgeClass}>
+            Waste Disposal
+          </Badge>
+        </div>
+        <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4">
+        {entry.description && (
+          <div className="rounded-md border p-4">
+            <p className="text-sm font-medium">{entry.description}</p>
+          </div>
+        )}
+        <div className="rounded-md border px-4 py-3">
+          <p className="text-xs text-muted-foreground">Written Off Value</p>
+          <DaybookEntryAmount entry={entry} />
+        </div>
+      </div>
+    </>
   );
 }

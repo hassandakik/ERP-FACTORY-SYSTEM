@@ -78,26 +78,23 @@ export function ContainerDetailDialog({
   if (!container) return null;
 
   const vc = container;
-  const ccy = vc.currencyCode || "USD";
-  const totalKg = parseFloat(vc.totalKg || "0");
-  const ratePerKg = parseFloat(vc.ratePerKg || "0");
+  const { totalKg, ratePerKg, ccy } = goodsTerms(vc);
   const baseValue = totalKg * ratePerKg;
   const freightAmt = parseFloat(vc.freight || "0");
-  const freightCcy = vc.freightCurrencyCode || ccy;
-  const commAmt = parseFloat(vc.commissionAmount || "0");
-  const commCcy = vc.commissionCurrencyCode || "USD";
-  const brokerSupId = vc.commissionSupplierId;
-  const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
-  const freightAccName = vc.freightAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.freightAccountId)?.name ?? `Account #${vc.freightAccountId}`)
-    : null;
-  const commAccName = vc.commissionAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.commissionAccountId)?.name ?? `Account #${vc.commissionAccountId}`)
-    : null;
-  const legacyOtherAmt = parseFloat(vc.otherCharges || "0");
-  const legacyOtherAccName = vc.otherChargesAccountId
-    ? (ledgerAccounts.find((a) => a.id === vc.otherChargesAccountId)?.name ?? `Account #${vc.otherChargesAccountId}`)
-    : null;
+  const { freightCcy, commAmt, commCcy } = chargeCurrencies(vc, ccy);
+  const resolveChargeAccounts = () => {
+    const brokerSupId = vc.commissionSupplierId;
+    const brokerName = brokerSupId ? (suppliers?.find((s) => s.id === brokerSupId)?.name ?? null) : null;
+    const freightAccName = vc.freightAccountId
+      ? (ledgerAccounts.find((a) => a.id === vc.freightAccountId)?.name ?? `Account #${vc.freightAccountId}`)
+      : null;
+    const commAccName = vc.commissionAccountId
+      ? (ledgerAccounts.find((a) => a.id === vc.commissionAccountId)?.name ?? `Account #${vc.commissionAccountId}`)
+      : null;
+    return { freightAccName, brokerName, commAccName };
+  };
+  const { freightAccName, brokerName, commAccName } = resolveChargeAccounts();
+  const { legacyOtherAmt, legacyOtherAccName } = resolveOtherCharges(vc, ledgerAccounts);
   const fxRate = parseFloat(vc.fxRateToUsd || "1");
 
   return (
@@ -262,4 +259,26 @@ export function ContainerDetailDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function resolveOtherCharges(vc: ContainerWithSupplier, ledgerAccounts: ApiListRow[]) {
+  const legacyOtherAmt = parseFloat(vc.otherCharges || "0");
+  const legacyOtherAccName = vc.otherChargesAccountId
+    ? (ledgerAccounts.find((a) => a.id === vc.otherChargesAccountId)?.name ?? `Account #${vc.otherChargesAccountId}`)
+    : null;
+  return { legacyOtherAmt, legacyOtherAccName };
+}
+
+function goodsTerms(vc: ContainerWithSupplier) {
+  const ccy = vc.currencyCode || "USD";
+  const totalKg = parseFloat(vc.totalKg || "0");
+  const ratePerKg = parseFloat(vc.ratePerKg || "0");
+  return { totalKg, ratePerKg, ccy };
+}
+
+function chargeCurrencies(vc: ContainerWithSupplier, ccy: string) {
+  const freightCcy = vc.freightCurrencyCode || ccy;
+  const commAmt = parseFloat(vc.commissionAmount || "0");
+  const commCcy = vc.commissionCurrencyCode || "USD";
+  return { freightCcy, commAmt, commCcy };
 }

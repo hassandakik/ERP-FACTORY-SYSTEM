@@ -63,7 +63,8 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
     // Header and entry repairs commit together; run tracking/links are recorded after commit.
     const afterCommit: Array<() => Promise<void>> = [];
     await db.transaction(async (tx) => {
-      await tx.execute(sql`
+      const updateLegacyAccount = () =>
+        tx.execute(sql`
       UPDATE vouchers
       SET voucher_type = ${sourceVoucher.voucher_type},
           voucher_date = ${sourceVoucher.voucher_date},
@@ -74,6 +75,7 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
           source_module = 'SP_MIGRATION_READONLY'
       WHERE id = ${targetVoucherId} AND company_id = ${targetId}
     `);
+      await updateLegacyAccount();
       vouchersUpdated++;
 
       const sourceItemsResult = await tx.execute(sql`
@@ -155,24 +157,22 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
       for (const sourceEntry of sourceEntries) {
         const linkedTargetEntryId = entryLinks.get(pn(sourceEntry.id));
         if (!linkedTargetEntryId) continue;
-        await tx.execute(sql`
+        const migrateVoucherEntries = () =>
+          tx.execute(sql`
         UPDATE voucher_entries
         SET debit_amount = ${sourceEntry.debit_amount ?? "0"},
             credit_amount = ${sourceEntry.credit_amount ?? "0"},
             narration = ${sourceEntry.narration ?? null}
         WHERE id = ${linkedTargetEntryId} AND voucher_id = ${targetVoucherId}
       `);
+        await migrateVoucherEntries();
         entriesUpdated++;
       }
       const unlinkedSources = sourceEntries.filter((entry) => !entryLinks.has(pn(entry.id)));
       const linkedTargetEntryIds = new Set(Array.from(entryLinks.values()));
       const unlinkedTargets = targetEntries.filter((entry) => !linkedTargetEntryIds.has(pn(entry.id)));
 
-      if (
-        unlinkedSources.length > 0 &&
-        sourceEntries.length === targetEntries.length &&
-        unlinkedSources.length === unlinkedTargets.length
-      ) {
+      if (unlinkedEntries(unlinkedSources, sourceEntries, targetEntries, unlinkedTargets)) {
         for (let index = 0; index < unlinkedSources.length; index++) {
           const sourceEntryId = pn(unlinkedSources[index].id);
           const targetEntryId = pn(unlinkedTargets[index].id);
@@ -188,15 +188,15 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
           blockers.push(`Voucher ${sourceVoucher.voucher_number} has an ambiguous entry-count mismatch.`);
         } else {
           for (const sourceEntry of unlinkedSources) {
-            const targetLedgerAccountId = sourceEntry.ledger_account_id
-              ? (accountMap.map.get(pn(sourceEntry.ledger_account_id)) ?? accountMap.suspenseId)
-              : accountMap.suspenseId;
-            const inserted = await tx.execute(sql`
+            const targetLedgerAccountId = resolveTargetLedgerAccountId(sourceEntry, accountMap);
+            const insertMigrationRecord = () =>
+              tx.execute(sql`
             INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount, narration)
             VALUES (${targetVoucherId}, ${targetLedgerAccountId}, ${sourceEntry.debit_amount ?? "0"},
                     ${sourceEntry.credit_amount ?? "0"}, ${sourceEntry.narration ?? null})
             RETURNING id
           `);
+            const inserted = await insertMigrationRecord();
             const targetEntryId = pn(resultRows(inserted)[0].id);
             afterCommit.push(() => trackRow(runId, "voucher_entries", targetEntryId));
             afterCommit.push(() =>
@@ -233,4 +233,26 @@ export async function reconcileHistoricalSalesCopy(params: { runId: string; sour
     entryLinksAdded,
     blockers,
   };
+}
+
+function resolveTargetLedgerAccountId(
+  sourceEntry: Record<string, unknown>,
+  accountMap: { map: Map<number, number>; suspenseId: number }
+) {
+  return sourceEntry.ledger_account_id
+    ? (accountMap.map.get(pn(sourceEntry.ledger_account_id)) ?? accountMap.suspenseId)
+    : accountMap.suspenseId;
+}
+
+function unlinkedEntries(
+  unlinkedSources: Record<string, unknown>[],
+  sourceEntries: Record<string, unknown>[],
+  targetEntries: Record<string, unknown>[],
+  unlinkedTargets: Record<string, unknown>[]
+) {
+  return (
+    unlinkedSources.length > 0 &&
+    sourceEntries.length === targetEntries.length &&
+    unlinkedSources.length === unlinkedTargets.length
+  );
 }

@@ -271,20 +271,24 @@ export function StockTransferOrderApprovalSettings() {
                 After full-batch approval, the same cost-free Excel is automatically sent to the approval group and this
                 destination recipient. Use a group ID ending @g.us or a phone ending @c.us.
               </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {(settings.data?.destinations || []).map((destination) => (
-                  <DestinationRecipient
-                    key={destination.id}
-                    destination={destination}
-                    groups={settings.data?.groups || []}
-                    canConfigure={!!settings.data?.canConfigure}
-                  />
-                ))}
-              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">{notificationDestinations(settings)}</div>
             </div>
           </>
         )}
       </CardContent>
     </Card>
   );
+}
+
+function notificationDestinations(
+  settings: import("@tanstack/react-query").UseQueryResult<StockTransferOrderWaSettings, Error>
+) {
+  return (settings.data?.destinations || []).map((destination) => (
+    <DestinationRecipient
+      key={destination.id}
+      destination={destination}
+      groups={settings.data?.groups || []}
+      canConfigure={!!settings.data?.canConfigure}
+    />
+  ));
 }

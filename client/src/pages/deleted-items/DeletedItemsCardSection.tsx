@@ -43,6 +43,8 @@ export function DeletedItemsCardSection({
   | "toggleAll"
   | "toggleItem"
 >) {
+  const renderBaleProducts = () => data?.factoryBaleProducts?.length || 0;
+  const renderRawAdjustments = () => data?.factoryRawMaterialAdjustments?.length || 0;
   return (
     <Card>
       <CardHeader className="p-3 sm:p-6">
@@ -70,15 +72,13 @@ export function DeletedItemsCardSection({
                 <SelectItem value="factoryCategory">
                   Factory Categories ({data?.factoryCategories?.length || 0})
                 </SelectItem>
-                <SelectItem value="factoryBaleProduct">
-                  Bale Products ({data?.factoryBaleProducts?.length || 0})
-                </SelectItem>
+                <SelectItem value="factoryBaleProduct">Bale Products ({renderBaleProducts()})</SelectItem>
                 <SelectItem value="factoryContainer">Containers ({data?.factoryContainers?.length || 0})</SelectItem>
                 <SelectItem value="factoryRawStock">
                   Raw Stock Receipts ({data?.factoryRawStock?.length || 0})
                 </SelectItem>
                 <SelectItem value="factoryRawMaterialAdjustment">
-                  Raw Material Adjustments ({data?.factoryRawMaterialAdjustments?.length || 0})
+                  Raw Material Adjustments ({renderRawAdjustments()})
                 </SelectItem>
                 <SelectItem value="factoryMixBatch">Mix Batches ({data?.factoryMixBatches?.length || 0})</SelectItem>
                 <SelectItem value="factoryBale">Bales ({data?.factoryBales?.length || 0})</SelectItem>
@@ -94,44 +94,12 @@ export function DeletedItemsCardSection({
         </div>
       </CardHeader>
       <CardContent>
-        {selectedItems.size > 0 && (
-          <div className="flex items-center justify-between gap-3 mb-4 px-3 py-2 rounded-md bg-destructive/10 border border-destructive/20">
-            <span className="text-sm font-medium text-destructive">
-              {selectedItems.size} item{selectedItems.size !== 1 ? "s" : ""} selected
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedItems(new Set())}
-                data-testid="button-clear-selection"
-              >
-                <X className="h-4 w-4 me-1" />
-                Clear
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setShowBulkDeleteDialog(true)}
-                data-testid="button-bulk-delete"
-              >
-                <Trash2 className="h-4 w-4 me-1" />
-                Delete All Selected
-              </Button>
-            </div>
-          </div>
-        )}
+        {selectedCount(selectedItems, setSelectedItems, setShowBulkDeleteDialog)}
         {items.length === 0 ? (
           <EmptyState
             icon={Trash2}
             title="No deleted items"
-            description={
-              filterType === "all"
-                ? "Items you delete will appear here for recovery."
-                : filterType === "orphanedPosSale"
-                  ? "No orphaned POS sales found. These are vouchers linked to deleted locations."
-                  : `No deleted ${typeLabels[filterType]?.toLowerCase() || filterType}s found.`
-            }
+            description={matchesFilter(filterType)}
             className="py-12"
           />
         ) : (
@@ -151,5 +119,49 @@ export function DeletedItemsCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function matchesFilter(filterType: string) {
+  return filterType === "all"
+    ? "Items you delete will appear here for recovery."
+    : filterType === "orphanedPosSale"
+      ? "No orphaned POS sales found. These are vouchers linked to deleted locations."
+      : `No deleted ${typeLabels[filterType]?.toLowerCase() || filterType}s found.`;
+}
+
+function selectedCount(
+  selectedItems: Set<string>,
+  setSelectedItems: React.Dispatch<React.SetStateAction<Set<string>>>,
+  setShowBulkDeleteDialog: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    selectedItems.size > 0 && (
+      <div className="flex items-center justify-between gap-3 mb-4 px-3 py-2 rounded-md bg-destructive/10 border border-destructive/20">
+        <span className="text-sm font-medium text-destructive">
+          {selectedItems.size} item{selectedItems.size !== 1 ? "s" : ""} selected
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedItems(new Set())}
+            data-testid="button-clear-selection"
+          >
+            <X className="h-4 w-4 me-1" />
+            Clear
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setShowBulkDeleteDialog(true)}
+            data-testid="button-bulk-delete"
+          >
+            <Trash2 className="h-4 w-4 me-1" />
+            Delete All Selected
+          </Button>
+        </div>
+      </div>
+    )
   );
 }

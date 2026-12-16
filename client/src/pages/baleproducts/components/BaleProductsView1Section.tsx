@@ -229,22 +229,7 @@ export function BaleProductsView1Section({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">Show in list</DropdownMenuLabel>
-                {!hideSellingPriceBP && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setShowZeroPrice((v) => !v);
-                      setSelectedIds(new Set());
-                    }}
-                    data-testid="menu-filter-unpriced"
-                    className="flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <AlertCircle className="h-4 w-4 text-muted-foreground" />
-                      Unpriced products
-                    </span>
-                    {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
-                  </DropdownMenuItem>
-                )}
+                {renderPriceMenu(hideSellingPriceBP, setShowZeroPrice, setSelectedIds, showZeroPrice)}
                 {noColorCount > 0 && (
                   <DropdownMenuItem
                     onClick={() => {
@@ -283,5 +268,31 @@ export function BaleProductsView1Section({
         })()}
       </div>
     </div>
+  );
+}
+
+function renderPriceMenu(
+  hideSellingPriceBP: boolean,
+  setShowZeroPrice: React.Dispatch<React.SetStateAction<boolean>>,
+  setSelectedIds: React.Dispatch<React.SetStateAction<Set<number>>>,
+  showZeroPrice: boolean
+) {
+  return (
+    !hideSellingPriceBP && (
+      <DropdownMenuItem
+        onClick={() => {
+          setShowZeroPrice((v) => !v);
+          setSelectedIds(new Set());
+        }}
+        data-testid="menu-filter-unpriced"
+        className="flex items-center justify-between"
+      >
+        <span className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-muted-foreground" />
+          Unpriced products
+        </span>
+        {showZeroPrice && <span className="text-xs text-primary font-medium">On</span>}
+      </DropdownMenuItem>
+    )
   );
 }

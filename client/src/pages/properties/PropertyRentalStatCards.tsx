@@ -33,13 +33,7 @@ export function PropertyRentalStatCards({
   usesRentExpensePaidBasis: boolean;
 }) {
   return (
-    <div
-      className={
-        isPropertiesRental
-          ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
-          : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2"
-      }
-    >
+    <div className={renderRentalDetails(isPropertiesRental)}>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--units" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
           {isPropertiesRental && (
@@ -76,11 +70,7 @@ export function PropertyRentalStatCards({
       </Card>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--guarantee" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <ShieldCheck className="h-[19px] w-[19px]" />
-            </span>
-          )}
+          {renderRentalBadge(isPropertiesRental)}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
             {isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE"}
           </CardTitle>
@@ -110,11 +100,7 @@ export function PropertyRentalStatCards({
           >
             {paidValue}
           </div>
-          {usesRentExpensePaidBasis && (
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              Recognized rent · ledger basis, including accruals
-            </p>
-          )}
+          {usesPaidExpenseBasis(usesRentExpensePaidBasis)}
         </CardContent>
       </Card>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--collect" : undefined}>
@@ -142,11 +128,7 @@ export function PropertyRentalStatCards({
       </Card>
       <Card className={isPropertiesRental ? "properties-rentals-stat properties-rentals-stat--owed" : undefined}>
         <CardHeader className="px-3 pt-3 pb-1">
-          {isPropertiesRental && (
-            <span className="properties-rentals-stat-icon" aria-hidden="true">
-              <UsersRound className="h-[19px] w-[19px]" />
-            </span>
-          )}
+          {renderRentalAmount(isPropertiesRental)}
           <CardTitle className="text-[11px] text-muted-foreground font-normal tracking-wide">
             {isPropertiesRental ? "OWED TO TENANTS" : "CREDIT"}
           </CardTitle>
@@ -165,4 +147,38 @@ export function PropertyRentalStatCards({
       </Card>
     </div>
   );
+}
+
+function renderRentalBadge(isPropertiesRental: boolean) {
+  return (
+    isPropertiesRental && (
+      <span className="properties-rentals-stat-icon" aria-hidden="true">
+        <ShieldCheck className="h-[19px] w-[19px]" />
+      </span>
+    )
+  );
+}
+
+function renderRentalAmount(isPropertiesRental: boolean) {
+  return (
+    isPropertiesRental && (
+      <span className="properties-rentals-stat-icon" aria-hidden="true">
+        <UsersRound className="h-[19px] w-[19px]" />
+      </span>
+    )
+  );
+}
+
+function usesPaidExpenseBasis(usesRentExpensePaidBasis: boolean) {
+  return (
+    usesRentExpensePaidBasis && (
+      <p className="text-[11px] text-muted-foreground mt-0.5">Recognized rent · ledger basis, including accruals</p>
+    )
+  );
+}
+
+function renderRentalDetails(isPropertiesRental: boolean) {
+  return isPropertiesRental
+    ? "properties-rentals-kpis grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+    : "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2";
 }

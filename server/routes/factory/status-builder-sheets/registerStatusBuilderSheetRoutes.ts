@@ -53,15 +53,7 @@ async function logStatusBuilderChanges(
       entries.push({ rowLabel: newRow.label || "(row)", columnLabel: "(new row)", oldValue: "", newValue: "added" });
       continue;
     }
-    if ((oldRow.label || "") !== (newRow.label || "")) {
-      entries.push({
-        rowLabel: newRow.label || "(row)",
-        columnLabel: "(label)",
-        oldValue: oldRow.label || "",
-        newValue: newRow.label || "",
-      });
-    }
-    const cellCount = Math.max(newRow.cells?.length ?? 0, oldRow.cells?.length ?? 0);
+    const cellCount = buildCellCount(oldRow, newRow, entries);
     for (let ci = 0; ci < cellCount; ci++) {
       const oldDesc = describeCellForLog(oldRow.cells?.[ci]);
       const newDesc = describeCellForLog(newRow.cells?.[ci]);
@@ -229,4 +221,21 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
   });
+}
+
+function buildCellCount(
+  oldRow: SRow,
+  newRow: SRow,
+  entries: { rowLabel: string; columnLabel: string; oldValue: string; newValue: string }[]
+) {
+  if ((oldRow.label || "") !== (newRow.label || "")) {
+    entries.push({
+      rowLabel: newRow.label || "(row)",
+      columnLabel: "(label)",
+      oldValue: oldRow.label || "",
+      newValue: newRow.label || "",
+    });
+  }
+  const cellCount = Math.max(newRow.cells?.length ?? 0, oldRow.cells?.length ?? 0);
+  return cellCount;
 }

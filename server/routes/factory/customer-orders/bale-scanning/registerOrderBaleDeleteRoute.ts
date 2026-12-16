@@ -93,12 +93,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               .select({ status: customerOrders.status, invoiceNumber: customerOrders.invoiceNumber })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)));
-            if (!currentOrder || !["DRAFT", "LOADING"].includes(currentOrder.status) || currentOrder.invoiceNumber) {
-              throw new DispatchReconciliationRefusal(
-                409,
-                "This loading has posted trips and is no longer open. Use the approved dispatch reconciliation workflow."
-              );
-            }
+            requireDraftOrder(currentOrder);
           }
           const [orderBale] = await tx
             .select()
@@ -153,16 +148,19 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               .for("update");
             baleDetails = found;
           }
-          if (
-            postedTrips &&
-            orderBale &&
-            (!baleDetails || !["IN_STOCK", "RESERVED_FOR_ORDER"].includes(baleDetails.status))
-          ) {
-            throw new DispatchReconciliationRefusal(
-              409,
-              "This unshipped item's stock ownership has changed. Refresh and inspect its dispatch history."
-            );
-          }
+          const validateTripOwnership = () => {
+            if (
+              postedTrips &&
+              orderBale &&
+              (!baleDetails || !["IN_STOCK", "RESERVED_FOR_ORDER"].includes(baleDetails.status))
+            ) {
+              throw new DispatchReconciliationRefusal(
+                409,
+                "This unshipped item's stock ownership has changed. Refresh and inspect its dispatch history."
+              );
+            }
+          };
+          validateTripOwnership();
 
           await tx
             .delete(customerOrderBales)
@@ -205,7 +203,7 @@ export function registerOrderBaleDeleteRoute(app: Express) {
               companyId,
               baleId: orderBale.baleId,
               detachedOrderId: orderId,
-              actor: String(req.session.username || req.session.userId || "unknown"),
+              actor: getActor(req),
               actorId: req.session.userId == null ? null : String(req.session.userId),
               reason: "Bale removed from loading",
             });
@@ -241,4 +239,17 @@ export function registerOrderBaleDeleteRoute(app: Express) {
       }
     }
   );
+}
+
+function requireDraftOrder(currentOrder: { status: string; invoiceNumber: string | null }) {
+  if (!currentOrder || !["DRAFT", "LOADING"].includes(currentOrder.status) || currentOrder.invoiceNumber) {
+    throw new DispatchReconciliationRefusal(
+      409,
+      "This loading has posted trips and is no longer open. Use the approved dispatch reconciliation workflow."
+    );
+  }
+}
+
+function getActor(req: Request) {
+  return String(req.session.username || req.session.userId || "unknown");
 }

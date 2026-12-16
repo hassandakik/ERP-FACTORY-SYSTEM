@@ -123,14 +123,7 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
           [supplierId, companyId]
         );
         const storedRate = supplierResult.rows[0]?.current_raw_material_cost_per_kg_usd;
-        if (storedRate == null || new Decimal(storedRate).lt(0)) {
-          throw new HttpError(
-            409,
-            "Supplier has no valid persisted authoritative USD raw-material rate. " +
-              "Assignment was not applied because consumption must never create or change that rate."
-          );
-        }
-        const costPerKgUsd = new Decimal(storedRate);
+        const costPerKgUsd = costPerKilo(storedRate);
 
         const totalKg = baleResult.rows.reduce(
           (sum, bale) => sum.plus(new Decimal(bale.weight_kg || 0)),
@@ -250,13 +243,28 @@ export function registerOpeningBalanceAssignmentRoutesV5(app: Express): void {
         });
       } catch (error: unknown) {
         await client.query("ROLLBACK");
-        logger.error("[opening-balance assignment v5] error:", { error: error });
-        return res.status((error as { statusCode?: number }).statusCode ?? 500).json({
-          message: getErrorMessage(error) || "Failed to assign opening-balance stock to bales",
-        });
+        const handleOpeningError = () => {
+          logger.error("[opening-balance assignment v5] error:", { error: error });
+          return res.status((error as { statusCode?: number }).statusCode ?? 500).json({
+            message: getErrorMessage(error) || "Failed to assign opening-balance stock to bales",
+          });
+        };
+        return handleOpeningError();
       } finally {
         client.release();
       }
     }
   );
+}
+
+function costPerKilo(storedRate: string | null) {
+  if (storedRate == null || new Decimal(storedRate).lt(0)) {
+    throw new HttpError(
+      409,
+      "Supplier has no valid persisted authoritative USD raw-material rate. " +
+        "Assignment was not applied because consumption must never create or change that rate."
+    );
+  }
+  const costPerKgUsd = new Decimal(storedRate);
+  return costPerKgUsd;
 }

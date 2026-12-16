@@ -66,6 +66,27 @@ export function ContainersWhatsAppSection() {
 
   const selectedChat = chats.find((c) => c.id === groupChatId);
 
+  const renderConnectionStatus = () =>
+    settings?.hasCredentials && settings?.waEnabled ? (
+      <>
+        <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
+        <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
+      </>
+    ) : settings?.hasCredentials ? (
+      <>
+        <XCircle className="h-4 w-4 text-warning-soft-foreground" />
+        <span className="text-muted-foreground">
+          Credentials set but WhatsApp sending is disabled. Enable it in WhatsApp settings.
+        </span>
+      </>
+    ) : (
+      <>
+        <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
+        <span className="text-muted-foreground">
+          WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
+        </span>
+      </>
+    );
   return (
     <div className="rounded-md border">
       <button
@@ -111,28 +132,7 @@ export function ContainersWhatsAppSection() {
           ) : (
             <>
               {/* Credential check */}
-              <div className="flex items-center gap-2 text-sm">
-                {settings?.hasCredentials && settings?.waEnabled ? (
-                  <>
-                    <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
-                    <span className="text-muted-foreground">WhatsApp connected and enabled.</span>
-                  </>
-                ) : settings?.hasCredentials ? (
-                  <>
-                    <XCircle className="h-4 w-4 text-warning-soft-foreground" />
-                    <span className="text-muted-foreground">
-                      Credentials set but WhatsApp sending is disabled. Enable it in WhatsApp settings.
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="h-4 w-4 text-destructive-soft-foreground" />
-                    <span className="text-muted-foreground">
-                      WhatsApp not configured. Set credentials in WhatsApp &amp; Notifications → Main Instance.
-                    </span>
-                  </>
-                )}
-              </div>
+              <div className="flex items-center gap-2 text-sm">{renderConnectionStatus()}</div>
 
               <Separator />
 
@@ -206,11 +206,7 @@ export function ContainersWhatsAppSection() {
                   </div>
                 )}
 
-                {showGroupPicker && chats.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    No groups found. Make sure your WhatsApp instance is connected.
-                  </p>
-                )}
+                {renderChatPicker(showGroupPicker, chats)}
               </div>
 
               <Separator />
@@ -291,5 +287,14 @@ export function ContainersWhatsAppSection() {
         </div>
       )}
     </div>
+  );
+}
+
+function renderChatPicker(showGroupPicker: boolean, chats: GreenChat[]) {
+  return (
+    showGroupPicker &&
+    chats.length === 0 && (
+      <p className="text-xs text-muted-foreground">No groups found. Make sure your WhatsApp instance is connected.</p>
+    )
   );
 }

@@ -68,28 +68,14 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
         const costPrice = toMoney(r.costPrice);
         const sellingPrice = toMoney(r.sellingPrice);
         const totalSales = toMoney(r.totalSales);
-        const ZERO = new MoneyDecimal(0);
-
-        // Preserve the inventory-valuation contract used by other consumers.
-        // Legacy rows may not have cost fields, so retain the existing sale-value fallback.
-        const inventoryValue = totalCost.greaterThan(0)
-          ? totalCost
-          : costPrice.greaterThan(0)
-            ? costPrice.times(qty)
-            : totalSales.greaterThan(0)
-              ? totalSales
-              : sellingPrice.times(qty);
-        const inventoryRate = qty.greaterThan(0) ? inventoryValue.dividedBy(qty) : ZERO;
-
-        // Stock-out sale detail should display what the item actually sold for,
-        // not its inventory cost. Prefer the recorded unit selling price, with
-        // totalSales as the legacy fallback when a unit price is missing.
-        const sellingRate = sellingPrice.greaterThan(0)
-          ? sellingPrice
-          : qty.greaterThan(0) && totalSales.greaterThan(0)
-            ? totalSales.dividedBy(qty)
-            : ZERO;
-        const sellingValue = totalSales.greaterThan(0) ? totalSales : sellingRate.times(qty);
+        const { inventoryValue, ZERO } = calculateInventoryValue(totalCost, costPrice, qty, totalSales, sellingPrice);
+        const { inventoryRate, sellingRate, sellingValue } = calculateSellingValue(
+          qty,
+          inventoryValue,
+          ZERO,
+          sellingPrice,
+          totalSales
+        );
 
         outTx.push({
           type: "Sale",
@@ -227,4 +213,46 @@ export function registerLocationMonthlyDetailRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function calculateSellingValue(
+  qty: import("decimal.js").default,
+  inventoryValue: import("decimal.js").default,
+  ZERO: import("decimal.js").default,
+  sellingPrice: import("decimal.js").default,
+  totalSales: import("decimal.js").default
+) {
+  const inventoryRate = qty.greaterThan(0) ? inventoryValue.dividedBy(qty) : ZERO;
+
+  // Stock-out sale detail should display what the item actually sold for,
+  // not its inventory cost. Prefer the recorded unit selling price, with
+  // totalSales as the legacy fallback when a unit price is missing.
+  const sellingRate = sellingPrice.greaterThan(0)
+    ? sellingPrice
+    : qty.greaterThan(0) && totalSales.greaterThan(0)
+      ? totalSales.dividedBy(qty)
+      : ZERO;
+  const sellingValue = totalSales.greaterThan(0) ? totalSales : sellingRate.times(qty);
+  return { inventoryRate, sellingRate, sellingValue };
+}
+
+function calculateInventoryValue(
+  totalCost: import("decimal.js").default,
+  costPrice: import("decimal.js").default,
+  qty: import("decimal.js").default,
+  totalSales: import("decimal.js").default,
+  sellingPrice: import("decimal.js").default
+) {
+  const ZERO = new MoneyDecimal(0);
+
+  // Preserve the inventory-valuation contract used by other consumers.
+  // Legacy rows may not have cost fields, so retain the existing sale-value fallback.
+  const inventoryValue = totalCost.greaterThan(0)
+    ? totalCost
+    : costPrice.greaterThan(0)
+      ? costPrice.times(qty)
+      : totalSales.greaterThan(0)
+        ? totalSales
+        : sellingPrice.times(qty);
+  return { inventoryValue, ZERO };
 }

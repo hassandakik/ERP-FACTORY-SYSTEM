@@ -34,45 +34,9 @@ export type {
 
 /** Pure validator/fingerprint builder suitable for deterministic local tests. */
 export function createDispatchTripFinancialSource(input: DispatchSourceInput): DispatchFinancialSourceSnapshot {
-  if (
-    ![input.companyId, input.orderId, input.dispatchId, input.customerId, input.closureRevision].every(
-      (n) => Number.isSafeInteger(n) && n > 0
-    )
-  ) {
-    refuse("FINANCIAL_SOURCE_UNAVAILABLE", "Invalid company, order, trip, customer, or closure revision");
-  }
-  const closureHistoryId = idString(input.closureHistoryId);
-  if (!closureHistoryId || !/^[a-f0-9]{64}$/.test(input.manifestFingerprint)) {
-    refuse("MANIFEST_INVALID", "Closure reference or fingerprint is invalid");
-  }
+  const { orderBales, closureHistoryId } = loadOrderHistory(input);
 
-  const orderBales = new Map<number, DispatchSourceInput["orderBales"][number]>();
-  for (const row of input.orderBales) {
-    if (!Number.isSafeInteger(row.baleId) || row.baleId <= 0 || orderBales.has(row.baleId)) {
-      refuse("LOADING_CHANGED", "Pending Loading contains invalid or repeated bale IDs");
-    }
-    orderBales.set(row.baleId, row);
-  }
-
-  const activeTripScans = new Map<string, number>();
-  const activeBaleIds = new Set<number>();
-  for (const scan of input.activeScans) {
-    const scanId = idString(scan.scanId);
-    if (
-      !scanId ||
-      !Number.isSafeInteger(scan.baleId) ||
-      scan.baleId <= 0 ||
-      activeTripScans.has(scanId) ||
-      activeBaleIds.has(scan.baleId)
-    ) {
-      refuse("SCANS_CHANGED", "Live dispatch contains invalid or repeated scans");
-    }
-    if (scan.dispatchId !== String(input.dispatchId)) {
-      refuse("SCANS_CHANGED", "A scan is assigned to a different dispatch");
-    }
-    activeTripScans.set(scanId, scan.baleId);
-    activeBaleIds.add(scan.baleId);
-  }
+  const activeTripScans = loadActiveTripScans(input);
 
   const seenScans = new Set<string>();
   const seenBales = new Set<number>();
@@ -275,4 +239,50 @@ export async function loadDispatchTripFinancialSource(
     throw new Error("Dispatch #27 amendment evidence is missing or inconsistent");
   }
   return amended;
+}
+
+function loadOrderHistory(input: DispatchSourceInput) {
+  if (
+    ![input.companyId, input.orderId, input.dispatchId, input.customerId, input.closureRevision].every(
+      (n) => Number.isSafeInteger(n) && n > 0
+    )
+  ) {
+    refuse("FINANCIAL_SOURCE_UNAVAILABLE", "Invalid company, order, trip, customer, or closure revision");
+  }
+  const closureHistoryId = idString(input.closureHistoryId);
+  if (!closureHistoryId || !/^[a-f0-9]{64}$/.test(input.manifestFingerprint)) {
+    refuse("MANIFEST_INVALID", "Closure reference or fingerprint is invalid");
+  }
+
+  const orderBales = new Map<number, DispatchSourceInput["orderBales"][number]>();
+  for (const row of input.orderBales) {
+    if (!Number.isSafeInteger(row.baleId) || row.baleId <= 0 || orderBales.has(row.baleId)) {
+      refuse("LOADING_CHANGED", "Pending Loading contains invalid or repeated bale IDs");
+    }
+    orderBales.set(row.baleId, row);
+  }
+  return { orderBales, closureHistoryId };
+}
+
+function loadActiveTripScans(input: DispatchSourceInput) {
+  const activeTripScans = new Map<string, number>();
+  const activeBaleIds = new Set<number>();
+  for (const scan of input.activeScans) {
+    const scanId = idString(scan.scanId);
+    if (
+      !scanId ||
+      !Number.isSafeInteger(scan.baleId) ||
+      scan.baleId <= 0 ||
+      activeTripScans.has(scanId) ||
+      activeBaleIds.has(scan.baleId)
+    ) {
+      refuse("SCANS_CHANGED", "Live dispatch contains invalid or repeated scans");
+    }
+    if (scan.dispatchId !== String(input.dispatchId)) {
+      refuse("SCANS_CHANGED", "A scan is assigned to a different dispatch");
+    }
+    activeTripScans.set(scanId, scan.baleId);
+    activeBaleIds.add(scan.baleId);
+  }
+  return activeTripScans;
 }

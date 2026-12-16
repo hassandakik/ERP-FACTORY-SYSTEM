@@ -78,31 +78,32 @@ export async function loadVoucherViewLineItems(
         const result = [...redactedEntries, ...itemsWithDetails];
 
         // Add purchase order metadata to response (hide totals for POS users)
+        const getPurchaseOrder = () => ({
+          id: purchaseOrder.id,
+          poNumber: purchaseOrder.poNumber,
+          supplierId: purchaseOrder.supplierId,
+          supplierName: supplierName,
+          supplierCode: supplierCode,
+          containerId: purchaseOrder.containerId,
+          containerNumber: containerNumber,
+          destinationCompanyId: destination?.companyId ?? null,
+          destinationCompanyName: destination?.companyName ?? null,
+          currency: purchaseOrder.currency,
+          itemsTotal: isPOSUser ? null : purchaseOrder.itemsTotal,
+          status: purchaseOrder.status,
+          // Include individual charges for display
+          freight: isPOSUser ? null : purchaseOrder.freight,
+          fumigation: isPOSUser ? null : purchaseOrder.fumigation,
+          surcharge: isPOSUser ? null : purchaseOrder.surcharge,
+          documentCharges: isPOSUser ? null : purchaseOrder.documentCharges,
+          otherCharges: isPOSUser ? null : purchaseOrder.otherCharges,
+          discount: isPOSUser ? null : purchaseOrder.discount,
+        });
         return {
           done: true as const,
           value: res.json({
             entries: result,
-            purchaseOrder: {
-              id: purchaseOrder.id,
-              poNumber: purchaseOrder.poNumber,
-              supplierId: purchaseOrder.supplierId,
-              supplierName: supplierName,
-              supplierCode: supplierCode,
-              containerId: purchaseOrder.containerId,
-              containerNumber: containerNumber,
-              destinationCompanyId: destination?.companyId ?? null,
-              destinationCompanyName: destination?.companyName ?? null,
-              currency: purchaseOrder.currency,
-              itemsTotal: isPOSUser ? null : purchaseOrder.itemsTotal,
-              status: purchaseOrder.status,
-              // Include individual charges for display
-              freight: isPOSUser ? null : purchaseOrder.freight,
-              fumigation: isPOSUser ? null : purchaseOrder.fumigation,
-              surcharge: isPOSUser ? null : purchaseOrder.surcharge,
-              documentCharges: isPOSUser ? null : purchaseOrder.documentCharges,
-              otherCharges: isPOSUser ? null : purchaseOrder.otherCharges,
-              discount: isPOSUser ? null : purchaseOrder.discount,
-            },
+            purchaseOrder: getPurchaseOrder(),
           }),
         };
       }
@@ -120,20 +121,9 @@ export async function loadVoucherViewLineItems(
     });
 
     if (adjustmentVoucher) {
-      const adjustmentItemsList = await db
-        .select({
-          id: stockAdjustmentItems.id,
-          adjustmentId: stockAdjustmentItems.adjustmentId,
-          stockItemId: stockAdjustmentItems.stockItemId,
-          quantity: stockAdjustmentItems.quantity,
-          rate: stockAdjustmentItems.rate,
-          totalAmount: stockAdjustmentItems.totalAmount,
-          stockItemName: stockItems.name,
-          stockItemCode: stockItems.code,
-        })
-        .from(stockAdjustmentItems)
-        .leftJoin(stockItems, eq(stockAdjustmentItems.stockItemId, stockItems.id))
-        .where(eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id));
+      const adjustmentItemsList = await loadAdjustmentItems().where(
+        eq(stockAdjustmentItems.adjustmentId, adjustmentVoucher.id)
+      );
 
       if (adjustmentItemsList.length > 0) {
         const itemsWithDetails = adjustmentItemsList.map((item) => {
@@ -169,4 +159,20 @@ export async function loadVoucherViewLineItems(
     }
   }
   return { done: false as const, isPOSUser };
+}
+
+function loadAdjustmentItems() {
+  return db
+    .select({
+      id: stockAdjustmentItems.id,
+      adjustmentId: stockAdjustmentItems.adjustmentId,
+      stockItemId: stockAdjustmentItems.stockItemId,
+      quantity: stockAdjustmentItems.quantity,
+      rate: stockAdjustmentItems.rate,
+      totalAmount: stockAdjustmentItems.totalAmount,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+    })
+    .from(stockAdjustmentItems)
+    .leftJoin(stockItems, eq(stockAdjustmentItems.stockItemId, stockItems.id));
 }

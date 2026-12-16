@@ -41,16 +41,12 @@ export async function collectFullReconciliationChecks(
   const saleCreditRow = resultRows(saleVoucherCredits)[0] ?? {};
   const statementRow = resultRows(statements)[0] ?? {};
   const statementCounterpartyRow = resultRows(statementCounterparty)[0] ?? {};
-  const profitRow = resultRows(profit)[0] ?? {};
-  const saleVoucherHeaderRow = resultRows(saleVoucherHeaders)[0] ?? {};
-  const splitRow = resultRows(splits)[0] ?? {};
+  const { profitRow, saleVoucherHeaderRow, splitRow } = compareProfitFields(profit, saleVoucherHeaders, splits);
   const openingRow = resultRows(openings)[0] ?? {};
   const openingVoucherRow = resultRows(openingVouchers)[0] ?? {};
   const containerRow = resultRows(containers)[0] ?? {};
   const offloadCostRow = resultRows(offloadCosts)[0] ?? {};
-  const prepaidRow = resultRows(prepaid)[0] ?? {};
-  const prepaidPostedRow = resultRows(prepaidPosted)[0] ?? {};
-  const parentRow = resultRows(parentAgent)[0] ?? {};
+  const { prepaidRow, prepaidPostedRow, parentRow } = comparePrepaidFields(prepaid, prepaidPosted, parentAgent);
   const parentPostedRow = resultRows(parentAgentPosted)[0] ?? {};
 
   const stockValue = num(stockRow.value);
@@ -171,11 +167,7 @@ export async function collectFullReconciliationChecks(
       key: "prepaid_balances",
       databaseValue: prepaidPaid - prepaidUsed,
       reportValue: prepaidPostedPaid - prepaidPostedUsed,
-      pass:
-        close(prepaidPaid, prepaidPostedPaid) &&
-        close(prepaidUsed, prepaidPostedUsed) &&
-        close(prepaidPaid - prepaidUsed, prepaidPostedPaid - prepaidPostedUsed) &&
-        num(prepaidRow.invalid_count) === 0,
+      pass: reconciliationPassed(prepaidPaid, prepaidPostedPaid, prepaidUsed, prepaidPostedUsed, prepaidRow),
       basis:
         "sp_prepaid_charges paid/used register vs debit entries on linked prepaid vouchers and credits on actual offload stock vouchers",
       detail: `register paid/used ${prepaidPaid.toFixed(2)}/${prepaidUsed.toFixed(2)}; accounting paid/used ${prepaidPostedPaid.toFixed(2)}/${prepaidPostedUsed.toFixed(2)}`,
@@ -223,4 +215,41 @@ export async function collectFullReconciliationChecks(
       migrationEvidence: migration.status,
     },
   };
+}
+
+function reconciliationPassed(
+  prepaidPaid: number,
+  prepaidPostedPaid: number,
+  prepaidUsed: number,
+  prepaidPostedUsed: number,
+  prepaidRow: Record<string, unknown>
+) {
+  return (
+    close(prepaidPaid, prepaidPostedPaid) &&
+    close(prepaidUsed, prepaidPostedUsed) &&
+    close(prepaidPaid - prepaidUsed, prepaidPostedPaid - prepaidPostedUsed) &&
+    num(prepaidRow.invalid_count) === 0
+  );
+}
+
+function compareProfitFields(
+  profit: QueryResult<Record<string, unknown>>,
+  saleVoucherHeaders: QueryResult<Record<string, unknown>>,
+  splits: QueryResult<Record<string, unknown>>
+) {
+  const profitRow = resultRows(profit)[0] ?? {};
+  const saleVoucherHeaderRow = resultRows(saleVoucherHeaders)[0] ?? {};
+  const splitRow = resultRows(splits)[0] ?? {};
+  return { profitRow, saleVoucherHeaderRow, splitRow };
+}
+
+function comparePrepaidFields(
+  prepaid: QueryResult<Record<string, unknown>>,
+  prepaidPosted: QueryResult<Record<string, unknown>>,
+  parentAgent: QueryResult<Record<string, unknown>>
+) {
+  const prepaidRow = resultRows(prepaid)[0] ?? {};
+  const prepaidPostedRow = resultRows(prepaidPosted)[0] ?? {};
+  const parentRow = resultRows(parentAgent)[0] ?? {};
+  return { prepaidRow, prepaidPostedRow, parentRow };
 }

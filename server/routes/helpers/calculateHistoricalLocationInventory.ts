@@ -199,7 +199,37 @@ export async function calculateHistoricalLocationInventory(
   const stockItemIdList = Array.from(inventoryMap.keys());
   if (stockItemIdList.length === 0) return [];
 
-  const itemDetails = await executor
+  const itemDetails = await loadHistoricalItems(executor).where(inArray(stockItemsTable.id, stockItemIdList));
+
+  const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
+
+  const results: HistoricalLocationInventoryRow[] = [];
+  for (const [stockItemId, data] of Array.from(inventoryMap.entries())) {
+    const accumulateDetail = () => {
+      const detail = detailMap.get(stockItemId);
+      results.push({
+        stockItemId,
+        quantity: plainNumber(data.quantity),
+        averageRate: data.rate.toString(),
+        totalValue: plainNumber(data.totalValue),
+        stockItemCode: detail?.code ?? "",
+        stockItemName: detail?.name ?? "",
+        stockItemUom: detail?.uom ?? "",
+        stockGroupId: detail?.stockGroupId ?? null,
+        stockGroupName: detail?.stockGroupName ?? "",
+        stockGroupCode: detail?.stockGroupCode ?? "",
+        categoryId: detail?.categoryId ?? null,
+        categoryName: detail?.categoryName ?? null,
+        stockItemActive: detail?.active ?? true,
+      });
+    };
+    accumulateDetail();
+  }
+  return results;
+}
+
+function loadHistoricalItems(executor: DatabaseOrTransaction) {
+  return executor
     .select({
       id: stockItemsTable.id,
       code: stockItemsTable.code,
@@ -214,29 +244,5 @@ export async function calculateHistoricalLocationInventory(
     })
     .from(stockItemsTable)
     .leftJoin(stockGroupsTable, eq(stockItemsTable.stockGroupId, stockGroupsTable.id))
-    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id))
-    .where(inArray(stockItemsTable.id, stockItemIdList));
-
-  const detailMap = new Map(itemDetails.map((d) => [d.id, d]));
-
-  const results: HistoricalLocationInventoryRow[] = [];
-  for (const [stockItemId, data] of Array.from(inventoryMap.entries())) {
-    const detail = detailMap.get(stockItemId);
-    results.push({
-      stockItemId,
-      quantity: plainNumber(data.quantity),
-      averageRate: data.rate.toString(),
-      totalValue: plainNumber(data.totalValue),
-      stockItemCode: detail?.code ?? "",
-      stockItemName: detail?.name ?? "",
-      stockItemUom: detail?.uom ?? "",
-      stockGroupId: detail?.stockGroupId ?? null,
-      stockGroupName: detail?.stockGroupName ?? "",
-      stockGroupCode: detail?.stockGroupCode ?? "",
-      categoryId: detail?.categoryId ?? null,
-      categoryName: detail?.categoryName ?? null,
-      stockItemActive: detail?.active ?? true,
-    });
-  }
-  return results;
+    .leftJoin(stockCategoriesTable, eq(stockItemsTable.categoryId, stockCategoriesTable.id));
 }

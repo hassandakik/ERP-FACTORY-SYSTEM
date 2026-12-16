@@ -124,12 +124,15 @@ export async function removePhysicalBalesTx(
       .from(factoryBales)
       .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)))
       .for("update");
-    if (!locked || !!locked.deletedAt || ["DELETED", "REMOVED"].includes(locked.status)) {
-      throw new PhysicalBaleDeletionError("Bale was already removed. No additional stock reversal was made.");
-    }
-    if (locked.status !== originalBale.status || locked.erpLocationId !== originalBale.erpLocationId) {
-      throw new PhysicalBaleDeletionError("Bale stock status or location changed during removal; retry.");
-    }
+    const validateLockedBale = () => {
+      if (!locked || !!locked.deletedAt || ["DELETED", "REMOVED"].includes(locked.status)) {
+        throw new PhysicalBaleDeletionError("Bale was already removed. No additional stock reversal was made.");
+      }
+      if (locked.status !== originalBale.status || locked.erpLocationId !== originalBale.erpLocationId) {
+        throw new PhysicalBaleDeletionError("Bale stock status or location changed during removal; retry.");
+      }
+    };
+    validateLockedBale();
 
     const history = await tx
       .select({ id: factoryPhysicalBaleDeletions.id })
@@ -198,8 +201,7 @@ export async function removePhysicalBalesTx(
       // and imports may never have created a balance. Such a bale was never
       // counted, so deleting it has no ERP effect (recorded in the daybook).
       if (item && balance) {
-        const rawCost = toMoney(balance.averageRate || 0);
-        const unitCost = rawCost.isNegative() ? "0" : rawCost.toString();
+        const unitCost = calculateUnitCost(balance);
         // Each new removal cycle has a distinct key. An existing key for this
         // cycle still refuses a duplicate stock debit.
         const movement = await postStockMovementTx(
@@ -212,11 +214,7 @@ export async function removePhysicalBalesTx(
             unitCost,
             fromLocationId: locked.erpLocationId,
             occurredAt: new Date().toISOString(),
-            source: {
-              sourceType: "factory_bale_removal",
-              sourceId: String(baleId),
-              idempotencyKey: baleRemovalKey(companyId, baleId, history.length ? deletion.id : undefined),
-            },
+            source: getSource(baleId, companyId, history, deletion),
             actor: { userId: actorId, username: actorName, reason },
             allowNegativeStock: true,
           },
@@ -231,10 +229,7 @@ export async function removePhysicalBalesTx(
         erpInventoryAdjusted = true;
       }
     }
-    if (history.length && !erpInventoryAdjusted) {
-      throw new PhysicalBaleDeletionError("Previously restored bale has no verifiable ERP stock balance for removal.");
-    }
-    inventoryEffects.set(baleId, erpInventoryAdjusted);
+    validateInventoryHistory(history, erpInventoryAdjusted, inventoryEffects, baleId);
 
     // The daily scan table is an active count of produced/scanned bales. The
     // permanent Priority Scan history remains untouched except for reversal
@@ -258,4 +253,30 @@ export async function removePhysicalBalesTx(
     removed.push(updated);
   }
   return { affectedOrderIds, inventoryEffects, removed };
+}
+
+function validateInventoryHistory(
+  history: { id: number }[],
+  erpInventoryAdjusted: boolean,
+  inventoryEffects: Map<number, boolean>,
+  baleId: number
+) {
+  if (history.length && !erpInventoryAdjusted) {
+    throw new PhysicalBaleDeletionError("Previously restored bale has no verifiable ERP stock balance for removal.");
+  }
+  inventoryEffects.set(baleId, erpInventoryAdjusted);
+}
+
+function calculateUnitCost(balance: { averageRate: string }) {
+  const rawCost = toMoney(balance.averageRate || 0);
+  const unitCost = rawCost.isNegative() ? "0" : rawCost.toString();
+  return unitCost;
+}
+
+function getSource(baleId: number, companyId: number, history: { id: number }[], deletion: { id: number }) {
+  return {
+    sourceType: "factory_bale_removal",
+    sourceId: String(baleId),
+    idempotencyKey: baleRemovalKey(companyId, baleId, history.length ? deletion.id : undefined),
+  };
 }

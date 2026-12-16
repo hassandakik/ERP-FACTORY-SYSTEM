@@ -76,18 +76,15 @@ export function PropertyRentalUnitsTable({
             />
             {groupUnits.map((u) => {
               const contract = u.contract;
-              const canManageUnit = !u.isShared && !u.isInternalLeaseProjection;
-              const selected = contract && selectedContractIds.has(contract.id);
-              const outstanding = u.outstanding ?? 0;
+              const resolveUnitActions = () => {
+                const canManageUnit = !u.isShared && !u.isInternalLeaseProjection;
+                const selected = contract && selectedContractIds.has(contract.id);
+                const outstanding = u.outstanding ?? 0;
+                return { outstanding, selected, canManageUnit };
+              };
+              const { outstanding, selected, canManageUnit } = resolveUnitActions();
               const prepaid = u.prepaidCredit ?? 0;
-              const balanceClass =
-                outstanding > 0
-                  ? isPropertiesRental
-                    ? "text-success-soft-foreground"
-                    : "text-destructive-soft-foreground"
-                  : prepaid > 0 && isPropertiesRental
-                    ? "text-destructive-soft-foreground"
-                    : "text-muted-foreground";
+              const balanceClass = getBalanceClass(outstanding, isPropertiesRental, prepaid);
               return (
                 <TableRow
                   key={u.id}
@@ -125,7 +122,7 @@ export function PropertyRentalUnitsTable({
                   <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
                     {u.outstanding !== null
                       ? fmtMoneyCurrency(
-                          isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
+                          renderRentalBalance(isPropertiesRental, outstanding, prepaid),
                           contract?.currency
                         )
                       : "—"}
@@ -179,4 +176,18 @@ export function PropertyRentalUnitsTable({
       </TableBody>
     </Table>
   );
+}
+
+function getBalanceClass(outstanding: number, isPropertiesRental: boolean, prepaid: number) {
+  return outstanding > 0
+    ? isPropertiesRental
+      ? "text-success-soft-foreground"
+      : "text-destructive-soft-foreground"
+    : prepaid > 0 && isPropertiesRental
+      ? "text-destructive-soft-foreground"
+      : "text-muted-foreground";
+}
+
+function renderRentalBalance(isPropertiesRental: boolean, outstanding: number, prepaid: number) {
+  return isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding;
 }

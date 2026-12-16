@@ -38,43 +38,23 @@ export async function validateSpExcelImport(
   const warnings: string[] = [];
   const supplierId = Number(body.supplierId);
   const containerNumber = String(body.containerNumber ?? "").trim();
-  const invoiceNumber = String(body.invoiceNumber ?? "").trim();
-  const invoiceDate = String(body.invoiceDate ?? "");
-  const invoiceTotal = Number(body.invoiceTotalUsd);
+  const { invoiceNumber, invoiceDate, invoiceTotal } = readInvoiceHeader(body);
   const discountPct = Number(body.discountPct ?? 0);
-  const lines = Array.isArray(body.lines) ? (body.lines as Array<Record<string, unknown>>) : null;
+  const lines = parseInvoiceLines(body, freshStartOtw, errors, supplierId);
+  validateContainerIdentity(containerNumber, errors, invoiceNumber, invoiceDate);
+  validateInvoiceTotal(invoiceTotal, errors, discountPct, lines);
 
-  if (freshStartOtw) {
-    if (body.supplierId != null && body.supplierId !== "" && body.supplierId !== 0) {
-      errors.push("Fresh Start FZE imports cannot be linked to a supplier account.");
-    }
-    if (String(body.supplierName ?? "") !== FRESH_START_OTW_SOURCE_NAME) {
-      errors.push("Fresh Start FZE is the required internal container source.");
-    }
-  } else if (!Number.isSafeInteger(supplierId) || supplierId <= 0) {
-    errors.push("Select a valid supplier.");
-  }
-  if (!containerNumber) errors.push("Container number is required.");
-  if (!invoiceNumber) errors.push("Invoice / PO number is required.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) || Number.isNaN(Date.parse(invoiceDate))) {
-    errors.push("A valid invoice date is required.");
-  }
-  if (!Number.isFinite(invoiceTotal) || invoiceTotal <= 0) errors.push("Invoice total must be positive.");
-  if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct > 100) {
-    errors.push("Discount must be between 0 and 100%.");
-  }
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 10000) {
-    errors.push("Excel must contain 1 to 10,000 valid item lines.");
-  }
-
-  if (!freshStartOtw && checkSupplier && Number.isSafeInteger(supplierId) && supplierId > 0) {
+  if (findOpeningSupplier(freshStartOtw, checkSupplier, supplierId)) {
     const companySuppliers = await supplierService.list(companyId, "");
-    const supplier = companySuppliers.find((s) => s.id === supplierId);
-    if (!supplier) {
-      errors.push("Supplier is not available in the selected Supplier Payable company.");
-    } else if (supplier.legalName !== String(body.supplierName ?? "")) {
-      errors.push("Supplier details changed. Select the supplier again.");
-    }
+    const validateSupplier = () => {
+      const supplier = companySuppliers.find((s) => s.id === supplierId);
+      if (!supplier) {
+        errors.push("Supplier is not available in the selected Supplier Payable company.");
+      } else if (supplier.legalName !== String(body.supplierName ?? "")) {
+        errors.push("Supplier details changed. Select the supplier again.");
+      }
+    };
+    validateSupplier();
   }
 
   let chargesTotal = 0;
@@ -92,31 +72,14 @@ export async function validateSpExcelImport(
     for (const [index, line] of lines.entries()) {
       const qty = Number(line?.qty);
       const rate = Number(line?.unitRateUsd);
-      if (
-        !String(line?.articleCode ?? "").trim() ||
-        !Number.isFinite(qty) ||
-        qty <= 0 ||
-        !Number.isFinite(rate) ||
-        rate < 0
-      ) {
+      if (lineArticleCode(line, qty, rate)) {
         errors.push("Invalid code, quantity or rate on line " + (index + 1) + ".");
         if (errors.length > 20) break;
       } else {
         itemsTotal += qty * rate;
       }
     }
-    const unmatched = lines.filter((line) => !line?.stockItemId).length;
-    if (freshStartOtw && unmatched > 0) {
-      errors.push(
-        unmatched +
-          " Excel item line(s) have no matching GC-LSHI stock item. Add or map stock items before importing into Golden Coast Phase 8."
-      );
-    } else if (unmatched > 0) {
-      warnings.push(unmatched + " item line(s) have no matching stock item/alias; map them before offloading.");
-    }
-    if (freshStartOtw && lines.length > 100) {
-      errors.push("Golden Coast Phase 8 supports up to 100 item lines in one container.");
-    }
+    collectUnmatchedLines(lines, freshStartOtw, errors, warnings);
     const linkedIds = [
       ...new Set<number>(lines.filter((line) => line?.stockItemId != null).map((line) => Number(line.stockItemId))),
     ];
@@ -136,10 +99,7 @@ export async function validateSpExcelImport(
   if (errors.length === 0) {
     const expected = itemsTotal * (1 - discountPct / 100) + chargesTotal;
     // The Excel conversion stores a four-decimal discount percentage.
-    const tolerance = 0.03 + itemsTotal * 0.0000006 + (Array.isArray(lines) ? lines.length * 0.005 : 0);
-    if (Math.abs(invoiceTotal - expected) > tolerance) {
-      errors.push("Invoice total does not reconcile with item lines, discount and charges.");
-    }
+    checkInvoiceBalance(itemsTotal, lines, invoiceTotal, expected, errors);
   }
 
   if (containerNumber) {
@@ -157,4 +117,103 @@ export async function validateSpExcelImport(
     if (duplicate.length) errors.push("This container is already imported for this company.");
   }
   return { errors, warnings };
+}
+
+function parseInvoiceLines(
+  body: Record<string, unknown>,
+  freshStartOtw: boolean,
+  errors: string[],
+  supplierId: number
+) {
+  const lines = Array.isArray(body.lines) ? (body.lines as Array<Record<string, unknown>>) : null;
+
+  if (freshStartOtw) {
+    if (body.supplierId != null && body.supplierId !== "" && body.supplierId !== 0) {
+      errors.push("Fresh Start FZE imports cannot be linked to a supplier account.");
+    }
+    if (String(body.supplierName ?? "") !== FRESH_START_OTW_SOURCE_NAME) {
+      errors.push("Fresh Start FZE is the required internal container source.");
+    }
+  } else if (!Number.isSafeInteger(supplierId) || supplierId <= 0) {
+    errors.push("Select a valid supplier.");
+  }
+  return lines;
+}
+
+function validateInvoiceTotal(
+  invoiceTotal: number,
+  errors: string[],
+  discountPct: number,
+  lines: Record<string, unknown>[] | null
+) {
+  if (!Number.isFinite(invoiceTotal) || invoiceTotal <= 0) errors.push("Invoice total must be positive.");
+  if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct > 100) {
+    errors.push("Discount must be between 0 and 100%.");
+  }
+  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 10000) {
+    errors.push("Excel must contain 1 to 10,000 valid item lines.");
+  }
+}
+
+function collectUnmatchedLines(
+  lines: Record<string, unknown>[],
+  freshStartOtw: boolean,
+  errors: string[],
+  warnings: string[]
+) {
+  const unmatched = lines.filter((line) => !line?.stockItemId).length;
+  if (freshStartOtw && unmatched > 0) {
+    errors.push(
+      unmatched +
+        " Excel item line(s) have no matching GC-LSHI stock item. Add or map stock items before importing into Golden Coast Phase 8."
+    );
+  } else if (unmatched > 0) {
+    warnings.push(unmatched + " item line(s) have no matching stock item/alias; map them before offloading.");
+  }
+  if (freshStartOtw && lines.length > 100) {
+    errors.push("Golden Coast Phase 8 supports up to 100 item lines in one container.");
+  }
+}
+
+function lineArticleCode(line: Record<string, unknown>, qty: number, rate: number) {
+  return (
+    !String(line?.articleCode ?? "").trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(rate) || rate < 0
+  );
+}
+
+function validateContainerIdentity(
+  containerNumber: string,
+  errors: string[],
+  invoiceNumber: string,
+  invoiceDate: string
+) {
+  if (!containerNumber) errors.push("Container number is required.");
+  if (!invoiceNumber) errors.push("Invoice / PO number is required.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) || Number.isNaN(Date.parse(invoiceDate))) {
+    errors.push("A valid invoice date is required.");
+  }
+}
+
+function readInvoiceHeader(body: Record<string, unknown>) {
+  const invoiceNumber = String(body.invoiceNumber ?? "").trim();
+  const invoiceDate = String(body.invoiceDate ?? "");
+  const invoiceTotal = Number(body.invoiceTotalUsd);
+  return { invoiceNumber, invoiceDate, invoiceTotal };
+}
+
+function findOpeningSupplier(freshStartOtw: boolean, checkSupplier: boolean, supplierId: number) {
+  return !freshStartOtw && checkSupplier && Number.isSafeInteger(supplierId) && supplierId > 0;
+}
+
+function checkInvoiceBalance(
+  itemsTotal: number,
+  lines: Record<string, unknown>[] | null,
+  invoiceTotal: number,
+  expected: number,
+  errors: string[]
+) {
+  const tolerance = 0.03 + itemsTotal * 0.0000006 + (Array.isArray(lines) ? lines.length * 0.005 : 0);
+  if (Math.abs(invoiceTotal - expected) > tolerance) {
+    errors.push("Invoice total does not reconcile with item lines, discount and charges.");
+  }
 }

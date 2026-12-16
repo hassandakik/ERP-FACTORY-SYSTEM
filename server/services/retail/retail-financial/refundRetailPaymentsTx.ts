@@ -70,10 +70,7 @@ export async function refundRetailPaymentsTx(
       .where(and(eq(retailPosSales.companyId, input.companyId), eq(retailPosSales.id, input.saleId)))
       .limit(1);
     if (!sale) throw new Error("Retail sale not found");
-    const legacyTotal = toMoney(sale.totalAmount);
-    if (legacyTotal.lessThan(remaining)) {
-      throw new Error("Original Retail sale does not have enough paid value to refund");
-    }
+    const legacyTotal = calculateLegacyTotal(sale, remaining);
     const settings = await ensureRetailAccountingSettingsTx(tx, input.companyId, input.locationId);
     const legacyKey = `retail-legacy-payment:${input.saleId}`;
     await tx
@@ -141,47 +138,50 @@ export async function refundRetailPaymentsTx(
     const key = deriveRetailIdempotencyKey(input.idempotencyKey, `refund:${original.id}`);
     // Credit-original = cancellation of an unpaid receivable. For collected
     // tenders customer_credit records a fresh credit to the party, not a payout.
-    const refundMethod =
+    const getRefundMethod = () =>
       input.destination === "customer_credit" && original.method !== "credit"
         ? "store_credit"
         : input.destination === "account" && original.method !== "credit"
           ? defined(refundTarget, "refund target account").method
           : original.method;
-    const [inserted] = await tx
-      .insert(retailPosPayments)
-      .values({
-        companyId: input.companyId,
-        saleId: input.saleId,
-        locationId: input.locationId,
-        // Only the validated current shift; a closed historical shift must not absorb later cash.
-        shiftId: input.shiftId ?? null,
-        paymentType: "refund",
-        method: refundMethod,
-        amount: money(amount),
-        tenderedAmount: null,
-        changeAmount: "0",
-        reference:
-          refundMethod === "store_credit"
-            ? `Customer credit from payment #${original.id}`
-            : `Refund for payment #${original.id}`,
-        ledgerAccountId:
-          refundMethod === "store_credit"
-            ? null
-            : original.method === "credit"
+    const refundMethod = getRefundMethod();
+    const insertRefundPayment = () =>
+      tx
+        .insert(retailPosPayments)
+        .values({
+          companyId: input.companyId,
+          saleId: input.saleId,
+          locationId: input.locationId,
+          // Only the validated current shift; a closed historical shift must not absorb later cash.
+          shiftId: input.shiftId ?? null,
+          paymentType: "refund",
+          method: refundMethod,
+          amount: money(amount),
+          tenderedAmount: null,
+          changeAmount: "0",
+          reference:
+            refundMethod === "store_credit"
+              ? `Customer credit from payment #${original.id}`
+              : `Refund for payment #${original.id}`,
+          ledgerAccountId:
+            refundMethod === "store_credit"
               ? null
-              : (refundTarget?.ledgerAccountId ?? original.ledgerAccountId),
-        bankAccountId:
-          refundMethod === "store_credit"
-            ? null
-            : original.method === "credit"
+              : original.method === "credit"
+                ? null
+                : (refundTarget?.ledgerAccountId ?? original.ledgerAccountId),
+          bankAccountId:
+            refundMethod === "store_credit"
               ? null
-              : (refundTarget?.bankAccountId ?? original.bankAccountId),
-        relatedPaymentId: original.id,
-        idempotencyKey: key,
-        createdBy: input.userId,
-      })
-      .onConflictDoNothing()
-      .returning();
+              : original.method === "credit"
+                ? null
+                : (refundTarget?.bankAccountId ?? original.bankAccountId),
+          relatedPaymentId: original.id,
+          idempotencyKey: key,
+          createdBy: input.userId,
+        })
+        .onConflictDoNothing()
+        .returning();
+    const [inserted] = await insertRefundPayment();
     const row =
       inserted ??
       (
@@ -195,6 +195,18 @@ export async function refundRetailPaymentsTx(
     created.push(resolvedPayment(row));
     remaining = remaining.minus(amount);
   }
+  return checkRefundRemainder(remaining, created);
+}
+
+function calculateLegacyTotal(sale: { totalAmount: string }, remaining: Decimal) {
+  const legacyTotal = toMoney(sale.totalAmount);
+  if (legacyTotal.lessThan(remaining)) {
+    throw new Error("Original Retail sale does not have enough paid value to refund");
+  }
+  return legacyTotal;
+}
+
+function checkRefundRemainder(remaining: Decimal, created: RetailResolvedPayment[]) {
   if (remaining.greaterThan(EPSILON)) {
     throw new Error(`Refund exceeds the remaining paid amount by ${remaining.toFixed(2)}`);
   }

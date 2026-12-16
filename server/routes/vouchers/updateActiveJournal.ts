@@ -25,7 +25,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
   const companyId = req.session.currentCompanyId;
   const userId = req.session.userId;
 
-  if (!Number.isInteger(voucherId) || voucherId <= 0) {
+  if (invalidVoucherId(voucherId)) {
     res.status(400).json({ message: "Invalid voucher ID" });
     return;
   }
@@ -53,15 +53,12 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     // Only active Journal -> active Journal updates are converged here. Optional
     // transitions retain the unchanged legacy behavior until their draft lifecycle
     // is separately designed.
-    if (existing.voucherType !== "Journal" || existing.optional || req.body?.optional === true) {
+    const previousVoucherType = () =>
+      existing.voucherType !== "Journal" || existing.optional || req.body?.optional === true;
+    if (previousVoucherType()) {
       // On a PC in entry mode only an active journal's edit is recorded for the
       // cloud (Phase D1); the compatibility route would commit unrecorded.
-      if (pcLocalEntryMode()) {
-        res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
-        return;
-      }
-      next();
-      return;
+      return resolveEntryMode(res, next);
     }
 
     const {
@@ -90,11 +87,7 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       exchangeRate: exchangeRate ?? null,
       effectiveDate: effectiveDate || null,
       clientRequestId: clientRequestId || `journal-update-${voucherId}-${Date.now()}`,
-      actor: {
-        userId: userId ?? null,
-        username: req.session.username || "unknown",
-        reason: "Manual journal update",
-      },
+      actor: getActor(userId, req),
     });
 
     // Wave 18 (B): the order-charge sync and the intercompany counterpart run
@@ -180,4 +173,25 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
     if (sendPropertiesCutoverRefusal(res, error)) return;
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
+}
+
+function getActor(userId: string | undefined, req: Request) {
+  return {
+    userId: userId ?? null,
+    username: req.session.username || "unknown",
+    reason: "Manual journal update",
+  };
+}
+
+function resolveEntryMode(res: Response, next: NextFunction) {
+  if (pcLocalEntryMode()) {
+    res.status(423).json({ code: "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED" });
+    return;
+  }
+  next();
+  return;
+}
+
+function invalidVoucherId(voucherId: number) {
+  return !Number.isInteger(voucherId) || voucherId <= 0;
 }

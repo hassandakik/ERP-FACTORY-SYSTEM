@@ -86,14 +86,14 @@ function EditInfoForm({
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
 
-  const contractChanged =
+  const contractTenant = () =>
     tenantName !== contract.tenantName ||
     startDate !== (contract.startDate ? new Date(contract.startDate).toISOString().slice(0, 10) : "") ||
     guaranteeAmount !== (contract.guaranteeAmount ?? "") ||
     guaranteePeriod !== (contract.guaranteePeriod ?? "") ||
-    isInternal !== (contract.isInternal ?? false) ||
-    linkedCompanyId !== (contract.linkedCompanyId ?? null);
-  const unitChanged = unitNumber !== unit.unitNumber || dimensions !== (unit.dimensions ?? "");
+    isInternal !== (contract.isInternal ?? false);
+  const contractChanged = contractTenant() || linkedCompanyId !== (contract.linkedCompanyId ?? null);
+  const unitChanged = hasUnitChanged(unitNumber, unit, dimensions);
 
   return (
     <div className="space-y-5 pt-3">
@@ -222,7 +222,7 @@ function EditInfoForm({
         <DialogFooter>
           <Button
             onClick={() => saveContract.mutate()}
-            disabled={!contractChanged || !tenantName || !startDate || saveContract.isPending}
+            disabled={hasContractChanged(contractChanged, tenantName, startDate, saveContract)}
             data-testid={`button-${testIdPrefix}-save-info`}
           >
             {saveContract.isPending ? "Saving…" : "Save Contract Info"}
@@ -236,3 +236,16 @@ function EditInfoForm({
 // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
 // ──────────────────────────────────────────────────────────
+
+function hasUnitChanged(unitNumber: string, unit: Unit, dimensions: string) {
+  return unitNumber !== unit.unitNumber || dimensions !== (unit.dimensions ?? "");
+}
+
+function hasContractChanged(
+  contractChanged: boolean,
+  tenantName: string,
+  startDate: string,
+  saveContract: import("@tanstack/react-query").UseMutationResult<Response, ClientErrorLike, void, unknown>
+) {
+  return !contractChanged || !tenantName || !startDate || saveContract.isPending;
+}

@@ -48,29 +48,33 @@ export function FactorySheetsAndSacksCardSection({
   | "toggleVisibleSelection"
   | "typeBadge"
 >) {
+  const renderItemsError = () =>
+    itemsQuery.isError && (
+      <ErrorState
+        title="Could not load sheets and sacks"
+        description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
+        actionLabel="Retry"
+        onAction={() => void itemsQuery.refetch()}
+        actionPending={itemsQuery.isFetching}
+      />
+    );
+  const renderItems = () =>
+    itemsQuery.isSuccess && (
+      <EmptyState
+        icon={Layers}
+        title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
+        actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
+        onAction={() => setShowAddDialog(true)}
+      />
+    );
   return (
     <Card className="rounded-none border-0 bg-transparent shadow-none">
       <CardContent className="p-0">
-        {itemsQuery.isError && (
-          <ErrorState
-            title="Could not load sheets and sacks"
-            description={items.length > 0 ? "Showing the last loaded stock." : itemsQuery.error?.message}
-            actionLabel="Retry"
-            onAction={() => void itemsQuery.refetch()}
-            actionPending={itemsQuery.isFetching}
-          />
-        )}
+        {renderItemsError()}
         {itemsQuery.isLoading ? (
           <LoadingState title="Loading sheets and sacks…" />
         ) : filtered.length === 0 ? (
-          itemsQuery.isSuccess && (
-            <EmptyState
-              icon={Layers}
-              title={items.length === 0 ? "No items yet. Add your first sheet or sack." : "No items match your search."}
-              actionLabel={items.length === 0 && canEdit ? "Add Item" : undefined}
-              onAction={() => setShowAddDialog(true)}
-            />
-          )
+          renderItems()
         ) : (
           <div className="overflow-x-auto">
             <Table
@@ -85,7 +89,7 @@ export function FactorySheetsAndSacksCardSection({
                   <TableHead className="w-9 px-3">
                     <Checkbox
                       aria-label="Select all visible stock rows"
-                      checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+                      checked={renderSelectionState(allVisibleSelected, someVisibleSelected)}
                       onCheckedChange={(checked) => toggleVisibleSelection(checked === true)}
                     />
                   </TableHead>
@@ -115,9 +119,7 @@ export function FactorySheetsAndSacksCardSection({
                   {columnVisible("notes") && (
                     <TableHead className="text-xs font-bold uppercase tracking-wide">Notes</TableHead>
                   )}
-                  {canEdit && (
-                    <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>
-                  )}
+                  {renderEditHeader(canEdit)}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -239,9 +241,7 @@ export function FactorySheetsAndSacksCardSection({
                   {columnVisible("type") && <td className="px-4 py-3" />}
                   {columnVisible("size") && <td className="px-4 py-3" />}
                   {columnVisible("packs") && (
-                    <td className="px-4 py-3 text-end font-mono text-sm">
-                      {colTotals.packQty > 0 ? colTotals.packQty.toLocaleString("en-US") : "—"}
-                    </td>
+                    <td className="px-4 py-3 text-end font-mono text-sm">{renderPackTotals(colTotals)}</td>
                   )}
                   {columnVisible("perPack") && <td className="px-4 py-3" />}
                   {columnVisible("pieces") && (
@@ -252,7 +252,7 @@ export function FactorySheetsAndSacksCardSection({
                     <td className="px-4 py-3 text-end font-mono text-sm font-bold">{formatUsd(colTotals.value, 2)}</td>
                   )}
                   {columnVisible("notes") && <td className="px-4 py-3" />}
-                  {canEdit && <td className="px-4 py-3" />}
+                  {cellClass(canEdit)}
                 </tr>
               </tfoot>
             </Table>
@@ -261,4 +261,20 @@ export function FactorySheetsAndSacksCardSection({
       </CardContent>
     </Card>
   );
+}
+
+function renderSelectionState(allVisibleSelected: boolean, someVisibleSelected: boolean) {
+  return allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false;
+}
+
+function renderEditHeader(canEdit: boolean) {
+  return canEdit && <TableHead className="text-end text-xs font-bold uppercase tracking-wide">Actions</TableHead>;
+}
+
+function renderPackTotals(colTotals: { packQty: number; pcs: number; value: number }) {
+  return colTotals.packQty > 0 ? colTotals.packQty.toLocaleString("en-US") : "—";
+}
+
+function cellClass(canEdit: boolean) {
+  return canEdit && <td className="px-4 py-3" />;
 }

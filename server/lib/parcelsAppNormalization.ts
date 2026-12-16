@@ -112,11 +112,7 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
   const rawAttrs = shipment.attributes;
   let attrsDict: Record<string, string> = {};
   if (Array.isArray(rawAttrs)) {
-    for (const entry of rawAttrs) {
-      if (typeof entry?.l === "string" && typeof entry.val === "string") {
-        attrsDict[entry.l] = entry.val;
-      }
-    }
+    collectTrackingAttributes(rawAttrs, attrsDict);
   } else if (rawAttrs && typeof rawAttrs === "object") {
     attrsDict = rawAttrs as Record<string, string>;
   }
@@ -171,11 +167,7 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
   const latestState = shipment.states?.[0];
   if (latestState?.date && latestState?.status) {
     const sLower = latestState.status.toLowerCase();
-    const isEtaEvent =
-      sLower.includes("estimated time of arrival") ||
-      sLower.includes("estimated arrival") ||
-      sLower === "eta" ||
-      sLower.startsWith("eta ");
+    const isEtaEvent = resolveIsEtaEvent(sLower);
     if (isEtaEvent) {
       const d = tryDate(latestState.date);
       if (d && d >= todayStr) {
@@ -190,6 +182,10 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
   // Rather than falling back to a stale old DB date, find the most recent
   // discharge or arrival event and use its date as the actual arrival date.
   // states[] is ordered newest-first, so the first match is the latest event.
+  return identifyArrival(shipment, tryDate);
+}
+
+function identifyArrival(shipment: ParcelsAppShipment, tryDate: (raw: unknown) => string | null) {
   const arrivalPattern = /discharg|import discharg|arrived|arrival at destination|port arrival|delivered/i;
   const states = shipment.states ?? [];
   for (const state of states) {
@@ -206,4 +202,24 @@ export function deriveEstimatedDeliveryDate(shipment: ParcelsAppShipment): strin
 
   // No ETA found — return null so the caller preserves whatever is in the DB.
   return null;
+}
+
+function resolveIsEtaEvent(sLower: string) {
+  return (
+    sLower.includes("estimated time of arrival") ||
+    sLower.includes("estimated arrival") ||
+    sLower === "eta" ||
+    sLower.startsWith("eta ")
+  );
+}
+
+function collectTrackingAttributes(
+  rawAttrs: ({ [k: string]: unknown; l?: unknown; val?: unknown } | null)[],
+  attrsDict: Record<string, string>
+) {
+  for (const entry of rawAttrs) {
+    if (typeof entry?.l === "string" && typeof entry.val === "string") {
+      attrsDict[entry.l] = entry.val;
+    }
+  }
 }

@@ -116,21 +116,9 @@ export function StockItemAutocomplete({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
-      } else if (!isOpen && onArrowDown) {
-        e.preventDefault();
-        onArrowDown();
-      }
+      handleItemNavigation(isOpen, filteredItems, e, setSelectedIndex, onArrowDown);
     } else if (e.key === "ArrowUp") {
-      if (isOpen && filteredItems.length > 0) {
-        e.preventDefault();
-        setSelectedIndex((prev) => Math.max(prev - 1, 0));
-      } else if (!isOpen && onArrowUp) {
-        e.preventDefault();
-        onArrowUp();
-      }
+      handleItemSelection(isOpen, filteredItems, e, setSelectedIndex, onArrowUp);
     } else if (e.key === "ArrowLeft") {
       if (!isOpen && onArrowLeft) {
         e.preventDefault();
@@ -224,4 +212,36 @@ export function StockItemAutocomplete({
       )}
     </div>
   );
+}
+
+function handleItemNavigation(
+  isOpen: boolean,
+  filteredItems: StockItem[],
+  e: React.KeyboardEvent<HTMLInputElement>,
+  setSelectedIndex: React.Dispatch<React.SetStateAction<number>>,
+  onArrowDown: (() => void) | undefined
+) {
+  if (isOpen && filteredItems.length > 0) {
+    e.preventDefault();
+    setSelectedIndex((prev) => Math.min(prev + 1, filteredItems.length - 1));
+  } else if (!isOpen && onArrowDown) {
+    e.preventDefault();
+    onArrowDown();
+  }
+}
+
+function handleItemSelection(
+  isOpen: boolean,
+  filteredItems: StockItem[],
+  e: React.KeyboardEvent<HTMLInputElement>,
+  setSelectedIndex: React.Dispatch<React.SetStateAction<number>>,
+  onArrowUp: (() => void) | undefined
+) {
+  if (isOpen && filteredItems.length > 0) {
+    e.preventDefault();
+    setSelectedIndex((prev) => Math.max(prev - 1, 0));
+  } else if (!isOpen && onArrowUp) {
+    e.preventDefault();
+    onArrowUp();
+  }
 }

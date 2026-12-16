@@ -182,20 +182,7 @@ export function FxAgentEurStatement(props: {
                     <p className="text-xs text-muted-foreground">
                       {op.kind === "EUR_SETTLEMENT" ? "Payment" : op.kind === "USD_TO_EUR" ? "Conversion" : "Reversal"}
                     </p>
-                    {canReverse && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => {
-                          setReverseReason("");
-                          setReverseId(op.id);
-                        }}
-                        data-testid={"fx-agent-eur-reverse-" + op.id}
-                      >
-                        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
-                      </Button>
-                    )}
+                    {renderReverseAction(canReverse, setReverseReason, setReverseId, op)}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
@@ -266,5 +253,29 @@ export function FxAgentEurStatement(props: {
         setReverseReason={setReverseReason}
       />
     </section>
+  );
+}
+
+function renderReverseAction(
+  canReverse: boolean,
+  setReverseReason: React.Dispatch<React.SetStateAction<string>>,
+  setReverseId: React.Dispatch<React.SetStateAction<number | null>>,
+  op: EurOperation
+) {
+  return (
+    canReverse && (
+      <Button
+        size="sm"
+        variant="ghost"
+        className="h-7 px-2 text-xs"
+        onClick={() => {
+          setReverseReason("");
+          setReverseId(op.id);
+        }}
+        data-testid={"fx-agent-eur-reverse-" + op.id}
+      >
+        <RotateCcw className="w-3 h-3 me-1" /> Reverse conversion
+      </Button>
+    )
   );
 }

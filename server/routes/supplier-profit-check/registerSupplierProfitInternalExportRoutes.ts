@@ -84,42 +84,26 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           { width: 15 },
         ];
 
-        sheet.mergeCells("A1:S1");
-        const title = sheet.getCell("A1");
-        title.value = `INTERNAL PROFIT ANALYSIS — ${String(supplierName ?? "")}`;
-        title.font = { bold: true, size: 14, color: { argb: WHITE } };
-        title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
-        title.alignment = { horizontal: "center", vertical: "middle" };
-        sheet.getRow(1).height = 28;
+        const reportSubtitle = () => {
+          sheet.mergeCells("A1:S1");
+          const title = sheet.getCell("A1");
+          title.value = `INTERNAL PROFIT ANALYSIS — ${String(supplierName ?? "")}`;
+          title.font = { bold: true, size: 14, color: { argb: WHITE } };
+          title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+          title.alignment = { horizontal: "center", vertical: "middle" };
+          sheet.getRow(1).height = 28;
 
-        sheet.mergeCells("A2:S2");
-        const subtitle = sheet.getCell("A2");
-        subtitle.value = `Date Range: ${fromDate || "All Time"} → ${toDate || "All Time"}   |   Proforma Ref: ${proformaRef || "N/A"}`;
+          sheet.mergeCells("A2:S2");
+          const subtitle = sheet.getCell("A2");
+          subtitle.value = `Date Range: ${fromDate || "All Time"} → ${toDate || "All Time"}   |   Proforma Ref: ${proformaRef || "N/A"}`;
+          return subtitle;
+        };
+        const subtitle = reportSubtitle();
         subtitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: LIGHT_GOLD } };
         subtitle.font = { color: { argb: NAVY } };
         subtitle.alignment = { horizontal: "center" };
 
-        const headers = [
-          "Item Code",
-          "Item Name",
-          "Sales Qty",
-          "Effective Sell",
-          "Dubai Price",
-          "Extra / Bale",
-          "Landing Cost",
-          "Cost Profit",
-          "Cost Profit %",
-          "Status",
-          "Qty to Order",
-          "Total Landing Cost",
-          "Est. Total Sales",
-          "Est. Cost Profit",
-          "Inventory Avg Cost",
-          "Hassan Price",
-          "Hassan Profit",
-          "Current Stock",
-          "PO Price Source",
-        ];
+        const headers = reportHeaders();
         const header = sheet.addRow(headers);
         header.eachCell(applyHeader);
         header.height = 28;
@@ -135,23 +119,26 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           const effectiveSell = numberOrNull(raw.effectiveSellPrice ?? raw.avgSellingPrice);
           const effectivePo = numberOrNull(raw.effectivePoPrice ?? raw.poPrice);
           const extraPerBale = Math.max(0, numberOrNull(raw.extraCostPerBale) ?? 0);
-          const landingCost =
-            numberOrNull(raw.landingCost) ?? (effectivePo != null ? effectivePo + extraPerBale : null);
-          const costProfit =
-            numberOrNull(raw.costProfit) ??
-            (effectiveSell != null && landingCost != null ? effectiveSell - landingCost : null);
-          const costProfitPct =
-            numberOrNull(raw.costProfitPct) ??
-            (costProfit != null && effectiveSell != null && effectiveSell > 0
-              ? (costProfit / effectiveSell) * 100
-              : null);
+          const computeProfitMetrics = () => {
+            const landingCost =
+              numberOrNull(raw.landingCost) ?? (effectivePo != null ? effectivePo + extraPerBale : null);
+            const costProfit =
+              numberOrNull(raw.costProfit) ??
+              (effectiveSell != null && landingCost != null ? effectiveSell - landingCost : null);
+            const costProfitPct =
+              numberOrNull(raw.costProfitPct) ??
+              (costProfit != null && effectiveSell != null && effectiveSell > 0
+                ? (costProfit / effectiveSell) * 100
+                : null);
+            return { landingCost, costProfit, costProfitPct };
+          };
+          const { landingCost, costProfit, costProfitPct } = computeProfitMetrics();
           const status = String(raw.computedStatus ?? fallbackProfitStatus(effectiveSell, landingCost, costProfit));
           const inventoryAvgCost = numberOrNull(raw.inventoryAvgCost) ?? 0;
           const hassanPrice = numberOrNull(raw.configPrice) ?? 0;
           const hassanProfit = numberOrNull(raw.hassanProfit) ?? hassanPrice - inventoryAvgCost;
-          const totalLandingCost = landingCost != null ? qty * landingCost : 0;
-          const estimatedSales = effectiveSell != null ? qty * effectiveSell : 0;
-          const estimatedProfit = costProfit != null ? qty * costProfit : 0;
+          const { totalLandingCost, estimatedSales } = summarizeSales(landingCost, qty, effectiveSell);
+          const estimatedProfit = resolveEstimatedProfit(costProfit, qty);
 
           if (qty > 0) orderedItemCount += 1;
           totalQtyOrdered += qty;
@@ -159,49 +146,47 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
           totalEstimatedSales += estimatedSales;
           totalEstimatedProfit += estimatedProfit;
 
-          const row = sheet.addRow([
-            raw.code,
-            raw.name,
-            numberOrNull(raw.salesQty) ?? 0,
-            effectiveSell ?? "",
-            effectivePo ?? "",
-            extraPerBale,
-            landingCost ?? "",
-            costProfit ?? "",
-            costProfitPct ?? "",
-            status,
-            qty,
-            totalLandingCost,
-            estimatedSales,
-            estimatedProfit,
-            inventoryAvgCost,
-            hassanPrice,
-            hassanProfit,
-            numberOrNull(raw.currentStock) ?? 0,
-            raw.poPriceSource || "missing",
-          ]);
+          const appendProfitRow = () =>
+            sheet.addRow([
+              raw.code,
+              raw.name,
+              numberOrNull(raw.salesQty) ?? 0,
+              effectiveSell ?? "",
+              effectivePo ?? "",
+              extraPerBale,
+              landingCost ?? "",
+              costProfit ?? "",
+              costProfitPct ?? "",
+              status,
+              qty,
+              totalLandingCost,
+              estimatedSales,
+              estimatedProfit,
+              inventoryAvgCost,
+              hassanPrice,
+              hassanProfit,
+              numberOrNull(raw.currentStock) ?? 0,
+              raw.poPriceSource || "missing",
+            ]);
+          const row = appendProfitRow();
 
-          const fill =
-            status === "losing"
-              ? LIGHT_RED
-              : status === "gaining"
-                ? LIGHT_GREEN
-                : status === "no_sales_data"
-                  ? LIGHT_YELLOW
-                  : null;
-          if (fill) {
-            row.eachCell((cell) => {
-              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
-            });
-          }
-          const statusCell = row.getCell(10);
-          if (status === "gaining") statusCell.font = { bold: true, color: { argb: GREEN } };
-          else if (status === "losing") statusCell.font = { bold: true, color: { argb: RED } };
-          else if (status === "no_sales_data") statusCell.font = { bold: true, color: { argb: YELLOW } };
+          const fill = rowFill(status);
+          const styleReportRow = () => {
+            if (fill) {
+              row.eachCell((cell) => {
+                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
+              });
+            }
+            const statusCell = row.getCell(10);
+            if (status === "gaining") statusCell.font = { bold: true, color: { argb: GREEN } };
+            else if (status === "losing") statusCell.font = { bold: true, color: { argb: RED } };
+            else if (status === "no_sales_data") statusCell.font = { bold: true, color: { argb: YELLOW } };
 
-          for (const column of [4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18]) {
-            row.getCell(column).numFmt = "#,##0.00";
-          }
+            for (const column of [4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18]) {
+              row.getCell(column).numFmt = "#,##0.00";
+            }
+          };
+          styleReportRow();
           row.getCell(9).numFmt = '0.00"%"';
           row.getCell(11).numFmt = "#,##0";
         }
@@ -243,4 +228,48 @@ export function registerSupplierProfitInternalExportRoutes(app: Express, require
       }
     }
   );
+}
+
+function reportHeaders() {
+  return [
+    "Item Code",
+    "Item Name",
+    "Sales Qty",
+    "Effective Sell",
+    "Dubai Price",
+    "Extra / Bale",
+    "Landing Cost",
+    "Cost Profit",
+    "Cost Profit %",
+    "Status",
+    "Qty to Order",
+    "Total Landing Cost",
+    "Est. Total Sales",
+    "Est. Cost Profit",
+    "Inventory Avg Cost",
+    "Hassan Price",
+    "Hassan Profit",
+    "Current Stock",
+    "PO Price Source",
+  ];
+}
+
+function rowFill(status: string) {
+  return status === "losing"
+    ? LIGHT_RED
+    : status === "gaining"
+      ? LIGHT_GREEN
+      : status === "no_sales_data"
+        ? LIGHT_YELLOW
+        : null;
+}
+
+function summarizeSales(landingCost: number | null, qty: number, effectiveSell: number | null) {
+  const totalLandingCost = landingCost != null ? qty * landingCost : 0;
+  const estimatedSales = effectiveSell != null ? qty * effectiveSell : 0;
+  return { totalLandingCost, estimatedSales };
+}
+
+function resolveEstimatedProfit(costProfit: number | null, qty: number) {
+  return costProfit != null ? qty * costProfit : 0;
 }

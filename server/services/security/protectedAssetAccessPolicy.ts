@@ -76,7 +76,12 @@ export function sanitizeDownloadFileName(value: unknown): string | null {
     throw new ProtectedAssetAccessError("ASSET_FILE_NAME_INVALID");
   }
 
-  const normalized = Array.from(value.normalize("NFKC")).filter((character) => { const code = character.charCodeAt(0); return code > 31 && code !== 127; }).join("")
+  const normalized = Array.from(value.normalize("NFKC"))
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code > 31 && code !== 127;
+    })
+    .join("")
     .replace(/[\\/]+/g, "-")
     .replace(/\.\.+/g, ".")
     .trim();
@@ -122,27 +127,7 @@ export async function authorizeProtectedAssetAccess(
     throw new ProtectedAssetAccessError("ASSET_COMPANY_INVALID");
   }
 
-  const actor = request.actor;
-  if (!actor) {
-    throw new AuthorizationDeniedError({ effect: "deny", code: "AUTHENTICATION_REQUIRED" });
-  }
-  if (!Number.isSafeInteger(actor.companyId) || actor.companyId <= 0) {
-    throw new AuthorizationDeniedError({ effect: "deny", code: "COMPANY_CONTEXT_INVALID" });
-  }
-  if (actor.companyId !== asset.companyId) {
-    throw new AuthorizationDeniedError({
-      effect: "deny",
-      code: "CROSS_COMPANY_ACCESS_DENIED",
-    });
-  }
-
-  if (asset.byteSize != null && (!Number.isSafeInteger(asset.byteSize) || asset.byteSize < 0)) {
-    throw new ProtectedAssetAccessError("ASSET_SIZE_INVALID");
-  }
-
-  if (request.action !== "generate") validateStorageKey(asset.storageKey);
-  const safeFileName = sanitizeDownloadFileName(asset.fileName);
-  const ownerAllowed = request.allowOwnerAccess === true && sameIdentity(actor.userId, asset.ownerUserId);
+  const { ownerAllowed, actor, safeFileName } = resolveAssetAccess(request, asset);
   const configuredRoles = ownerAllowed ? [actor.role] : (request.allowedRoles ?? []);
   const roleAllowed = configuredRoles.includes(actor.role);
   const permissionAllowed = actor.permissions?.includes(request.requiredPermission) === true;
@@ -176,4 +161,29 @@ export function assertExportCompanyScope(sessionCompanyId: number, requestedComp
     throw new ProtectedAssetAccessError("ASSET_COMPANY_INVALID", "Forbidden");
   }
   return resolved;
+}
+
+function resolveAssetAccess(request: ProtectedAssetAccessRequest, asset: ProtectedAssetRecord) {
+  const actor = request.actor;
+  if (!actor) {
+    throw new AuthorizationDeniedError({ effect: "deny", code: "AUTHENTICATION_REQUIRED" });
+  }
+  if (!Number.isSafeInteger(actor.companyId) || actor.companyId <= 0) {
+    throw new AuthorizationDeniedError({ effect: "deny", code: "COMPANY_CONTEXT_INVALID" });
+  }
+  if (actor.companyId !== asset.companyId) {
+    throw new AuthorizationDeniedError({
+      effect: "deny",
+      code: "CROSS_COMPANY_ACCESS_DENIED",
+    });
+  }
+
+  if (asset.byteSize != null && (!Number.isSafeInteger(asset.byteSize) || asset.byteSize < 0)) {
+    throw new ProtectedAssetAccessError("ASSET_SIZE_INVALID");
+  }
+
+  if (request.action !== "generate") validateStorageKey(asset.storageKey);
+  const safeFileName = sanitizeDownloadFileName(asset.fileName);
+  const ownerAllowed = request.allowOwnerAccess === true && sameIdentity(actor.userId, asset.ownerUserId);
+  return { ownerAllowed, actor, safeFileName };
 }

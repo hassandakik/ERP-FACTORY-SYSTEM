@@ -69,26 +69,28 @@ export async function brokerStatementStep({
     supplierId != null ? supplierNameMap[supplierId] || "Unknown" : "Unknown";
 
   // Containers — exclude OTW unless caller opts in; always exclude soft-deleted
-  const containersWhereClause = includeOtw
-    ? and(
-        eq(factoryContainers.companyId, companyId),
-        inArray(factoryContainers.supplierId, allSupplierIds),
-        knownAt
-          ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
-          : isNull(factoryContainers.deletedAt),
-        recorded(sql`${factoryContainers.createdAt}`),
-        !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
-      )
-    : and(
-        eq(factoryContainers.companyId, companyId),
-        inArray(factoryContainers.supplierId, allSupplierIds),
-        knownAt
-          ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
-          : isNull(factoryContainers.deletedAt),
-        sql`${factoryContainers.status} NOT IN ('PENDING', 'IN_TRANSIT')`,
-        recorded(sql`${factoryContainers.createdAt}`),
-        !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
-      );
+  const containerConditions = () =>
+    includeOtw
+      ? and(
+          eq(factoryContainers.companyId, companyId),
+          inArray(factoryContainers.supplierId, allSupplierIds),
+          knownAt
+            ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
+            : isNull(factoryContainers.deletedAt),
+          recorded(sql`${factoryContainers.createdAt}`),
+          !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
+        )
+      : and(
+          eq(factoryContainers.companyId, companyId),
+          inArray(factoryContainers.supplierId, allSupplierIds),
+          knownAt
+            ? sql`(${factoryContainers.deletedAt} IS NULL OR NOT ${recorded(sql`${factoryContainers.deletedAt}`)})`
+            : isNull(factoryContainers.deletedAt),
+          sql`${factoryContainers.status} NOT IN ('PENDING', 'IN_TRANSIT')`,
+          recorded(sql`${factoryContainers.createdAt}`),
+          !knownAt && asOf ? sql`DATE(${factoryContainers.createdAt}) <= ${asOf}::date` : undefined
+        );
+  const containersWhereClause = containerConditions();
   const allContainers =
     allSupplierIds.length > 0
       ? await executor
@@ -154,16 +156,7 @@ export async function brokerStatementStep({
               sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-PAYABLE-RECLASS-%'`,
               // Posted freight/FX repair journals are non-payment ledger corrections.
               sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
-              knownAt
-                ? netPositionKnownTransactionThrough(
-                    sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
-                    sql`${vouchers.createdAt}`,
-                    knownAt,
-                    "utc-naive-timestamp"
-                  )
-                : asOf
-                  ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
-                  : undefined,
+              reportCutoff(knownAt, asOf),
               knownAt
                 ? netPositionVoucherEntryKnown(
                     sql`${voucherEntries.createdAt}`,
@@ -266,4 +259,17 @@ export async function brokerStatementStep({
     allOffloadCharges,
     allContainerOtherCharges,
   };
+}
+
+function reportCutoff(knownAt: FactoryNetPositionAsOf | undefined, asOf: string | null | undefined) {
+  return knownAt
+    ? netPositionKnownTransactionThrough(
+        sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`,
+        sql`${vouchers.createdAt}`,
+        knownAt,
+        "utc-naive-timestamp"
+      )
+    : asOf
+      ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${asOf}`
+      : undefined;
 }

@@ -182,27 +182,7 @@ export function RetailCustomerPicker({
             aria-label={t("pos.retailCustomerPicker.customerSearchResults")}
             aria-busy={customersQuery.isLoading}
           >
-            {(customersQuery.data ?? []).map((entry: Customer) => (
-              <button
-                key={entry.id}
-                type="button"
-                className="flex min-h-11 w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => {
-                  onSelect(entry);
-                  setOpen(false);
-                  setTerm("");
-                }}
-                data-testid="retail-pos-customer-option"
-              >
-                <span className="min-w-0 truncate" data-no-translate>
-                  {entry.legalName}
-                </span>
-                <span className="ms-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
-                  {entry.code}
-                  {entry.phone ? ` · ${entry.phone}` : ""}
-                </span>
-              </button>
-            ))}
+            {renderCustomerOptions(customersQuery, onSelect, setOpen, setTerm)}
             {customersQuery.isLoading && (
               <div role="status" className="p-2 text-xs text-muted-foreground">
                 {t("pos.retailCustomerPicker.searching")}
@@ -278,4 +258,33 @@ export function RetailCustomerPicker({
       )}
     </div>
   );
+}
+
+function renderCustomerOptions(
+  customersQuery: import("@tanstack/react-query").UseQueryResult<Customer[], Error>,
+  onSelect: (customer: Customer | null) => void,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  setTerm: React.Dispatch<React.SetStateAction<string>>
+) {
+  return (customersQuery.data ?? []).map((entry: Customer) => (
+    <button
+      key={entry.id}
+      type="button"
+      className="flex min-h-11 w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={() => {
+        onSelect(entry);
+        setOpen(false);
+        setTerm("");
+      }}
+      data-testid="retail-pos-customer-option"
+    >
+      <span className="min-w-0 truncate" data-no-translate>
+        {entry.legalName}
+      </span>
+      <span className="ms-2 shrink-0 text-xs text-muted-foreground" data-no-translate>
+        {entry.code}
+        {entry.phone ? ` · ${entry.phone}` : ""}
+      </span>
+    </button>
+  ));
 }

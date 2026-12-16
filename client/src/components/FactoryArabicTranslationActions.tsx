@@ -61,23 +61,14 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
     downloadErrors,
   } = useFactoryArabicTranslationActionsState();
 
-  if (!canImport && !canExport) return null;
+  if (hasFileActions(canImport, canExport)) return null;
 
   const rejectedRows = preview?.rows.filter((row) => !["update", "unchanged"].includes(row.status));
 
   return (
     <>
-      <div className={`flex flex-wrap gap-2 ${className || ""}`} data-testid="factory-arabic-actions">
-        {canExport && (
-          <ExportButton
-            kind="excel"
-            label="Export Excel (Arabic Names Template)"
-            size="sm"
-            onClick={voidAsync(exportTemplate)}
-            busy={exporting}
-            data-testid="button-export-arabic-template"
-          />
-        )}
+      <div className={`flex flex-wrap gap-2 ${actionClass(className)}`} data-testid="factory-arabic-actions">
+        {renderExport(canExport, exportTemplate, exporting)}
         {canImport && recordChanges.allowed && (
           <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-testid="button-import-arabic-names">
             <Upload className="me-2 h-4 w-4" /> Import Arabic Names
@@ -128,7 +119,7 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
                   setPreview(null);
                 }}
               />
-              {file && <p className="text-xs text-muted-foreground">Selected: {file.name}</p>}
+              {fileClass(file)}
             </div>
 
             <div className="space-y-2">
@@ -235,4 +226,31 @@ export function FactoryArabicTranslationActions({ className }: FactoryArabicTran
       </Dialog>
     </>
   );
+}
+
+function renderExport(canExport: boolean, exportTemplate: () => Promise<void>, exporting: boolean) {
+  return (
+    canExport && (
+      <ExportButton
+        kind="excel"
+        label="Export Excel (Arabic Names Template)"
+        size="sm"
+        onClick={voidAsync(exportTemplate)}
+        busy={exporting}
+        data-testid="button-export-arabic-template"
+      />
+    )
+  );
+}
+
+function fileClass(file: File | null) {
+  return file && <p className="text-xs text-muted-foreground">Selected: {file.name}</p>;
+}
+
+function actionClass(className: string | undefined) {
+  return className || "";
+}
+
+function hasFileActions(canImport: boolean, canExport: boolean) {
+  return !canImport && !canExport;
 }

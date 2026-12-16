@@ -83,12 +83,16 @@ export function canonicalizeHubLocation<T extends string>(options: HubQueryState
   const rawLegacyValue = legacyKey ? url.searchParams.get(legacyKey) : null;
   const legacyQueryValue =
     rawLegacyValue !== null && knownValues.includes(rawLegacyValue as T) ? (rawLegacyValue as T) : null;
-  const legacyHashValue =
-    readLegacyHash(url, options.key, knownValues) ?? (legacyKey ? readLegacyHash(url, legacyKey, knownValues) : null);
-  const requestedValue = rawQueryValue ?? legacyQueryValue ?? legacyHashValue;
+  const resolveQueryState = () => {
+    const legacyHashValue =
+      readLegacyHash(url, options.key, knownValues) ?? (legacyKey ? readLegacyHash(url, legacyKey, knownValues) : null);
+    const requestedValue = rawQueryValue ?? legacyQueryValue ?? legacyHashValue;
 
-  const requestedAllowed = requestedValue !== null && options.allowedValues.includes(requestedValue as T);
-  const nextValue = requestedAllowed ? (requestedValue as T) : fallback;
+    const requestedAllowed = requestedValue !== null && options.allowedValues.includes(requestedValue as T);
+    const nextValue = requestedAllowed ? (requestedValue as T) : fallback;
+    return { nextValue, legacyHashValue };
+  };
+  const { nextValue, legacyHashValue } = resolveQueryState();
   let changed = false;
 
   if (legacyKey && legacyQueryValue !== null) {

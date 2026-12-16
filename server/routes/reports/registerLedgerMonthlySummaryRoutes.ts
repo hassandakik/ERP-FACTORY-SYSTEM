@@ -163,14 +163,14 @@ export function registerLedgerMonthlySummaryRoutes(app: Express) {
           const month = Number(item.month);
           const contractId = Number(item.contract_id);
           const expected = toMoney(item.expected);
-          if (
+          const expectedMonth = () =>
             month < 1 ||
             month > 11 ||
             expected.lte(0) ||
             !expected.eq(toMoney(item.posted_paid)) ||
             Number(item.posted_count) !== 1 ||
-            Number(item.unposted_count) !== 0
-          ) {
+            Number(item.unposted_count) !== 0;
+          if (expectedMonth()) {
             valid = false;
           }
           const group = groups.get(month) ?? { total: toMoney(0), contracts: new Set<number>() };

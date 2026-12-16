@@ -123,14 +123,18 @@ export function ColumnFilterMenu({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
-  const canSelectMatches =
-    Boolean(search.trim()) &&
-    search === debouncedSearch &&
-    !options.isFetching &&
-    !options.isError &&
-    values.length > 0;
-  const active = !!(selection || condition?.current);
-  const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
+  const resolveFilterControls = () => {
+    const canSelectMatches =
+      Boolean(search.trim()) &&
+      search === debouncedSearch &&
+      !options.isFetching &&
+      !options.isError &&
+      values.length > 0;
+    const active = !!(selection || condition?.current);
+    const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
+    return { active, Icon, canSelectMatches };
+  };
+  const { active, Icon, canSelectMatches } = resolveFilterControls();
   function commit(result: string | void) {
     if (result) setMessage(result);
     else setOpen(false);
@@ -183,16 +187,7 @@ export function ColumnFilterMenu({
             onSort={(direction) => commit(onSort(direction))}
           />
         </div>
-        {open && condition && (
-          <ColumnFilterCondition
-            {...condition}
-            save={(rule) => {
-              const error = condition.save(rule);
-              if (!error) setOpen(false);
-              return error;
-            }}
-          />
-        )}
+        {openCondition(open, condition, setOpen)}
         <Input
           aria-label={`Search ${label} values`}
           placeholder="Search values…"
@@ -277,5 +272,25 @@ export function ColumnFilterMenu({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function openCondition(
+  open: boolean,
+  condition: ColumnFilterConditionProps | undefined,
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    open &&
+    condition && (
+      <ColumnFilterCondition
+        {...condition}
+        save={(rule) => {
+          const error = condition.save(rule);
+          if (!error) setOpen(false);
+          return error;
+        }}
+      />
+    )
   );
 }

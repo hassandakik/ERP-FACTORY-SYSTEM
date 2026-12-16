@@ -155,10 +155,7 @@ async function inspectOrApply(apply: boolean) {
         FROM factory_dispatch_trip_financials WHERE id=12 AND company_id=12 AND order_id=259 AND dispatch_id=27
     `
         );
-        check(
-          f && f.status === "POSTED" && f.valuation_date === target.postingDate,
-          "target no longer posted on the reviewed date"
-        );
+        checkPostedStatus(f);
         const source = await loadDispatchTripFinancialSource(tx, 12, 259, 27);
         if (Number(f.revision) === 2) {
           check(
@@ -275,4 +272,11 @@ export async function runJnahDispatch27Repair(options: { apply?: boolean; confir
   // This read is after commit: an error here must be reported, never blindly retried.
   const jnahAfter = await verifyJnahReadOnly();
   return { result, jnahBefore, jnahAfter };
+}
+
+function checkPostedStatus(f: Record<string, unknown>) {
+  check(
+    f && f.status === "POSTED" && f.valuation_date === target.postingDate,
+    "target no longer posted on the reviewed date"
+  );
 }

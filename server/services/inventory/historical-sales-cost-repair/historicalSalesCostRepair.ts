@@ -59,17 +59,21 @@ export async function applyHistoricalSalesCostRepair(input: {
         FOR UPDATE`,
       [input.runId]
     );
-    const run = runResult.rows[0];
-    if (!run) throw hscrError("HSCR_RUN_NOT_FOUND");
-    if (run.algorithm_version !== HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION) {
-      throw hscrError("HSCR_ALGORITHM_VERSION_MISMATCH");
-    }
-    if (run.status !== "ready") {
-      throw hscrError(`HSCR_RUN_NOT_READY:${input.runId}:${run.status}`);
-    }
-    if (!run.audit_hash || run.audit_hash !== input.auditHash) {
-      throw hscrError("HSCR_AUDIT_HASH_MISMATCH");
-    }
+    const readRepairRun = () => {
+      const run = runResult.rows[0];
+      if (!run) throw hscrError("HSCR_RUN_NOT_FOUND");
+      if (run.algorithm_version !== HISTORICAL_SALES_COST_REPAIR_ALGORITHM_VERSION) {
+        throw hscrError("HSCR_ALGORITHM_VERSION_MISMATCH");
+      }
+      if (run.status !== "ready") {
+        throw hscrError(`HSCR_RUN_NOT_READY:${input.runId}:${run.status}`);
+      }
+      if (!run.audit_hash || run.audit_hash !== input.auditHash) {
+        throw hscrError("HSCR_AUDIT_HASH_MISMATCH");
+      }
+      return run;
+    };
+    const run = readRepairRun();
     const partial = await client.query("SELECT id FROM historical_sales_cost_repair_partial_applies WHERE run_id=$1", [
       input.runId,
     ]);
@@ -210,12 +214,7 @@ export async function applyHistoricalSalesCostRepair(input: {
     }
 
     const inventoryAfterApply = await inventoryEvidenceFingerprint(client, targetCompanyIds);
-    if (
-      inventoryAfterApply.hash !== inventoryBeforeApply.hash ||
-      inventoryAfterApply.rowCount !== inventoryBeforeApply.rowCount
-    ) {
-      throw hscrError("HSCR_INVENTORY_CHANGED_DURING_APPLY");
-    }
+    validateAppliedInventory(inventoryAfterApply, inventoryBeforeApply);
 
     await client.query(
       `UPDATE historical_sales_cost_repair_runs
@@ -256,5 +255,17 @@ export async function applyHistoricalSalesCostRepair(input: {
     throw error;
   } finally {
     client.release();
+  }
+}
+
+function validateAppliedInventory(
+  inventoryAfterApply: { hash: string; rowCount: number },
+  inventoryBeforeApply: { hash: string; rowCount: number }
+) {
+  if (
+    inventoryAfterApply.hash !== inventoryBeforeApply.hash ||
+    inventoryAfterApply.rowCount !== inventoryBeforeApply.rowCount
+  ) {
+    throw hscrError("HSCR_INVENTORY_CHANGED_DURING_APPLY");
   }
 }

@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Package,Trash2,Tag } from "lucide-react";
+import { Package, Trash2, Tag } from "lucide-react";
 import type { FactoryBaleProduct } from "./types";
 import { catColor } from "./utils";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
-import { labelledCheck,PRICE_INPUT,QTY_INPUT } from "../shared/proformaA11y";
+import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "../shared/proformaA11y";
 import { voidAsync } from "@/lib/voidAsync";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
@@ -56,10 +56,16 @@ export function createFactoryLocationProductRowRenderer(
   } = inventory;
   const col = (key: string) => !hiddenColumns.has(key);
   const renderProductRow = (prod: FactoryBaleProduct, testIdSuffix = "") => {
-    const availableBales = prod.availableBaleCount ?? prod.baleCount - (prod.loadingCount ?? 0);
-    const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
+    const { availableBales, weightPerBale } = getAvailableWeight(prod);
     const isSelected = selections.has(prod.productId);
     const selection = selections.get(prod.productId);
+    const renderSellingColumn = () =>
+      !hideSellingPrice &&
+      col("sell_value") && (
+        <td className="text-end px-3 font-mono">
+          {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
+        </td>
+      );
     return (
       <tr
         key={prod.productId}
@@ -106,16 +112,7 @@ export function createFactoryLocationProductRowRenderer(
         )}
         <td className="text-end px-3 font-mono whitespace-nowrap">
           <span>{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-          {!proformaMode && !!prod.lostCount && (
-            <div
-              className="text-xs font-medium text-warning-soft-foreground whitespace-normal leading-tight"
-              title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}
-            >
-              {prod.lostCount} lost
-              <br />
-              {availableBales} available
-            </div>
-          )}
+          {isProductionMode(proformaMode, prod, fmt, availableBales)}
         </td>
         {proformaMode && (
           <ProformaSelectionCells
@@ -130,11 +127,7 @@ export function createFactoryLocationProductRowRenderer(
         {!hideSellingPrice && col("sell_price") && (
           <td className="text-end px-3 font-mono">{formatAmount(parseFloat(prod.sellingPrice || "0"))}</td>
         )}
-        {!hideSellingPrice && col("sell_value") && (
-          <td className="text-end px-3 font-mono">
-            {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
-          </td>
-        )}
+        {renderSellingColumn()}
 
         {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
@@ -256,5 +249,32 @@ function ProformaSelectionCells({
         )}
       </td>
     </>
+  );
+}
+
+function getAvailableWeight(prod: FactoryBaleProduct) {
+  const availableBales = prod.availableBaleCount ?? prod.baleCount - (prod.loadingCount ?? 0);
+  const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
+  return { availableBales, weightPerBale };
+}
+
+function isProductionMode(
+  proformaMode: boolean,
+  prod: FactoryBaleProduct,
+  fmt: (n: number | null | undefined) => string,
+  availableBales: number
+) {
+  return (
+    !proformaMode &&
+    !!prod.lostCount && (
+      <div
+        className="text-xs font-medium text-warning-soft-foreground whitespace-normal leading-tight"
+        title={`Lost weight: ${fmt(prod.lostWeight ?? 0)} KG`}
+      >
+        {prod.lostCount} lost
+        <br />
+        {availableBales} available
+      </div>
+    )
   );
 }

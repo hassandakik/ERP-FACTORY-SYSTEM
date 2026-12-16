@@ -133,19 +133,7 @@ If intent is not about an account query, respond with exactly: null`;
                 )
               );
             }
-            const txRows = await db
-              .select({
-                voucherId: schema.voucherEntries.voucherId,
-                voucherNumber: schema.vouchers.voucherNumber,
-                voucherType: schema.vouchers.voucherType,
-                voucherDate: schema.vouchers.voucherDate,
-                description: schema.vouchers.description,
-                narration: schema.voucherEntries.narration,
-                debitAmount: schema.voucherEntries.debitAmount,
-                creditAmount: schema.voucherEntries.creditAmount,
-                totalAmount: schema.vouchers.totalAmount,
-              })
-              .from(schema.voucherEntries)
+            const txRows = await voucherIdentity()
               .innerJoin(schema.vouchers, and(eq(schema.voucherEntries.voucherId, schema.vouchers.id)))
               .where(and(...conditions))
               .orderBy(desc(schema.vouchers.voucherDate))
@@ -183,22 +171,26 @@ If intent is not about an account query, respond with exactly: null`;
               .where(eq(schema.voucherEntries.ledgerAccountId, parsed.accountId))
               .orderBy(asc(schema.vouchers.voucherDate));
 
-            const ob = toMoney(acct.openingBalance).toNumber();
-            const obSide = acct.openingBalanceSide || "Dr";
-            let running = obSide === "Cr" ? -ob : ob;
-            // A missing or invalid extracted target stays NaN, so it matches nothing
-            // instead of searching for a zero balance.
-            const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
-            const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
+            const findMatchingTargets = () => {
+              const ob = toMoney(acct.openingBalance).toNumber();
+              const obSide = acct.openingBalanceSide || "Dr";
+              let running = obSide === "Cr" ? -ob : ob;
+              // A missing or invalid extracted target stays NaN, so it matches nothing
+              // instead of searching for a zero balance.
+              const target = parseMoneyInput(parsed.targetBalance)?.toNumber() ?? NaN;
+              const tolerance = Math.max(Math.abs(target) * 0.01, 1); // 1% or ±1
 
-            const matches = [];
-            for (const row of allRows) {
-              running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
-              if (Math.abs(running - target) <= tolerance) {
-                matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
-                if (matches.length >= 5) break;
+              const matches = [];
+              for (const row of allRows) {
+                running = plusMoney(running, toMoney(row.debitAmount).minus(toMoney(row.creditAmount)));
+                if (Math.abs(running - target) <= tolerance) {
+                  matches.push({ ...row, balanceAfter: toMoney(running.toFixed(2)).toNumber() });
+                  if (matches.length >= 5) break;
+                }
               }
-            }
+              return { target, matches };
+            };
+            const { target, matches } = findMatchingTargets();
             accountQueryResult = {
               queryType: "balance_history",
               accountId: parsed.accountId,
@@ -215,4 +207,20 @@ If intent is not about an account query, respond with exactly: null`;
   }
 
   return { voucherSearchResults, stockItemDraft, priceUpdateDraft, accountQueryResult };
+}
+
+function voucherIdentity() {
+  return db
+    .select({
+      voucherId: schema.voucherEntries.voucherId,
+      voucherNumber: schema.vouchers.voucherNumber,
+      voucherType: schema.vouchers.voucherType,
+      voucherDate: schema.vouchers.voucherDate,
+      description: schema.vouchers.description,
+      narration: schema.voucherEntries.narration,
+      debitAmount: schema.voucherEntries.debitAmount,
+      creditAmount: schema.voucherEntries.creditAmount,
+      totalAmount: schema.vouchers.totalAmount,
+    })
+    .from(schema.voucherEntries);
 }

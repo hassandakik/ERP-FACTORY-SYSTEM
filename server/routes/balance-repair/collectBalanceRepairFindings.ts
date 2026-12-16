@@ -63,27 +63,7 @@ export async function collectBalanceRepairFindings(req: Request, res: Response) 
   }
 
   // ── 2. Rent voucher entry missing: payment has voucher_id but entries absent/voucher soft-deleted ──
-  const paymentsWithVoucher = await db.execute(sql`
-          SELECT
-            pp.id          AS payment_id,
-            pp.voucher_id,
-            pp.contract_id,
-            pp.module,
-            pp.amount,
-            pp.payment_date,
-            pp.cash_account_id,
-            pp.unit_id,
-            v.deleted_at   AS voucher_deleted_at,
-            (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = pp.voucher_id) AS entry_count,
-            la.name        AS cash_account_name,
-            pu.unit_type
-          FROM property_payments pp
-          JOIN vouchers v ON v.id = pp.voucher_id
-          LEFT JOIN ledger_accounts la ON la.id = pp.cash_account_id
-          LEFT JOIN property_units pu ON pu.id = pp.unit_id
-          WHERE pp.company_id = ${companyId}
-            AND pp.voucher_id IS NOT NULL
-        `);
+  const paymentsWithVoucher = await readRepairCandidates(companyId);
 
   const voucherEntryMissing: VoucherEntryMissing[] = [];
   const seenVoucherIds = new Set<number>(); // deduplicate (split payments share one voucher)
@@ -104,26 +84,53 @@ export async function collectBalanceRepairFindings(req: Request, res: Response) 
     const vid = Number(row.voucher_id);
     if (seenVoucherIds.has(vid)) continue;
     const entryCount = Number(row.entry_count ?? 0);
-    const isDeleted = !!row.voucher_deleted_at;
-    if (entryCount === 0 || isDeleted) {
-      seenVoucherIds.add(vid);
-      const contract = contractMap.get(Number(row.contract_id));
-      const unit = unitMap.get(Number(row.unit_id));
-      voucherEntryMissing.push({
-        paymentId: Number(row.payment_id),
-        voucherId: vid,
-        contractId: Number(row.contract_id),
-        module: row.module ?? "PROPERTIES",
-        tenantName: contract?.tenantName ?? `Contract #${row.contract_id}`,
-        unitLabel: unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${row.unit_id}`,
-        amount: parseNum(row.amount),
-        paymentDate: row.payment_date,
-        cashAccountId: row.cash_account_id ? Number(row.cash_account_id) : null,
-        cashAccountName: row.cash_account_name ?? "(unknown account)",
-        unitType: row.unit_type ?? "WAREHOUSE",
-        issue: isDeleted ? "SOFT_DELETED_VOUCHER" : "EMPTY_VOUCHER",
-      });
-    }
+    const checkDeletedVoucher = () => {
+      const isDeleted = !!row.voucher_deleted_at;
+      if (entryCount === 0 || isDeleted) {
+        seenVoucherIds.add(vid);
+        const contract = contractMap.get(Number(row.contract_id));
+        const unit = unitMap.get(Number(row.unit_id));
+        voucherEntryMissing.push({
+          paymentId: Number(row.payment_id),
+          voucherId: vid,
+          contractId: Number(row.contract_id),
+          module: row.module ?? "PROPERTIES",
+          tenantName: contract?.tenantName ?? `Contract #${row.contract_id}`,
+          unitLabel: unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${row.unit_id}`,
+          amount: parseNum(row.amount),
+          paymentDate: row.payment_date,
+          cashAccountId: row.cash_account_id ? Number(row.cash_account_id) : null,
+          cashAccountName: row.cash_account_name ?? "(unknown account)",
+          unitType: row.unit_type ?? "WAREHOUSE",
+          issue: isDeleted ? "SOFT_DELETED_VOUCHER" : "EMPTY_VOUCHER",
+        });
+      }
+    };
+    checkDeletedVoucher();
   }
   return { done: false as const, companyId, contracts, unitMap, ledgerDrifts, voucherEntryMissing };
+}
+
+function readRepairCandidates(companyId: number) {
+  return db.execute(sql`
+          SELECT
+            pp.id          AS payment_id,
+            pp.voucher_id,
+            pp.contract_id,
+            pp.module,
+            pp.amount,
+            pp.payment_date,
+            pp.cash_account_id,
+            pp.unit_id,
+            v.deleted_at   AS voucher_deleted_at,
+            (SELECT COUNT(*) FROM voucher_entries ve WHERE ve.voucher_id = pp.voucher_id) AS entry_count,
+            la.name        AS cash_account_name,
+            pu.unit_type
+          FROM property_payments pp
+          JOIN vouchers v ON v.id = pp.voucher_id
+          LEFT JOIN ledger_accounts la ON la.id = pp.cash_account_id
+          LEFT JOIN property_units pu ON pu.id = pp.unit_id
+          WHERE pp.company_id = ${companyId}
+            AND pp.voucher_id IS NOT NULL
+        `);
 }

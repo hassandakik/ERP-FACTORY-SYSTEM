@@ -111,25 +111,28 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
 
         for (const oc of offloadCharges) {
           chargesScanned++;
-          const { looksSet } = resolveStoredFxRate(oc.currencyCode, oc.fxRateToUsd, oc.fxRateConfirmed);
-          if (!looksSet) {
-            const container = containerById.get(oc.containerId);
-            const supplierId = oc.supplierId ?? container?.supplierId ?? null;
-            unresolved.push({
-              source: "offload_additional_charge",
-              id: oc.id,
-              containerId: oc.containerId,
-              containerNumber: container?.containerNumber ?? null,
-              supplierId,
-              supplierName: supplierId ? supplierNameById.get(supplierId) || null : null,
-              status: container?.status ?? null,
-              currencyCode: oc.currencyCode,
-              storedFxRateToUsd: oc.fxRateToUsd,
-              fxRateConfirmed: !!oc.fxRateConfirmed,
-              amountNative: oc.amount,
-              description: oc.description,
-            });
-          }
+          const classifyStoredRate = () => {
+            const { looksSet } = resolveStoredFxRate(oc.currencyCode, oc.fxRateToUsd, oc.fxRateConfirmed);
+            if (!looksSet) {
+              const container = containerById.get(oc.containerId);
+              const supplierId = oc.supplierId ?? container?.supplierId ?? null;
+              unresolved.push({
+                source: "offload_additional_charge",
+                id: oc.id,
+                containerId: oc.containerId,
+                containerNumber: container?.containerNumber ?? null,
+                supplierId,
+                supplierName: supplierId ? supplierNameById.get(supplierId) || null : null,
+                status: container?.status ?? null,
+                currencyCode: oc.currencyCode,
+                storedFxRateToUsd: oc.fxRateToUsd,
+                fxRateConfirmed: !!oc.fxRateConfirmed,
+                amountNative: oc.amount,
+                description: oc.description,
+              });
+            }
+          };
+          classifyStoredRate();
         }
 
         for (const cm of commissions) {
@@ -157,35 +160,7 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
         // Group for the summary views the UI/report will actually want.
         const bySupplier: Record<string, { supplierId: number | null; supplierName: string | null; count: number }> =
           {};
-        const byCurrency: Record<string, number> = {};
-        const byStatus: Record<string, number> = {};
-        const byContainer: Record<
-          number,
-          { containerId: number; containerNumber: string | null; supplierName: string | null; rows: UnresolvedRow[] }
-        > = {};
-
-        for (const row of unresolved) {
-          const supKey = String(row.supplierId ?? "none");
-          if (!bySupplier[supKey])
-            bySupplier[supKey] = { supplierId: row.supplierId, supplierName: row.supplierName, count: 0 };
-          bySupplier[supKey].count++;
-
-          const currencyKey = row.currencyCode ?? "UNKNOWN";
-          byCurrency[currencyKey] = (byCurrency[currencyKey] || 0) + 1;
-
-          const statusKey = row.status || "UNKNOWN";
-          byStatus[statusKey] = (byStatus[statusKey] || 0) + 1;
-
-          if (!byContainer[row.containerId]) {
-            byContainer[row.containerId] = {
-              containerId: row.containerId,
-              containerNumber: row.containerNumber,
-              supplierName: row.supplierName,
-              rows: [],
-            };
-          }
-          byContainer[row.containerId].rows.push(row);
-        }
+        const { byCurrency, byStatus, byContainer } = buildDiagnosticGroups(unresolved, bySupplier);
 
         // CLOSED/COMPLETED/OFFLOADED containers must never be auto-repaired — surfaced
         // explicitly (using the FULL container status now that containerById always has
@@ -222,4 +197,40 @@ export function registerSupplierFxDiagnosticRoute(app: Express) {
       }
     }
   );
+}
+
+function buildDiagnosticGroups(
+  unresolved: UnresolvedRow[],
+  bySupplier: Record<string, { supplierId: number | null; supplierName: string | null; count: number }>
+) {
+  const byCurrency: Record<string, number> = {};
+  const byStatus: Record<string, number> = {};
+  const byContainer: Record<
+    number,
+    { containerId: number; containerNumber: string | null; supplierName: string | null; rows: UnresolvedRow[] }
+  > = {};
+
+  for (const row of unresolved) {
+    const supKey = String(row.supplierId ?? "none");
+    if (!bySupplier[supKey])
+      bySupplier[supKey] = { supplierId: row.supplierId, supplierName: row.supplierName, count: 0 };
+    bySupplier[supKey].count++;
+
+    const currencyKey = row.currencyCode ?? "UNKNOWN";
+    byCurrency[currencyKey] = (byCurrency[currencyKey] || 0) + 1;
+
+    const statusKey = row.status || "UNKNOWN";
+    byStatus[statusKey] = (byStatus[statusKey] || 0) + 1;
+
+    if (!byContainer[row.containerId]) {
+      byContainer[row.containerId] = {
+        containerId: row.containerId,
+        containerNumber: row.containerNumber,
+        supplierName: row.supplierName,
+        rows: [],
+      };
+    }
+    byContainer[row.containerId].rows.push(row);
+  }
+  return { byCurrency, byStatus, byContainer };
 }

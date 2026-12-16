@@ -49,9 +49,7 @@ export async function generateFactoryPayrollBatch(
     const finish = finishWithAudit(tx, auditTx);
     // Serialize all payroll generation windows for this company, not merely
     // identical date ranges, so two concurrent overlapping runs cannot race.
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtext(${`factory-payroll-company:${companyId}`})::bigint)`
-    );
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`factory-payroll-company:${companyId}`})::bigint)`);
     const lockKey = buildFactoryPayrollGenerationLockKey(companyId, input.startDate, input.endDate);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)`);
 
@@ -148,20 +146,7 @@ export async function generateFactoryPayrollBatch(
       .orderBy(factoryWorkerAdvances.workerId, factoryWorkerAdvances.id)
       .for("update");
 
-    const baleWeightsByWorker = new Map<number, number[]>();
-    for (const bale of bales) {
-      if (!bale.finalizedBy) continue;
-      const weights = baleWeightsByWorker.get(bale.finalizedBy) ?? [];
-      weights.push(Number(bale.weightKg ?? 0));
-      baleWeightsByWorker.set(bale.finalizedBy, weights);
-    }
-
-    const attendanceByWorker = new Map<number, Array<string | null>>();
-    for (const row of attendance) {
-      const statuses = attendanceByWorker.get(row.workerId) ?? [];
-      statuses.push(row.status);
-      attendanceByWorker.set(row.workerId, statuses);
-    }
+    const { attendanceByWorker, baleWeightsByWorker } = indexAttendanceAndBales(bales, attendance);
 
     const advancesByWorker = new Map<number, typeof advances>();
     for (const advance of advances) {
@@ -172,23 +157,27 @@ export async function generateFactoryPayrollBatch(
 
     const createdPayrolls: Array<typeof factoryPayrolls.$inferSelect> = [];
     for (const worker of missingWorkers) {
-      const workerAdvances = advancesByWorker.get(worker.id) ?? [];
-      const outstandingAdvance = workerAdvances.reduce(
-        (sum, advance) => sum + Number(advance.remainingBalance ?? 0),
-        0
-      );
-      const calculation = calculateFactoryPayroll({
-        salaryType: worker.salaryType,
-        baseSalary: Number(worker.baseSalary ?? 0),
-        perBaleRate: Number(worker.perBaleRate ?? 0),
-        perKgRate: Number(worker.perKgRate ?? 0),
-        overtimeRate: Number(worker.overtimeRate ?? 0),
-        startDate: input.startDate,
-        endDate: input.endDate,
-        attendanceStatuses: attendanceByWorker.get(worker.id) ?? [],
-        baleWeightsKg: baleWeightsByWorker.get(worker.id) ?? [],
-        outstandingAdvance,
-      });
+      const calculateWorkerPay = () => {
+        const workerAdvances = advancesByWorker.get(worker.id) ?? [];
+        const outstandingAdvance = workerAdvances.reduce(
+          (sum, advance) => sum + Number(advance.remainingBalance ?? 0),
+          0
+        );
+        const calculation = calculateFactoryPayroll({
+          salaryType: worker.salaryType,
+          baseSalary: Number(worker.baseSalary ?? 0),
+          perBaleRate: Number(worker.perBaleRate ?? 0),
+          perKgRate: Number(worker.perKgRate ?? 0),
+          overtimeRate: Number(worker.overtimeRate ?? 0),
+          startDate: input.startDate,
+          endDate: input.endDate,
+          attendanceStatuses: attendanceByWorker.get(worker.id) ?? [],
+          baleWeightsKg: baleWeightsByWorker.get(worker.id) ?? [],
+          outstandingAdvance,
+        });
+        return { calculation, workerAdvances };
+      };
+      const { calculation, workerAdvances } = calculateWorkerPay();
 
       const [record] = await tx
         .insert(factoryPayrolls)
@@ -269,4 +258,25 @@ export async function generateFactoryPayrollBatch(
     const payrolls = [...existingPayrolls, ...createdPayrolls].sort((a, b) => a.workerId - b.workerId);
     return finish({ payrolls, createdCount: createdPayrolls.length, replayed: false });
   });
+}
+
+function indexAttendanceAndBales(
+  bales: { finalizedBy: number | null; weightKg: string }[],
+  attendance: { workerId: number; status: string }[]
+) {
+  const baleWeightsByWorker = new Map<number, number[]>();
+  for (const bale of bales) {
+    if (!bale.finalizedBy) continue;
+    const weights = baleWeightsByWorker.get(bale.finalizedBy) ?? [];
+    weights.push(Number(bale.weightKg ?? 0));
+    baleWeightsByWorker.set(bale.finalizedBy, weights);
+  }
+
+  const attendanceByWorker = new Map<number, Array<string | null>>();
+  for (const row of attendance) {
+    const statuses = attendanceByWorker.get(row.workerId) ?? [];
+    statuses.push(row.status);
+    attendanceByWorker.set(row.workerId, statuses);
+  }
+  return { attendanceByWorker, baleWeightsByWorker };
 }

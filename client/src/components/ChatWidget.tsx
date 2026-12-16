@@ -18,7 +18,7 @@ export function ChatWidget() {
   // Suggestion chips are only useful on a brand-new, empty chat — once the
   // user has sent a message, gotten a response, or has any pending
   // draft/card on screen, showing them again just wastes space.
-  const isChatEmpty =
+  const resolvePendingVoucher = () =>
     m.history.length === 0 &&
     !m.pendingVoucher &&
     !m.pendingStockAdj &&
@@ -27,10 +27,9 @@ export function ChatWidget() {
     !m.pendingStockItem &&
     !m.pendingPriceUpdate &&
     !m.accountQueryResult &&
-    !m.poDraft &&
-    !m.verifyContainerDraft &&
-    !m.dataQueryResult &&
-    m.pendingFilePatches.length === 0;
+    !m.poDraft;
+  const isChatEmpty =
+    resolvePendingVoucher() && !m.verifyContainerDraft && !m.dataQueryResult && m.pendingFilePatches.length === 0;
   const displaySuggestions = isChatEmpty ? (m.suggestions.length > 0 ? m.suggestions : defaultSuggestions) : [];
 
   const formatMsgTime = (iso: string) => {

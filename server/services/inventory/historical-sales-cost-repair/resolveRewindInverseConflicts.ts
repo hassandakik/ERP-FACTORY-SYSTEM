@@ -54,12 +54,7 @@ export function resolveRewindInverseConflicts({
         repairRate(stateAfter.averageRate).toFixed(2) +
         "|" +
         repairMoney(stateAfter.totalValue).toFixed(2),
-      actual:
-        repairQuantity(movement.quantityDelta).toFixed(3) +
-        "|" +
-        (movement.unitCost == null ? "null" : String(movement.unitCost)) +
-        "|" +
-        (priorRateHint == null ? "null" : repairRate(priorRateHint).toFixed(2)),
+      actual: getActual(movement, priorRateHint),
       detail:
         "reason=" +
         reversed.reason +
@@ -103,62 +98,45 @@ export function resolveRewindInverseConflicts({
           movement.unitCost !== undefined &&
           !posJournalCostIsNotInventoryRate(movement) &&
           repairQuantity(stateAfter.quantity).minus(delta).isZero();
-        const forwardCost = new Map<number, string>();
-        if (determined) {
-          let forward = applyHistoricalSalesRepairMovement(
-            createHistoricalInventoryStateFromSnapshot("0", "0", "0"),
-            movement
-          );
-          const later = movementsInCheckpoint
-            .filter(
-              (candidate) => movementKey(candidate) === key && compareMovementMutationAscending(candidate, movement) > 0
-            )
-            .sort(compareMovementMutationAscending);
-          for (const laterMovement of later) {
-            if (laterMovement.sale) {
-              forwardCost.set(
-                laterMovement.sale.salesItemId,
-                historicalSaleProposalFromState(laterMovement, forward).proposedCostPrice
-              );
+        const forwardCost = calculateForwardCost(determined, movement, movementsInCheckpoint, key);
+        const applySaleCost = () => {
+          let agreed = 0;
+          for (const saleMovement of pricedAbove) {
+            const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
+            const rewound = defined(proposalsBySaleId.get(salesItemId), "rewound proposal").proposedCostPrice;
+            const forward = forwardCost.get(salesItemId);
+            if (forward !== undefined && forward === rewound) {
+              agreed += 1;
+              continue;
             }
-            forward = applyHistoricalSalesRepairMovement(forward, laterMovement);
-          }
-        }
-        let agreed = 0;
-        for (const saleMovement of pricedAbove) {
-          const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
-          const rewound = defined(proposalsBySaleId.get(salesItemId), "rewound proposal").proposedCostPrice;
-          const forward = forwardCost.get(salesItemId);
-          if (forward !== undefined && forward === rewound) {
-            agreed += 1;
-            continue;
+            checks.push({
+              companyId,
+              locationId: saleMovement.locationId,
+              stockItemId: saleMovement.stockItemId,
+              salesItemId,
+              code: "CHECKPOINT_REWIND_CONTRADICTED_BELOW",
+              status: "block",
+              expected: rewound,
+              actual: forward ?? "undetermined",
+              detail: `Sales item ${salesItemId} was rewound from a state contradicted by ${movement.movementId} (${
+                determined ? "forward replay from the empty-stock receipt disagrees" : "no fully determined state below"
+              })`,
+            });
           }
           checks.push({
             companyId,
-            locationId: saleMovement.locationId,
-            stockItemId: saleMovement.stockItemId,
-            salesItemId,
-            code: "CHECKPOINT_REWIND_CONTRADICTED_BELOW",
-            status: "block",
-            expected: rewound,
-            actual: forward ?? "undetermined",
-            detail: `Sales item ${salesItemId} was rewound from a state contradicted by ${movement.movementId} (${
-              determined ? "forward replay from the empty-stock receipt disagrees" : "no fully determined state below"
-            })`,
+            locationId: movement.locationId,
+            stockItemId: movement.stockItemId,
+            code: "REWIND_CONTRADICTION_TWO_SIDED",
+            status: "warning",
+            expected: String(pricedAbove.length),
+            actual: String(agreed),
+            detail: `${agreed} of ${pricedAbove.length} legacy sales above impossible inverse ${movement.movementId} have the same cost from the checkpoint rewind and from ${
+              determined ? "a forward replay of the empty-stock receipt" : "no independent forward state"
+            }`,
           });
-        }
-        checks.push({
-          companyId,
-          locationId: movement.locationId,
-          stockItemId: movement.stockItemId,
-          code: "REWIND_CONTRADICTION_TWO_SIDED",
-          status: "warning",
-          expected: String(pricedAbove.length),
-          actual: String(agreed),
-          detail: `${agreed} of ${pricedAbove.length} legacy sales above impossible inverse ${movement.movementId} have the same cost from the checkpoint rewind and from ${
-            determined ? "a forward replay of the empty-stock receipt" : "no independent forward state"
-          }`,
-        });
+        };
+        applySaleCost();
       }
     }
 
@@ -256,4 +234,44 @@ export function resolveRewindInverseConflicts({
   }
 
   return { done: false as const, reversed };
+}
+
+function calculateForwardCost(
+  determined: boolean,
+  movement: HistoricalSalesRepairMovement,
+  movementsInCheckpoint: HistoricalSalesRepairMovement[],
+  key: string
+) {
+  const forwardCost = new Map<number, string>();
+  if (determined) {
+    let forward = applyHistoricalSalesRepairMovement(
+      createHistoricalInventoryStateFromSnapshot("0", "0", "0"),
+      movement
+    );
+    const later = movementsInCheckpoint
+      .filter(
+        (candidate) => movementKey(candidate) === key && compareMovementMutationAscending(candidate, movement) > 0
+      )
+      .sort(compareMovementMutationAscending);
+    for (const laterMovement of later) {
+      if (laterMovement.sale) {
+        forwardCost.set(
+          laterMovement.sale.salesItemId,
+          historicalSaleProposalFromState(laterMovement, forward).proposedCostPrice
+        );
+      }
+      forward = applyHistoricalSalesRepairMovement(forward, laterMovement);
+    }
+  }
+  return forwardCost;
+}
+
+function getActual(movement: HistoricalSalesRepairMovement, priorRateHint: string | null) {
+  return (
+    repairQuantity(movement.quantityDelta).toFixed(3) +
+    "|" +
+    (movement.unitCost == null ? "null" : String(movement.unitCost)) +
+    "|" +
+    (priorRateHint == null ? "null" : repairRate(priorRateHint).toFixed(2))
+  );
 }

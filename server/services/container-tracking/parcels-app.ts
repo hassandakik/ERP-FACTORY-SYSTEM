@@ -108,13 +108,15 @@ async function trackViaScrapersAndSeventeenTrack(
     logger.info(`[ContainerTracking] ${containerNumber}: trying ParcelsApp web scraper...`);
     const scraped = await scrapeTracking(containerNumber);
 
-    await saveTrackingCheck(
-      containerId,
-      "parcelsapp_scraper",
-      scraped.success ? "success" : scraped.blocked ? "blocked" : "error",
-      scraped.error ?? null,
-      scraped.rawResponse ?? null
-    );
+    const saveProviderCheck = () =>
+      saveTrackingCheck(
+        containerId,
+        "parcelsapp_scraper",
+        scraped.success ? "success" : scraped.blocked ? "blocked" : "error",
+        scraped.error ?? null,
+        scraped.rawResponse ?? null
+      );
+    await saveProviderCheck();
 
     if (scraped.success && scraped.shipment) {
       const shipment = scraped.shipment;
@@ -138,23 +140,11 @@ async function trackViaScrapersAndSeventeenTrack(
         trackingFallbackUsed: !!fallbackReason,
         trackingFallbackReason: fallbackReason,
       };
-      if (finalEta) {
-        updateSet.eta = finalEta;
-        updateSet.etaSource = etaSrc;
-      }
+      applyEtaSource(finalEta, updateSet, etaSrc);
       await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
-      await logAndConfirmEta(
-        containerId,
-        containerNumber,
-        currentEta,
-        finalEta,
-        etaSrc,
-        "parcelsapp_scraper",
-        !finalEta ? "no ETA derived from shipment states" : undefined
-      );
+      await confirmFallbackEta(containerId, containerNumber, currentEta, finalEta, etaSrc);
 
-      ep(containerId, "Puppeteer scraper", "success", lastStatus ?? "got data");
-      logger.info(`[ContainerTracking] ${containerNumber} → parcelsapp_scraper: status=${lastStatus ?? "?"}`);
+      recordBrowserAttempt(containerId, lastStatus, containerNumber);
       return {
         done: true as const,
         value: { success: true, lastStatus, lastLocation, lastDescription, lastCheckedAt: now, error: null },
@@ -210,20 +200,9 @@ async function trackViaScrapersAndSeventeenTrack(
           trackingFallbackUsed: !!fallbackReason,
           trackingFallbackReason: fallbackReason,
         };
-        if (finalEta) {
-          updateSet.eta = finalEta;
-          updateSet.etaSource = etaSrc;
-        }
+        applyEta(finalEta, updateSet, etaSrc);
         await db.update(containers).set(updateSet).where(eq(containers.id, containerId));
-        await logAndConfirmEta(
-          containerId,
-          containerNumber,
-          currentEta,
-          finalEta,
-          etaSrc,
-          "17track",
-          !finalEta ? "17track returned no ETA and no events with dates" : undefined
-        );
+        await confirmDirectEta(containerId, containerNumber, currentEta, finalEta, etaSrc);
 
         ep(containerId, "17track API", "success", result17.latestStatus ?? "got data");
         logger.info(`[ContainerTracking] ${containerNumber} → 17track: status=${result17.latestStatus ?? "?"}`);
@@ -247,4 +226,59 @@ async function trackViaScrapersAndSeventeenTrack(
     }
   }
   return { done: false as const };
+}
+
+function confirmDirectEta(
+  containerId: number,
+  containerNumber: string,
+  currentEta: string | null,
+  finalEta: string | null,
+  etaSrc: "manual" | "api" | null
+) {
+  return logAndConfirmEta(
+    containerId,
+    containerNumber,
+    currentEta,
+    finalEta,
+    etaSrc,
+    "17track",
+    !finalEta ? "17track returned no ETA and no events with dates" : undefined
+  );
+}
+
+function confirmFallbackEta(
+  containerId: number,
+  containerNumber: string,
+  currentEta: string | null,
+  finalEta: string | null,
+  etaSrc: "manual" | "api" | null
+) {
+  return logAndConfirmEta(
+    containerId,
+    containerNumber,
+    currentEta,
+    finalEta,
+    etaSrc,
+    "parcelsapp_scraper",
+    !finalEta ? "no ETA derived from shipment states" : undefined
+  );
+}
+
+function recordBrowserAttempt(containerId: number, lastStatus: string | null, containerNumber: string) {
+  ep(containerId, "Puppeteer scraper", "success", lastStatus ?? "got data");
+  logger.info(`[ContainerTracking] ${containerNumber} → parcelsapp_scraper: status=${lastStatus ?? "?"}`);
+}
+
+function applyEta(finalEta: string | null, updateSet: Record<string, unknown>, etaSrc: "manual" | "api" | null) {
+  if (finalEta) {
+    updateSet.eta = finalEta;
+    updateSet.etaSource = etaSrc;
+  }
+}
+
+function applyEtaSource(finalEta: string | null, updateSet: Record<string, unknown>, etaSrc: "manual" | "api" | null) {
+  if (finalEta) {
+    updateSet.eta = finalEta;
+    updateSet.etaSource = etaSrc;
+  }
 }

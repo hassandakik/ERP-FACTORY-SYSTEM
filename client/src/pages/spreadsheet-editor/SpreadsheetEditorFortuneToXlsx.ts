@@ -47,32 +47,14 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
 
       const addr = XLSX.utils.encode_cell({ r, c });
       const val = v.v ?? v.m;
-      const xlCell: XlCell = {
-        v: val,
-        t: v.f ? "f" : typeof val === "number" ? "n" : typeof val === "boolean" ? "b" : "s",
-        w: v.m !== undefined ? String(v.m) : val !== undefined ? String(val) : "",
-      };
-
-      // Formula: stored without "=" in both SheetJS and Fortune Sheet
-      if (v.f) xlCell.f = v.f;
-
-      // Number format
-      const fa = v.ct?.fa;
-      if (fa && fa !== "General" && fa !== "@") xlCell.z = fa;
+      const xlCell = buildExcelCell(val, v);
 
       // Style object
       const s: XlsxCellStyleParts = {};
 
       // Font
       if (v.bl || v.it || v.un || v.cl || v.fs || v.fc || v.ff) {
-        s.font = {};
-        if (v.bl) s.font.bold = true;
-        if (v.it) s.font.italic = true;
-        if (v.un) s.font.underline = true;
-        if (v.cl) s.font.strike = true;
-        if (v.fs) s.font.sz = Number(v.fs);
-        if (v.fc) s.font.color = { rgb: v.fc.replace("#", "").toUpperCase() };
-        if (v.ff) s.font.name = String(v.ff);
+        applyFont(s, v);
       }
 
       // Fill / background
@@ -92,65 +74,45 @@ export function fortuneToXlsx(sheets: FortuneSheet[], XLSX: typeof import("xlsx-
       }
 
       // Borders
-      if (v.b) {
-        const sides: Record<string, string> = { l: "left", r: "right", t: "top", b: "bottom" };
-        const border: Record<string, { style: string; color: { rgb: string } }> = {};
-        for (const [fs, xl] of Object.entries(sides)) {
-          const bd = v.b[fs as keyof FortuneCellBorder];
-          if (bd?.style) {
-            border[xl] = {
-              style: FS_BORDER[String(bd.style)] || "thin",
-              color: { rgb: (bd.color || "#000000").replace("#", "").toUpperCase() },
-            };
-          }
-        }
-        if (Object.keys(border).length > 0) s.border = border;
-      }
-
-      if (Object.keys(s).length > 0) xlCell.s = s;
+      applyBorders(v, s, xlCell);
 
       ws[addr] = xlCell;
       maxR = Math.max(maxR, r);
       maxC = Math.max(maxC, c);
     };
 
-    const sheetData = sheet.data;
-    if (sheetData && Array.isArray(sheetData) && sheetData.length > 0) {
-      for (let r = 0; r < sheetData.length; r++) {
-        if (!sheetData[r]) continue;
-        for (let c = 0; c < sheetData[r].length; c++) writeCell(r, c, sheetData[r][c]);
-      }
-    } else {
-      for (const cell of sheet.celldata || []) writeCell(cell.r, cell.c, cell.v);
-    }
+    writeSheetData(sheet, writeCell);
 
     ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
 
     const cfg = sheet.config || {};
 
     // Merged cells
-    if (cfg.merge) {
-      ws["!merges"] = Object.values(cfg.merge).map((m) => ({
-        s: { r: m.r, c: m.c },
-        e: { r: m.r + m.rs - 1, c: m.c + m.cs - 1 },
-      }));
-    }
-
-    // Column widths + hidden
-    if (cfg.columnlen || cfg.colhidden) {
-      const cMax = Math.max(
-        ...Object.keys(cfg.columnlen || {}).map(Number),
-        ...Object.keys(cfg.colhidden || {}).map(Number),
-        maxC
-      );
-      const xlCols: ColInfo[] = Array.from({ length: cMax + 1 }, () => ({}));
-      for (const [ci, w] of Object.entries(cfg.columnlen || {})) {
-        xlCols[Number(ci)].wpx = w;
-        xlCols[Number(ci)].wch = Math.round((w / 7) * 100) / 100;
+    const applyMerges = () => {
+      if (cfg.merge) {
+        ws["!merges"] = Object.values(cfg.merge).map((m) => ({
+          s: { r: m.r, c: m.c },
+          e: { r: m.r + m.rs - 1, c: m.c + m.cs - 1 },
+        }));
       }
-      for (const ci of Object.keys(cfg.colhidden || {})) xlCols[Number(ci)].hidden = true;
-      ws["!cols"] = xlCols;
-    }
+
+      // Column widths + hidden
+      if (cfg.columnlen || cfg.colhidden) {
+        const cMax = Math.max(
+          ...Object.keys(cfg.columnlen || {}).map(Number),
+          ...Object.keys(cfg.colhidden || {}).map(Number),
+          maxC
+        );
+        const xlCols: ColInfo[] = Array.from({ length: cMax + 1 }, () => ({}));
+        for (const [ci, w] of Object.entries(cfg.columnlen || {})) {
+          xlCols[Number(ci)].wpx = w;
+          xlCols[Number(ci)].wch = Math.round((w / 7) * 100) / 100;
+        }
+        for (const ci of Object.keys(cfg.colhidden || {})) xlCols[Number(ci)].hidden = true;
+        ws["!cols"] = xlCols;
+      }
+    };
+    applyMerges();
 
     // Row heights + hidden
     if (cfg.rowlen || cfg.rowhidden) {
@@ -204,4 +166,62 @@ export function indexToColLetter(n: number): string {
     i = Math.floor(i / 26) - 1;
   } while (i >= 0);
   return result;
+}
+
+function buildExcelCell(val: string | number | boolean | undefined, v: EditorCell) {
+  const xlCell: XlCell = {
+    v: val,
+    t: v.f ? "f" : typeof val === "number" ? "n" : typeof val === "boolean" ? "b" : "s",
+    w: v.m !== undefined ? String(v.m) : val !== undefined ? String(val) : "",
+  };
+
+  // Formula: stored without "=" in both SheetJS and Fortune Sheet
+  if (v.f) xlCell.f = v.f;
+
+  // Number format
+  const fa = v.ct?.fa;
+  if (fa && fa !== "General" && fa !== "@") xlCell.z = fa;
+  return xlCell;
+}
+
+function applyFont(s: XlsxCellStyleParts, v: EditorCell) {
+  s.font = {};
+  if (v.bl) s.font.bold = true;
+  if (v.it) s.font.italic = true;
+  if (v.un) s.font.underline = true;
+  if (v.cl) s.font.strike = true;
+  if (v.fs) s.font.sz = Number(v.fs);
+  if (v.fc) s.font.color = { rgb: v.fc.replace("#", "").toUpperCase() };
+  if (v.ff) s.font.name = String(v.ff);
+}
+
+function applyBorders(v: EditorCell, s: XlsxCellStyleParts, xlCell: XlCell) {
+  if (v.b) {
+    const sides: Record<string, string> = { l: "left", r: "right", t: "top", b: "bottom" };
+    const border: Record<string, { style: string; color: { rgb: string } }> = {};
+    for (const [fs, xl] of Object.entries(sides)) {
+      const bd = v.b[fs as keyof FortuneCellBorder];
+      if (bd?.style) {
+        border[xl] = {
+          style: FS_BORDER[String(bd.style)] || "thin",
+          color: { rgb: (bd.color || "#000000").replace("#", "").toUpperCase() },
+        };
+      }
+    }
+    if (Object.keys(border).length > 0) s.border = border;
+  }
+
+  if (Object.keys(s).length > 0) xlCell.s = s;
+}
+
+function writeSheetData(sheet: FortuneSheet, writeCell: (r: number, c: number, v: EditorCell | null) => void) {
+  const sheetData = sheet.data;
+  if (sheetData && Array.isArray(sheetData) && sheetData.length > 0) {
+    for (let r = 0; r < sheetData.length; r++) {
+      if (!sheetData[r]) continue;
+      for (let c = 0; c < sheetData[r].length; c++) writeCell(r, c, sheetData[r][c]);
+    }
+  } else {
+    for (const cell of sheet.celldata || []) writeCell(cell.r, cell.c, cell.v);
+  }
 }

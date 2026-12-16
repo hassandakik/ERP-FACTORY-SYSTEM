@@ -67,7 +67,7 @@ export function SalesReportItemsView({
               <TableCell></TableCell>
               <TableCell>
                 Total ({itemGroups.length} item{itemGroups.length !== 1 ? "s" : ""}
-                {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
+                {filterSaleLines(plFilter)})
               </TableCell>
               {col("qty") && <TableCell className="text-end font-mono">{formatNumber(totalQty)}</TableCell>}
               {col("costPrice") && (
@@ -82,17 +82,17 @@ export function SalesReportItemsView({
               )}
               {col("costProfitBale") && (
                 <TableCell className={`text-end font-mono ${profitColor(costProfit)}`}>
-                  {totalQty > 0 ? formatAmount(Math.abs(costProfit) / totalQty) : "—"}
+                  {formatAbsoluteQuantity(totalQty, formatAmount, costProfit)}
                 </TableCell>
               )}
               {col("hassanPrice") && (
                 <TableCell className="text-end font-mono text-muted-foreground">
-                  {totalQty > 0 ? formatAmount(totalConfiguredCost / totalQty) : "—"}
+                  {renderConfiguredCost(totalQty, formatAmount, totalConfiguredCost)}
                 </TableCell>
               )}
               {col("hassanProfitBale") && (
                 <TableCell className={`text-end font-mono ${profitColor(configuredProfit)}`}>
-                  {totalQty > 0 ? formatAmount(Math.abs(configuredProfit) / totalQty) : "—"}
+                  {formatQuantity(totalQty, formatAmount, configuredProfit)}
                 </TableCell>
               )}
               {col("hassanProfitTotal") && (
@@ -111,4 +111,32 @@ export function SalesReportItemsView({
       </div>
     </>
   );
+}
+
+function filterSaleLines(plFilter: "all" | "gain" | "loss") {
+  return plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : "";
+}
+
+function formatQuantity(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  configuredProfit: number
+) {
+  return totalQty > 0 ? formatAmount(Math.abs(configuredProfit) / totalQty) : "—";
+}
+
+function formatAbsoluteQuantity(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  costProfit: number
+) {
+  return totalQty > 0 ? formatAmount(Math.abs(costProfit) / totalQty) : "—";
+}
+
+function renderConfiguredCost(
+  totalQty: number,
+  formatAmount: (amount: number | string | null | undefined) => string,
+  totalConfiguredCost: number
+) {
+  return totalQty > 0 ? formatAmount(totalConfiguredCost / totalQty) : "—";
 }

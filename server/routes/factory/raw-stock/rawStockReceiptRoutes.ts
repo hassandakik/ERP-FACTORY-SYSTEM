@@ -89,21 +89,7 @@ function registerRawStockReceiptCostRoutes(app: Express) {
         // Allow over-use: no guard here — deduction can drive remaining stock negative
 
         // Deduct from rows newest-first; allow received to go below used (negative stock)
-        let remaining: Decimal = deductKgExact;
-        const updates: { id: number; newReceived: Decimal }[] = [];
-        for (const row of rows) {
-          if (remaining.lte(0)) break;
-          const received = toMoney(row.receivedKg);
-          // Allow over-use: deduct from received up to its full amount (may leave usedKg > receivedKg)
-          const take = MoneyDecimal.min(remaining, received);
-          if (take.gt(0)) {
-            updates.push({ id: row.id, newReceived: received.minus(take) });
-            remaining = remaining.minus(take);
-          }
-        }
-
-        // Any remaining kg after row deductions → create a REMOVE adjustment
-        const adjDeductKg = remaining.gt("0.001") ? remaining : ZERO;
+        const { updates, adjDeductKg } = buildReceiptChanges(deductKgExact, rows);
 
         // Phase 19 C (M3): a non-USD daybook value takes the recorded factory rate
         // on or before the deduction date, or the deduction is refused (409). It
@@ -206,4 +192,23 @@ function registerRawStockReceiptCostRoutes(app: Express) {
       }
     }
   );
+}
+
+function buildReceiptChanges(deductKgExact: Decimal, rows: { id: number; receivedKg: string; usedKg: string }[]) {
+  let remaining: Decimal = deductKgExact;
+  const updates: { id: number; newReceived: Decimal }[] = [];
+  for (const row of rows) {
+    if (remaining.lte(0)) break;
+    const received = toMoney(row.receivedKg);
+    // Allow over-use: deduct from received up to its full amount (may leave usedKg > receivedKg)
+    const take = MoneyDecimal.min(remaining, received);
+    if (take.gt(0)) {
+      updates.push({ id: row.id, newReceived: received.minus(take) });
+      remaining = remaining.minus(take);
+    }
+  }
+
+  // Any remaining kg after row deductions → create a REMOVE adjustment
+  const adjDeductKg = remaining.gt("0.001") ? remaining : ZERO;
+  return { updates, adjDeductKg };
 }

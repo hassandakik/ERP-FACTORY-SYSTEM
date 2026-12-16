@@ -75,16 +75,7 @@ export async function maybeRunHistoricalSalesCostRepairFromEnv(): Promise<void> 
   }
 
   if (mode === "apply") {
-    const runId = Number(process.env.HISTORICAL_SALES_COST_REPAIR_RUN_ID);
-    const auditHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_AUDIT_HASH ?? "")
-      .trim()
-      .toLowerCase();
-    if (!Number.isSafeInteger(runId) || runId <= 0) {
-      throw hscrStartupError(`HSCR_ENV_RUN_ID_INVALID:${ENV_RUN_ID}:${ENV_MODE}`);
-    }
-    if (!/^[a-f0-9]{64}$/.test(auditHash)) {
-      throw hscrStartupError(`HSCR_ENV_AUDIT_HASH_INVALID:${ENV_AUDIT_HASH}:${ENV_MODE}`);
-    }
+    const { runId, auditHash } = readAuditArguments();
 
     const existing = await getHistoricalSalesCostRepairRun(runId);
     if (!existing) throw hscrStartupError(`HSCR_RUN_NOT_FOUND:${runId}`);
@@ -117,16 +108,7 @@ export async function maybeRunHistoricalSalesCostRepairFromEnv(): Promise<void> 
   }
 
   if (mode === MODE_PARTIAL_APPLY || mode === MODE_PARTIAL_ROLLBACK) {
-    const runId = Number(process.env.HISTORICAL_SALES_COST_REPAIR_RUN_ID);
-    const auditHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_AUDIT_HASH ?? "")
-      .trim()
-      .toLowerCase();
-    if (!Number.isSafeInteger(runId) || runId <= 0) {
-      throw hscrStartupError(`HSCR_ENV_RUN_ID_INVALID:${ENV_RUN_ID}:${ENV_MODE}`);
-    }
-    if (!/^[a-f0-9]{64}$/.test(auditHash)) {
-      throw hscrStartupError(`HSCR_ENV_AUDIT_HASH_INVALID:${ENV_AUDIT_HASH}:${ENV_MODE}`);
-    }
+    const { runId, auditHash } = readEnvironmentOverrides();
 
     if (mode === MODE_PARTIAL_ROLLBACK) {
       // Wave 11: refused once a company of the run has its perpetual-inventory cut-over.
@@ -149,12 +131,7 @@ export async function maybeRunHistoricalSalesCostRepairFromEnv(): Promise<void> 
       return;
     }
 
-    const targetHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_TARGET_HASH ?? "")
-      .trim()
-      .toLowerCase();
-    if (!/^[a-f0-9]{64}$/.test(targetHash)) {
-      throw hscrStartupError(`HSCR_ENV_TARGET_HASH_INVALID:${ENV_TARGET_HASH}:${ENV_MODE}`);
-    }
+    const targetHash = computeTargetHash();
     const preview = await previewHistoricalSalesCostPartialApply(runId);
     logger.info("HISTORICAL_SALES_COST_REPAIR_PARTIAL_PREVIEW", {
       module: "historical-sales-cost-repair",
@@ -193,4 +170,42 @@ export async function maybeRunHistoricalSalesCostRepairFromEnv(): Promise<void> 
   }
 
   throw hscrStartupError(`HSCR_ENV_MODE_INVALID:${ENV_MODE}`);
+}
+
+function readAuditArguments() {
+  const runId = Number(process.env.HISTORICAL_SALES_COST_REPAIR_RUN_ID);
+  const auditHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_AUDIT_HASH ?? "")
+    .trim()
+    .toLowerCase();
+  if (!Number.isSafeInteger(runId) || runId <= 0) {
+    throw hscrStartupError(`HSCR_ENV_RUN_ID_INVALID:${ENV_RUN_ID}:${ENV_MODE}`);
+  }
+  if (!/^[a-f0-9]{64}$/.test(auditHash)) {
+    throw hscrStartupError(`HSCR_ENV_AUDIT_HASH_INVALID:${ENV_AUDIT_HASH}:${ENV_MODE}`);
+  }
+  return { runId, auditHash };
+}
+
+function readEnvironmentOverrides() {
+  const runId = Number(process.env.HISTORICAL_SALES_COST_REPAIR_RUN_ID);
+  const auditHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_AUDIT_HASH ?? "")
+    .trim()
+    .toLowerCase();
+  if (!Number.isSafeInteger(runId) || runId <= 0) {
+    throw hscrStartupError(`HSCR_ENV_RUN_ID_INVALID:${ENV_RUN_ID}:${ENV_MODE}`);
+  }
+  if (!/^[a-f0-9]{64}$/.test(auditHash)) {
+    throw hscrStartupError(`HSCR_ENV_AUDIT_HASH_INVALID:${ENV_AUDIT_HASH}:${ENV_MODE}`);
+  }
+  return { runId, auditHash };
+}
+
+function computeTargetHash() {
+  const targetHash = String(process.env.HISTORICAL_SALES_COST_REPAIR_TARGET_HASH ?? "")
+    .trim()
+    .toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(targetHash)) {
+    throw hscrStartupError(`HSCR_ENV_TARGET_HASH_INVALID:${ENV_TARGET_HASH}:${ENV_MODE}`);
+  }
+  return targetHash;
 }

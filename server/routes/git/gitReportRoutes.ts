@@ -68,7 +68,7 @@ export function registerGitReportRoutes(app: Express) {
   ): Promise<void> {
     try {
       const userId: string = (req.user as { id: string }).id;
-      const role = String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
+      const role = userRole(req);
       const sessionCompanyId: number | undefined = req.session?.currentCompanyId;
 
       const scope = await resolveGitCompanyScope(
@@ -90,20 +90,11 @@ export function registerGitReportRoutes(app: Express) {
         return;
       }
       const { headerField, headerSearch = "", headerOffset = "0" } = req.query;
-      if (
-        headerField !== undefined &&
-        (!trackingColumnContract.isField(headerField) ||
-          typeof headerSearch !== "string" ||
-          headerSearch.length > 500 ||
-          headerSearch.includes("\u0000") ||
-          typeof headerOffset !== "string" ||
-          !/^\d{1,7}$/.test(headerOffset) ||
-          req.query.cursor !== undefined)
-      ) {
+      if (trackingHeader(headerField, headerSearch, headerOffset, req)) {
         res.status(400).json({ message: "Invalid Tracking column value request" });
         return;
       }
-      const continuous = req.query.continuous === "1" || typeof req.query.cursor === "string";
+      const continuous = continuousMode(req);
       const chunkSize = continuousChunkSize(req);
       const continuousScope = continuousCursorScope("git-containers", {
         userId,
@@ -133,16 +124,16 @@ export function registerGitReportRoutes(app: Express) {
 
       const includeOffloaded = req.query.includeOffloaded === "true";
 
-      const [raw, scopeNameMap] = await withGitContainerReadScope(scope, () => Promise.all([
-        fetchActiveContainers(companyIds, { includeOffloaded }),
-        loadCompanyNames(companyIds),
-      ]));
+      const [raw, scopeNameMap] = await withGitContainerReadScope(scope, () =>
+        Promise.all([fetchActiveContainers(companyIds, { includeOffloaded }), loadCompanyNames(companyIds)])
+      );
       // Linked physical containers retain the source owner ID while appearing in
       // the destination scope; resolve both names for accurate tracking labels.
       const ownerIds = [...new Set(raw.map((row) => row.companyId))].filter(
         (id) => Number.isInteger(id) && !(id in scopeNameMap)
       );
-      const ownerNameMap = ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
+      const ownerNameMap =
+        ownerIds.length > 0 ? await withGitContainerReadScope(scope, () => loadCompanyNames(ownerIds)) : {};
       const nameMap = { ...scopeNameMap, ...ownerNameMap };
 
       let enriched = enrichContainers(raw, nameMap);
@@ -191,42 +182,45 @@ export function registerGitReportRoutes(app: Express) {
         return;
       }
 
-      const explicitFull = listingQuery.all === "true" || listingQuery.profile === "full";
-      const { page, pageSize } = parseGitPagination(listingQuery);
-      const totalPages = filtered.length === 0 ? 0 : Math.ceil(filtered.length / pageSize);
-      const safePage = totalPages === 0 ? 1 : Math.min(page, totalPages);
-      const safeOffset = (safePage - 1) * pageSize;
-      const selectedRows = explicitFull ? filtered : filtered.slice(safeOffset, safeOffset + pageSize);
-      const containers = explicitFull ? selectedRows : selectedRows.map(toGitCompactRow);
-      const pageMeta = explicitFull
-        ? { page: 1, pageSize: filtered.length, totalPages: filtered.length > 0 ? 1 : 0, hasMore: false }
-        : { page: safePage, pageSize, totalPages, hasMore: safePage < totalPages };
+      const applyListingOptions = () => {
+        const explicitFull = listingQuery.all === "true" || listingQuery.profile === "full";
+        const { page, pageSize } = parseGitPagination(listingQuery);
+        const totalPages = filtered.length === 0 ? 0 : Math.ceil(filtered.length / pageSize);
+        const safePage = totalPages === 0 ? 1 : Math.min(page, totalPages);
+        const safeOffset = (safePage - 1) * pageSize;
+        const selectedRows = explicitFull ? filtered : filtered.slice(safeOffset, safeOffset + pageSize);
+        const containers = explicitFull ? selectedRows : selectedRows.map(toGitCompactRow);
+        const pageMeta = explicitFull
+          ? { page: 1, pageSize: filtered.length, totalPages: filtered.length > 0 ? 1 : 0, hasMore: false }
+          : { page: safePage, pageSize, totalPages, hasMore: safePage < totalPages };
 
-      res.setHeader("Cache-Control", "private, max-age=30, stale-while-revalidate=30");
-      if (scope.mode === "all") {
-        res.json({
-          asOf,
-          mode: "all",
-          total: filtered.length,
-          containers,
-          facets,
-          summary,
-          ...pageMeta,
-        });
-      } else {
-        const companyName = nameMap[scope.companyId] ?? `Company ${scope.companyId}`;
-        res.json({
-          asOf,
-          mode: "single",
-          companyId: scope.companyId,
-          companyName,
-          total: filtered.length,
-          containers,
-          facets,
-          summary,
-          ...pageMeta,
-        });
-      }
+        res.setHeader("Cache-Control", "private, max-age=30, stale-while-revalidate=30");
+        if (scope.mode === "all") {
+          res.json({
+            asOf,
+            mode: "all",
+            total: filtered.length,
+            containers,
+            facets,
+            summary,
+            ...pageMeta,
+          });
+        } else {
+          const companyName = nameMap[scope.companyId] ?? `Company ${scope.companyId}`;
+          res.json({
+            asOf,
+            mode: "single",
+            companyId: scope.companyId,
+            companyName,
+            total: filtered.length,
+            containers,
+            facets,
+            summary,
+            ...pageMeta,
+          });
+        }
+      };
+      applyListingOptions();
     } catch (err) {
       if (err instanceof GitContinuousSnapshotError) {
         res.status(err.status).json({ message: err.message, code: err.code });
@@ -260,4 +254,30 @@ export function registerGitReportRoutes(app: Express) {
     requireRole("Admin", "Owner", "ERP Tester", "View Only", "Create Only"),
     (req, res) => handleGitListing(req, res, (rows) => rows.filter((r) => !!(r.numberPlate ?? "").trim()))
   );
+}
+
+function trackingHeader(
+  headerField: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | undefined,
+  headerSearch: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[],
+  headerOffset: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[],
+  req: Request
+) {
+  return (
+    headerField !== undefined &&
+    (!trackingColumnContract.isField(headerField) ||
+      typeof headerSearch !== "string" ||
+      headerSearch.length > 500 ||
+      headerSearch.includes("\u0000") ||
+      typeof headerOffset !== "string" ||
+      !/^\d{1,7}$/.test(headerOffset) ||
+      req.query.cursor !== undefined)
+  );
+}
+
+function userRole(req: Request) {
+  return String(req.session?.currentRole ?? (req.user as { role: unknown }).role ?? "");
+}
+
+function continuousMode(req: Request) {
+  return req.query.continuous === "1" || typeof req.query.cursor === "string";
 }

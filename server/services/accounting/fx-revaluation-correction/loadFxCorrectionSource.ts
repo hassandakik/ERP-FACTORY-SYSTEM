@@ -142,31 +142,35 @@ export async function loadFxCorrectionSource(companyId: number, voucherId: numbe
   // Backdated corrections use the historical valuation; same-day edits instead
   // reuse the actual original posted account adjustments (the ledger includes them).
   const valuation = await getMonetaryFxValuation(companyId, {}, targetDate);
-  if (valuation.baseCurrency !== "USD") blockers.push("Only USD-base companies are supported.");
-  const rates = new Map(valuation.rates.map((r) => [r.currency, r]));
-  for (const entry of sourceFx) {
-    const c = entry.transaction_currency ?? "";
-    const rate = rates.get(c);
-    if (sameDate) {
-      if (!entry.historical_exchange_rate || !new Decimal(entry.historical_exchange_rate).gt(0)) {
-        blockers.push("An original FX line has an invalid recorded rate.");
+  const buildRates = () => {
+    if (valuation.baseCurrency !== "USD") blockers.push("Only USD-base companies are supported.");
+    const rates = new Map(valuation.rates.map((r) => [r.currency, r]));
+    for (const entry of sourceFx) {
+      const c = entry.transaction_currency ?? "";
+      const rate = rates.get(c);
+      if (sameDate) {
+        if (!entry.historical_exchange_rate || !new Decimal(entry.historical_exchange_rate).gt(0)) {
+          blockers.push("An original FX line has an invalid recorded rate.");
+        }
+        continue;
       }
-      continue;
+      if (
+        !rate ||
+        !entry.historical_exchange_rate ||
+        new Decimal(foreignPerUsd(rate)).minus(entry.historical_exchange_rate).abs().gt("0.000001")
+      ) {
+        blockers.push(
+          "The original " +
+            c +
+            " rate is not recorded for " +
+            targetDate +
+            ". Verify its effective date in Settings before correcting."
+        );
+      }
     }
-    if (
-      !rate ||
-      !entry.historical_exchange_rate ||
-      new Decimal(foreignPerUsd(rate)).minus(entry.historical_exchange_rate).abs().gt("0.000001")
-    ) {
-      blockers.push(
-        "The original " +
-          c +
-          " rate is not recorded for " +
-          targetDate +
-          ". Verify its effective date in Settings before correcting."
-      );
-    }
-  }
+    return rates;
+  };
+  const rates = buildRates();
   return { targetDate, source, originalEntries, originalDate, reversalDate, today, blockers, valuation, rates };
 }
 

@@ -103,10 +103,11 @@ export function registerContainerEtaRoutes(app: Express) {
         for (const row of rows) {
           // A null, array or scalar entry is a malformed row: report it rather than
           // letting a property read on it fail the whole import.
-          const rowLabel =
+          const labelForRow = () =>
             row && typeof row === "object" && !Array.isArray(row) && row.containerNumber
               ? String(row.containerNumber)
               : "unknown";
+          const rowLabel = labelForRow();
           try {
             const parseResult = containerTrackingImportRowSchema.safeParse(row);
             if (!parseResult.success) {
@@ -124,24 +125,7 @@ export function registerContainerEtaRoutes(app: Express) {
             // Resolve local or actively linked parent physical container. Tracking
             // edits are written once to that shared row (no mirrored copies).
             const selectedCompanyId = companyId;
-            const candidates = await db
-              .select()
-              .from(containers)
-              .where(
-                and(
-                  eq(containers.containerNumber, containerNumber),
-                  or(
-                    eq(containers.companyId, selectedCompanyId),
-                    sql`EXISTS (
-                    SELECT 1 FROM intercompany_trades trade
-                    WHERE trade.physical_container_id = ${containers.id}
-                      AND trade.source_company_id = ${containers.companyId}
-                      AND trade.destination_company_id = ${selectedCompanyId}
-                      AND trade.state = 'active'
-                  )`
-                  )
-                )
-              );
+            const candidates = await loadContainerNumbers(containerNumber, selectedCompanyId);
             const owned = candidates.filter((item) => item.companyId === selectedCompanyId);
             const matches = owned.length ? owned : candidates;
             if (matches.length > 1) {
@@ -168,34 +152,40 @@ export function registerContainerEtaRoutes(app: Express) {
             const updateData: Partial<InsertContainer> = {};
             if (data.shopName && String(data.shopName) !== "[object Object]")
               updateData.shopName = String(data.shopName);
-            const etaDate = normDate(data.eta);
-            if (etaDate) updateData.eta = etaDate;
-            if (data.transporter && String(data.transporter) !== "[object Object]")
-              updateData.transporter = String(data.transporter);
-            const tFee = normNum(data.transportFee);
-            if (tFee !== null) updateData.transportFee = tFee;
-            if (data.numberPlate && String(data.numberPlate) !== "[object Object]")
-              updateData.numberPlate = String(data.numberPlate);
-            if (data.trackingLocation && String(data.trackingLocation) !== "[object Object]")
-              updateData.trackingLocation = String(data.trackingLocation);
-            const borderDateVal = normDate(data.borderDate);
-            if (borderDateVal) updateData.borderDate = borderDateVal;
+            const updateEtaFields = () => {
+              const etaDate = normDate(data.eta);
+              if (etaDate) updateData.eta = etaDate;
+              if (data.transporter && String(data.transporter) !== "[object Object]")
+                updateData.transporter = String(data.transporter);
+              const tFee = normNum(data.transportFee);
+              if (tFee !== null) updateData.transportFee = tFee;
+              if (data.numberPlate && String(data.numberPlate) !== "[object Object]")
+                updateData.numberPlate = String(data.numberPlate);
+              if (data.trackingLocation && String(data.trackingLocation) !== "[object Object]")
+                updateData.trackingLocation = String(data.trackingLocation);
+              const borderDateVal = normDate(data.borderDate);
+              if (borderDateVal) updateData.borderDate = borderDateVal;
+            };
+            updateEtaFields();
             const offloadDateVal = normDate(data.offloadDate);
             if (offloadDateVal) updateData.offloadDate = offloadDateVal;
             if (data.agent && String(data.agent) !== "[object Object]") updateData.agent = String(data.agent);
-            const dFee = normNum(data.dutyFee);
-            if (dFee !== null) updateData.dutyFee = dFee;
-            if (data.docReceived !== undefined) {
-              updateData.docReceived =
-                data.docReceived === true ||
-                data.docReceived === "Yes" ||
-                data.docReceived === "yes" ||
-                data.docReceived === "YES" ||
-                data.docReceived === "TRUE" ||
-                data.docReceived === "true";
-            }
-            if (data.trackingDescription && String(data.trackingDescription) !== "[object Object]")
-              updateData.trackingDescription = String(data.trackingDescription);
+            const updateDutyFields = () => {
+              const dFee = normNum(data.dutyFee);
+              if (dFee !== null) updateData.dutyFee = dFee;
+              if (data.docReceived !== undefined) {
+                updateData.docReceived =
+                  data.docReceived === true ||
+                  data.docReceived === "Yes" ||
+                  data.docReceived === "yes" ||
+                  data.docReceived === "YES" ||
+                  data.docReceived === "TRUE" ||
+                  data.docReceived === "true";
+              }
+              if (data.trackingDescription && String(data.trackingDescription) !== "[object Object]")
+                updateData.trackingDescription = String(data.trackingDescription);
+            };
+            updateDutyFields();
 
             if (Object.keys(updateData).length > 0) {
               await db.update(containers).set(updateData).where(eq(containers.id, container.id));
@@ -262,4 +252,25 @@ export function registerContainerEtaRoutes(app: Express) {
       });
     }
   );
+}
+
+function loadContainerNumbers(containerNumber: string, selectedCompanyId: number) {
+  return db
+    .select()
+    .from(containers)
+    .where(
+      and(
+        eq(containers.containerNumber, containerNumber),
+        or(
+          eq(containers.companyId, selectedCompanyId),
+          sql`EXISTS (
+                    SELECT 1 FROM intercompany_trades trade
+                    WHERE trade.physical_container_id = ${containers.id}
+                      AND trade.source_company_id = ${containers.companyId}
+                      AND trade.destination_company_id = ${selectedCompanyId}
+                      AND trade.state = 'active'
+                  )`
+        )
+      )
+    );
 }

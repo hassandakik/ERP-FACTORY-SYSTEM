@@ -116,60 +116,67 @@ export function FactoryRefSacReportPanel(props: Props) {
         <p role="alert" className="text-sm text-destructive">
           {query.error instanceof Error ? query.error.message : "Unable to load the REF SAC report."}
         </p>
-      ) : query.isLoading ? (
-        <p role="status" className="text-sm">
-          Loading independent stock…
-        </p>
       ) : (
-        report && (
+        renderQueryStatus(query, report, params)
+      )}
+    </section>
+  );
+}
+
+function renderQueryStatus(
+  query: import("@tanstack/react-query").UseQueryResult<RefSacStockReport, Error>,
+  report: RefSacStockReport | undefined,
+  params: URLSearchParams
+) {
+  return query.isLoading ? (
+    <p role="status" className="text-sm">
+      Loading independent stock…
+    </p>
+  ) : (
+    report && (
+      <>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <Metric label="Remaining master weight" value={report.totals.remainingKg + " kg"} />
+          <Metric label="Available REF SACs" value={report.totals.availableCount} />
+          <Metric label="Available sack weight" value={report.totals.availableKg + " kg"} />
+          <Metric label="Total physical weight" value={report.totals.physicalKg + " kg"} />
+          <Metric label="Open masters" value={report.totals.openMasterCount} />
+          <Metric label="Currently sold sacks" value={report.totals.soldCount} />
+          <Metric label="Currently sold weight" value={report.totals.soldKg + " kg"} />
+          {report.priceVisible && (
+            <Metric label="Available selling value (USD)" value={"$" + report.totals.availableSellingUsd} />
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Physical stock = remaining master kg + available sack kg. Sold and voided sacks are excluded. Cost is not
+          recorded; selling value is not cost.{" "}
+          {report.totals.nonUsdAvailableCount > 0 && "Non-USD sack prices are excluded from the USD selling total."}
+        </p>
+        <RefSacStockReportTable key={"stock:" + params} report={report} />
+        {report.salesSummary && (
           <>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-              <Metric label="Remaining master weight" value={report.totals.remainingKg + " kg"} />
-              <Metric label="Available REF SACs" value={report.totals.availableCount} />
-              <Metric label="Available sack weight" value={report.totals.availableKg + " kg"} />
-              <Metric label="Total physical weight" value={report.totals.physicalKg + " kg"} />
-              <Metric label="Open masters" value={report.totals.openMasterCount} />
-              <Metric label="Currently sold sacks" value={report.totals.soldCount} />
-              <Metric label="Currently sold weight" value={report.totals.soldKg + " kg"} />
+              <Metric label="Completed sales — sacks" value={report.salesSummary.completedCount} />
+              <Metric label="Completed sales — kg" value={report.salesSummary.completedKg} />
               {report.priceVisible && (
-                <Metric label="Available selling value (USD)" value={"$" + report.totals.availableSellingUsd} />
+                <Metric label="Completed REF SAC revenue (USD)" value={"$" + report.salesSummary.completedRevenueUsd} />
+              )}
+              <Metric label="Reversed sale sacks" value={report.salesSummary.reversedCount} />
+              {report.priceVisible && (
+                <Metric label="Sales needing review" value={report.salesSummary.reviewSaleCount ?? 0} />
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Physical stock = remaining master kg + available sack kg. Sold and voided sacks are excluded. Cost is not
-              recorded; selling value is not cost.{" "}
-              {report.totals.nonUsdAvailableCount > 0 && "Non-USD sack prices are excluded from the USD selling total."}
+              Sales dates filter original POS sale dates; reversals reflect current status. Only REF SAC lines
+              contribute to REF SAC revenue. Whole sale, daybook and receipt amounts are reconciliation evidence, not
+              extra revenue.{" "}
+              {report.salesExcludedByContainer &&
+                "Container filter excludes REF SAC POS sales because they have no container link."}
             </p>
-            <RefSacStockReportTable key={"stock:" + params} report={report} />
-            {report.salesSummary && (
-              <>
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                  <Metric label="Completed sales — sacks" value={report.salesSummary.completedCount} />
-                  <Metric label="Completed sales — kg" value={report.salesSummary.completedKg} />
-                  {report.priceVisible && (
-                    <Metric
-                      label="Completed REF SAC revenue (USD)"
-                      value={"$" + report.salesSummary.completedRevenueUsd}
-                    />
-                  )}
-                  <Metric label="Reversed sale sacks" value={report.salesSummary.reversedCount} />
-                  {report.priceVisible && (
-                    <Metric label="Sales needing review" value={report.salesSummary.reviewSaleCount ?? 0} />
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Sales dates filter original POS sale dates; reversals reflect current status. Only REF SAC lines
-                  contribute to REF SAC revenue. Whole sale, daybook and receipt amounts are reconciliation evidence,
-                  not extra revenue.{" "}
-                  {report.salesExcludedByContainer &&
-                    "Container filter excludes REF SAC POS sales because they have no container link."}
-                </p>
-                <RefSacSalesReportTable key={"sales:" + params} report={report} />
-              </>
-            )}
+            <RefSacSalesReportTable key={"sales:" + params} report={report} />
           </>
-        )
-      )}
-    </section>
+        )}
+      </>
+    )
   );
 }

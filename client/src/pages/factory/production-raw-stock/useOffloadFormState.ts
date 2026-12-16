@@ -194,28 +194,16 @@ export function useOffloadFormState(
     const freightVal = parseFloat(container.freight || "0");
     setFreight(freightVal > 0 ? String(freightVal) : "");
     setFreightFromContainer(freightVal > 0);
-    const effectiveFreightCcy = container.freightCurrencyCode || ccy;
-    setFreightCurrencyCode(effectiveFreightCcy);
-    setFreightFxRate(effectiveFreightCcy === "USD" ? "1" : container.fxRateToUsd || "1");
-    // Priority: explicit freight supplier → own account → nothing.
-    // DO NOT fall back to container.freightAccountId (that is the DR expense
-    // account, not the credit destination) and do not auto-assign the material
-    // supplier — the user must explicitly pick where freight goes.
-    if (container.freightSupplierId) setFreightAccountId(`SUP:${container.freightSupplierId}`);
-    else if (container.freightPaidBy === "own" && container.freightOwnAccountId)
-      setFreightAccountId(String(container.freightOwnAccountId));
-    else setFreightAccountId("");
-
-    const ocVal = parseFloat(container.otherCharges || "0");
+    const ocVal = otherChargesAmount(container, ccy, setFreightCurrencyCode, setFreightFxRate, setFreightAccountId);
     setOtherCharges(ocVal > 0 ? String(ocVal) : "");
     setOtherChargesFromContainer(ocVal > 0);
-    const effectiveOcCcy = container.otherChargesCurrencyCode || ccy;
-    setOtherChargesCurrencyCode(effectiveOcCcy);
-    setOtherChargesFxRate(effectiveOcCcy === "USD" ? "1" : container.fxRateToUsd || "1");
-    if (container.otherChargesSupplierId) setOtherChargesAccountId(`SUP:${container.otherChargesSupplierId}`);
-    else if (container.otherChargesAccountId) setOtherChargesAccountId(String(container.otherChargesAccountId));
-
-    const commAmt = parseFloat(container.commissionAmount || "0");
+    const commAmt = resolveCommissionAmount(
+      container,
+      ccy,
+      setOtherChargesCurrencyCode,
+      setOtherChargesFxRate,
+      setOtherChargesAccountId
+    );
     if (commAmt > 0) {
       setCommissionType("FIXED");
       setCommissionRate(String(commAmt));
@@ -268,4 +256,44 @@ function initialCommissionFxRate(container: OffloadContainer, commCcy: string, c
   if (commCcy === "USD") return "1";
   if (Number.isFinite(storedCommFx) && storedCommFx > 0 && storedCommFxConfirmed) return String(storedCommFx);
   return commCcy === ccy.toUpperCase() ? container.fxRateToUsd || "1" : "";
+}
+
+function otherChargesAmount(
+  container: OffloadContainer,
+  ccy: string,
+  setFreightCurrencyCode: React.Dispatch<React.SetStateAction<string>>,
+  setFreightFxRate: React.Dispatch<React.SetStateAction<string>>,
+  setFreightAccountId: React.Dispatch<React.SetStateAction<string>>
+) {
+  const effectiveFreightCcy = container.freightCurrencyCode || ccy;
+  setFreightCurrencyCode(effectiveFreightCcy);
+  setFreightFxRate(effectiveFreightCcy === "USD" ? "1" : container.fxRateToUsd || "1");
+  // Priority: explicit freight supplier → own account → nothing.
+  // DO NOT fall back to container.freightAccountId (that is the DR expense
+  // account, not the credit destination) and do not auto-assign the material
+  // supplier — the user must explicitly pick where freight goes.
+  if (container.freightSupplierId) setFreightAccountId(`SUP:${container.freightSupplierId}`);
+  else if (container.freightPaidBy === "own" && container.freightOwnAccountId)
+    setFreightAccountId(String(container.freightOwnAccountId));
+  else setFreightAccountId("");
+
+  const ocVal = parseFloat(container.otherCharges || "0");
+  return ocVal;
+}
+
+function resolveCommissionAmount(
+  container: OffloadContainer,
+  ccy: string,
+  setOtherChargesCurrencyCode: React.Dispatch<React.SetStateAction<string>>,
+  setOtherChargesFxRate: React.Dispatch<React.SetStateAction<string>>,
+  setOtherChargesAccountId: React.Dispatch<React.SetStateAction<string>>
+) {
+  const effectiveOcCcy = container.otherChargesCurrencyCode || ccy;
+  setOtherChargesCurrencyCode(effectiveOcCcy);
+  setOtherChargesFxRate(effectiveOcCcy === "USD" ? "1" : container.fxRateToUsd || "1");
+  if (container.otherChargesSupplierId) setOtherChargesAccountId(`SUP:${container.otherChargesSupplierId}`);
+  else if (container.otherChargesAccountId) setOtherChargesAccountId(String(container.otherChargesAccountId));
+
+  const commAmt = parseFloat(container.commissionAmount || "0");
+  return commAmt;
 }

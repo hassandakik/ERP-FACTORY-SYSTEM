@@ -40,6 +40,100 @@ export default function FactoryKpis() {
     exportSheet,
   } = useFactoryKpisState();
 
+  const renderMixesTab = () =>
+    showMixes && (
+      <TabsContent value="mixes">
+        <Card>
+          <CardHeader>
+            <CardTitle>Mix Efficiency</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {mixesQuery.isLoading ? (
+              <LoadingState title="Loading mix efficiency..." data-testid="loading-spinner" />
+            ) : mixesQuery.isError && !mixesQuery.data ? (
+              <ErrorState onAction={() => void mixesQuery.refetch()} actionLabel="Try again" />
+            ) : !Array.isArray(mixesQuery.data) || mixesQuery.data.length === 0 ? (
+              <EmptyState title="No mix efficiency data for selected range" data-testid="text-no-data" />
+            ) : (
+              <div className="table-responsive">
+                <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-mix-batches-table">
+                  <TableHeader className="sticky top-0 z-30 bg-background">
+                    <TableRow>
+                      <TableHead>Mix Batch ID</TableHead>
+                      <TableHead>Total Input KG</TableHead>
+                      <TableHead>Total Output KG</TableHead>
+                      <TableHead>Waste KG</TableHead>
+                      <TableHead>Waste %</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {mixesQuery.data.map((mix, idx) => (
+                      <TableRow key={mix.mixBatchId ?? idx} data-testid={`row-mix-${idx}`}>
+                        <TableCell className="font-mono">{mix.mixBatchId}</TableCell>
+                        <TableCell className="font-mono">{mix.totalInputKg}</TableCell>
+                        <TableCell className="font-mono">{mix.totalOutputKg}</TableCell>
+                        <TableCell className="font-mono">{mix.wasteKg}</TableCell>
+                        <TableCell
+                          className={`font-mono font-medium ${getWasteColor(mix.wastePercent ?? 0)}`}
+                          data-testid={`text-waste-percent-${idx}`}
+                        >
+                          {(mix.wastePercent ?? 0).toFixed(1)}%
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  const renderWorkersTab = () =>
+    showWorkers && (
+      <TabsContent value="workers">
+        <Card>
+          <CardHeader>
+            <CardTitle>Worker Performance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {workersQuery.isLoading ? (
+              <LoadingState title="Loading worker performance..." data-testid="loading-spinner" />
+            ) : workersQuery.isError && !workersQuery.data ? (
+              <ErrorState onAction={() => void workersQuery.refetch()} actionLabel="Try again" />
+            ) : !Array.isArray(workersQuery.data) || workersQuery.data.length === 0 ? (
+              <EmptyState title="No worker performance data for selected range" data-testid="text-no-data" />
+            ) : (
+              <div className="table-responsive">
+                <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-workers-table">
+                  <TableHeader className="sticky top-0 z-30 bg-background">
+                    <TableRow>
+                      <TableHead>#</TableHead>
+                      <TableHead>Worker Name</TableHead>
+                      <TableHead>Bales Count</TableHead>
+                      <TableHead>Total KG</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {workersQuery.data.map((worker, idx) => (
+                      <TableRow key={worker.workerName ?? idx} data-testid={`row-worker-${idx}`}>
+                        {/* Rank stays a labelled field on phone cards (a bare "#" column would be hidden as an ordinal). */}
+                        <TableCell data-label="Rank" data-mobile-cell="field">
+                          <Badge variant="outline">{idx + 1}</Badge>
+                        </TableCell>
+                        <TableCell className="font-medium">{worker.workerName}</TableCell>
+                        <TableCell className="font-mono">{worker.balesCount}</TableCell>
+                        <TableCell className="font-mono">{worker.totalKg}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -145,103 +239,9 @@ export default function FactoryKpis() {
             </TabsContent>
           )}
 
-          {showWorkers && (
-            <TabsContent value="workers">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Worker Performance</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {workersQuery.isLoading ? (
-                    <LoadingState title="Loading worker performance..." data-testid="loading-spinner" />
-                  ) : workersQuery.isError && !workersQuery.data ? (
-                    <ErrorState onAction={() => void workersQuery.refetch()} actionLabel="Try again" />
-                  ) : !Array.isArray(workersQuery.data) || workersQuery.data.length === 0 ? (
-                    <EmptyState title="No worker performance data for selected range" data-testid="text-no-data" />
-                  ) : (
-                    <div className="table-responsive">
-                      <Table mobileLayout="cards" data-mobile-card-density="compact" data-testid="kpi-workers-table">
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead>#</TableHead>
-                            <TableHead>Worker Name</TableHead>
-                            <TableHead>Bales Count</TableHead>
-                            <TableHead>Total KG</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {workersQuery.data.map((worker, idx) => (
-                            <TableRow key={worker.workerName ?? idx} data-testid={`row-worker-${idx}`}>
-                              {/* Rank stays a labelled field on phone cards (a bare "#" column would be hidden as an ordinal). */}
-                              <TableCell data-label="Rank" data-mobile-cell="field">
-                                <Badge variant="outline">{idx + 1}</Badge>
-                              </TableCell>
-                              <TableCell className="font-medium">{worker.workerName}</TableCell>
-                              <TableCell className="font-mono">{worker.balesCount}</TableCell>
-                              <TableCell className="font-mono">{worker.totalKg}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
+          {renderWorkersTab()}
 
-          {showMixes && (
-            <TabsContent value="mixes">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Mix Efficiency</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {mixesQuery.isLoading ? (
-                    <LoadingState title="Loading mix efficiency..." data-testid="loading-spinner" />
-                  ) : mixesQuery.isError && !mixesQuery.data ? (
-                    <ErrorState onAction={() => void mixesQuery.refetch()} actionLabel="Try again" />
-                  ) : !Array.isArray(mixesQuery.data) || mixesQuery.data.length === 0 ? (
-                    <EmptyState title="No mix efficiency data for selected range" data-testid="text-no-data" />
-                  ) : (
-                    <div className="table-responsive">
-                      <Table
-                        mobileLayout="cards"
-                        data-mobile-card-density="compact"
-                        data-testid="kpi-mix-batches-table"
-                      >
-                        <TableHeader className="sticky top-0 z-30 bg-background">
-                          <TableRow>
-                            <TableHead>Mix Batch ID</TableHead>
-                            <TableHead>Total Input KG</TableHead>
-                            <TableHead>Total Output KG</TableHead>
-                            <TableHead>Waste KG</TableHead>
-                            <TableHead>Waste %</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {mixesQuery.data.map((mix, idx) => (
-                            <TableRow key={mix.mixBatchId ?? idx} data-testid={`row-mix-${idx}`}>
-                              <TableCell className="font-mono">{mix.mixBatchId}</TableCell>
-                              <TableCell className="font-mono">{mix.totalInputKg}</TableCell>
-                              <TableCell className="font-mono">{mix.totalOutputKg}</TableCell>
-                              <TableCell className="font-mono">{mix.wasteKg}</TableCell>
-                              <TableCell
-                                className={`font-mono font-medium ${getWasteColor(mix.wastePercent ?? 0)}`}
-                                data-testid={`text-waste-percent-${idx}`}
-                              >
-                                {(mix.wastePercent ?? 0).toFixed(1)}%
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
+          {renderMixesTab()}
         </Tabs>
       ) : settingsUnresolved ? null : (
         <RestrictedTabsState />

@@ -77,32 +77,7 @@ export function buildUniversalExcelDimensionColumns(family: UniversalExcelColumn
   if (family.width !== undefined && (!Number.isFinite(family.width) || family.width <= 0)) {
     throw new Error("Invalid dynamic Excel column width");
   }
-  const format = family.sourceFormat ?? "record";
-  const order = family.order ?? "provided";
-  if (!["record", "array"].includes(format) || !["provided", "label", "id", "period"].includes(order)) {
-    throw new Error("Invalid dynamic Excel column family options");
-  }
-  const rawMembers = family.dimensions.map((dimension, originalIndex) => ({
-    ...dimension,
-    originalIndex,
-    idText: String(dimension.id),
-    labelText: dimension.label.trim(),
-  }));
-  const seenIds = new Set<string>();
-  const seenLabels = new Set<string>();
-  for (const member of rawMembers) {
-    validateDimension(member);
-    const normalizedId = member.idText.toLowerCase();
-    const normalizedLabel = member.labelText.toLocaleLowerCase("en");
-    if (seenIds.has(normalizedId) || seenLabels.has(normalizedLabel)) {
-      throw new Error("Duplicate dynamic Excel dimension: " + member.idText);
-    }
-    seenIds.add(normalizedId);
-    seenLabels.add(normalizedLabel);
-    if (order === "period" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(member.idText)) {
-      throw new Error("Invalid Excel month period: " + member.idText);
-    }
-  }
+  const { rawMembers, order, format } = getColumnSettings(family);
   const sorted = rawMembers.filter((member) => member.enabled !== false);
   if (order === "label") sorted.sort((a, b) => compareKey(a.labelText, b.labelText) || compareKey(a.idText, b.idText));
   else if (order === "id") sorted.sort((a, b) => compareKey(a.idText, b.idText));
@@ -292,4 +267,34 @@ export function buildAttributeColumns(
     const id = decodeURIComponent(column.key.slice("attribute__".length));
     return { ...column, type: typeById.get(id) };
   });
+}
+
+function getColumnSettings(family: UniversalExcelColumnFamily) {
+  const format = family.sourceFormat ?? "record";
+  const order = family.order ?? "provided";
+  if (!["record", "array"].includes(format) || !["provided", "label", "id", "period"].includes(order)) {
+    throw new Error("Invalid dynamic Excel column family options");
+  }
+  const rawMembers = family.dimensions.map((dimension, originalIndex) => ({
+    ...dimension,
+    originalIndex,
+    idText: String(dimension.id),
+    labelText: dimension.label.trim(),
+  }));
+  const seenIds = new Set<string>();
+  const seenLabels = new Set<string>();
+  for (const member of rawMembers) {
+    validateDimension(member);
+    const normalizedId = member.idText.toLowerCase();
+    const normalizedLabel = member.labelText.toLocaleLowerCase("en");
+    if (seenIds.has(normalizedId) || seenLabels.has(normalizedLabel)) {
+      throw new Error("Duplicate dynamic Excel dimension: " + member.idText);
+    }
+    seenIds.add(normalizedId);
+    seenLabels.add(normalizedLabel);
+    if (order === "period" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(member.idText)) {
+      throw new Error("Invalid Excel month period: " + member.idText);
+    }
+  }
+  return { rawMembers, order, format };
 }

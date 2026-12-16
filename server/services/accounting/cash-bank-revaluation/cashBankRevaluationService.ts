@@ -184,11 +184,7 @@ export async function getCashBankRevaluation(
         unresolvedLegacyNetRaw = unresolvedLegacyNetRaw.plus(row.unresolved_raw_net || 0);
         continue;
       }
-      const currency = normalizeStoredCurrency(row.entry_currency) || "USD";
-      native.set(
-        currency,
-        (native.get(currency) || new Decimal(0)).plus(amount(row.native_debit).minus(row.native_credit))
-      );
+      accumulateCurrency(row, native);
       historicalBase = historicalBase.plus(row.hist_base_debit).minus(row.hist_base_credit);
     }
 
@@ -208,10 +204,7 @@ export async function getCashBankRevaluation(
       }
     }
 
-    const nativeBalancesByCurrency: NativeBalancesByCurrency = {};
-    for (const [currency, value] of native) {
-      if (!value.isZero()) nativeBalancesByCurrency[currency] = value.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
-    }
+    const nativeBalancesByCurrency = collectNativeBalances(native);
 
     const unresolvedTranslationCurrencies: string[] = [];
     let translated = new Decimal(0);
@@ -233,40 +226,43 @@ export async function getCashBankRevaluation(
       }
     }
 
-    const totalsProvisional =
-      openingBalanceCurrencyUnresolved ||
-      unresolvedLegacyEntryCount > 0 ||
-      currentRateMissing ||
-      unresolvedTranslationCurrencies.length > 0;
+    const resolveOpeningCurrency = () => {
+      const totalsProvisional =
+        openingBalanceCurrencyUnresolved ||
+        unresolvedLegacyEntryCount > 0 ||
+        currentRateMissing ||
+        unresolvedTranslationCurrencies.length > 0;
 
-    const currentTranslatedBaseBalance = totalsProvisional
-      ? null
-      : translated.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
-    const translationDifference = totalsProvisional
-      ? null
-      : translated.minus(historicalBase).toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+      const currentTranslatedBaseBalance = totalsProvisional
+        ? null
+        : translated.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+      const translationDifference = totalsProvisional
+        ? null
+        : translated.minus(historicalBase).toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
 
-    return {
-      accountKind: account.accountKind,
-      id: account.id,
-      linkedLedgerId: account.linkedLedgerId,
-      name: account.name,
-      code: account.code,
-      accountType: account.accountType,
-      nativeBalancesByCurrency,
-      historicalBaseBalance: historicalBase.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT),
-      currentTranslatedBaseBalance,
-      translationDifference,
-      currentCfaPerUsd: currentCfaPerUsd?.toDecimalPlaces(DP_RATE).toFixed(DP_RATE) ?? null,
-      currentZmwPerUsd: currentZmwPerUsd?.toDecimalPlaces(DP_RATE).toFixed(DP_RATE) ?? null,
-      currentRateMissing,
-      openingBalanceCurrencyUnresolved,
-      unresolvedOpeningBalanceRaw,
-      unresolvedLegacyEntryCount,
-      unresolvedLegacyNetRaw: unresolvedLegacyNetRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT),
-      unresolvedTranslationCurrencies: [...new Set(unresolvedTranslationCurrencies)],
-      totalsProvisional,
+      return {
+        accountKind: account.accountKind,
+        id: account.id,
+        linkedLedgerId: account.linkedLedgerId,
+        name: account.name,
+        code: account.code,
+        accountType: account.accountType,
+        nativeBalancesByCurrency,
+        historicalBaseBalance: historicalBase.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT),
+        currentTranslatedBaseBalance,
+        translationDifference,
+        currentCfaPerUsd: currentCfaPerUsd?.toDecimalPlaces(DP_RATE).toFixed(DP_RATE) ?? null,
+        currentZmwPerUsd: currentZmwPerUsd?.toDecimalPlaces(DP_RATE).toFixed(DP_RATE) ?? null,
+        currentRateMissing,
+        openingBalanceCurrencyUnresolved,
+        unresolvedOpeningBalanceRaw,
+        unresolvedLegacyEntryCount,
+        unresolvedLegacyNetRaw: unresolvedLegacyNetRaw.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT),
+        unresolvedTranslationCurrencies: [...new Set(unresolvedTranslationCurrencies)],
+        totalsProvisional,
+      };
     };
+    return resolveOpeningCurrency();
   });
 
   return {
@@ -284,4 +280,20 @@ export async function getCashBankAccountSummary(
 ): Promise<CashBankCurrencySummary | null> {
   const result = await getCashBankRevaluation(companyId);
   return result.accounts.find((row) => row.accountKind === accountKind && row.id === accountId) || null;
+}
+
+function collectNativeBalances(native: Map<string, Decimal>) {
+  const nativeBalancesByCurrency: NativeBalancesByCurrency = {};
+  for (const [currency, value] of native) {
+    if (!value.isZero()) nativeBalancesByCurrency[currency] = value.toDecimalPlaces(DP_AMOUNT).toFixed(DP_AMOUNT);
+  }
+  return nativeBalancesByCurrency;
+}
+
+function accumulateCurrency(row: AggregateRow, native: Map<string, Decimal>) {
+  const currency = normalizeStoredCurrency(row.entry_currency) || "USD";
+  native.set(
+    currency,
+    (native.get(currency) || new Decimal(0)).plus(amount(row.native_debit).minus(row.native_credit))
+  );
 }

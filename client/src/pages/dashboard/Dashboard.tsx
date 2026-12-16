@@ -57,6 +57,29 @@ export default function Dashboard() {
   const isProperties = appMode === "properties";
   const go = (path: string) => setLocation(isProperties ? "/properties" + path : path);
 
+  const renderDashboardState = () =>
+    isError || isLoading ? "neutral" : (profitData?.netPosition ?? 0) >= 0 ? "positive" : "negative";
+  const renderFactoryKpi = () =>
+    !isFactoryMode && (
+      <DashboardKPICard
+        title="Total Income"
+        value={
+          incomeStatus === "loading"
+            ? "Loading..."
+            : incomeStatus === "ready" && profitData
+              ? formatAmount(profitData.totalIncome)
+              : "Unavailable"
+        }
+        change="All income accounts combined"
+        changeType={incomeStatus === "ready" ? "positive" : "neutral"}
+        icon={DollarSign}
+        stripeClass=" bg-chart-2  "
+        iconBgClass="bg-chart-2/15"
+        iconFgClass="text-chart-2"
+        onClick={() => setLocation(isProperties ? "/properties/net-position-details" : "/sales-report")}
+        testId="kpi-total-income"
+      />
+    );
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* ── Page header ── */}
@@ -161,32 +184,8 @@ export default function Dashboard() {
         </div>
       )}
       {/* ── Top KPI row ── */}
-      <div
-        className={cn(
-          "grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4",
-          !isFactoryMode ? "lg:grid-cols-3" : "lg:grid-cols-2"
-        )}
-      >
-        {!isFactoryMode && (
-          <DashboardKPICard
-            title="Total Income"
-            value={
-              incomeStatus === "loading"
-                ? "Loading..."
-                : incomeStatus === "ready" && profitData
-                  ? formatAmount(profitData.totalIncome)
-                  : "Unavailable"
-            }
-            change="All income accounts combined"
-            changeType={incomeStatus === "ready" ? "positive" : "neutral"}
-            icon={DollarSign}
-            stripeClass=" bg-chart-2  "
-            iconBgClass="bg-chart-2/15"
-            iconFgClass="text-chart-2"
-            onClick={() => setLocation(isProperties ? "/properties/net-position-details" : "/sales-report")}
-            testId="kpi-total-income"
-          />
-        )}
+      <div className={gridColumns(isFactoryMode)}>
+        {renderFactoryKpi()}
         <DashboardKPICard
           title="Net Position"
           value={
@@ -195,7 +194,7 @@ export default function Dashboard() {
           change={
             isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"
           }
-          changeType={isError || isLoading ? "neutral" : (profitData?.netPosition ?? 0) >= 0 ? "positive" : "negative"}
+          changeType={renderDashboardState()}
           icon={TrendingUp}
           stripeClass={(profitData?.netPosition ?? 0) >= 0 ? " bg-chart-2  " : " bg-destructive  "}
           iconBgClass={(profitData?.netPosition ?? 0) >= 0 ? "bg-chart-2/15" : "bg-destructive/15"}
@@ -273,4 +272,8 @@ function renderPageHeader(isFactoryMode: boolean) {
       showHomeButton={false}
     />
   );
+}
+
+function gridColumns(isFactoryMode: boolean) {
+  return cn("grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4", !isFactoryMode ? "lg:grid-cols-3" : "lg:grid-cols-2");
 }

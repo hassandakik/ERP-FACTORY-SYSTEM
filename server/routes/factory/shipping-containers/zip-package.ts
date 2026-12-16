@@ -106,10 +106,7 @@ export function registerShippingZipPackageRoutes(app: Express) {
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
 
-      const fileIds: string[] = ((req.query.fileIds as string) || "")
-        .split(",")
-        .map((s: string) => s.trim())
-        .filter(Boolean);
+      const fileIds: string[] = getFileIds(req);
       if (fileIds.length === 0) return res.status(400).json({ message: "No files selected" });
 
       const [row] = await db
@@ -167,58 +164,37 @@ export function registerShippingZipPackageRoutes(app: Express) {
         fileIds.includes("statement_pdf") && row.customerId
           ? fetchInternalBuffer(req, `/api/factory/customers/${row.customerId}/statement/export-pdf`)
           : Promise.resolve(null),
-        docIdNumbers.length > 0
-          ? db
-              .select({
-                id: factoryShippingContainerDocuments.id,
-                fileName: factoryShippingContainerDocuments.fileName,
-                originalName: factoryShippingContainerDocuments.originalName,
-                displayName: factoryShippingContainerDocuments.displayName,
-                fileData: factoryShippingContainerDocuments.fileData,
-              })
-              .from(factoryShippingContainerDocuments)
-              .where(
-                and(
-                  inArray(factoryShippingContainerDocuments.id, docIdNumbers),
-                  eq(factoryShippingContainerDocuments.scrId, id),
-                  eq(factoryShippingContainerDocuments.companyId, companyId)
-                )
-              )
-          : Promise.resolve(
-              [] as Array<{
-                id: number;
-                fileName: string | null;
-                originalName: string | null;
-                displayName: string | null;
-                fileData: string | null;
-              }>
-            ),
+        documentNumbers(docIdNumbers, id, companyId),
       ]);
 
-      const missingFiles: string[] = [];
-      const entries: ShippingZipEntry[] = [];
+      const collectPackageEntries = () => {
+        const missingFiles: string[] = [];
+        const entries: ShippingZipEntry[] = [];
 
-      if (fileIds.includes("invoice_excel")) {
-        if (excelBuf && excelBuf.length > 0) {
-          entries.push({
-            name: buildZipFilename([row.containerNumber, row.clientName, row.destination], "xlsx"),
-            data: excelBuf,
-          });
-        } else {
-          missingFiles.push("Commercial Invoice");
+        if (fileIds.includes("invoice_excel")) {
+          if (excelBuf && excelBuf.length > 0) {
+            entries.push({
+              name: buildZipFilename([row.containerNumber, row.clientName, row.destination], "xlsx"),
+              data: excelBuf,
+            });
+          } else {
+            missingFiles.push("Commercial Invoice");
+          }
         }
-      }
 
-      if (fileIds.includes("statement_pdf")) {
-        if (pdfBuf && pdfBuf.length > 0) {
-          entries.push({
-            name: buildZipFilename([row.clientName || "client", getClientDate(req)], "pdf"),
-            data: pdfBuf,
-          });
-        } else {
-          missingFiles.push("Customer Statement");
+        if (fileIds.includes("statement_pdf")) {
+          if (pdfBuf && pdfBuf.length > 0) {
+            entries.push({
+              name: buildZipFilename([row.clientName || "client", getClientDate(req)], "pdf"),
+              data: pdfBuf,
+            });
+          } else {
+            missingFiles.push("Customer Statement");
+          }
         }
-      }
+        return { missingFiles, entries };
+      };
+      const { missingFiles, entries } = collectPackageEntries();
 
       const docsById = new Map(docs.map((doc) => [doc.id, doc]));
       for (const docId of docIdNumbers) {
@@ -228,10 +204,12 @@ export function registerShippingZipPackageRoutes(app: Express) {
           continue;
         }
 
-        const entryName = safeZipEntryName(
-          doc.originalName?.trim() || doc.displayName?.trim() || doc.fileName?.trim(),
-          `document_${doc.id}`
-        );
+        const getEntryName = () =>
+          safeZipEntryName(
+            doc.originalName?.trim() || doc.displayName?.trim() || doc.fileName?.trim(),
+            `document_${doc.id}`
+          );
+        const entryName = getEntryName();
 
         let fileBuffer: Buffer | null = null;
         if (doc.fileData?.trim()) {
@@ -274,8 +252,47 @@ export function registerShippingZipPackageRoutes(app: Express) {
       res.setHeader("Content-Length", zipBuffer.length);
       res.end(zipBuffer);
     } catch (error: unknown) {
-      logger.error("Error generating ZIP package:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      const logPackageFailure = () => {
+        logger.error("Error generating ZIP package:", { error: error });
+        if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      };
+      logPackageFailure();
     }
   });
+}
+
+function documentNumbers(docIdNumbers: number[], id: number, companyId: number) {
+  return docIdNumbers.length > 0
+    ? db
+        .select({
+          id: factoryShippingContainerDocuments.id,
+          fileName: factoryShippingContainerDocuments.fileName,
+          originalName: factoryShippingContainerDocuments.originalName,
+          displayName: factoryShippingContainerDocuments.displayName,
+          fileData: factoryShippingContainerDocuments.fileData,
+        })
+        .from(factoryShippingContainerDocuments)
+        .where(
+          and(
+            inArray(factoryShippingContainerDocuments.id, docIdNumbers),
+            eq(factoryShippingContainerDocuments.scrId, id),
+            eq(factoryShippingContainerDocuments.companyId, companyId)
+          )
+        )
+    : Promise.resolve(
+        [] as Array<{
+          id: number;
+          fileName: string | null;
+          originalName: string | null;
+          displayName: string | null;
+          fileData: string | null;
+        }>
+      );
+}
+
+function getFileIds(req: Request) {
+  return ((req.query.fileIds as string) || "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
 }

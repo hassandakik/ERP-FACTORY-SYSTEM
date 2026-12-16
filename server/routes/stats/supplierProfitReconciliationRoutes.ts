@@ -67,11 +67,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
     }
     const from = req.query.startDate === undefined || req.query.startDate === "" ? null : req.query.startDate;
     const to = req.query.endDate === undefined || req.query.endDate === "" ? null : req.query.endDate;
-    if (
-      (from !== null && !validDate(from)) ||
-      (to !== null && !validDate(to)) ||
-      (typeof from === "string" && typeof to === "string" && from > to)
-    ) {
+    if (getValidDateString(from, to)) {
       return res.status(400).json({ message: "Invalid date range" });
     }
     const grouping = req.query.grouping === "monthly" || req.query.grouping === "yearly" ? req.query.grouping : "daily";
@@ -286,4 +282,15 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
       client.release();
     }
   });
+}
+
+function getValidDateString(
+  from: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | null,
+  to: string | import("qs").ParsedQs | (string | import("qs").ParsedQs)[] | null
+) {
+  return (
+    (from !== null && !validDate(from)) ||
+    (to !== null && !validDate(to)) ||
+    (typeof from === "string" && typeof to === "string" && from > to)
+  );
 }

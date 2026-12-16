@@ -115,11 +115,7 @@ export function FactoryCustomerPriceListTab({
                   {destination}
                 </SelectItem>
               ))}
-              {priceDestination &&
-                priceDestination !== LEGACY_PRICE_DESTINATION &&
-                !(priceDestinationsQuery.data ?? []).includes(priceDestination) && (
-                  <SelectItem value={priceDestination}>{priceDestination}</SelectItem>
-                )}
+              {resolvePriceDestination(priceDestination, priceDestinationsQuery)}
               <SelectItem value={LEGACY_PRICE_DESTINATION}>Legacy / Unassigned (old prices)</SelectItem>
             </SelectContent>
           </Select>
@@ -173,5 +169,18 @@ export function FactoryCustomerPriceListTab({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function resolvePriceDestination(
+  priceDestination: string,
+  priceDestinationsQuery: import("@tanstack/react-query").UseQueryResult<string[], Error>
+) {
+  return (
+    priceDestination &&
+    priceDestination !== LEGACY_PRICE_DESTINATION &&
+    !(priceDestinationsQuery.data ?? []).includes(priceDestination) && (
+      <SelectItem value={priceDestination}>{priceDestination}</SelectItem>
+    )
   );
 }
