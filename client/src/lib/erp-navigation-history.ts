@@ -1,6 +1,6 @@
 import { listenForSystemBack } from "./system-back";
 import { clearViewFields, pruneForward } from "./workspace-memory";
-import { backInterruption, createBackTraversal } from "./workspace-back";
+import { backInterruption, createBackTraversal, listenForGuardedBack } from "./workspace-back";
 import { isRecord } from "@shared/typeGuards";
 import {
   captureRegions,
@@ -215,6 +215,9 @@ export function installErpNavigationHistory(scope?: string): () => void {
   originalReplaceState = window.history.replaceState.bind(window.history);
   markCurrentEntry();
   const stopBack = listenForSystemBack(requestWorkspaceBack);
+  const stopGuard = listenForGuardedBack(
+    () => !departingEntry && !traversal.pending() && canGoBackToPreviousErpLocation()
+  );
 
   window.history.pushState = trackedPushState;
   window.history.replaceState = trackedReplaceState;
@@ -245,6 +248,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     setPendingRegions(null);
     departingEntry = null;
     stopBack();
+    stopGuard();
     window.removeEventListener("hashchange", traversal.guardHash, true);
     traversal.remember(null);
     clearViewFields();

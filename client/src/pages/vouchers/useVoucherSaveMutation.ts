@@ -107,8 +107,11 @@ export function useVoucherSaveMutation({
   return useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
-          (voucherIdToEdit || isWalletPayment || formData.intercompanyMirror || formData.localSupplierVoucher)) {
+      if (
+        OFFLINE_MODE_ENABLED &&
+        isKnownOffline() &&
+        (voucherIdToEdit || isWalletPayment || formData.intercompanyMirror || formData.localSupplierVoucher)
+      ) {
         throw new Error("Reconnect to edit a voucher or save a linked payment.");
       }
       const isFxEurDraft = isWalletPayment && formData.optional;

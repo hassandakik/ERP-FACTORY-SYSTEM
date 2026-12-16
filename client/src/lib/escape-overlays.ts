@@ -1,4 +1,5 @@
 const openOverlays = [
+  '[data-pos-product-search="true"] input:focus',
   "dialog[open]",
   '[role="dialog"]:not([data-state="closed"])',
   '[role="alertdialog"]:not([data-state="closed"])',
@@ -13,6 +14,12 @@ const openOverlays = [
 ].join(",");
 
 function visibleOverlay(element: Element) {
+  // Desktop POS keeps the inventory list mounted beside the sale grid.
+  // Only an active product search owns Escape to clear its query.
+  if (element.matches('[data-pos-product-list="true"]')) return false;
+  if (element.closest('[data-pos-product-search="true"]') && element instanceof HTMLInputElement) {
+    return element === document.activeElement && Boolean(element.value);
+  }
   if (
     element.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"][role="dialog"], dialog:not([open])')
   )

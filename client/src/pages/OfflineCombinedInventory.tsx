@@ -16,7 +16,14 @@ const number = (value: unknown): value is number => typeof value === "number" &&
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length || read.page !== "/inventory") return null;
+    if (
+      read.expiresAt <= now ||
+      read.cachedAt > now ||
+      !Array.isArray(read.variants) ||
+      read.variants.length ||
+      read.page !== "/inventory"
+    )
+      return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;

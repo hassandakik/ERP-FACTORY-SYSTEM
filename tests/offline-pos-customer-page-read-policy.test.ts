@@ -29,7 +29,9 @@ function run(
     setHeader(name: string, value: string) {
       headers.set(name, value);
     },
-    vary() {},
+    vary() {
+      return undefined;
+    },
   };
   markOfflinePageRead(
     req as never,

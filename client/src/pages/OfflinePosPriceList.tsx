@@ -16,7 +16,8 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
     if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
       return null;
-    if (!["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page)) return null;
+    if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
+      return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/price-list" || url.hash) return null;
     const locationId = Number(url.searchParams.get("locationId"));

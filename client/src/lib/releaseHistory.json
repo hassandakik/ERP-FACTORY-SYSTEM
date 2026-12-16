@@ -4,7 +4,9 @@
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
-      "Restore the same visible stock row and nested table position when returning with Esc or Back."
+      "Restore the same visible stock row and nested table position when returning with Esc or Back.",
+      "Ask before leaving an edited POS sale with Esc or browser Back.",
+      "Open Factory Bale Ledger directly in Product Comparison and report read-only errors consistently in the offline workspace."
     ]
   },
   {

@@ -84,7 +84,7 @@ async function requestStatus() {
     get: (_path: string, ...handlers: never[]) => (handler = handlers.at(-1)),
   } as never);
   let status = 200;
-  await handler!(
+  await defined(handler, "handler")(
     { params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },
     {
       status: (value: number) => {

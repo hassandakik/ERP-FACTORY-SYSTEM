@@ -7,7 +7,7 @@ import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFla
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
-import { offlineWritesBlocked } from "./offline/coldStartState";
+import { coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -28,16 +28,26 @@ export async function apiRequest(
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
-  if ((SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) && changing && offlineWritesBlocked() &&
-      !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) {
-    throw offlineError("OFFLINE_COLD_START_READ_ONLY");
+  if (
+    (SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) &&
+    changing &&
+    offlineWritesBlocked() &&
+    !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)
+  ) {
+    const refusal = coldStartReadOnlyResponse();
+    await throwIfResNotOk(refusal);
+    return refusal;
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
-  if ((OFFLINE_MODE_ENABLED && changing || posCashCapture) && isKnownOffline()) {
-    if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED &&
-        (!posCashCapture || !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
-         !isOfflinePosCashInput(data, getAppDate()))) {
+  if (((OFFLINE_MODE_ENABLED && changing) || posCashCapture) && isKnownOffline()) {
+    if (
+      OFFLINE_POS_CASH_ENABLED &&
+      !OFFLINE_MODE_ENABLED &&
+      (!posCashCapture ||
+        !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
+        !isOfflinePosCashInput(data, getAppDate()))
+    ) {
       throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
     }
     // Never convert a transport retry into a new offline transaction. Pin
@@ -57,9 +67,13 @@ export async function apiRequest(
     if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
     const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
     assertCompanyMutationSnapshot(actionScope);
-    if (offlineWritesBlocked() || isKnownOffline() ||
-        queryClient.getQueryData([API.auth.me.path]) !== user) throw offlineError("OFFLINE_CONNECTION_CHANGED");
-    return submitDurableVoucherWithEntries({ companyId: actionScope.companyId, userId: String(user.id) }, data, getAppDate());
+    if (offlineWritesBlocked() || isKnownOffline() || queryClient.getQueryData([API.auth.me.path]) !== user)
+      throw offlineError("OFFLINE_CONNECTION_CHANGED");
+    return submitDurableVoucherWithEntries(
+      { companyId: actionScope.companyId, userId: String(user.id) },
+      data,
+      getAppDate()
+    );
   }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);
 

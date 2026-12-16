@@ -1,0 +1,208 @@
+import { pick, type Row } from "./offlineSnapshotFields";
+export function salesAndLedgerSnapshot(parsedUrl: URL, parsed: unknown): string | undefined {
+  const path = parsedUrl.pathname;
+  if (path === "/api/sales-report/summary" || path === "/api/offline-reports/sales-summary") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_SALES_SUMMARY_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.groups)) throw new Error("OFFLINE_SALES_SUMMARY_GROUPS");
+    return JSON.stringify({
+      ...(path === "/api/offline-reports/sales-summary"
+        ? {
+            ...pick(record, ["basisVersion", "companyId", "capturedAt", "complete"]),
+            scope:
+              record.scope && typeof record.scope === "object"
+                ? pick(record.scope as Row, [
+                    "startDate",
+                    "endDate",
+                    "grouping",
+                    "mergeView",
+                    "profitFilter",
+                    "search",
+                    "locationIds",
+                    "stockGroupIds",
+                  ])
+                : null,
+          }
+        : {}),
+      groups: record.groups.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, [
+              "date",
+              "dateKey",
+              "displayDate",
+              "totalSales",
+              "totalCost",
+              "totalConfiguredCost",
+              "costProfit",
+              "configuredProfit",
+              "itemCount",
+              "totalQty",
+              "isCreditSale",
+              "hasMixedSales",
+            ])
+          : value
+      ),
+      totals:
+        record.totals && typeof record.totals === "object"
+          ? pick(record.totals as Row, [
+              "itemCount",
+              "totalQty",
+              "totalSales",
+              "totalCost",
+              "totalConfiguredCost",
+              "costProfit",
+              "configuredProfit",
+            ])
+          : null,
+    });
+  }
+  if (path === "/api/reports/stock-in-sales") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_STOCK_IN_SALES_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.rows) || !record.summary || typeof record.summary !== "object")
+      throw new Error("OFFLINE_STOCK_IN_SALES_ROWS");
+    const keys = [
+      "openingStockQty",
+      "stockInQty",
+      "stockOutQty",
+      "closingStockQty",
+      "closingStockValue",
+      "totalSales",
+      "costProfit",
+    ];
+    return JSON.stringify({
+      rows: record.rows.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["periodKey", "periodStart", "periodEnd", ...keys])
+          : value
+      ),
+      summary: pick(record.summary as Row, keys),
+    });
+  }
+  if (path === "/api/reports/stock-in-sales/detail") {
+    const allowed = new Set([
+      "startDate",
+      "endDate",
+      "locationIds",
+      "stockGroupIds",
+      "search",
+      "stockInPage",
+      "stockOutPage",
+      "limit",
+    ]);
+    const limit = Number(parsedUrl.searchParams.get("limit"));
+    if (
+      parsedUrl.searchParams.has("exportAll") ||
+      [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100 ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_SALES_DETAIL_SCOPE");
+    const record = parsed as Row;
+    const page = (value: unknown, kind: "in" | "out") => {
+      if (!value || typeof value !== "object" || !Array.isArray((value as Row).rows))
+        throw new Error("OFFLINE_SALES_DETAIL_ROWS");
+      const p = value as Row;
+      if ((p.rows as unknown[]).length > limit) throw new Error("OFFLINE_SALES_DETAIL_LIMIT");
+      return {
+        ...pick(p, ["total", "page", "limit", "totalPages", "truncated"]),
+        rows: (p.rows as unknown[])
+          .map((row) => {
+            if (!row || typeof row !== "object") throw new Error("OFFLINE_SALES_DETAIL_ROW");
+            return pick(
+              row as Row,
+              kind === "in"
+                ? ["activityDate", "locationName", "stockItemName", "quantity", "totalValue"]
+                : ["activityDate", "locationName", "stockItemName", "quantity", "totalSales"]
+            );
+          })
+          .map((row) => (kind === "out" ? { ...row, totalValue: row.totalSales, totalSales: undefined } : row)),
+      };
+    };
+    return JSON.stringify({
+      generatedAt: record.generatedAt,
+      period: record.period,
+      revision: typeof record.revision === "string" ? record.revision : undefined,
+      stockIn: page(record.stockIn, "in"),
+      stockOut: page(record.stockOut, "out"),
+    });
+  }
+  if (/^\/api\/reports\/ledger-vouchers\/\d+\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_LEDGER_PERIOD_SHAPE");
+    const record = parsed as Row;
+    return JSON.stringify({
+      ...pick(record, [
+        "companyId",
+        "startDate",
+        "endDate",
+        "month",
+        "monthName",
+        "year",
+        "openingBalance",
+        "closingBalance",
+      ]),
+      account:
+        record.account && typeof record.account === "object"
+          ? pick(record.account as Row, ["id", "code", "name"])
+          : null,
+      totals:
+        record.totals && typeof record.totals === "object" ? pick(record.totals as Row, ["debit", "credit"]) : null,
+    });
+  }
+  if (/^\/api\/reports\/ledger-monthly-summary\/\d+$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_LEDGER_MONTHLY_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.months)) throw new Error("OFFLINE_LEDGER_MONTHLY_MONTHS");
+    return JSON.stringify({
+      account:
+        record.account && typeof record.account === "object"
+          ? pick(record.account as Row, ["id", "code", "name"])
+          : null,
+      ...pick(record, ["openingBalance"]),
+      months: record.months.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["month", "monthName", "debit", "credit", "closingBalance"])
+          : value
+      ),
+      grandTotal:
+        record.grandTotal && typeof record.grandTotal === "object"
+          ? pick(record.grandTotal as Row, ["debit", "credit", "closingBalance"])
+          : null,
+      dateRange:
+        record.dateRange && typeof record.dateRange === "object"
+          ? pick(record.dateRange as Row, ["startDate", "endDate"])
+          : null,
+    });
+  }
+  if (/^\/api\/locations\/\d+\/stock-items\/\d+\/vouchers\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("OFFLINE_LOCATION_MOVEMENT_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.transactions)) throw new Error("OFFLINE_LOCATION_MOVEMENT_TRANSACTIONS");
+    return JSON.stringify({
+      stockItem:
+        record.stockItem && typeof record.stockItem === "object"
+          ? pick(record.stockItem as Row, ["id", "code", "name", "uom"])
+          : null,
+      location:
+        record.location && typeof record.location === "object"
+          ? pick(record.location as Row, ["id", "code", "name"])
+          : null,
+      ...pick(record, ["year", "month", "monthName"]),
+      transactions: record.transactions.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["date", "vchType", "inwardQty", "outwardQty", "closingQty", "isOpeningBalance"])
+          : value
+      ),
+      totals:
+        record.totals && typeof record.totals === "object"
+          ? pick(record.totals as Row, ["inwardQty", "outwardQty", "closingQty"])
+          : null,
+    });
+  }
+  return undefined;
+}

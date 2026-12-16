@@ -78,7 +78,7 @@ export function useSalesReportComparisonModel() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const rawItems = comparison?.rows ?? [];
+  const rawItems = useMemo(() => comparison?.rows ?? [], [comparison?.rows]);
 
   const { data: stockGroups = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: [API.stockGroups.list.path],

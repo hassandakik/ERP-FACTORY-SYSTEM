@@ -1,10 +1,14 @@
+import { defined } from "@shared/defined";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
-import { authorizedWholeCompanyAnalyticsIds, requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
+import {
+  authorizedWholeCompanyAnalyticsIds,
+  requireErpFinancialReportAccess,
+} from "../../services/security/filterReportReadAccess";
 import { storage } from "../../storage";
 import {
   createTenantDatabaseScope,
@@ -22,7 +26,16 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 
 const SALES_COMPARISON_OFFLINE_BASIS = "sales-comparison-exact-v1";
-const EXACT_SUMMARY_KEYS = new Set(["startDate", "endDate", "grouping", "mergeView", "profitFilter", "search", "locationIds", "stockGroupIds"]);
+const EXACT_SUMMARY_KEYS = new Set([
+  "startDate",
+  "endDate",
+  "grouping",
+  "mergeView",
+  "profitFilter",
+  "search",
+  "locationIds",
+  "stockGroupIds",
+]);
 function validExactDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -32,10 +45,12 @@ function hasExactSummaryScope(req: Request): boolean {
   const query = req.query;
   if (Object.keys(query).some((key) => !EXACT_SUMMARY_KEYS.has(key))) return false;
   if (Object.values(query).some(Array.isArray)) return false;
-  if (!validExactDate(query.startDate) || !validExactDate(query.endDate) || query.startDate > query.endDate) return false;
+  if (!validExactDate(query.startDate) || !validExactDate(query.endDate) || query.startDate > query.endDate)
+    return false;
   if (query.grouping !== undefined && !["daily", "monthly", "yearly"].includes(String(query.grouping))) return false;
   if (query.mergeView !== undefined && !["true", "false"].includes(String(query.mergeView))) return false;
-  if (query.profitFilter !== undefined && !["all", "positive", "negative"].includes(String(query.profitFilter))) return false;
+  if (query.profitFilter !== undefined && !["all", "positive", "negative"].includes(String(query.profitFilter)))
+    return false;
   return true;
 }
 
@@ -219,15 +234,16 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
         if (!hasExactSummaryScope(req))
           return res.status(400).json({ message: "Exact startDate and endDate are required" });
         const access = await requireErpFinancialReportAccess(req, res, "sales");
-      if (!access) return;
-      const params = readSummaryParams(req);
-      if (access.assignedLocationId !== null) {
-        if (params.locationIds.some(id => id !== access.assignedLocationId))
-          return res.status(403).json({ message: "Location is outside your report scope" });
-        params.locationIds = [access.assignedLocationId];
-      }
-      const groups = await buildSalesSummary([companyId], params);
-        if (groups.length > 10_000) return res.status(413).json({ message: "Selected report is too large for offline preparation" });
+        if (!access) return;
+        const params = readSummaryParams(req);
+        if (access.assignedLocationId !== null) {
+          if (params.locationIds.some((id) => id !== access.assignedLocationId))
+            return res.status(403).json({ message: "Location is outside your report scope" });
+          params.locationIds = [access.assignedLocationId];
+        }
+        const groups = await buildSalesSummary([companyId], params);
+        if (groups.length > 10_000)
+          return res.status(413).json({ message: "Selected report is too large for offline preparation" });
         res.setHeader("Cache-Control", "private, no-store");
         return res.json({
           basisVersion: "sales-summary-exact-v1",
@@ -253,7 +269,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
       if (!access) return;
       const params = readSummaryParams(req);
       if (access.assignedLocationId !== null) {
-        if (params.locationIds.some(id => id !== access.assignedLocationId))
+        if (params.locationIds.some((id) => id !== access.assignedLocationId))
           return res.status(403).json({ message: "Location is outside your report scope" });
         params.locationIds = [access.assignedLocationId];
       }
@@ -310,7 +326,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
         const userId = req.session.userId;
         if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
         if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
-      const accessibleCompanies = await getAccessibleCompanies(req);
+        const accessibleCompanies = await getAccessibleCompanies(req);
         if (req.query.offlineScope === "exact-v1") {
           const codes = exactComparisonCodes(req.query.companyFilter);
           const startDate = exactComparisonDate(req.query.startDate);
@@ -322,7 +338,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
           const accessibleByCode = new Map(accessibleCompanies.map((company) => [company.code, company]));
           if (codes.some((code) => !accessibleByCode.has(code)))
             return res.status(403).json({ message: "Every selected comparison company must be authorized" });
-          const selected = codes.map((code) => accessibleByCode.get(code)!);
+          const selected = codes.map((code) => defined(accessibleByCode.get(code), "accessibleByCode.get"));
           const authorizedIds = accessibleCompanies.map((company) => company.id);
           const activeCompanyId = Number(req.session.currentCompanyId);
           if (!authorizedIds.includes(activeCompanyId))

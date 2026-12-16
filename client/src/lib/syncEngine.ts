@@ -117,9 +117,9 @@ export async function runSync(): Promise<void> {
       if (browser.synced > 0) {
         // Refresh active business reads only after a verified cloud receipt.
         // Cache refresh errors cannot change the posting decision.
-        void import("./queryClient").then(({ queryClient }) =>
-          queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false })
-        ).catch(() => {});
+        void import("./queryClient")
+          .then(({ queryClient }) => queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false }))
+          .catch(() => undefined);
       }
       // The device's HTTP 2xx only confirms an approved LAN/cloud server
       // accepted the voucher request. It does NOT prove Phase 8 cloud apply.

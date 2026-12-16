@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { useLocation } from "wouter";
+import { factoryPartiesAndAdminRoutes } from "@/components/FactoryPartiesAndAdminRoutes";
+import { useLocation, Switch } from "wouter";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { ErpRoutes } from "@/routes/ErpRoutes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,6 +21,22 @@ const session = {
 // Mount the real route declarations, stopping before a destination fetches data.
 function Shortcut({ path }: { path: string }) {
   const [location] = useLocation();
+  if (path === "/factory/bale-ledger" && location === path) {
+    return (
+      <Switch>
+        {[
+          factoryPartiesAndAdminRoutes({
+            user: { id: 1, username: "qa", role: "Developer" },
+            myAccess: { fullAccess: true },
+            factoryDefaultPage: "/factory",
+            isDeveloper: true,
+            isAdminOrDev: true,
+            isAdminOwnerOrDev: true,
+          }),
+        ]}
+      </Switch>
+    );
+  }
   return location === path ? <ErpRoutes user={{ role: "Developer" }} /> : null;
 }
 
@@ -29,6 +46,7 @@ afterEach(() => {
 });
 
 it.each([
+  ["/factory/bale-ledger", "/factory/others?tab=product-comparison"],
   ["/location-inventory", "/inventory?tab=by-location"],
   ["/stock-items", "/stock?tab=items"],
   ["/stock-otw", "/inventory?tab=on-the-way"],

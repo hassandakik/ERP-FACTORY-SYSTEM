@@ -22,8 +22,9 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
+      !Array.isArray(read.variants) ||
       read.variants.length ||
-      !read.page.startsWith("/item-market-analysis")
+      !read.page?.startsWith("/item-market-analysis")
     )
       return null;
     const url = new URL(read.label, "https://offline.invalid");

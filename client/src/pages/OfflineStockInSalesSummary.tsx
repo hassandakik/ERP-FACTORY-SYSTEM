@@ -30,8 +30,9 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
+      !Array.isArray(read.variants) ||
       read.variants.length ||
-      !read.page.startsWith("/stock-in-sales-report")
+      !read.page?.startsWith("/stock-in-sales-report")
     )
       return null;
     const url = new URL(read.label, "https://offline.invalid");

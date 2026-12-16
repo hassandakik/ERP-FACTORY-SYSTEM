@@ -13,12 +13,20 @@ type Voucher = {
 };
 
 function parse(read: SavedStockQueryRead, now: number) {
-  if (read.page !== "/vouchers" || read.expiresAt <= now || read.cachedAt > now || read.variants.length) return null;
+  if (
+    read.page !== "/vouchers" ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length
+  )
+    return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
     url.pathname !== "/api/offline-reports/voucher-history" ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
-  ) return null;
+  )
+    return null;
   try {
     const body = JSON.parse(read.body) as Record<string, unknown>;
     const scope = body.scope as Record<string, unknown> | undefined;
@@ -34,14 +42,21 @@ function parse(read: SavedStockQueryRead, now: number) {
       !rows.every((value) => {
         if (!value || typeof value !== "object" || Array.isArray(value)) return false;
         const row = value as Record<string, unknown>;
-        return Number.isSafeInteger(row.id) && Number(row.id) > 0 && typeof row.voucherNumber === "string" &&
-          typeof row.voucherType === "string" && typeof row.voucherDate === "string" &&
-          typeof row.optional === "boolean" && ["string", "number"].includes(typeof row.totalAmount) &&
+        return (
+          Number.isSafeInteger(row.id) &&
+          Number(row.id) > 0 &&
+          typeof row.voucherNumber === "string" &&
+          typeof row.voucherType === "string" &&
+          typeof row.voucherDate === "string" &&
+          typeof row.optional === "boolean" &&
+          ["string", "number"].includes(typeof row.totalAmount) &&
           (row.currency === null || typeof row.currency === "string") &&
           (row.locationName === null || typeof row.locationName === "string") &&
-          typeof row.createdAt === "string";
+          typeof row.createdAt === "string"
+        );
       })
-    ) return null;
+    )
+      return null;
     return { rows: rows as Voucher[], scope: `${scope.startDate} to ${scope.endDate}`, cachedAt: read.cachedAt };
   } catch {
     return null;
@@ -55,16 +70,45 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
     <section className="space-y-4" aria-labelledby="offline-voucher-list-heading">
-      <h2 id="offline-voucher-list-heading" className="text-xl font-semibold">Saved Vouchers</h2>
-      <p>Genuine voucher history · read only. Opening, editing, finalizing, importing, posting, and exports require a connection.</p>
+      <h2 id="offline-voucher-list-heading" className="text-xl font-semibold">
+        Saved Vouchers
+      </h2>
+      <p>
+        Genuine voucher history · read only. Opening, editing, finalizing, importing, posting, and exports require a
+        connection.
+      </p>
       {!saved ? (
         <p role="status">No exact saved voucher-history period is available. Daybook rows are not substituted.</p>
       ) : (
         <>
-          <p>Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p>
+            Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}
+          </p>
           <table>
-            <thead><tr><th>Number</th><th>Date</th><th>Type</th><th>Location</th><th>Amount</th><th>Status</th></tr></thead>
-            <tbody>{saved.rows.map((row) => <tr key={row.id}><td>{row.voucherNumber}</td><td>{row.voucherDate}</td><td>{row.voucherType}</td><td>{row.locationName || "—"}</td><td>{row.totalAmount} {row.currency}</td><td>{row.optional ? "Optional" : "Posted"}</td></tr>)}</tbody>
+            <thead>
+              <tr>
+                <th>Number</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Location</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {saved.rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.voucherNumber}</td>
+                  <td>{row.voucherDate}</td>
+                  <td>{row.voucherType}</td>
+                  <td>{row.locationName || "—"}</td>
+                  <td>
+                    {row.totalAmount} {row.currency}
+                  </td>
+                  <td>{row.optional ? "Optional" : "Posted"}</td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </>
       )}

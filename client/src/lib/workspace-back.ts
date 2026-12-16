@@ -88,3 +88,31 @@ export function createBackTraversal() {
 
   return { remember, intercept, guardHash, pending: () => Boolean(returning) };
 }
+
+// A synchronous browser traversal can unmount the editor before popstate.
+// Cancel while its guards are still registered. Other browsers retain the
+// popstate recovery path, including non-cancelable history traversals.
+export function listenForGuardedBack(canInterrupt: () => boolean) {
+  const navigation = (
+    window as Window & {
+      navigation?: EventTarget & { currentEntry?: { index: number } };
+    }
+  ).navigation;
+  function beforeBack(
+    event: Event & {
+      navigationType?: string;
+      destination?: { sameDocument: boolean; index: number };
+    }
+  ) {
+    if (event.navigationType !== "traverse" || !event.cancelable || event.defaultPrevented) return;
+    const { destination } = event;
+    if (!destination?.sameDocument || destination.index < 0) return;
+    if (destination.index >= (navigation?.currentEntry?.index ?? -1) || !canInterrupt()) return;
+    const action = backInterruption(true);
+    if (!action) return;
+    event.preventDefault();
+    action();
+  }
+  navigation?.addEventListener("navigate", beforeBack);
+  return () => navigation?.removeEventListener("navigate", beforeBack);
+}
