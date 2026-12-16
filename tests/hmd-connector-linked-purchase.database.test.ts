@@ -1,0 +1,319 @@
+import { createHash, randomBytes } from "node:crypto";
+import ExcelJS from "exceljs";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { createHmdLinkedPurchaseServices } from "../server/services/hmdConnector/linkedPurchaseBindings";
+import { createHmdPurchaseImportServices } from "../server/services/hmdConnector/purchaseImportBindings";
+import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
+import { createPhase6Purchasing, ERP_COMMIT } from "../../hmd-system-connector/src/purchasing/index.mjs";
+import { createIsolatedFileVault } from "../../hmd-system-connector/src/mcp/isolated-files.mjs";
+import { buildMcpRegistry } from "../../hmd-system-connector/src/mcp/registry.mjs";
+import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
+import type { Intent, Json } from "../../hmd-system-connector/src/security/index.mjs";
+import { createOperationService } from "../../hmd-system-connector/src/security/operations.mjs";
+import { createPostgresSecurityStore } from "../../hmd-system-connector/src/security/postgres-store.mjs";
+
+const suffix = randomBytes(5).toString("hex");
+const day = "2026-12-16";
+let pool: Pool;
+let world: IntercompanyTradeWorld;
+let approverId = "";
+let externalCode = "";
+let firstCode = "";
+let secondCode = "";
+let sourceSecondItemId = 0;
+let destinationSecondItemId = 0;
+
+async function workbook(containerNumber: string, marker: string): Promise<Uint8Array> {
+  const book = new ExcelJS.Workbook();
+  book.creator = `Synthetic Eurogulf-style ${marker}`;
+  const sheet = book.addWorksheet("Purchase");
+  sheet.addRow([
+    "PO_Number",
+    "Container_Number",
+    "Supplier_Code",
+    "Item_Barcode",
+    "Item_Name",
+    "Quantity",
+    "Rate",
+    "Currency",
+    "Freight",
+    "Document_Charges",
+  ]);
+  sheet.addRow([`EG-A-${suffix}`, containerNumber, externalCode, firstCode, "Bales", "3.000", "100.00", "USD", "10.00", "5.00"]);
+  sheet.addRow([`EG-B-${suffix}`, containerNumber, externalCode, secondCode, "Sheets", "2.000", "100.00", "USD", "", ""]);
+  return new Uint8Array(await book.xlsx.writeBuffer());
+}
+
+beforeAll(async () => {
+  const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid");
+  if (process.env.NODE_ENV !== "test" || !["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
+    throw new Error("HMD linked-purchase tests require an isolated localhost database");
+  }
+  pool = new Pool({ connectionString: url.toString(), max: 16 });
+  const client = await pool.connect();
+  try {
+    world = await createIntercompanyTradeWorld(client, { separateSourceStock: true });
+    approverId = await world.otherUser([
+      [world.sourceCompanyId, "Owner"],
+      [world.destinationCompanyId, "Owner"],
+    ]);
+    const supplier = await world.q<{ code: string }>("SELECT code FROM suppliers WHERE id=$1", [world.externalSupplierId]);
+    externalCode = supplier[0].code;
+    const first = await world.q<{ code: string }>("SELECT code FROM stock_items WHERE company_id=$1 ORDER BY id LIMIT 1", [world.sourceCompanyId]);
+    firstCode = first[0].code;
+    secondCode = `EG-${world.tag}-2`;
+    sourceSecondItemId = await world.one(
+      "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Sheets','kg') RETURNING id",
+      [world.sourceCompanyId, secondCode]
+    );
+    destinationSecondItemId = await world.one(
+      "INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Sheets','kg') RETURNING id",
+      [world.destinationCompanyId, secondCode]
+    );
+  } finally {
+    client.release();
+  }
+  await pool.query("TRUNCATE hmd_connector_security_records,hmd_connector_security_audit RESTART IDENTITY");
+});
+
+afterAll(async () => {
+  if (!pool) return;
+  await pool.query("DROP TRIGGER IF EXISTS hmd_force_linked_audit_failure ON intercompany_audit_events");
+  await pool.query("DROP FUNCTION IF EXISTS hmd_force_linked_audit_failure() CASCADE");
+  await pool.end();
+});
+
+describe("HMD canonical linked Properties purchase", () => {
+  it("exposes a dedicated linked-purchase service instead of routing through the ordinary importer", () => {
+    expect(typeof createHmdLinkedPurchaseServices).toBe("function");
+  });
+
+  it("posts one synthetic linked OTW purchase with exact scope, approval, replay, concurrency and rollback", async () => {
+    const crypto = createNodeSecurityCrypto();
+    const actor = Object.freeze({
+      employeeId: world.userId,
+      authEpoch: "linked-auth-1",
+      enrollmentEpoch: "linked-enrollment-1",
+      clientId: "hmd-linked-client",
+      familyId: "hmd-linked-family",
+      resource: "https://hmd-linked.invalid/mcp",
+    });
+    const approver = Object.freeze({ ...actor, employeeId: approverId, authEpoch: "linked-approver-auth-1" });
+    const vault = createIsolatedFileVault({
+      clock: { now: () => Date.now() },
+      crypto,
+      authorize: async (current: { employeeId: string }, companyId: number) =>
+        current.employeeId === world.userId && companyId === world.sourceCompanyId,
+      digestBytes: (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url"),
+    });
+    const layer = createPhase6Purchasing({
+      environment: "isolated",
+      productionEnabled: false,
+      erpCommit: ERP_COMMIT,
+      reviewId: `erp-linked-purchase-${ERP_COMMIT.slice(0, 12)}`,
+      vault,
+      clock: { now: () => Date.now() },
+      crypto,
+      services: createHmdPurchaseImportServices({ erpCommit: ERP_COMMIT }),
+      linkedServices: createHmdLinkedPurchaseServices({ erpCommit: ERP_COMMIT }),
+    });
+    const registry = buildMcpRegistry(layer.tools, "0.25.0");
+    const store = createPostgresSecurityStore(pool);
+    const service = createOperationService({
+      clock: { now: () => Date.now() },
+      crypto,
+      registry: new Map(registry.operations.map((operation: { id: string }) => [operation.id, operation])),
+      policy: {
+        allowOperation: async (_context: unknown, current: typeof actor, intent: Intent) =>
+          current.employeeId === world.userId &&
+          intent.companyId === world.sourceCompanyId &&
+          layer.checkApprovalIntent(current, intent),
+        projectRead: async (_context: unknown, _current: typeof actor, intent: Intent, value: unknown) =>
+          layer.checkProjection(intent, value, value as Json),
+        allowApproval: async (_context: unknown, employeeId: string) => employeeId === approverId,
+      },
+      identityService: {
+        assertEnabled: async () => undefined,
+        verifyBrowser: async () => approver,
+        active: async (_tx: unknown, employeeId: string) => (employeeId === approverId ? approver : actor),
+      },
+      oauth: {
+        authenticate: async (_tx: unknown, token: string) => {
+          if (token !== "hmd-linked-token") throw new Error("denied");
+          return actor;
+        },
+        validateActor: async () => actor,
+      },
+      run: (_name: string, work: (context: unknown) => Promise<unknown>) => store.transaction(work),
+      ttl: { approvalMs: 900_000 },
+      allowSelfApproval: false,
+    });
+    const put = async (containerNumber: string, marker: string) =>
+      vault.put(actor, world.sourceCompanyId, {
+        name: `${marker}.xlsx`,
+        mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        bytes: await workbook(containerNumber, marker),
+      });
+    const preview = async (fileId: string, containerNumber: string, destinationCompanyId = world.destinationCompanyId) =>
+      (
+        await registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_preview", {
+          companyId: world.sourceCompanyId,
+          input: {
+            fileId,
+            containerNumber,
+            externalSupplierId: world.externalSupplierId,
+            destinationCompanyId,
+            importDate: day,
+            currency: "USD",
+          },
+        })
+      ).data;
+    const prepare = (view: any, key: string) =>
+      registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_post_prepare", {
+        companyId: world.sourceCompanyId,
+        input: { previewId: view.previewId, plan: view.plan },
+        idempotencyKey: key,
+      });
+    const approve = async (pending: any) => {
+      const review = await service.reviewApproval(pending.approvalId, "verified-browser-proof");
+      await service.decideApproval(
+        { approvalId: pending.approvalId, fingerprint: review.fingerprint, decision: "approve" },
+        "verified-browser-proof"
+      );
+    };
+    const execute = (view: any, pending: any, key: string) =>
+      registry.call(service, "hmd-linked-token", "hmd_linked_purchase_import_post_execute", {
+        companyId: world.sourceCompanyId,
+        input: { previewId: view.previewId, plan: view.plan },
+        idempotencyKey: key,
+        approvalId: pending.approvalId,
+      });
+
+    const catalogBefore = await pool.query("SELECT count(*)::int AS n FROM stock_items WHERE company_id=ANY($1::int[])", [
+      [world.sourceCompanyId, world.destinationCompanyId],
+    ]);
+    const containerNumber = `EG-SYN-${suffix}-ONE`;
+    const ref = await put(containerNumber, "one");
+    await expect(preview(ref.fileId, containerNumber, world.sourceCompanyId)).rejects.toThrow();
+    const view = await preview(ref.fileId, containerNumber);
+    expect(view.plan.document).toMatchObject({ itemsTotal: "500.00", chargesTotal: "15.00", grandTotal: "515.00" });
+    expect(view.plan.document.charges.documentCharges).toBe("5.00");
+    expect(view.plan.canonicalPlan).toMatchObject({
+      destinationCompanyId: world.destinationCompanyId,
+      destinationOrder: { grandTotal: "515.00" },
+      sourceOrderNumbers: [`EG-A-${suffix}`, `EG-B-${suffix}`],
+    });
+    expect(view.plan.canonicalPlan.mappings).toEqual([
+      expect.objectContaining({ destinationStockItemId: world.stockItemId, match: "supplier_mapping" }),
+      expect.objectContaining({ sourceStockItemId: sourceSecondItemId, destinationStockItemId: destinationSecondItemId }),
+    ]);
+
+    const pending = await prepare(view, `linked-${suffix}-one`);
+    await approve(pending);
+    const altered = structuredClone(view);
+    altered.plan.canonicalPlan.destinationOrder.grandTotal = "516.00";
+    await expect(execute(altered, pending, `linked-${suffix}-one`)).rejects.toThrow();
+    await pool.query("UPDATE intercompany_relationship_policies SET version=version+1 WHERE id=$1", [world.relationshipId]);
+    await expect(execute(view, pending, `linked-${suffix}-one`)).rejects.toThrow();
+
+    const currentView = await preview(ref.fileId, containerNumber);
+    const currentPending = await prepare(currentView, `linked-${suffix}-current`);
+    await approve(currentPending);
+    await pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [
+      world.userId,
+      world.sourceCompanyId,
+    ]);
+    await expect(execute(currentView, currentPending, `linked-${suffix}-current`)).rejects.toThrow();
+    await pool.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
+      world.userId,
+      world.sourceCompanyId,
+    ]);
+
+    const finalView = await preview(ref.fileId, containerNumber);
+    const finalPending = await prepare(finalView, `linked-${suffix}-final`);
+    await approve(finalPending);
+    const committed = await execute(finalView, finalPending, `linked-${suffix}-final`);
+    expect(committed).toMatchObject({ status: "committed", replayed: false });
+    expect(await execute(finalView, finalPending, `linked-${suffix}-final`)).toMatchObject({
+      receiptId: committed.receiptId,
+      replayed: true,
+    });
+
+    const rows = await pool.query(
+      `SELECT c.id AS container_id,c.status,c.offload_date,t.id AS trade_id,
+        count(DISTINCT CASE WHEN p.company_id=$2 THEN p.id END)::int AS destination_pos,
+        count(DISTINCT CASE WHEN p.company_id=$1 THEN p.id END)::int AS source_pos
+       FROM containers c JOIN intercompany_trades t ON t.physical_container_id=c.id
+       JOIN purchase_orders p ON p.container_id=c.id
+       WHERE c.company_id=$1 AND c.container_number=$3
+       GROUP BY c.id,t.id`,
+      [world.sourceCompanyId, world.destinationCompanyId, containerNumber]
+    );
+    expect(rows.rows).toEqual([
+      expect.objectContaining({ status: "OTW", offload_date: null, destination_pos: 1, source_pos: 2 }),
+    ]);
+    const tradeId = rows.rows[0].trade_id;
+    expect((await pool.query("SELECT id FROM intercompany_destination_receipts WHERE trade_id=$1", [tradeId])).rows).toEqual([]);
+    expect((await pool.query("SELECT id FROM inventory WHERE company_id=$1", [world.destinationCompanyId])).rows).toEqual([]);
+    expect(
+      (await pool.query("SELECT charge_type,amount::text FROM container_charges WHERE container_id=$1 ORDER BY charge_type", [rows.rows[0].container_id])).rows
+    ).toEqual([
+      { charge_type: "Document Charges", amount: "5.00" },
+      { charge_type: "Freight", amount: "10.00" },
+    ]);
+    const accounting = await pool.query(
+      `WITH container_vouchers AS (
+         SELECT DISTINCT p.voucher_id FROM purchase_orders p WHERE p.container_id=$1
+       )
+       SELECT v.company_id,e.ledger_account_id,e.supplier_id,
+         sum(e.debit_amount)::text AS debit_amount,
+         sum(e.credit_amount)::text AS credit_amount
+       FROM container_vouchers cv
+       JOIN vouchers v ON v.id=cv.voucher_id
+       JOIN voucher_entries e ON e.voucher_id=v.id
+       GROUP BY v.company_id,e.ledger_account_id,e.supplier_id
+       ORDER BY v.company_id,e.ledger_account_id NULLS LAST,e.supplier_id NULLS LAST`,
+      [rows.rows[0].container_id]
+    );
+    expect(accounting.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ company_id: world.sourceCompanyId, supplier_id: world.externalSupplierId, credit_amount: "515.00" }),
+      expect.objectContaining({ company_id: world.destinationCompanyId, ledger_account_id: world.accounts.destinationGitAccountId, debit_amount: "515.00" }),
+      expect.objectContaining({ company_id: world.destinationCompanyId, supplier_id: world.partnerSupplierId, credit_amount: "515.00" }),
+    ]));
+    expect((await pool.query("SELECT count(*)::int AS n FROM stock_items WHERE company_id=ANY($1::int[])", [[world.sourceCompanyId, world.destinationCompanyId]])).rows).toEqual(catalogBefore.rows);
+
+    const raceContainer = `EG-SYN-${suffix}-RACE`;
+    const raceA = await preview((await put(raceContainer, "race-a")).fileId, raceContainer);
+    const raceB = await preview((await put(raceContainer, "race-b")).fileId, raceContainer);
+    const racePendingA = await prepare(raceA, `linked-${suffix}-race-a`);
+    const racePendingB = await prepare(raceB, `linked-${suffix}-race-b`);
+    await approve(racePendingA);
+    await approve(racePendingB);
+    const race = await Promise.allSettled([
+      execute(raceA, racePendingA, `linked-${suffix}-race-a`),
+      execute(raceB, racePendingB, `linked-${suffix}-race-b`),
+    ]);
+    const raceSummary = race.map((result) => result.status === "fulfilled"
+      ? { status: result.status }
+      : { status: result.status, reason: String(result.reason) });
+    expect(race.filter((result) => result.status === "fulfilled"), JSON.stringify(raceSummary)).toHaveLength(1);
+    expect(race.filter((result) => result.status === "rejected"), JSON.stringify(raceSummary)).toHaveLength(1);
+
+    const rollbackContainer = `EG-SYN-${suffix}-ROLLBACK`;
+    const rollbackView = await preview((await put(rollbackContainer, "rollback")).fileId, rollbackContainer);
+    const rollbackPending = await prepare(rollbackView, `linked-${suffix}-rollback`);
+    await approve(rollbackPending);
+    await pool.query(`CREATE OR REPLACE FUNCTION hmd_force_linked_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.event_type='container-import-confirmed' THEN RAISE EXCEPTION 'forced HMD linked audit failure'; END IF; RETURN NEW; END $$`);
+    await pool.query("CREATE TRIGGER hmd_force_linked_audit_failure BEFORE INSERT ON intercompany_audit_events FOR EACH ROW EXECUTE FUNCTION hmd_force_linked_audit_failure()");
+    await expect(execute(rollbackView, rollbackPending, `linked-${suffix}-rollback`)).rejects.toThrow();
+    expect((await pool.query("SELECT id FROM containers WHERE container_number=$1", [rollbackContainer])).rows).toEqual([]);
+    await pool.query("DROP TRIGGER hmd_force_linked_audit_failure ON intercompany_audit_events");
+    await pool.query("DROP FUNCTION hmd_force_linked_audit_failure() CASCADE");
+    expect(await execute(rollbackView, rollbackPending, `linked-${suffix}-rollback`)).toMatchObject({
+      status: "committed",
+      replayed: false,
+    });
+  }, 120_000);
+});

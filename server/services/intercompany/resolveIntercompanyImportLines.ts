@@ -67,6 +67,7 @@ export type IntercompanyImportTxContext = {
   destinations: number[];
   plans: ReturnType<typeof validateWorkbookSelections>;
   policies: (typeof intercompanyRelationshipPolicies.$inferSelect)[];
+  requireExistingStockMappings?: boolean;
 };
 
 /** The coordinated Properties cutover registers the exact resale creditor and
@@ -282,6 +283,12 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   const historicalStockProofs = await loadKinshasaHistoricalStockProofs(tx, verifiedGroupId, catalogInput);
   const stockInput = { ...catalogInput, historicalStockProofs };
   const previewStock = planDestinationStockMapping(stockInput);
+  if (ctx.requireExistingStockMappings) {
+    assert(
+      previewStock.sourceCreations.length === 0 && previewStock.creations.length === 0,
+      "This import requires existing source and destination stock mappings"
+    );
+  }
   for (const seed of previewStock.sourceCreations) {
     const [item] = await tx
       .insert(stockItems)

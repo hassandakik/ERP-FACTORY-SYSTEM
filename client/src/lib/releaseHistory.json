@@ -11,6 +11,7 @@
       "Add fail-closed HMD accounting reads for canonical posted statement pages, complete trial balance, ordinary USD voucher detail, recorded FX and cash/bank reconciliation state.",
       "Add approval-bound HMD connector accounting journals, receipts, payments, exact voucher reversals, and cash/bank reconciliation match and void operations through canonical transaction services.",
       "Add a bounded canonical HMD XLSX purchase import for one ordinary USD purchase order, with current import permission, exact approval, atomic supplier/GIT accounting, replay, concurrency and rollback controls.",
+      "Add a development-only HMD Properties-to-ERP linked purchase binding for existing supplier stock mappings, exact landed/document charges, one destination OTW purchase order, canonical supplier/GIT accounting, replay, concurrency and rollback controls.",
       "Add company- and location-scoped HMD POS draft create, read, update and approval-controlled delete bindings that remain off-ledger."
     ]
   },
