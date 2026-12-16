@@ -25,6 +25,8 @@ export interface WorkerGroup {
 
 export interface EmployeeTransaction {
   id?: number;
+  /** The voucher entry id the statement read returns; unique per line. */
+  entryId?: number;
   voucherId?: number;
   voucherDescription?: string | null;
   voucherType?: string | null;

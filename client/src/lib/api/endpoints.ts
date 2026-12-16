@@ -168,6 +168,7 @@ export const API = {
   },
   suppliers: {
     list: list("/api/suppliers"),
+    returnHistory: resource("/api/erp/supplier-returns/history"),
   },
   vouchers: {
     root: resource("/api/vouchers"),
@@ -206,6 +207,7 @@ export const API = {
     pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
+    sheetsSacksLog: resource("/api/factory/sheets-sacks/log"),
     suppliers: list("/api/factory/suppliers"),
     workerDeductions: resource("/api/factory/worker-deductions"),
     workers: list("/api/factory/workers"),

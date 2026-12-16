@@ -1,7 +1,7 @@
 [
   {
-    "version": "3.8.0",
-    "date": "2026-12-15",
+    "version": "3.10.0",
+    "date": "2026-12-16",
     "changes": [
       "Add a source-pinned HMD connector binding that delegates report history and row authorization to the canonical Report Builder service.",
       "Add isolated HMD connector bindings for approved stock transfers, exact stock adjustments and exact adjustment reversals, restricted container-tracking metadata, and same-day Factory attendance through canonical caller-owned transactions.",
@@ -10,7 +10,42 @@
       "Bind explicit ordinary offload charges to pre-existing active company accounts, exact landed valuation and separate balanced vouchers; reverse the exact stock-in and charge-voucher set.",
       "Add fail-closed HMD accounting reads for canonical posted statement pages, complete trial balance, ordinary USD voucher detail, recorded FX and cash/bank reconciliation state.",
       "Add approval-bound HMD connector accounting journals, receipts, payments, exact voucher reversals, and cash/bank reconciliation match and void operations through canonical transaction services.",
-      "Add a bounded canonical HMD XLSX purchase import for one ordinary USD purchase order, with current import permission, exact approval, atomic supplier/GIT accounting, replay, concurrency and rollback controls."
+      "Add a bounded canonical HMD XLSX purchase import for one ordinary USD purchase order, with current import permission, exact approval, atomic supplier/GIT accounting, replay, concurrency and rollback controls.",
+      "Add company- and location-scoped HMD POS draft create, read, update and approval-controlled delete bindings that remain off-ledger."
+    ]
+  },
+  {
+    "version": "3.9.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Add an ERP compatibility check for future HMD AI connector integrations."
+    ]
+  },
+  {
+    "version": "3.9.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Stop the dispatch batch scan screen from setting its scan highlight after the screen is closed.",
+      "Keep the FX valuation test companies off GC's reserved company, so the net position check passes on a fresh database.",
+      "Move the frozen architecture regression baseline to release 3.8.0, so the route list and report snapshot match current main.",
+      "Keep the Sheets & Sacks item filter warning test stable when the error toast also appears under load."
+    ]
+  },
+  {
+    "version": "3.9.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Open tracking, all stock, prepaid rent, worker advances and individual employee and supplier statements from Net Position in a new tab."
+    ]
+  },
+  {
+    "version": "3.8.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Read the complete employee running statement in Payroll and filter it by Date, Type and Particulars; balances, totals and cards keep the whole statement.",
+      "Filter Stock Entry History by date, location, worker, product and article on the server before the group count and paging; the summary cards keep the unfiltered totals.",
+      "Filter the Sheets & Sacks movement log on the server before its 500-row limit and show how many movements match.",
+      "Filter the supplier return history on the server before its 200-batch cap and show how many batches match."
     ]
   },
   {
