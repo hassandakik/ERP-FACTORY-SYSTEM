@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { MhdRow } from "./MhdCoverage";
+import { setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
 
 function initial(scope: string) {
   try {
@@ -20,18 +21,22 @@ export function useMhdDraft(scope: string) {
   const current = useRef(state.draft);
   const dirty = useRef(false);
   const pending = useRef<Promise<boolean> | null>(null);
-  function edit(next: Draft) {
-    const draft = { ...next, updated: Date.now() };
-    current.current = draft;
-    dirty.current = true;
-    let status = "Unsaved";
-    try {
-      checkpoint(scope, tab, draft);
-    } catch {
-      status = "Recovery unavailable · Save now";
-    }
-    setState((s) => ({ ...s, draft, status }));
-  }
+  const edit = useCallback(
+    (next: Draft) => {
+      const draft = { ...next, updated: Date.now() };
+      current.current = draft;
+      dirty.current = true;
+      let status = "Unsaved";
+      try {
+        checkpoint(scope, tab, draft);
+      } catch {
+        status = "Recovery unavailable · Save now";
+      }
+      setState((s) => ({ ...s, draft, status }));
+    },
+    [scope, tab]
+  );
+  const quantity = useCallback((row: MhdRow, qty: number) => edit(setQuantity(current.current, row, qty)), [edit]);
   function save() {
     if (pending.current) return pending.current;
     const snapshot = current.current;
@@ -94,5 +99,5 @@ export function useMhdDraft(scope: string) {
     current.current = next;
     setState((s) => ({ ...s, draft: next, status: next.updated ? "Opened on this browser" : "New draft" }));
   }
-  return { ...state, edit, save, open };
+  return { ...state, edit, quantity, save, open };
 }

@@ -1,4 +1,5 @@
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
+import { analyticsLedgerPath } from "./analyticsLedgerPath";
 import { calculatePLTotal, isVisibleAnalyticsAssetAccount } from "./accountMath";
 import { useAccountRenderers } from "./useAccountRenderers";
 import { isInventoryOnlyExpenseAccount } from "./useAnalyticsLegacyWithExpenseParents";
@@ -113,7 +114,7 @@ export function useAnalyticsLegacyAccountGroups({
       navigate(`/factory/accounts?accountId=${accountId}&accountType=ledger`);
       return;
     }
-    window.open(`/ledger-monthly/${accountId}`, "_blank");
+    window.open(analyticsLedgerPath(appMode, accountId), "_blank");
   };
 
   const { renderNetProfitAccountsList, renderHierarchicalAccounts, renderPLAccountTable } = useAccountRenderers({

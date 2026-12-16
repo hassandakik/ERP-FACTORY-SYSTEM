@@ -73,3 +73,9 @@ it("advances on Enter and saves after five seconds without moving focus", async 
   expect(document.activeElement).toBe(second);
   expect(listDrafts(scope)[0].lines[4].qty).toBe(11);
 });
+it("keeps valid drafts available when another browser entry is damaged", async () => {
+  localStorage.setItem(scope + "damaged", "{");
+  await commitDraft(scope, "one", setQuantity(newDraft(), row, 10));
+  expect(listDrafts(scope).map((d) => d.lines[4].qty)).toEqual([10]);
+  expect(localStorage.getItem(scope + "damaged")).toBe("{");
+});

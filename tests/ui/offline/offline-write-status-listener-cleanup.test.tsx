@@ -1,9 +1,5 @@
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/offline/offlineReadCache", () => ({ getVerifiedOfflineReadScope: () => null }));
-vi.mock("@/lib/offline/durableOutbox", () => ({ listOfflineOperations: () => Promise.resolve([]) }));
-
 import { OfflineWriteStatusPanel } from "@/components/OfflineWriteStatusPanel";
 
 afterEach(() => vi.restoreAllMocks());

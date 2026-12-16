@@ -1,16 +1,16 @@
 import { MhdReview } from "./MhdReview";
 import { MhdSales } from "./MhdSales";
 import { suggestion } from "./mhdOrder";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { memo, createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MhdRow } from "./MhdCoverage";
-import { draftTotals, newDraft, setQuantity } from "./mhdDraftStorage";
+import { draftTotals, newDraft } from "./mhdDraftStorage";
 import { useMhdDraft } from "./useMhdDraft";
 
-const Coverage = createContext(0);
+const Coverage = createContext<number | null>(null);
 const Editor = createContext<ReturnType<typeof useMhdDraft> | null>(null);
 export function useDraftColumn() {
-  return useContext(Editor) !== null;
+  return useContext(Coverage) !== null;
 }
 export function DraftHeader() {
   return useDraftColumn() ? (
@@ -19,12 +19,24 @@ export function DraftHeader() {
 }
 export function DraftCell({ row }: { row?: MhdRow }) {
   const editor = useContext(Editor);
-  const target = useContext(Coverage);
-  const view = useContext(MhdSales);
+
   if (!editor) return null;
   if (!row) return <td />;
+  return <Quantity row={row} value={editor.draft.lines[row.stockItemId]?.qty} update={editor.quantity} />;
+}
+const Quantity = memo(function Quantity({
+  row,
+  value,
+  update,
+}: {
+  row: MhdRow;
+  value: number | undefined;
+  update: (row: MhdRow, qty: number) => void;
+}) {
+  const target = useContext(Coverage) ?? 0;
+  const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
-  const selected = !!editor.draft.lines[row.stockItemId];
+  const selected = !!value;
   return (
     <td
       data-mhd-selected={selected}
@@ -41,7 +53,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
         aria-label={"Proforma quantity for " + row.stockItemName}
         data-mhd-qty={row.stockItemId}
         placeholder="0"
-        value={editor.draft.lines[row.stockItemId]?.qty ?? ""}
+        value={value ?? ""}
         onFocus={(e) => e.currentTarget.select()}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
@@ -56,7 +68,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
         onChange={(e) => {
           const raw = e.target.value;
           if (!/^\d{0,9}$/.test(raw)) return;
-          editor.edit(setQuantity(editor.draft, row, Number(raw)));
+          update(row, Number(raw));
         }}
       />
       {target > 0 && (
@@ -66,7 +78,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
               className="text-xs underline"
               onClick={(e) => {
                 e.stopPropagation();
-                editor.edit(setQuantity(editor.draft, row, offer.qty));
+                update(row, offer.qty);
               }}
             >
               Apply {offer.qty}
@@ -78,7 +90,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
       )}
     </td>
   );
-}
+});
 function SelectedLines() {
   const editor = useContext(Editor);
   if (!editor) return null;

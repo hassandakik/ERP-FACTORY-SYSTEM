@@ -40,7 +40,7 @@ export function MhdToolbar(props: Props) {
   const [to, setTo] = useState(today);
   const url = mhdQuery(ids, period, from, to, today);
   const query = useQuery<MhdMatches>({
-    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", active?.id, ids),
+    queryKey: erpCompanyDataKey(url ?? "mhd-disabled", active?.id, ids, props.userId, active?.role),
     enabled: !!allowed && enabled && !!url && (rows.length > 0 || !!props.userId),
     staleTime: 60000,
     retry: false,
@@ -48,7 +48,7 @@ export function MhdToolbar(props: Props) {
   });
   if (!allowed) return <>{children}</>;
   const scope =
-    enabled && props.userId != null && !hasRolePermission(active.role, "restricted.view_only")
+    enabled && props.userId != null && active.role && !hasRolePermission(active.role, "restricted.view_only")
       ? draftScope(String(props.userId), active.id)
       : null;
   const params = new URLSearchParams(url?.split("?")[1]);

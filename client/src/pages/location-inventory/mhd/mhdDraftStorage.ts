@@ -56,7 +56,13 @@ export function listDrafts(scope: string) {
   const recovery: Draft[] = [];
   for (const key of Object.keys(localStorage)) {
     if (!key.startsWith(scope)) continue;
-    const draft = read(key);
+    let draft: Draft | null;
+    try {
+      draft = read(key);
+    } catch (error) {
+      if (error instanceof SyntaxError || error instanceof z.ZodError) continue;
+      throw error;
+    }
     if (!draft) continue;
     if (key.startsWith(scope + "pending:"))
       recovery.push({ ...draft, recovery: { tab: key.slice((scope + "pending:").length), updated: draft.updated } });

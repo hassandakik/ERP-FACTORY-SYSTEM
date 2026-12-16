@@ -189,7 +189,7 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
     !invalid &&
     products.isSuccess &&
     !products.isFetching &&
-    rows.every((r) => !!r.line.article || !!data.view?.data?.sourceCodes?.[r.line.stockItemId]) &&
+    rows.every((r) => !!data.view?.data?.sourceCodes?.[r.line.stockItemId]) &&
     (!draft.customer || (data.chosen && data.prices.isSuccess && !data.prices.isFetching));
   async function download() {
     if (!ready || busy) return;
@@ -210,9 +210,9 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
   }
   return (
     <div className="flex-1 min-h-0 overflow-auto p-3 text-xs">
-      <fieldset disabled={busy}>
-        {rows.some((r) => !r.line.article && !data.view?.data?.sourceCodes?.[r.line.stockItemId]) && (
-          <p role="status">Source codes unavailable. Select companies or confirm each Factory article manually.</p>
+      <fieldset className="min-w-0" disabled={busy}>
+        {rows.some((r) => !data.view?.data?.sourceCodes?.[r.line.stockItemId]) && (
+          <p role="status">Select companies and verify access to every ERP item before exporting.</p>
         )}
         <Pricing data={data} editor={editor} />
         <p className="my-2">
@@ -228,7 +228,7 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
               </option>
             ))}
         </datalist>
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex flex-wrap items-center gap-3 mb-2">
           <Button size="sm" disabled={!ready || busy} onClick={() => void download()}>
             Export Excel
           </Button>
@@ -242,22 +242,33 @@ export function MhdReview({ editor, scope, target }: { editor: Editor; scope: st
           {!access.pending && !access.allowed && <span>Excel export permission required</span>}
           <span role="status">{message}</span>
         </div>
-        <table className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
-          <thead>
-            <tr>
-              {["ERP item", "Factory article", "Stock", "OTW", "Suggested", "Qty", "KG", "USD / bale", "Check", ""].map(
-                (h) => (
+        <div className="overflow-x-auto">
+          <table className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
+            <thead>
+              <tr>
+                {[
+                  "ERP item",
+                  "Factory article",
+                  "Stock",
+                  "OTW",
+                  "Suggested",
+                  "Qty",
+                  "KG",
+                  "USD / bale",
+                  "Check",
+                  "",
+                ].map((h) => (
                   <th key={h}>{h}</th>
-                )
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((item) => (
-              <ReviewRow key={item.line.stockItemId} item={item} editor={editor} target={target} />
-            ))}
-          </tbody>
-        </table>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item) => (
+                <ReviewRow key={item.line.stockItemId} item={item} editor={editor} target={target} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </fieldset>
     </div>
   );
