@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -58,10 +58,9 @@ export function useNormalIntercompanyVoucher(options: {
   const [allocations, setAllocations] = useState<Record<number, string>>({});
   const [pairSupplierTransfer, setPairSupplierTransfer] = useState(false);
   useEffect(() => setPairSupplierTransfer(false), [companyId, voucherType]);
-  const accountKeys = useMemo(
-    () => entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId })),
-    [entries]
-  );
+  // React Hook Form may mutate an existing entries array when a mobile row
+  // is filled. Recompute account values so the preview never uses stale IDs.
+  const accountKeys = entries.map((row) => ({ accountType: row.accountType, accountId: row.accountId }));
   const signature = JSON.stringify(accountKeys);
   const selectedKeys = accountKeys.filter((row) => row.accountId > 0);
   const localSupplierEligible =

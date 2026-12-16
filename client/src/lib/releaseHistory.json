@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.14.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Refresh the linked-company account check when editing a receipt or payment entry, including on mobile."
+    ]
+  },
+  {
     "version": "3.14.0",
     "date": "2026-12-16",
     "changes": [
