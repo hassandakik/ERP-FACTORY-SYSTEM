@@ -24,6 +24,7 @@ import {
 
 import {
   findFactorySackCandidates,
+  findInvoiceProductionCosts,
   findFactorySackSchema,
   linkFactorySackForIntake,
 } from "../services/retail/factorySackIntakeLink";
@@ -133,6 +134,9 @@ function registerSackSourceLookup(app: Express) {
     requireNonPOS,
     sackRoute(async (req, res, companyId) => {
       res.set("Cache-Control", "private, no-store");
+      if (req.query.date !== undefined) {
+        return res.json(await findInvoiceProductionCosts(companyId, req.query));
+      }
       return res.json(await findFactorySackCandidates(companyId, findFactorySackSchema.parse(req.query)));
     })
   );

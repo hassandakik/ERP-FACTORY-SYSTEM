@@ -1,3 +1,4 @@
+import { SackProductionCost } from "./SackProductionCost";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +17,12 @@ type SackField = "sackReference" | "name";
 
 /** Editable barcode and name per physical sack; cost and article come from the invoice. */
 function SackInvoiceTable({
+  model,
   sacks,
   disabled,
   onEdit,
 }: {
+  model: SackInvoiceImportModel;
   sacks: SackInvoiceBatch["sacks"];
   disabled: boolean;
   onEdit: (index: number, field: SackField, value: string) => void;
@@ -43,6 +46,14 @@ function SackInvoiceTable({
           { id: "name", header: "Sack item name", className: "p-1", cell: field("name", "Name", 240) },
           { id: "article", header: "Article", value: (sack) => sack.articleCode },
           {
+            id: "productionCost",
+            header: "Production cost",
+            cell: (sack) => <SackProductionCost model={model} reference={model.invoiceBatch?.invoice.reference}
+              date={model.invoiceBatch?.invoice.date ?? ""} article={sack.articleCode} barcode={sack.sackReference}
+              totalCents={Math.round((model.invoiceBatch?.invoice.total ?? 0) * 100)}
+              quantity={model.invoiceBatch?.invoice.quantity} />,
+          },
+          {
             id: "cost",
             header: "Landed cost",
             numeric: true,
@@ -61,7 +72,7 @@ function SackInvoiceTable({
 export type SackInvoiceImportModel = Pick<
   SackManagementModel,
   "disabled" | "source" | "invoiceBatch" | "setInvoiceBatch" | "setContentsBusy"
->;
+> & Partial<Pick<SackManagementModel, "companyId" | "companies">>;
 
 export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImportModel }) {
   const [error, setError] = useState("");
@@ -146,7 +157,7 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
             </p>
           ) : (
             <>
-              <SackInvoiceTable sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
+              <SackInvoiceTable model={model} sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
               {!validSackInvoiceBatch(invoiceBatch) && (
                 <p role="alert" className="text-sm text-destructive">
                   Enter a valid name and a unique barcode for each sack.

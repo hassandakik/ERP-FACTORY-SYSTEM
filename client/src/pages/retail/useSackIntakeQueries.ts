@@ -16,6 +16,8 @@ export type Intake = SackContentsRecord & {
   currency: string;
   invoiceDate: string;
   invoiceReference?: string;
+  invoiceBatchSize?: number;
+  invoiceBatchTotalCents?: number;
   voucherId: number | null;
   version: number;
   factoryCompanyId?: number;

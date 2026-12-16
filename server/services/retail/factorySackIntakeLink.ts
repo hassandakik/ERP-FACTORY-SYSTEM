@@ -125,3 +125,40 @@ export async function linkFactorySackForIntake(retailCompanyId: number, raw: unk
     });
   });
 }
+
+/** Read-only comparison for commercial invoices. No reservation or new supplier charge. */
+export async function findInvoiceProductionCosts(retailCompanyId: number, raw: unknown) {
+  const { factoryCompanyId, reference, date } = findFactorySackSchema.extend({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }).parse(raw);
+  return db.transaction(async (tx) => {
+    await authorizeFactoryIntakeTx(tx, retailCompanyId, factoryCompanyId);
+    const rows = resultRows(await tx.execute(sql`
+      WITH matched AS (
+        SELECT o.id, o.total_qty_bales, o.grand_total
+        FROM customer_orders o
+        JOIN customers c ON c.id=o.customer_id AND c.company_id=o.company_id
+        JOIN companies r ON r.id=${retailCompanyId} AND lower(trim(r.name))=lower(trim(c.legal_name))
+        WHERE o.company_id=${factoryCompanyId} AND o.invoice_number=${reference}
+          AND o.order_date::date=${date}::date AND o.status='FINALIZED' AND o.deleted_at IS NULL
+      ), costs AS (
+        SELECT m.id, m.total_qty_bales, m.grand_total, cb.article_code, cb.bale_reference,
+          CASE WHEN b.total_cost > 0 THEN b.total_cost
+               WHEN coalesce(b.total_cost,0)=0 AND p.production_price > 0 THEN p.production_price END AS cost,
+          coalesce(b.total_cost,0)=0 AS fallback
+        FROM matched m
+        JOIN customer_order_bales cb ON cb.order_id=m.id
+        JOIN factory_bales b ON b.id=cb.bale_id AND b.company_id=${factoryCompanyId}
+          AND b.article_code=cb.article_code AND b.deleted_at IS NULL
+        LEFT JOIN factory_bale_products p ON p.id=b.product_id AND p.company_id=b.company_id
+          AND p.article_code=cb.article_code AND p.deleted_at IS NULL
+        WHERE (SELECT count(*) FROM matched)=1
+      )
+      SELECT article_code AS article, bale_reference AS barcode, cost::text AS amount, fallback,
+        total_qty_bales AS quantity, grand_total AS total
+      FROM costs
+    `));
+    await assertTransactionCompanyScope(tx, retailCompanyId);
+    return rows.length === Number(rows[0]?.quantity) ? rows : [];
+  });
+}

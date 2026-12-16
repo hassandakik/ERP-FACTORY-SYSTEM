@@ -1,3 +1,4 @@
+import { SackProductionCost } from "./SackProductionCost";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import type { SackManagementModel } from "./useSackManagement";
@@ -126,6 +127,9 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <h3 className="font-semibold">{t("retail.sackIntakeSections.savedSacks")}</h3>
+      <p className="text-xs text-muted-foreground">
+        * Factory catalogue price used where a bale cost is missing. A dash means no unique verified cost.
+      </p>
       {list.isLoading ? (
         <p>{t("retail.sackIntakeSections.loading")}</p>
       ) : list.isError ? (
@@ -156,7 +160,14 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
             { id: "status", header: "Status", className: "capitalize", cell: (row) => row.status.replaceAll("_", " ") },
             { id: "supplier", header: "Supplier", cell: (row) => supplierName(row.supplierId) },
             { id: "location", header: "Location", cell: (row) => locationName(row.locationId) },
-            { id: "cost", header: "Cost", cell: (row) => `${row.currency} ${row.totalCost}` },
+            {
+              id: "productionCost",
+              header: "Production cost",
+              cell: (row) => <SackProductionCost model={model} reference={row.invoiceReference}
+                date={row.invoiceDate} article={row.articleCode} barcode={row.sackReference}
+                totalCents={row.invoiceBatchTotalCents} quantity={row.invoiceBatchSize} />,
+            },
+            { id: "cost", header: "Booked cost", cell: (row) => `${row.currency} ${row.totalCost}` },
             { id: "voucher", header: "Voucher", cell: (row) => row.voucherId ?? "Not posted" },
           ]}
           rows={list.data?.rows ?? []}
