@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
+    ]
+  },
+  {
     "version": "3.10.3",
     "date": "2026-12-16",
     "changes": [
