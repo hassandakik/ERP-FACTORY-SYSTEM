@@ -22,11 +22,7 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { DbTransaction } from "../../db";
 import { planDestinationStockMapping } from "../intercompany/destinationStockMapping";
-import {
-  IMPORT_LOCK,
-  validatedAccounts,
-  type IntercompanyImportTxContext,
-} from "../intercompany/getTradingSetup";
+import { IMPORT_LOCK, validatedAccounts, type IntercompanyImportTxContext } from "../intercompany/getTradingSetup";
 import {
   normalizedName,
   validateWorkbookSelections,
@@ -82,7 +78,9 @@ function stableRevision(value: unknown): string {
     }
     return child;
   };
-  return `hmd-linked-${createHash("sha256").update(JSON.stringify(stable(value))).digest("hex")}`;
+  return `hmd-linked-${createHash("sha256")
+    .update(JSON.stringify(stable(value)))
+    .digest("hex")}`;
 }
 
 function fileDigests(fileSha256: string) {
@@ -97,7 +95,11 @@ function fileDigests(fileSha256: string) {
   };
 }
 
-function workbookPreview(request: LinkedPurchaseRequest, document: PurchaseDocument, fileSha256: string): WorkbookPreview {
+function workbookPreview(
+  request: LinkedPurchaseRequest,
+  document: PurchaseDocument,
+  fileSha256: string
+): WorkbookPreview {
   if (new Decimal(document.charges.otherCharges).gt(0)) {
     throw new Error("Linked purchase other charges are not supported by the canonical workbook service");
   }
@@ -167,18 +169,43 @@ async function authorizeLinkedImportTx(
 ): Promise<boolean> {
   if (!actor?.employeeId || sourceCompanyId === request.destinationCompanyId) return false;
   const memberships = await activeMemberships(database, actor, [sourceCompanyId, request.destinationCompanyId]);
-  if (!memberships.some((row) => row.companyId === sourceCompanyId) || !memberships.some((row) => row.companyId === request.destinationCompanyId)) return false;
+  if (
+    !memberships.some((row) => row.companyId === sourceCompanyId) ||
+    !memberships.some((row) => row.companyId === request.destinationCompanyId)
+  )
+    return false;
   const pair = await database
-    .select({ id: companies.id, type: companies.companyType, active: companies.active, currency: companies.baseCurrency })
+    .select({
+      id: companies.id,
+      type: companies.companyType,
+      active: companies.active,
+      currency: companies.baseCurrency,
+    })
     .from(companies)
     .where(inArray(companies.id, [sourceCompanyId, request.destinationCompanyId]))
     .for("share");
-  const source = pair.find((row) => row.id === sourceCompanyId),destination = pair.find((row) => row.id === request.destinationCompanyId);
-  if (!source?.active || source.type !== "properties" || !destination?.active || destination.type !== "erp" || source.currency !== "USD" || destination.currency !== "USD") return false;
+  const source = pair.find((row) => row.id === sourceCompanyId),
+    destination = pair.find((row) => row.id === request.destinationCompanyId);
+  if (
+    !source?.active ||
+    source.type !== "properties" ||
+    !destination?.active ||
+    destination.type !== "erp" ||
+    source.currency !== "USD" ||
+    destination.currency !== "USD"
+  )
+    return false;
   const [policy] = await database
     .select({ id: intercompanyRelationshipPolicies.id })
     .from(intercompanyRelationshipPolicies)
-    .where(and(eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),eq(intercompanyRelationshipPolicies.tradeEnabled, true)))
+    .where(
+      and(
+        eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),
+        eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),
+        eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
+        eq(intercompanyRelationshipPolicies.tradeEnabled, true)
+      )
+    )
     .limit(1);
   return Boolean(policy);
 }
@@ -204,29 +231,138 @@ async function runtimePlan(
   const [policy] = await database
     .select()
     .from(intercompanyRelationshipPolicies)
-    .where(and(eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),eq(intercompanyRelationshipPolicies.tradeEnabled, true)))
+    .where(
+      and(
+        eq(intercompanyRelationshipPolicies.sourceCompanyId, sourceCompanyId),
+        eq(intercompanyRelationshipPolicies.destinationCompanyId, request.destinationCompanyId),
+        eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
+        eq(intercompanyRelationshipPolicies.tradeEnabled, true)
+      )
+    )
     .for("share")
     .limit(1);
   if (!policy?.destinationSupplierId) return null;
   const [source] = await database.select().from(companies).where(eq(companies.id, sourceCompanyId)).for("share");
-  const [destination] = await database.select().from(companies).where(eq(companies.id, request.destinationCompanyId)).for("share");
-  const [external] = await database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, request.externalSupplierId),eq(companyScopedSuppliers.companyId, sourceCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share");
-  const [destinationSupplier] = await database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, policy.destinationSupplierId!),eq(companyScopedSuppliers.companyId, request.destinationCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share");
-  if (!source || !destination || !external || !destinationSupplier || normalizedName(external.code) !== normalizedName(document.supplierCode) || normalizedName(destinationSupplier.legalName) !== normalizedName(source.name)) return null;
-  const accounts = validatedAccounts(policy, await database.select().from(ledgerAccounts).where(and(inArray(ledgerAccounts.companyId,[sourceCompanyId, request.destinationCompanyId]),isNull(ledgerAccounts.deletedAt))).for("share"));
+  const [destination] = await database
+    .select()
+    .from(companies)
+    .where(eq(companies.id, request.destinationCompanyId))
+    .for("share");
+  const [external] = await database
+    .select()
+    .from(companyScopedSuppliers)
+    .where(
+      and(
+        eq(companyScopedSuppliers.id, request.externalSupplierId),
+        eq(companyScopedSuppliers.companyId, sourceCompanyId),
+        eq(companyScopedSuppliers.active, true),
+        isNull(companyScopedSuppliers.deletedAt)
+      )
+    )
+    .for("share");
+  const [destinationSupplier] = await database
+    .select()
+    .from(companyScopedSuppliers)
+    .where(
+      and(
+        eq(companyScopedSuppliers.id, policy.destinationSupplierId!),
+        eq(companyScopedSuppliers.companyId, request.destinationCompanyId),
+        eq(companyScopedSuppliers.active, true),
+        isNull(companyScopedSuppliers.deletedAt)
+      )
+    )
+    .for("share");
+  if (
+    !source ||
+    !destination ||
+    !external ||
+    !destinationSupplier ||
+    normalizedName(external.code) !== normalizedName(document.supplierCode) ||
+    normalizedName(destinationSupplier.legalName) !== normalizedName(source.name)
+  )
+    return null;
+  const accounts = validatedAccounts(
+    policy,
+    await database
+      .select()
+      .from(ledgerAccounts)
+      .where(
+        and(
+          inArray(ledgerAccounts.companyId, [sourceCompanyId, request.destinationCompanyId]),
+          isNull(ledgerAccounts.deletedAt)
+        )
+      )
+      .for("share")
+  );
   if (accounts.purchase === accounts.cogs) return null;
   const preview = workbookPreview(request, document, fileSha256);
-  const input: IntercompanyImportInput = {externalSupplierId: request.externalSupplierId,importDate: request.importDate,selections: [{containerNumber: request.containerNumber,relationshipId: policy.id,chargesConfirmed: new Decimal(document.chargesTotal).isPositive(),chargeEvidenceReference: `HMD synthetic workbook SHA-256 ${preview.sha256}`}]};
+  const input: IntercompanyImportInput = {
+    externalSupplierId: request.externalSupplierId,
+    importDate: request.importDate,
+    selections: [
+      {
+        containerNumber: request.containerNumber,
+        relationshipId: policy.id,
+        chargesConfirmed: new Decimal(document.chargesTotal).isPositive(),
+        chargeEvidenceReference: `HMD synthetic workbook SHA-256 ${preview.sha256}`,
+      },
+    ],
+  };
   const importPlans = validateWorkbookSelections(preview, input);
   const scopeIds = [sourceCompanyId, request.destinationCompanyId];
   const items = await database.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)).for("share");
-  const aliases = await database.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds)).for("share");
-  const stockPlan = planDestinationStockMapping({sourceCompanyId,items,aliases,allowedDestinationIds:[request.destinationCompanyId],lines:importPlans[0].lines.map((line) => ({containerNumber: request.containerNumber,destinationCompanyId: request.destinationCompanyId,rowNum: line.rowNum,barcode: line.barcode,itemName: line.itemName}))});
-  if (stockPlan.sourceCreations.length || stockPlan.creations.length || stockPlan.assignments.some((row) => !row.destinationItemId || row.sourceItemId <= 0)) return null;
-  const [duplicateBatch] = await database.select({id: intercompanyImportBatches.id}).from(intercompanyImportBatches).where(and(eq(intercompanyImportBatches.sourceCompanyId, sourceCompanyId),eq(intercompanyImportBatches.fileSha256, preview.sha256))).limit(1);
-  const [duplicateContainer] = await database.select({id: containers.id}).from(containers).where(sql`UPPER(BTRIM(${containers.containerNumber}))=UPPER(BTRIM(${request.containerNumber}))`).limit(1);
+  const aliases = await database
+    .select()
+    .from(stockItemCodeAliases)
+    .where(inArray(stockItemCodeAliases.companyId, scopeIds))
+    .for("share");
+  const stockPlan = planDestinationStockMapping({
+    sourceCompanyId,
+    items,
+    aliases,
+    allowedDestinationIds: [request.destinationCompanyId],
+    lines: importPlans[0].lines.map((line) => ({
+      containerNumber: request.containerNumber,
+      destinationCompanyId: request.destinationCompanyId,
+      rowNum: line.rowNum,
+      barcode: line.barcode,
+      itemName: line.itemName,
+    })),
+  });
+  if (
+    stockPlan.sourceCreations.length ||
+    stockPlan.creations.length ||
+    stockPlan.assignments.some((row) => !row.destinationItemId || row.sourceItemId <= 0)
+  )
+    return null;
+  const [duplicateBatch] = await database
+    .select({ id: intercompanyImportBatches.id })
+    .from(intercompanyImportBatches)
+    .where(
+      and(
+        eq(intercompanyImportBatches.sourceCompanyId, sourceCompanyId),
+        eq(intercompanyImportBatches.fileSha256, preview.sha256)
+      )
+    )
+    .limit(1);
+  const [duplicateContainer] = await database
+    .select({ id: containers.id })
+    .from(containers)
+    .where(sql`UPPER(BTRIM(${containers.containerNumber}))=UPPER(BTRIM(${request.containerNumber}))`)
+    .limit(1);
   if (duplicateBatch || duplicateContainer) return null;
-  return {preview,input,policy,source,destination,external,destinationSupplier,accounts,importPlans,mappings:stockPlan.assignments};
+  return {
+    preview,
+    input,
+    policy,
+    source,
+    destination,
+    external,
+    destinationSupplier,
+    accounts,
+    importPlans,
+    mappings: stockPlan.assignments,
+  };
 }
 
 async function planLinkedPurchaseTx(
@@ -240,15 +376,72 @@ async function planLinkedPurchaseTx(
   const runtime = await runtimePlan(database, actor, sourceCompanyId, request, document, fileSha256);
   if (!runtime) return blocked(0, "unsupported_workflow");
   const landed = document.grandTotal;
-  const mappings = runtime.mappings.map((row) => ({row: row.rowNum,sourceStockItemId: row.sourceItemId,destinationStockItemId: row.destinationItemId!,match: "supplier_mapping" as const}));
+  const mappings = runtime.mappings.map((row) => ({
+    row: row.rowNum,
+    sourceStockItemId: row.sourceItemId,
+    destinationStockItemId: row.destinationItemId!,
+    match: "supplier_mapping" as const,
+  }));
   const journal: ReadyLinkedPurchasePlan["journal"] = [
-    {companyId: sourceCompanyId,voucherKey: "source-purchase",targetType: "account",targetId: runtime.accounts.ar,side: "debit",amount: landed},
-    ...runtime.importPlans[0].sourcePos.map((order) => ({companyId: sourceCompanyId,voucherKey: "source-purchase",targetType: "supplier" as const,targetId: runtime.external.id,side: "credit" as const,amount: order.supplierCredit})),
-    {companyId: request.destinationCompanyId,voucherKey: "destination-otw",targetType: "account",targetId: runtime.accounts.git,side: "debit",amount: landed},
-    {companyId: request.destinationCompanyId,voucherKey: "destination-otw",targetType: "supplier",targetId: runtime.destinationSupplier.id,side: "credit",amount: landed},
+    {
+      companyId: sourceCompanyId,
+      voucherKey: "source-purchase",
+      targetType: "account",
+      targetId: runtime.accounts.ar,
+      side: "debit",
+      amount: landed,
+    },
+    ...runtime.importPlans[0].sourcePos.map((order) => ({
+      companyId: sourceCompanyId,
+      voucherKey: "source-purchase",
+      targetType: "supplier" as const,
+      targetId: runtime.external.id,
+      side: "credit" as const,
+      amount: order.supplierCredit,
+    })),
+    {
+      companyId: request.destinationCompanyId,
+      voucherKey: "destination-otw",
+      targetType: "account",
+      targetId: runtime.accounts.git,
+      side: "debit",
+      amount: landed,
+    },
+    {
+      companyId: request.destinationCompanyId,
+      voucherKey: "destination-otw",
+      targetType: "supplier",
+      targetId: runtime.destinationSupplier.id,
+      side: "credit",
+      amount: landed,
+    },
   ];
-  const basis = {sourceCompanyId,request,fileSha256,relationshipId: runtime.policy.id,relationshipVersion: runtime.policy.version,accounts: runtime.accounts,mappings,sourceOrderNumbers: runtime.importPlans[0].sourcePos.map((order) => order.originalPoNumber),destinationSupplierId: runtime.destinationSupplier.id,destinationOrder: {itemsTotal: document.itemsTotal,charges: document.charges,grandTotal: document.grandTotal},journal};
-  return {status: "ready",externalSupplierCode: runtime.external.code,relationshipId: runtime.policy.id,relationshipVersion: runtime.policy.version,destinationCompanyId: request.destinationCompanyId,destinationSupplierId: runtime.destinationSupplier.id,mappings,sourceOrderNumbers: basis.sourceOrderNumbers,destinationOrder: basis.destinationOrder,journal,effectRevision: stableRevision(basis)};
+  const basis = {
+    sourceCompanyId,
+    request,
+    fileSha256,
+    relationshipId: runtime.policy.id,
+    relationshipVersion: runtime.policy.version,
+    accounts: runtime.accounts,
+    mappings,
+    sourceOrderNumbers: runtime.importPlans[0].sourcePos.map((order) => order.originalPoNumber),
+    destinationSupplierId: runtime.destinationSupplier.id,
+    destinationOrder: { itemsTotal: document.itemsTotal, charges: document.charges, grandTotal: document.grandTotal },
+    journal,
+  };
+  return {
+    status: "ready",
+    externalSupplierCode: runtime.external.code,
+    relationshipId: runtime.policy.id,
+    relationshipVersion: runtime.policy.version,
+    destinationCompanyId: request.destinationCompanyId,
+    destinationSupplierId: runtime.destinationSupplier.id,
+    mappings,
+    sourceOrderNumbers: basis.sourceOrderNumbers,
+    destinationOrder: basis.destinationOrder,
+    journal,
+    effectRevision: stableRevision(basis),
+  };
 }
 
 async function planLinkedPurchase(
@@ -271,18 +464,79 @@ async function postLinkedAtomically(
 ): Promise<{ receiptId: string }> {
   const database = tx(context);
   await database.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK}, ${sourceCompanyId})`);
-  const fresh = await planLinkedPurchaseTx(database, actor, sourceCompanyId, plan.request, plan.document, plan.fileSha256);
-  if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision) throw new Error("HMD linked purchase plan changed");
+  const fresh = await planLinkedPurchaseTx(
+    database,
+    actor,
+    sourceCompanyId,
+    plan.request,
+    plan.document,
+    plan.fileSha256
+  );
+  if (fresh.status !== "ready" || fresh.effectRevision !== plan.canonicalPlan.effectRevision)
+    throw new Error("HMD linked purchase plan changed");
   const runtime = await runtimePlan(database, actor, sourceCompanyId, plan.request, plan.document, plan.fileSha256);
-  if (!runtime || runtime.policy.id !== fresh.relationshipId || runtime.policy.version !== fresh.relationshipVersion) throw new Error("HMD linked relationship changed");
-  const ctx: IntercompanyImportTxContext = {sourceCompanyId,userId: actor.employeeId,username: actor.employeeId,preview: runtime.preview,input: runtime.input,ids:[runtime.policy.id],destinations:[runtime.destination.id],plans:runtime.importPlans,policies:[runtime.policy],requireExistingStockMappings:true};
+  if (!runtime || runtime.policy.id !== fresh.relationshipId || runtime.policy.version !== fresh.relationshipVersion)
+    throw new Error("HMD linked relationship changed");
+  const ctx: IntercompanyImportTxContext = {
+    sourceCompanyId,
+    userId: actor.employeeId,
+    username: actor.employeeId,
+    preview: runtime.preview,
+    input: runtime.input,
+    ids: [runtime.policy.id],
+    destinations: [runtime.destination.id],
+    plans: runtime.importPlans,
+    policies: [runtime.policy],
+    requireExistingStockMappings: true,
+  };
   const result = await postIntercompanyImportTx(database, ctx);
-  if (!result.success || result.containerCount !== 1 || result.createdDestinationStockItems !== 0 || result.reusedDestinationStockLines !== plan.document.items.length || result.totalIntercompanyCost !== plan.document.grandTotal || result.containers.length !== 1) throw new Error("HMD linked purchase canonical result mismatch");
+  if (
+    !result.success ||
+    result.containerCount !== 1 ||
+    result.createdDestinationStockItems !== 0 ||
+    result.reusedDestinationStockLines !== plan.document.items.length ||
+    result.totalIntercompanyCost !== plan.document.grandTotal ||
+    result.containers.length !== 1
+  )
+    throw new Error("HMD linked purchase canonical result mismatch");
   const posted = result.containers[0];
-  const [readback] = await database.select({containerId: containers.id,status: containers.status,offloadDate: containers.offloadDate,tradeId: intercompanyTrades.id,destinationPoId: intercompanyTrades.destinationPoId}).from(containers).innerJoin(intercompanyTrades,eq(intercompanyTrades.physicalContainerId,containers.id)).where(and(eq(containers.id,posted.containerId),eq(containers.companyId,sourceCompanyId),eq(intercompanyTrades.id,posted.tradeId))).limit(1);
-  if (!readback || readback.status !== "OTW" || readback.offloadDate || readback.destinationPoId !== posted.destinationPoId) throw new Error("HMD linked purchase readback failed");
-  const destinationLines = await database.select({id:poLineItems.id}).from(poLineItems).innerJoin(purchaseOrders,eq(purchaseOrders.id,poLineItems.poId)).where(and(eq(purchaseOrders.id,posted.destinationPoId),eq(purchaseOrders.companyId,plan.request.destinationCompanyId)));
-  if (destinationLines.length !== plan.document.items.length) throw new Error("HMD linked destination lines incomplete");
+  const [readback] = await database
+    .select({
+      containerId: containers.id,
+      status: containers.status,
+      offloadDate: containers.offloadDate,
+      tradeId: intercompanyTrades.id,
+      destinationPoId: intercompanyTrades.destinationPoId,
+    })
+    .from(containers)
+    .innerJoin(intercompanyTrades, eq(intercompanyTrades.physicalContainerId, containers.id))
+    .where(
+      and(
+        eq(containers.id, posted.containerId),
+        eq(containers.companyId, sourceCompanyId),
+        eq(intercompanyTrades.id, posted.tradeId)
+      )
+    )
+    .limit(1);
+  if (
+    !readback ||
+    readback.status !== "OTW" ||
+    readback.offloadDate ||
+    readback.destinationPoId !== posted.destinationPoId
+  )
+    throw new Error("HMD linked purchase readback failed");
+  const destinationLines = await database
+    .select({ id: poLineItems.id })
+    .from(poLineItems)
+    .innerJoin(purchaseOrders, eq(purchaseOrders.id, poLineItems.poId))
+    .where(
+      and(
+        eq(purchaseOrders.id, posted.destinationPoId),
+        eq(purchaseOrders.companyId, plan.request.destinationCompanyId)
+      )
+    );
+  if (destinationLines.length !== plan.document.items.length)
+    throw new Error("HMD linked destination lines incomplete");
   return { receiptId: `linked-purchase-${result.batchId}` };
 }
 
