@@ -33,15 +33,21 @@ WITH allowed AS (
   JOIN allowed a ON a.company_id=v.company_id AND a.location_id=n.location_id
   WHERE v.voucher_type IN ('Credit Note','Debit Note')
   GROUP BY v.company_id,n.stock_item_id
+), incoming AS (
+  SELECT c.company_id,l.stock_item_id,sum(l.quantity) AS otw
+  FROM containers c JOIN purchase_orders p ON p.container_id=c.id AND p.company_id=c.company_id
+  JOIN po_line_items l ON l.po_id=p.id
+  WHERE c.status='OTW' AND c.company_id=ANY($5::int[])
+  GROUP BY c.company_id,l.stock_item_id
 ), visible AS (
   SELECT * FROM stock FULL JOIN sales USING(company_id,stock_item_id)
-  FULL JOIN notes USING(company_id,stock_item_id)
+  FULL JOIN notes USING(company_id,stock_item_id) FULL JOIN incoming USING(company_id,stock_item_id)
 ), aliases AS (
   SELECT company_id,stock_item_id,array_agg(alias_code) AS codes
   FROM stock_item_code_aliases WHERE company_id=ANY($1::int[]) GROUP BY company_id,stock_item_id
 )
 SELECT i.id,i.company_id AS "companyId",i.code,COALESCE(a.codes,'{}') AS aliases,
- json_build_object('stock',coalesce(v.stock,0),'sold',coalesce(v.gross,0)+coalesce(v.delta,0),
+ json_build_object('otw',CASE WHEN i.company_id=ANY($5::int[]) THEN coalesce(v.otw,0) END,'stock',coalesce(v.stock,0),'sold',coalesce(v.gross,0)+coalesce(v.delta,0),
  'low',v.low,'high',v.high,'average',v.revenue/nullif(v.gross,0),
  'gross',coalesce(v.gross,0),'revenue',coalesce(v.revenue,0),'first',v.first_day::date) AS metrics
 FROM visible v JOIN stock_items i ON i.id=v.stock_item_id AND i.company_id=v.company_id

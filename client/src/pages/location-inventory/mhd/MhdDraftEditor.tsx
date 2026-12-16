@@ -1,9 +1,13 @@
+import { MhdReview } from "./MhdReview";
+import { MhdSales } from "./MhdSales";
+import { suggestion } from "./mhdOrder";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MhdRow } from "./MhdCoverage";
 import { draftTotals, newDraft, setQuantity } from "./mhdDraftStorage";
 import { useMhdDraft } from "./useMhdDraft";
 
+const Coverage = createContext(0);
 const Editor = createContext<ReturnType<typeof useMhdDraft> | null>(null);
 export function useDraftColumn() {
   return useContext(Editor) !== null;
@@ -15,8 +19,11 @@ export function DraftHeader() {
 }
 export function DraftCell({ row }: { row?: MhdRow }) {
   const editor = useContext(Editor);
+  const target = useContext(Coverage);
+  const view = useContext(MhdSales);
   if (!editor) return null;
   if (!row) return <td />;
+  const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
   const selected = !!editor.draft.lines[row.stockItemId];
   return (
     <td
@@ -52,6 +59,23 @@ export function DraftCell({ row }: { row?: MhdRow }) {
           editor.edit(setQuantity(editor.draft, row, Number(raw)));
         }}
       />
+      {target > 0 && (
+        <div>
+          {offer?.qty ? (
+            <button
+              className="text-xs underline"
+              onClick={(e) => {
+                e.stopPropagation();
+                editor.edit(setQuantity(editor.draft, row, offer.qty));
+              }}
+            >
+              Apply {offer.qty}
+            </button>
+          ) : (
+            (offer?.qty ?? "—")
+          )}
+        </div>
+      )}
     </td>
   );
 }
@@ -90,69 +114,107 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
   const editor = useMhdDraft(scope);
   const { draft, list, edit, save, open, status } = editor;
   const [selected, setSelected] = useState(false);
+  const [review, setReview] = useState(false);
+  const [target, setTarget] = useState(60);
+  const [offers, setOffers] = useState(false);
   const totals = draftTotals(draft);
   return (
-    <Editor.Provider value={editor}>
-      <div className="flex flex-wrap gap-2 items-center px-3 py-1 border-b text-xs">
-        <input
-          className="h-8 w-40 bg-background border rounded px-2"
-          aria-label="Draft name"
-          maxLength={100}
-          placeholder="Proforma name"
-          value={draft.name}
-          onChange={(e) => edit({ ...draft, name: e.target.value })}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setSelected(false);
-            void open(newDraft());
-          }}
-        >
-          New
-        </Button>
-        <select
-          aria-label="Open draft"
-          className="h-8 max-w-48 bg-background border rounded px-2"
-          value=""
-          onChange={(e) => {
-            const next = list[Number(e.target.value)];
-            if (next) void open(next);
-          }}
-        >
-          <option value="" disabled>
-            Open draft ({list.length})
-          </option>
-          {list.map((d, i) => (
-            <option key={i} value={i}>
-              {d.name.trim() || "Proforma"} · {new Date(d.updated).toLocaleString()}
+    <Coverage.Provider value={offers ? target : 0}>
+      <Editor.Provider value={editor}>
+        <div className="flex flex-wrap gap-2 items-center px-3 py-1 border-b text-xs">
+          <input
+            className="h-8 w-40 bg-background border rounded px-2"
+            aria-label="Draft name"
+            maxLength={100}
+            placeholder="Proforma name"
+            value={draft.name}
+            onChange={(e) => edit({ ...draft, name: e.target.value })}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setReview(false);
+              setSelected(false);
+              void open(newDraft());
+            }}
+          >
+            New
+          </Button>
+          <select
+            aria-label="Open draft"
+            className="h-8 max-w-48 bg-background border rounded px-2"
+            value=""
+            onChange={(e) => {
+              const next = list[Number(e.target.value)];
+              if (next) void open(next);
+            }}
+          >
+            <option value="" disabled>
+              Open draft ({list.length})
             </option>
-          ))}
-        </select>
-        <Button
-          size="sm"
-          variant={selected ? "default" : "outline"}
-          aria-pressed={selected}
-          onClick={() => setSelected(!selected)}
-        >
-          {selected ? "Back to inventory" : "Selected only"}
-        </Button>
-      </div>
-      <div hidden={selected} className={selected ? "hidden" : "contents"}>{children}</div>
-      {selected && <SelectedLines />}
-      <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
-        <strong>
-          {totals.items} items · {totals.bales.toLocaleString()} bales · {totals.kg.toLocaleString()} kg
-        </strong>
-        {!!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
-        <span role="status" className="ms-auto">
-          {status}
-        </span>
-        <Button size="sm" onClick={() => void save()}>
-          Save
-        </Button>
-      </div>
-    </Editor.Provider>
+            {list.map((d, i) => (
+              <option key={i} value={i}>
+                {d.name.trim() || "Proforma"} · {new Date(d.updated).toLocaleString()}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant={selected ? "default" : "outline"}
+            aria-pressed={selected}
+            onClick={() => {
+              setReview(false);
+              setSelected(!selected);
+            }}
+          >
+            {selected ? "Back to inventory" : "Selected only"}
+          </Button>
+          <label>
+            <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
+          </label>
+          {(offers || review) && (
+            <label>
+              Target days{" "}
+              <input
+                type="number"
+                min={1}
+                max={365}
+                className="border rounded p-1 bg-background w-16"
+                value={target || ""}
+                onChange={(e) => setTarget(Number(e.target.value))}
+              />
+            </label>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setSelected(false);
+              setReview(!review);
+            }}
+          >
+            {review ? "Close review" : "Review proforma"}
+          </Button>
+        </div>
+        {review && <MhdReview editor={editor} scope={scope} target={target} />}
+        <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
+          {children}
+        </div>
+        {selected && <SelectedLines />}
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
+          <strong>
+            {totals.items} items · {totals.bales.toLocaleString()} bales · {totals.kg.toLocaleString()} kg
+          </strong>
+          {!!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
+          <span role="status" className="ms-auto">
+            {status}
+          </span>
+          <Button size="sm" onClick={() => void save()}>
+            Save
+          </Button>
+        </div>
+      </Editor.Provider>
+    </Coverage.Provider>
   );
 }

@@ -3,7 +3,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 
-type Comparison = {
+export type Comparison = {
   companies: { id: number; name: string }[];
   data?: MhdMatches;
   start: string | null;
@@ -16,7 +16,7 @@ const units = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 function price(value: number | null) {
   return value === null ? "—" : amount.format(value);
 }
-function details(view: Comparison, id: number) {
+export function details(view: Comparison, id: number) {
   const rows = view.companies.map((c) => {
     const link = view.data?.items[id]?.[c.id];
     return {

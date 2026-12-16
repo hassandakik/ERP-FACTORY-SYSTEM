@@ -95,8 +95,13 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
     );
   }
 
-  if (!hasRolePermission(role, "system.admin")) {
+  let otw = hasRolePermission(role, "system.admin");
+  if (!otw) {
     const permissionMap = await loadUserPermissionMap(company.id, role, userId);
+    otw =
+      context.filters.projection === "mhd" &&
+      (role === "Manager" || role === "Owner") &&
+      canAccess(role, "page_stock_otw", permissionMap);
     if (!canAccess(role, "page_sales_report", permissionMap)) {
       throw new CompanyAccessError(
         403,
@@ -112,12 +117,17 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
       );
     }
   }
-  return { role, assignment };
+  return { role, assignment, otw };
 }
 
-export async function reportLocations(context: ItemMarketAnalysisContext, company: ItemMarketCompany) {
+export async function reportLocations(
+  context: ItemMarketAnalysisContext,
+  company: ItemMarketCompany,
+  otwCompanies?: Set<number>
+) {
   const { activeCompanyId, userId, session } = context;
-  const { role, assignment } = await resolveCompanyReportRole(context, company);
+  const { role, assignment, otw } = await resolveCompanyReportRole(context, company);
+  if (otw) otwCompanies?.add(company.id);
 
   return resolveStockInSalesLocationIds({
     companyId: company.id,

@@ -41,7 +41,7 @@ export function MhdToolbar(props: Props) {
   const url = mhdQuery(ids, period, from, to, today);
   const query = useQuery<MhdMatches>({
     queryKey: erpCompanyDataKey(url ?? "mhd-disabled", active?.id, ids),
-    enabled: !!allowed && enabled && !!url && rows.length > 0,
+    enabled: !!allowed && enabled && !!url && (rows.length > 0 || !!props.userId),
     staleTime: 60000,
     retry: false,
     refetchOnWindowFocus: false,

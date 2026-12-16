@@ -5,11 +5,15 @@ const line = z.object({
   stockItemId: z.number().int().positive(),
   stockItemName: z.string(),
   stockItemCode: z.string(),
+  article: z.string().optional(),
+  price: z.string().optional(),
   qty: z.number().int().positive().max(999999999),
 });
 const schema = z.object({
   id: z.string(),
   name: z.string().max(100),
+  customer: z.number().int().positive().optional(),
+  destination: z.string().optional(),
   revision: z.string(),
   updated: z.number(),
   lines: z.record(z.string(), line),
@@ -23,7 +27,7 @@ export function setQuantity(draft: Draft, row: MhdRow, qty: number) {
   const lines = { ...draft.lines };
   const { stockItemId, stockItemName, stockItemCode } = row;
   if (qty === 0) delete lines[stockItemId];
-  else lines[stockItemId] = line.parse({ stockItemId, stockItemName, stockItemCode, qty });
+  else lines[stockItemId] = line.parse({ ...lines[stockItemId], stockItemId, stockItemName, stockItemCode, qty });
   return { ...draft, lines };
 }
 export function draftTotals(draft: Draft) {
@@ -66,7 +70,9 @@ export function listDrafts(scope: string) {
           saved.id === d.id &&
           saved.updated >= d.updated &&
           JSON.stringify(saved.lines) === JSON.stringify(d.lines) &&
-          saved.name === d.name
+          saved.name === d.name &&
+          saved.customer === d.customer &&
+          saved.destination === d.destination
       )
     ) {
       drafts.push({
@@ -104,7 +110,9 @@ export async function commitDraft(scope: string, tab: string, draft: Draft) {
       pending?.updated === draft.updated &&
       pending.id === draft.id &&
       JSON.stringify(pending.lines) === JSON.stringify(draft.lines) &&
-      pending.name === draft.name
+      pending.name === draft.name &&
+      pending.customer === draft.customer &&
+      pending.destination === draft.destination
     )
       localStorage.removeItem(scope + "pending:" + tab);
     return { saved, conflict };
