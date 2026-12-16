@@ -32,7 +32,7 @@ export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPh
         if (req.query.photo !== undefined) {
           const variant = Number(req.query.photo);
           if (!Number.isInteger(variant) || variant < 1 || variant > 2147483647) return res.sendStatus(404);
-          const photo = await readSharedRetailCatalogPhoto(companyId, variant);
+          const photo = await readSharedRetailCatalogPhoto(companyId, variant, req.query.view === "detail");
           if (!photo) return res.sendStatus(404);
           return res.type(photo.type).send(photo.bytes);
         }
