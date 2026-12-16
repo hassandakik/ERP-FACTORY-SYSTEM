@@ -101,7 +101,8 @@ export async function applyLinkedTradeReceiptTx(
         data.destination.lines,
         data.destination.po.itemsTotal ?? "0",
         inventoryValue,
-        data.destination.po.discount ?? "0"
+        data.destination.po.discount ?? "0",
+        linkedTradeReceipt.verifiedSalesTransfer
       );
   const voucher =
     accountingBasis === "git"

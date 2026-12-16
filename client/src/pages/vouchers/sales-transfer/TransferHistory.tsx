@@ -74,7 +74,8 @@ export function TransferHistory({ source, endpoint }: { source: number; endpoint
               {o.receipts.map((r) => (
                 <p key={r.id} className="my-2 font-medium">
                   {r.active ? "Active" : "Reversed"} receipt #{r.id} · {r.date} · Location #{r.location} · Voucher #
-                  {r.voucher} · Landed {o.currency} {r.cost}
+                  {r.voucher} · Resale {o.currency} {r.cost} · Local charges {o.currency} {r.local} · Received value{" "}
+                  {o.currency} {r.inventoryValue}
                 </p>
               ))}
               <ol>

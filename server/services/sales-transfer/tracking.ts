@@ -54,7 +54,8 @@ export async function tracking(db: PoolClient, scope: DraftScope, search: string
  FROM selected s LEFT JOIN LATERAL (
  SELECT bool_or(ic_linked_receipt_is_active(h.id)) AS received,
  jsonb_agg(jsonb_build_object('id',h.id::text,'active',ic_linked_receipt_is_active(h.id),
- 'date',h.posting_date,'location',h.location_id,'cost',h.landed_cost::text,'voucher',h.receipt_voucher_id)
+ 'date',h.posting_date,'location',h.location_id,'cost',h.landed_cost::text,'local',h.local_charge_total::text,
+ 'inventoryValue',(h.landed_cost+h.local_charge_total)::text,'voucher',h.receipt_voucher_id)
  ORDER BY h.id DESC) AS receipts FROM intercompany_destination_receipts h
  WHERE h.trade_id=s.trade AND h.destination_company_id=s.destination_company_id
  ) x ON true ORDER BY s.recorded_at DESC,s.id`,

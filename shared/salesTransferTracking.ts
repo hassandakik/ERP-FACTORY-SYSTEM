@@ -21,6 +21,15 @@ export type TransferRecord = {
     charges: string;
     vouchers: number[];
   }[];
-  receipts: { id: string; active: boolean; date: string; location: number; cost: string; voucher: number }[];
+  receipts: {
+    id: string;
+    active: boolean;
+    date: string;
+    location: number;
+    local: string;
+    inventoryValue: string;
+    cost: string;
+    voucher: number;
+  }[];
 };
 export type HistoryPage = { source: number; orders: TransferRecord[]; more: boolean };

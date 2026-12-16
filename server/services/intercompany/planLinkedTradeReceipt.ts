@@ -30,9 +30,10 @@ export function exactDestinationReceiptPlan(
   }>,
   expectedGoods: string,
   landedCost: string,
-  purchaseDiscount = "0"
+  purchaseDiscount = "0",
+  verifiedSalesTransfer = false
 ): Phase5ReceivedStockLine[] {
-  if (!lines.length || lines.length > 3000) throw new Error("Verified destination purchase lines are missing");
+  if (!lines.length || (!verifiedSalesTransfer && lines.length > 3000)) throw new Error("Verified destination purchase lines are missing");
   const group = new Map<number, { qty: ReturnType<typeof exactPositiveQuantity>; goods: ReturnType<typeof cents> }>();
   let totalGoods = new MoneyDecimal(0);
   for (const line of lines) {
@@ -159,54 +160,74 @@ export async function planLinkedTradeReceipt(
     data.destination.lines,
     data.links
   );
+  // Only a server-posted sales transfer can use the expanded path. Ordinary
+  // imports retain their original limit, even if the file names a transfer.
+  let verifiedSalesTransfer = false;
+  if (data.destination.lines.length > 3000) {
+    const posting = await tx.execute(sql`
+      SELECT 1 FROM accounting_posting_requests
+      WHERE company_id = ${data.trade.destinationCompanyId}
+        AND voucher_id = ${data.destination.po.voucherId}
+        AND source_type = 'sales-transfer-transit'
+        AND 'Sales transfer ' || source_id = ${data.imported.chargeEvidenceReference}
+    `);
+    verifiedSalesTransfer = posting.rows.length === 1;
+  }
   const rows = exactDestinationReceiptPlan(
     data.destination.lines,
     data.destination.po.itemsTotal ?? "0",
     data.imported.confirmedLandedCost ?? "0",
-    data.destination.po.discount ?? "0"
+    data.destination.po.discount ?? "0",
+    verifiedSalesTransfer
   );
-  const items = await tx
-    .select()
-    .from(stockItems)
-    .where(
-      inArray(
-        stockItems.id,
-        rows.map((row) => row.stockItemId)
-      )
-    );
-  if (items.length !== rows.length || items.some((item) => item.companyId !== data.trade.destinationCompanyId)) {
-    rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
-  }
-  // Receiving against a shortage or residual cost requires explicit approval.
-  // Never let the approval waive destination ownership.
-  const current = await tx
-    .select()
-    .from(inventory)
-    .where(
-      and(
-        eq(inventory.locationId, input.locationId),
+  // Keep ownership checks and locks bounded and in stock ID order. Allocate
+  // cents across the complete order above, never independently per batch.
+  for (let offset = 0; offset < rows.length; offset += 3000) {
+    const ids = rows.slice(offset, offset + 3000).map((row) => row.stockItemId);
+    const items = await tx
+      .select()
+      .from(stockItems)
+      .where(
         inArray(
-          inventory.stockItemId,
-          rows.map((row) => row.stockItemId)
+          stockItems.id,
+          ids
+        )
+      );
+    if (items.length !== ids.length || items.some((item) => item.companyId !== data.trade.destinationCompanyId)) {
+      rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
+    }
+    // Receiving against a shortage or residual cost requires explicit approval.
+    // Never let the approval waive destination ownership.
+    const current = await tx
+      .select()
+      .from(inventory)
+      .where(
+        and(
+          eq(inventory.locationId, input.locationId),
+          inArray(
+            inventory.stockItemId,
+            ids
+          )
         )
       )
-    )
-    .for("update");
-  if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
-    rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
+      .orderBy(inventory.stockItemId)
+      .for("update");
+    if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
+      rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
+    }
+    if (
+      input.allowStockVariance !== true &&
+      current.some(
+        (row) =>
+          toMoney(row.quantity).lt(0) ||
+          (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
+      )
+    ) {
+      rejectEdit(
+        "Destination stock has a shortage or residual cost requiring independent COGS review",
+        "IC_RECEIPT_STOCK_VARIANCE"
+      );
+    }
   }
-  if (
-    input.allowStockVariance !== true &&
-    current.some(
-      (row) =>
-        toMoney(row.quantity).lt(0) ||
-        (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
-    )
-  ) {
-    rejectEdit(
-      "Destination stock has a shortage or residual cost requiring independent COGS review",
-      "IC_RECEIPT_STOCK_VARIANCE"
-    );
-  }
-  return { done: false as const, data, account, rows, accountingBasis, sourceRevision };
+  return { done: false as const, data, account, rows, accountingBasis, sourceRevision, verifiedSalesTransfer };
 }

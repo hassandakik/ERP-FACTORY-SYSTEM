@@ -1,3 +1,7 @@
+import { pool } from "../../server/db.ts";
+import { correctOrder } from "../../server/services/sales-transfer/correctOrder.ts";
+import { receiveLinkedTrade } from "../../server/services/intercompany/receipt.ts";
+import { tracking } from "../../server/services/sales-transfer/tracking.ts";
 import { deliveryWorkbook } from "../../server/services/sales-transfer/delivery.ts";
 import { runWithCompanyRequestRuntimeContext } from "../../server/services/security/companyRequestRuntimeContext.ts";
 import { parsePoImportSheetRows } from "../../server/routes/import/poImportExcelParser.ts";
@@ -23,6 +27,8 @@ import { confirmSalesTransfer } from "../../server/services/sales-transfer/confi
 test("atomic periodic source posting and OTW boundary", async (t) => {
   const connectionString = process.env.SALES_TRANSFER_TEST_URL;
   assert.match(connectionString ?? "", /^postgres(?:ql)?:\/\/[^/]+\/sales_transfer_test_posting\w+$/);
+  assert.equal(process.env.DATABASE_URL, connectionString, "Use the same disposable database for linked receipts");
+  t.after(() => pool.end());
   const db = new pg.Client({ connectionString });
   await db.connect();
   t.after(() => db.end());
@@ -512,6 +518,218 @@ test("atomic periodic source posting and OTW boundary", async (t) => {
         { allStockItems: [], getStockItemByCodeOrAlias: async () => ({ id: 903, name: "Mix" }) },
       );
       assert.equal(parsed.preview[0].grandTotal, 120);
+      await db.query("INSERT INTO user_company_roles(company_id,user_id,role) VALUES (903,'kol-test','Owner')");
+      await db.query(
+        "INSERT INTO ledger_accounts(id,company_id,code,name,account_type) VALUES (912,903,'LOCAL','Receiving agent','Liability')",
+      );
+      const [trade] = await rows(
+        "SELECT trade_id FROM sales_transfer_links WHERE order_id=$1 AND trade_id IS NOT NULL",
+        [id],
+      );
+      const actor = { actorUserId: "kol-test", actorRole: "Owner", initiatingCompanyId: 903 };
+      const offload = {
+        tradeId: trade.trade_id,
+        expectedVersion: 1,
+        requestKey: randomUUID(),
+        postingDate: draft.date,
+        locationId: 903,
+        inventoryAccountId: 904,
+        arrivalEvidence: "Verified two bales",
+        reason: "Receive linked transfer",
+        confirmPhysicalArrival: true,
+        confirmNoAdditionalUnpostedCharges: true,
+        localCharges: [{ kind: "transport", description: "Local truck", amount: "2.55", creditAccountId: 912 }],
+      };
+      const receive = (input) =>
+        runWithCompanyRequestRuntimeContext(
+          {
+            userId: "kol-test",
+            companyId: 903,
+            role: "Owner",
+            method: "POST",
+            path: "/api/intercompany-container-trading/receive",
+            developerBypass: false,
+          },
+          () => receiveLinkedTrade(input, actor),
+        );
+      await assert.rejects(receive({ ...offload, locationId: 901 }), /warehouse/);
+      const history = async () => (await tracking(db, { ...scope, canReview: true }, id, 0)).orders[0];
+      const before = await history();
+      assert.equal(before.status, "Destination OTW");
+      const count = async () => (await rows("SELECT count(*) FROM vouchers"))[0].count;
+      const prior = await count();
+      await db.query(`CREATE FUNCTION fail_test_offload() RETURNS trigger LANGUAGE plpgsql AS $test$
+      BEGIN RAISE EXCEPTION 'late receipt failure'; END $test$;
+      CREATE TRIGGER offload_test BEFORE INSERT ON intercompany_audit_events FOR EACH ROW EXECUTE FUNCTION fail_test_offload()`);
+      await assert.rejects(receive(offload), (e) => /late receipt failure/.test(e.cause?.message ?? e.message));
+      await db.query("DROP TRIGGER offload_test ON intercompany_audit_events");
+      assert.equal(await count(), prior);
+      assert.deepEqual(await history(), before);
+      assert.deepEqual(await rows("SELECT FROM inventory WHERE company_id=903"), []);
+      const received = await receive(offload);
+      assert.equal(received.inventoryValue, "122.55");
+      assert.equal((await receive(offload)).replayed, true);
+      assert.deepEqual(
+        await rows("SELECT quantity,total_value FROM inventory WHERE company_id=903 AND stock_item_id=903"),
+        [{ quantity: "2.000", total_value: "122.55" }],
+      );
+      const after = await history();
+      assert.equal(after.status, "Received");
+      assert.deepEqual(after.revisions, before.revisions);
+      assert.equal(after.receipts.length, 1);
+      assert.equal(after.receipts[0].cost, "120.00");
+      assert.equal(after.receipts[0].local, "2.55");
+      assert.equal(after.receipts[0].inventoryValue, "122.55");
+      const postedCount = await count();
+      await assert.rejects(receive({ ...offload, requestKey: randomUUID() }), /receipt|received/i);
+      await assert.rejects(
+        correctOrder(
+          db,
+          { ...scope, canReview: true },
+          {
+            source: 901,
+            orderId: id,
+            version: 3,
+            requestKey: randomUUID(),
+            mode: "reverse",
+            date: draft.date,
+            reason: "Attempt after receipt",
+            evidence: "Negative control",
+            confirmGoodsNotReceived: true,
+            confirmNoRealCashReversal: true,
+          },
+        ),
+        /offload|recei|changed/i,
+      );
+      assert.equal(await count(), postedCount);
+      assert.deepEqual(await history(), after);
+      assert.deepEqual(
+        await rows(
+          "SELECT voucher_id FROM voucher_entries GROUP BY voucher_id HAVING sum(debit_amount)<>sum(credit_amount)",
+        ),
+        [],
+      );
+      assert.deepEqual(await rows("SELECT FROM inventory WHERE company_id=902"), []);
     },
   );
+  await t.test("one 3,001-line order survives split rates, resale and a single locally charged receipt", async () => {
+    const id = randomUUID();
+    await db.query(`BEGIN;
+      INSERT INTO locations(id,company_id,code,name)
+      SELECT i,901,'L'||i,'Source '||i FROM generate_series(10000,13000)i;
+      INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,total_value,average_rate)
+      SELECT 901,i,901,3,10,3.3333333 FROM generate_series(10000,13000)i`);
+    await saveDraft(db, scope, {
+      ...draft,
+      id,
+      requestKey: randomUUID(),
+      lines: Array.from({ length: 3001 }, (_, i) => ({
+        locationId: 10000 + i,
+        itemId: 901,
+        quantity: "3",
+        available: "3.000",
+        value: "10.00",
+      })),
+    });
+    await db.query("COMMIT");
+    await confirm(902, { ...approval, orderId: id, requestKey: randomUUID() });
+    const [pending] = (await resale(db, exporter)).orders;
+    assert.equal(pending.id, id);
+    await resale(db, exporter, {
+      companyId: 902,
+      orderId: id,
+      requestKey: randomUUID(),
+      version: pending.version,
+      review: pending.review,
+    });
+    const [trade] = await rows("SELECT trade_id FROM sales_transfer_links WHERE order_id=$1 AND trade_id IS NOT NULL", [
+      id,
+    ]);
+    const totals = await rows(
+      `SELECT count(*)::int AS lines,sum(p.line_total) AS amount
+      FROM sales_transfer_links l JOIN po_line_items p ON p.po_id=l.po_id
+      WHERE l.order_id=$1 GROUP BY l.po_id`,
+      [id],
+    );
+    assert.deepEqual(totals, Array(2).fill({ lines: 6002, amount: "30010.00" }));
+    const result = await receiveLinkedTrade(
+      {
+        tradeId: trade.trade_id,
+        expectedVersion: 1,
+        requestKey: randomUUID(),
+        postingDate: draft.date,
+        locationId: 903,
+        inventoryAccountId: 904,
+        arrivalEvidence: "Verified 9003 bales",
+        reason: "Large transfer",
+        confirmPhysicalArrival: true,
+        confirmNoAdditionalUnpostedCharges: true,
+        localCharges: [{ kind: "transport", description: "Local truck", amount: "0.01", creditAccountId: 912 }],
+      },
+      { actorUserId: "kol-test", actorRole: "Owner", initiatingCompanyId: 903 },
+    );
+    assert.equal(result.inventoryValue, "30010.01");
+    assert.deepEqual(
+      await rows("SELECT quantity,total_value FROM inventory WHERE company_id=903 AND stock_item_id=903"),
+      [{ quantity: "9005.000", total_value: "30132.56" }],
+    );
+    assert.equal(
+      (
+        await rows(
+          "SELECT FROM inventory WHERE location_id BETWEEN 10000 AND 13000 AND (quantity<>0 OR total_value<>0)",
+        )
+      ).length,
+      0,
+    );
+  });
+  await t.test("competing approvals issue the last bale and debit the supplier exactly once", async () => {
+    await db.query(
+      "UPDATE inventory SET quantity=1,total_value=11,average_rate=11 WHERE location_id=901 AND stock_item_id=901",
+    );
+    const ids = [randomUUID(), randomUUID()];
+    for (const id of ids) {
+      await db.query("BEGIN");
+      await saveDraft(db, scope, {
+        ...draft,
+        id,
+        requestKey: randomUUID(),
+        lines: [{ locationId: 901, itemId: 901, quantity: "1", available: "1.000", value: "11.00" }],
+      });
+      await db.query("COMMIT");
+    }
+    const balance = async () =>
+      (
+        await rows(
+          "SELECT sum(debit_amount-credit_amount)::numeric(20,2) AS amount FROM voucher_entries WHERE supplier_id=901",
+        )
+      )[0].amount;
+    const before = await balance();
+    const other = new pg.Client({ connectionString });
+    await other.connect();
+    try {
+      const results = await Promise.allSettled(
+        [db, other].map((client, i) =>
+          confirmSalesTransfer(client, scope, { ...approval, orderId: ids[i], requestKey: randomUUID() }, 902),
+        ),
+      );
+      assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+      const failed = results.find((r) => r.status === "rejected");
+      assert.match(String(failed.reason.cause ?? failed.reason), /stock|serializ|concurrent/i);
+      assert.deepEqual(
+        await rows("SELECT quantity,total_value FROM inventory WHERE location_id=901 AND stock_item_id=901"),
+        [{ quantity: "0.000", total_value: "0.00" }],
+      );
+      assert.equal(
+        (await rows("SELECT FROM sales_transfer_links WHERE order_id=ANY($1::uuid[]) AND po_id IS NOT NULL", [ids]))
+          .length,
+        1,
+      );
+      assert.equal(
+        (await rows("SELECT $1::numeric-$2::numeric AS delta", [await balance(), before]))[0].delta,
+        "11.00",
+      );
+    } finally {
+      await other.end();
+    }
+  });
 });
