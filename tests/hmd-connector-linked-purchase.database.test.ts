@@ -51,7 +51,7 @@ async function workbook(containerNumber: string, marker: string): Promise<Uint8A
     firstCode,
     "Bales",
     "3.000",
-    "100.00",
+    "80.00",
     "USD",
     "10.00",
     "5.00",
@@ -63,7 +63,7 @@ async function workbook(containerNumber: string, marker: string): Promise<Uint8A
     secondCode,
     "Sheets",
     "2.000",
-    "100.00",
+    "130.00",
     "USD",
     "",
     "",
@@ -564,8 +564,8 @@ describe("HMD canonical linked Properties purchase", () => {
     });
     expect(scopedView.plan.canonicalPlan.sourceOrderNumbers).toEqual([`EG-A-${suffix}`, `EG-B-${suffix}`]);
     expect(scopedView.plan.canonicalPlan.rows).toEqual([
-      expect.objectContaining({ stockItemId: world.stockItemId, quantity: "3.000", landedValue: "319.65" }),
-      expect.objectContaining({ stockItemId: destinationSecondItemId, quantity: "2.000", landedValue: "213.10" }),
+      expect.objectContaining({ stockItemId: world.stockItemId, quantity: "3.000", landedValue: "259.65" }),
+      expect.objectContaining({ stockItemId: destinationSecondItemId, quantity: "2.000", landedValue: "273.10" }),
     ]);
     expect(scopedView.plan.canonicalPlan.chargeJournals).toEqual([
       expect.objectContaining({
@@ -666,8 +666,8 @@ describe("HMD canonical linked Properties purchase", () => {
       ).rows
     ).toEqual(
       [
-        { stock_item_id: world.stockItemId, quantity: "3.000", total_value: "319.65" },
-        { stock_item_id: destinationSecondItemId, quantity: "2.000", total_value: "213.10" },
+        { stock_item_id: world.stockItemId, quantity: "3.000", total_value: "259.65" },
+        { stock_item_id: destinationSecondItemId, quantity: "2.000", total_value: "273.10" },
       ].sort((a, b) => a.stock_item_id - b.stock_item_id)
     );
     expect(
