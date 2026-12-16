@@ -24,11 +24,7 @@ export function renderTableFooter(
             {formatNumber(voucherGroups.reduce((s, v) => s + v.totalQty, 0))}
           </TableCell>
         )}
-        {col("costPrice") && <TableCell></TableCell>}
-        {col("pricePerBale") && <TableCell></TableCell>}
-        {col("costProfitBale") && <TableCell></TableCell>}
-        {col("hassanPrice") && <TableCell></TableCell>}
-        {col("hassanProfitBale") && <TableCell></TableCell>}
+        {renderEmptyRateCells(col)}
         {col("hassanProfitTotal") && (
           <TableCell
             className={`text-end font-mono ${profitColor(voucherGroups.reduce((s, v) => s + v.configuredProfit, 0))}`}
@@ -45,5 +41,16 @@ export function renderTableFooter(
         )}
       </TableRow>
     </TableFooter>
+  );
+}
+function renderEmptyRateCells(col: SalesReportBySaleViewProps["col"]) {
+  return (
+    <>
+      {col("costPrice") && <TableCell></TableCell>}
+      {col("pricePerBale") && <TableCell></TableCell>}
+      {col("costProfitBale") && <TableCell></TableCell>}
+      {col("hassanPrice") && <TableCell></TableCell>}
+      {col("hassanProfitBale") && <TableCell></TableCell>}
+    </>
   );
 }

@@ -45,8 +45,7 @@ type Props = {
  * one is visible at a time, including short landscape touch screens.
  */
 export function V5ProformaMobileLines(props: Props) {
-  const { onClear } = props;
-  const { multiplier = 1 } = props;
+  const { onClear, multiplier = 1 } = props;
   const language = useOptionalApplicationLanguage()?.language ?? "en";
   const tx = (key: Parameters<typeof duoMobileText>[0]) => duoMobileText(key, language);
   return (
@@ -110,7 +109,15 @@ export function V5ProformaMobileLines(props: Props) {
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
-                {renderNumericInput(raw, props.onQuantityChange, row, tx, error, short, props.variant)}
+                {renderNumericInput({
+                  raw,
+                  onQuantityChange: props.onQuantityChange,
+                  row,
+                  tx,
+                  error,
+                  short,
+                  variant: props.variant,
+                })}
               </label>
               <div className="min-w-0">
                 <span className="block text-sm font-medium">{tx("price")}</span>
@@ -172,15 +179,23 @@ export function V5ProformaMobileLines(props: Props) {
   );
 }
 
-function renderNumericInput(
-  raw: string,
-  onQuantityChange: (articleCode: string, value: string) => void,
-  row: MobileProformaRow,
-  tx: (key: Parameters<typeof duoMobileText>[0]) => string,
-  error: string | undefined,
-  short: number,
-  variant: Props["variant"]
-) {
+function renderNumericInput({
+  raw,
+  onQuantityChange,
+  row,
+  tx,
+  error,
+  short,
+  variant,
+}: {
+  raw: string;
+  onQuantityChange: (articleCode: string, value: string) => void;
+  row: MobileProformaRow;
+  tx: (key: Parameters<typeof duoMobileText>[0]) => string;
+  error: string | undefined;
+  short: number;
+  variant: Props["variant"];
+}) {
   return (
     <NumericInput
       inputMode="numeric"

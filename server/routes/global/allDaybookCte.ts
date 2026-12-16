@@ -1,14 +1,21 @@
 // Extracted from ./globalDaybookFeed.ts
 import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
 
-export function buildCte(
-  importedPo: string,
-  voucherWhere: string[],
-  offloadWhere: string[],
-  includeLinkedOffloads: boolean,
-  linkedDate: string,
-  linkedWhere: string[]
-) {
+export function buildCte({
+  importedPo,
+  voucherWhere,
+  offloadWhere,
+  includeLinkedOffloads,
+  linkedDate,
+  linkedWhere,
+}: {
+  importedPo: string;
+  voucherWhere: string[];
+  offloadWhere: string[];
+  includeLinkedOffloads: boolean;
+  linkedDate: string;
+  linkedWhere: string[];
+}) {
   return `
     WITH combined AS (
       SELECT
@@ -63,9 +70,11 @@ export function buildCte(
       INNER JOIN companies comp ON comp.id = c.company_id
       LEFT JOIN locations l ON l.id = co.location_id
       WHERE ${offloadWhere.join(" AND ")}
-      ${
-        includeLinkedOffloads
-          ? `
+      ${includeLinkedOffloads ? linkedOffloadUnion(linkedDate, linkedWhere) : ""}
+    )`;
+}
+function linkedOffloadUnion(linkedDate: string, linkedWhere: string[]) {
+  return `
       UNION ALL
       SELECT
         (-2147483648::double precision - r.id::double precision) AS id,
@@ -96,8 +105,5 @@ export function buildCte(
         FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
       ) totals ON totals.bales > 0
       WHERE ${linkedWhere.join(" AND ")}
-      `
-          : ""
-      }
-    )`;
+      `;
 }

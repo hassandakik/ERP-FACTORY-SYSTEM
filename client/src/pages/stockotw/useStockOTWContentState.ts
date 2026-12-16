@@ -155,15 +155,15 @@ export function useStockOTWContentState({
     );
   });
 
-  const columnFiltersReady = buildColumnFiltersReady(
+  const columnFiltersReady = buildColumnFiltersReady({
     hasLoadedSources,
     hasErrors,
     isLoading,
     fetchingContainers,
     fetchingOtwItems,
     isSupplierPartner,
-    fetchingSpContainers
-  );
+    fetchingSpContainers,
+  });
   const columnFilterScope = JSON.stringify([
     selectedCompany?.id,
     selectedCompany?.role,

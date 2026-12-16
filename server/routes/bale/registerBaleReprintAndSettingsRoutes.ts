@@ -236,6 +236,9 @@ function registerCustomerAndLocationReads(app: Express) {
     }
   });
 
+  registerLocationReads(app);
+}
+function registerLocationReads(app: Express) {
   app.get("/api/inventory-by-location/:locationId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

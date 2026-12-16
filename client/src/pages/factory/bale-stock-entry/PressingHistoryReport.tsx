@@ -68,7 +68,14 @@ export default function PressingHistoryReport(props: {
             </p>
           </div>
         </div>
-        {buildSimpleMode(model.simpleMode, model.report, model.key, model.allConfirmed, model.companyId, model.userId)}
+        {buildSimpleMode({
+          simpleMode: model.simpleMode,
+          report: model.report,
+          key: model.key,
+          allConfirmed: model.allConfirmed,
+          companyId: model.companyId,
+          userId: model.userId,
+        })}
       </div>
 
       <PressingHistoryReportContent
@@ -194,14 +201,21 @@ export default function PressingHistoryReport(props: {
   );
 }
 
-function buildSimpleMode(
-  simpleMode: boolean,
-  report: ReturnType<typeof usePressingHistoryReportState>["report"],
-  key: ReturnType<typeof usePressingHistoryReportState>["key"],
-  allConfirmed: ReturnType<typeof usePressingHistoryReportState>["allConfirmed"],
-  companyId: number,
-  userId: string
-) {
+function buildSimpleMode({
+  simpleMode,
+  report,
+  key,
+  allConfirmed,
+  companyId,
+  userId,
+}: {
+  simpleMode: boolean;
+  report: ReturnType<typeof usePressingHistoryReportState>["report"];
+  key: ReturnType<typeof usePressingHistoryReportState>["key"];
+  allConfirmed: ReturnType<typeof usePressingHistoryReportState>["allConfirmed"];
+  companyId: number;
+  userId: string;
+}) {
   return (
     !simpleMode && (
       <Button

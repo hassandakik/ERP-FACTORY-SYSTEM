@@ -105,14 +105,16 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
       ? projectGcOwnerWithdrawalForDisplay(props.viewVoucherEntries, props.entryBalances)
       : { entries: props.viewVoucherEntries, entryBalances: props.entryBalances };
 
-  const renderVoucherEntries = () =>
-    props.viewEntriesLoading ? (
-      <div className="space-y-2">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-      </div>
-    ) : (
+  const renderVoucherEntries = () => {
+    if (props.viewEntriesLoading)
+      return (
+        <div className="space-y-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      );
+    return (
       <div className="border rounded-lg overflow-hidden">
         {selectedVoucher.voucherType === "Purchase" ? (
           <PurchaseVoucherEntries
@@ -131,16 +133,16 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
             navigate={props.navigate}
           />
         ) : isSalesLike ? (
-          renderSalesVoucherEntries(
-            props.viewVoucherEntries,
-            props.viewProfitFilter,
+          renderSalesVoucherEntries({
+            viewVoucherEntries: props.viewVoucherEntries,
+            viewProfitFilter: props.viewProfitFilter,
             isPOSUser,
-            props.cashAccountBalance,
-            props.entryBalances,
-            props.selectedDialogRow,
-            props.setSelectedDialogRow,
-            props.formatAmount
-          )
+            cashAccountBalance: props.cashAccountBalance,
+            entryBalances: props.entryBalances,
+            selectedDialogRow: props.selectedDialogRow,
+            setSelectedDialogRow: props.setSelectedDialogRow,
+            formatAmount: props.formatAmount,
+          })
         ) : (
           <LedgerVoucherEntries
             selectedVoucher={selectedVoucher}
@@ -157,6 +159,7 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
         )}
       </div>
     );
+  };
   return (
     <>
       <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -226,16 +229,16 @@ export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
               />
             )}
             <div className="space-y-4">
-              {renderVoucherDetailsDialogDiv(
+              {renderVoucherDetailsDialogDiv({
                 showNoteItems,
                 language,
                 isRetailSale,
-                props.viewEntriesLoading,
+                viewEntriesLoading: props.viewEntriesLoading,
                 isSalesLike,
                 isPOSUser,
-                props.viewProfitFilter,
-                props.setViewProfitFilter
-              )}
+                viewProfitFilter: props.viewProfitFilter,
+                setViewProfitFilter: props.setViewProfitFilter,
+              })}
 
               {renderVoucherEntries()}
 

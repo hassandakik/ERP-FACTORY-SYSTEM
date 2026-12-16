@@ -9,7 +9,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function CustomerPurchaseHistory({ state }: { state: ReturnType<typeof useRetailSalesHistoryState> }) {
-  const { t } = useModuleTranslation(retailCatalog);
+  const { t } = useHistoryLabels();
   const { customer, setCustomer, customerTerm, setCustomerTerm, customersQuery, customerHistoryQuery } = state;
   return (
     <Card>
@@ -57,67 +57,82 @@ export function CustomerPurchaseHistory({ state }: { state: ReturnType<typeof us
           </>
         )}
 
-        {customerHistoryQuery.data && (
-          <div className="mt-2 space-y-2">
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-sm border p-2">
-                <div className="text-muted-foreground">{t("retail.retailSalesHistory.purchases")}</div>
-                <strong>{customerHistoryQuery.data.summary.saleCount}</strong>
-              </div>
-              <div className="rounded-sm border p-2">
-                <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
-                <strong>
-                  <ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} />
-                </strong>
-              </div>
-              <div className="rounded-sm border p-2">
-                <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
-                <strong>
-                  <ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} />
-                </strong>
-              </div>
-              <div className="rounded-sm border p-2">
-                <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
-                <strong>
-                  {customerHistoryQuery.data.summary.lastPurchaseAt
-                    ? new Date(customerHistoryQuery.data.summary.lastPurchaseAt).toLocaleDateString()
-                    : "—"}
-                </strong>
-              </div>
-            </div>
-            {customerHistoryQuery.data.returns.length > 0 && (
-              <div className="space-y-1 rounded-sm border p-2 text-xs">
-                <div className="font-medium">{t("retail.retailSalesHistory.returns")}</div>
-                {customerHistoryQuery.data.returns.map((entry) => (
-                  <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
-                    <span>
-                      Sale #{entry.saleId} · {entry.items.length} item(s)
-                    </span>
-                    <span>
-                      -<ViewUsdNumber value={entry.refundAmount} />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {customerHistoryQuery.data.exchanges.length > 0 && (
-              <div className="space-y-1 rounded-sm border p-2 text-xs">
-                <div className="font-medium">{t("retail.retailSalesHistory.exchanges")}</div>
-                {customerHistoryQuery.data.exchanges.map((entry) => (
-                  <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
-                    <span>
-                      Sale #{entry.originalSaleId} → #{entry.newSaleId}
-                    </span>
-                    <span>
-                      <ViewUsdNumber value={entry.refundValue} />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {renderPurchaseTotals(state, t)}
       </CardContent>
     </Card>
   );
+}
+
+function renderPurchaseTotals(
+  state: ReturnType<typeof useRetailSalesHistoryState>,
+  t: ReturnType<typeof useHistoryLabels>["t"]
+) {
+  const { customerHistoryQuery } = state;
+  return (
+    <>
+      {customerHistoryQuery.data && (
+        <div className="mt-2 space-y-2">
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+            <div className="rounded-sm border p-2">
+              <div className="text-muted-foreground">{t("retail.retailSalesHistory.purchases")}</div>
+              <strong>{customerHistoryQuery.data.summary.saleCount}</strong>
+            </div>
+            <div className="rounded-sm border p-2">
+              <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
+              <strong>
+                <ViewUsdNumber value={customerHistoryQuery.data.summary.totalSpent} />
+              </strong>
+            </div>
+            <div className="rounded-sm border p-2">
+              <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
+              <strong>
+                <ViewUsdNumber value={customerHistoryQuery.data.summary.totalRefunded} />
+              </strong>
+            </div>
+            <div className="rounded-sm border p-2">
+              <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
+              <strong>
+                {customerHistoryQuery.data.summary.lastPurchaseAt
+                  ? new Date(customerHistoryQuery.data.summary.lastPurchaseAt).toLocaleDateString()
+                  : "—"}
+              </strong>
+            </div>
+          </div>
+          {customerHistoryQuery.data.returns.length > 0 && (
+            <div className="space-y-1 rounded-sm border p-2 text-xs">
+              <div className="font-medium">{t("retail.retailSalesHistory.returns")}</div>
+              {customerHistoryQuery.data.returns.map((entry) => (
+                <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
+                  <span>
+                    Sale #{entry.saleId} · {entry.items.length} item(s)
+                  </span>
+                  <span>
+                    -<ViewUsdNumber value={entry.refundAmount} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {customerHistoryQuery.data.exchanges.length > 0 && (
+            <div className="space-y-1 rounded-sm border p-2 text-xs">
+              <div className="font-medium">{t("retail.retailSalesHistory.exchanges")}</div>
+              {customerHistoryQuery.data.exchanges.map((entry) => (
+                <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
+                  <span>
+                    Sale #{entry.originalSaleId} → #{entry.newSaleId}
+                  </span>
+                  <span>
+                    <ViewUsdNumber value={entry.refundValue} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+function useHistoryLabels() {
+  return useModuleTranslation(retailCatalog);
 }

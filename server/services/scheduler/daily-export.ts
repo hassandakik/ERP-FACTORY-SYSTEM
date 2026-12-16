@@ -242,7 +242,7 @@ export async function runDailyExport(): Promise<boolean> {
           ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
       );
 
-      await finishExportRunWithError(
+      await finishExportRunWithError({
         runId,
         finalStatus,
         emailSuccess,
@@ -250,8 +250,8 @@ export async function runDailyExport(): Promise<boolean> {
         emailAttempts,
         waSuccess,
         waError,
-        waAttempts
-      );
+        waAttempts,
+      });
 
       return finalStatus !== "failed";
     } finally {

@@ -107,61 +107,13 @@ export async function postLinkedLocalChargesTx(
   const companyId = data.trade.destinationCompanyId;
   if (actor.initiatingCompanyId !== companyId)
     throw refuse("Post local offload charges from the receiving ERP company");
-  await assertTransactionCompanyScope(tx, companyId);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('linked-local-offload-accounts'),${companyId})`);
-  const ids = [...new Set(charges.map((c) => c.creditAccountId))];
-  const selected = await lockChargeAccounts(tx, companyId, ids);
-  const reserved = new Set([
-    inventoryAccountId,
-    data.policy.destinationGitAccountId,
-    data.policy.destinationPayableAccountId,
-  ]);
-  const invalid = selected.filter((a) => !creditTypes.has(a.accountType) || reserved.has(a.id));
-  if (invalid.length)
-    throw refuse(
-      `Local charges must be paid from a cash, bank, asset, liability or Loans (agent) account, not ${invalid.map((a) => `"${a.name}" (${a.accountType})`).join(", ")}. The charge is already added to the received stock value; choose the account that paid it or is owed for it.`
-    );
-  const forbidden = await tx.execute<{
-    id: number;
-  }>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`,`
-  )})
-    AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
-    OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${companyId} AND s.parent_credit_account_id=a.id)
-    OR EXISTS(SELECT 1 FROM public.properties_cutover_reporting_pairs p WHERE a.id IN(p.left_ledger_account_id,p.right_ledger_account_id)))`);
-  if (forbidden.rows.length) throw refuse("Local offload charges cannot credit an enrolled intercompany account");
-  // Like the ordinary offload: one Payment voucher per charge, e.g.
+  await verifyChargeAccountsTx(tx, data, inventoryAccountId, charges); // Like the ordinary offload: one Payment voucher per charge, e.g.
   // "Duties paid for <container>" and "Transport charges paid for <container>".
   const vouchers: { position: number; kind: LinkedLocalCharge["kind"]; amount: string; voucherId: number }[] = [];
   for (const [position, c] of charges.entries()) {
     let debitAccountId = inventoryAccountId;
     if (basis === "historical-periodic") {
-      const [code, name] = expenseCodes[c.kind];
-      let expense = await tx
-        .select()
-        .from(ledgerAccounts)
-        .where(
-          and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, code), isNull(ledgerAccounts.deletedAt))
-        )
-        .limit(2);
-      if (!expense.length) {
-        const helper = await findOrCreateImportChargeAccounts(tx, companyId);
-        const id = await helper.expense(code, name);
-        expense = await tx
-          .select()
-          .from(ledgerAccounts)
-          .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, id)))
-          .limit(2);
-      }
-      if (
-        expense.length !== 1 ||
-        !expense[0].active ||
-        expense[0].deletedAt ||
-        !expenseTypes.has(expense[0].accountType)
-      )
-        throw new Error("Existing local import expense account is unavailable or ambiguous: " + code);
-      debitAccountId = expense[0].id;
+      debitAccountId = await chargeExpenseTx(tx, companyId, c);
     }
     const narration = linkedLocalChargePhrase(c, data.physical.containerNumber);
     const lines: ErpVoucherLine[] = [
@@ -235,4 +187,58 @@ async function lockChargeAccounts(tx: DbTransaction, companyId: number, ids: num
       "A selected local charge account is missing, inactive or belongs to another company. Refresh and choose the cash, bank, agent or payable account the charge was paid from."
     );
   return selected;
+}
+async function verifyChargeAccountsTx(
+  tx: DbTransaction,
+  data: TradeData,
+  inventoryAccountId: number,
+  charges: readonly LinkedLocalCharge[]
+) {
+  const companyId = data.trade.destinationCompanyId;
+  await assertTransactionCompanyScope(tx, companyId);
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('linked-local-offload-accounts'),${companyId})`);
+  const ids = [...new Set(charges.map((c) => c.creditAccountId))];
+  const selected = await lockChargeAccounts(tx, companyId, ids);
+  const reserved = new Set([
+    inventoryAccountId,
+    data.policy.destinationGitAccountId,
+    data.policy.destinationPayableAccountId,
+  ]);
+  const invalid = selected.filter((a) => !creditTypes.has(a.accountType) || reserved.has(a.id));
+  if (invalid.length)
+    throw refuse(
+      `Local charges must be paid from a cash, bank, asset, liability or Loans (agent) account, not ${invalid.map((a) => `"${a.name}" (${a.accountType})`).join(", ")}. The charge is already added to the received stock value; choose the account that paid it or is owed for it.`
+    );
+  const forbidden = await tx.execute<{
+    id: number;
+  }>(sql`SELECT a.id FROM public.ledger_accounts a WHERE a.id IN (${sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`,`
+  )})
+    AND (EXISTS(SELECT 1 FROM public.intercompany_account_links l WHERE l.active AND a.id IN(l.source_ledger_account_id,l.dest_ledger_account_id))
+    OR EXISTS(SELECT 1 FROM public.company_settings s WHERE s.company_id=${companyId} AND s.parent_credit_account_id=a.id)
+    OR EXISTS(SELECT 1 FROM public.properties_cutover_reporting_pairs p WHERE a.id IN(p.left_ledger_account_id,p.right_ledger_account_id)))`);
+  if (forbidden.rows.length) throw refuse("Local offload charges cannot credit an enrolled intercompany account");
+}
+async function chargeExpenseTx(tx: DbTransaction, companyId: number, c: LinkedLocalCharge) {
+  const [code, name] = expenseCodes[c.kind];
+  let expense = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.code, code), isNull(ledgerAccounts.deletedAt))
+    )
+    .limit(2);
+  if (!expense.length) {
+    const helper = await findOrCreateImportChargeAccounts(tx, companyId);
+    const id = await helper.expense(code, name);
+    expense = await tx
+      .select()
+      .from(ledgerAccounts)
+      .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, id)))
+      .limit(2);
+  }
+  if (expense.length !== 1 || !expense[0].active || expense[0].deletedAt || !expenseTypes.has(expense[0].accountType))
+    throw new Error("Existing local import expense account is unavailable or ambiguous: " + code);
+  return expense[0].id;
 }

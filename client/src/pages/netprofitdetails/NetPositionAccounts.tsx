@@ -1,3 +1,4 @@
+import { useReportControlLabels } from "@/i18n/reportControlLabels";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { Button } from "@/components/ui/button";
@@ -19,14 +20,15 @@ function GroupControls({
   companyId?: number;
   setBulkGroups: (value: GroupExpansion) => void;
 }) {
+  const labels = useReportControlLabels();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <div role="group" aria-label="Net Position group controls" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={labels.group} className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => setBulkGroups({ companyId, open: true })}>
-          Show All
+          {labels.show}
         </Button>
         <Button size="sm" variant="outline" onClick={() => setBulkGroups({ companyId, open: false })}>
-          Hide All
+          {labels.hide}
         </Button>
       </div>
       {accountOrder.canArrange && (

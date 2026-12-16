@@ -1,3 +1,4 @@
+import { useLedgerRules } from "./useLedgerRules";
 // Extracted from ./SupplierDetailDialog.tsx to keep that module under the source-size cap.
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,6 @@ import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
-import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { supplierLedgerColumns } from "./supplierColumns";
 import { useSupplierOrderMenus, SupplierOrderTable } from "./SupplierOrderTable";
 
 export function SupplierDetailDialogTabsSection({
@@ -59,14 +58,14 @@ export function SupplierDetailDialogTabsSection({
   | "dateFilter"
 >) {
   const poHeaders = useSupplierOrderMenus(sortedPOs, supplier, companyFilter, destinationFilter, dateFilter);
-  const ledgerRules = useLedgerRules(
+  const ledgerRules = useLedgerRules({
     displayedRows,
     supplier,
     companyFilter,
     destinationFilter,
     dateFilter,
-    hidePayments
-  );
+    hidePayments,
+  });
   const shownLedgerRows = ledgerRules.filteredRows;
   return (
     <Tabs
@@ -258,23 +257,6 @@ function renderTableHeader(destinationFilter: string) {
         </TableHead>
       </TableRow>
     </TableHeader>
-  );
-}
-
-function useLedgerRules(
-  displayedRows: import("./supplierDisplay").SupplierLedgerRow[],
-  supplier: import("./supplierDisplay").SupplierWithStats | null,
-  companyFilter: string,
-  destinationFilter: string,
-  dateFilter: import("./ledgerSummaries").SupplierDateFilter,
-  hidePayments: boolean
-) {
-  return useToolbarColumnRules(
-    displayedRows,
-    supplierLedgerColumns,
-    `supplier-ledger:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}:${hidePayments}`,
-    "supplier-ledger",
-    "Supplier transactions"
   );
 }
 

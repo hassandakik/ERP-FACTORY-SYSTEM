@@ -80,14 +80,14 @@ export function CreateMixBatchDialogSection({
 
       <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
-          renderSupplierSource(
+          renderSupplierSource({
             supplierOpen,
             setSupplierOpen,
             selectedSupplier,
             stockedSuppliers,
             handleSourceIdChange,
-            selectedSourceId
-          )
+            selectedSourceId,
+          })
         ) : (
           <Select value={selectedSourceId} onValueChange={handleSourceIdChange}>
             <SelectTrigger data-testid="select-batch-source">
@@ -140,14 +140,14 @@ export function CreateMixBatchDialogSection({
   );
 }
 
-function renderSupplierSource(
-  supplierOpen: boolean,
-  setSupplierOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  selectedSupplier: (SupplierRawStock & { supplierId: number }) | undefined,
-  stockedSuppliers: (SupplierRawStock & { supplierId: number })[],
-  handleSourceIdChange: (id: string) => void,
-  selectedSourceId: string
-) {
+function renderSupplierSource({
+  supplierOpen,
+  setSupplierOpen,
+  selectedSupplier,
+  stockedSuppliers,
+  handleSourceIdChange,
+  selectedSourceId,
+}: SupplierSourceProps) {
   return (
     <Popover open={supplierOpen} onOpenChange={setSupplierOpen}>
       <PopoverTrigger asChild>
@@ -209,3 +209,12 @@ function renderSupplierSource(
     </Popover>
   );
 }
+
+type SupplierSourceProps = {
+  supplierOpen: boolean;
+  setSupplierOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  selectedSupplier: (SupplierRawStock & { supplierId: number }) | undefined;
+  stockedSuppliers: (SupplierRawStock & { supplierId: number })[];
+  handleSourceIdChange: (id: string) => void;
+  selectedSourceId: string;
+};

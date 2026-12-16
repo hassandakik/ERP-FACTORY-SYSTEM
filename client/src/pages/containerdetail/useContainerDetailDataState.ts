@@ -213,14 +213,14 @@ export function useContainerDetailDataState(
     });
   };
 
-  const uploadDocMutation = useUploadDocMutation(
+  const uploadDocMutation = useUploadDocMutation({
     recordChanges,
     containerId,
     setShowUploadDialog,
     setUploadDocTypeId,
     setUploadFile,
-    toast
-  );
+    toast,
+  });
   return {
     formatDisplayDate,
     containerId,

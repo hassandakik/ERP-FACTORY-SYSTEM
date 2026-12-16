@@ -37,14 +37,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
 
   const deleteMutation = useFactoryDaybookDelete(fd);
 
-  const isCostEditable = (entry: DaybookEntry) => {
-    if (!fd.isAdminOrOwner) return false;
-    if (!CONTAINER_COST_TX_TYPES.has(entry.txType)) return false;
-    if (entry.id < 0) return false; // synthetic/voucher rows
-    if (entry.referenceTable === "vouchers") return false;
-    return true;
-  };
-
+  const isCostEditable = (entry: DaybookEntry) => canEditCost(entry, fd.isAdminOrOwner);
   const costEditMutation = useMutation({
     mutationFn: async ({ entryId, newAmount, reason }: { entryId: number; newAmount: string; reason: string }) => {
       const res = await factoryApiRequest("PATCH", `/api/factory/daybook/${entryId}/cost-edit`, { newAmount, reason });
@@ -228,4 +221,11 @@ function useFactoryDaybookDelete(fd: ReturnType<typeof useFactoryDaybookActions>
     },
   });
   return deleteMutation;
+}
+function canEditCost(entry: DaybookEntry, admin: unknown) {
+  if (!admin) return false;
+  if (!CONTAINER_COST_TX_TYPES.has(entry.txType)) return false;
+  if (entry.id < 0) return false; // synthetic/voucher rows
+  if (entry.referenceTable === "vouchers") return false;
+  return true;
 }

@@ -62,7 +62,7 @@ function EndContractForm({
   }, [defaultCashboxId]);
   const [refundNotes, setRefundNotes] = useState("");
 
-  const end = useEnd(
+  const end = useEnd({
     apiBase,
     contract,
     endDate,
@@ -74,8 +74,8 @@ function EndContractForm({
     refundNotes,
     toast,
     unitId,
-    onClose
-  );
+    onClose,
+  });
 
   return (
     <div className="space-y-3 pt-3">
@@ -222,20 +222,33 @@ function EndContractForm({
   );
 }
 
-function useEnd(
-  apiBase: string,
-  contract: Contract,
-  endDate: string,
-  notes: string,
-  refundGuarantee: boolean,
-  hasRemainingGuarantee: boolean,
-  refundAmount: string,
-  refundAccountId: string,
-  refundNotes: string,
-  toast: ReturnType<typeof useToast>["toast"],
-  unitId: number,
-  onClose: () => void
-) {
+function useEnd({
+  apiBase,
+  contract,
+  endDate,
+  notes,
+  refundGuarantee,
+  hasRemainingGuarantee,
+  refundAmount,
+  refundAccountId,
+  refundNotes,
+  toast,
+  unitId,
+  onClose,
+}: {
+  apiBase: string;
+  contract: Contract;
+  endDate: string;
+  notes: string;
+  refundGuarantee: boolean;
+  hasRemainingGuarantee: boolean;
+  refundAmount: string;
+  refundAccountId: string;
+  refundNotes: string;
+  toast: ReturnType<typeof useToast>["toast"];
+  unitId: number;
+  onClose: () => void;
+}) {
   return useMutation({
     mutationFn: () =>
       apiRequest("POST", `${apiBase}/contracts/${contract.id}/end`, {

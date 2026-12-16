@@ -87,7 +87,7 @@ export function registerOffloadOptionalToggle(app: Express) {
     async (req, res) => {
       try {
         const access = await assertActiveCompanyAccess(req);
-        const offloadId = /^-?[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
+        const offloadId = parseOffloadId(req.params.id);
         if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
         if (req.body.managementCostCorrection) return await sendManagementCostCorrection(req, res, access, offloadId);
@@ -128,28 +128,35 @@ export function registerOffloadOptionalToggle(app: Express) {
         const outcome = await executeOffloadToggle(toggleInput);
         res.json({ optional: outcome.optional, replayed: outcome.replayed, message: outcome.message });
       } catch (error: unknown) {
-        if (
-          Number(req.params.id) < 0 &&
-          (error instanceof LinkedReceiptCorrectionBlocked ||
-            (error instanceof StockMovementValidationError && error.code === "STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))
-        ) {
-          return res.status(409).json({ message: error.message, code: error.code });
-        }
-        if (error instanceof VoucherCorrectionError) {
-          return res.status(error.statusCode).json({ message: error.message, code: error.code });
-        }
-        if (error instanceof IntercompanyEditError) {
-          return res.status(error.status).json({ message: error.message, code: error.code });
-        }
-        if (error instanceof OffloadOptionalToggleError) {
-          return res.status(error.status).json({ message: error.message, code: error.code });
-        }
-        if (error instanceof DurableFinancialOperationError) {
-          return res.status(financialOperationErrorStatus(error)).json({ message: error.message, code: error.code });
-        }
-        logger.error("Error toggling offload optional:", { error: error });
-        return sendCompanyAccessError(res, error);
+        return respondToToggleError(req, res, error);
       }
     }
   );
+}
+
+function respondToToggleError(req: import("express").Request, res: import("express").Response, error: unknown) {
+  if (
+    Number(req.params.id) < 0 &&
+    (error instanceof LinkedReceiptCorrectionBlocked ||
+      (error instanceof StockMovementValidationError && error.code === "STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))
+  ) {
+    return res.status(409).json({ message: error.message, code: error.code });
+  }
+  if (error instanceof VoucherCorrectionError) {
+    return res.status(error.statusCode).json({ message: error.message, code: error.code });
+  }
+  if (error instanceof IntercompanyEditError) {
+    return res.status(error.status).json({ message: error.message, code: error.code });
+  }
+  if (error instanceof OffloadOptionalToggleError) {
+    return res.status(error.status).json({ message: error.message, code: error.code });
+  }
+  if (error instanceof DurableFinancialOperationError) {
+    return res.status(financialOperationErrorStatus(error)).json({ message: error.message, code: error.code });
+  }
+  logger.error("Error toggling offload optional:", { error: error });
+  return sendCompanyAccessError(res, error);
+}
+function parseOffloadId(id: string) {
+  return /^-?[1-9]\d*$/.test(id) ? Number(id) : NaN;
 }

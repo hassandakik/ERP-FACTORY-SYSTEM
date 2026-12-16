@@ -1,10 +1,10 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8894,
+    "scannedFiles": 8926,
     "perRoot": {
-      "server": 4728,
-      "shared": 324,
+      "server": 4759,
+      "shared": 325,
       "scripts": 365,
       "migrations": 182,
       "tests": 3292
@@ -3647,7 +3647,7 @@
       "findingId": "RSQL-0153",
       "id": "b769f8031fcf847fd28f",
       "path": "server/offline/browserSync/browserSyncApply.ts",
-      "line": 101,
+      "line": 87,
       "category": "query-text",
       "sink": "client.query",
       "context": "priorReceipt",
@@ -3665,7 +3665,7 @@
       "findingId": "RSQL-0154",
       "id": "306411816f9e855fbbc9",
       "path": "server/offline/browserSync/browserSyncApply.ts",
-      "line": 130,
+      "line": 116,
       "category": "query-text",
       "sink": "client.query",
       "context": "insertReceipt",
@@ -3683,7 +3683,7 @@
       "findingId": "RSQL-0155",
       "id": "12839514c4b9afc3f53a",
       "path": "server/offline/browserSync/browserSyncApply.ts",
-      "line": 296,
+      "line": 282,
       "category": "query-text",
       "sink": "pool.query",
       "context": "listBrowserReceipts",
@@ -6179,7 +6179,7 @@
       "findingId": "RSQL-0265",
       "id": "3a18ca71b3740e220831",
       "path": "server/routes/factory/customer-orders/loadingDispatchPoExportData.ts",
-      "line": 35,
+      "line": 29,
       "category": "indirect-query-text",
       "sink": "tx.execute",
       "context": "query",
@@ -8328,9 +8328,9 @@
     },
     {
       "findingId": "RSQL-0364",
-      "id": "a687ad0a1cc70f8277a4",
+      "id": "72c222fe942f5a056d97",
       "path": "server/routes/global/allDaybookCte.ts",
-      "line": 12,
+      "line": 19,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCte",
@@ -8351,23 +8351,13 @@
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
-          "expression": "linkedDate",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
-          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
-        },
-        {
-          "expression": "linkedReceiptEffectiveSql",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
-          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
-        },
-        {
-          "expression": "linkedWhere.join(\" AND \")",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
-          "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
+          "expression": "linkedOffloadUnion(linkedDate, linkedWhere)",
+          "source": "server/routes/global/allDaybookCte.ts linkedOffloadUnion",
+          "validation": "The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL."
         }
       ],
       "userControlled": "no",
-      "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL.",
+      "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -8377,26 +8367,26 @@
     },
     {
       "findingId": "RSQL-0365",
-      "id": "068f24e2902200d89f41",
+      "id": "b4f2dbe25c2547703b0e",
       "path": "server/routes/global/allDaybookCte.ts",
-      "line": 68,
+      "line": 77,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "buildCte",
+      "context": "linkedOffloadUnion",
       "dynamicInputs": [
         {
           "expression": "linkedDate",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (linkedOffloadUnion via buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
           "expression": "linkedReceiptEffectiveSql",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (linkedOffloadUnion via buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
           "expression": "linkedWhere.join(\" AND \")",
-          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
+          "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (linkedOffloadUnion via buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         }
       ],
@@ -17290,7 +17280,7 @@
       "findingId": "RSQL-0784",
       "id": "4fbc6eadcb97e1dfeb67",
       "path": "server/services/intercompany/cancel.ts",
-      "line": 183,
+      "line": 174,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "applyLinkedCancellationTx",
@@ -17542,7 +17532,7 @@
       "findingId": "RSQL-0797",
       "id": "84f375f86dd56239342c",
       "path": "server/services/intercompany/reversePeriodicLinkedReceiptTx.ts",
-      "line": 126,
+      "line": 95,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "reversePeriodicLinkedReceiptTx",
@@ -20200,7 +20190,7 @@
       "findingId": "RSQL-0919",
       "id": "726fbf74215e2e183bf9",
       "path": "server/services/voucher/runDaybookChunkQuery.ts",
-      "line": 24,
+      "line": 28,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "daybookCursorCondition",
@@ -20218,7 +20208,7 @@
       "findingId": "RSQL-0920",
       "id": "0d4c25f3a6d7313b1380",
       "path": "server/services/voucher/runDaybookChunkQuery.ts",
-      "line": 25,
+      "line": 29,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "daybookCursorCondition",
@@ -20236,7 +20226,7 @@
       "findingId": "RSQL-0921",
       "id": "df13c61d9a2b0cbb9cad",
       "path": "server/services/voucher/runDaybookChunkQuery.ts",
-      "line": 93,
+      "line": 97,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runDaybookChunkQuery",
@@ -26538,7 +26528,7 @@
       "findingId": "RSQL-1198",
       "id": "ff7543f55008fc897a30",
       "path": "tests/helpers/intercompanyTradeFixture.ts",
-      "line": 23,
+      "line": 28,
       "category": "indirect-query-text",
       "sink": "client.query",
       "context": "createIntercompanyTradeWorld.q",

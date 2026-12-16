@@ -63,35 +63,13 @@ export function usePressingHistoryColumnRules({
   live,
   liveReady,
   corrections,
-}: {
-  companyId: number;
-  userId: string;
-  filters: PressingReportFilters;
-  live?: PressingReportResponse;
-  liveReady: boolean;
-  corrections: boolean;
-}) {
-  const selectedCompany = useOptionalCompany()?.selectedCompany;
-  const sameCompany = !selectedCompany || selectedCompany.id === companyId;
-  const scopeFilters = { ...filters, page: 1, limit: 250, asOf: undefined };
-  const scope = JSON.stringify([companyId, userId, selectedCompany?.role, scopeFilters]);
-  const [requestedScope, setRequestedScope] = useState<string | null>(null);
-  const requested = requestedScope === scope;
-  if (requestedScope !== null && !requested) setRequestedScope(null);
-  const [pageState, setPageState] = useState({ scope, page: 1 });
-  const page = pageState.scope === scope ? pageState.page : 1;
-  const setPage = (value: number) => setPageState({ scope, page: value });
-  const snapshot = useQuery({
-    queryKey: [ROOT, "data", companyId, userId, "column-history", scope],
-    enabled: requested && sameCompany && !corrections,
-    queryFn: ({ signal }) => readPressingColumnHistory(scopeFilters, signal),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    placeholderData: () => undefined,
-    retry: false,
-  });
-  // A genuinely complete single-page result needs no additional network reads.
+}: HistoryRuleOptions) {
+  const { scope, sameCompany, requested, setRequestedScope, page, setPage, snapshot } = useHistorySnapshot(
+    companyId,
+    userId,
+    filters,
+    corrections
+  ); // A genuinely complete single-page result needs no additional network reads.
   const singlePage = buildSinglePage(liveReady, live, filters);
   const complete =
     sameCompany && !corrections
@@ -155,3 +133,35 @@ function buildSinglePage(liveReady: boolean, live: PressingReportResponse | unde
     ? live
     : undefined;
 }
+function useHistorySnapshot(companyId: number, userId: string, filters: PressingReportFilters, corrections: boolean) {
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const sameCompany = !selectedCompany || selectedCompany.id === companyId;
+  const scopeFilters = { ...filters, page: 1, limit: 250, asOf: undefined };
+  const scope = JSON.stringify([companyId, userId, selectedCompany?.role, scopeFilters]);
+  const [requestedScope, setRequestedScope] = useState<string | null>(null);
+  const requested = requestedScope === scope;
+  if (requestedScope !== null && !requested) setRequestedScope(null);
+  const [pageState, setPageState] = useState({ scope, page: 1 });
+  const page = pageState.scope === scope ? pageState.page : 1;
+  const setPage = (value: number) => setPageState({ scope, page: value });
+  const snapshot = useQuery({
+    queryKey: [ROOT, "data", companyId, userId, "column-history", scope],
+    enabled: requested && sameCompany && !corrections,
+    queryFn: ({ signal }) => readPressingColumnHistory(scopeFilters, signal),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    placeholderData: () => undefined,
+    retry: false,
+  });
+  return { scope, sameCompany, requested, setRequestedScope, page, setPage, snapshot };
+}
+
+type HistoryRuleOptions = {
+  companyId: number;
+  userId: string;
+  filters: PressingReportFilters;
+  live?: PressingReportResponse;
+  liveReady: boolean;
+  corrections: boolean;
+};

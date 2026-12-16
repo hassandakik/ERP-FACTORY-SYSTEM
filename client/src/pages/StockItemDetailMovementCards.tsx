@@ -218,26 +218,8 @@ function PurchaseHistoryCard({
                   ))}
                 </TableBody>
                 <TableFooter>
-                  {purchases.active && (
-                    <TableRow className="text-muted-foreground" data-testid="stock-detail-purchases-shown-total">
-                      <TableCell>Shown</TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatSmartNumber(sum(purchaseRows, (row) => row.quantity))}
-                      </TableCell>
-                      <TableCell className="text-end font-mono">
-                        {formatAmount(sum(purchaseRows, (row) => row.amount))}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  <TableRow className="font-semibold">
-                    <TableCell>Total</TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity))}
-                    </TableCell>
-                    <TableCell className="text-end font-mono">
-                      {formatAmount(sum(itemDetails.purchases, (row) => row.amount))}
-                    </TableCell>
-                  </TableRow>
+                  {purchases.active && renderShownPurchases(purchaseRows, formatAmount)}
+                  {renderPurchaseTotal(itemDetails, formatAmount)}
                 </TableFooter>
               </Table>
             </div>
@@ -247,5 +229,30 @@ function PurchaseHistoryCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderPurchaseTotal(itemDetails: StockItemDetails, formatAmount: FormatAmount) {
+  return (
+    <TableRow className="font-semibold">
+      <TableCell>Total</TableCell>
+      <TableCell className="text-end font-mono">
+        {formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity))}
+      </TableCell>
+      <TableCell className="text-end font-mono">
+        {formatAmount(sum(itemDetails.purchases, (row) => row.amount))}
+      </TableCell>
+    </TableRow>
+  );
+}
+function renderShownPurchases(purchaseRows: StockItemDetails["purchases"], formatAmount: FormatAmount) {
+  return (
+    <TableRow className="text-muted-foreground" data-testid="stock-detail-purchases-shown-total">
+      <TableCell>Shown</TableCell>
+      <TableCell className="text-end font-mono">
+        {formatSmartNumber(sum(purchaseRows, (row) => row.quantity))}
+      </TableCell>
+      <TableCell className="text-end font-mono">{formatAmount(sum(purchaseRows, (row) => row.amount))}</TableCell>
+    </TableRow>
   );
 }

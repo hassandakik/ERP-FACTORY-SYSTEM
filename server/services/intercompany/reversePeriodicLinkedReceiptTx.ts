@@ -28,38 +28,7 @@ function refuse(message: string): never {
  * A replacement is a new receipt, not a rewrite of this original posting. */
 export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: Input) {
   const { companyId, receiptId, businessDay, actor } = input;
-  const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId });
-  if (
-    !input.confirmedErroneousCharges ||
-    current.basis !== "historical-periodic" ||
-    current.state !== "active" ||
-    current.version !== input.expectedVersion ||
-    current.postingDate !== input.expectedPostingDate ||
-    current.originalPostingDate !== businessDay ||
-    current.postingDate !== businessDay ||
-    (current.version !== 1 && !current.hold)
-  ) {
-    refuse("Only an active, unchanged same-day periodic offload with mistaken charges can be reversed here.");
-  }
-  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${businessDay}::date)`);
-  const guard = await tx.execute<{ ok: boolean }>(sql`
-    SELECT NOT EXISTS(SELECT 1 FROM public.container_sales s WHERE s.company_id=${companyId} AND s.container_id=${current.containerId})
-      AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_key='ic-linked-container-sold:'||${current.tradeId})
-      AND NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
-        AND a.source_kind IN ('container-charge','container-line') AND
-        (a.payload->>'offloadId'=${String(-receiptId)} OR a.payload->'offloadIds' @> to_jsonb(${-receiptId}::int)))
-      AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_type='intercompany-linked-receipt-lifecycle'
-        AND a.payload->>'receiptId'=${String(receiptId)} AND
-        (a.payload->>'mode' IS DISTINCT FROM 'hold' OR a.payload->>'action' NOT IN ('suspend','restore')
-          OR a.payload->>'stockDay' IS DISTINCT FROM ${businessDay}))
-      AND NOT EXISTS(SELECT 1 FROM public.intercompany_destination_receipt_items ri
-        JOIN public.canonical_stock_movements m ON m.company_id=${companyId} AND m.location_id=${current.locationId}
-          AND m.stock_item_id=ri.stock_item_id AND m.id>ri.canonical_movement_id
-        WHERE ri.receipt_id=${receiptId} AND NOT (m.source_type IN ('intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
-          AND m.source_id=${String(receiptId)} AND (m.occurred_at AT TIME ZONE 'UTC')::date=${businessDay}::date))
-      AS ok`);
-  if (guard.rows[0]?.ok !== true)
-    refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
+  const current = await verifyReversalTx(tx, input);
   const proof = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId, receiptId });
   const original = new Map(proof.evidence.map((row) => [row.stockItemId, row]));
   for (const item of proof.plan) {
@@ -128,4 +97,40 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
     if (removed.rows.length !== retired.length) refuse("Could not retire all reversed charge vouchers.");
   }
   return { state: "reversed" as const, version: held.version, postingDate: null, reversed: true };
+}
+async function verifyReversalTx(tx: DbTransaction, input: Input) {
+  const { companyId, receiptId, businessDay } = input;
+  const current = await loadLinkedReceiptHoldStateTx(tx, { companyId, receiptId });
+  if (
+    !input.confirmedErroneousCharges ||
+    current.basis !== "historical-periodic" ||
+    current.state !== "active" ||
+    current.version !== input.expectedVersion ||
+    current.postingDate !== input.expectedPostingDate ||
+    current.originalPostingDate !== businessDay ||
+    current.postingDate !== businessDay ||
+    (current.version !== 1 && !current.hold)
+  ) {
+    refuse("Only an active, unchanged same-day periodic offload with mistaken charges can be reversed here.");
+  }
+  await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${businessDay}::date)`);
+  const guard = await tx.execute<{ ok: boolean }>(sql`
+    SELECT NOT EXISTS(SELECT 1 FROM public.container_sales s WHERE s.company_id=${companyId} AND s.container_id=${current.containerId})
+      AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_key='ic-linked-container-sold:'||${current.tradeId})
+      AND NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
+        AND a.source_kind IN ('container-charge','container-line') AND
+        (a.payload->>'offloadId'=${String(-receiptId)} OR a.payload->'offloadIds' @> to_jsonb(${-receiptId}::int)))
+      AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_type='intercompany-linked-receipt-lifecycle'
+        AND a.payload->>'receiptId'=${String(receiptId)} AND
+        (a.payload->>'mode' IS DISTINCT FROM 'hold' OR a.payload->>'action' NOT IN ('suspend','restore')
+          OR a.payload->>'stockDay' IS DISTINCT FROM ${businessDay}))
+      AND NOT EXISTS(SELECT 1 FROM public.intercompany_destination_receipt_items ri
+        JOIN public.canonical_stock_movements m ON m.company_id=${companyId} AND m.location_id=${current.locationId}
+          AND m.stock_item_id=ri.stock_item_id AND m.id>ri.canonical_movement_id
+        WHERE ri.receipt_id=${receiptId} AND NOT (m.source_type IN ('intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
+          AND m.source_id=${String(receiptId)} AND (m.occurred_at AT TIME ZONE 'UTC')::date=${businessDay}::date))
+      AS ok`);
+  if (guard.rows[0]?.ok !== true)
+    refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
+  return current;
 }

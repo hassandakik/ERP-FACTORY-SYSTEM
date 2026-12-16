@@ -178,14 +178,14 @@ export function FactoryLoadingDispatchCompareContent({
             />
           </div>
 
-          {buildSelectedId(
+          {buildSelectedId({
             selectedId,
             financialReconciliation,
             orderId,
             companyId,
             isSupervisor,
-            refreshAllReconciliation
-          )}
+            refreshAllReconciliation,
+          })}
 
           {!selectedId && (
             <FactoryLoadingDispatchComparePendingLoadingFinalReconciliation

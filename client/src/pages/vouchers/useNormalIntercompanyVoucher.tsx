@@ -185,7 +185,7 @@ export function useNormalIntercompanyVoucher(options: {
             {voucherType === "Payment" ? copy.linkedPaymentInfo : copy.linkedReceiptInfo}
           </p>
         </div>
-        {renderNormalIntercompanyVoucherDiv(
+        {renderNormalIntercompanyVoucherDiv({
           copy,
           selection,
           setCounterpart,
@@ -195,8 +195,8 @@ export function useNormalIntercompanyVoucher(options: {
           evidence,
           setEvidence,
           reason,
-          setReason
-        )}
+          setReason,
+        })}
         {(match.purchaseOrders ?? []).length > 0 && (
           <div className="space-y-2">
             <p className="text-sm font-medium">{copy.linkedAllocation}</p>

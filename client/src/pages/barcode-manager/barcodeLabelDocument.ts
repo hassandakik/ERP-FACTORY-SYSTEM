@@ -17,7 +17,31 @@ export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
       <html>
       <head>
         <title>Barcode Labels</title>
-        <style>
+        ${labelStyles}
+      </head>
+      <body>
+        ${toPrint
+          .map(
+            (b) => `
+          <div class="label">
+            <img class="barcode-img" src="/api/barcode/${encodeURIComponent(b.barcode)}" alt="${b.barcode}" />
+            <div class="barcode-text">${b.barcode}</div>
+            ${b.category || b.grade || b.origin ? `<div class="barcode-info">${[b.category, b.grade, b.origin].filter(Boolean).join(" | ")}</div>` : ""}
+          </div>
+        `
+          )
+          .join("")}
+        <script>
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 500);
+          };
+        </script>
+      </body>
+      </html>
+    `;
+}
+
+const labelStyles = `<style>
           @page {
             margin: 0;
             size: 100mm 75mm;
@@ -69,26 +93,4 @@ export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
               height: 75mm;
             }
           }
-        </style>
-      </head>
-      <body>
-        ${toPrint
-          .map(
-            (b) => `
-          <div class="label">
-            <img class="barcode-img" src="/api/barcode/${encodeURIComponent(b.barcode)}" alt="${b.barcode}" />
-            <div class="barcode-text">${b.barcode}</div>
-            ${b.category || b.grade || b.origin ? `<div class="barcode-info">${[b.category, b.grade, b.origin].filter(Boolean).join(" | ")}</div>` : ""}
-          </div>
-        `
-          )
-          .join("")}
-        <script>
-          window.onload = function() {
-            setTimeout(function() { window.print(); }, 500);
-          };
-        </script>
-      </body>
-      </html>
-    `;
-}
+        </style>`;

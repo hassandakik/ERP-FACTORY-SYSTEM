@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SalesSectionPanelCards.tsx
 import { Card } from "@/components/ui/card";
@@ -62,69 +63,75 @@ export function FactoryPosSalesCard({
                 </TableRow>
               )
             }
-            columns={[
-              {
-                id: "customer",
-                header: "Customer",
-                className: "font-medium",
-                cell: (row, idx) => (
-                  <>
-                    <button
-                      type="button"
-                      className="text-start text-primary underline underline-offset-4 hover:no-underline"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSelectedPosCustomer({
-                          customerId: row.customerId,
-                          customerName: row.customerName || "Walk-in / Cash",
-                        });
-                      }}
-                      data-testid={`button-pos-customer-${row.customerId ?? idx}`}
-                    >
-                      {row.customerName || "Walk-in / Cash"}
-                    </button>
-                  </>
-                ),
-              },
-              {
-                id: "transactions",
-                header: "Transactions",
-                headerClassName: "text-end hidden sm:table-cell",
-                className: "text-end hidden sm:table-cell",
-                cell: (row) => <>{row.sales}</>,
-              },
-              {
-                id: "total",
-                header: "Total Sales",
-                headerClassName: "text-end",
-                className: "text-end font-mono",
-                cell: (row) => <>{formatAmount(parseFloat(row.totalAmount))}</>,
-              },
-              {
-                id: "cash",
-                header: "Cash Sales",
-                headerClassName: "text-end hidden sm:table-cell",
-                className: "text-end font-mono text-success-soft-foreground hidden sm:table-cell",
-                cell: (row) => <>{formatAmount(parseFloat(row.cashSales))}</>,
-              },
-              {
-                id: "credit",
-                header: "Credit Sales",
-                headerClassName: "text-end hidden sm:table-cell",
-                className: "text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell",
-                cell: (row) => <>{formatAmount(parseFloat(row.creditSales))}</>,
-              },
-              {
-                id: "deposits",
-                header: "Deposit Collected",
-                headerClassName: "text-end hidden sm:table-cell",
-                className: "text-end font-mono hidden sm:table-cell",
-                cell: (row) => <>{formatAmount(parseFloat(row.depositAmount))}</>,
-              },
-            ]}
+            columns={customerColumns(setSelectedPosCustomer, formatAmount)}
           />
         </div>
       )}
     </Card>
   );
+}
+function customerColumns(
+  setSelectedPosCustomer: SalesCardProps["setSelectedPosCustomer"],
+  formatAmount: SalesCardProps["formatAmount"]
+): DataTableColumn<NonNullable<NonNullable<SalesCardProps["factoryPosSummary"]>["byCustomer"]>[number]>[] {
+  return [
+    {
+      id: "customer",
+      header: "Customer",
+      className: "font-medium",
+      cell: (row, idx) => (
+        <>
+          <button
+            type="button"
+            className="text-start text-primary underline underline-offset-4 hover:no-underline"
+            onClick={(event) => {
+              event.stopPropagation();
+              setSelectedPosCustomer({
+                customerId: row.customerId,
+                customerName: row.customerName || "Walk-in / Cash",
+              });
+            }}
+            data-testid={`button-pos-customer-${row.customerId ?? idx}`}
+          >
+            {row.customerName || "Walk-in / Cash"}
+          </button>
+        </>
+      ),
+    },
+    {
+      id: "transactions",
+      header: "Transactions",
+      headerClassName: "text-end hidden sm:table-cell",
+      className: "text-end hidden sm:table-cell",
+      cell: (row) => <>{row.sales}</>,
+    },
+    {
+      id: "total",
+      header: "Total Sales",
+      headerClassName: "text-end",
+      className: "text-end font-mono",
+      cell: (row) => <>{formatAmount(parseFloat(row.totalAmount))}</>,
+    },
+    {
+      id: "cash",
+      header: "Cash Sales",
+      headerClassName: "text-end hidden sm:table-cell",
+      className: "text-end font-mono text-success-soft-foreground hidden sm:table-cell",
+      cell: (row) => <>{formatAmount(parseFloat(row.cashSales))}</>,
+    },
+    {
+      id: "credit",
+      header: "Credit Sales",
+      headerClassName: "text-end hidden sm:table-cell",
+      className: "text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell",
+      cell: (row) => <>{formatAmount(parseFloat(row.creditSales))}</>,
+    },
+    {
+      id: "deposits",
+      header: "Deposit Collected",
+      headerClassName: "text-end hidden sm:table-cell",
+      className: "text-end font-mono hidden sm:table-cell",
+      cell: (row) => <>{formatAmount(parseFloat(row.depositAmount))}</>,
+    },
+  ];
 }

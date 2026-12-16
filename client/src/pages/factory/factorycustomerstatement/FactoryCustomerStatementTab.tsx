@@ -41,17 +41,17 @@ export function FactoryCustomerStatementTab(props: {
 }) {
   return (
     <TabsContent value="statement">
-      {renderFactoryCustomerStatementFilters(
-        props.filterDestination,
-        props.setFilterDestination,
-        props.filterDateFrom,
-        props.filterDateTo,
-        props.setFilterDateFrom,
-        props.setFilterDateTo,
-        props.hasFilters,
-        props.filteredHistory,
-        props.statement
-      )}
+      {renderFactoryCustomerStatementFilters({
+        filterDestination: props.filterDestination,
+        setFilterDestination: props.setFilterDestination,
+        filterDateFrom: props.filterDateFrom,
+        filterDateTo: props.filterDateTo,
+        setFilterDateFrom: props.setFilterDateFrom,
+        setFilterDateTo: props.setFilterDateTo,
+        hasFilters: props.hasFilters,
+        filteredHistory: props.filteredHistory,
+        statement: props.statement,
+      })}
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -117,17 +117,27 @@ export function FactoryCustomerStatementTab(props: {
   );
 }
 
-function renderFactoryCustomerStatementFilters(
-  filterDestination: string,
-  setFilterDestination: React.Dispatch<React.SetStateAction<string>>,
-  filterDateFrom: string,
-  filterDateTo: string,
-  setFilterDateFrom: React.Dispatch<React.SetStateAction<string>>,
-  setFilterDateTo: React.Dispatch<React.SetStateAction<string>>,
-  hasFilters: string,
-  filteredHistory: BalanceEntry[],
-  statement: StatementData
-) {
+function renderFactoryCustomerStatementFilters({
+  filterDestination,
+  setFilterDestination,
+  filterDateFrom,
+  filterDateTo,
+  setFilterDateFrom,
+  setFilterDateTo,
+  hasFilters,
+  filteredHistory,
+  statement,
+}: {
+  filterDestination: string;
+  setFilterDestination: React.Dispatch<React.SetStateAction<string>>;
+  filterDateFrom: string;
+  filterDateTo: string;
+  setFilterDateFrom: React.Dispatch<React.SetStateAction<string>>;
+  setFilterDateTo: React.Dispatch<React.SetStateAction<string>>;
+  hasFilters: string;
+  filteredHistory: BalanceEntry[];
+  statement: StatementData;
+}) {
   return (
     <FactoryCustomerStatementFilters
       filterDestination={filterDestination}

@@ -54,59 +54,7 @@ export function ProductionControls({ state }: { state: ReturnType<typeof useProd
         <p>Monitor production, batches, costs and profitability</p>
       </div>
       <div className="production-premium-controls">
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={() => stepDates(-1)}
-          data-testid="button-date-prev"
-          title="Previous day"
-        >
-          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
-
-        <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
-          <SelectTrigger className="w-40" aria-label="Report period" data-testid="select-preset">
-            <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {presets.map((p) => (
-              <SelectItem key={p.key} value={p.key} data-testid={`option-preset-${p.key}`}>
-                {p.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {preset === "custom" && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-              {...labelled("From", "input-custom-from")}
-            />
-            <span className="text-muted-foreground text-sm">to</span>
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-              {...labelled("To", "input-custom-to")}
-            />
-          </div>
-        )}
-
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={() => stepDates(1)}
-          data-testid="button-date-next"
-          title="Next day"
-        >
-          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-        </Button>
+        {renderProductionDates(state)}
 
         <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />
 
@@ -139,5 +87,63 @@ export function ProductionControls({ state }: { state: ReturnType<typeof useProd
         )}
       </div>
     </div>
+  );
+}
+
+function renderProductionDates(state: ReturnType<typeof useProductionTabPanelState>) {
+  const { stepDates, preset, setPreset, presets, customFrom, customTo, setCustomFrom, setCustomTo } = state;
+  return (
+    <>
+      <Button
+        size="icon"
+        variant="outline"
+        onClick={() => stepDates(-1)}
+        data-testid="button-date-prev"
+        title="Previous day"
+      >
+        <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
+      </Button>
+      <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
+        <SelectTrigger className="w-40" aria-label="Report period" data-testid="select-preset">
+          <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {presets.map((p) => (
+            <SelectItem key={p.key} value={p.key} data-testid={`option-preset-${p.key}`}>
+              {p.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {preset === "custom" && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <input
+            type="date"
+            value={customFrom}
+            onChange={(e) => setCustomFrom(e.target.value)}
+            className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
+            {...labelled("From", "input-custom-from")}
+          />
+          <span className="text-muted-foreground text-sm">to</span>
+          <input
+            type="date"
+            value={customTo}
+            onChange={(e) => setCustomTo(e.target.value)}
+            className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
+            {...labelled("To", "input-custom-to")}
+          />
+        </div>
+      )}
+      <Button
+        size="icon"
+        variant="outline"
+        onClick={() => stepDates(1)}
+        data-testid="button-date-next"
+        title="Next day"
+      >
+        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+      </Button>
+    </>
   );
 }

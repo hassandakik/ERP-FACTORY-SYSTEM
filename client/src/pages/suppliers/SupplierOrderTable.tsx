@@ -1,3 +1,4 @@
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SupplierDetailDialogTabsSection.tsx
 import { Badge } from "@/components/ui/badge";
@@ -60,87 +61,7 @@ export function SupplierOrderTable({
         rowProps={() => ({ className: "text-sm cursor-pointer" })}
         wrapperClassName="max-h-[calc(90vh-340px)]"
         emptyMessage="No purchase orders match these column rules."
-        columns={[
-          {
-            id: "container",
-            header: (
-              <>
-                <span className="sm:hidden">Container</span>
-                <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
-              </>
-            ),
-            headerClassName: "h-9 text-xs font-semibold",
-            className: "py-3",
-            cell: (po, idx) => (
-              <>
-                {po.containerId ? (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onContainerClick(po);
-                    }}
-                    className="flex items-center gap-1.5 font-mono font-semibold text-primary hover:underline"
-                    data-testid={`link-po-container-${idx}`}
-                  >
-                    {po.containerNumber || "-"}
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                  </button>
-                ) : (
-                  <span className="font-mono font-semibold">{po.containerNumber || "-"}</span>
-                )}
-              </>
-            ),
-          },
-          {
-            id: "date",
-            header: (
-              <>
-                <span className="sm:hidden">Import Date</span>
-                <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
-              </>
-            ),
-            headerClassName: "h-9 text-xs font-semibold",
-            className: "py-3 font-mono text-sm text-muted-foreground",
-            cell: (po) => <>{po.importDate ? format(new Date(po.importDate), "dd MMM yyyy") : "-"}</>,
-          },
-          {
-            id: "company",
-            header: (
-              <>
-                <span className="sm:hidden">Company</span>
-                <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
-              </>
-            ),
-            headerClassName: "h-9 text-xs font-semibold",
-            className: "py-3",
-            cell: (po) => (
-              <>
-                <Badge variant="secondary" className="text-xs">
-                  {po.companyName}
-                </Badge>
-              </>
-            ),
-          },
-          {
-            id: "destination",
-            header: (
-              <>
-                <span className="sm:hidden">Destination</span>
-                <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
-              </>
-            ),
-            headerClassName: "h-9 text-xs font-semibold",
-            className: "py-3 text-sm",
-            cell: (po) => <>{po.destinationCompanyName || "Unassigned"}</>,
-          },
-          {
-            id: "total",
-            header: "Total",
-            headerClassName: "h-9 text-xs font-semibold text-end",
-            className: "py-3 text-end font-mono font-semibold",
-            cell: (po) => <>{formatAmount(po.totalAmount)}</>,
-          },
-        ]}
+        columns={[...orderIdentityColumns(poHeaders, onContainerClick), ...orderValueColumns(poHeaders, formatAmount)]}
       />
       <div className="flex justify-end">
         <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm">
@@ -173,4 +94,97 @@ function OrderFilters({ poHeaders, total }: { poHeaders: ReturnType<typeof useSu
       </div>
     </>
   );
+}
+function orderIdentityColumns(
+  poHeaders: ReturnType<typeof useSupplierOrderMenus>,
+  onContainerClick: OrderState["onContainerClick"]
+): DataTableColumn<OrderState["sortedPOs"][number]>[] {
+  return [
+    {
+      id: "container",
+      header: (
+        <>
+          <span className="sm:hidden">Container</span>
+          <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
+        </>
+      ),
+      headerClassName: "h-9 text-xs font-semibold",
+      className: "py-3",
+      cell: (po, idx) => (
+        <>
+          {po.containerId ? (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onContainerClick(po);
+              }}
+              className="flex items-center gap-1.5 font-mono font-semibold text-primary hover:underline"
+              data-testid={`link-po-container-${idx}`}
+            >
+              {po.containerNumber || "-"}
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          ) : (
+            <span className="font-mono font-semibold">{po.containerNumber || "-"}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "date",
+      header: (
+        <>
+          <span className="sm:hidden">Import Date</span>
+          <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
+        </>
+      ),
+      headerClassName: "h-9 text-xs font-semibold",
+      className: "py-3 font-mono text-sm text-muted-foreground",
+      cell: (po) => <>{po.importDate ? format(new Date(po.importDate), "dd MMM yyyy") : "-"}</>,
+    },
+  ];
+}
+function orderValueColumns(
+  poHeaders: ReturnType<typeof useSupplierOrderMenus>,
+  formatAmount: OrderState["formatAmount"]
+): DataTableColumn<OrderState["sortedPOs"][number]>[] {
+  return [
+    {
+      id: "company",
+      header: (
+        <>
+          <span className="sm:hidden">Company</span>
+          <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
+        </>
+      ),
+      headerClassName: "h-9 text-xs font-semibold",
+      className: "py-3",
+      cell: (po) => (
+        <>
+          <Badge variant="secondary" className="text-xs">
+            {po.companyName}
+          </Badge>
+        </>
+      ),
+    },
+    {
+      id: "destination",
+      header: (
+        <>
+          <span className="sm:hidden">Destination</span>
+          <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
+        </>
+      ),
+      headerClassName: "h-9 text-xs font-semibold",
+      className: "py-3 text-sm",
+      cell: (po) => <>{po.destinationCompanyName || "Unassigned"}</>,
+    },
+    {
+      id: "total",
+      header: "Total",
+      headerClassName: "h-9 text-xs font-semibold text-end",
+      className: "py-3 text-end font-mono font-semibold",
+      cell: (po) => <>{formatAmount(po.totalAmount)}</>,
+    },
+  ];
 }

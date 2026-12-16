@@ -51,9 +51,7 @@ export function registerContainerCostingRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         await assertLegacyPurchasingRepairAllowed([companyId]);
-        const parentCompanyId = await storage.getParentCompanyId();
-        if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
-
+        const parentCompanyId = await checkedParentCompany();
         const companyIdsToProcess = await resolveCompanyIdsToProcess(companyId, parentCompanyId);
 
         await assertLegacyPurchasingRepairAllowed(companyIdsToProcess);
@@ -297,4 +295,10 @@ export function registerContainerCostingRoutes(app: Express) {
   );
 
   // Bulk import container tracking from Excel data
+}
+
+async function checkedParentCompany() {
+  const parentCompanyId = await storage.getParentCompanyId();
+  if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
+  return parentCompanyId;
 }

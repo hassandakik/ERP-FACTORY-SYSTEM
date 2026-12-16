@@ -7,53 +7,12 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
 import { API } from "@/lib/api/endpoints";
 export function PlannerToolbar({ model }: { model: ReturnType<typeof useFixedProductionPlannerDialogState> }) {
-  const exportDisabled = !model.ready || !model.locked || model.reportRows.length === 0 || model.pending;
+  const exportDisabled = disableExport(model);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        {model.locked ? (
-          <Lock className="h-4 w-4 text-warning-soft-foreground" />
-        ) : (
-          <LockOpen className="h-4 w-4 text-success-soft-foreground" />
-        )}
-        <span className="font-semibold">
-          {model.locked ? model.tr("savedAndLocked") : model.tr("unlockedForEditing")}
-        </span>
-        {model.planQuery.data?.updatedAt && (
-          <span className="text-muted-foreground">
-            {model.tr("lastSaved", { date: new Date(model.planQuery.data.updatedAt).toLocaleString() })}
-          </span>
-        )}
-      </div>
+      {renderLockStatus(model)}
       <div className="flex flex-wrap items-center gap-2">
-        <ExportButton
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          label={model.tr("downloadPng")}
-          disabled={exportDisabled}
-          onClick={() => {
-            void model.downloadImage();
-          }}
-          data-testid="button-fixed-production-download-image"
-        />
-        {model.recordChanges.allowed && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            disabled={exportDisabled}
-            onClick={() => model.whatsappMutation.mutate()}
-            data-testid="button-fixed-production-send-whatsapp"
-          >
-            {model.whatsappMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <MessageCircle className="h-3.5 w-3.5" />
-            )}
-            {model.whatsappMutation.isPending ? model.tr("sending") : model.tr("sendWhatsapp")}
-          </Button>
-        )}
+        {renderExports(model, exportDisabled)}
         <Button
           variant="outline"
           size="sm"
@@ -104,4 +63,61 @@ export function PlannerToolbar({ model }: { model: ReturnType<typeof useFixedPro
       </div>
     </div>
   );
+}
+function renderLockStatus(model: ReturnType<typeof useFixedProductionPlannerDialogState>) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      {model.locked ? (
+        <Lock className="h-4 w-4 text-warning-soft-foreground" />
+      ) : (
+        <LockOpen className="h-4 w-4 text-success-soft-foreground" />
+      )}
+      <span className="font-semibold">
+        {model.locked ? model.tr("savedAndLocked") : model.tr("unlockedForEditing")}
+      </span>
+      {model.planQuery.data?.updatedAt && (
+        <span className="text-muted-foreground">
+          {model.tr("lastSaved", { date: new Date(model.planQuery.data.updatedAt).toLocaleString() })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function renderExports(model: ReturnType<typeof useFixedProductionPlannerDialogState>, exportDisabled: boolean) {
+  return (
+    <>
+      <ExportButton
+        variant="outline"
+        size="sm"
+        className="gap-1.5"
+        label={model.tr("downloadPng")}
+        disabled={exportDisabled}
+        onClick={() => {
+          void model.downloadImage();
+        }}
+        data-testid="button-fixed-production-download-image"
+      />
+      {model.recordChanges.allowed && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          disabled={exportDisabled}
+          onClick={() => model.whatsappMutation.mutate()}
+          data-testid="button-fixed-production-send-whatsapp"
+        >
+          {model.whatsappMutation.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <MessageCircle className="h-3.5 w-3.5" />
+          )}
+          {model.whatsappMutation.isPending ? model.tr("sending") : model.tr("sendWhatsapp")}
+        </Button>
+      )}
+    </>
+  );
+}
+function disableExport(model: ReturnType<typeof useFixedProductionPlannerDialogState>) {
+  return !model.ready || !model.locked || model.reportRows.length === 0 || model.pending;
 }

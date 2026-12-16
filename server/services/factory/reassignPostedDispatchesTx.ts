@@ -109,14 +109,7 @@ export async function reassignPostedDispatchesTx<T>(
       sourceFingerprint: nextSource.sourceFingerprint,
       chargeFingerprint: tripChargeFingerprint(charges),
     });
-    const isUnexpectedPosting = () =>
-      posted.replayed ||
-      posted.revision !== nextRevision ||
-      !money(posted.goodsSubtotal).eq(financial.goodsSubtotal) ||
-      !money(posted.billableChargesTotal).eq(financial.billableChargesTotal) ||
-      !money(posted.discountTotal).eq(financial.discountTotal) ||
-      !money(posted.customerTotal).eq(financial.customerTotal);
-    if (isUnexpectedPosting()) {
+    if (isUnexpectedPosting(posted, nextRevision, financial)) {
       refuse(
         "TRIP_REASSIGNMENT_TOTAL_CHANGED",
         "Replacement dispatch totals do not match the original posting. No changes were saved."
@@ -206,4 +199,18 @@ async function readReassignableTrips(tx: DbTransaction, scope: OrderScope) {
     );
 
   return trips;
+}
+function isUnexpectedPosting(
+  posted: Awaited<ReturnType<typeof postDispatchTripFinancialTx>>,
+  nextRevision: number,
+  financial: NonNullable<Awaited<ReturnType<typeof readFinancial>>>
+) {
+  return (
+    posted.replayed ||
+    posted.revision !== nextRevision ||
+    !money(posted.goodsSubtotal).eq(financial.goodsSubtotal) ||
+    !money(posted.billableChargesTotal).eq(financial.billableChargesTotal) ||
+    !money(posted.discountTotal).eq(financial.discountTotal) ||
+    !money(posted.customerTotal).eq(financial.customerTotal)
+  );
 }

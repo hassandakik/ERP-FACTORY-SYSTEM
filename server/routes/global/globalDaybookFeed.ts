@@ -263,7 +263,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
   );
 
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
-  const cte = buildCte(importedPo, voucherWhere, offloadWhere, includeLinkedOffloads, linkedDate, linkedWhere);
+  const cte = buildCte({ importedPo, voucherWhere, offloadWhere, includeLinkedOffloads, linkedDate, linkedWhere });
 
   return runJournalQueries(cte, values, bind, input);
 }

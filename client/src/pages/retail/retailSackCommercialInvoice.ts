@@ -109,41 +109,38 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     charges: chargeCents / 100,
     total: grandTotal / 100,
   };
-
-  function reconcileInvoiceCharges(
-    rows: unknown[][],
-    totalsIndex: number,
-    col: (key: string) => number,
-    goodsCents: number
-  ) {
-    let chargeCents = 0;
-    let subtotalSeen = false;
-    let grandTotal: number | null = null;
-    for (const row of rows.slice(totalsIndex + 1)) {
-      const label = normalized(row[col("price/bale")]);
-      if (label === "subtotal") {
-        if (subtotalSeen || cents(row[col("total")], "subtotal") !== goodsCents)
-          throw new Error("Invoice subtotal does not reconcile");
-        subtotalSeen = true;
-      } else if (label === "grandtotal") {
-        grandTotal = cents(row[col("total")], "grand total");
-        break;
-      } else if (subtotalSeen && label) {
-        chargeCents += cents(row[col("total")], "invoice charge");
-      }
-    }
-    if (
-      !subtotalSeen ||
-      grandTotal === null ||
-      grandTotal !== goodsCents + chargeCents ||
-      grandTotal < 0 ||
-      grandTotal > 1e12
-    )
-      throw new Error("Invoice grand total does not reconcile with goods and additional charges");
-    return { chargeCents, grandTotal };
-  }
 }
-
+function reconcileInvoiceCharges(
+  rows: unknown[][],
+  totalsIndex: number,
+  col: (key: string) => number,
+  goodsCents: number
+) {
+  let chargeCents = 0;
+  let subtotalSeen = false;
+  let grandTotal: number | null = null;
+  for (const row of rows.slice(totalsIndex + 1)) {
+    const label = normalized(row[col("price/bale")]);
+    if (label === "subtotal") {
+      checkSubtotal(row[col("total")], subtotalSeen, goodsCents);
+      subtotalSeen = true;
+    } else if (label === "grandtotal") {
+      grandTotal = cents(row[col("total")], "grand total");
+      break;
+    } else if (subtotalSeen && label) {
+      chargeCents += cents(row[col("total")], "invoice charge");
+    }
+  }
+  if (!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || !inTotalRange(grandTotal))
+    throw new Error("Invoice grand total does not reconcile with goods and additional charges");
+  return { chargeCents, grandTotal };
+}
+function checkSubtotal(value: unknown, subtotalSeen: boolean, goodsCents: number) {
+  if (subtotalSeen || cents(value, "subtotal") !== goodsCents) throw new Error("Invoice subtotal does not reconcile");
+}
+function inTotalRange(value: number) {
+  return value >= 0 && value <= 1e12;
+}
 export type InvoicePhysicalSack = {
   sackReference: string;
   name: string;

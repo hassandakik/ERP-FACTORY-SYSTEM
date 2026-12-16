@@ -209,7 +209,7 @@ export function FxRevaluationCorrectionDialog({
             </p>
           )}
         </div>
-        {renderDialogFooter(
+        {renderDialogFooter({
           onOpenChange,
           finished,
           busy,
@@ -219,25 +219,39 @@ export function FxRevaluationCorrectionDialog({
           originalDate,
           hasManualAmounts,
           reason,
-          correct
-        )}
+          correct,
+        })}
       </DialogContent>
     </Dialog>
   );
 }
 
-function renderDialogFooter(
-  onOpenChange: (open: boolean) => void,
-  finished: string,
-  busy: boolean,
-  preview: Preview | null,
-  amountsChanged: boolean,
-  date: string,
-  originalDate: string,
-  hasManualAmounts: boolean,
-  reason: string,
-  correct: () => Promise<void>
-) {
+function renderDialogFooter({
+  onOpenChange,
+  finished,
+  busy,
+  preview,
+  amountsChanged,
+  date,
+  originalDate,
+  hasManualAmounts,
+  reason,
+  correct,
+}: {
+  onOpenChange: (open: boolean) => void;
+  finished: string;
+  busy: boolean;
+  preview: Preview | null;
+  amountsChanged: boolean;
+  date: string;
+  originalDate: string;
+  hasManualAmounts: boolean;
+  reason: string;
+  correct: () => Promise<void>;
+}) {
+  const unchanged = () => date === originalDate && !hasManualAmounts;
+  const invalidManualReason = () =>
+    hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20);
   return (
     <DialogFooter>
       <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -250,10 +264,10 @@ function renderDialogFooter(
             preview?.status !== "ready" ||
             !preview.previewKey ||
             amountsChanged ||
-            (date === originalDate && !hasManualAmounts) ||
+            unchanged() ||
             reason.trim().length < 10 ||
             date !== preview.targetDate ||
-            (hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20))
+            invalidManualReason()
           }
           onClick={() => void correct()}
         >

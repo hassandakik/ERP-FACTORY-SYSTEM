@@ -1,3 +1,4 @@
+import { useReportQueries, invalidPressingPeriod } from "./useReportQueries";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import type { PressingReportColumn, PressingReportFilters } from "@shared/pressingReportContracts";
 import {
   fetchPressingReport,
-  fetchCompletePressingReport,
   type PressingCondensedRow,
   type PressingDetailRow,
   pressingKpiWorkers,
@@ -99,15 +99,15 @@ export function usePressingHistoryReportState({
     if (options.data?.serverToday) setHourlyDay(options.data.serverToday);
   }, [companyId, options.data?.serverToday]);
 
-  const { baseReport, history } = useReportQueries(
+  const { baseReport, history } = useReportQueries({
     key,
     filters,
     active,
     invalidDates,
     historyExpanded,
     companyId,
-    headerFilters
-  );
+    headerFilters,
+  });
   const fullReport = history.isError || invalidDates ? undefined : history.data;
   const actualPage = Math.min(filters.page, Math.max(1, Math.ceil((fullReport?.total ?? 0) / filters.limit)));
   const report = historyExpanded
@@ -135,7 +135,7 @@ export function usePressingHistoryReportState({
   const productionDay = hourlyDay || options.data?.serverToday;
   // Keep the worker scoreboard independent. Supervisors also need to see
   // confirmed scans made by admin and other non-scoreboard accounts.
-  const allConfirmed = useAllConfirmed(companyId, userId, productionDay, active, simpleMode, canSeeEveryone);
+  const allConfirmed = useAllConfirmed({ companyId, userId, productionDay, active, simpleMode, canSeeEveryone });
   const summary = report.data?.summary;
   const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
   // The four daily KPI cards are the sum of the exact same 07:00–17:00
@@ -223,14 +223,21 @@ function usePressingOptions(hasInvalidPeriod: () => boolean, companyId: number, 
   return { options, key, invalidDates };
 }
 
-function useAllConfirmed(
-  companyId: number,
-  userId: string,
-  productionDay: string | undefined,
-  active: boolean,
-  simpleMode: boolean,
-  canSeeEveryone: boolean
-) {
+function useAllConfirmed({
+  companyId,
+  userId,
+  productionDay,
+  active,
+  simpleMode,
+  canSeeEveryone,
+}: {
+  companyId: number;
+  userId: string;
+  productionDay: string | undefined;
+  active: boolean;
+  simpleMode: boolean;
+  canSeeEveryone: boolean;
+}) {
   return useQuery({
     queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
     enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
@@ -250,40 +257,4 @@ function useAllConfirmed(
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
-}
-function useReportQueries(
-  key: readonly unknown[],
-  filters: PressingReportFilters,
-  active: boolean,
-  invalidDates: boolean,
-  historyExpanded: boolean,
-  companyId: number,
-  headerFilters: Parameters<typeof fetchCompletePressingReport>[2]
-) {
-  const baseReport = useQuery({
-    queryKey: [...key, { ...filters, page: 1 }],
-    enabled: active && !invalidDates,
-    queryFn: () => fetchPressingReport({ ...filters, page: 1 }),
-    staleTime: 0,
-    refetchInterval: active ? 30000 : false,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
-  const history = useQuery({
-    queryKey: [...key, "complete-history", { ...filters, page: 1 }, headerFilters],
-    enabled: active && historyExpanded && !invalidDates,
-    queryFn: ({ signal }) => fetchCompletePressingReport(filters, companyId, headerFilters, signal),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-  });
-  return { baseReport, history };
-}
-
-function invalidPressingPeriod(filters: PressingReportFilters) {
-  return Boolean(
-    filters.from &&
-    filters.to &&
-    (filters.from > filters.to ||
-      (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
-  );
 }

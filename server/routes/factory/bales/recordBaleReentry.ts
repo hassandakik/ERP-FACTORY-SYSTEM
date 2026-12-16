@@ -1,3 +1,17 @@
+type BaleReentry = {
+  companyId: number;
+  id: number;
+  bale: Pick<typeof factoryBales.$inferSelect, "referenceNumber" | "totalCost" | "deletedAt">;
+  physicalDeletion: { id: number };
+  original: { id: number; stockItemId: number };
+  currentItem: { id: number };
+  reentryMovementIds: number[];
+  locationId: number;
+  reclassified: boolean;
+  reason: string;
+  actorId: string | null;
+  actorName: string;
+};
 // Extracted from ./registerBaleRestoreToStockRoute.ts
 import { toMoney } from "../../../lib/money";
 import { writeAuditEvent } from "../../../services/audit/auditService";
@@ -21,20 +35,7 @@ export async function recordBaleReentry(
     reason,
     actorId,
     actorName,
-  }: {
-    companyId: number;
-    id: number;
-    bale: Pick<typeof factoryBales.$inferSelect, "referenceNumber" | "totalCost" | "deletedAt">;
-    physicalDeletion: { id: number };
-    original: { id: number; stockItemId: number };
-    currentItem: { id: number };
-    reentryMovementIds: number[];
-    locationId: number;
-    reclassified: boolean;
-    reason: string;
-    actorId: string | null;
-    actorName: string;
-  }
+  }: BaleReentry
 ) {
   await recordFactoryStockValueEventTx(tx, {
     companyId,

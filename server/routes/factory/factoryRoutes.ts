@@ -96,7 +96,7 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         // customer/capacity checks and signed reconciliation guard.
         const scopedProformaLink = req.method === "PATCH" && suffix === "link-proforma";
         if (
-          buildScopedProformaLink(
+          buildScopedProformaLink({
             scopedProformaLink,
             scopedCustomerChange,
             dispatchOperation,
@@ -104,8 +104,8 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
             readOnlyMetadata,
             statusTransition,
             continuingLoadingScan,
-            continuingUnshippedRemoval
-          ) &&
+            continuingUnshippedRemoval,
+          }) &&
           !scopedPricing
         ) {
           const companyId = Number(req.session.factoryCompanyId);
@@ -233,16 +233,25 @@ function buildScopedPricing(req: import("express").Request, suffix: string) {
   return { statusTransition, continuingLoadingScan, continuingUnshippedRemoval, scopedPricing };
 }
 
-function buildScopedProformaLink(
-  scopedProformaLink: boolean,
-  scopedCustomerChange: boolean,
-  dispatchOperation: boolean,
-  priorityQueueOnly: boolean,
-  readOnlyMetadata: boolean,
-  statusTransition: boolean,
-  continuingLoadingScan: boolean,
-  continuingUnshippedRemoval: boolean
-) {
+function buildScopedProformaLink({
+  scopedProformaLink,
+  scopedCustomerChange,
+  dispatchOperation,
+  priorityQueueOnly,
+  readOnlyMetadata,
+  statusTransition,
+  continuingLoadingScan,
+  continuingUnshippedRemoval,
+}: {
+  scopedProformaLink: boolean;
+  scopedCustomerChange: boolean;
+  dispatchOperation: boolean;
+  priorityQueueOnly: boolean;
+  readOnlyMetadata: boolean;
+  statusTransition: boolean;
+  continuingLoadingScan: boolean;
+  continuingUnshippedRemoval: boolean;
+}) {
   return (
     !scopedProformaLink &&
     !scopedCustomerChange &&

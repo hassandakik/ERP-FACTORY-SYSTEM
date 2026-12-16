@@ -34,15 +34,19 @@ export function offloadChargeSummary(
     poChargesTotal = Number(containerData.container.chargesTotal);
 
   const erpManualCharges =
-    parseFloat(duties || "0") +
-    parseFloat(transportFees || "0") +
+    chargeValue(duties) +
+    chargeValue(transportFees) +
     additionalCharges.reduce((sum, charge) => sum + parseFloat(String(charge.amount ?? "0")), 0);
 
-  const spManualCharges = parseFloat(spDutiesAmount || "0") + parseFloat(spTransportAmount || "0");
+  const spManualCharges = chargeValue(spDutiesAmount) + chargeValue(spTransportAmount);
 
   const manualCharges = isSpCompany ? spManualCharges : erpManualCharges;
   const totalCharges = manualCharges + poChargesTotal;
   const additionalCostPerBale = totalBales > 0 ? totalCharges / totalBales : 0;
 
   return { poChargesTotal, manualCharges, totalCharges, additionalCostPerBale };
+}
+
+function chargeValue(value: string) {
+  return parseFloat(value || "0");
 }

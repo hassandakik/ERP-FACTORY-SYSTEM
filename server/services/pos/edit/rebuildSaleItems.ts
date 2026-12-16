@@ -91,14 +91,14 @@ export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSalePar
       (oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ??
         inventoryRecord?.averageRate
     );
-    const { issued, configuredPrice } = await loadIssued(
+    const { issued, configuredPrice } = await loadIssued({
       tx,
       stockItemId,
       targetLocationId,
       sellQty,
       companyId,
-      voucherId
-    );
+      voucherId,
+    });
     const exactRelief = relievedValue(issued);
     // For ERP, use the same exact cost for the sale's profit, inventory
     // evidence and COGS. Supplier-partner commercial costing is unchanged.
@@ -160,14 +160,21 @@ export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSalePar
   };
 }
 
-async function loadIssued(
-  tx: DbTransaction,
-  stockItemId: number,
-  targetLocationId: number,
-  sellQty: Decimal,
-  companyId: number,
-  voucherId: number
-) {
+async function loadIssued({
+  tx,
+  stockItemId,
+  targetLocationId,
+  sellQty,
+  companyId,
+  voucherId,
+}: {
+  tx: DbTransaction;
+  stockItemId: number;
+  targetLocationId: number;
+  sellQty: Decimal;
+  companyId: number;
+  voucherId: number;
+}) {
   const [editLocPrice] = await tx
     .select()
     .from(stockItemLocationPrices)

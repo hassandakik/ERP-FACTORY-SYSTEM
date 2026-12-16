@@ -75,53 +75,11 @@ function InventoryLedgerCard({
 }) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
-  const { toast } = useToast();
-  const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [plan, setPlan] = useState<OpeningPlan | null>(null);
-
-  const reconciliationQuery = useQuery<InventoryReconciliation>({
-    queryKey: ["retail-inventory-reconciliation", companyKey, role],
-    queryFn: () => readJson(retailLedgerApi.inventoryReconciliation),
-    staleTime: 15_000,
-  });
-
-  const preview = useMutation({
-    mutationFn: async () => readJson<OpeningPlan>(retailLedgerApi.previewOpening(openingDate)),
-    onSuccess: (result) => setPlan(result),
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening"),
-        description: error.message,
-        variant: "destructive",
-      }),
-  });
-
-  const apply = useMutation({
-    mutationFn: async () => {
-      if (!canApply) throw new Error("Opening voucher permission is required.");
-      if (!plan) throw new Error("Preview the opening first");
-      return (
-        await apiRequest("POST", retailLedgerApi.applyOpening, {
-          openingDate: plan.openingDate,
-          planHash: plan.planHash,
-          confirm: true,
-        })
-      ).json();
-    },
-    onSuccess: async () => {
-      setPlan(null);
-      await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
-      toast({ title: t("retail.retailLedgerPanel.retailInventoryOpeningApplied") });
-    },
-    onError: (error: Error) =>
-      toast({
-        title: t("retail.retailLedgerPanel.couldNotApplyTheOpening"),
-        description: error.message,
-        variant: "destructive",
-      }),
-  });
-
-  const reconciliation = reconciliationQuery.data;
+  const { openingDate, setOpeningDate, plan, preview, apply, reconciliation } = useInventoryOpening(
+    companyKey,
+    role,
+    canApply
+  );
   return (
     <Card>
       <CardHeader>
@@ -169,4 +127,55 @@ function InventoryLedgerCard({
 
 function isRetailCompanyMember(company: Company | null | undefined, companyKey: number) {
   return company?.id === companyKey && company.companyType === "retail" && company.assignedLocationId == null;
+}
+function useInventoryOpening(companyKey: number, role: string, canApply: boolean) {
+  const { t } = useModuleTranslation(retailCatalog);
+  const { toast } = useToast();
+  const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [plan, setPlan] = useState<OpeningPlan | null>(null);
+
+  const reconciliationQuery = useQuery<InventoryReconciliation>({
+    queryKey: ["retail-inventory-reconciliation", companyKey, role],
+    queryFn: () => readJson(retailLedgerApi.inventoryReconciliation),
+    staleTime: 15_000,
+  });
+
+  const preview = useMutation({
+    mutationFn: async () => readJson<OpeningPlan>(retailLedgerApi.previewOpening(openingDate)),
+    onSuccess: (result) => setPlan(result),
+    onError: (error: Error) =>
+      toast({
+        title: t("retail.retailLedgerPanel.couldNotPreviewTheOpening"),
+        description: error.message,
+        variant: "destructive",
+      }),
+  });
+
+  const apply = useMutation({
+    mutationFn: async () => {
+      if (!canApply) throw new Error("Opening voucher permission is required.");
+      if (!plan) throw new Error("Preview the opening first");
+      return (
+        await apiRequest("POST", retailLedgerApi.applyOpening, {
+          openingDate: plan.openingDate,
+          planHash: plan.planHash,
+          confirm: true,
+        })
+      ).json();
+    },
+    onSuccess: async () => {
+      setPlan(null);
+      await queryClient.invalidateQueries({ queryKey: ["retail-inventory-reconciliation"] });
+      toast({ title: t("retail.retailLedgerPanel.retailInventoryOpeningApplied") });
+    },
+    onError: (error: Error) =>
+      toast({
+        title: t("retail.retailLedgerPanel.couldNotApplyTheOpening"),
+        description: error.message,
+        variant: "destructive",
+      }),
+  });
+
+  const reconciliation = reconciliationQuery.data;
+  return { openingDate, setOpeningDate, plan, preview, apply, reconciliation };
 }

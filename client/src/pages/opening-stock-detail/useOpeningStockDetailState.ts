@@ -12,16 +12,7 @@ export function useOpeningStockDetailState() {
   const params = useParams<{ groupId: string }>();
   useEscapeToParent();
   const searchString = useSearch();
-  const {
-    selectedCompany,
-    isLoading: companyLoading,
-    isSyncingCompany,
-    isCheckingCompanySession,
-    error: companyError,
-  } = useCompany();
-  const isCompanyReady = () =>
-    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
-  const scopeReady = isCompanyReady();
+  const { selectedCompany, scopeReady, companyLoading, isSyncingCompany, isCheckingCompanySession } = useCompanyScope();
   const { formatAmount } = useCurrencyContext();
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
@@ -97,4 +88,17 @@ function buildDebugData(
     debugQuery.data?.stockItem?.id === selectedItem.id
     ? debugQuery.data
     : undefined;
+}
+function useCompanyScope() {
+  const {
+    selectedCompany,
+    isLoading: companyLoading,
+    isSyncingCompany,
+    isCheckingCompanySession,
+    error: companyError,
+  } = useCompany();
+  const isCompanyReady = () =>
+    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const scopeReady = isCompanyReady();
+  return { selectedCompany, scopeReady, companyLoading, isSyncingCompany, isCheckingCompanySession };
 }

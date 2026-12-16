@@ -16,8 +16,8 @@ export function planVoucherFreight(po: typeof purchaseOrders.$inferSelect) {
   });
   const poFreightPaidBy: string = po.freightPaidBy || "supplier";
   const poFreight = toMoney(po.freight);
-  const poFreightParentAccountId: number | null = po.freightParentAccountId ? Number(po.freightParentAccountId) : null;
-  const poFreightOwnAccountId: number | null = po.freightOwnAccountId ? Number(po.freightOwnAccountId) : null;
+  const poFreightParentAccountId: number | null = freightAccount(po.freightParentAccountId);
+  const poFreightOwnAccountId: number | null = freightAccount(po.freightOwnAccountId);
   const hasParentFreight = poFreightPaidBy === "parent" && poFreight.gt(0) && !!poFreightParentAccountId;
   const hasOwnFreight = poFreightPaidBy === "own" && poFreight.gt(0) && !!poFreightOwnAccountId;
   const hasEmbeddedFreight = hasParentFreight || hasOwnFreight;
@@ -64,4 +64,8 @@ export function planParentEntries(
     }
   }
   return { parentCreditEntryId, purchasesAcctId, toDeleteIds };
+}
+
+function freightAccount(id: unknown) {
+  return id ? Number(id) : null;
 }

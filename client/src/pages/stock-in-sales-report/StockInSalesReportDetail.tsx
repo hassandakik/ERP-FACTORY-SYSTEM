@@ -120,17 +120,9 @@ export default function StockInSalesReportDetail() {
     );
   }
 
-  const renderStockFlow = () =>
-    m.isError ? (
-      <div className="rounded-xl border border-destructive/30 p-8 text-center">
-        <TrendingDown className="mx-auto h-6 w-6 text-destructive" />
-        <p className="mt-3 text-sm font-medium">Unable to load details</p>
-        <p className="mt-1 text-xs text-muted-foreground">{m.error?.message}</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={voidAsync(() => m.refetch())}>
-          Retry
-        </Button>
-      </div>
-    ) : (
+  const renderStockFlow = () => {
+    if (m.isError) return stockFlowError(m);
+    return (
       <>
         <StockInSalesReportStockInTable m={m} />
 
@@ -153,31 +145,7 @@ export default function StockInSalesReportDetail() {
           <div className="overflow-hidden rounded-xl border">
             <div className="max-h-[420px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
               <Table className="min-w-[1050px]" mobileLayout="cards">
-                <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead>{adjustmentsComplete ? adjustmentMenus.render("date", "desktop") : "Date"}</TableHead>
-                    <TableHead>
-                      {adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}
-                    </TableHead>
-                    <TableHead>{adjustmentsComplete ? adjustmentMenus.render("type", "desktop") : "Type"}</TableHead>
-                    <TableHead>
-                      {adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}
-                    </TableHead>
-                    <TableHead>
-                      {adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}
-                    </TableHead>
-                    <TableHead>{adjustmentsComplete ? adjustmentMenus.render("item", "desktop") : "Item"}</TableHead>
-                    <TableHead className="text-end">
-                      {adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}
-                    </TableHead>
-                    <TableHead className="text-end">
-                      {adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}
-                    </TableHead>
-                    <TableHead className="text-end">
-                      {adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
+                {renderAdjustmentHeader(adjustmentsComplete, adjustmentMenus)}
                 <TableBody>
                   {m.isLoading ? (
                     Array.from({ length: 3 }).map((_, i) => (
@@ -219,6 +187,7 @@ export default function StockInSalesReportDetail() {
         <StockInSalesReportSalesTable m={m} />
       </>
     );
+  };
   return (
     <div className="container mx-auto space-y-6 p-0 sm:p-6">
       <PageHeader
@@ -270,4 +239,42 @@ export default function StockInSalesReportDetail() {
 
 function renderTableCell(row: StockAdjustmentRow) {
   return <TableCell className="font-medium">{row.direction === "In" ? "Stock In" : "Stock Out"}</TableCell>;
+}
+function stockFlowError(m: ReturnType<typeof useStockInSalesReportDetailModel>) {
+  return (
+    <div className="rounded-xl border border-destructive/30 p-8 text-center">
+      <TrendingDown className="mx-auto h-6 w-6 text-destructive" />
+      <p className="mt-3 text-sm font-medium">Unable to load details</p>
+      <p className="mt-1 text-xs text-muted-foreground">{m.error?.message}</p>
+      <Button variant="outline" size="sm" className="mt-4" onClick={voidAsync(() => m.refetch())}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+function renderAdjustmentHeader(
+  adjustmentsComplete: boolean,
+  adjustmentMenus: Pick<ReturnType<typeof useStockReportColumnMenus>, "render">
+) {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("date", "desktop") : "Date"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("voucher", "desktop") : "Voucher"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("type", "desktop") : "Type"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("direction", "desktop") : "Direction"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("location", "desktop") : "Location"}</TableHead>
+        <TableHead>{adjustmentsComplete ? adjustmentMenus.render("item", "desktop") : "Item"}</TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("qty", "desktop") : "Qty"}
+        </TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("rate", "desktop") : "Rate"}
+        </TableHead>
+        <TableHead className="text-end">
+          {adjustmentsComplete ? adjustmentMenus.render("value", "desktop") : "Value"}
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
 }

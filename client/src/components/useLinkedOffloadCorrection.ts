@@ -31,7 +31,7 @@ function useReplacementOptions(open: boolean, linkedTrade: Trade, correcting: bo
     inventoryAccountStatus: string;
   }>({
     queryKey: [optionsUrl, linkedTrade?.destinationCompanyId],
-    enabled: open && !!linkedTrade && (!linkedTrade.received || correcting) && linkedTrade.destinationView,
+    enabled: open && needsOptions(linkedTrade, correcting),
     queryFn: async () => await (await apiRequest("GET", optionsUrl)).json(),
     retry: false,
   });
@@ -52,10 +52,68 @@ export function useLinkedOffloadCorrection(
   providedTrade: OffloadDialogProps["linkedTrade"],
   form: ReturnType<typeof useOffloadDialogFormState>
 ) {
+  const { containerData, ledgerAccounts, locationId } = form;
+  const linkedTrade = providedTrade ?? containerData?.linkedTrade;
+  const { correcting, localChargesAllowed } = correctionPolicy(linkedTrade);
   const {
-    containerData,
-    ledgerAccounts,
-    locationId,
+    correctionAction,
+    setCorrectionAction,
+    correctionReason,
+    setCorrectionReason,
+    localChargeEvidence,
+    setLocalChargeEvidence,
+    confirmedLocalChargeCorrection,
+    setConfirmedLocalChargeCorrection,
+    receiptId,
+  } = useReceiptDefaults(open, linkedTrade, correcting, form);
+  const receiptKey = useRef<{ fingerprint: string; key: string } | null>(null);
+  useEffect(() => {
+    if (open) {
+      receiptKey.current = null;
+    }
+  }, [open, containerId]);
+  const { receivingOptions, canSubmitReplacement } = useReplacementOptions(open, linkedTrade, correcting, locationId);
+  const canSubmitLinkedReceipt =
+    !linkedTrade ||
+    (correcting
+      ? correctionReason.trim().length >= 3 &&
+        confirmedLocalChargeCorrection &&
+        localChargeEvidence.trim().length >= 8 &&
+        (correctionAction === "reverse" || canSubmitReplacement)
+      : canSubmitReplacement);
+
+  // A linked receipt's local charge credits the account that paid it (cash,
+  // bank, agent Loans, payable); expense/purchase ledgers are refused server-side.
+  const chargeAccounts = linkedTrade
+    ? ledgerAccounts.filter((a) => isLinkedLocalChargeCreditAccount(a, [receivingOptions.data?.inventoryAccountId]))
+    : ledgerAccounts;
+
+  return {
+    receiptId,
+    receiptKey,
+    chargeAccounts,
+    linkedTrade,
+    correcting,
+    correctionAction,
+    setCorrectionAction,
+    correctionReason,
+    setCorrectionReason,
+    localChargeEvidence,
+    setLocalChargeEvidence,
+    confirmedLocalChargeCorrection,
+    setConfirmedLocalChargeCorrection,
+    localChargesAllowed,
+    receivingOptions,
+    canSubmitLinkedReceipt,
+  };
+}
+function useReceiptDefaults(
+  open: boolean,
+  linkedTrade: Trade,
+  correcting: boolean,
+  form: ReturnType<typeof useOffloadDialogFormState>
+) {
+  const {
     setLocationId,
     setDuties,
     setDutiesAccountId,
@@ -63,8 +121,6 @@ export function useLinkedOffloadCorrection(
     setTransportAccountId,
     setAdditionalCharges,
   } = form;
-  const linkedTrade = providedTrade ?? containerData?.linkedTrade;
-  const { correcting, localChargesAllowed } = correctionPolicy(linkedTrade);
   const [correctionAction, setCorrectionAction] = useState<"replace" | "reverse">("replace");
   const [correctionReason, setCorrectionReason] = useState("");
   const [localChargeEvidence, setLocalChargeEvidence] = useState("");
@@ -113,34 +169,7 @@ export function useLinkedOffloadCorrection(
     setTransportAccountId,
     setAdditionalCharges,
   ]);
-  const receiptKey = useRef<{ fingerprint: string; key: string } | null>(null);
-  useEffect(() => {
-    if (open) {
-      receiptKey.current = null;
-    }
-  }, [open, containerId]);
-  const { receivingOptions, canSubmitReplacement } = useReplacementOptions(open, linkedTrade, correcting, locationId);
-  const canSubmitLinkedReceipt =
-    !linkedTrade ||
-    (correcting
-      ? correctionReason.trim().length >= 3 &&
-        confirmedLocalChargeCorrection &&
-        localChargeEvidence.trim().length >= 8 &&
-        (correctionAction === "reverse" || canSubmitReplacement)
-      : canSubmitReplacement);
-
-  // A linked receipt's local charge credits the account that paid it (cash,
-  // bank, agent Loans, payable); expense/purchase ledgers are refused server-side.
-  const chargeAccounts = linkedTrade
-    ? ledgerAccounts.filter((a) => isLinkedLocalChargeCreditAccount(a, [receivingOptions.data?.inventoryAccountId]))
-    : ledgerAccounts;
-
   return {
-    receiptId,
-    receiptKey,
-    chargeAccounts,
-    linkedTrade,
-    correcting,
     correctionAction,
     setCorrectionAction,
     correctionReason,
@@ -149,8 +178,9 @@ export function useLinkedOffloadCorrection(
     setLocalChargeEvidence,
     confirmedLocalChargeCorrection,
     setConfirmedLocalChargeCorrection,
-    localChargesAllowed,
-    receivingOptions,
-    canSubmitLinkedReceipt,
+    receiptId,
   };
+}
+function needsOptions(trade: Trade, correcting: boolean) {
+  return !!trade && (!trade.received || correcting) && trade.destinationView;
 }

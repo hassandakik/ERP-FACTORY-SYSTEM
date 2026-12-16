@@ -121,28 +121,11 @@ export default function StockQuery() {
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
-  const renderQueryResults = () =>
-    isLoading ? (
-      <div className="border rounded-xl overflow-hidden">
-        <div className="bg-muted/40 border-b h-11" />
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 flex-1" />
-            <Skeleton className="h-5 w-14 rounded-full" />
-          </div>
-        ))}
-      </div>
-    ) : isError ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-    ) : items.length === 0 && (isFactory || !headerFilters) ? (
-      <EmptyState
-        icon={Search}
-        title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
-        description={hasSearch ? "Try a different name or code" : undefined}
-        className="py-20"
-      />
-    ) : (
+  const renderQueryResults = () => {
+    if (isLoading) return renderLoadingRows();
+    if (isError) return <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />;
+    if (items.length === 0 && (isFactory || !headerFilters)) return emptyQuery(hasSearch);
+    return (
       <>
         {/* Desktop table */}
         <ErpListTable
@@ -152,40 +135,12 @@ export default function StockQuery() {
           scrollLabel="Stock query results"
           wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
         >
-          <TableHeader className="sticky top-0 z-30 bg-muted">
-            <TableRow className="h-11 bg-muted/40 border-b">
-              <TableHead className="text-start px-4 font-medium w-32">
-                <StockQueryHeaderFilter
-                  field="code"
-                  encoded={headerFilters}
-                  setEncoded={setHeaderFilters}
-                  companyId={selectedCompany?.id}
-                  search={debouncedSearch}
-                  surface="table"
-                />
-              </TableHead>
-              <TableHead className="text-start px-4 font-medium">
-                <StockQueryHeaderFilter
-                  field="name"
-                  encoded={headerFilters}
-                  setEncoded={setHeaderFilters}
-                  companyId={selectedCompany?.id}
-                  search={debouncedSearch}
-                  surface="table"
-                />
-              </TableHead>
-              <TableHead className="text-start px-4 font-medium w-24">
-                <StockQueryHeaderFilter
-                  field="status"
-                  encoded={headerFilters}
-                  setEncoded={setHeaderFilters}
-                  companyId={selectedCompany?.id}
-                  search={debouncedSearch}
-                  surface="table"
-                />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          {renderQueryHeader({
+            encoded: headerFilters,
+            setEncoded: setHeaderFilters,
+            companyId: selectedCompany?.id,
+            search: debouncedSearch,
+          })}
           <TableBody>
             {items.length === 0 && (
               <TableRow>
@@ -232,6 +187,7 @@ export default function StockQuery() {
         ) : null}
       </>
     );
+  };
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
@@ -285,5 +241,46 @@ export default function StockQuery() {
       {/* ── Table ── */}
       {renderQueryResults()}
     </div>
+  );
+}
+function renderLoadingRows() {
+  return (
+    <div className="border rounded-xl overflow-hidden">
+      <div className="bg-muted/40 border-b h-11" />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-5 w-14 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+function renderQueryHeader(props: Omit<React.ComponentProps<typeof StockQueryHeaderFilter>, "field" | "surface">) {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-muted">
+      <TableRow className="h-11 bg-muted/40 border-b">
+        <TableHead className="text-start px-4 font-medium w-32">
+          <StockQueryHeaderFilter field="code" {...props} surface="table" />
+        </TableHead>
+        <TableHead className="text-start px-4 font-medium">
+          <StockQueryHeaderFilter field="name" {...props} surface="table" />
+        </TableHead>
+        <TableHead className="text-start px-4 font-medium w-24">
+          <StockQueryHeaderFilter field="status" {...props} surface="table" />
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+function emptyQuery(hasSearch: boolean) {
+  return (
+    <EmptyState
+      icon={Search}
+      title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
+      description={hasSearch ? "Try a different name or code" : undefined}
+      className="py-20"
+    />
   );
 }

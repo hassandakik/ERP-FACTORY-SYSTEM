@@ -66,6 +66,7 @@ function PaymentsLogSummary({
 }
 
 export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props) {
+  const state = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
   const {
     selectedCompany,
     recordChanges,
@@ -101,18 +102,9 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     displayedFigure,
     SectionIcon,
     header,
-  } = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
-
+  } = state;
   if (isPropertiesPayments) {
-    const amountDisplay = paymentsError
-      ? "Unavailable"
-      : !clipboardIsUsd
-        ? "Mixed or unverified currencies — see entries"
-        : isFullHistory
-          ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
-            ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
-            : "Verifying…"
-          : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+    const amountDisplay = paymentDisplay(state);
     const paymentFilters = {
       search,
       onSearchChange: setSearch,
@@ -273,4 +265,24 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       />
     </div>
   );
+}
+function paymentDisplay({
+  paymentsError,
+  clipboardIsUsd,
+  isFullHistory,
+  reconciliationReady,
+  fullHistoryIsUsd,
+  reconciliation,
+  displayedFigure,
+}: ReturnType<typeof useRentalPaymentsLogState>) {
+  const amountDisplay = paymentsError
+    ? "Unavailable"
+    : !clipboardIsUsd
+      ? "Mixed or unverified currencies — see entries"
+      : isFullHistory
+        ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
+          ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
+          : "Verifying…"
+        : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+  return amountDisplay;
 }

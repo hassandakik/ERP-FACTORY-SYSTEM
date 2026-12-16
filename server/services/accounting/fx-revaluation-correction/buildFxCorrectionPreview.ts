@@ -278,11 +278,7 @@ function appendRevaluedLines(
     const amount = delta.abs().toFixed(2),
       debit = delta.gt(0);
     const entry: VoucherEntryInsertFields = buildEntry(debit, amount, currency, foreign, rate);
-    if (account.accountKind === "bank") entry.bankAccountId = account.id;
-    else if (account.accountKind === "customer") {
-      entry.customerId = account.id;
-      if (account.linkedLedgerId != null) entry.ledgerAccountId = account.linkedLedgerId;
-    } else entry.ledgerAccountId = account.id;
+    setRevaluationAccount(entry, account);
     entries.push(entry);
     lines.push({
       accountKind: account.accountKind,
@@ -292,4 +288,11 @@ function appendRevaluedLines(
       adjustmentUsd: delta.toFixed(2),
     });
   }
+}
+function setRevaluationAccount(entry: VoucherEntryInsertFields, account: FxSource["valuation"]["accounts"][number]) {
+  if (account.accountKind === "bank") entry.bankAccountId = account.id;
+  else if (account.accountKind === "customer") {
+    entry.customerId = account.id;
+    if (account.linkedLedgerId != null) entry.ledgerAccountId = account.linkedLedgerId;
+  } else entry.ledgerAccountId = account.id;
 }

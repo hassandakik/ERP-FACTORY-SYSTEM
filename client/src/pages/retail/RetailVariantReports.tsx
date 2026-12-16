@@ -122,7 +122,7 @@ export function RetailVariantReports({
     placeholderData: () => undefined,
   });
 
-  const exportCsv = loadExportCsv(setExporting, endpoint, query, kind, from, to, toast, t);
+  const exportCsv = loadExportCsv({ setExporting, endpoint, query, kind, from, to, toast, t });
 
   const currentRows = isError || isPlaceholderData ? [] : rows;
   const stockRows = kind === "stock" ? (currentRows as StockRow[]) : [];
@@ -226,20 +226,29 @@ export function RetailVariantReports({
   );
 }
 
-function loadExportCsv(
-  setExporting: React.Dispatch<React.SetStateAction<boolean>>,
-  endpoint: "/api/retail/reporting/stock" | "/api/retail/reporting/variant-sales",
-  query: string,
-  kind: ReportKind,
-  from: string,
-  to: string,
-  toast: ReturnType<typeof useToast>["toast"],
+function loadExportCsv({
+  setExporting,
+  endpoint,
+  query,
+  kind,
+  from,
+  to,
+  toast,
+  t,
+}: {
+  setExporting: React.Dispatch<React.SetStateAction<boolean>>;
+  endpoint: "/api/retail/reporting/stock" | "/api/retail/reporting/variant-sales";
+  query: string;
+  kind: ReportKind;
+  from: string;
+  to: string;
+  toast: ReturnType<typeof useToast>["toast"];
   t: ReturnType<
     typeof useModuleTranslation<
       typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
     >
-  >["t"]
-) {
+  >["t"];
+}) {
   return async () => {
     setExporting(true);
     try {

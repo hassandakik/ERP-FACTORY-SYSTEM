@@ -24,20 +24,28 @@ export function appendOffloadWorksheetRows(
     sheetData.push(["Offloaded At", offloadRecord.offloadedAt?.toISOString() || ""]);
     sheetData.push([]);
 
-    const offloadItems = details.offloadItemsByOffload.get(offloadRecord.id) ?? [];
+    appendItems(details, offloadRecord.id, sheetData, includeCosts);
+  }
+}
+function appendItems(
+  details: Awaited<ReturnType<typeof loadContainersExportDetails>>,
+  offloadId: number,
+  sheetData: unknown[][],
+  includeCosts: boolean
+) {
+  const offloadItems = details.offloadItemsByOffload.get(offloadId) ?? [];
 
-    if (offloadItems.length > 0) {
-      sheetData.push(["OFFLOAD ITEMS"]);
-      sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
-      for (const item of offloadItems) {
-        const stockItem = details.stockItems.get(item.stockItemId);
-        sheetData.push([
-          stockItem?.code || "",
-          stockItem?.name || "",
-          item.quantity,
-          ...(includeCosts ? [item.rate, item.totalValue] : []),
-        ]);
-      }
+  if (offloadItems.length > 0) {
+    sheetData.push(["OFFLOAD ITEMS"]);
+    sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
+    for (const item of offloadItems) {
+      const stockItem = details.stockItems.get(item.stockItemId);
+      sheetData.push([
+        stockItem?.code || "",
+        stockItem?.name || "",
+        item.quantity,
+        ...(includeCosts ? [item.rate, item.totalValue] : []),
+      ]);
     }
   }
 }

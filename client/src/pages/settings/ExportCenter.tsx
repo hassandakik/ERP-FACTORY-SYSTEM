@@ -111,15 +111,15 @@ export function ExportCenter() {
   const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => runMatchesHistoryFilter(r.status, historyFilter));
 
   // Handlers
-  const { startExport, sendViaWaMutation, sendViaWhatsApp } = useSendViaWhatsApp(
+  const { startExport, sendViaWaMutation, sendViaWhatsApp } = useSendViaWhatsApp({
     fromDate,
     toDate,
     setActiveJobId,
     setActiveMode,
     setProgressOpen,
     toast,
-    refetchBackup
-  );
+    refetchBackup,
+  });
 
   const saveGmailSettings = async () => {
     setSavingGmail(true);

@@ -68,14 +68,12 @@ async function replayTx(
 }
 async function loadCorrectableTradeTx(tx: DbTransaction, trade: Trade, input: CorrectLinkedReceiptInput) {
   const data = await loadTradeTx(tx, trade.id, true, true);
-  if (
-    data.trade.version !== input.expectedVersion ||
-    data.received?.id !== input.receiptId ||
+  const physicalChanged = () =>
     data.originKind !== "historical-po" ||
     data.physical.deletedAt ||
     data.physical.status !== "OTW" ||
-    data.physical.offloadDate !== null
-  )
+    data.physical.offloadDate !== null;
+  if (data.trade.version !== input.expectedVersion || data.received?.id !== input.receiptId || physicalChanged())
     rejectEdit("Linked offload or purchase order has changed; reload", "IC_RECEIPT_CORRECTION_STALE");
   if (
     input.postingDate < data.received.postingDate ||

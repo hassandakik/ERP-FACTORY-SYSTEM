@@ -100,11 +100,6 @@ export function useFactoryDispatchOrderDashboardState({
     );
   }, [value?.trips, search]);
   const date = (s: string | null | undefined) => (s ? formatDisplayDateTime(s) : "—");
-  const label = (s: string) =>
-    s
-      .replaceAll("_", " ")
-      .toLowerCase()
-      .replace(/(^|\s)\S/g, (v) => v.toUpperCase());
   const sectionItems: Array<{ id: Section; title: string; count?: number; icon: typeof Truck }> = [
     { id: "TRIPS", title: "Trucks", count: value?.trips.length, icon: Truck },
     { id: "CHARGES", title: "Charges", count: value?.charges.length, icon: ReceiptText },
@@ -139,3 +134,8 @@ export function useFactoryDispatchOrderDashboardState({
     value,
   };
 }
+const label = (s: string) =>
+  s
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, (v) => v.toUpperCase());

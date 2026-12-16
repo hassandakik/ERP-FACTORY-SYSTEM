@@ -74,106 +74,7 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
     requireAuth,
     guard,
     validateRequest(saveCategoryRateInput),
-    async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
-      const category = normalizeBonusCategory(req.body?.category);
-      const effectiveFrom = req.body?.effectiveFrom;
-      const enabled = req.body?.enabled;
-      const rate = parseBonusCategoryRate(req.body?.ratePerExtraBale);
-      const requestKey = req.body?.requestKey;
-      const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
-      if (
-        !category ||
-        !isBonusCategoryDate(effectiveFrom) ||
-        typeof enabled !== "boolean" ||
-        rate === null ||
-        (enabled && Number(rate) <= 0) ||
-        typeof requestKey !== "string" ||
-        !/^[A-Za-z0-9_-]{8,128}$/.test(requestKey) ||
-        note.length > 500
-      ) {
-        return res.status(400).json({ message: "Invalid category, date, rate, note or request key" });
-      }
-      try {
-        const result = await db.transaction(async (tx) => {
-          // Serialize rate changes with bonus payment/approval posting.
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(7642, ${companyId})`);
-          // Category rates may only be set for categories explicitly used by
-          // Production Targets. Worker groups and arbitrary new labels are not rates.
-          const knownCategories = resultRows(
-            await tx.execute(sql`
-            SELECT category FROM factory_staff_tracking_entries
-            WHERE company_id=${companyId} AND page_type='production'
-              AND category IS NOT NULL AND BTRIM(category)<>''
-            UNION
-            SELECT category FROM factory_worker_production_target_defaults
-            WHERE company_id=${companyId} AND category IS NOT NULL AND BTRIM(category)<>''
-          `)
-          ) as Array<{ category: string }>;
-          if (!knownCategories.some((row) => normalizeBonusCategory(row.category)?.key === category.key))
-            return { status: 409, message: "Select an existing category from Production Targets" };
-          const prior = resultRows(
-            await tx.execute(sql`
-            SELECT id, category_key AS "categoryKey",
-                   effective_from::text AS "effectiveFrom", enabled,
-                   rate_per_extra_bale::text AS "ratePerExtraBale", note
-            FROM factory_production_target_bonus_category_rates
-            WHERE company_id = ${companyId} AND request_key = ${requestKey}
-            LIMIT 1
-          `)
-          ) as Array<{
-            id: number | string;
-            categoryKey: string;
-            effectiveFrom: string;
-            enabled: boolean;
-            ratePerExtraBale: string;
-            note: string | null;
-          }>;
-          const previous = prior[0];
-          if (previous) {
-            if (
-              previous.categoryKey !== category.key ||
-              previous.effectiveFrom !== effectiveFrom ||
-              previous.enabled !== enabled ||
-              Number(previous.ratePerExtraBale) !== Number(rate) ||
-              (previous.note ?? "") !== note
-            ) {
-              return { status: 409, message: "requestKey already belongs to a different rate change" };
-            }
-            return { status: 200, versionId: Number(previous.id), replayed: true };
-          }
-          const inserted = resultRows(
-            await tx.execute(sql`
-            INSERT INTO factory_production_target_bonus_category_rates (
-              company_id, category_key, category_label, effective_from,
-              enabled, rate_per_extra_bale, note, request_key, created_by
-            ) VALUES (
-              ${companyId}, ${category.key}, ${category.label},
-              ${effectiveFrom}::date, ${enabled}, ${rate},
-              ${note || null}, ${requestKey}, ${String(req.session.userId ?? "")}
-            ) RETURNING id
-          `)
-          ) as Array<{ id: number | string }>;
-          return { status: 201, versionId: Number(inserted[0].id), replayed: false };
-        });
-        if ("message" in result) return res.status(result.status).json({ message: result.message });
-        return res.status(result.status).json({
-          ...result,
-          currency: "USD",
-          category: category.label,
-          appliedToHistoricalApprovals: false,
-          repricesUnpaidBonusOffers: true,
-          paidClaimsRemainLocked: true,
-          configuredForPayments: true,
-        });
-      } catch (error) {
-        logger.error("Cannot save Production Targets category rate", { error });
-        return res.status(500).json({ message: "Cannot save category bonus rate" });
-      }
-    }
+    saveCategoryRate
   );
 }
 
@@ -289,4 +190,104 @@ function registerProductionBonusRates(app: Express) {
       }
     }
   );
+}
+async function saveCategoryRate(req: Request, res: Response) {
+  if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+  const companyId = companyFor(req);
+  if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
+  const category = normalizeBonusCategory(req.body?.category);
+  const effectiveFrom = req.body?.effectiveFrom;
+  const enabled = req.body?.enabled;
+  const rate = parseBonusCategoryRate(req.body?.ratePerExtraBale);
+  const requestKey = req.body?.requestKey;
+  const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+  if (
+    !category ||
+    !isBonusCategoryDate(effectiveFrom) ||
+    typeof enabled !== "boolean" ||
+    rate === null ||
+    (enabled && Number(rate) <= 0) ||
+    typeof requestKey !== "string" ||
+    !/^[A-Za-z0-9_-]{8,128}$/.test(requestKey) ||
+    note.length > 500
+  ) {
+    return res.status(400).json({ message: "Invalid category, date, rate, note or request key" });
+  }
+  try {
+    const result = await db.transaction(async (tx) => {
+      // Serialize rate changes with bonus payment/approval posting.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(7642, ${companyId})`);
+      // Category rates may only be set for categories explicitly used by
+      // Production Targets. Worker groups and arbitrary new labels are not rates.
+      const knownCategories = resultRows(
+        await tx.execute(sql`
+            SELECT category FROM factory_staff_tracking_entries
+            WHERE company_id=${companyId} AND page_type='production'
+              AND category IS NOT NULL AND BTRIM(category)<>''
+            UNION
+            SELECT category FROM factory_worker_production_target_defaults
+            WHERE company_id=${companyId} AND category IS NOT NULL AND BTRIM(category)<>''
+          `)
+      ) as Array<{ category: string }>;
+      if (!knownCategories.some((row) => normalizeBonusCategory(row.category)?.key === category.key))
+        return { status: 409, message: "Select an existing category from Production Targets" };
+      const prior = resultRows(
+        await tx.execute(sql`
+            SELECT id, category_key AS "categoryKey",
+                   effective_from::text AS "effectiveFrom", enabled,
+                   rate_per_extra_bale::text AS "ratePerExtraBale", note
+            FROM factory_production_target_bonus_category_rates
+            WHERE company_id = ${companyId} AND request_key = ${requestKey}
+            LIMIT 1
+          `)
+      ) as Array<{
+        id: number | string;
+        categoryKey: string;
+        effectiveFrom: string;
+        enabled: boolean;
+        ratePerExtraBale: string;
+        note: string | null;
+      }>;
+      const previous = prior[0];
+      if (previous) {
+        if (
+          previous.categoryKey !== category.key ||
+          previous.effectiveFrom !== effectiveFrom ||
+          previous.enabled !== enabled ||
+          Number(previous.ratePerExtraBale) !== Number(rate) ||
+          (previous.note ?? "") !== note
+        ) {
+          return { status: 409, message: "requestKey already belongs to a different rate change" };
+        }
+        return { status: 200, versionId: Number(previous.id), replayed: true };
+      }
+      const inserted = resultRows(
+        await tx.execute(sql`
+            INSERT INTO factory_production_target_bonus_category_rates (
+              company_id, category_key, category_label, effective_from,
+              enabled, rate_per_extra_bale, note, request_key, created_by
+            ) VALUES (
+              ${companyId}, ${category.key}, ${category.label},
+              ${effectiveFrom}::date, ${enabled}, ${rate},
+              ${note || null}, ${requestKey}, ${String(req.session.userId ?? "")}
+            ) RETURNING id
+          `)
+      ) as Array<{ id: number | string }>;
+      return { status: 201, versionId: Number(inserted[0].id), replayed: false };
+    });
+    if ("message" in result) return res.status(result.status).json({ message: result.message });
+    return res.status(result.status).json({
+      ...result,
+      currency: "USD",
+      category: category.label,
+      appliedToHistoricalApprovals: false,
+      repricesUnpaidBonusOffers: true,
+      paidClaimsRemainLocked: true,
+      configuredForPayments: true,
+    });
+  } catch (error) {
+    logger.error("Cannot save Production Targets category rate", { error });
+    return res.status(500).json({ message: "Cannot save category bonus rate" });
+  }
 }

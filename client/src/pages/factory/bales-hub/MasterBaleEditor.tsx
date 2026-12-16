@@ -107,69 +107,7 @@ export function MasterBaleEditor({
   return (
     <form onSubmit={submit} className="space-y-3 rounded-lg border bg-card p-4">
       <h3 className="font-semibold">{editing ? "Edit " + editing.referenceNumber : "Add Master Bale"}</h3>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1">
-          <Label htmlFor="master-bale-product">Product</Label>
-          {editing ? (
-            <Input id="master-bale-product" readOnly value={editing.productName} />
-          ) : (
-            <Select required value={form.productId} onValueChange={(value) => change("productId", value)}>
-              <SelectTrigger id="master-bale-product" className="min-h-11 w-full text-base">
-                <SelectValue placeholder="Select product" />
-              </SelectTrigger>
-              <SelectContent>
-                {options?.products.map((p) => (
-                  <SelectItem key={p.id} value={String(p.id)}>
-                    {p.code} — {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="master-bale-location">Location</Label>
-          {editing ? (
-            <Input id="master-bale-location" readOnly value={editing.locationName} />
-          ) : (
-            <Select required value={form.locationId} onValueChange={(value) => change("locationId", value)}>
-              <SelectTrigger id="master-bale-location" className="min-h-11 w-full text-base">
-                <SelectValue placeholder="Select location" />
-              </SelectTrigger>
-              <SelectContent>
-                {options?.locations.map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="master-bale-weight">Weight (kg)</Label>
-          <Input
-            id="master-bale-weight"
-            className="h-11 text-base"
-            required
-            inputMode="decimal"
-            readOnly={!!editing}
-            value={form.originalWeightKg}
-            onChange={(e) => change("originalWeightKg", e.target.value)}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="master-bale-date">Date</Label>
-          <Input
-            id="master-bale-date"
-            className="h-11 text-base"
-            required
-            type="date"
-            value={form.businessDate}
-            onChange={(e) => change("businessDate", e.target.value)}
-          />
-        </div>
-      </div>
+      {renderBaleFields(fields, options)}
       <div className="space-y-1">
         <Label htmlFor="master-bale-notes">Notes (optional)</Label>
         <Input
@@ -202,5 +140,74 @@ export function MasterBaleEditor({
         </Button>
       </div>
     </form>
+  );
+}
+
+function renderBaleFields(fields: ReturnType<typeof useMasterBaleEditor>["fields"], options?: MasterBaleOptions) {
+  const { form, editing, change } = fields;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="space-y-1">
+        <Label htmlFor="master-bale-product">Product</Label>
+        {editing ? (
+          <Input id="master-bale-product" readOnly value={editing.productName} />
+        ) : (
+          <Select required value={form.productId} onValueChange={(value) => change("productId", value)}>
+            <SelectTrigger id="master-bale-product" className="min-h-11 w-full text-base">
+              <SelectValue placeholder="Select product" />
+            </SelectTrigger>
+            <SelectContent>
+              {options?.products.map((p) => (
+                <SelectItem key={p.id} value={String(p.id)}>
+                  {p.code} — {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="master-bale-location">Location</Label>
+        {editing ? (
+          <Input id="master-bale-location" readOnly value={editing.locationName} />
+        ) : (
+          <Select required value={form.locationId} onValueChange={(value) => change("locationId", value)}>
+            <SelectTrigger id="master-bale-location" className="min-h-11 w-full text-base">
+              <SelectValue placeholder="Select location" />
+            </SelectTrigger>
+            <SelectContent>
+              {options?.locations.map((l) => (
+                <SelectItem key={l.id} value={String(l.id)}>
+                  {l.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="master-bale-weight">Weight (kg)</Label>
+        <Input
+          id="master-bale-weight"
+          className="h-11 text-base"
+          required
+          inputMode="decimal"
+          readOnly={!!editing}
+          value={form.originalWeightKg}
+          onChange={(e) => change("originalWeightKg", e.target.value)}
+        />
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="master-bale-date">Date</Label>
+        <Input
+          id="master-bale-date"
+          className="h-11 text-base"
+          required
+          type="date"
+          value={form.businessDate}
+          onChange={(e) => change("businessDate", e.target.value)}
+        />
+      </div>
+    </div>
   );
 }

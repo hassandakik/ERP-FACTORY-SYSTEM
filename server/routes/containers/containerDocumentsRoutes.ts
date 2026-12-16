@@ -137,6 +137,15 @@ export function registerContainerDocumentsRoutes(app: Express) {
           )
         )
       );
+      const exportTotals = () => ({
+        itemsTotal: !includeCosts ? null : destinationView ? destinationItems.toFixed(2) : container.itemsTotal,
+        chargesTotal: !includeCosts ? null : destinationView ? destinationCharges.toFixed(2) : container.chargesTotal,
+        grandTotal: !includeCosts
+          ? null
+          : destinationView
+            ? destinationItems.plus(destinationCharges).toFixed(2)
+            : container.grandTotal,
+      });
       const buildContainerExport = () => ({
         exportDate: new Date().toISOString(),
         container: {
@@ -145,13 +154,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
           numberPlate: container.numberPlate || "",
           status: container.status,
           importDate: container.importDate,
-          itemsTotal: !includeCosts ? null : destinationView ? destinationItems.toFixed(2) : container.itemsTotal,
-          chargesTotal: !includeCosts ? null : destinationView ? destinationCharges.toFixed(2) : container.chargesTotal,
-          grandTotal: !includeCosts
-            ? null
-            : destinationView
-              ? destinationItems.plus(destinationCharges).toFixed(2)
-              : container.grandTotal,
+          ...exportTotals(),
           itemName: destinationView ? null : container.itemName,
           ratePerKg: buildIncludeCosts(includeCosts, destinationView) ? container.ratePerKg : null,
           totalKg: destinationView ? null : container.totalKg,

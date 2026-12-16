@@ -194,14 +194,14 @@ export async function rebuildPosSaleUpdate(
     });
   }
 
-  await recordPeriodicRestatementTx(
+  await recordPeriodicRestatementTx({
     tx,
-    lockedVoucher.companyId,
+    companyId: lockedVoucher.companyId,
     voucherId,
     canonicalRevision,
     isSpCompanyEdit,
-    restatementResiduals
-  );
+    restatementResiduals,
+  });
   // Perpetual inventory (wave 8.1): the edited sale's COGS replaces the old one.
   if (!isSpCompanyEdit) {
     await postSaleCogsTx(tx, {
@@ -259,14 +259,21 @@ function resolveGoldenCoastPayment(
 
   return { normalizedPaymentId, normalizedPaymentType };
 }
-async function recordPeriodicRestatementTx(
-  tx: DbTransaction,
-  companyId: number,
-  voucherId: number,
-  canonicalRevision: Awaited<ReturnType<typeof loadCanonicalRevision>>,
-  isSpCompanyEdit: boolean,
-  restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }>
-) {
+async function recordPeriodicRestatementTx({
+  tx,
+  companyId,
+  voucherId,
+  canonicalRevision,
+  isSpCompanyEdit,
+  restatementResiduals,
+}: {
+  tx: DbTransaction;
+  companyId: number;
+  voucherId: number;
+  canonicalRevision: Awaited<ReturnType<typeof loadCanonicalRevision>>;
+  isSpCompanyEdit: boolean;
+  restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }>;
+}) {
   // For periodic inventory the report replays the replacement document on its
   // booked date. Persist only item-level excess restoration as separate
   // historical evidence, atomically with the edit. No balancing voucher.

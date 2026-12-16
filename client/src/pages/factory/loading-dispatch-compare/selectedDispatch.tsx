@@ -3,14 +3,21 @@ import FactoryDispatchOrderFinancialReview from "./FactoryDispatchOrderFinancial
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DispatchOrderReconciliation } from "@/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview";
 
-export function buildSelectedId(
-  selectedId: string | undefined,
-  financialReconciliation: UseQueryResult<DispatchOrderReconciliation, Error>,
-  orderId: number,
-  companyId: number | null | undefined,
-  isSupervisor: boolean,
-  refreshAllReconciliation: () => void
-) {
+export function buildSelectedId({
+  selectedId,
+  financialReconciliation,
+  orderId,
+  companyId,
+  isSupervisor,
+  refreshAllReconciliation,
+}: {
+  selectedId: string | undefined;
+  financialReconciliation: UseQueryResult<DispatchOrderReconciliation, Error>;
+  orderId: number;
+  companyId: number | null | undefined;
+  isSupervisor: boolean;
+  refreshAllReconciliation: () => void;
+}) {
   return (
     !selectedId && (
       <FactoryDispatchOrderFinancialReview

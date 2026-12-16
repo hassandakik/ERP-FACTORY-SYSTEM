@@ -75,14 +75,14 @@ export function useCombinedInventoryData() {
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
-  const inventoryComplete = buildInventoryComplete(
+  const inventoryComplete = buildInventoryComplete({
     scopeReady,
     activeInventoryPage,
     fullRequested,
     fullInventory,
     isInventoryError,
-    isFetchingInventory
-  );
+    isFetchingInventory,
+  });
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();
     else setFullScope(scope);
@@ -261,18 +261,25 @@ function useFullInventory(
   });
 }
 
-function buildInventoryComplete(
-  scopeReady: boolean,
+function buildInventoryComplete({
+  scopeReady,
+  activeInventoryPage,
+  fullRequested,
+  fullInventory,
+  isInventoryError,
+  isFetchingInventory,
+}: {
+  scopeReady: boolean;
   activeInventoryPage:
-    { data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number } | undefined,
-  fullRequested: boolean,
+    { data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number } | undefined;
+  fullRequested: boolean;
   fullInventory: import("@tanstack/react-query").UseQueryResult<
     import("./loadCompleteCombinedInventory").CompleteInventoryPage,
     Error
-  >,
-  isInventoryError: boolean,
-  isFetchingInventory: boolean
-) {
+  >;
+  isInventoryError: boolean;
+  isFetchingInventory: boolean;
+}) {
   return (
     scopeReady &&
     !!activeInventoryPage &&

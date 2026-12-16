@@ -127,7 +127,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
       )}
 
       {/* Stats bar */}
-      {renderStatItems(totals, isLoadingOtw, loadedOtwCount, otwContainers, costFieldsAllowed, formatAmount)}
+      {renderStatItems({ totals, isLoadingOtw, loadedOtwCount, otwContainers, costFieldsAllowed, formatAmount })}
 
       {/* Filter row */}
       <div className="flex flex-wrap gap-2 items-center">
@@ -233,14 +233,21 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
   );
 }
 
-function renderStatItems(
-  totals: ReturnType<typeof useCombinedInventoryState>["totals"],
-  isLoadingOtw: boolean,
-  loadedOtwCount: number,
-  otwContainers: ReturnType<typeof useCombinedInventoryState>["otwContainers"],
-  costFieldsAllowed: boolean,
-  formatAmount: ReturnType<typeof useCombinedInventoryState>["formatAmount"]
-) {
+function renderStatItems({
+  totals,
+  isLoadingOtw,
+  loadedOtwCount,
+  otwContainers,
+  costFieldsAllowed,
+  formatAmount,
+}: {
+  totals: ReturnType<typeof useCombinedInventoryState>["totals"];
+  isLoadingOtw: boolean;
+  loadedOtwCount: number;
+  otwContainers: ReturnType<typeof useCombinedInventoryState>["otwContainers"];
+  costFieldsAllowed: boolean;
+  formatAmount: ReturnType<typeof useCombinedInventoryState>["formatAmount"];
+}) {
   return (
     <div className="flex flex-wrap gap-3">
       <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">

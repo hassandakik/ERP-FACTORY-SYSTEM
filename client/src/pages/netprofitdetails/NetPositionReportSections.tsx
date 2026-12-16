@@ -1,3 +1,4 @@
+import { useReportControlLabels } from "@/i18n/reportControlLabels";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,7 @@ export function ProfitComparison({
   showProfitComparison: boolean;
   setShowProfitComparison: (value: boolean) => void;
 }) {
+  const labels = useReportControlLabels();
   const { selectedCompany, roleReady } = access;
   return (
     <>
@@ -75,7 +77,7 @@ export function ProfitComparison({
         selectedCompany?.companyType === "erp" &&
         (showPositionComparison ? (
           <details className="space-y-2" onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-medium">Reconcile profit to Net Position</summary>
+            <summary className="cursor-pointer text-sm font-medium">{labels.reconcile}</summary>
             {showProfitComparison && (
               <ErpNetPositionSalesProfit
                 companyId={selectedCompany.id}
@@ -101,24 +103,15 @@ export function PartnerResults({
   formatAmount: ReportState["formatAmount"];
   showPartnerEquity: boolean;
 }) {
+  const profit = partnerProfit(data);
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   return (
     <>
       {/* ── Partner capital / equity (Supplier Partner only) ── */}
-      {showPartnerEquity && (
-        <SidePanel
-          id="equity"
-          title="Partner Capital / Equity"
-          subtitle={`${data?.equity?.accounts?.length || 0} equity accounts — excluded from Net Position totals`}
-          side="equity"
-          total={data?.equity?.total ?? 0}
-          accounts={data?.equity?.accounts || []}
-          formatAmount={formatAmount}
-        />
-      )}
+      {showPartnerEquity && renderPartnerEquity(data, formatAmount)}
 
       {/* SP Partner: Realized POS Profit */}
-      {((data?.spPosProfit ?? 0) !== 0 || hasSpPosProfitBaseline) && (
+      {(profit !== 0 || hasSpPosProfitBaseline) && (
         <Card data-testid="card-sp-pos-profit" className="overflow-hidden">
           <div className="bg-blue-500/10 dark:bg-blue-500/15 px-5 py-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -139,9 +132,9 @@ export function PartnerResults({
                 </div>
               </div>
               <span
-                className={`text-2xl font-bold font-mono tabular-nums ${(data?.spPosProfit ?? 0) >= 0 ? "text-blue-600 dark:text-blue-400" : "text-destructive"}`}
+                className={`text-2xl font-bold font-mono tabular-nums ${profit >= 0 ? "text-blue-600 dark:text-blue-400" : "text-destructive"}`}
               >
-                {formatAmount(data?.spPosProfit ?? 0)}
+                {formatAmount(profit)}
               </span>
             </div>
           </div>
@@ -150,7 +143,7 @@ export function PartnerResults({
               <div className="flex items-center justify-between px-3 py-2.5 text-sm">
                 <span className="text-foreground">Supplier Partner POS Profit</span>
                 <span className="font-mono tabular-nums font-medium text-blue-600 dark:text-blue-400">
-                  {formatAmount(data?.spPosProfit ?? 0)}
+                  {formatAmount(profit)}
                 </span>
               </div>
               <div className="px-3 py-2 bg-muted/40 text-xs text-muted-foreground border-t border-border/50">
@@ -166,4 +159,21 @@ export function PartnerResults({
       )}
     </>
   );
+}
+
+function renderPartnerEquity(data: NetProfitData, formatAmount: ReportState["formatAmount"]) {
+  return (
+    <SidePanel
+      id="equity"
+      title="Partner Capital / Equity"
+      subtitle={`${data?.equity?.accounts?.length || 0} equity accounts — excluded from Net Position totals`}
+      side="equity"
+      total={data?.equity?.total ?? 0}
+      accounts={data?.equity?.accounts || []}
+      formatAmount={formatAmount}
+    />
+  );
+}
+function partnerProfit(data: NetProfitData) {
+  return data.spPosProfit ?? 0;
 }

@@ -41,27 +41,7 @@ export async function receiveLinkedStockTx(
     cogsVariance: string;
   }[] = [];
   for (const row of rows) {
-    const received = await receiveInventoryAtValue(tx, {
-      locationId: input.locationId,
-      stockItemId: row.stockItemId,
-      quantity: row.quantity,
-      value: row.value,
-      companyId: trade.destinationCompanyId,
-      sourceVoucherType: "intercompany-destination-receipt",
-      captureExactReceiptImage: true,
-      ...(voucherId !== undefined ? { sourceVoucherId: voucherId } : {}),
-    });
-    const valueDelta = cents(received.valueDelta);
-    const variance = cents(received.shortageSettlementVariance);
-    if (!valueDelta.plus(variance).eq(cents(row.value))) {
-      rejectEdit("Receipt and shortage settlement do not conserve landed cost", "IC_RECEIPT_STOCK_VARIANCE");
-    }
-    if (input.allowStockVariance !== true && (!valueDelta.eq(cents(row.value)) || !variance.isZero())) {
-      rejectEdit(
-        "Receipt inventory value differs from the verified GIT cost; transaction rolled back",
-        "IC_RECEIPT_STOCK_VARIANCE"
-      );
-    }
+    const { received, valueDelta, variance } = await settleReceiptTx(tx, input, row, trade, voucherId);
     settlements.push({
       stockItemId: row.stockItemId,
       quantity: row.quantity,
@@ -69,36 +49,7 @@ export async function receiveLinkedStockTx(
       valueDelta: valueDelta.toFixed(2),
       cogsVariance: variance.toFixed(2),
     });
-    const movement = await postStockMovementTx(
-      tx,
-      {
-        companyId: trade.destinationCompanyId,
-        stockItemId: row.stockItemId,
-        kind: "receipt",
-        quantity: row.quantity,
-        unitCost: cents(row.value).div(row.quantity).toFixed(6),
-        toLocationId: input.locationId,
-        occurredAt,
-        source: {
-          sourceType: "intercompany-destination-receipt",
-          sourceId: String(trade.id),
-          idempotencyKey:
-            "ic-destination-receipt:" + trade.id + ":" + row.stockItemId + (sourceRevision ? ":" + sourceRevision : ""),
-        },
-        actor: { userId: actor.actorUserId, reason: input.reason.trim() },
-        allowNegativeStock: false,
-      },
-      adapter
-    );
-    if (!cents(movement.value).eq(cents(row.value))) {
-      rejectEdit(
-        "Canonical stock movement value does not match gross ERP landed receipt",
-        "IC_RECEIPT_CANONICAL_VALUE"
-      );
-    }
-    if (movement.idempotent || movement.movements.length !== 1) {
-      rejectEdit("Duplicated or incomplete canonical destination stock receipt", "IC_RECEIPT_REPLAY");
-    }
+    const movement = await canonicalReceiptTx(tx, input, row, { trade, actor, occurredAt, sourceRevision, adapter });
     stockEvidence.push(
       linkedReceiptStockEvidence({
         companyId: trade.destinationCompanyId,
@@ -128,4 +79,81 @@ export async function receiveLinkedStockTx(
   }
 
   return { stockEvidence, settlements };
+}
+async function settleReceiptTx(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  row: ReceiptPlan["rows"][number],
+  trade: ReceiptPlan["data"]["trade"],
+  voucherId: number | undefined
+) {
+  const received = await receiveInventoryAtValue(tx, {
+    locationId: input.locationId,
+    stockItemId: row.stockItemId,
+    quantity: row.quantity,
+    value: row.value,
+    companyId: trade.destinationCompanyId,
+    sourceVoucherType: "intercompany-destination-receipt",
+    captureExactReceiptImage: true,
+    ...(voucherId !== undefined ? { sourceVoucherId: voucherId } : {}),
+  });
+  const valueDelta = cents(received.valueDelta);
+  const variance = cents(received.shortageSettlementVariance);
+  if (!valueDelta.plus(variance).eq(cents(row.value))) {
+    rejectEdit("Receipt and shortage settlement do not conserve landed cost", "IC_RECEIPT_STOCK_VARIANCE");
+  }
+  if (input.allowStockVariance !== true && (!valueDelta.eq(cents(row.value)) || !variance.isZero())) {
+    rejectEdit(
+      "Receipt inventory value differs from the verified GIT cost; transaction rolled back",
+      "IC_RECEIPT_STOCK_VARIANCE"
+    );
+  }
+  return { received, valueDelta, variance };
+}
+async function canonicalReceiptTx(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  row: ReceiptPlan["rows"][number],
+  {
+    trade,
+    actor,
+    occurredAt,
+    sourceRevision,
+    adapter,
+  }: {
+    trade: ReceiptPlan["data"]["trade"];
+    actor: EditIdentity;
+    occurredAt: string;
+    sourceRevision: ReceiptPlan["sourceRevision"];
+    adapter: ReturnType<typeof createDatabaseStockMovementAdapter>;
+  }
+) {
+  const movement = await postStockMovementTx(
+    tx,
+    {
+      companyId: trade.destinationCompanyId,
+      stockItemId: row.stockItemId,
+      kind: "receipt",
+      quantity: row.quantity,
+      unitCost: cents(row.value).div(row.quantity).toFixed(6),
+      toLocationId: input.locationId,
+      occurredAt,
+      source: {
+        sourceType: "intercompany-destination-receipt",
+        sourceId: String(trade.id),
+        idempotencyKey:
+          "ic-destination-receipt:" + trade.id + ":" + row.stockItemId + (sourceRevision ? ":" + sourceRevision : ""),
+      },
+      actor: { userId: actor.actorUserId, reason: input.reason.trim() },
+      allowNegativeStock: false,
+    },
+    adapter
+  );
+  if (!cents(movement.value).eq(cents(row.value))) {
+    rejectEdit("Canonical stock movement value does not match gross ERP landed receipt", "IC_RECEIPT_CANONICAL_VALUE");
+  }
+  if (movement.idempotent || movement.movements.length !== 1) {
+    rejectEdit("Duplicated or incomplete canonical destination stock receipt", "IC_RECEIPT_REPLAY");
+  }
+  return movement;
 }

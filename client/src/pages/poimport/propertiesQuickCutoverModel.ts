@@ -193,10 +193,8 @@ function hasReviewFields(
   d: Partial<Draft>
 ): d is Partial<Draft> & Pick<Draft, "reason" | "reviewEvidence" | "proofs" | "retained"> {
   return !(
-    typeof d.reason !== "string" ||
-    d.reason.length > 1000 ||
-    typeof d.reviewEvidence !== "string" ||
-    d.reviewEvidence.length > 1000 ||
+    !validReviewText(d.reason) ||
+    !validReviewText(d.reviewEvidence) ||
     !d.proofs ||
     typeof d.proofs !== "object" ||
     Array.isArray(d.proofs) ||
@@ -224,4 +222,7 @@ export function positive(value: string, label: string) {
   if (!/^\d+$/.test(value.trim()) || !Number.isSafeInteger(n) || n <= 0 || n > 2147483647)
     throw new Error(`Enter a valid ${label}`);
   return n;
+}
+function validReviewText(value: unknown) {
+  return typeof value === "string" && value.length <= 1000;
 }

@@ -7,16 +7,25 @@ import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries"
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 
-export function renderSalesVoucherEntries(
-  viewVoucherEntries: import("./types").ViewVoucherEntry[],
-  viewProfitFilter: "all" | "gain" | "loss" | "even",
-  isPOSUser: boolean,
-  cashAccountBalance: string,
-  entryBalances: Record<number, string>,
-  selectedDialogRow: number | null,
-  setSelectedDialogRow: VoucherDetailsDialogProps["setSelectedDialogRow"],
-  formatAmount: VoucherDetailsDialogProps["formatAmount"]
-) {
+export function renderSalesVoucherEntries({
+  viewVoucherEntries,
+  viewProfitFilter,
+  isPOSUser,
+  cashAccountBalance,
+  entryBalances,
+  selectedDialogRow,
+  setSelectedDialogRow,
+  formatAmount,
+}: {
+  viewVoucherEntries: import("./types").ViewVoucherEntry[];
+  viewProfitFilter: "all" | "gain" | "loss" | "even";
+  isPOSUser: boolean;
+  cashAccountBalance: string;
+  entryBalances: Record<number, string>;
+  selectedDialogRow: number | null;
+  setSelectedDialogRow: VoucherDetailsDialogProps["setSelectedDialogRow"];
+  formatAmount: VoucherDetailsDialogProps["formatAmount"];
+}) {
   return (
     <SalesVoucherEntries
       viewVoucherEntries={viewVoucherEntries}
@@ -31,16 +40,25 @@ export function renderSalesVoucherEntries(
   );
 }
 
-export function renderVoucherDetailsDialogDiv(
-  showNoteItems: boolean,
-  language: "en" | "ar" | "fr",
-  isRetailSale: boolean,
-  viewEntriesLoading: boolean,
-  isSalesLike: boolean,
-  isPOSUser: boolean,
-  viewProfitFilter: VoucherDetailsDialogProps["viewProfitFilter"],
-  setViewProfitFilter: (v: "all" | "gain" | "loss" | "even") => void
-) {
+export function renderVoucherDetailsDialogDiv({
+  showNoteItems,
+  language,
+  isRetailSale,
+  viewEntriesLoading,
+  isSalesLike,
+  isPOSUser,
+  viewProfitFilter,
+  setViewProfitFilter,
+}: {
+  showNoteItems: boolean;
+  language: "en" | "ar" | "fr";
+  isRetailSale: boolean;
+  viewEntriesLoading: boolean;
+  isSalesLike: boolean;
+  isPOSUser: boolean;
+  viewProfitFilter: VoucherDetailsDialogProps["viewProfitFilter"];
+  setViewProfitFilter: (v: "all" | "gain" | "loss" | "even") => void;
+}) {
   return (
     <div className="flex items-center justify-between">
       <h3 className="font-semibold text-lg flex items-center gap-2">

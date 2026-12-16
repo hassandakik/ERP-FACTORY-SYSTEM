@@ -6,19 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useSupplierProformasState } from "./useSupplierProformasState";
 
-export function SupplierProformasDialogSection({
-  createDestinationId,
-  createMutation,
-  createNotes,
-  createRef,
-  destinations,
-  ownerCompanyId,
-  setCreateDestinationId,
-  setCreateNotes,
-  setCreateRef,
-  setShowCreateDialog,
-  showCreateDialog,
-}: Pick<
+type CreateProps = Pick<
   ReturnType<typeof useSupplierProformasState>,
   | "createDestinationId"
   | "createMutation"
@@ -31,7 +19,20 @@ export function SupplierProformasDialogSection({
   | "setCreateRef"
   | "setShowCreateDialog"
   | "showCreateDialog"
->) {
+>;
+export function SupplierProformasDialogSection({
+  createDestinationId,
+  createMutation,
+  createNotes,
+  createRef,
+  destinations,
+  ownerCompanyId,
+  setCreateDestinationId,
+  setCreateNotes,
+  setCreateRef,
+  setShowCreateDialog,
+  showCreateDialog,
+}: CreateProps) {
   const destinationCompanyId = Number(createDestinationId || ownerCompanyId);
   const dialog = useForm({
     values: { reference: createRef, notes: createNotes, destinationCompanyId },

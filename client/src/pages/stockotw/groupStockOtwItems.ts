@@ -2,15 +2,23 @@
 import type { SpContainerWithLines } from "../containers/types";
 import { type GroupedStockItem, type StockItem } from "@/lib/stockOtwWirePayload";
 
-export function buildColumnFiltersReady(
-  hasLoadedSources: boolean,
-  hasErrors: boolean,
-  isLoading: boolean,
-  fetchingContainers: boolean,
-  fetchingOtwItems: boolean,
-  isSupplierPartner: boolean,
-  fetchingSpContainers: boolean
-) {
+export function buildColumnFiltersReady({
+  hasLoadedSources,
+  hasErrors,
+  isLoading,
+  fetchingContainers,
+  fetchingOtwItems,
+  isSupplierPartner,
+  fetchingSpContainers,
+}: {
+  hasLoadedSources: boolean;
+  hasErrors: boolean;
+  isLoading: boolean;
+  fetchingContainers: boolean;
+  fetchingOtwItems: boolean;
+  isSupplierPartner: boolean;
+  fetchingSpContainers: boolean;
+}) {
   return (
     hasLoadedSources &&
     !hasErrors &&

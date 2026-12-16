@@ -90,16 +90,16 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
 
           {/* By-Sale table */}
           {model.viewMode === "bySale" &&
-            renderSalesReportBySaleView(
-              model.allCompanies,
-              model.voucherGroups,
+            renderSalesReportBySaleView({
+              allCompanies: model.allCompanies,
+              voucherGroups: model.voucherGroups,
               stockQueryHref,
-              model.expandedVouchers,
-              model.toggleVoucher,
-              model.col,
-              model.plFilter,
-              model.formatAmount
-            )}
+              expandedVouchers: model.expandedVouchers,
+              toggleVoucher: model.toggleVoucher,
+              col: model.col,
+              plFilter: model.plFilter,
+              formatAmount: model.formatAmount,
+            })}
 
           {/* Item-grouped table */}
           {model.viewMode === "items" && (
@@ -124,16 +124,16 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
                   formatAmount={model.formatAmount}
                 />
 
-                {renderSalesReportItemMobileView(
-                  model.itemGroups,
-                  model.expandedItems,
-                  model.toggleItem,
-                  model.multipleLocations,
-                  model.locationColorMap,
-                  model.formatAmount,
-                  model.expandedLocations,
-                  model.toggleLocation
-                )}
+                {renderSalesReportItemMobileView({
+                  itemGroups: model.itemGroups,
+                  expandedItems: model.expandedItems,
+                  toggleItem: model.toggleItem,
+                  multipleLocations: model.multipleLocations,
+                  locationColorMap: model.locationColorMap,
+                  formatAmount: model.formatAmount,
+                  expandedLocations: model.expandedLocations,
+                  toggleLocation: model.toggleLocation,
+                })}
               </CardContent>
             </Card>
           )}
@@ -143,16 +143,25 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
   );
 }
 
-function renderSalesReportItemMobileView(
-  itemGroups: import("./types").ItemGroup[],
-  expandedItems: Set<string>,
-  toggleItem: ReturnType<typeof useSalesReportDetailModel>["toggleItem"],
-  multipleLocations: boolean,
-  locationColorMap: ReturnType<typeof useSalesReportDetailModel>["locationColorMap"],
-  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"],
-  expandedLocations: Set<string>,
-  toggleLocation: ReturnType<typeof useSalesReportDetailModel>["toggleLocation"]
-) {
+function renderSalesReportItemMobileView({
+  itemGroups,
+  expandedItems,
+  toggleItem,
+  multipleLocations,
+  locationColorMap,
+  formatAmount,
+  expandedLocations,
+  toggleLocation,
+}: {
+  itemGroups: import("./types").ItemGroup[];
+  expandedItems: Set<string>;
+  toggleItem: ReturnType<typeof useSalesReportDetailModel>["toggleItem"];
+  multipleLocations: boolean;
+  locationColorMap: ReturnType<typeof useSalesReportDetailModel>["locationColorMap"];
+  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"];
+  expandedLocations: Set<string>;
+  toggleLocation: ReturnType<typeof useSalesReportDetailModel>["toggleLocation"];
+}) {
   return (
     <SalesReportItemMobileView
       itemGroups={itemGroups}
@@ -167,16 +176,25 @@ function renderSalesReportItemMobileView(
   );
 }
 
-function renderSalesReportBySaleView(
-  allCompanies: boolean,
-  voucherGroups: ReturnType<typeof useSalesReportDetailModel>["voucherGroups"],
-  stockQueryHref: (item: SalesReportItem) => string | undefined,
-  expandedVouchers: Set<number>,
-  toggleVoucher: (id: number) => void,
-  col: ReturnType<typeof useSalesReportDetailModel>["col"],
-  plFilter: ReturnType<typeof useSalesReportDetailModel>["plFilter"],
-  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"]
-) {
+function renderSalesReportBySaleView({
+  allCompanies,
+  voucherGroups,
+  stockQueryHref,
+  expandedVouchers,
+  toggleVoucher,
+  col,
+  plFilter,
+  formatAmount,
+}: {
+  allCompanies: boolean;
+  voucherGroups: ReturnType<typeof useSalesReportDetailModel>["voucherGroups"];
+  stockQueryHref: (item: SalesReportItem) => string | undefined;
+  expandedVouchers: Set<number>;
+  toggleVoucher: (id: number) => void;
+  col: ReturnType<typeof useSalesReportDetailModel>["col"];
+  plFilter: ReturnType<typeof useSalesReportDetailModel>["plFilter"];
+  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"];
+}) {
   return (
     <SalesReportBySaleView
       allCompanies={allCompanies}

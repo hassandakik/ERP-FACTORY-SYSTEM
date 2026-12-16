@@ -52,22 +52,7 @@ const deleteDeductionInput = {
 } satisfies RequestSchemas;
 
 export function registerWorkerDeductionsRoutes(app: Express) {
-  app.get("/api/payroll/worker-deductions", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const companyId = getErpCompanyId(req);
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await loadRows(companyId);
-      res.json(
-        rows.map(({ employeeFirstName, employeeLastName, ...row }) => ({
-          ...row,
-          workerName: `${employeeFirstName ?? ""} ${employeeLastName ?? ""}`.trim() || `Worker #${row.workerId}`,
-        }))
-      );
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
-
+  registerPayrollRead(app);
   app.post(
     "/api/payroll/workers/:id/deductions",
     requireAuth,
@@ -284,4 +269,21 @@ async function loadRows(companyId: number) {
     .leftJoin(employees, and(eq(factoryWorkerDeductions.workerId, employees.id), eq(employees.companyId, companyId)))
     .where(eq(factoryWorkerDeductions.companyId, companyId))
     .orderBy(desc(factoryWorkerDeductions.createdAt));
+}
+function registerPayrollRead(app: Express) {
+  app.get("/api/payroll/worker-deductions", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const companyId = getErpCompanyId(req);
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const rows = await loadRows(companyId);
+      res.json(
+        rows.map(({ employeeFirstName, employeeLastName, ...row }) => ({
+          ...row,
+          workerName: `${employeeFirstName ?? ""} ${employeeLastName ?? ""}`.trim() || `Worker #${row.workerId}`,
+        }))
+      );
+    } catch (error: unknown) {
+      res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
 }

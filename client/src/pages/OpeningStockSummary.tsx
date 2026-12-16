@@ -76,22 +76,21 @@ export default function OpeningStockSummary() {
       ? data.grandTotal.closing.value / data.grandTotal.closing.quantity
       : 0;
 
-  const renderOpeningRows = () =>
-    isLoading ? (
-      <LoadingRows />
-    ) : isError && !data ? (
-      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-    ) : groups.active && allGroups.length > 0 && groups.filteredRows.length === 0 ? (
-      <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
-    ) : allGroups.length ? (
-      groups.filteredRows.map((group) => renderOpeningStockSummaryButton(group, handleGroupClick, formatAmount))
-    ) : (
+  const renderOpeningRows = () => {
+    if (isLoading) return <LoadingRows />;
+    if (isError && !data) return <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />;
+    if (groups.active && allGroups.length > 0 && groups.filteredRows.length === 0)
+      return <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
+    if (allGroups.length)
+      return groups.filteredRows.map((group) => renderOpeningStockSummaryButton(group, handleGroupClick, formatAmount));
+    return (
       <EmptyState
         title="No opening stock data"
         description="Opening stock balances will appear here once inventory values are available."
         icon={<Package className="h-5 w-5" />}
       />
     );
+  };
   return (
     <ErpPage
       title="Opening Stock Summary"

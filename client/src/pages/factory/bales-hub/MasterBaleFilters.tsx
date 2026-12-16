@@ -77,22 +77,7 @@ export function MasterBaleFilters({
       {(layout) => (
         <div className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-2 xl:grid-cols-5">
           {layout === "inline" && searchFilter}
-          <div className="space-y-1">
-            <Label htmlFor="master-filter-product">Product</Label>
-            <Select value={product || "all"} onValueChange={onProduct}>
-              <SelectTrigger id="master-filter-product" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All products</SelectItem>
-                {options?.products.map((p) => (
-                  <SelectItem key={p.id} value={String(p.id)}>
-                    {p.code} — {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {renderProductFilter(model, options)}
           <div className="space-y-1">
             <Label htmlFor="master-filter-location">Location</Label>
             <Select value={location || "all"} onValueChange={onLocation}>
@@ -126,5 +111,27 @@ export function MasterBaleFilters({
         </div>
       )}
     </MobileFilters>
+  );
+}
+
+function renderProductFilter(model: ReturnType<typeof useMasterBaleFilters>, options?: MasterBaleOptions) {
+  const { product, onProduct } = model;
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="master-filter-product">Product</Label>
+      <Select value={product || "all"} onValueChange={onProduct}>
+        <SelectTrigger id="master-filter-product" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All products</SelectItem>
+          {options?.products.map((p) => (
+            <SelectItem key={p.id} value={String(p.id)}>
+              {p.code} — {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

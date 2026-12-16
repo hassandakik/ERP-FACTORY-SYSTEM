@@ -6,18 +6,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 export type CashAccount = { id: number; companyId: number; type: "cash" | "bank"; name: string };
 
-export function renderNormalIntercompanyVoucherDiv(
-  copy: ReturnType<typeof intercompanyVoucherText>,
-  selection: string,
-  setCounterpart: React.Dispatch<React.SetStateAction<string>>,
-  optionsForOtherCompany: CashAccount[],
-  reference: string,
-  setReference: React.Dispatch<React.SetStateAction<string>>,
-  evidence: string,
-  setEvidence: React.Dispatch<React.SetStateAction<string>>,
-  reason: string,
-  setReason: React.Dispatch<React.SetStateAction<string>>
-) {
+export function renderNormalIntercompanyVoucherDiv({
+  copy,
+  selection,
+  setCounterpart,
+  optionsForOtherCompany,
+  reference,
+  setReference,
+  evidence,
+  setEvidence,
+  reason,
+  setReason,
+}: {
+  copy: ReturnType<typeof intercompanyVoucherText>;
+  selection: string;
+  setCounterpart: React.Dispatch<React.SetStateAction<string>>;
+  optionsForOtherCompany: CashAccount[];
+  reference: string;
+  setReference: React.Dispatch<React.SetStateAction<string>>;
+  evidence: string;
+  setEvidence: React.Dispatch<React.SetStateAction<string>>;
+  reason: string;
+  setReason: React.Dispatch<React.SetStateAction<string>>;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1">

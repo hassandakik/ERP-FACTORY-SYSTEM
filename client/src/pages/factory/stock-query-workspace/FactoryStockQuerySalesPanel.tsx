@@ -63,14 +63,14 @@ export function FactoryStockQuerySalesPanel(props: {
   );
   return (
     <>
-      {renderFactoryStockQueryKpiCards(
-        props.sales,
-        props.totalBales,
-        props.totalSalesValue,
-        props.totalSold,
-        props.totalSoldKg,
-        props.totalStock
-      )}
+      {renderFactoryStockQueryKpiCards({
+        sales: props.sales,
+        totalBales: props.totalBales,
+        totalSalesValue: props.totalSalesValue,
+        totalSold: props.totalSold,
+        totalSoldKg: props.totalSoldKg,
+        totalStock: props.totalStock,
+      })}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <FactoryStockQueryWorkspaceSection
@@ -220,14 +220,21 @@ export function FactoryStockQuerySalesPanel(props: {
   );
 }
 
-function renderFactoryStockQueryKpiCards(
-  sales: import("./useFactoryStockQueryWorkspaceState").Sale[],
-  totalBales: number,
-  totalSalesValue: number,
-  totalSold: number,
-  totalSoldKg: number,
-  totalStock: number
-) {
+function renderFactoryStockQueryKpiCards({
+  sales,
+  totalBales,
+  totalSalesValue,
+  totalSold,
+  totalSoldKg,
+  totalStock,
+}: {
+  sales: import("./useFactoryStockQueryWorkspaceState").Sale[];
+  totalBales: number;
+  totalSalesValue: number;
+  totalSold: number;
+  totalSoldKg: number;
+  totalStock: number;
+}) {
   return (
     <FactoryStockQueryKpiCards
       sales={sales}

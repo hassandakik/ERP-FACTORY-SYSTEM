@@ -159,7 +159,7 @@ export function registerUserPresenceRoutes(app: Express) {
         }
       }
 
-      await loadDbInsert(sessionId, userId, username, route, companyId, companyName, role);
+      await loadDbInsert({ sessionId, userId, username, route, companyId, companyName, role });
 
       if (type === "route_change") {
         await db.insert(userActivityLog).values({

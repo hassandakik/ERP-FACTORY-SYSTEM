@@ -103,17 +103,17 @@ export function RetailInventoryOverview(props: {
         </p>
       )}
       {renderRetailInventoryOverviewDiv(metrics, props.loading)}
-      {renderRenameOrDeleteLocation(
+      {renderRenameOrDeleteLocation({
         t,
-        props.locations,
-        props.overview,
-        props.locationId,
-        props.onLocation,
+        locations: props.locations,
+        overview: props.overview,
+        locationId: props.locationId,
+        onLocation: props.onLocation,
         canManageLocations,
         formatDisplayUsd,
         setEditing,
-        setDeleteMode
-      )}
+        setDeleteMode,
+      })}
       <RetailLocationManageDialog
         editing={editing}
         open={!!editing && canManageLocations}
@@ -128,25 +128,17 @@ export function RetailInventoryOverview(props: {
   );
 }
 
-function renderRenameOrDeleteLocation(
-  t: ReturnType<
-    typeof useModuleTranslation<
-      typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
-    >
-  >["t"],
-  locations: Location[],
-  overview: RetailCatalogOverview | undefined,
-  locationId: string,
-  onLocation: (id: string) => void,
-  canManageLocations: boolean,
-  formatDisplayUsd: (
-    amount: number | string | null | undefined,
-    minimumFractionDigits?: number,
-    maximumFractionDigits?: number
-  ) => string,
-  setEditing: React.Dispatch<React.SetStateAction<Location | null>>,
-  setDeleteMode: React.Dispatch<React.SetStateAction<boolean>>
-) {
+function renderRenameOrDeleteLocation({
+  t,
+  locations,
+  overview,
+  locationId,
+  onLocation,
+  canManageLocations,
+  formatDisplayUsd,
+  setEditing,
+  setDeleteMode,
+}: LocationActions) {
   return (
     <div className="rounded-xl border bg-card p-3 sm:p-4">
       <div className="mb-3 flex items-center gap-2">
@@ -223,3 +215,23 @@ function renderRetailInventoryOverviewDiv(
     </div>
   );
 }
+
+type LocationActions = {
+  t: ReturnType<
+    typeof useModuleTranslation<
+      typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
+    >
+  >["t"];
+  locations: Location[];
+  overview: RetailCatalogOverview | undefined;
+  locationId: string;
+  onLocation: (id: string) => void;
+  canManageLocations: boolean;
+  formatDisplayUsd: (
+    amount: number | string | null | undefined,
+    minimumFractionDigits?: number,
+    maximumFractionDigits?: number
+  ) => string;
+  setEditing: React.Dispatch<React.SetStateAction<Location | null>>;
+  setDeleteMode: React.Dispatch<React.SetStateAction<boolean>>;
+};

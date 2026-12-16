@@ -74,7 +74,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   return (
     <div className="space-y-4">
       {/* Header */}
-      {renderBack(onBack, data, handlePrint, recordChanges, setPaymentOpen, setChargeOpen)}
+      {renderBack({ onBack, data, handlePrint, recordChanges, setPaymentOpen, setChargeOpen })}
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -235,14 +235,21 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   );
 }
 
-function renderBack(
-  onBack: () => void,
-  data: TransporterDetail,
-  handlePrint: import("react-to-print").UseReactToPrintFn,
-  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
-  setPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  setChargeOpen: React.Dispatch<React.SetStateAction<boolean>>
-) {
+function renderBack({
+  onBack,
+  data,
+  handlePrint,
+  recordChanges,
+  setPaymentOpen,
+  setChargeOpen,
+}: {
+  onBack: () => void;
+  data: TransporterDetail;
+  handlePrint: import("react-to-print").UseReactToPrintFn;
+  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess;
+  setPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setChargeOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   return (
     <div className="flex items-center justify-between flex-wrap gap-2">
       <div className="flex items-center gap-3">

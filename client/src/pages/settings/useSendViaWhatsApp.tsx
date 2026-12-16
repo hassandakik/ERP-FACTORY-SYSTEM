@@ -25,17 +25,25 @@ function scheduleBackupStatusRefreshes(refetchBackup: () => Promise<unknown>) {
   );
 }
 
-export function useSendViaWhatsApp(
-  fromDate: string,
-  toDate: string,
-  setActiveJobId: React.Dispatch<React.SetStateAction<string>>,
-  setActiveMode: React.Dispatch<React.SetStateAction<"email" | "download">>,
-  setProgressOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  toast: ReturnType<typeof useToast>["toast"],
+export function useSendViaWhatsApp({
+  fromDate,
+  toDate,
+  setActiveJobId,
+  setActiveMode,
+  setProgressOpen,
+  toast,
+  refetchBackup,
+}: {
+  fromDate: string;
+  toDate: string;
+  setActiveJobId: React.Dispatch<React.SetStateAction<string>>;
+  setActiveMode: React.Dispatch<React.SetStateAction<"email" | "download">>;
+  setProgressOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  toast: ReturnType<typeof useToast>["toast"];
   refetchBackup: (
     options?: import("@tanstack/query-core").RefetchOptions
-  ) => Promise<import("@tanstack/query-core").QueryObserverResult<BackupStatus, Error>>
-) {
+  ) => Promise<import("@tanstack/query-core").QueryObserverResult<BackupStatus, Error>>;
+}) {
   const startExport = async (mode: "download" | "email") => {
     try {
       const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {

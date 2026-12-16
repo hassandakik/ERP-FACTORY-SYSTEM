@@ -54,50 +54,11 @@ async function loadRentalEvidenceTx(tx: DbTransaction, lock: boolean) {
     .from(propertyPayments)
     .where(inArray(propertyPayments.contractId, ids))
     .orderBy(propertyPayments.id);
-  const voucherIds = [
-    ...new Set(
-      [...months.map((m) => m.accrualVoucherId), ...payments.map((p) => p.voucherId)].filter(
-        (id): id is number => id !== null
-      )
-    ),
-  ];
-  const proofVouchers = voucherIds.length
-    ? await tx
-        .select({
-          id: vouchers.id,
-          companyId: vouchers.companyId,
-          deletedAt: vouchers.deletedAt,
-          optional: vouchers.optional,
-          voucherType: vouchers.voucherType,
-        })
-        .from(vouchers)
-        .where(inArray(vouchers.id, voucherIds))
-        .orderBy(vouchers.id)
-    : [];
-  const proof = new Map(proofVouchers.map((v) => [v.id, v]));
-  const cashIds = [...new Set(payments.map((p) => p.cashAccountId).filter((id): id is number => id !== null))];
-  const cash = cashIds.length
-    ? await tx
-        .select({ id: ledgerAccounts.id, companyId: ledgerAccounts.companyId })
-        .from(ledgerAccounts)
-        .where(inArray(ledgerAccounts.id, cashIds))
-        .orderBy(ledgerAccounts.id)
-    : [];
-  const cashOwner = new Map(cash.map((a) => [a.id, a.companyId]));
-  const accrualIds = [...new Set(months.map((m) => m.accrualVoucherId).filter((id): id is number => id !== null))];
-  const accrualEntries = accrualIds.length
-    ? await tx
-        .select({
-          voucherId: voucherEntries.voucherId,
-          accountId: voucherEntries.ledgerAccountId,
-          debit: voucherEntries.debitAmount,
-          credit: voucherEntries.creditAmount,
-          narration: voucherEntries.narration,
-        })
-        .from(voucherEntries)
-        .where(and(eq(voucherEntries.companyId, 1), inArray(voucherEntries.voucherId, accrualIds)))
-        .orderBy(voucherEntries.id)
-    : [];
+  const { proofVouchers, proof, cash, cashOwner, accrualIds, accrualEntries } = await rentalProofTx(
+    tx,
+    months,
+    payments
+  );
   const destinationUnits = await tx
     .select({ id: propertyUnits.id, unitNumber: propertyUnits.unitNumber })
     .from(propertyUnits)
@@ -292,4 +253,55 @@ export async function applyHadiRentalUnlink(
       return { ok: true, created, contracts: plan.summaries };
     })
   );
+}
+async function rentalProofTx(
+  tx: DbTransaction,
+  months: (typeof propertyMonthlyLedger.$inferSelect)[],
+  payments: (typeof propertyPayments.$inferSelect)[]
+) {
+  const voucherIds = [
+    ...new Set(
+      [...months.map((m) => m.accrualVoucherId), ...payments.map((p) => p.voucherId)].filter(
+        (id): id is number => id !== null
+      )
+    ),
+  ];
+  const proofVouchers = voucherIds.length
+    ? await tx
+        .select({
+          id: vouchers.id,
+          companyId: vouchers.companyId,
+          deletedAt: vouchers.deletedAt,
+          optional: vouchers.optional,
+          voucherType: vouchers.voucherType,
+        })
+        .from(vouchers)
+        .where(inArray(vouchers.id, voucherIds))
+        .orderBy(vouchers.id)
+    : [];
+  const proof = new Map(proofVouchers.map((v) => [v.id, v]));
+  const cashIds = [...new Set(payments.map((p) => p.cashAccountId).filter((id): id is number => id !== null))];
+  const cash = cashIds.length
+    ? await tx
+        .select({ id: ledgerAccounts.id, companyId: ledgerAccounts.companyId })
+        .from(ledgerAccounts)
+        .where(inArray(ledgerAccounts.id, cashIds))
+        .orderBy(ledgerAccounts.id)
+    : [];
+  const cashOwner = new Map(cash.map((a) => [a.id, a.companyId]));
+  const accrualIds = [...new Set(months.map((m) => m.accrualVoucherId).filter((id): id is number => id !== null))];
+  const accrualEntries = accrualIds.length
+    ? await tx
+        .select({
+          voucherId: voucherEntries.voucherId,
+          accountId: voucherEntries.ledgerAccountId,
+          debit: voucherEntries.debitAmount,
+          credit: voucherEntries.creditAmount,
+          narration: voucherEntries.narration,
+        })
+        .from(voucherEntries)
+        .where(and(eq(voucherEntries.companyId, 1), inArray(voucherEntries.voucherId, accrualIds)))
+        .orderBy(voucherEntries.id)
+    : [];
+  return { proofVouchers, proof, cash, cashOwner, accrualIds, accrualEntries };
 }

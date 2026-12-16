@@ -24,9 +24,7 @@ async function resolveArticleTx(tx: DbTransaction, inputs: Inputs) {
   if (matches.length > 1) refuse("Duplicate invoice article lines must be reconciled first.");
   const line = matches[0];
   const article = line?.articleCode || code.trim();
-  const name = line?.baleName || bale.productName || product?.name || article;
-  const nameAr = line?.baleNameAr || bale.productNameAr || product?.nameAr || null;
-  return { line, article, name, nameAr };
+  return articleNames(line, article, bale, product);
 }
 type Article = Awaited<ReturnType<typeof resolveArticleTx>>;
 function verifyHistoricalPrice({ assignments, correction }: Inputs, { line, article }: Article) {
@@ -35,9 +33,11 @@ function verifyHistoricalPrice({ assignments, correction }: Inputs, { line, arti
   const mode = line?.pricingMode ?? "per_bale";
   const rate = toMoney(line?.pricePerKg);
   if (line) {
-    if (mode !== "per_bale" && mode !== "per_kg") refuse("Unknown historical pricing mode.");
-    const oldTotal =
-      mode === "per_kg" ? oldWeight.times(rate).toDecimalPlaces(2) : sumMoney(oldGroup.map((a) => a.priceUsed));
+    const oldTotal = historicalTotal();
+    function historicalTotal() {
+      if (mode !== "per_bale" && mode !== "per_kg") refuse("Unknown historical pricing mode.");
+      return mode === "per_kg" ? oldWeight.times(rate).toDecimalPlaces(2) : sumMoney(oldGroup.map((a) => a.priceUsed));
+    }
     if (
       oldGroup.length !== line.qty ||
       !oldWeight.eq(toMoney(line.totalWeight)) ||
@@ -92,13 +92,7 @@ function priceReference(
   let used = toMoney(existing?.priceUsed);
   if (correction.action === "add") {
     if (mode === "per_kg") {
-      if (correction.unitPrice != null) {
-        const supplied = toMoney(correction.unitPrice);
-        if (line && !supplied.eq(rate))
-          refuse("Existing per-kg invoice rates cannot be changed through a REF correction.");
-        rate = supplied;
-      }
-      if (!rate.gt(0)) refuse("Enter the confirmed price per kg.");
+      rate = confirmedRate(correction, line, rate);
       used = toMoney(bale.weightKg).times(rate).toDecimalPlaces(2);
     } else if (mode === "per_bale") {
       if (correction.unitPrice == null && !defaultPrice)
@@ -127,4 +121,23 @@ export async function priceCorrectionTx(tx: DbTransaction, inputs: Inputs) {
   if (weight.lt(0) || value.lt(0)) refuse("Correction would produce invalid invoice totals.");
 
   return { article, line, mode, rate, used, name, nameAr, qty, weight, value };
+}
+function articleNames(
+  line: Inputs["lines"][number],
+  article: string,
+  bale: Inputs["bale"],
+  product: typeof factoryBaleProducts.$inferSelect | undefined
+) {
+  const name = line?.baleName || bale.productName || product?.name || article;
+  const nameAr = line?.baleNameAr || bale.productNameAr || product?.nameAr || null;
+  return { line, article, name, nameAr };
+}
+function confirmedRate(correction: Inputs["correction"], line: Article["line"], rate: ReturnType<typeof toMoney>) {
+  if (correction.unitPrice != null) {
+    const supplied = toMoney(correction.unitPrice);
+    if (line && !supplied.eq(rate)) refuse("Existing per-kg invoice rates cannot be changed through a REF correction.");
+    rate = supplied;
+  }
+  if (!rate.gt(0)) refuse("Enter the confirmed price per kg.");
+  return rate;
 }

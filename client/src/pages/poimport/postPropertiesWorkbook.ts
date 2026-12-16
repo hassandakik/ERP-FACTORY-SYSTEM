@@ -26,31 +26,8 @@ interface PostingInputs {
   copy: ReturnType<typeof propertiesPoImportText>;
 }
 export async function postPropertiesWorkbook(requestedCompanyId: number, inputs: PostingInputs) {
-  const {
-    activeCompanyId,
-    file,
-    preview,
-    previewCompanyId,
-    supplierId,
-    importDate,
-    setup,
-    destinations,
-    canConfigureTrading,
-    copy,
-  } = inputs;
-  if (requestedCompanyId !== activeCompanyId.current || !preview || previewCompanyId !== requestedCompanyId) {
-    throw new Error(copy.stale);
-  }
-  if (!file) throw new Error(copy.noFile);
-  if (
-    !supplierId ||
-    !setup?.suppliers.some(
-      (supplier) => supplier.companyId === requestedCompanyId && supplier.id === Number(supplierId)
-    )
-  ) {
-    throw new Error(copy.missingSupplier);
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(importDate)) throw new Error(copy.importDate);
+  const { file, preview, setup } = validateWorkbook(requestedCompanyId, inputs);
+  const { activeCompanyId, supplierId, importDate, destinations, canConfigureTrading, copy } = inputs;
   const permitted = new Set(setup.destinations.map((destination) => destination.id));
   const validated = validatePropertiesImportSelections(preview.containers, destinations, permitted);
   const usedDestinations = [...new Set(validated.map((entry) => entry.destinationCompanyId))];
@@ -99,4 +76,21 @@ export async function postPropertiesWorkbook(requestedCompanyId: number, inputs:
     result: await postForm<ImportOutcome>(`${API}/import`, body),
     requestedCompanyId,
   };
+}
+function validateWorkbook(requestedCompanyId: number, inputs: PostingInputs) {
+  const { activeCompanyId, file, preview, previewCompanyId, supplierId, importDate, setup, copy } = inputs;
+  if (requestedCompanyId !== activeCompanyId.current || !preview || previewCompanyId !== requestedCompanyId) {
+    throw new Error(copy.stale);
+  }
+  if (!file) throw new Error(copy.noFile);
+  if (
+    !supplierId ||
+    !setup?.suppliers.some(
+      (supplier) => supplier.companyId === requestedCompanyId && supplier.id === Number(supplierId)
+    )
+  ) {
+    throw new Error(copy.missingSupplier);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(importDate)) throw new Error(copy.importDate);
+  return { file, preview, setup };
 }

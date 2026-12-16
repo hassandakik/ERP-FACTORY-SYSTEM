@@ -116,7 +116,7 @@ export function CreateProformaV5DrawerSectionContent({
 
             <td className="border-e px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">
-                {renderNumericInput(
+                {renderNumericInput({
                   qtyRefs,
                   idx,
                   rawVal,
@@ -125,8 +125,8 @@ export function CreateProformaV5DrawerSectionContent({
                   handleQtyKeyDown,
                   hasError,
                   shortage,
-                  qty
-                )}
+                  qty,
+                })}
                 {hasError && <span className="text-[11px] text-destructive">{errors[`qty_${row.articleCode}`]}</span>}
                 {shortage && !hasError && (
                   <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
@@ -234,17 +234,27 @@ export function CreateProformaV5DrawerSectionContent({
   );
 }
 
-function renderNumericInput(
-  qtyRefs: React.RefObject<(HTMLInputElement | null)[]>,
-  idx: number,
-  rawVal: string,
-  handleQtyChange: (code: string, val: string) => void,
-  row: import("../createproformav5drawer/types").ArticleRow,
-  handleQtyKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, rowIdx: number) => void,
-  hasError: boolean,
-  shortage: boolean,
-  qty: number
-) {
+function renderNumericInput({
+  qtyRefs,
+  idx,
+  rawVal,
+  handleQtyChange,
+  row,
+  handleQtyKeyDown,
+  hasError,
+  shortage,
+  qty,
+}: {
+  qtyRefs: React.RefObject<(HTMLInputElement | null)[]>;
+  idx: number;
+  rawVal: string;
+  handleQtyChange: (code: string, val: string) => void;
+  row: import("../createproformav5drawer/types").ArticleRow;
+  handleQtyKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, rowIdx: number) => void;
+  hasError: boolean;
+  shortage: boolean;
+  qty: number;
+}) {
   return (
     <NumericInput
       ref={(el) => {

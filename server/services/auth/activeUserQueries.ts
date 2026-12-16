@@ -3,15 +3,23 @@ import { eq, and, desc, gt, ne, notExists, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { companies, factoryUserProfiles, userCompanyRoles, userPresence, users } from "@shared/schema";
 
-export async function loadDbInsert(
-  sessionId: string,
-  userId: string,
-  username: string,
-  route: string,
-  companyId: number | null,
-  companyName: string | null,
-  role: string | null
-) {
+export async function loadDbInsert({
+  sessionId,
+  userId,
+  username,
+  route,
+  companyId,
+  companyName,
+  role,
+}: {
+  sessionId: string;
+  userId: string;
+  username: string;
+  route: string;
+  companyId: number | null;
+  companyName: string | null;
+  role: string | null;
+}) {
   await db
     .insert(userPresence)
     .values({

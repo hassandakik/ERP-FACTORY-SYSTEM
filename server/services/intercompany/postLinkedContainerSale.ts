@@ -219,13 +219,13 @@ export async function sellLinkedContainer(input: LinkedSaleInput, actor: EditIde
 
 async function verifyLinkedSaleReceiptTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInput) {
   const data = await loadTradeTx(tx, trade.id, true, true);
+  const physicalChanged = () =>
+    data.physical.deletedAt || data.physical.status !== "OTW" || data.physical.offloadDate !== null;
   if (
     data.trade.version !== input.expectedVersion ||
     data.received?.id !== input.receiptId ||
     data.physical.id !== input.containerId ||
-    data.physical.deletedAt ||
-    data.physical.status !== "OTW" ||
-    data.physical.offloadDate !== null ||
+    physicalChanged() ||
     data.originKind !== "historical-po"
   )
     rejectEdit("Linked sale requires an unchanged current historical receipt");

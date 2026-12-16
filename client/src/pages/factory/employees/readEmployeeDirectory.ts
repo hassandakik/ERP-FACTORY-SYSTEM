@@ -40,10 +40,7 @@ export async function readEmployeeDirectory<T extends { id: number }>(
       !body ||
       !validRows(body.items) ||
       body.page !== page ||
-      !Number.isSafeInteger(body.total) ||
-      body.total < 0 ||
-      !Number.isSafeInteger(body.limit) ||
-      body.limit <= 0 ||
+      !validPageCounts(body.total, body.limit) ||
       typeof body.hasMore !== "boolean" ||
       (total !== undefined && total !== body.total) ||
       (limit !== undefined && limit !== body.limit);
@@ -64,4 +61,7 @@ export async function readEmployeeDirectory<T extends { id: number }>(
 
 async function loadResponse(read: (path: string) => Promise<Response>, url: string, page: number) {
   return await read(url + (url.includes("?") ? "&" : "?") + "page=" + page + "&limit=250");
+}
+function validPageCounts(total: number, limit: number) {
+  return Number.isSafeInteger(total) && total >= 0 && Number.isSafeInteger(limit) && limit > 0;
 }

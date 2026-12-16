@@ -160,7 +160,7 @@ export function useRentalReconciliation({
     accountSum !== null && bridge.reconciledTotal !== null ? accountSum - bridge.reconciledTotal : null;
   const mixedCurrency = payments.some((row) => row.currency && row.currency.toUpperCase() !== "USD");
   const loading = isLoading || accountsLoading || withdrawalLoading || depositsLoading || aliLoading || cashboxLoading;
-  const unavailable = buildUnavailable(
+  const unavailable = buildUnavailable({
     isError,
     accountsError,
     withdrawalError,
@@ -171,8 +171,8 @@ export function useRentalReconciliation({
     withdrawal,
     deposits,
     ali,
-    mixedCurrency
-  );
+    mixedCurrency,
+  });
   const verified = !loading && !unavailable && difference === 0;
 
   return {
@@ -192,26 +192,33 @@ export function useRentalReconciliation({
   };
 }
 
-function buildUnavailable(
-  isError: boolean,
-  accountsError: boolean,
-  withdrawalError: boolean,
-  depositsError: boolean,
-  aliError: boolean,
-  cashboxError: boolean,
-  cashboxAmbiguous: boolean,
-  withdrawal: LedgerAccount | undefined,
-  deposits: LedgerAccount | undefined,
-  ali: LedgerAccount | undefined,
-  mixedCurrency: boolean
-) {
+function buildUnavailable({
+  isError,
+  accountsError,
+  withdrawalError,
+  depositsError,
+  aliError,
+  cashboxError,
+  cashboxAmbiguous,
+  withdrawal,
+  deposits,
+  ali,
+  mixedCurrency,
+}: {
+  isError: boolean;
+  accountsError: boolean;
+  withdrawalError: boolean;
+  depositsError: boolean;
+  aliError: boolean;
+  cashboxError: boolean;
+  cashboxAmbiguous: boolean;
+  withdrawal: LedgerAccount | undefined;
+  deposits: LedgerAccount | undefined;
+  ali: LedgerAccount | undefined;
+  mixedCurrency: boolean;
+}) {
   return (
-    isError ||
-    accountsError ||
-    withdrawalError ||
-    depositsError ||
-    aliError ||
-    cashboxError ||
+    [isError, accountsError, withdrawalError, depositsError, aliError, cashboxError].some(Boolean) ||
     cashboxAmbiguous ||
     !withdrawal ||
     !deposits ||

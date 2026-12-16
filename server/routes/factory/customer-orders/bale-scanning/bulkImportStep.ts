@@ -32,8 +32,7 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
   const locationPolicy = await factoryOperationalLocationPolicy(req);
   if (!operationalLocationAllowed(locationPolicy, locationId))
     return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
-  const resolveOperator = () => req.session?.username || req.session?.name || req.session?.email || null;
-  const scannerName: string | null = resolveOperator();
+  const scannerName = resolveOperator(req);
 
   const [order] = await db
     .select()
@@ -114,4 +113,7 @@ export async function bulkImportStep({ req, res }: { req: Request; res: Response
 
 async function lacksProformaOverride(userId: string | undefined, companyId: number, orderId: number) {
   return !userId || !(await canIgnoreProforma({ companyId, orderId, userId }));
+}
+function resolveOperator(req: Request): string | null {
+  return req.session?.username || req.session?.name || req.session?.email || null;
 }

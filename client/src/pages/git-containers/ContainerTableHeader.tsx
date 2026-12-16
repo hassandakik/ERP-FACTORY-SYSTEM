@@ -27,38 +27,8 @@ export function ContainerTableHeader({
           {renderColumnHeader?.("container") ?? "Container #"}
         </TableHead>
         {renderSupplierHeader(colVis, renderColumnHeader)}
-        {colVis.company && (
-          <TableHead className="w-[120px] font-bold h-9 text-white">
-            {renderColumnHeader?.("company") ?? "Company"}
-          </TableHead>
-        )}
-        {colVis.shopName && (
-          <TableHead className="w-[100px] font-bold h-9 text-white">
-            {renderColumnHeader?.("shopName") ?? "Shop Name"}
-          </TableHead>
-        )}
-        {renderEtaHeader(colVis, renderColumnHeader)}
-        {colVis.cost && (
-          <TableHead className="w-[85px] font-bold text-end h-9 text-white">
-            {renderColumnHeader?.("cost") ?? "Cost ($)"}
-          </TableHead>
-        )}
-        {colVis.freight && (
-          <TableHead className="w-[70px] font-bold text-center h-9 text-white">
-            {renderColumnHeader?.("freight") ?? "Freight"}
-          </TableHead>
-        )}
-        {colVis.truckNo && (
-          <TableHead className="w-[100px] font-bold h-9 text-white">
-            {renderColumnHeader?.("truck") ?? "Truck #"}
-          </TableHead>
-        )}
-        {colVis.location && (
-          <TableHead className="w-[110px] font-bold h-9 text-white">
-            {renderColumnHeader?.("location") ?? "Location"}
-          </TableHead>
-        )}
-        {renderTransitColumns(colVis, renderColumnHeader)}
+        {renderCompanyColumns(colVis, renderColumnHeader)} {renderEtaHeader(colVis, renderColumnHeader)}
+        {renderFreightColumns(colVis, renderColumnHeader)} {renderTransitColumns(colVis, renderColumnHeader)}
         {colVis.notes && (
           <TableHead className="w-[120px] font-bold h-9 text-white">
             {renderColumnHeader?.("notes") ?? "Notes"}
@@ -104,27 +74,7 @@ function renderTransitColumns(
 ) {
   return (
     <>
-      {" "}
-      {colVis.borderDate && (
-        <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("borderDate") ?? "Border Date"}
-        </TableHead>
-      )}
-      {colVis.maxOffload && (
-        <TableHead className="w-[100px] font-bold h-9 text-white">
-          {renderColumnHeader?.("maxOffload") ?? "Max Offload"}
-        </TableHead>
-      )}
-      {colVis.delayed && (
-        <TableHead className="w-[70px] font-bold text-center h-9 text-white">
-          {renderColumnHeader?.("delayed") ?? "Delayed"}
-        </TableHead>
-      )}
-      {colVis.docs && (
-        <TableHead className="w-[50px] font-bold text-center h-9 text-white">
-          {renderColumnHeader?.("docs") ?? "Docs"}
-        </TableHead>
-      )}
+      {renderBorderColumns(colVis, renderColumnHeader)}
       {colVis.docsSent && (
         <TableHead className="w-[100px] font-bold h-9 text-white">
           {renderColumnHeader?.("docsSent") ?? "Docs Sent"}
@@ -146,6 +96,84 @@ function renderTransitColumns(
       {colVis.dutyFee && (
         <TableHead className="w-[80px] font-bold text-end h-9 text-white">
           {renderColumnHeader?.("dutyFee") ?? "Duty ($)"}
+        </TableHead>
+      )}
+    </>
+  );
+}
+function renderCompanyColumns(
+  colVis: ContainerTableProps["colVis"],
+  renderColumnHeader: ContainerTableProps["renderColumnHeader"]
+) {
+  return (
+    <>
+      {colVis.company && (
+        <TableHead className="w-[120px] font-bold h-9 text-white">
+          {renderColumnHeader?.("company") ?? "Company"}
+        </TableHead>
+      )}
+      {colVis.shopName && (
+        <TableHead className="w-[100px] font-bold h-9 text-white">
+          {renderColumnHeader?.("shopName") ?? "Shop Name"}
+        </TableHead>
+      )}
+    </>
+  );
+}
+function renderFreightColumns(
+  colVis: ContainerTableProps["colVis"],
+  renderColumnHeader: ContainerTableProps["renderColumnHeader"]
+) {
+  return (
+    <>
+      {colVis.cost && (
+        <TableHead className="w-[85px] font-bold text-end h-9 text-white">
+          {renderColumnHeader?.("cost") ?? "Cost ($)"}
+        </TableHead>
+      )}
+      {colVis.freight && (
+        <TableHead className="w-[70px] font-bold text-center h-9 text-white">
+          {renderColumnHeader?.("freight") ?? "Freight"}
+        </TableHead>
+      )}
+      {colVis.truckNo && (
+        <TableHead className="w-[100px] font-bold h-9 text-white">
+          {renderColumnHeader?.("truck") ?? "Truck #"}
+        </TableHead>
+      )}
+      {colVis.location && (
+        <TableHead className="w-[110px] font-bold h-9 text-white">
+          {renderColumnHeader?.("location") ?? "Location"}
+        </TableHead>
+      )}
+    </>
+  );
+}
+function renderBorderColumns(
+  colVis: ContainerTableProps["colVis"],
+  renderColumnHeader: ContainerTableProps["renderColumnHeader"]
+) {
+  return (
+    <>
+      {" "}
+      {colVis.borderDate && (
+        <TableHead className="w-[100px] font-bold h-9 text-white">
+          {renderColumnHeader?.("borderDate") ?? "Border Date"}
+        </TableHead>
+      )}
+      {colVis.maxOffload && (
+        <TableHead className="w-[100px] font-bold h-9 text-white">
+          {renderColumnHeader?.("maxOffload") ?? "Max Offload"}
+        </TableHead>
+      )}
+      {colVis.delayed && (
+        <TableHead className="w-[70px] font-bold text-center h-9 text-white">
+          {renderColumnHeader?.("delayed") ?? "Delayed"}
+        </TableHead>
+      )}
+      {colVis.docs && (
+        <TableHead className="w-[50px] font-bold text-center h-9 text-white">
+          {renderColumnHeader?.("docs") ?? "Docs"}
         </TableHead>
       )}
     </>

@@ -72,7 +72,7 @@ export function SectionTable({
   return (
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
-        {renderCollapsibleTrigger(setOpen, title, open, icon, subtitle, badgeColor, total, avgRate)}
+        {renderCollapsibleTrigger({ setOpen, title, open, icon, subtitle, badgeColor, total, avgRate })}
         <CollapsibleContent>
           <CardContent className="p-0">
             {rows.length > 0 && (
@@ -198,16 +198,25 @@ export function SectionTable({
   );
 }
 
-function renderCollapsibleTrigger(
-  setOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  title: string,
-  open: boolean,
-  icon: React.ReactNode,
-  subtitle: string,
-  badgeColor: string,
-  total: SectionProps["total"],
-  avgRate: number
-) {
+function renderCollapsibleTrigger({
+  setOpen,
+  title,
+  open,
+  icon,
+  subtitle,
+  badgeColor,
+  total,
+  avgRate,
+}: {
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  title: string;
+  open: boolean;
+  icon: React.ReactNode;
+  subtitle: string;
+  badgeColor: string;
+  total: SectionProps["total"];
+  avgRate: number;
+}) {
   return (
     <CollapsibleTrigger asChild>
       <CardHeader

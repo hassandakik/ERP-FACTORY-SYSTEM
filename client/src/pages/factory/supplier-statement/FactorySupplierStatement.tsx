@@ -95,17 +95,8 @@ export default function FactorySupplierStatement() {
     !statementLoading && (
       <>
         {statement.currencyGroups?.map((group: CurrencyGroup) => {
-          // Goods value owed to this supplier (before commission deduction)
-          const groupTotalValue = parseFloat(group.totalValue || "0");
-          // Effective commission — what goes to the BROKER, deducted from supplier payment
-          const groupCommission = parseFloat(group.totalCommission || group.totalDirectCommission || "0");
-          // Net owed to this goods supplier = goods − broker commission
-          const groupNetToSupplier = groupTotalValue - groupCommission;
-          // Already-paid amount
-          const groupPaid = parseFloat(group.totalPaid || "0");
-          // Outstanding = netPayable from backend (cross-checked)
-          const groupOutstanding = parseFloat(group.netPayable || "0");
-
+          const { groupTotalValue, groupCommission, groupNetToSupplier, groupPaid, groupOutstanding } =
+            supplierAmounts(group);
           return (
             <FactorySupplierCurrencyGroupCard
               key={group.currencyCode}
@@ -132,22 +123,13 @@ export default function FactorySupplierStatement() {
           />
         )}
 
-        {(!statement.currencyGroups || statement.currencyGroups.length === 0) && (
+        {noGroups(statement.currencyGroups) && (
           <EmptyState icon={FileText} title="No containers found for this supplier." />
         )}
 
         {statement.brokerContainers && statement.brokerContainers.length > 0 && (
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                Commission Earned (as Broker)
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Containers where this supplier earns commission as broker on <em>another</em> supplier's goods. This is
-                a separate obligation and does not overlap with the goods payable above.
-              </p>
-            </CardHeader>
+            {renderBrokerHeader()}
             <CardContent>
               {brokerRules.controls}
               <div className="table-responsive">
@@ -293,4 +275,34 @@ function renderTableHeader() {
       </TableRow>
     </TableHeader>
   );
+}
+function supplierAmounts(group: CurrencyGroup) {
+  // Goods value owed to this supplier (before commission deduction)
+  const groupTotalValue = parseFloat(group.totalValue || "0");
+  // Effective commission — what goes to the BROKER, deducted from supplier payment
+  const groupCommission = parseFloat(group.totalCommission || group.totalDirectCommission || "0");
+  // Net owed to this goods supplier = goods − broker commission
+  const groupNetToSupplier = groupTotalValue - groupCommission;
+  // Already-paid amount
+  const groupPaid = parseFloat(group.totalPaid || "0");
+  // Outstanding = netPayable from backend (cross-checked)
+  const groupOutstanding = parseFloat(group.netPayable || "0");
+  return { groupTotalValue, groupCommission, groupNetToSupplier, groupPaid, groupOutstanding };
+}
+function renderBrokerHeader() {
+  return (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <TrendingUp className="h-5 w-5 text-muted-foreground" />
+        Commission Earned (as Broker)
+      </CardTitle>
+      <p className="text-sm text-muted-foreground">
+        Containers where this supplier earns commission as broker on <em>another</em> supplier's goods. This is a
+        separate obligation and does not overlap with the goods payable above.
+      </p>
+    </CardHeader>
+  );
+}
+function noGroups(groups: readonly unknown[] | null | undefined) {
+  return !groups || groups.length === 0;
 }
