@@ -44,7 +44,7 @@ describe("Production grade cumulative value", () => {
     // The amount sits directly in the donut viewport, with no separate metric card or visible heading.
     expect(within(viewport).getByTestId("production-grade-cumulative-value")).toHaveTextContent(/^\$3,975$/);
     expect(within(chart).getByTestId("production-grade-cumulative-value")).toHaveAccessibleName(
-      /Selling Value.*\$6,000.*2,700 kg.*\$0\.750\/kg.*\$3,975/,
+      /Selling Value.*\$6,000.*2,700 kg.*\$0\.750\/kg.*\$3,975/
     );
     expect(within(screen.getByTestId("card-grade-pie")).queryByTestId("text-grade-cumulative-value")).toBeNull();
     expect(screen.getByTestId("production-grade-cumulative-value")).toHaveAccessibleName(/Selling Value/);

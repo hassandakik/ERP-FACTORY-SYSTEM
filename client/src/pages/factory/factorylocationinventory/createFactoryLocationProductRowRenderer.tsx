@@ -136,7 +136,6 @@ export function createFactoryLocationProductRowRenderer(
           </td>
         )}
 
-
         {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
           <ProductRowActions

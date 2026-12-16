@@ -204,7 +204,6 @@ export function FactoryBaleProductMonthDetail() {
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
 
-
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>

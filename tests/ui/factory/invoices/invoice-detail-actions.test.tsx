@@ -53,9 +53,7 @@ describe("Factory invoice detail actions", () => {
     await chooseAction(page, "button-apply-prices");
     expect(await screen.findByText("Prices already current")).toBeInTheDocument();
     expect(screen.queryByTestId("button-apply-production-prices")).toBeNull();
-    expect(page.writes()).toEqual([
-      { method: "POST", path: `${ORDER}/reprice`, body: undefined },
-    ]);
+    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/reprice`, body: undefined }]);
   });
 
   it("opens the dispatch workflow when already-posted trips block selling-price updates", async () => {

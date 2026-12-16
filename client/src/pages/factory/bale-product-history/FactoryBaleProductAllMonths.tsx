@@ -119,7 +119,6 @@ export function FactoryBaleProductAllMonths() {
                   <TableHead>Reference</TableHead>
                   <TableHead className="text-end">Weight (KG)</TableHead>
 
-
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <TableHead className="text-end">Sell Price</TableHead>
                   )}
@@ -165,7 +164,6 @@ export function FactoryBaleProductAllMonths() {
                         )}
                       </span>
                     </TableCell>
-
 
                     {!hiddenCost.includes("bale_history_total_cost") && (
                       <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
@@ -243,7 +241,6 @@ export function FactoryBaleProductAllMonths() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-
 
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>

@@ -120,7 +120,9 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all balances (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
+          {hideNonPositive
+            ? `Show all balances (${nonPositiveCount} hidden)`
+            : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 

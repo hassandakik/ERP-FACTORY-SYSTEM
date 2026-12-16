@@ -48,7 +48,15 @@ export const CUSTOMERS = [
 ];
 
 export function snapshot(rows: V5AllocationRow[] = ROWS) {
-  return { rows, productNames: {}, totals: {}, total: rows.length, page: 1, limit: 250, totalPages: 1 };
+  return {
+    rows: rows.map((item) => ({ ...item, currentStock: item.currentStock ?? item.stockAvailable })),
+    productNames: {},
+    totals: {},
+    total: rows.length,
+    page: 1,
+    limit: 250,
+    totalPages: 1,
+  };
 }
 
 export interface V5Options extends RenderPageOptions {
@@ -73,7 +81,7 @@ export function openCreate(options: V5Options = {}): RenderedPage {
     appMode: "factory",
     company: { companyType: "factory" },
     ...rest,
-    api: withV5Api(rest, rows.map((item) => ({ ...item, currentStock: item.currentStock ?? item.stockAvailable }))),
+    api: withV5Api(rest, rows),
   });
 }
 

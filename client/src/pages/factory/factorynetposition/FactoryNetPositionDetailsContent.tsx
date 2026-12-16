@@ -16,13 +16,7 @@ export function FactoryNetPositionDetailsContent({
   setAsOf,
 }: Pick<
   ReturnType<typeof useFactoryNetPositionDetailsState>,
-  | "companyToday"
-  | "displayAsOf"
-  | "isFetching"
-  | "isToday"
-  | "queryClient"
-  | "refetch"
-  | "setAsOf"
+  "companyToday" | "displayAsOf" | "isFetching" | "isToday" | "queryClient" | "refetch" | "setAsOf"
 >) {
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">

@@ -10,21 +10,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  ChevronDown,
-  DollarSign,
-  FileSpreadsheet,
-  FileText,
-  GitCompare,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { ChevronDown, DollarSign, FileSpreadsheet, FileText, GitCompare, RefreshCw, RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 
 export function FactoryPendingInvoiceVerifyPageHeaderSection({
-
   applyProformaMutation,
   applySellingPricesMutation,
   canChange,
@@ -45,7 +36,6 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   setShowViewProformaDialog,
 }: Pick<
   ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
-
   | "applyProformaMutation"
   | "applyProductionPricesMutation"
   | "applySellingPricesMutation"
@@ -66,8 +56,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const pricingBusy =
-    applySellingPricesMutation.isPending || applyProformaMutation.isPending;
+  const pricingBusy = applySellingPricesMutation.isPending || applyProformaMutation.isPending;
   const pricingActions = (
     <>
       {(isVerified || isLoadingStatus) && isAdminOrOwner && canChange && (

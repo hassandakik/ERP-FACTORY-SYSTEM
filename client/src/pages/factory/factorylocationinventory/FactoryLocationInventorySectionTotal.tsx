@@ -56,8 +56,6 @@ function MoneyTotalCells({
       {showMoney && metrics.col("sell_value") && (
         <td className="text-end px-3 font-mono">{inventory.formatAmount(totals.sellValue)}</td>
       )}
-
-
     </>
   );
 }

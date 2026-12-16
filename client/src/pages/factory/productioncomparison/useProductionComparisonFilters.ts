@@ -156,7 +156,12 @@ export function useProductionComparisonFilters() {
     staleTime: 0,
     placeholderData: keepWhileOnlyWorkersChange(reportKey(companyId, rangeA, workerIdsParam, role)),
     queryFn: async () => {
-      const params = new URLSearchParams({ from: rangeA[0], to: rangeA[1], view: "production-comparison", valuationMode: "selling" });
+      const params = new URLSearchParams({
+        from: rangeA[0],
+        to: rangeA[1],
+        view: "production-comparison",
+        valuationMode: "selling",
+      });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");
@@ -170,7 +175,12 @@ export function useProductionComparisonFilters() {
     staleTime: 0,
     placeholderData: keepWhileOnlyWorkersChange(reportKey(companyId, rangeB, workerIdsParam, role)),
     queryFn: async () => {
-      const params = new URLSearchParams({ from: rangeB[0], to: rangeB[1], view: "production-comparison", valuationMode: "selling" });
+      const params = new URLSearchParams({
+        from: rangeB[0],
+        to: rangeB[1],
+        view: "production-comparison",
+        valuationMode: "selling",
+      });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");

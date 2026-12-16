@@ -9,11 +9,7 @@ import type { NetPositionData } from "./types";
 const reportEndpoint = "/api/factory/net-position";
 const readReport = getQueryFn<NetPositionData>({ on401: "throw" });
 
-function reportOptions(
-  companyId: number | undefined,
-  asOf: string,
-  pollToday: boolean
-) {
+function reportOptions(companyId: number | undefined, asOf: string, pollToday: boolean) {
   const valuationMode = "selling";
   const poll = !asOf && pollToday;
   return queryOptions({

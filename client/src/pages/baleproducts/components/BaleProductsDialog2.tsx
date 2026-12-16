@@ -44,7 +44,9 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
               <TableRow key={idx}>
                 <TableCell className="font-mono font-medium">{row.articleCode}</TableCell>
                 <TableCell>{row.sourceOnly ? "Existing product — source only" : row.name}</TableCell>
-                <TableCell className="text-muted-foreground">{row.sourceOnly ? "Unchanged" : row.category || "Uncategorized"}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {row.sourceOnly ? "Unchanged" : row.category || "Uncategorized"}
+                </TableCell>
                 <TableCell className="text-muted-foreground">{row.source || "Unchanged"}</TableCell>
                 <TableCell>{row.weightPerBaleKg || "-"}</TableCell>
                 <TableCell>{row.sellingPrice != null ? Number(row.sellingPrice).toLocaleString() : "-"}</TableCell>

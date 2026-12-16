@@ -91,9 +91,7 @@ describe("Factory proforma re-pricing", () => {
     expect(screen.queryByTestId("button-apply-production-prices-11")).toBeNull();
     await page.user.click(screen.getByTestId("button-apply-selling-prices-11"));
     expect(await screen.findByText("1 line(s) updated, 1 skipped (no selling price)")).toBeInTheDocument();
-    expect(page.writes().map((w) => w.path)).toEqual([
-      `${APPLY}/apply-catalog-prices`,
-    ]);
+    expect(page.writes().map((w) => w.path)).toEqual([`${APPLY}/apply-catalog-prices`]);
   });
 
   it("reports failed re-pricing", async () => {

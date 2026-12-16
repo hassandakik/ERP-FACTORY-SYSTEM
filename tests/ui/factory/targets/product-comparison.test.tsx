@@ -110,7 +110,10 @@ describe("Product Comparison", () => {
 
     await waitFor(() => expect(stat("Selected total")).toBe("16Nov 20, 2026"));
     expect(queries(page)).toEqual(
-      expect.arrayContaining(["from=2026-11-20&to=2026-11-20&valuationMode=selling", "from=2026-11-19&to=2026-11-19&valuationMode=selling"])
+      expect.arrayContaining([
+        "from=2026-11-20&to=2026-11-20&valuationMode=selling",
+        "from=2026-11-19&to=2026-11-19&valuationMode=selling",
+      ])
     );
     expect(stat("Selected products")).toBe("2");
     expect(stat("Comparison total")).toBe("8Nov 19, 2026");

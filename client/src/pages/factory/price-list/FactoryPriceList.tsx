@@ -99,7 +99,11 @@ export default function FactoryPriceList() {
           data-testid="input-search"
         />
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[150px] sm:w-[180px]" data-testid="select-category-filter" aria-label="Filter by category">
+          <SelectTrigger
+            className="w-[150px] sm:w-[180px]"
+            data-testid="select-category-filter"
+            aria-label="Filter by category"
+          >
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>

@@ -149,7 +149,9 @@ describe("Production Comparison", () => {
     await page.user.click(within(presets).getByRole("button", { name: "This Year vs Last Year" }));
     const year = new Date().getFullYear();
     await waitFor(() =>
-      expect(reportQueries(page)).toContain(`from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison&valuationMode=selling`)
+      expect(reportQueries(page)).toContain(
+        `from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison&valuationMode=selling`
+      )
     );
     expect(await screen.findByRole("heading", { name: "Last Year" })).toBeInTheDocument();
     await page.user.click(within(presets).getByRole("button", { name: "Today vs Yesterday" }));

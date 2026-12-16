@@ -67,7 +67,12 @@ const BALE_COLUMNS: StockReportColumn<BaleDetail>[] = [
   { id: "weight", label: "Weight (kg)", kind: "number", value: (row) => row.weightKg },
   { id: "quantity", label: "Qty", kind: "number", value: () => 1 },
   { id: "average", label: "Avg Sell/Bale", kind: "number", value: (row) => (row.totalCost > 0 ? row.totalCost : null) },
-  { id: "value", label: "Total Sell Value", kind: "number", value: (row) => (row.totalCost > 0 ? row.totalCost : null) },
+  {
+    id: "value",
+    label: "Total Sell Value",
+    kind: "number",
+    value: (row) => (row.totalCost > 0 ? row.totalCost : null),
+  },
 ];
 
 export function BaleDetailRows({

@@ -92,9 +92,7 @@ describe("Pending invoice verification edits", () => {
     expect(screen.queryByTestId("menu-apply-production-prices")).toBeNull();
     await verifyAction(page, "menu-apply-selling-prices");
     expect(await screen.findByText("3 bale(s) updated")).toBeInTheDocument();
-    expect(page.writes()).toEqual([
-      { method: "POST", path: `${ORDER}/reprice`, body: {} },
-    ]);
+    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/reprice`, body: {} }]);
   });
 
   it("applies saved agreed prices to an active loading using the server's stored destination", async () => {

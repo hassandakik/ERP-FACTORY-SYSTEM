@@ -115,7 +115,6 @@ export function FactoryPriceListTable({
                   </div>
                 )}
               </TableCell>
-
             </TableRow>
           );
         })}
