@@ -51,7 +51,12 @@ const report = {
 };
 
 function fileSafe(value) {
-  return value.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "root";
+  return (
+    value
+      .replace(/^\//, "")
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "") || "root"
+  );
 }
 
 async function screenshot(page, viewportName, routeName) {
@@ -71,8 +76,9 @@ async function screenshot(page, viewportName, routeName) {
 async function waitForSettledUi(page) {
   await page
     .waitForFunction(
-      () => Boolean(document.getElementById("main-content") || document.querySelector('[data-testid="input-username"]')),
-      { timeout: TIMEOUT_MS },
+      () =>
+        Boolean(document.getElementById("main-content") || document.querySelector('[data-testid="input-username"]')),
+      { timeout: TIMEOUT_MS }
     )
     .catch(() => {
       // Pages without either marker are still captured after the settle delay.
@@ -98,7 +104,7 @@ async function login(page) {
 
   await page.waitForFunction(
     () => window.location.pathname !== "/login" && Boolean(document.getElementById("main-content")),
-    { timeout: TIMEOUT_MS },
+    { timeout: TIMEOUT_MS }
   );
   await waitForSettledUi(page);
   await dismissFirstRunPrompts(page);
@@ -236,7 +242,9 @@ report.failures = [...new Set(report.failures)];
 await fs.writeFile(path.join(OUTPUT_DIR, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
 
 if (!AUTHENTICATED) {
-  console.log("Responsive login smoke completed. Set ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD for authenticated routes.");
+  console.log(
+    "Responsive login smoke completed. Set ERP_SMOKE_USERNAME and ERP_SMOKE_PASSWORD for authenticated routes."
+  );
 }
 
 if (report.failures.length) {
