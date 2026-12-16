@@ -246,5 +246,55 @@ it("reports the outstanding Kinshasa difference after identified adjustments", a
     </ReportTestProviders>
   );
   expect((await screen.findByText("Recorded versus exact sales cost")).nextElementSibling).toHaveTextContent("-2.00");
-  expect(screen.getByText("Opening Net Position Balance").nextElementSibling).toHaveTextContent("30.00");
+  expect(screen.queryByText("Opening Balance Net Position")).toBeNull();
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("30.00");
 });
+
+it.each([
+  [undefined, 130, 20, 10],
+  ["2026-01-02", 110, 0, 10],
+  [undefined, 131, 20, 11],
+] as const)(
+  "keeps Kinshasa openings independent of the reported position (%s, %s)",
+  async (fromDate, position, stock, residual) => {
+    getReport.mockImplementation((url: string) =>
+      url.includes("/sales-report/")
+        ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
+        : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } }
+    );
+    render(
+      <ReportTestProviders>
+        <ErpNetPositionSalesProfit
+          companyId={8}
+          fromDate={fromDate}
+          reconciliation={{
+            whatWeHave: position,
+            whatWeOwe: 0,
+            assets: [{ name: "Inventory", value: stock + 4 }],
+            kinshasa: {
+              accessCash: 0,
+              salesReturns: 0,
+              postedSales: 150,
+              exactCost: 30,
+              basis: { stock, accounts: 0, landed: 38, controls: 3, imbalance: 1 },
+            },
+          }}
+        />
+      </ReportTestProviders>
+    );
+    expect((await screen.findByText("Remaining difference")).nextElementSibling).toHaveTextContent(`${residual}.00`);
+    expect(screen.getByText("Stock mixing already reflected in inventory").nextElementSibling).toHaveTextContent(
+      "6.00"
+    );
+    const details = screen.getByText("Show the amounts behind this calculation").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toContainElement(screen.getByText("Voucher debits minus credits"));
+    if (fromDate) {
+      expect(screen.queryByText("Opening Balance Net Position")).toBeNull();
+      expect(screen.getByText("Other adjustments for the period").nextElementSibling).toHaveTextContent("-6.00");
+    } else {
+      expect(screen.getByText("Opening Balance Net Position").nextElementSibling).toHaveTextContent("14.00");
+      expect(details).toContainElement(screen.getByText("Opening stock"));
+    }
+  }
+);

@@ -15,7 +15,11 @@ function buildActionUrl(baseParams: URLSearchParams, page: number): string {
  * proforma drawers. Normal table browsing must never call this helper.
  */
 export async function fetchAllV5AllocationData(baseParams = new URLSearchParams()): Promise<V5AllocationData> {
-  const firstResponse = await fetch(buildActionUrl(baseParams, 1), { credentials: "include" });
+  const options: RequestInit = {
+    credentials: "include",
+    ...(baseParams.get("includeCurrentStock") === "1" ? { cache: "no-store" as const } : {}),
+  };
+  const firstResponse = await fetch(buildActionUrl(baseParams, 1), options);
   if (!firstResponse.ok) {
     const body = await firstResponse.json().catch(() => ({}));
     throw new Error(body?.message || "Failed to load complete stock allocation data");
@@ -27,7 +31,7 @@ export async function fetchAllV5AllocationData(baseParams = new URLSearchParams(
   const totalPages = Math.max(1, Number(first.totalPages || 1));
 
   for (let page = 2; page <= totalPages; page += 1) {
-    const response = await fetch(buildActionUrl(baseParams, page), { credentials: "include" });
+    const response = await fetch(buildActionUrl(baseParams, page), options);
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw new Error(body?.message || `Failed to load stock allocation page ${page}`);

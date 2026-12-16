@@ -14,6 +14,7 @@ const knownDifference = (a: number | null | undefined, b: number | null | undefi
 
 /** Source observations, not new balance-sheet entries. */
 export interface ErpNetPositionReconciliation {
+  kinshasaBasis?: { stock: number; accounts: number; landed: number; controls: number; imbalance: number };
   periodicInventory: boolean;
   salesRevenue: number;
   salesCost: number;
@@ -105,6 +106,16 @@ export function differenceErpReconciliation(
 ): ErpNetPositionReconciliation | undefined {
   if (!closing || !opening) return undefined;
   return {
+    kinshasaBasis:
+      closing.kinshasaBasis && opening.kinshasaBasis
+        ? {
+            stock: difference(closing.kinshasaBasis.stock, opening.kinshasaBasis.stock),
+            accounts: difference(closing.kinshasaBasis.accounts, opening.kinshasaBasis.accounts),
+            landed: difference(closing.kinshasaBasis.landed, opening.kinshasaBasis.landed),
+            controls: difference(closing.kinshasaBasis.controls, opening.kinshasaBasis.controls),
+            imbalance: difference(closing.kinshasaBasis.imbalance, opening.kinshasaBasis.imbalance),
+          }
+        : undefined,
     periodicInventory: closing.periodicInventory && opening.periodicInventory,
     salesRevenue: difference(closing.salesRevenue, opening.salesRevenue),
     salesCost: difference(closing.salesCost, opening.salesCost),

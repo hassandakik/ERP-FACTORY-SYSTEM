@@ -36,11 +36,12 @@ export default function FactoryStockAllocationV5CreateProforma() {
 
   const query = useQuery<V5AllocationData>({
     queryKey: companyQueryKey(FACTORY_V5_CREATE_SNAPSHOT, selectedCompany?.id),
-    queryFn: () => fetchAllV5AllocationData(),
+    queryFn: () => fetchAllV5AllocationData(new URLSearchParams({ includeCurrentStock: "1" })),
     enabled: !isCreateOnly && Boolean(selectedCompany?.id),
-    staleTime: 2 * 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
     retry: 1,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   });
 
   const articleRows = useMemo(() => toFactoryProformaAllocationArticles(query.data?.rows ?? []), [query.data?.rows]);

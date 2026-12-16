@@ -1,10 +1,87 @@
 [
   {
-    "version": "3.10.2",
+    "version": "3.10.13",
     "date": "2026-12-16",
     "changes": [
       "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
       "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
+  },
+  {
+    "version": "3.10.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+    ]
+  },
+  {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
+    ]
+  },
+  {
+    "version": "3.10.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
+    ]
+  },
+  {
+    "version": "3.10.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Use Save in Factory Sheets at any time to save pending edits or confirm that autosave has already saved them."
+    ]
+  },
+  {
+    "version": "3.10.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Show GC–LSHI only under Inter-company Credit Accounts in Net Position. Totals remain unchanged."
     ]
   },
   {
