@@ -16,7 +16,7 @@ import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/u
 import { roleFeaturePermissions, userCompanyRoles, userFeatureOverrides, users } from "@shared/schema";
 import type { AccountingBinding } from "../../../../hmd-system-connector/src/accounting/index.mjs";
 
-const SYSTEM_ROLES = new Set(["Admin", "Developer"]);
+const SYSTEM_ROLES = new Set(["Admin", "Developer", "Owner"]);
 const NON_ERP_READ_ROLES = new Set(["POS", "Create Only"]);
 
 type ConnectorActor = { employeeId: string };
@@ -49,7 +49,7 @@ function withRevision<T extends object>(value: T): T & { revision: string } {
   };
 }
 
-async function authorizeAccounting(
+export async function authorizeAccounting(
   context: unknown,
   actor: ConnectorActor,
   companyId: number,

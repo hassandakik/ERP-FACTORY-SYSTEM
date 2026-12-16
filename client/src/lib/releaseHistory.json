@@ -8,7 +8,8 @@
       "Add current-permission, company-scoped HMD inventory and stored offload-charge reads.",
       "Add approval-bound first container offload and exact offload reversal bindings through the canonical caller-owned ERP lifecycle, with balanced posting, rollback, concurrency and persisted read-back checks.",
       "Bind explicit ordinary offload charges to pre-existing active company accounts, exact landed valuation and separate balanced vouchers; reverse the exact stock-in and charge-voucher set.",
-      "Add fail-closed HMD accounting reads for canonical posted statement pages, complete trial balance, ordinary USD voucher detail, recorded FX and cash/bank reconciliation state."
+      "Add fail-closed HMD accounting reads for canonical posted statement pages, complete trial balance, ordinary USD voucher detail, recorded FX and cash/bank reconciliation state.",
+      "Add approval-bound HMD connector accounting journals, receipts, payments, exact voucher reversals, and cash/bank reconciliation match and void operations through canonical transaction services."
     ]
   },
   {
