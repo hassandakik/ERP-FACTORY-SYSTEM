@@ -12,14 +12,21 @@ const valid = () => ({
 });
 
 describe("catalog guest checkout boundaries", () => {
-  it("is off by default and production remains blocked until phone verification", () => {
+  it("is off by default and production requires explicit opt-in and verification configuration", () => {
     const enabled = {
       RETAIL_ONLINE_ORDERING_ENABLED: "true",
       RETAIL_ONLINE_ORDER_COMPANIES: "1, 2",
+      RETAIL_ONLINE_OTP_ENABLED: "true",
+      RETAIL_ONLINE_OTP_SECRET: "test-".repeat(8),
+      RETAIL_ONLINE_OTP_INSTANCE_ID: "1234567890",
     };
     expect(catalogOrderingEnabled(1, {})).toBe(false);
     expect(catalogOrderingEnabled(1, { ...enabled, NODE_ENV: "production" })).toBe(false);
     expect(catalogOrderingEnabled(1, { ...enabled, NODE_ENV: "test" })).toBe(true);
+    expect(
+      catalogOrderingEnabled(1, { ...enabled, NODE_ENV: "production", RETAIL_ONLINE_PRODUCTION_ENABLED: "true" })
+    ).toBe(true);
+    expect(catalogOrderingEnabled(1, { ...enabled, NODE_ENV: "test", RETAIL_ONLINE_OTP_SECRET: "" })).toBe(false);
     expect(catalogOrderingEnabled(3, { ...enabled, NODE_ENV: "test" })).toBe(false);
   });
 

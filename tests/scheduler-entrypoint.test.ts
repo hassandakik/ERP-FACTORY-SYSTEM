@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   manual: vi.fn(),
 }));
 
+vi.mock("../server/services/retail/onlineOrderPhoneVerification", () => ({ purgeOldPhoneChallenges: vi.fn() }));
 vi.mock("../server/services/retail/onlineOrders", () => ({
   expireOnlineOrders: () => h.expire(),
 }));

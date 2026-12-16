@@ -89,6 +89,8 @@ export function startScheduler(): void {
       const { pool } = await import("../../db");
       const { expireOnlineOrders } = await import("../retail/onlineOrders");
       await expireOnlineOrders(pool);
+      const { purgeOldPhoneChallenges } = await import("../retail/onlineOrderPhoneVerification");
+      await purgeOldPhoneChallenges(pool);
     },
     { quiet: true }
   );

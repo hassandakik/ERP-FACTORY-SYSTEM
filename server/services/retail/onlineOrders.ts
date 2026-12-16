@@ -24,7 +24,7 @@ export const checkout = z
 type Checkout = z.infer<typeof checkout>;
 type Receipt = { id: string; expires_at: Date; status: string };
 
-async function transaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>) {
+export async function onlineOrderTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
@@ -90,13 +90,19 @@ async function allocate(
 
 // Internal service. Callers supply trusted tenant scope and validated E.164 phone.
 // Public production checkout requires phone verification in Phase 4.
-export async function reserveOnlineOrder(pool: Pool, company: number, input: unknown) {
+export async function reserveOnlineOrder(
+  pool: Pool,
+  company: number,
+  input: unknown,
+  authorize?: (client: PoolClient, company: number, phone: string, requestId: string) => Promise<void>
+) {
   id.parse(company);
   const o = checkout.parse(input);
   o.items.sort((a, b) => a.variantId - b.variantId);
   const hash = createHash("sha256").update(JSON.stringify(o)).digest("hex");
-  return transaction(pool, async (client) => {
+  return onlineOrderTransaction(pool, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock($1::int,hashtext($2))", [company, o.phone]);
+    if (authorize) await authorize(client, company, o.phone, o.requestId);
     const prior = await client.query<Receipt & { request_hash: string }>(
       `SELECT id,expires_at,request_hash,
        CASE WHEN status='pending' AND expires_at<=statement_timestamp() THEN 'expired' ELSE status END AS status
@@ -136,7 +142,7 @@ export async function decideOnlineOrder(
   decision: "approved" | "rejected" | "cancelled"
 ) {
   z.enum(["approved", "rejected", "cancelled"]).parse(decision);
-  return transaction(pool, async (client) => {
+  return onlineOrderTransaction(pool, async (client) => {
     const key = [company, order];
     await client.query("SELECT id FROM retail_online_orders WHERE company_id=$1 AND id=$2 FOR UPDATE", key);
     const result = await client.query<Receipt>(

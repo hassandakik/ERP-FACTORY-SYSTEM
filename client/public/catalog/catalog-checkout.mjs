@@ -12,6 +12,10 @@ export function createCheckout({ key, refresh, renderCatalog }) {
   let submitting = false;
   let pending = null;
   let completed = false;
+  let challenge = null;
+  let sendingCode = false;
+  const codeButton = find("send-code");
+  const codeStatus = find("phone-verification-status");
 
   function button(text, label, action, disabled = false) {
     const node = document.createElement("button");
@@ -38,7 +42,7 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     controls.className = "cart-controls";
     const count = document.createElement("span");
     count.textContent = String(quantity);
-    const locked = submitting || !!pending;
+    const locked = submitting || sendingCode || !!pending;
     controls.append(
       button("−", "Remove one " + itemLabel(item), () => change(item, -1), locked),
       count,
@@ -56,12 +60,13 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     find("cart-items").replaceChildren(...[...cart.values()].map(rowElement));
     find("cart-total").textContent = total ? total + " piece" + (total === 1 ? "" : "s") : "Your cart is empty.";
     form.hidden = completed || !total;
-    const locked = submitting || !!pending;
+    const locked = submitting || sendingCode || !!pending;
     for (const field of form.elements) {
       if (field !== submit) field.disabled = locked;
     }
     const unavailable = [...cart.values()].some(row => !row.item.available);
-    submit.disabled = submitting || !enabled || !total || (!pending && unavailable);
+    codeButton.disabled = locked || !enabled;
+    submit.disabled = submitting || sendingCode || !enabled || !total || (!pending && (unavailable || !challenge));
     submit.textContent = submitting ? "Submitting…" : pending ? "Retry order" : "Place order";
     if (!submitting && !pending && unavailable && !completed) {
       status.textContent = "Some selected items are unavailable. Remove them to continue.";
@@ -69,7 +74,7 @@ export function createCheckout({ key, refresh, renderCatalog }) {
   }
 
   function change(item, delta) {
-    if (!enabled || submitting || pending) return;
+    if (!enabled || submitting || sendingCode || pending) return;
     if (completed) {
       completed = false;
       receipt.hidden = true;
@@ -90,6 +95,8 @@ export function createCheckout({ key, refresh, renderCatalog }) {
 
   function finish(data) {
     pending = null;
+    challenge = null;
+    codeStatus.textContent = "";
     cart.clear();
     form.reset();
     updateAddress();
@@ -115,7 +122,8 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     if (!pending && !form.reportValidity()) return;
     if (!pending) {
       const fields = Object.fromEntries(new FormData(form));
-      pending = retryPayload(pending, buildOrder(cart, fields, crypto.randomUUID()));
+      if (!challenge || challenge.phone !== fields.phone.trim()) return;
+      pending = retryPayload(pending, { ...buildOrder(cart, fields, challenge.requestId), otp: fields.otp });
     }
     submitting = true;
     status.textContent = "Submitting your order…";
@@ -137,6 +145,11 @@ export function createCheckout({ key, refresh, renderCatalog }) {
           throw new Error("Unrecognized order response");
         }
         finish(data);
+      } else if (response.status === 401) {
+        pending = null;
+        form.elements.otp.value = "";
+        codeStatus.textContent = "Invalid or expired code. Check the code or request a new one.";
+        status.textContent = "";
       } else if ([400, 409].includes(response.status)) {
         const data = await response.json();
         const messages = {
@@ -162,6 +175,52 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     }
   }
 
+  async function requestCode() {
+    if (sendingCode || submitting || pending || !enabled || !form.elements.phone.reportValidity()) return;
+    const phone = form.elements.phone.value.trim();
+    const candidate = { requestId: crypto.randomUUID(), phone };
+    sendingCode = true;
+    codeStatus.textContent = "Requesting your code…";
+    renderCart();
+    renderCatalog();
+    try {
+      const response = await fetch("/shared-stock/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Catalog-Key": key },
+        credentials: "omit",
+        cache: "no-store",
+        body: JSON.stringify({ action: "request-code", ...candidate }),
+        signal: AbortSignal.timeout(35000),
+      });
+      if (response.status === 202 || response.status === 503) {
+        challenge = candidate;
+        form.elements.otp.value = "";
+        codeStatus.textContent = response.status === 202
+          ? "Check WhatsApp for your six-digit code. It expires in 5 minutes."
+          : "Delivery could not be confirmed. If you receive a code, enter it; otherwise try again in a minute.";
+      } else if (response.status === 429) {
+        codeStatus.textContent = "Too many requests. Wait before requesting another code.";
+      } else {
+        codeStatus.textContent = "Could not request a code. Check your number or contact the store.";
+      }
+    } catch {
+      challenge = candidate;
+      form.elements.otp.value = "";
+      codeStatus.textContent = "Delivery could not be confirmed. If you receive a code, enter it; otherwise try again in a minute.";
+    } finally {
+      sendingCode = false;
+      renderCart();
+      renderCatalog();
+    }
+  }
+
+  codeButton.onclick = requestCode;
+  form.elements.phone.addEventListener("input", () => {
+    challenge = null;
+    form.elements.otp.value = "";
+    codeStatus.textContent = "";
+    renderCart();
+  });
   find("cart-open").onclick = () => { renderCart(); dialog.showModal(); };
   find("cart-close").onclick = () => { if (!submitting) dialog.close(); };
   dialog.addEventListener("cancel", event => { if (submitting) event.preventDefault(); });
@@ -172,7 +231,7 @@ export function createCheckout({ key, refresh, renderCatalog }) {
 
   return {
     update,
-    canAdd: item => enabled && !submitting && !pending && item.available && countItems(cart) < MAX_PIECES,
+    canAdd: item => enabled && !submitting && !sendingCode && !pending && item.available && countItems(cart) < MAX_PIECES,
     isEnabled: () => enabled,
     add: item => change(item, 1),
     quantity: variant => cart.get(variant)?.quantity || 0,

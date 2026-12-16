@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Product catalog</title>
-  <link rel="stylesheet" href="catalog.css?v=3">
-  <script type="module" src="catalog.js?v=3"></script>
+  <link rel="stylesheet" href="catalog.css?v=4">
+  <script type="module" src="catalog.js?v=4"></script>
 </head>
 <body>
   <main>
@@ -34,6 +34,9 @@
         <h2>Customer details</h2>
         <label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
         <label>WhatsApp number<input name="phone" type="tel" autocomplete="tel" maxlength="16" placeholder="+961..." required pattern="[+][1-9][0-9]{7,14}"></label>
+        <button id="send-code" type="button">Send WhatsApp code</button>
+        <label>Verification code<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+        <p id="phone-verification-status" role="status" aria-live="polite"></p>
         <label>City / Area<input name="area" autocomplete="address-level2" maxlength="160" required></label>
         <label>Delivery or pickup<select name="fulfillment"><option value="pickup">Pickup</option><option value="delivery">Delivery</option></select></label>
         <label id="address-label" hidden>Full delivery address<textarea name="address" autocomplete="street-address" maxlength="500" rows="2"></textarea></label>

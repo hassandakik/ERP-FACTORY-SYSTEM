@@ -1,4 +1,4 @@
-import { createCheckout } from "./catalog-checkout.mjs?v=3";
+import { createCheckout } from "./catalog-checkout.mjs?v=4";
 
 const find = id => document.getElementById(id);
 const key = location.hash.slice(1);

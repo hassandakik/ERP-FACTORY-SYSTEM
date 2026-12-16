@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { otpConfiguration } from "./onlineOrderOtpConfiguration";
 import { baseUrl, greenApiRequestInit } from "../whatsappGreenApiTransport";
 import type { WaSettings } from "../whatsappSettingsStore";
 
@@ -11,8 +12,17 @@ const destinationSchema = z
 export type Destination = z.infer<typeof destinationSchema>;
 
 export function configuredDestinations(env: NodeJS.ProcessEnv = process.env): Map<number, Destination> {
-  // Production checkout and notification delivery remain blocked until verified-phone rollout.
-  if (!["development", "test"].includes(env.NODE_ENV ?? "") || env.RETAIL_ONLINE_WHATSAPP_ENABLED !== "true") {
+  // Staff notification delivery requires an explicit production rollout.
+  if (
+    !(
+      ["development", "test"].includes(env.NODE_ENV ?? "") ||
+      (env.NODE_ENV === "production" &&
+        env.RETAIL_ONLINE_PRODUCTION_ENABLED === "true" &&
+        env.RETAIL_ONLINE_ORDERING_ENABLED === "true" &&
+        !!otpConfiguration(env))
+    ) ||
+    env.RETAIL_ONLINE_WHATSAPP_ENABLED !== "true"
+  ) {
     return new Map();
   }
   try {

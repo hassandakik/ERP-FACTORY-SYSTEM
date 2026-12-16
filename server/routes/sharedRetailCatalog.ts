@@ -1,7 +1,16 @@
 import type { Express } from "express";
 import { ZodError } from "zod";
 import { pool } from "../db";
-import { reserveOnlineOrder } from "../services/retail/onlineOrders";
+import { otpConfiguration } from "../services/retail/onlineOrderOtpConfiguration";
+import { sendOrderPhoneCode } from "../services/retail/onlineOrderOtpDelivery";
+import {
+  phoneChallengeInput,
+  requestOrderPhoneCode,
+  reserveVerifiedOnlineOrder,
+  verificationCode,
+  phoneVerificationError,
+  phoneRateLimitError,
+} from "../services/retail/onlineOrderPhoneVerification";
 import { catalogOrderingEnabled, publicCheckoutInput } from "../services/retail/catalogCheckout";
 import { rateLimit } from "express-rate-limit";
 import {
@@ -11,7 +20,7 @@ import {
 import { catalogCompany } from "../services/retail/catalogLink";
 import { readSharedRetailCatalog, readSharedRetailCatalogPhoto } from "../services/retail/sharedRetailCatalog";
 
-export function registerSharedRetailCatalog(app: Express) {
+export function registerSharedRetailCatalog(app: Express, sendCode = sendOrderPhoneCode) {
   const limit = rateLimit({ windowMs: 60_000, limit: 180, legacyHeaders: false, standardHeaders: true });
   app.get("/shared-stock/data", limit, async (req, res) => {
     res.set("Cache-Control", "private, no-store");
@@ -43,12 +52,30 @@ export function registerSharedRetailCatalog(app: Express) {
     if (!catalogOrderingEnabled(companyId)) return res.sendStatus(404);
     if (!req.is("application/json")) return res.sendStatus(415);
     try {
-      const input = publicCheckoutInput.parse(req.body);
+      const config = otpConfiguration();
+      if (!config) return res.sendStatus(404);
       return await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), async () => {
-        const receipt = await reserveOnlineOrder(pool, companyId, input);
+        if (req.body?.action === "request-code") {
+          const input = phoneChallengeInput.parse(req.body);
+          const accepted = await requestOrderPhoneCode(pool, companyId, input, config.secret, (phone, code) =>
+            sendCode(phone, code, config.instanceId)
+          );
+          return res
+            .status(accepted ? 202 : 503)
+            .json({ code: accepted ? "CODE_REQUESTED" : "CODE_DELIVERY_UNCONFIRMED" });
+        }
+        const { otp, ...body } = req.body ?? {};
+        const input = publicCheckoutInput.parse(body);
+        if (!verificationCode.safeParse(otp).success)
+          return res.status(401).json({ code: "PHONE_VERIFICATION_REQUIRED" });
+        const receipt = await reserveVerifiedOnlineOrder(pool, companyId, input, otp, config.secret);
         return res.status(200).json(receipt);
       });
     } catch (error) {
+      if (error instanceof Error && error.message === phoneVerificationError)
+        return res.status(401).json({ code: "PHONE_VERIFICATION_REQUIRED" });
+      if (error instanceof Error && error.message === phoneRateLimitError)
+        return res.status(429).json({ code: "PHONE_VERIFICATION_RATE_LIMIT" });
       if (error instanceof ZodError) return res.status(400).json({ code: "INVALID_ORDER" });
       if (
         error instanceof Error &&

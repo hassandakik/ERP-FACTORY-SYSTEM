@@ -65,6 +65,10 @@ describe("catalog cart and customer checkout", () => {
 
   it("retries an uncertain response with the same body, then shows the reservation", async () => {
     const { form } = setup();
+    fetchMock.mockResolvedValueOnce({ status: 202 });
+    find<HTMLButtonElement>("send-code").click();
+    await vi.waitFor(() => expect(find("phone-verification-status").textContent).toContain("Check WhatsApp"));
+    (form.elements.namedItem("otp") as HTMLInputElement).value = "123456";
     fetchMock.mockRejectedValueOnce(new Error("network"));
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -76,7 +80,7 @@ describe("catalog cart and customer checkout", () => {
     expect(find("checkout-status").textContent).toContain("Retry the same order");
     submit();
     await vi.waitFor(() => expect(find("receipt").hidden).toBe(false));
-    expect(fetchMock.mock.calls[0][1].body).toBe(fetchMock.mock.calls[1][1].body);
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[2][1].body);
     expect(find("receipt").textContent).toContain("order-reference");
     expect(find("receipt").textContent).toContain("Awaiting store approval");
     expect(find("cart-open").textContent).toBe("Cart (0)");
