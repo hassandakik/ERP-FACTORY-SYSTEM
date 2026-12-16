@@ -13,7 +13,7 @@ import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MoveButtons } from "@/components/ui/move-buttons";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { computeGroupTotals, getLoadedBalesColorClass, type CustomerOrderGroup } from "./invoiceCalculations";
+import { invoiceExtrasTotal, computeGroupTotals, getLoadedBalesColorClass, type CustomerOrderGroup } from "./invoiceCalculations";
 import { fmtKg, InvoiceOrderRow, type InvoiceOrderRowContext } from "./InvoiceOrderRow";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -45,6 +45,7 @@ export function InvoiceGroupRow({
   onMoveDown,
   ...orderRowContext
 }: InvoiceGroupRowProps) {
+  const extras = invoiceExtrasTotal(group.orders);
   const totals = computeGroupTotals(group.orders);
 
   return (
@@ -111,7 +112,11 @@ export function InvoiceGroupRow({
             )}
           </TableCell>
         )}
-        {orderRowContext.isColumnVisible("extras") && <TableCell />}
+        {orderRowContext.isColumnVisible("extras") && (
+          <TableCell className="text-end font-mono">
+            {extras ? `${formatNumber(extras, { maximumFractionDigits: 2 })}` : "—"}
+          </TableCell>
+        )}
         {orderRowContext.isColumnVisible("total") && (
           <TableCell className="text-end font-mono">
             $

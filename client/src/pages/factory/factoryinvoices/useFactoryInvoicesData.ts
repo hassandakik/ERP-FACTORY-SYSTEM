@@ -149,7 +149,7 @@ export function useFactoryInvoicesData() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const queryParams = new URLSearchParams();
+  const queryParams = new URLSearchParams({ includeTripExtras: "1" });
   if (customerFilter !== "all") queryParams.set("customerId", customerFilter);
   if (showHidden) queryParams.set("showHidden", "1");
   const queryString = queryParams.toString();
