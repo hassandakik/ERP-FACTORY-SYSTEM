@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+    ]
+  },
+  {
     "version": "3.11.2",
     "date": "2026-12-16",
     "changes": [

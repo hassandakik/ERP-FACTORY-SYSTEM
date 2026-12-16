@@ -1,5 +1,4 @@
 // Extracted from ./ScannedBalesPanel.tsx to keep that module under the source-size cap.
-import { useEffect } from "react";
 import { Download, Package, ScanLine, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,12 +6,7 @@ import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { BaleGroupCard, type BaleScanAudit } from "./BaleGroupCard";
 import { voidAsync } from "@/lib/voidAsync";
-import { useIgnoreProformaApproval } from "./useIgnoreProformaApproval";
-import {
-  IgnoreProformaApprovalNotes,
-  IgnoreProformaApprovalRequests,
-  IgnoreProformaButton,
-} from "./IgnoreProformaControls";
+import { IgnoreProformaButton } from "./IgnoreProformaControls";
 
 const IMPORT_INPUT = { type: "file", accept: ".xlsx", className: "hidden" } as const;
 const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": text });
@@ -20,17 +14,6 @@ const placeholderLabel = (text: string) => ({ placeholder: text, "aria-label": t
 export type { BaleScanAudit } from "./BaleGroupCard";
 
 export function ScanControls({ model }: { model: FactoryContainerLoadingScanModel }) {
-  const { query: approval, mutation: approvalAction } = useIgnoreProformaApproval(
-    model.orderId,
-    model.canChangeExistingRecords
-  );
-  const state = approval.data;
-  const pending = state?.status === "pending";
-  const allowed = state?.allowed === true && !approval.isError;
-  const { ignoreProforma, toggleIgnoreProforma } = model;
-  useEffect(() => {
-    if (ignoreProforma && !allowed) toggleIgnoreProforma();
-  }, [allowed, ignoreProforma, toggleIgnoreProforma]);
   if (!model.orderId) return null;
 
   return (
@@ -50,15 +33,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         </div>
 
         <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex sm:w-auto sm:items-center">
-          {model.canChangeExistingRecords && (
-            <IgnoreProformaButton
-              model={model}
-              approval={approval}
-              approvalAction={approvalAction}
-              allowed={allowed}
-              pending={pending}
-            />
-          )}
+          {model.canChangeExistingRecords && <IgnoreProformaButton model={model} />}
 
           {model.canChangeExistingRecords && (
             <Button
@@ -97,10 +72,6 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         )}
       </div>
 
-      {state?.canReview && state.pending.length > 0 && (
-        <IgnoreProformaApprovalRequests model={model} state={state} approvalAction={approvalAction} />
-      )}
-      <IgnoreProformaApprovalNotes model={model} approval={approval} />
       <ScanInputRow model={model} />
     </div>
   );

@@ -94,8 +94,8 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
       return {
         done: true as const,
         value: res.status(403).json({
-          code: "IGNORE_PROFORMA_APPROVAL_REQUIRED",
-          message: "Request Ignore Proforma approval for this container from a Factory Admin or Owner first.",
+          code: "IGNORE_PROFORMA_FORBIDDEN",
+          message: "You do not have access to this company’s loading.",
         }),
       };
     }
