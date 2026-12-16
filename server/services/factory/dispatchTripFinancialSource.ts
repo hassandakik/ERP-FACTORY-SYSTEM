@@ -217,7 +217,7 @@ export async function loadDispatchTripFinancialSource(
   companyId: number,
   orderId: number,
   dispatchId: number
-): Promise<DispatchFinancialSourceSnapshot> {
+): Promise<DispatchFinancialSourceSnapshot & { sellingPriceBaleIds?: number[] }> {
   const contextRows = resultRows(
     await tx.execute(sql`
     SELECT o.id, o.customer_id AS "customerId",
@@ -257,7 +257,19 @@ export async function loadDispatchTripFinancialSource(
     await tx.execute(sql`
     SELECT cob.bale_id AS "baleId", cob.bale_reference AS "baleReference",
            cob.article_code AS "articleCode", cob.bale_name AS "productName",
-           cob.weight::text AS "weightKg", cob.price_used::text AS "priceUsed"
+           cob.weight::text AS "weightKg", cob.price_used::text AS "savedPrice",
+           CASE WHEN COALESCE(cob.price_used, 0) = 0 THEN COALESCE(
+             (SELECT CASE WHEN MIN(p.selling_price) = MAX(p.selling_price)
+                          THEN ROUND(MIN(p.selling_price), 2) END
+                FROM factory_bale_products p
+               WHERE p.company_id = o.company_id AND p.selling_price > 0
+                 AND UPPER(TRIM(p.article_code)) = UPPER(TRIM(cob.article_code))),
+             (SELECT ROUND(p.selling_price, 2)
+                FROM factory_bales b
+                JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
+               WHERE b.company_id = o.company_id AND b.id = cob.bale_id AND p.selling_price > 0),
+             0
+           ) ELSE cob.price_used END::text AS "priceUsed"
       FROM customer_order_bales cob
       JOIN customer_orders o ON o.id = cob.order_id
      WHERE o.company_id = ${companyId} AND o.id = ${orderId}
@@ -295,7 +307,13 @@ export async function loadDispatchTripFinancialSource(
       dispatchId: String(row.dispatchId ?? ""),
     })),
   });
-  if (!isJnah27(source)) return source;
+  // Keep the fingerprint stable after the reviewed amounts are saved to the loading.
+  const missing = new Set(orderBalesRows.filter((row) => Number(row.savedPrice) === 0)
+    .map((row) => Number(row.baleId)));
+  const sellingPriceBaleIds = source.bales.filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
+    .map((b) => b.baleId);
+  const resolved = sellingPriceBaleIds.length ? { ...source, sellingPriceBaleIds } : source;
+  if (!isJnah27(source)) return resolved;
   const amendments = resultRows(await tx.execute(sql`
     SELECT e.details->>'original' AS original, e.details->>'amended' AS amended
       FROM factory_dispatch_financial_events e
@@ -307,7 +325,7 @@ export async function loadDispatchTripFinancialSource(
        AND ((f.status='REVERSED' AND f.posting_revision=1)
          OR (f.status IN ('POSTED','CONSOLIDATED') AND f.posting_revision=2))
   `));
-  if (!amendments.length) return source;
+  if (!amendments.length) return resolved;
   const amended = amendJnahSource(source);
   if (amendments.length !== 1 || amendments[0].original !== source.sourceFingerprint ||
       amendments[0].amended !== amended.sourceFingerprint) {

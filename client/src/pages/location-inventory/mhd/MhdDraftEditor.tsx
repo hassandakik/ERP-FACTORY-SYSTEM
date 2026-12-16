@@ -1,3 +1,4 @@
+import { DataTable } from "@/components/ui/data-table";
 import { formatDate, formatDatePattern } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
 import { navigateQuantity } from "./quantityNavigation";
@@ -31,7 +32,9 @@ const Quantity = memo(function Quantity({
   row,
   value,
   update,
+  as: Cell = "td",
 }: {
+  as?: "td" | "div";
   row: MhdRow;
   value: number | undefined;
   update: (row: MhdRow, qty: number) => void;
@@ -41,11 +44,9 @@ const Quantity = memo(function Quantity({
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
   const selected = !!value;
   return (
-    <td
+    <Cell
       data-mhd-selected={selected}
-      className={
-        "sticky end-0 px-3 py-1 text-end " + (selected ? "bg-emerald-100 dark:bg-emerald-950" : "bg-background")
-      }
+      className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
         type="text"
@@ -83,7 +84,7 @@ const Quantity = memo(function Quantity({
           )}
         </div>
       )}
-    </td>
+    </Cell>
   );
 });
 function SelectedLines() {
@@ -93,24 +94,31 @@ function SelectedLines() {
   return (
     <div className="flex-1 overflow-auto">
       {lines.length ? (
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <th className="text-start p-2">Selected items</th>
-              <DraftHeader />
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((row) => (
-              <tr key={row.stockItemId} className="border-t">
-                <td className="p-2">
+        <DataTable
+          rows={lines}
+          rowKey={(row) => row.stockItemId}
+          mobileLayout="scroll"
+          virtualize={false}
+          columns={[
+            {
+              id: "item",
+              header: "Selected items",
+              cell: (row) => (
+                <>
                   {row.stockItemCode} · {row.stockItemName}
-                </td>
-                <DraftCell row={row} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+            {
+              id: "qty",
+              header: "Proforma Qty",
+              align: "end",
+              headerClassName: "sticky end-0 z-10 bg-muted",
+              className: "sticky end-0 bg-background",
+              cell: (row) => <Quantity as="div" row={row} value={row.qty} update={editor.quantity} />,
+            },
+          ]}
+        />
       ) : (
         <p className="p-4">Enter quantities in inventory to add items.</p>
       )}

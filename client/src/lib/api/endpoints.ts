@@ -189,6 +189,7 @@ export const API = {
     root: resource("/api/vouchers"),
   },
   reports: {
+    itemMarketAnalysis: resource("/api/reports/item-market-analysis"),
     ledgerMonthlySummary: resource("/api/reports/ledger-monthly-summary"),
     ledgerVouchers: resource("/api/reports/ledger-vouchers"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),

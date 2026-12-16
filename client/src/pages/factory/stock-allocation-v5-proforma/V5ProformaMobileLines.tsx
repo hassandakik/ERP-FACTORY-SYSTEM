@@ -109,42 +109,14 @@ export function V5ProformaMobileLines({
                 </Button>
               ) : null}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
-              {variant === "create" && (
-                <div>
-                  <span className="block text-muted-foreground">{tx("currentStock")}</span>
-                  <strong className="tabular-nums">{formatNumber(row.currentStock ?? 0)}</strong>
-                </div>
-              )}
-              <div>
-                <span className="block text-muted-foreground">{tx("availableBalance")}</span>
-                <strong
-                  className={cn(
-                    "tabular-nums",
-                    row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground"
-                  )}
-                >
-                  {row.freeToPromise > 0 ? "+" : ""}
-                  {row.freeToPromise.toLocaleString()}
-                </strong>
-              </div>
-              <div>
-                <span className="block text-muted-foreground">{tx("totalWeight")}</span>
-                <strong className="tabular-nums">
-                  {totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}
-                </strong>
-              </div>
-              {multiplier > 1 ? (
-                <div className="col-span-2">
-                  <span className="block text-muted-foreground">
-                    {tx("expectedAcrossContainers")} · {multiplier}
-                  </span>
-                  <strong className="tabular-nums">
-                    {requested.toLocaleString()} {tx("bales")}
-                  </strong>
-                </div>
-              ) : null}
-            </div>
+            <MobileStockSummary
+              row={row}
+              variant={variant}
+              multiplier={multiplier}
+              requested={requested}
+              totalWeight={totalWeight}
+              tx={tx}
+            />
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
@@ -209,5 +181,57 @@ export function V5ProformaMobileLines({
       })}
       {!rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{tx("noMatchingItems")}</p> : null}
     </section>
+  );
+}
+
+function MobileStockSummary({
+  row,
+  variant,
+  multiplier,
+  requested,
+  totalWeight,
+  tx,
+}: {
+  row: MobileProformaRow;
+  variant: Props["variant"];
+  multiplier: number;
+  requested: number;
+  totalWeight: number;
+  tx: (key: Parameters<typeof duoMobileText>[0]) => string;
+}) {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
+      {variant === "create" && (
+        <div>
+          <span className="block text-muted-foreground">{tx("currentStock")}</span>
+          <strong className="tabular-nums">{formatNumber(row.currentStock ?? 0)}</strong>
+        </div>
+      )}
+      <div>
+        <span className="block text-muted-foreground">{tx("availableBalance")}</span>
+        <strong
+          className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}
+        >
+          {row.freeToPromise > 0 ? "+" : ""}
+          {formatNumber(row.freeToPromise, { maximumFractionDigits: 3 })}
+        </strong>
+      </div>
+      <div>
+        <span className="block text-muted-foreground">{tx("totalWeight")}</span>
+        <strong className="tabular-nums">
+          {totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}
+        </strong>
+      </div>
+      {multiplier > 1 ? (
+        <div className="col-span-2">
+          <span className="block text-muted-foreground">
+            {tx("expectedAcrossContainers")} · {multiplier}
+          </span>
+          <strong className="tabular-nums">
+            {formatNumber(requested)} {tx("bales")}
+          </strong>
+        </div>
+      ) : null}
+    </div>
   );
 }

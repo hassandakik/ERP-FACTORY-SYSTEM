@@ -98,7 +98,7 @@ export function CombinedStockItemRow({
   return (
     <tr
       className={cn(
-        "transition-colors has-[td[data-mhd-selected=true]]:bg-emerald-500/10",
+        "transition-colors has-[td[data-mhd-selected=true]]:bg-success-soft",
         isSelected ? "bg-accent text-accent-foreground" : "hover-elevate"
       )}
       data-testid={`row-allstock-${row.stockItemId}`}

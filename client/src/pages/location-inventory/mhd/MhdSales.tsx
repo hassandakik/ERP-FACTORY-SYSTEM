@@ -1,7 +1,8 @@
+import { DataTable } from "@/components/ui/data-table";
 import { formatNumber } from "@/lib/format/numbers";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
+import type { MhdMatches } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 
 export type Comparison = {
@@ -41,17 +42,6 @@ export function details(view: Comparison, id: number) {
     daily,
   };
 }
-function Metrics({ m }: { m: MhdPerformance }) {
-  return (
-    <>
-      <td>{price(m.low)}</td>
-      <td className="font-semibold">{price(m.average)}</td>
-      <td>{price(m.high)}</td>
-      <td>{units(m.sold)}</td>
-      <td>{units(m.stock)}</td>
-    </>
-  );
-}
 function Panel({ view, id, name }: { view: Comparison; id: number; name: string }) {
   const d = details(view, id);
   return (
@@ -59,42 +49,49 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <table className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
-          <thead>
-            <tr>
-              <th className="text-left">Company</th>
-              <th>Avg low</th>
-              <th>Avg</th>
-              <th>Avg high</th>
-              <th>Sold</th>
-              <th>Stock</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.rows.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td className="text-left">{r.name}</td>
-                {r.metrics ? (
-                  <Metrics m={r.metrics} />
-                ) : (
-                  <td colSpan={5}>{r.conflict ? "Conflicting codes" : "No match"}</td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-          {d.sold !== null && (
-            <tfoot>
-              <tr className="border-t font-semibold">
-                <td className="text-left">{d.partial ? "Matched" : "Total"}</td>
-                <td />
-                <td>{price(d.avg)}</td>
-                <td />
-                <td>{units(d.sold)}</td>
-                <td>{units(d.stock)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
+        <DataTable
+          rows={d.rows}
+          rowKey={(row) => row.id}
+          mobileLayout="scroll"
+          density="compact"
+          columns={[
+            {
+              id: "company",
+              header: "Company",
+              cell: (r) => r.name,
+              footer: d.sold === null ? undefined : d.partial ? "Matched" : "Total",
+            },
+            {
+              id: "low",
+              header: "Avg low",
+              numeric: true,
+              cell: (r) => (r.metrics ? price(r.metrics.low) : r.conflict ? "Conflicting codes" : "No match"),
+            },
+            {
+              id: "avg",
+              header: "Avg",
+              numeric: true,
+              className: "font-semibold",
+              cell: (r) => (r.metrics ? price(r.metrics.average) : null),
+              footer: d.sold === null ? undefined : price(d.avg),
+            },
+            { id: "high", header: "Avg high", numeric: true, cell: (r) => (r.metrics ? price(r.metrics.high) : null) },
+            {
+              id: "sold",
+              header: "Sold",
+              numeric: true,
+              cell: (r) => (r.metrics ? units(r.metrics.sold) : null),
+              footer: d.sold === null ? undefined : units(d.sold),
+            },
+            {
+              id: "stock",
+              header: "Stock",
+              numeric: true,
+              cell: (r) => (r.metrics ? units(r.metrics.stock) : null),
+              footer: d.sold === null ? undefined : units(d.stock),
+            },
+          ]}
+        />
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
@@ -152,7 +149,7 @@ export function MhdName({ id, name }: { id: number; name: string }) {
       </PopoverAnchor>
       <PopoverContent
         aria-label={name + " sales"}
-        className="w-[460px] max-w-[96vw] p-3 text-xs"
+        className="w-[96vw] max-w-[460px] sm:w-[460px] p-3 text-xs"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
         onMouseEnter={cancel}
