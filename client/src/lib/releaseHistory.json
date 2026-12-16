@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.14.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
+    ]
+  },
+  {
     "version": "3.14.1",
     "date": "2026-12-17",
     "changes": [
