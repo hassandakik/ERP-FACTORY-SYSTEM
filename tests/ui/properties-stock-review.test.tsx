@@ -104,9 +104,9 @@ it("posts the original file once using the enabled destination relationship", as
   expect(url).toBe("/api/intercompany-container-trading/import");
   expect(body.get("file")).toBe(file);
   expect(body.get("externalSupplierId")).toBe("2");
-  expect(JSON.parse(body.get("selections"))).toEqual([
-    { containerNumber: "BOX", relationshipId: 37, chargesConfirmed: true },
-  ]);
+  const selections = body.get("selections");
+  if (typeof selections !== "string") throw new Error("Expected selections to be posted as JSON text");
+  expect(JSON.parse(selections)).toEqual([{ containerNumber: "BOX", relationshipId: 37, chargesConfirmed: true }]);
   expect(result.current.readyToPost).toBe(false);
 });
 it.each([
