@@ -43,6 +43,7 @@ export function FactoryInvoiceLinesTable({
   const rules = useToolbarColumnRules(canFilter ? v.sortedLines : [], lineColumns,
     JSON.stringify([selectedCompany?.id, selectedCompany?.role, order.id, order.status, canFilter]), "factory-invoice-lines", "Invoice line filters");
   const filtered = canFilter && rules.active;
+  const canShowArticlePriceEditor = v.isLoadingStatus || v.isVerifiedStatus || v.isFinalized;
   return (
     <PriceEditCard m={m}>
       <div className="px-3 pt-2 print:hidden">{rules.controls}</div>
@@ -66,7 +67,7 @@ export function FactoryInvoiceLinesTable({
                 return (
                   <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
                     {anyPerKg ? "Price/KG" : "Price/Bale"}
-                    {(v.isVerifiedStatus || order.status === "FINALIZED") && (
+                    {canShowArticlePriceEditor && (
                       <Pencil className="inline ms-1 h-3 w-3 text-muted-foreground" />
                     )}
                   </TableHead>
@@ -128,7 +129,7 @@ export function FactoryInvoiceLinesTable({
                         className={`text-end font-mono${m.hideExportSelling ? " print:hidden" : ""}`}
                         data-testid={`text-price-per-bale-${idx}`}
                       >
-                        {(v.isVerifiedStatus || order.status === "FINALIZED") && !isPerKg ? (
+                        {canShowArticlePriceEditor && !isPerKg ? (
                           m.editingArticleCode === line.articleCode ? (
                             <NumericInput
                               ref={m.inputRef}

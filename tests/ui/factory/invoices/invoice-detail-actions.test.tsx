@@ -6,7 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { chooseAction, openDetail } from "./invoiceDetailPage";
+import { chooseAction, invoice, openDetail } from "./invoiceDetailPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -25,6 +25,25 @@ describe("Factory invoice detail actions", () => {
     expect(await screen.findByText("Price updated")).toBeInTheDocument();
     expect(page.writes()).toEqual([
       { method: "PATCH", path: `${ORDER}/bales/reprice-article`, body: { articleCode: "BAL-A", pricePerBale: 65.5 } },
+    ]);
+  });
+
+  it("reprices only the selected article while the order is still loading", async () => {
+    const order = invoice({ status: "LOADING", invoiceNumber: undefined });
+    const page = openDetail({
+      order,
+      api: (api) => api.patch(`${ORDER}/bales/reprice-article`, { repriced: 2, skippedPosted: 0 }),
+    });
+
+    const row = await screen.findByRole("row", { name: /BAL-A Alpha Bale/ });
+    await page.user.click(within(row).getByTestId("button-edit-price-0"));
+    const input = within(row).getByTestId("input-price-0");
+    await page.user.clear(input);
+    await page.user.type(input, "70{Enter}");
+
+    expect(await screen.findByText("Price updated")).toBeInTheDocument();
+    expect(page.writes()).toEqual([
+      { method: "PATCH", path: `${ORDER}/bales/reprice-article`, body: { articleCode: "BAL-A", pricePerBale: 70 } },
     ]);
   });
 

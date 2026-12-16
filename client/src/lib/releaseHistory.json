@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Edit a single article’s per-bale price on Factory invoices while the order is still Loading, without repricing other articles or changing posted dispatch bales."
+    ]
+  },
+  {
     "version": "3.11.2",
     "date": "2026-12-16",
     "changes": [
