@@ -16,6 +16,8 @@ import { eq, and, isNull } from "drizzle-orm";
 import { registerFinancialSalesRoutes } from "../financialSalesRoutes";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { posDaybookTransferText } from "@shared/posDaybookTransferText";
+import { requirePermission } from "../../lib/permissionMiddleware";
+import { requireStockTransferHistoryView } from "../../services/security/stockTransferHistoryViewPolicy";
 import {
   getPosDaybookLocations,
   getPosTransferScope,
@@ -34,7 +36,7 @@ import {
 export function registerStockTransferReadRoutes(app: Express) {
   registerFinancialSalesRoutes(app);
 
-  app.get("/api/stock-transfers/list", requireAuth, async (req, res) => {
+  app.get("/api/stock-transfers/list", requireAuth, requirePermission("mod_inventory"), requireStockTransferHistoryView, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });

@@ -1,5 +1,6 @@
 import { notifyWorkspaceWrite } from "./workspace-write";
 import { installPermissionRevalidationListener } from "./permissionRevalidation";
+import { installOfflineBackgroundTransport } from "./offline/offlineBackgroundTransport";
 import {
   addCompanyMutationHeaders,
   assertCompanyMutationSnapshot,
@@ -106,6 +107,7 @@ function requestPathname(input: RequestInfo | URL) {
 if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
   window.__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
+  installOfflineBackgroundTransport(originalFetch);
 
   async function fetchWithCsrf(
     input: RequestInfo | URL,

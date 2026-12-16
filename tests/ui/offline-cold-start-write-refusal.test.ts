@@ -66,3 +66,22 @@ describe("Read-only cold start: every write is refused locally", () => {
     expect((await window.fetch("/api/stock-items/4", { method: "PATCH", body: "{}" })).status).toBe(200);
   });
 });
+
+it("does not queue direct voucher or cash actions while the saved workspace is open", async () => {
+  const network = vi.fn(async () => json({ ok: true }));
+  window.fetch = network as unknown as typeof fetch;
+  const { apiRequest } = await import("@/lib/queryClient");
+  const state = await import("@/lib/offline/coldStartState");
+  const close = state.enterOfflineSavedWorkspace();
+  try {
+    for (const url of ["/api/vouchers/with-entries", "/api/pos/sales"]) {
+      await expect(apiRequest("POST", url, {})).rejects.toMatchObject({
+        status: 423,
+        code: "OFFLINE_COLD_START_READ_ONLY",
+      });
+    }
+    expect(network).not.toHaveBeenCalled();
+  } finally {
+    close();
+  }
+});

@@ -1,0 +1,262 @@
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+
+type Quantity = { quantity: number };
+type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
+type Item = { id: number; code: string; name: string; uom: string; opening: Quantity; closing: Quantity };
+type DetailRoute = { groupId: number; requestedName: string };
+type PreparedScope = { companyId: number; locationIds: number[]; capturedAt: string; revision: string };
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const quantity = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+
+export function parseOfflineOpeningStockDetailRoute(path: string, search: string): DetailRoute | null {
+  const match = /^\/opening-stock\/(\d+)$/.exec(path);
+  if (!match) return null;
+  const groupId = Number(match[1]);
+  const params = new URLSearchParams(search);
+  if ([...params.keys()].some((key) => key !== "name") || params.getAll("name").length > 1) return null;
+  return Number.isSafeInteger(groupId) && groupId > 0
+    ? { groupId, requestedName: (params.get("name") ?? "").slice(0, 500) }
+    : null;
+}
+
+function common(read: SavedStockQueryRead, page: string, api: string, now: number) {
+  if (
+    read.page !== page ||
+    read.expiresAt <= now ||
+    read.cachedAt > now ||
+    !Array.isArray(read.variants) ||
+    read.variants.length
+  )
+    return null;
+  const url = new URL(read.label, "https://offline.invalid");
+  if (url.origin !== "https://offline.invalid" || url.pathname !== api || url.hash || url.search) return null;
+  return JSON.parse(read.body) as Record<string, unknown>;
+}
+
+function validQuantity(value: unknown): value is Quantity {
+  return (
+    !!value && typeof value === "object" && !Array.isArray(value) && finite((value as Record<string, unknown>).quantity)
+  );
+}
+
+function preparedScope(value: unknown, companyId: number): PreparedScope | null | false {
+  if (value === undefined) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const scope = value as Record<string, unknown>;
+  if (
+    scope.basisVersion !== "opening-stock-atomic-v1" || scope.companyId !== companyId || scope.complete !== true ||
+    typeof scope.capturedAt !== "string" || !Number.isFinite(Date.parse(scope.capturedAt)) ||
+    typeof scope.revision !== "string" || !scope.revision || !Array.isArray(scope.locationIds) ||
+    scope.locationIds.length < 1 || scope.locationIds.length > 100 ||
+    scope.locationIds.some((id) => !Number.isSafeInteger(id) || Number(id) <= 0) ||
+    new Set(scope.locationIds).size !== scope.locationIds.length
+  ) return false;
+  return {
+    companyId, locationIds: scope.locationIds as number[], capturedAt: scope.capturedAt, revision: scope.revision,
+  };
+}
+
+function summary(read: SavedStockQueryRead, now: number, companyId: number) {
+  try {
+    const value = common(read, "/opening-stock", "/api/reports/opening-stock-summary", now);
+    if (!value || !Array.isArray(value.stockGroups) || value.stockGroups.length > 100_000) return null;
+    const groups = value.stockGroups as Array<Record<string, unknown>>;
+    if (
+      !groups.every(
+        (row) =>
+          Number.isSafeInteger(row.id) &&
+          Number(row.id) > 0 &&
+          typeof row.code === "string" &&
+          typeof row.name === "string" &&
+          Number.isSafeInteger(row.itemCount) &&
+          validQuantity(row.opening) &&
+          validQuantity(row.closing)
+      )
+    )
+      return null;
+    const filters = value.filters as Record<string, unknown> | null;
+    if (!filters || filters.locationId !== null) return null;
+    const scope = preparedScope(value.offlineScope, companyId);
+    if (scope === false) return null;
+    return { groups: groups as unknown as Group[], cachedAt: read.cachedAt, scope };
+  } catch {
+    return null;
+  }
+}
+
+function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, companyId: number, reads: readonly SavedStockQueryRead[]) {
+  try {
+    const page = `/opening-stock/${route.groupId}`;
+    const api = `/api/reports/opening-stock-summary/${route.groupId}/items`;
+    const value = common(read, page, api, now);
+    const group = value?.stockGroup as Record<string, unknown> | null;
+    if (
+      !value ||
+      !group ||
+      group.id !== route.groupId ||
+      typeof group.code !== "string" ||
+      typeof group.name !== "string" ||
+      !Array.isArray(value.items) ||
+      value.items.length > 100_000
+    )
+      return null;
+    const items = value.items as Array<Record<string, unknown>>;
+    if (
+      !items.every(
+        (row) =>
+          Number.isSafeInteger(row.id) &&
+          Number(row.id) > 0 &&
+          typeof row.code === "string" &&
+          typeof row.name === "string" &&
+          typeof row.uom === "string" &&
+          validQuantity(row.opening) &&
+          validQuantity(row.closing)
+      )
+    )
+      return null;
+    const scope = preparedScope(value.offlineScope, companyId);
+    if (scope === false) return null;
+    if (scope) {
+      const matchingSummary = reads
+        .map((candidate) => summary(candidate, now, companyId))
+        .find((candidate) => candidate?.scope?.revision === scope.revision &&
+          JSON.stringify(candidate.scope.locationIds) === JSON.stringify(scope.locationIds));
+      if (!matchingSummary) return null;
+    }
+    return {
+      group: group as { id: number; code: string; name: string },
+      items: items as unknown as Item[],
+      cachedAt: read.cachedAt,
+      scope,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function OfflineOpeningStockSummary({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const saved = reads
+    .map((read) => summary(read, now, companyId))
+    .filter((value) => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-heading">
+      <h2 id="offline-opening-stock-heading" className="text-xl font-semibold">
+        Opening Stock Summary
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Saved configured item-master opening quantities and current counted closing quantities from one complete
+        authorized response. This is not a historical as-of balance. Rates, values, totals, location filters, exports,
+        debug data, and edits require a connection.
+      </p>
+      {!saved ? (
+        <p role="status">A complete all-location Opening Stock summary wasn’t saved for offline use.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Saved at {new Date(saved.cachedAt).toLocaleString()}.
+            {saved.scope ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.` : ""}
+            {" "}No groups, filters, or snapshots are combined.
+          </p>
+          <ErpListTable companyId={companyId} pageKey="offline-opening-stock" scrollLabel="Saved opening stock groups">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Group</TableHead>
+                <TableHead>Items</TableHead>
+                <TableHead>Opening quantity</TableHead>
+                <TableHead>Closing quantity</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.groups.map((group) => (
+                <TableRow key={group.id}>
+                  <TableCell>
+                    {group.name} ({group.code})
+                  </TableCell>
+                  <TableCell>{group.itemCount}</TableCell>
+                  <TableCell>{quantity(group.opening.quantity)}</TableCell>
+                  <TableCell>{quantity(group.closing.quantity)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function OfflineOpeningStockDetail({
+  companyId,
+  reads,
+  now,
+  route,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+  route: DetailRoute;
+}) {
+  const saved = reads
+    .map((read) => detail(read, route, now, companyId, reads))
+    .filter((value) => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-opening-stock-detail-heading">
+      <h2 id="offline-opening-stock-detail-heading" className="text-xl font-semibold">
+        Opening Stock Detail
+      </h2>
+      {!saved ? (
+        <p role="status">A complete item response for this stock group wasn’t saved for offline use.</p>
+      ) : (
+        <>
+          <p>
+            {saved.group.name} ({saved.group.code})
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Saved at {new Date(saved.cachedAt).toLocaleString()}. Quantity-only configured opening and current counted
+            closing values; this is not a historical as-of balance.
+            {saved.scope ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.` : ""}
+            {" "}No item rows or snapshots are combined.
+          </p>
+          <ErpListTable
+            companyId={companyId}
+            pageKey="offline-opening-stock-detail"
+            scrollLabel="Saved opening stock items"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item</TableHead>
+                <TableHead>Unit</TableHead>
+                <TableHead>Opening quantity</TableHead>
+                <TableHead>Closing quantity</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    {item.name} ({item.code})
+                  </TableCell>
+                  <TableCell>{item.uom}</TableCell>
+                  <TableCell>{quantity(item.opening.quantity)}</TableCell>
+                  <TableCell>{quantity(item.closing.quantity)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}

@@ -18,43 +18,36 @@ export const ATTENTION_STATES: readonly BrowserOperationState[] = ["conflict", "
 export type BrowserOperationStatus = "saved-locally" | "pending-sync" | "synced" | "failed" | "discarded";
 
 export function validActor(actor: BrowserActor | null | undefined): actor is BrowserActor {
-  return !!actor && Number.isSafeInteger(actor.companyId) && actor.companyId > 0 && actor.userId.trim().length > 0;
+  return !!actor && Number.isSafeInteger(actor.companyId) && actor.companyId > 0 &&
+    typeof actor.userId === "string" && actor.userId.length > 0 && actor.userId === actor.userId.trim();
 }
 
 export function keyId(actor: BrowserActor): string {
   return `${actor.companyId}:${actor.userId}`;
 }
 
-/** This user's device key and device id, created on first use; never exported. */
-export async function browserDeviceKey(actor: BrowserActor): Promise<BrowserDeviceKey> {
-  if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
-  const existing = await db.browserDeviceKeys.get(keyId(actor));
-  if (existing) return existing;
-  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  const record: BrowserDeviceKey = {
-    id: keyId(actor),
-    key,
-    deviceId: crypto.randomUUID(),
-    nextLocalRef: BROWSER_LOCAL_REF_BASE + 1,
-  };
-  // Another tab may have created it first: keep whichever was stored.
-  await db.transaction("rw", db.browserDeviceKeys, async () => {
-    if (!(await db.browserDeviceKeys.get(record.id))) await db.browserDeviceKeys.put(record);
-  });
-  return (await db.browserDeviceKeys.get(record.id)) ?? record;
-}
+type DeviceWithFingerprint = BrowserDeviceKey & { fingerprintKey: CryptoKey };
 
-export async function allocateLocalRef(
-  actor: BrowserActor
-): Promise<{ deviceId: string; localRef: number; key: CryptoKey }> {
-  await browserDeviceKey(actor);
+/** Keep the existing AES key and reference sequence when upgrading an older device. */
+export async function browserDeviceKey(actor: BrowserActor): Promise<DeviceWithFingerprint> {
+  if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
+  const id = keyId(actor);
+  const existing = await db.browserDeviceKeys.get(id);
+  if (existing?.fingerprintKey) return { ...existing, fingerprintKey: existing.fingerprintKey };
+  // WebCrypto work runs outside Dexie transactions. A competing tab may win.
+  const [key, fingerprintKey] = await Promise.all([
+    existing?.key ?? crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]),
+    crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]),
+  ]);
   return db.transaction("rw", db.browserDeviceKeys, async () => {
-    const current = await db.browserDeviceKeys.get(keyId(actor));
-    if (!current) throw offlineError("OFFLINE_DEVICE_KEY_MISSING");
-    const localRef = current.nextLocalRef;
-    if (localRef >= 2_147_483_647) throw offlineError("OFFLINE_LOCAL_REFS_EXHAUSTED");
-    await db.browserDeviceKeys.put({ ...current, nextLocalRef: localRef + 1 });
-    return { deviceId: current.deviceId, localRef, key: current.key };
+    const current = await db.browserDeviceKeys.get(id);
+    if (current?.fingerprintKey) return { ...current, fingerprintKey: current.fingerprintKey };
+    if (existing && !current) throw offlineError("OFFLINE_DEVICE_KEY_MISSING");
+    const device: DeviceWithFingerprint = current
+      ? { ...current, fingerprintKey }
+      : { id, key, fingerprintKey, deviceId: crypto.randomUUID(), nextLocalRef: BROWSER_LOCAL_REF_BASE + 1 };
+    await db.browserDeviceKeys.put(device);
+    return device;
   });
 }
 

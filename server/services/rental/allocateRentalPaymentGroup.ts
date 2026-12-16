@@ -1,6 +1,6 @@
 // Extracted from ./rentalPaymentPostingService.ts
 import { randomUUID } from "node:crypto";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { propertyPayments, propertyMonthlyLedger } from "@shared/schema";
 import { eq, and, sql, like } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
@@ -17,7 +17,7 @@ import type { RentalPaymentGroupOptions, RentalPostingError } from "./rentalPaym
 import { postScheduledGroup } from "./rentalPaymentPostingServicePostScheduledGroup";
 import { assertSharedLeaseStillLinked, ensureAllocationLedgerRows } from "./ensureAllocationLedgerRows";
 
-export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions) {
+export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions, existingTx?: DbTransaction) {
   const {
     companyId,
     contractCompanyId,
@@ -94,7 +94,9 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
   const paymentGroupId =
     identity.groupId ?? `PG-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 10)}-${contract.id}`;
 
-  const { scheduledRows, postedNow, replayed } = await db.transaction(async (tx) => {
+  // Offline browser receipts use the existing caller transaction so cash,
+  // monthly allocation, audit and immutable sync receipt commit together.
+  const allocateTx = async (tx: DbTransaction) => {
     if (identity.prefix) {
       // Lock all attempts of one client request before any inserts or posting.
       await tx.execute(
@@ -257,7 +259,8 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
           )
         : false;
     return { scheduledRows: created, postedNow, replayed: false };
-  });
+  };
+  const { scheduledRows, postedNow, replayed } = existingTx ? await allocateTx(existingTx) : await db.transaction(allocateTx);
   return {
     paymentDate,
     clientDate,

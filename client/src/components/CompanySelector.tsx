@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { enqueueRequest } from "@/lib/offlineQueue";
 import { getTypeMeta, CompanyAvatar, getErrorMessage } from "./CompanySelectorParts";
 
@@ -37,6 +38,13 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
 
   const handleCompanyChange = async (company: Company) => {
     if (company.id === selectedCompany?.id || isLoading) return;
+    if (OFFLINE_PAGE_READS_ENABLED && (!isOnline || navigator.onLine === false)) {
+      toast({
+        title: "Reconnect to switch companies",
+        description: "While offline, open a prepared company from the read-only saved workspace instead.",
+      });
+      return;
+    }
 
     try {
       const switched = await selectCompany(company, isOnline ? undefined : { offline: true });
