@@ -162,10 +162,10 @@ export function SavedSacksSection({ model }: { model: SackManagementModel }) {
             { id: "location", header: "Location", cell: (row) => locationName(row.locationId) },
             {
               id: "productionCost",
-              header: "Production cost",
+              header: "Factory cost + charges",
               cell: (row) => <SackProductionCost model={model} reference={row.invoiceReference}
                 date={row.invoiceDate} article={row.articleCode} barcode={row.sackReference}
-                totalCents={row.invoiceBatchTotalCents} quantity={row.invoiceBatchSize} />,
+                totalCents={row.invoiceBatchTotalCents} index={row.invoiceBatchIndex} quantity={row.invoiceBatchSize} />,
             },
             { id: "cost", header: "Booked cost", cell: (row) => `${row.currency} ${row.totalCost}` },
             { id: "voucher", header: "Voucher", cell: (row) => row.voucherId ?? "Not posted" },

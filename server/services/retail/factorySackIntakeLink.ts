@@ -135,14 +135,14 @@ export async function findInvoiceProductionCosts(retailCompanyId: number, raw: u
     await authorizeFactoryIntakeTx(tx, retailCompanyId, factoryCompanyId);
     const rows = resultRows(await tx.execute(sql`
       WITH matched AS (
-        SELECT o.id, o.total_qty_bales, o.grand_total
+        SELECT o.id, o.total_qty_bales, o.grand_total, o.subtotal_bales
         FROM customer_orders o
         JOIN customers c ON c.id=o.customer_id AND c.company_id=o.company_id
         JOIN companies r ON r.id=${retailCompanyId} AND lower(trim(r.name))=lower(trim(c.legal_name))
         WHERE o.company_id=${factoryCompanyId} AND o.invoice_number=${reference}
           AND o.order_date::date=${date}::date AND o.status='FINALIZED' AND o.deleted_at IS NULL
       ), costs AS (
-        SELECT m.id, m.total_qty_bales, m.grand_total, cb.article_code, cb.bale_reference,
+        SELECT m.id, m.total_qty_bales, m.grand_total, m.subtotal_bales, cb.article_code, cb.bale_reference,
           CASE WHEN b.total_cost > 0 THEN b.total_cost
                WHEN coalesce(b.total_cost,0)=0 AND p.production_price > 0 THEN p.production_price END AS cost,
           coalesce(b.total_cost,0)=0 AS fallback
@@ -155,7 +155,7 @@ export async function findInvoiceProductionCosts(retailCompanyId: number, raw: u
         WHERE (SELECT count(*) FROM matched)=1
       )
       SELECT article_code AS article, bale_reference AS barcode, cost::text AS amount, fallback,
-        total_qty_bales AS quantity, grand_total AS total
+        total_qty_bales AS quantity, grand_total AS total, (grand_total - subtotal_bales) AS charges
       FROM costs
     `));
     await assertTransactionCompanyScope(tx, retailCompanyId);

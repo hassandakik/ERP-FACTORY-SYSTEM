@@ -1,3 +1,4 @@
+import { allocateSackInvoiceCents } from "@shared/retailSackInvoiceAllocation";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./retailInventoryTypes";
 import { canUseSackFactory } from "./useSackOperatorAccess";
@@ -9,6 +10,7 @@ type CostRow = {
   amount: string | null;
   fallback: boolean;
   total: string;
+  charges: string;
 };
 
 type Props = {
@@ -19,6 +21,7 @@ type Props = {
   barcode: string;
   totalCents?: number;
   quantity?: number;
+  index?: number;
 };
 
 export function productionCost(rows: CostRow[], props: Omit<Props, "model">) {
@@ -56,5 +59,20 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
   if (result.isError) return <>Unavailable</>;
   const value = productionCost(result.data ?? [], props);
   if (!value) return <>—</>;
-  return <span>USD {value.cost.toFixed(2)}{value.fallback && <small> (catalogue*)</small>}</span>;
+  const charges = Math.round(Number(result.data?.[0]?.charges) * 100);
+  const index = Number(props.index) - 1;
+  if (!Number.isSafeInteger(charges) || Math.abs(charges) > 1e12 || !Number.isInteger(index) ||
+      index < 0 || index >= (props.quantity ?? 0) || Number(props.quantity) > 250) return <>—</>;
+  const share = Math.sign(charges) *
+    allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index]!;
+  const landed = Math.round(value.cost * 100) + share;
+  if (landed < 0) return <>—</>;
+  return (
+    <div>
+      USD {(landed / 100).toFixed(2)}
+      <small className="block text-muted-foreground">
+        {value.cost.toFixed(2)}{value.fallback && " (catalogue*)"} {share < 0 ? "−" : "+"} {(Math.abs(share) / 100).toFixed(2)}
+      </small>
+    </div>
+  );
 }

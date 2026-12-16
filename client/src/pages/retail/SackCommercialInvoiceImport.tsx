@@ -47,15 +47,15 @@ function SackInvoiceTable({
           { id: "article", header: "Article", value: (sack) => sack.articleCode },
           {
             id: "productionCost",
-            header: "Production cost",
-            cell: (sack) => <SackProductionCost model={model} reference={model.invoiceBatch?.invoice.reference}
+            header: "Factory cost + charges",
+            cell: (sack, index) => <SackProductionCost index={index + 1} model={model} reference={model.invoiceBatch?.invoice.reference}
               date={model.invoiceBatch?.invoice.date ?? ""} article={sack.articleCode} barcode={sack.sackReference}
               totalCents={Math.round((model.invoiceBatch?.invoice.total ?? 0) * 100)}
               quantity={model.invoiceBatch?.invoice.quantity} />,
           },
           {
             id: "cost",
-            header: "Landed cost",
+            header: "Invoice landed cost",
             numeric: true,
             value: (sack) => sack.allocatedCents,
             format: (cents) => usd(Number(cents) / 100),
@@ -164,8 +164,8 @@ export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImpor
                 </p>
               )}
               <p className="text-sm text-muted-foreground">
-                Edit the generated barcodes to match your physical sacks if needed. Additional charges are allocated by
-                goods value. Importing posts the supplier payable and pending inventory immediately. No products are
+                Edit the generated barcodes to match your physical sacks if needed. Additional charges are split equally
+                across physical sacks. Importing posts the supplier payable and pending inventory immediately. No products are
                 added until you enter and submit the actual contents.
               </p>
             </>
