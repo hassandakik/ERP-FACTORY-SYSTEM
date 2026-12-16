@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "repository": "hassandakik/hmd-system-connector",
-  "connectorCommit": "474647fc26a63c8e590dd8ba4cedc112196dd1cb",
+  "connectorCommit": "bf827c77527c5b921890ea996059ce16d96e96da",
   "scope": "static compatibility evidence; no ERP access or tool activation"
 }
