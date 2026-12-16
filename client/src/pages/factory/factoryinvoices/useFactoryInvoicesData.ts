@@ -167,6 +167,8 @@ export function useFactoryInvoicesData() {
       selectedCompany?.role ?? null
     ),
     enabled: Boolean(selectedCompany?.id),
+    // Repricing can invalidate this list while its page is unmounted.
+    refetchOnMount: true,
     placeholderData: () => undefined,
   });
 
