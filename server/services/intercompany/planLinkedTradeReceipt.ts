@@ -67,7 +67,10 @@ export function exactDestinationReceiptPlan(
   // handling charges belong to the physical quantity, regardless of price.
   const goods = sorted.map(([, row]) => row.goods);
   const discountedGoods = discount.isZero() ? goods : allocateByWeights(netGoods, goods);
-  const charges = allocateByWeights(chargePool, sorted.map(([, row]) => row.qty));
+  const charges = allocateByWeights(
+    chargePool,
+    sorted.map(([, row]) => row.qty)
+  );
   const amounts = discountedGoods.map((goodsValue, i) => goodsValue.plus(charges[i]));
   requireCostEqual("Receipt cost allocation", sumMoney(amounts), cost);
   return sorted.map(([stockItemId, totals], i) => ({
@@ -97,23 +100,41 @@ export async function planLinkedTradeReceipt(
     }
     return {
       done: true as const,
-      value: { receiptId: record.id, tradeId: input.tradeId, landedCost: record.landedCost,localChargeTotal:record.localChargeTotal,inventoryValue:cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),replayed: true },
+      value: {
+        receiptId: record.id,
+        tradeId: input.tradeId,
+        landedCost: record.landedCost,
+        localChargeTotal: record.localChargeTotal,
+        inventoryValue: cents(record.landedCost).plus(record.localChargeTotal).toFixed(2),
+        replayed: true,
+      },
     };
   }
-  const [prior] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
-    .where(eq(intercompanyDestinationReceipts.tradeId,input.tradeId)).limit(1);
-  const [usedKey] = await tx.select({id:intercompanyDestinationReceipts.id}).from(intercompanyDestinationReceipts)
-    .where(eq(intercompanyDestinationReceipts.requestKey,input.requestKey)).limit(1);
-  if(usedKey) rejectEdit("This receipt key already belongs to an earlier receipt; use a new request","IC_RECEIPT_REPLAY");
-  const sourceRevision=prior?input.requestKey:undefined;
+  const [prior] = await tx
+    .select({ id: intercompanyDestinationReceipts.id })
+    .from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.tradeId, input.tradeId))
+    .limit(1);
+  const [usedKey] = await tx
+    .select({ id: intercompanyDestinationReceipts.id })
+    .from(intercompanyDestinationReceipts)
+    .where(eq(intercompanyDestinationReceipts.requestKey, input.requestKey))
+    .limit(1);
+  if (usedKey)
+    rejectEdit("This receipt key already belongs to an earlier receipt; use a new request", "IC_RECEIPT_REPLAY");
+  const sourceRevision = prior ? input.requestKey : undefined;
   const data = await loadTradeTx(tx, input.tradeId, true, historicalReceiptRehearsal);
-  if(historicalReceiptRehearsal&&data.originKind!=="historical-po")rejectEdit("Historical receipt rehearsal requires a historical conversion");
+  if (historicalReceiptRehearsal && data.originKind !== "historical-po")
+    rejectEdit("Historical receipt rehearsal requires a historical conversion");
   if (data.trade.version !== input.expectedVersion) {
     rejectEdit("Linked purchase order changed; reload the confirmed landed cost", "IC_RECEIPT_STALE");
   }
   requireUnreceived(data);
   if (!data.policy.tradeEnabled) rejectEdit("Trading relationship was disabled before receipt", "IC_RECEIPT_DISABLED");
-  const accountingBasis=data.originKind==="historical-po"?await assertHistoricalReceiptAccountingTx(tx,data,input.postingDate):"git" as const;
+  const accountingBasis =
+    data.originKind === "historical-po"
+      ? await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate)
+      : ("git" as const);
   const [existingOffload] = await tx
     .select({ id: containerOffloads.id })
     .from(containerOffloads)
@@ -195,9 +216,7 @@ export async function planLinkedTradeReceipt(
   if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
     rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
   }
-  if (
-    hasUnapprovedVariance(input, current)
-  ) {
+  if (hasUnapprovedVariance(input, current)) {
     rejectEdit(
       "Destination stock has a shortage or residual cost requiring independent COGS review",
       "IC_RECEIPT_STOCK_VARIANCE"

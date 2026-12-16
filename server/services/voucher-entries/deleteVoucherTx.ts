@@ -1,13 +1,13 @@
-import { VoucherCorrectionError } from "../../services/accounting/voucherCorrection";
-import { dateOnly } from "../../services/accounting/voucherCorrectionHelpers";
-import { hasClosedPosCorrectionHistoryTx } from "../../services/accounting/closedPosCorrectionProtection";
-import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
-import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
-import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
+import { VoucherCorrectionError } from "../accounting/voucherCorrection";
+import { dateOnly } from "../accounting/voucherCorrectionHelpers";
+import { hasClosedPosCorrectionHistoryTx } from "../accounting/closedPosCorrectionProtection";
+import { assertStandalonePurchaseVoucherDeletionTx } from "../accounting/purchaseVoucherDeletionGuard";
+import { cancelFxAgentSettlementVoucherTx } from "../factory/fxAgentSettlementCancellation";
+import { isRetailReversibleVoucher } from "../retail/retailVoucherDeletionPolicy";
+import { deleteRetailSystemVoucherTx } from "../retail/retail-voucher-deletion/retailVoucherDeletion";
 import { type DbTransaction } from "../../db";
-import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
+import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
+import { readVoucherAuditState, writeVoucherAuditTx } from "../../routes/helpers/voucherAuditTrail";
 import {
   vouchers,
   voucherEntries,
@@ -16,13 +16,13 @@ import {
   intercompanyPaymentRequests,
 } from "@shared/schema";
 import { eq, and, or, sql } from "drizzle-orm";
-import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
-import { syncPurchaseOrderGitForVoucherTx } from "../../services/accounting/perpetualInventory/stockReceipts";
-import { syncFactoryInvoiceForChargeVoucherTx } from "../../services/accounting/perpetualInventory/factoryInvoice";
+import { reverseVoucherStockTx } from "../inventory/voucher-stock-reversal/voucherStockReversal";
+import { syncPurchaseOrderGitForVoucherTx } from "../accounting/perpetualInventory/stockReceipts";
+import { syncFactoryInvoiceForChargeVoucherTx } from "../accounting/perpetualInventory/factoryInvoice";
 import {
   softDeleteInterCompanyCounterpartTx,
   type DeleteVoucherInput,
-} from "./deleteSoftDeleteInterCompanyCounterpartTx";
+} from "../../routes/voucher-entries/deleteSoftDeleteInterCompanyCounterpartTx";
 type DeletedVoucher = DeleteVoucherInput["voucher"];
 
 /**

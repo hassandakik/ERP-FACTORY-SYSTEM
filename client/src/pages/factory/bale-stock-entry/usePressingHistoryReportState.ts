@@ -68,8 +68,14 @@ export function usePressingHistoryReportState({
   });
   const [search, setSearch] = useState("");
   const [headerScope, setHeaderScope] = useState({ companyId, userId, mode: filters.mode, value: "" });
-  const headerFilters = headerScope.companyId === companyId && headerScope.userId === userId && headerScope.mode === filters.mode ? headerScope.value : "";
-  const setHeaderFilters = (value: string) => { setHeaderScope({ companyId, userId, mode: filters.mode, value }); setFilters(current => ({ ...current, page: 1 })); };
+  const headerFilters =
+    headerScope.companyId === companyId && headerScope.userId === userId && headerScope.mode === filters.mode
+      ? headerScope.value
+      : "";
+  const setHeaderFilters = (value: string) => {
+    setHeaderScope({ companyId, userId, mode: filters.mode, value });
+    setFilters((current) => ({ ...current, page: 1 }));
+  };
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showCorrections, setShowCorrections] = useState(false);
@@ -81,12 +87,13 @@ export function usePressingHistoryReportState({
   const onHourlyData = useCallback((data: PressingHourlySnapshot | undefined, sourceCompanyId: number) => {
     setHourlySnapshot({ companyId: sourceCompanyId, data });
   }, []);
-  const hasInvalidPeriod = () => (Boolean(
-    filters.from &&
-    filters.to &&
-    (filters.from > filters.to ||
-      (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
-  ));
+  const hasInvalidPeriod = () =>
+    Boolean(
+      filters.from &&
+      filters.to &&
+      (filters.from > filters.to ||
+        (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
+    );
   const { options, key, invalidDates } = usePressingOptions(hasInvalidPeriod, companyId, userId, active);
   useEffect(() => {
     const day = options.data?.serverToday;
@@ -116,12 +123,21 @@ export function usePressingHistoryReportState({
   });
   const fullReport = history.isError || invalidDates ? undefined : history.data;
   const actualPage = Math.min(filters.page, Math.max(1, Math.ceil((fullReport?.total ?? 0) / filters.limit)));
-  const report = historyExpanded ? {
-    ...history,
-    data: fullReport ? { ...fullReport, page: actualPage, rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit) } : undefined,
-  } : baseReport;
+  const report = historyExpanded
+    ? {
+        ...history,
+        data: fullReport
+          ? {
+              ...fullReport,
+              page: actualPage,
+              rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit),
+            }
+          : undefined,
+      }
+    : baseReport;
   useEffect(() => {
-    if (historyExpanded && fullReport && actualPage !== filters.page) setFilters(current => ({ ...current, page: actualPage }));
+    if (historyExpanded && fullReport && actualPage !== filters.page)
+      setFilters((current) => ({ ...current, page: actualPage }));
   }, [historyExpanded, fullReport, actualPage, filters.page]);
   const update = (value: Partial<PressingReportFilters>) => {
     if (value.mode && value.mode !== filters.mode) setHeaderScope({ companyId, userId, mode: value.mode, value: "" });

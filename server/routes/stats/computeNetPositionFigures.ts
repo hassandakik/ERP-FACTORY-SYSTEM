@@ -27,11 +27,17 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     const end = toDate ?? (fromDate ? await companyBusinessDate(companyId) : null);
     const report = await readCanonicalErpPositionPeriod(companyId, fromDate, end);
     return {
-      done: false as const, companyId, companyName, fromDate, toDate: end,
+      done: false as const,
+      companyId,
+      companyName,
+      fromDate,
+      toDate: end,
       periodMovement: Boolean(fromDate),
       parties: { notInLedger: report.notInLedger },
-      forUsTotal: report.forUs.total, onUsTotal: report.onUs.total,
-      forUsAccounts: report.forUs.accounts, onUsAccounts: report.onUs.accounts,
+      forUsTotal: report.forUs.total,
+      onUsTotal: report.onUs.total,
+      forUsAccounts: report.forUs.accounts,
+      onUsAccounts: report.onUs.accounts,
       equityContribution: 0,
     };
   }

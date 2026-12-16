@@ -188,7 +188,19 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
       {/* Stats row */}
       {!isEurTab && isPhone && !hideBalances && !transactionsLoading && !transactionError && (
-  <MobileStatementSummary {...{transactionCount,showNativeBalance,openingBalance,openingSide,formatAmount,displayClosingBalance,balSide,totalDebit,totalCredit}} />
+        <MobileStatementSummary
+          {...{
+            transactionCount,
+            showNativeBalance,
+            openingBalance,
+            openingSide,
+            formatAmount,
+            displayClosingBalance,
+            balSide,
+            totalDebit,
+            totalCredit,
+          }}
+        />
       )}
       {!isEurTab && !isPhone && !hideBalances && !transactionsLoading && !transactionError && (
         <AccountStatementDesktopKpis
@@ -205,10 +217,18 @@ export function AccountStatementView(props: AccountStatementViewProps) {
       )}
 
       {selectedAccount.type.toLowerCase() === "supplier" && (
-        <CentralizedSupplierHistoryPanel key={selectedAccount.accountId} supplierId={selectedAccount.accountId} hideBalances={hideBalances} />
+        <CentralizedSupplierHistoryPanel
+          key={selectedAccount.accountId}
+          supplierId={selectedAccount.accountId}
+          hideBalances={hideBalances}
+        />
       )}
       {selectedAccount.type.toLowerCase() === "ledger" && (
-        <PropertiesFreightHistoryPanel key={selectedAccount.accountId} accountId={selectedAccount.accountId} hideBalances={hideBalances} />
+        <PropertiesFreightHistoryPanel
+          key={selectedAccount.accountId}
+          accountId={selectedAccount.accountId}
+          hideBalances={hideBalances}
+        />
       )}
       {/* Transactions are never blended across native EUR and historical USD. */}
       {isEurTab && fxWalletId ? (

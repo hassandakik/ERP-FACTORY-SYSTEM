@@ -153,13 +153,13 @@ export function useRentalReconciliation({
   const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
   const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
   const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
-  const isCashboxUnavailable = () => (accountsError || !accounts || cashboxAmbiguous || cashboxError
+  const isCashboxUnavailable = () =>
+    accountsError || !accounts || cashboxAmbiguous || cashboxError
       ? null
       : cashbox
         ? postedMovement(cashboxStatement, "debit")
-        : 0);
-  const cashboxAmount =
-    isCashboxUnavailable();
+        : 0;
+  const cashboxAmount = isCashboxUnavailable();
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(
@@ -172,8 +172,19 @@ export function useRentalReconciliation({
     accountSum !== null && bridge.reconciledTotal !== null ? accountSum - bridge.reconciledTotal : null;
   const mixedCurrency = payments.some((row) => row.currency && row.currency.toUpperCase() !== "USD");
   const loading = isLoading || accountsLoading || withdrawalLoading || depositsLoading || aliLoading || cashboxLoading;
-  const unavailable =
-    buildUnavailable(isError, accountsError, withdrawalError, depositsError, aliError, cashboxError, cashboxAmbiguous, withdrawal, deposits, ali, mixedCurrency);
+  const unavailable = buildUnavailable(
+    isError,
+    accountsError,
+    withdrawalError,
+    depositsError,
+    aliError,
+    cashboxError,
+    cashboxAmbiguous,
+    withdrawal,
+    deposits,
+    ali,
+    mixedCurrency
+  );
   const verified = !loading && !unavailable && difference === 0;
 
   return {

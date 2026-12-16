@@ -212,9 +212,7 @@ export async function applyBrowserOperation(
         pcRecordSite: extras.recordSite,
         ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
       })) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
-      if (
-        matchesResult(result)
-      ) {
+      if (matchesResult(result)) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_APPLY_RESULT_INVALID", 500);
       }
       // Never trust the write: read it back before the receipt commits.
@@ -246,12 +244,18 @@ export async function applyBrowserOperation(
   }
 }
 
-function matchesResult(result: { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string; }) {
-  return !result ||
+function matchesResult(result: {
+  outcome: "cloud-applied" | "already-present";
+  cloudRef: number;
+  businessDate: string;
+}) {
+  return (
+    !result ||
     !["cloud-applied", "already-present"].includes(result.outcome) ||
     !Number.isSafeInteger(result.cloudRef) ||
     result.cloudRef < 1 ||
-    typeof result.businessDate !== "string";
+    typeof result.businessDate !== "string"
+  );
 }
 
 /**

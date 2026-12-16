@@ -187,7 +187,11 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
         .orderBy(vouchers.voucherDate);
 
       const retailRows = await loadRetailSalesReportRows(companyId, {
-        startDate, endDate, locationId, stockItemId, stockGroupId,
+        startDate,
+        endDate,
+        locationId,
+        stockItemId,
+        stockGroupId,
       });
       res.json([...(await attachSalesReportZmwAmounts(salesData)).map(enhanceSalesReportItem), ...retailRows]);
     } catch (error: unknown) {

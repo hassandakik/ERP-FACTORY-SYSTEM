@@ -61,7 +61,7 @@ export function applyVerifiedMonetaryFxOverlay(
     };
   }
   const sides = { forUs: payload.forUs, onUs: payload.onUs };
-  const totals = buildTotals(payload,payload.forUs,payload.onUs);
+  const totals = buildTotals(payload, payload.forUs, payload.onUs);
   let appliedDifference = new Decimal(0);
   let ledgerForUsDelta = new Decimal(0);
   let ledgerOnUsDelta = new Decimal(0);
@@ -72,11 +72,25 @@ export function applyVerifiedMonetaryFxOverlay(
   const fxAccountRows = {
     gain: {
       total: new Decimal(0),
-      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string; bookUsd?: number; currentUsd?: number }>,
+      breakdown: [] as Array<{
+        label: string;
+        native: string;
+        usd: number;
+        sourceKey?: string;
+        bookUsd?: number;
+        currentUsd?: number;
+      }>,
     },
     loss: {
       total: new Decimal(0),
-      breakdown: [] as Array<{ label: string; native: string; usd: number; sourceKey?: string; bookUsd?: number; currentUsd?: number }>,
+      breakdown: [] as Array<{
+        label: string;
+        native: string;
+        usd: number;
+        sourceKey?: string;
+        bookUsd?: number;
+        currentUsd?: number;
+      }>,
     },
   };
   const breakdownDeltas = { forUs: new Map<string, Decimal>(), onUs: new Map<string, Decimal>() };

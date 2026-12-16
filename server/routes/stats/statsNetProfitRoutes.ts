@@ -14,7 +14,12 @@ import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
-import { rebuildBreakdown, readNetProfitErpReconciliation, buildSpPosProfitPeriodStartDate, mergeStockAccounts } from "./netProfitReconciliationRows";
+import {
+  rebuildBreakdown,
+  readNetProfitErpReconciliation,
+  buildSpPosProfitPeriodStartDate,
+  mergeStockAccounts,
+} from "./netProfitReconciliationRows";
 
 /**
  * Missing FX for a non-zero rental balance returns its structured rate error;
@@ -129,7 +134,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
       });
       const { isSpCompany } = netProfitBalancesResult;
 
-      mergeStockAccounts(forUsAccounts,round2);
+      mergeStockAccounts(forUsAccounts, round2);
 
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
@@ -177,14 +182,18 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // The tile is a month-to-date measure, never an accumulated balance.
       // Selecting an historical as-of date shows that month's profit without
       // deleting or rewriting any earlier sales or accounting records.
-      const { spPosProfitPeriodStartDate, spPosProfitAsOfDate } = buildSpPosProfitPeriodStartDate(toDate, businessToday, spPosProfitBaselineDate);
+      const { spPosProfitPeriodStartDate, spPosProfitAsOfDate } = buildSpPosProfitPeriodStartDate(
+        toDate,
+        businessToday,
+        spPosProfitBaselineDate
+      );
       if (isSpCompany) {
         spPosProfit = round2(
           await getSupplierPartnerPosProfit(companyId, spPosProfitPeriodStartDate, spPosProfitAsOfDate)
         );
       }
 
-      const ownersCapital = calculateOwnersCapital(companyAccounts,accountBalances);
+      const ownersCapital = calculateOwnersCapital(companyAccounts, accountBalances);
 
       // Net Worth and Profit for backward compatibility
       const netWorth = netPosition;

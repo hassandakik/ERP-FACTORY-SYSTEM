@@ -1,3 +1,6 @@
+import * as submit from "@/components/offloadDialogSubmit";
+import * as forms from "@/components/useOffloadDialogFormState";
+import * as requests from "@/lib/queryClient";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -5,54 +8,48 @@ import { useOffloadDialogModel } from "@/components/OffloadDialogModel";
 import { offloadChargeSummary } from "@/components/offloadChargeSummary";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 
-const calls = vi.hoisted(() => ({
-  erp: vi.fn(),
-  sp: vi.fn(),
-  linked: vi.fn(),
+const calls = {
+  erp: vi.spyOn(submit, "submitErpOffload").mockResolvedValue(undefined as never),
+  sp: vi.spyOn(submit, "submitSpOffload").mockResolvedValue(undefined as never),
+  linked: vi.spyOn(submit, "submitLinkedOffloadReceipt").mockResolvedValue(undefined as never),
   location: vi.fn(),
   duties: vi.fn(),
   allowed: true,
   partner: false,
-}));
-vi.mock("@/components/offloadDialogSubmit", () => ({
-  submitErpOffload: calls.erp,
-  submitSpOffload: calls.sp,
-  submitLinkedOffloadReceipt: calls.linked,
-  invalidateOffloadQueries: vi.fn(),
-}));
-vi.mock("@/lib/queryClient", () => ({
-  apiRequest: async () => ({
-    json: async () => ({
-      tradeId: 4,
-      destinationCompanyId: 8,
-      inventoryAccountStatus: "ready",
-      inventoryAccountId: 101,
-      locations: [{ id: 6, name: "Main" }],
-    }),
-  }),
-}));
-vi.mock("@/components/useOffloadDialogFormState", () => ({
-  useOffloadDialogFormState: () => ({
-    recordChanges: { allowed: calls.allowed, reason: "Read only" },
-    setLocation: vi.fn(),
-    toast: vi.fn(),
-    isSpCompany: calls.partner,
-    locationId: 6,
-    setLocationId: calls.location,
-    offloadDate: "2026-12-16",
-    duties: "10",
-    setDuties: calls.duties,
-    setDutiesAccountId: vi.fn(),
-    transportFees: "20",
-    setTransportFees: vi.fn(),
-    setTransportAccountId: vi.fn(),
-    additionalCharges: [],
-    setAdditionalCharges: vi.fn(),
-    ledgerAccounts: [],
-    spDutiesAmount: "15",
-    spTransportAmount: "5",
-  }),
-}));
+};
+vi.spyOn(submit, "invalidateOffloadQueries").mockImplementation(() => undefined);
+vi.spyOn(requests, "apiRequest").mockImplementation(async () =>
+  Response.json({
+    tradeId: 4,
+    destinationCompanyId: 8,
+    inventoryAccountStatus: "ready",
+    inventoryAccountId: 101,
+    locations: [{ id: 6, name: "Main" }],
+  })
+);
+vi.spyOn(forms, "useOffloadDialogFormState").mockImplementation(
+  () =>
+    ({
+      recordChanges: { allowed: calls.allowed, reason: "Read only" },
+      setLocation: vi.fn(),
+      toast: vi.fn(),
+      isSpCompany: calls.partner,
+      locationId: 6,
+      setLocationId: calls.location,
+      offloadDate: "2026-12-16",
+      duties: "10",
+      setDuties: calls.duties,
+      setDutiesAccountId: vi.fn(),
+      transportFees: "20",
+      setTransportFees: vi.fn(),
+      setTransportAccountId: vi.fn(),
+      additionalCharges: [],
+      setAdditionalCharges: vi.fn(),
+      ledgerAccounts: [],
+      spDutiesAmount: "15",
+      spTransportAmount: "5",
+    }) as unknown as ReturnType<typeof forms.useOffloadDialogFormState>
+);
 const trade: LinkedContainerTrade = {
   id: 4,
   version: 3,

@@ -1,7 +1,6 @@
-// Extracted from ./spMigrationRehearsalContainers.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { resolveSupplier } from "./spMigrationRehearsalCommon";
+import { resolveSupplier } from "../../../routes/sp/migration-rehearsal/spMigrationRehearsalCommon";
 import { firstRow } from "../../../lib/queryResult";
 
 export async function updateRehearsalSupplier(

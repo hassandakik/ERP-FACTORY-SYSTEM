@@ -8,7 +8,7 @@ import { ACTIVE_STATUSES, fetchActiveContainers, type RawContainerRow } from "..
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
-import { resolvePosContainerPoIds } from "./resolvePosContainerPoIds";
+import { resolvePosContainerPoIds } from "../../services/pos/resolvePosContainerPoIds";
 
 // The departure-date editor sends exactly { portDepartureDate } (a YYYY-MM-DD string or null).
 const departureDateInput = {

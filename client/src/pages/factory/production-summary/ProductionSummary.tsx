@@ -29,18 +29,35 @@ import { renderTableRow, renderLoadingSkeleton } from "./productionSummaryRows";
 
 const batchColumns = defineLoadedTableColumns(
   ["batch", "total", "used", "remaining", "utilization"] as const,
-  { batch: "Batch", total: "Total (kg)", used: "Used (kg)", remaining: "Remaining (kg)", utilization: "Utilization (%)" },
+  {
+    batch: "Batch",
+    total: "Total (kg)",
+    used: "Used (kg)",
+    remaining: "Remaining (kg)",
+    utilization: "Utilization (%)",
+  },
   { batch: "text", total: "number", used: "number", remaining: "number", utilization: "number" },
-  { batch: (r: FactoryMixBatch) => r.name || r.batchCode, total: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0)),
-    used: (r: FactoryMixBatch) => String(Number(r.usedKg || 0)), remaining: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0) - Number(r.usedKg || 0)),
-    utilization: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0) > 0 ? Math.min(Number(r.usedKg || 0) / Number(r.totalWeightKg) * 100, 100) : 0) }
+  {
+    batch: (r: FactoryMixBatch) => r.name || r.batchCode,
+    total: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0)),
+    used: (r: FactoryMixBatch) => String(Number(r.usedKg || 0)),
+    remaining: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0) - Number(r.usedKg || 0)),
+    utilization: (r: FactoryMixBatch) =>
+      String(
+        Number(r.totalWeightKg || 0) > 0 ? Math.min((Number(r.usedKg || 0) / Number(r.totalWeightKg)) * 100, 100) : 0
+      ),
+  }
 );
 const rawColumns = defineLoadedTableColumns(
   ["container", "received", "used", "remaining"] as const,
   { container: "Supplier / Container", received: "Received (kg)", used: "Used (kg)", remaining: "Remaining (kg)" },
   { container: "text", received: "number", used: "number", remaining: "number" },
-  { container: (r: RawStockRow) => r.containerNumber || r.supplierName || null, received: (r: RawStockRow) => String(Number(r.receivedKg || 0)),
-    used: (r: RawStockRow) => String(Number(r.usedKg || 0)), remaining: (r: RawStockRow) => String(Number(r.remainingKg || 0)) }
+  {
+    container: (r: RawStockRow) => r.containerNumber || r.supplierName || null,
+    received: (r: RawStockRow) => String(Number(r.receivedKg || 0)),
+    used: (r: RawStockRow) => String(Number(r.usedKg || 0)),
+    remaining: (r: RawStockRow) => String(Number(r.remainingKg || 0)),
+  }
 );
 
 export default function ProductionSummary() {
@@ -77,18 +94,27 @@ export default function ProductionSummary() {
 
   const isLoading = balesLoading || batchesLoading || rawStockLoading;
   const activeRows = (mixBatches ?? []).filter((row) => row.status === "ACTIVE");
-  const batchRules = useToolbarColumnRules(batchesLoading || batchesError ? [] : activeRows, batchColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchesLoading, batchesError]), "production-summary-batches", "Batch utilization filters");
-  const rawRules = useToolbarColumnRules(rawStockLoading || rawStockError ? [] : rawStock ?? [], rawColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, rawStockLoading, rawStockError]), "production-summary-raw", "Raw stock filters");
+  const batchRules = useToolbarColumnRules(
+    batchesLoading || batchesError ? [] : activeRows,
+    batchColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchesLoading, batchesError]),
+    "production-summary-batches",
+    "Batch utilization filters"
+  );
+  const rawRules = useToolbarColumnRules(
+    rawStockLoading || rawStockError ? [] : (rawStock ?? []),
+    rawColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, rawStockLoading, rawStockError]),
+    "production-summary-raw",
+    "Raw stock filters"
+  );
 
   if (isLoading) {
-    return (
-      renderLoadingSkeleton()
-    );
+    return renderLoadingSkeleton();
   }
 
-  const hasMissingSource = () => ((balesError && !balesData) || (batchesError && !mixBatches) || (rawStockError && !rawStock));
+  const hasMissingSource = () =>
+    (balesError && !balesData) || (batchesError && !mixBatches) || (rawStockError && !rawStock);
   if (hasMissingSource()) {
     return (
       <ErrorState
@@ -206,7 +232,9 @@ export default function ProductionSummary() {
         </CardHeader>
         <CardContent>
           {batchRules.controls}
-          {batchRules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
+          {batchRules.noMatches && (
+            <p className="text-sm text-muted-foreground">No batches match the column filters.</p>
+          )}
           {activeBatches.length > 0 ? (
             <div className="overflow-x-auto">
               <Table mobileLayout="cards">
@@ -264,7 +292,9 @@ export default function ProductionSummary() {
         </CardHeader>
         <CardContent>
           {rawRules.controls}
-          {rawRules.noMatches && <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>}
+          {rawRules.noMatches && (
+            <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>
+          )}
           {allRawStock.length > 0 ? (
             <div className="overflow-x-auto">
               <Table mobileLayout="cards">
@@ -280,9 +310,7 @@ export default function ProductionSummary() {
                 <TableBody>
                   {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
                     const remaining = parseFloat(row.remainingKg || "0");
-                    return (
-                      renderTableRow(row, remaining)
-                    );
+                    return renderTableRow(row, remaining);
                   })}
                 </TableBody>
               </Table>

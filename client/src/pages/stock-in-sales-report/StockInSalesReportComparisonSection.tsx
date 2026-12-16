@@ -68,7 +68,7 @@ export function StockInSalesReportComparisonSection({
   const periodLines = (data?.rows ?? []).flatMap((row) =>
     METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
   );
-  const {overallRules,periodRules}=useComparisonRules(ready,periodReady,filterScope,periodLines);
+  const { overallRules, periodRules } = useComparisonRules(ready, periodReady, filterScope, periodLines);
   return (
     <>
       <section className="space-y-3">
@@ -114,13 +114,19 @@ export function StockInSalesReportComparisonSection({
         </div>
         {periodRules.controls}
         {!!data && !periodReady && !isLoading && !isFetching && (
-          <p role="status" className="text-xs text-muted-foreground">Period filters require the complete comparison.</p>
+          <p role="status" className="text-xs text-muted-foreground">
+            Period filters require the complete comparison.
+          </p>
         )}
         <DataTable
           wrapperClassName="rounded-xl"
           minimumWidth="850px"
           loading={isLoading}
-          emptyMessage={periodRules.noMatches ? "No period metrics match the column filters." : "No activity was found for either side with the selected filters."}
+          emptyMessage={
+            periodRules.noMatches
+              ? "No period metrics match the column filters."
+              : "No activity was found for either side with the selected filters."
+          }
           columns={[
             {
               id: "period",

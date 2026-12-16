@@ -125,7 +125,14 @@ export function useSalesReportLegacyData() {
     refetchOnReconnect: false,
     placeholderData: (previous) => previous,
   });
-  const reportFilters = { periodFilter, setPeriodFilter, selectedLocations, setSelectedLocations, selectedStockGroups, setSelectedStockGroups };
+  const reportFilters = {
+    periodFilter,
+    setPeriodFilter,
+    selectedLocations,
+    setSelectedLocations,
+    selectedStockGroups,
+    setSelectedStockGroups,
+  };
   return {
     singleSummaryUrl,
     multiSummaryUrl,

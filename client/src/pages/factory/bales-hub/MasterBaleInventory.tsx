@@ -1,6 +1,6 @@
+import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCount, formatQuantity } from "@/lib/formatNumber";
 
 import { EmptyState } from "@/components/ui/page-state";
@@ -14,39 +14,58 @@ interface Props {
 }
 export function MasterBaleInventory({ rows, canManage, pending, setSelectedMaster, startEdit }: Props) {
   return (
-    <Table mobileLayout="cards" data-mobile-card-density="compact" scrollLabel="Master bale inventory">
-      <TableHeader>
-        <TableRow>
-          <TableHead>Reference</TableHead>
-          <TableHead>Product</TableHead>
-          <TableHead>Location</TableHead>
-          <TableHead>Date</TableHead>
-          <TableHead className="text-end">Original kg</TableHead>
-          <TableHead className="text-end">Allocated kg</TableHead>
-          <TableHead className="text-end">Remaining kg</TableHead>
-          <TableHead className="text-end">Sacks</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Notes</TableHead>
-          <TableHead>Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.id}>
-            <TableCell className="font-medium">{row.referenceNumber}</TableCell>
-            <TableCell>
+    <DataTable
+      rows={rows}
+      rowKey={(row) => row.id}
+      aria-label="Master bale inventory"
+      emptyMessage={<EmptyState title="No master bales found." />}
+      columns={[
+        { id: "reference", header: "Reference", className: "font-medium", cell: (row) => <>{row.referenceNumber}</> },
+        {
+          id: "product",
+          header: "Product",
+          cell: (row) => (
+            <>
               {row.productName}
               <span className="block text-xs text-muted-foreground">{row.productCode}</span>
-            </TableCell>
-            <TableCell>{row.locationName}</TableCell>
-            <TableCell>{row.businessDate}</TableCell>
-            <TableCell className="text-end tabular-nums">{formatQuantity(row.originalWeightKg, 3, 3)}</TableCell>
-            <TableCell className="text-end tabular-nums">{formatQuantity(row.allocatedWeightKg, 3, 3)}</TableCell>
-            <TableCell className="text-end tabular-nums font-semibold">
-              {formatQuantity(row.remainingWeightKg, 3, 3)}
-            </TableCell>
-            <TableCell className="text-end tabular-nums">{formatCount(row.sackCount)}</TableCell>
-            <TableCell>
+            </>
+          ),
+        },
+        { id: "location", header: "Location", cell: (row) => <>{row.locationName}</> },
+        { id: "date", header: "Date", cell: (row) => <>{row.businessDate}</> },
+        {
+          id: "original",
+          header: "Original kg",
+          headerClassName: "text-end",
+          className: "text-end tabular-nums",
+          cell: (row) => <>{formatQuantity(row.originalWeightKg, 3, 3)}</>,
+        },
+        {
+          id: "allocated",
+          header: "Allocated kg",
+          headerClassName: "text-end",
+          className: "text-end tabular-nums",
+          cell: (row) => <>{formatQuantity(row.allocatedWeightKg, 3, 3)}</>,
+        },
+        {
+          id: "remaining",
+          header: "Remaining kg",
+          headerClassName: "text-end",
+          className: "text-end tabular-nums font-semibold",
+          cell: (row) => <>{formatQuantity(row.remainingWeightKg, 3, 3)}</>,
+        },
+        {
+          id: "sacks",
+          header: "Sacks",
+          headerClassName: "text-end",
+          className: "text-end tabular-nums",
+          cell: (row) => <>{formatCount(row.sackCount)}</>,
+        },
+        {
+          id: "status",
+          header: "Status",
+          cell: (row) => (
+            <>
               {Number(row.remainingWeightKg) === 0 ? (
                 <StatusBadge status="completed" label="Fully allocated" />
               ) : Number(row.allocatedWeightKg) > 0 ? (
@@ -54,9 +73,20 @@ export function MasterBaleInventory({ rows, canManage, pending, setSelectedMaste
               ) : (
                 <StatusBadge status="available" />
               )}
-            </TableCell>
-            <TableCell className="max-w-56 whitespace-normal break-words">{row.notes || "—"}</TableCell>
-            <TableCell>
+            </>
+          ),
+        },
+        {
+          id: "notes",
+          header: "Notes",
+          className: "max-w-56 whitespace-normal break-words",
+          cell: (row) => <>{row.notes || "—"}</>,
+        },
+        {
+          id: "actions",
+          header: "Actions",
+          cell: (row) => (
+            <>
               <div className="flex flex-wrap gap-2">
                 <Button className="min-h-11" disabled={pending} onClick={() => setSelectedMaster(row)}>
                   REF SACs
@@ -67,17 +97,10 @@ export function MasterBaleInventory({ rows, canManage, pending, setSelectedMaste
                   </Button>
                 )}
               </div>
-            </TableCell>
-          </TableRow>
-        ))}
-        {rows.length === 0 && (
-          <TableRow>
-            <TableCell colSpan={11}>
-              <EmptyState title="No master bales found." />
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

@@ -79,12 +79,22 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);
   const selected = ledger.selected;
   const query = ledger.statement;
-  const renderSelectedAccount = () => (selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined);
-  const statement =
-    renderSelectedAccount();
+  const renderSelectedAccount = () =>
+    selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined;
+  const statement = renderSelectedAccount();
   const actions = useGlobalLedgerActions({ ledger, selectedId, clearSelection: () => setSelectedId(null), statement });
   const busy = actions.busy;
-  const accountSelection = { search, onSearchChange: setSearch, selectedAccountId: selected?.id ?? null, onSelect: (account: GlobalAccount) => setSelectedId(account.id), groups: ledger.groups, groupFilter: effectiveGroupFilter, onGroupFilterChange: setGroupFilter, onManageGroups: () => setGroupsOpen(true), onOpenAddDialog: () => setAddOpen(true) };
+  const accountSelection = {
+    search,
+    onSearchChange: setSearch,
+    selectedAccountId: selected?.id ?? null,
+    onSelect: (account: GlobalAccount) => setSelectedId(account.id),
+    groups: ledger.groups,
+    groupFilter: effectiveGroupFilter,
+    onGroupFilterChange: setGroupFilter,
+    onManageGroups: () => setGroupsOpen(true),
+    onOpenAddDialog: () => setAddOpen(true),
+  };
   const list = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <GlobalLedgerListPanel

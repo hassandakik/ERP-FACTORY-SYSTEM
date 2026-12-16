@@ -1,4 +1,3 @@
-// Extracted from ./registerOrderListAndCustomerChangeRoutes.ts
 import type { Request } from "express";
 import { db } from "../../../../db";
 import { customerOrders } from "@shared/schema";

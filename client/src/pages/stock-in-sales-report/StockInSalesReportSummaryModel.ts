@@ -221,7 +221,14 @@ export function useStockInSalesReportSummaryModel() {
   const profitTone: "positive" | "negative" | "default" =
     summary.costProfit > 0 ? "positive" : summary.costProfit < 0 ? "negative" : "default";
 
-  const reportFilters = { periodFilter, setPeriodFilter, selectedLocations, setSelectedLocations, selectedStockGroups, setSelectedStockGroups };
+  const reportFilters = {
+    periodFilter,
+    setPeriodFilter,
+    selectedLocations,
+    setSelectedLocations,
+    selectedStockGroups,
+    setSelectedStockGroups,
+  };
   return {
     navigate,
     selectedCompany,

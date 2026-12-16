@@ -25,7 +25,17 @@ import { retailSystemAccountIdTx, type RetailJournalActor } from "../retail-sack
 import { assertSackReferenceUnclaimedTx } from "../retail-sack-custody/retailSackReceiptReferenceGuard";
 import { verifiedFactoryInvoiceReference } from "./verifiedFactoryInvoiceReference";
 import { assertOriginalSackReceiptAssetTx } from "../retail-sack-custody/assertSackPendingAssetTx";
-import { id, type IntakeMetadata, type SackIntakeForConfirmation, lockIntake, isConfirmationReplay, replayConfirmation, readDraftMetadata, verifyOriginalPayable, lockReceiptParties } from "./receiptConfirmationChecks";
+import {
+  id,
+  type IntakeMetadata,
+  type SackIntakeForConfirmation,
+  lockIntake,
+  isConfirmationReplay,
+  replayConfirmation,
+  readDraftMetadata,
+  verifyOriginalPayable,
+  lockReceiptParties,
+} from "./receiptConfirmationChecks";
 export { type SackIntakeForConfirmation } from "./receiptConfirmationChecks";
 
 const deps = createDatabasePostingDependencies();
@@ -61,7 +71,10 @@ async function readInvoiceReference(
   return meta.invoiceReference;
 }
 
-async function assertReceiptUnclaimed({ tx, companyId, meta, operationId }: SackIntakeForConfirmation, invoiceReference: string) {
+async function assertReceiptUnclaimed(
+  { tx, companyId, meta, operationId }: SackIntakeForConfirmation,
+  invoiceReference: string
+) {
   const [duplicate] = await tx
     .select({ id: retailStockOperations.id })
     .from(retailStockOperations)

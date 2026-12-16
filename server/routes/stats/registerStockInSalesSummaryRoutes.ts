@@ -4,7 +4,12 @@ import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
-import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
+import {
+  completeHistoryRequested,
+  serveCompleteHistory,
+  sendHistoryCapacityError,
+  assertHistoryCapacity,
+} from "../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../lib/withHistoryReadSnapshot";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { getStockInSalesDetail } from "../../services/reports/stockInSalesDetailService";
@@ -183,24 +188,42 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
       if (needsCompleteContext(complete, context)) return;
       if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
       const requested = parsed.data.locationIds;
-      if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
+      if (context && context.assignedLocationId !== null && requested.some((id) => id !== context.assignedLocationId))
         return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
-      const locationIds = context ? await resolveStockInSalesLocationIds({
-        companyId: context.companyId, userId: context.userId, role: context.role,
-        currentLocationId: context.assignedLocationId,
-        requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
-      }) : await resolveRequestLocationIds(req, requested);
+      const locationIds = context
+        ? await resolveStockInSalesLocationIds({
+            companyId: context.companyId,
+            userId: context.userId,
+            role: context.role,
+            currentLocationId: context.assignedLocationId,
+            requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
+          })
+        : await resolveRequestLocationIds(req, requested);
       const { detailFilters, read } = loadRead(companyId, parsed, locationIds, complete);
       if (context) {
-        if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
+        if (
+          context.assignedLocationId !== null &&
+          (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId)
+        )
           return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
         return await serveCompleteHistory(req, res, context, detailFilters, async () => {
           const report = await withHistoryReadSnapshot(read);
           const { stockIn, stockOut, adjustments, ...metadata } = report;
           const sections = [stockIn, stockOut, adjustments];
-          if (sections.some(section => section.truncated || section.rows.length !== section.total)) throw new Error("Incomplete stock-flow snapshot");
+          if (sections.some((section) => section.truncated || section.rows.length !== section.total))
+            throw new Error("Incomplete stock-flow snapshot");
           assertHistoryCapacity(sections.reduce((total, section) => total + section.total, 0));
-          return { items: [...stockIn.rows.map(row => ({ section: "stockIn", row })), ...stockOut.rows.map(row => ({ section: "stockOut", row })), ...adjustments.rows.map(row => ({ section: "adjustments", row }))], metadata: { ...metadata, counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total } } };
+          return {
+            items: [
+              ...stockIn.rows.map((row) => ({ section: "stockIn", row })),
+              ...stockOut.rows.map((row) => ({ section: "stockOut", row })),
+              ...adjustments.rows.map((row) => ({ section: "adjustments", row })),
+            ],
+            metadata: {
+              ...metadata,
+              counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total },
+            },
+          };
         });
       }
       res.setHeader("Cache-Control", "private, no-store");

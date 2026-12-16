@@ -198,12 +198,26 @@ export function FactoryStockQuerySalesPanel({
                 emptyMessage="No available inventory"
                 filtering={{ mode: "loaded", complete: true, scope: JSON.stringify([filterScope, selected.id]) }}
                 columns={[
-                  { id: "location", header: "Location", cell: (l) => l.name,
-                    excelFilter: { label: "Location", kind: "text", value: (l) => l.name } },
-                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales),
-                    excelFilter: { label: "Bales", kind: "number", value: (l) => l.bales } },
-                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg),
-                    excelFilter: { label: "KG", kind: "number", value: (l) => l.kg } },
+                  {
+                    id: "location",
+                    header: "Location",
+                    cell: (l) => l.name,
+                    excelFilter: { label: "Location", kind: "text", value: (l) => l.name },
+                  },
+                  {
+                    id: "bales",
+                    header: "Bales",
+                    numeric: true,
+                    cell: (l) => fmt(l.bales),
+                    excelFilter: { label: "Bales", kind: "number", value: (l) => l.bales },
+                  },
+                  {
+                    id: "kg",
+                    header: "KG",
+                    numeric: true,
+                    cell: (l) => fmt(l.kg),
+                    excelFilter: { label: "KG", kind: "number", value: (l) => l.kg },
+                  },
                 ]}
                 rows={selected.locations}
                 rowKey={(l) => l.id ?? "unassigned"}

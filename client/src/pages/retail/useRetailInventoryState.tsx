@@ -195,11 +195,17 @@ export function useRetailInventoryState() {
       <RetailLabelPrintDialog open={view.labelOpen} onOpenChange={view.setLabelOpen} items={view.labelItems} />
     </>
   );
-  const catalogFilterState = { headerFilters: view.headerFilters, setHeaderFilters: view.setHeaderFilters, receiptFilters, setReceiptFilters: view.setReceiptFilters };
+  const catalogFilterState = {
+    headerFilters: view.headerFilters,
+    setHeaderFilters: view.setHeaderFilters,
+    receiptFilters,
+    setReceiptFilters: view.setReceiptFilters,
+  };
   return {
     actionDialogs,
     companyKey,
-    canManageLocations: recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
+    canManageLocations:
+      recordChanges.allowed && ["Admin", "Owner", "Manager", "Developer"].includes(selectedCompany?.role ?? ""),
     catalogBaseParams: appendReceiptFilters(
       new URLSearchParams(catalogQueryString({ ...catalogPageValues, headerFilters: undefined })),
       receiptFilters

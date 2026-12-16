@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { buildMigrationVoucherPlan } from "../server/routes/admin/accountMigrationBalancePlan";
-import { clearingEntry, destinationEntries } from "../server/routes/admin/migrationVoucherPlan";
+import { clearingEntry, destinationEntries } from "../server/services/admin/migrationVoucherPlan";
 import { planParentEntries } from "../server/routes/containers/accounting/syncVoucherPlan";
 
 it("retains the original FX evidence and offsets only the moved balance", () => {

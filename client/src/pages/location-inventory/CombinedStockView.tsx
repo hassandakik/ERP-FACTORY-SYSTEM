@@ -53,7 +53,10 @@ function CombinedStockViewScoped({
   const costFields = useErpCostFields();
   const canFilterCost = !posUser && costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates");
   const { fields, filteredCombinedRows, filtersActive, menu, sortActive, reset } = useCombinedInventoryHeaderFilters(
-    baseRows, visibleLocations, uniqueCategories.length > 0, canFilterCost,
+    baseRows,
+    visibleLocations,
+    uniqueCategories.length > 0,
+    canFilterCost,
     JSON.stringify([allStockGroupFilter, allStockLocationFilter, allStockCategoryFilter])
   );
 
@@ -76,7 +79,9 @@ function CombinedStockViewScoped({
             className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 ${filteredCombinedRows.length ? "md:hidden phone-land:flex" : ""}`}
             aria-label="Inventory column filters"
           >
-            {fields.map((field) => <span key={field}>{menu(field, "mobile")}</span>)}
+            {fields.map((field) => (
+              <span key={field}>{menu(field, "mobile")}</span>
+            ))}
           </div>
         )}
         {/* Filters row */}
@@ -212,26 +217,31 @@ function CombinedStockViewScoped({
   );
 }
 
-function renderSelectAllStockCategory(allStockCategoryFilter: string[], uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]) {
-  return <PopoverTrigger asChild>
-    <Button
-      variant="outline"
-      className="w-full sm:w-48 justify-between font-normal"
-      data-testid="select-all-stock-category"
-    >
-      <span className="truncate">
-        {allStockCategoryFilter.length === 0
-          ? "All Categories"
-          : allStockCategoryFilter.length === 1
-            ? allStockCategoryFilter[0] === "none"
-              ? "No Category"
-              : (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
-                allStockCategoryFilter[0])
-            : `${allStockCategoryFilter.length} Categories`}
-      </span>
-      <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-    </Button>
-  </PopoverTrigger>;
+function renderSelectAllStockCategory(
+  allStockCategoryFilter: string[],
+  uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]
+) {
+  return (
+    <PopoverTrigger asChild>
+      <Button
+        variant="outline"
+        className="w-full sm:w-48 justify-between font-normal"
+        data-testid="select-all-stock-category"
+      >
+        <span className="truncate">
+          {allStockCategoryFilter.length === 0
+            ? "All Categories"
+            : allStockCategoryFilter.length === 1
+              ? allStockCategoryFilter[0] === "none"
+                ? "No Category"
+                : (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
+                  allStockCategoryFilter[0])
+              : `${allStockCategoryFilter.length} Categories`}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+      </Button>
+    </PopoverTrigger>
+  );
 }
 
 function renderStockGroup(

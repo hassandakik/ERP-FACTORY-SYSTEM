@@ -45,11 +45,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
   const costFields = useErpCostFields();
   // Both inventory and container costs contribute to every derived monetary
   // column. Until both permissions are resolved, expose quantities only.
-  const costFieldsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
+  const costFieldsAllowed =
+    costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
   const costAllowedRef = useRef(costFieldsAllowed);
   costAllowedRef.current = costFieldsAllowed;
   const exportRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]);
+  useEffect(
+    () => () => exportRequest.current?.abort(),
+    [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]
+  );
 
   const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
 
@@ -143,10 +147,12 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         "OTW Qty": row.otwQty,
         "In-Hand Qty": row.inHandQty,
         "Total Qty": row.totalQty,
-        ...(includeCosts ? {
-          "Avg Rate": Number(row.avgRate.toFixed(2)),
-          "Total Value": Number(row.combinedValue.toFixed(2)),
-        } : {}),
+        ...(includeCosts
+          ? {
+              "Avg Rate": Number(row.avgRate.toFixed(2)),
+              "Total Value": Number(row.combinedValue.toFixed(2)),
+            }
+          : {}),
       }));
       const fileName = isDrillMode
         ? "combined_inventory_" + (drillGroup?.stockGroupName || "group").replace(/\s+/g, "_") + ".xlsx"
@@ -199,7 +205,18 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       if (exportRequest.current === controller) exportRequest.current = null;
     }
   };
-  const inventoryStatus = { inventoryPage, isInventoryError, inventoryRows, inventoryTotal, inventoryTotalPages, inventoryComplete, loadingFullInventory, loadAllInventory, isFetchingInventory, refetchInventory };
+  const inventoryStatus = {
+    inventoryPage,
+    isInventoryError,
+    inventoryRows,
+    inventoryTotal,
+    inventoryTotalPages,
+    inventoryComplete,
+    loadingFullInventory,
+    loadAllInventory,
+    isFetchingInventory,
+    refetchInventory,
+  };
   return {
     ...inventoryStatus,
     drillGroup,
@@ -212,7 +229,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     filtersReady,
     filterLoadError,
     costFieldsAllowed,
-    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
+    filterScope: JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      selectedGroupId,
+      includeZero,
+      viewMode,
+      search,
+      costFieldsAllowed,
+    ]),
     isDrillMode,
     isLoading,
     isLoadingOtw,

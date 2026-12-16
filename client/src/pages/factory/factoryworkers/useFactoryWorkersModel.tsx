@@ -76,7 +76,9 @@ export function useFactoryWorkersModel() {
   } = factoryWorkersHandlers;
 
   const { columnMenus, filteredWorkers, rosterRowNumbers } = useFactoryWorkersColumnMenus(
-    baseFilteredWorkers, r.amountDue, r.statusFilter
+    baseFilteredWorkers,
+    r.amountDue,
+    r.statusFilter
   );
   const clearAllFilters = () => {
     clearRosterFilters();
@@ -103,8 +105,12 @@ export function useFactoryWorkersModel() {
       assertCompanyReadSnapshot(scope);
       exportAmountDue = data as typeof r.amountDue;
       // Do not mix a freshly changed payable with a previously selected/sorted row set.
-      if (columnMenus.active && baseFilteredWorkers.some((worker) =>
-        (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null))) {
+      if (
+        columnMenus.active &&
+        baseFilteredWorkers.some(
+          (worker) => (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null)
+        )
+      ) {
         throw new Error("Due Today amounts changed. Refresh the roster and reapply your filters before exporting.");
       }
     } catch (error: unknown) {
@@ -133,7 +139,13 @@ export function useFactoryWorkersModel() {
     try {
       const { exportOperationalWorkbook } = await loadExcelExportModule(() => import("@/lib/operationalExcelExport"));
       assertCompanyReadSnapshot(scope);
-      await loadExportOperationalWorkbookTitle(exportOperationalWorkbook, rows, filteredWorkers, totalSalary, totalDueToday);
+      await loadExportOperationalWorkbookTitle(
+        exportOperationalWorkbook,
+        rows,
+        filteredWorkers,
+        totalSalary,
+        totalDueToday
+      );
     } catch (error: unknown) {
       r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
     }

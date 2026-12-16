@@ -24,7 +24,11 @@ import {
   sendCompanyAccessError,
 } from "../../../security/companyAccessBoundary";
 import { getSessionUserId } from "../../../lib/requestContext";
-import { stableContractTerms, HADI_UNLINK_KEEP_HISTORY_MESSAGE, isHadiReviewedLinkChange } from "./isHadiReviewedLinkChange";
+import {
+  stableContractTerms,
+  HADI_UNLINK_KEEP_HISTORY_MESSAGE,
+  isHadiReviewedLinkChange,
+} from "../../../services/rental/units-contracts/isHadiReviewedLinkChange";
 
 /**
  * A linked company may later settle the contract's rent, so a contract may

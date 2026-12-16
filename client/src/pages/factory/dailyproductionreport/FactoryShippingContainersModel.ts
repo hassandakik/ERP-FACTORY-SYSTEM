@@ -171,10 +171,28 @@ export function useFactoryShippingContainersModel() {
       setPage,
     ]
   );
-  const columns = shippingColumns(field => colVis[field]);
-  const columnRules = useToolbarColumnRules(activeComplete && !isLoading ? filtered : [], columns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, search, filterDocs, filterStatus, destinationFilter, shippingCompanyFilter, dateFrom, dateTo, quickMode, columns.fields, activeComplete]),
-    "shipping-active", "Shipping column filters", () => setPage(1));
+  const columns = shippingColumns((field) => colVis[field]);
+  const columnRules = useToolbarColumnRules(
+    activeComplete && !isLoading ? filtered : [],
+    columns,
+    JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      search,
+      filterDocs,
+      filterStatus,
+      destinationFilter,
+      shippingCompanyFilter,
+      dateFrom,
+      dateTo,
+      quickMode,
+      columns.fields,
+      activeComplete,
+    ]),
+    "shipping-active",
+    "Shipping column filters",
+    () => setPage(1)
+  );
   const tableRows = activeComplete ? columnRules.filteredRows : filtered;
   const tableRowCount = tableRows.length;
   const pageCount = Math.max(1, Math.ceil(tableRowCount / pageSize));
@@ -202,7 +220,22 @@ export function useFactoryShippingContainersModel() {
     }
   }
 
-  const shipmentFilters = { search, setSearch, filterDocs, setFilterDocs, filterStatus, setFilterStatus, destinationFilter, setDestinationFilter, shippingCompanyFilter, setShippingCompanyFilter, dateFrom, setDateFrom, dateTo, setDateTo };
+  const shipmentFilters = {
+    search,
+    setSearch,
+    filterDocs,
+    setFilterDocs,
+    filterStatus,
+    setFilterStatus,
+    destinationFilter,
+    setDestinationFilter,
+    shippingCompanyFilter,
+    setShippingCompanyFilter,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+  };
   return {
     navigate,
     ...shipmentFilters,

@@ -1,4 +1,8 @@
-import { inspectMigrationVouchersTx, clearingEntry, destinationEntries } from "./migrationVoucherPlan";
+import {
+  inspectMigrationVouchersTx,
+  clearingEntry,
+  destinationEntries,
+} from "../../services/admin/migrationVoucherPlan";
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";

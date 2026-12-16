@@ -17,8 +17,8 @@ import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./l
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
 
 export function useCombinedInventoryData() {
-  const inventoryFilters=useInventoryFilters();
-  const {includeZero}=inventoryFilters;
+  const inventoryFilters = useInventoryFilters();
+  const { includeZero } = inventoryFilters;
   const { formatAmount } = useCurrencyContext();
   const {
     selectedCompany,
@@ -27,9 +27,9 @@ export function useCombinedInventoryData() {
     isCheckingCompanySession,
     error: companyError,
   } = useCompany();
-  const isScopeReady = () => (!!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError);
-  const scopeReady =
-    isScopeReady();
+  const isScopeReady = () =>
+    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const scopeReady = isScopeReady();
   const { toast } = useToast();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, scopeReady]);
   const [fullScope, setFullScope] = useState<string | null>(null);
@@ -83,8 +83,14 @@ export function useCombinedInventoryData() {
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
-  const inventoryComplete =
-    buildInventoryComplete(scopeReady, activeInventoryPage, fullRequested, fullInventory, isInventoryError, isFetchingInventory);
+  const inventoryComplete = buildInventoryComplete(
+    scopeReady,
+    activeInventoryPage,
+    fullRequested,
+    fullInventory,
+    isInventoryError,
+    isFetchingInventory
+  );
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();
     else setFullScope(scope);
@@ -118,16 +124,16 @@ export function useCombinedInventoryData() {
     !containersError &&
     !containersFetching &&
     containerDetailsQueries.every(isContainerDetailComplete);
-  const canLoadInventory = () => (scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching)));
-  const exportSourcesReady =
-    canLoadInventory();
+  const canLoadInventory = () =>
+    scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
+  const exportSourcesReady = canLoadInventory();
   const filtersReady = inventoryComplete && exportSourcesReady;
-  const inventoryFailed = () => (containersError ||
+  const inventoryFailed = () =>
+    containersError ||
     (fullRequested ? fullInventory.isError : isInventoryError) ||
     containerDetailsQueries.some((q) => q.isError) ||
-    (includeZero && stockItemsError));
-  const filterLoadError =
-    inventoryFailed();
+    (includeZero && stockItemsError);
+  const filterLoadError = inventoryFailed();
 
   const calculateCombinedData = useCallback(
     (inventoryRowsForExport: readonly InventoryRow[]): CombinedRow[] => {

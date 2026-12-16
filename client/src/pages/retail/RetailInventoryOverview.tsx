@@ -111,7 +111,17 @@ export function RetailInventoryOverview({
         </p>
       )}
       {renderRetailInventoryOverviewDiv(metrics, loading)}
-      {renderRenameOrDeleteLocation(t, locations, overview, locationId, onLocation, canManageLocations, formatDisplayUsd, setEditing, setDeleteMode)}
+      {renderRenameOrDeleteLocation(
+        t,
+        locations,
+        overview,
+        locationId,
+        onLocation,
+        canManageLocations,
+        formatDisplayUsd,
+        setEditing,
+        setDeleteMode
+      )}
       <RetailLocationManageDialog
         editing={editing}
         open={!!editing && canManageLocations}

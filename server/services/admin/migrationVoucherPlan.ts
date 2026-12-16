@@ -10,8 +10,8 @@ import {
   canRetainDeletedDestinationVoucher,
   migrationClearingAmounts,
   type MigrationEntryLike,
-} from "./accountMigrationBalancePlan";
-import { AccountMigrationConflict, baseAmount } from "./registerAccountMigrationPendingRoutes";
+} from "../../routes/admin/accountMigrationBalancePlan";
+import { AccountMigrationConflict, baseAmount } from "../../routes/admin/registerAccountMigrationPendingRoutes";
 import { defined } from "@shared/defined";
 
 import type { DbTransaction } from "../../db";

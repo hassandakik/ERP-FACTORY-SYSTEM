@@ -28,7 +28,7 @@ import {
   sessionPostingActor,
 } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { getSessionCompanyId } from "../../lib/requestContext";
-import { sendPosImportToWhatsApp } from "./sendPosImportToWhatsApp";
+import { sendPosImportToWhatsApp } from "../../services/import/sendPosImportToWhatsApp";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(

@@ -12,9 +12,17 @@ import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts"
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
-function loadNetProfitPartiesAndSettings(companyId: number, toDate: string | null, isSupplierPartner: boolean, canonicalErpPayroll: boolean) {
+function loadNetProfitPartiesAndSettings(
+  companyId: number,
+  toDate: string | null,
+  isSupplierPartner: boolean,
+  canonicalErpPayroll: boolean
+) {
   return Promise.all([
-    loadNetPositionParties(companyId, { ...erpNetPositionPartyOptions("live", toDate, isSupplierPartner), canonicalErpPayroll }),
+    loadNetPositionParties(companyId, {
+      ...erpNetPositionPartyOptions("live", toDate, isSupplierPartner),
+      canonicalErpPayroll,
+    }),
     isSupplierPartner ? storage.getCompanySettings(companyId) : undefined,
   ]);
 }
@@ -94,7 +102,12 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(companyId, toDate, isSupplierPartner, companyRecord?.companyType === "erp");
+  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(
+    companyId,
+    toDate,
+    isSupplierPartner,
+    companyRecord?.companyType === "erp"
+  );
   // Ledger accounts a customer owns are left out: the engine rolls them
   // into the customer line added below.
   const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({

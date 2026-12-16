@@ -1,43 +1,11 @@
-// Extracted from ./registerOrderRepricingRoutes.ts
 import type { Express, Request, Response } from "express";
-import { db } from "../../../../db";
+import { applyArticlePricing } from "../../../../services/factory/customer-orders/order-pricing/applyArticlePricing";
+export { loadRepriced } from "../../../../services/factory/customer-orders/order-pricing/applyArticlePricing";
+import { orderIdOf, pricingErrorResponse } from "./repriceOrderTx";
+import { parseMoneyInput } from "../../../../lib/money";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { repriceArticleInput } from "./registerOrderPricingRoutesSchemas";
-import { customerOrders } from "@shared/schema";
-import { eq } from "drizzle-orm";
-import { moneyString, parseMoneyInput } from "../../../../lib/money";
-import {
-  changedPrice,
-  notCancelled,
-  orderIdOf,
-  pricingErrorResponse,
-  repriceOrderTx,
-  type PriceUpdate,
-} from "./repriceOrderTx";
-
-export async function loadRepriced(companyId: number, orderId: number, priceMap: Map<string, string>) {
-  return await db.transaction((tx) =>
-    repriceOrderTx(
-      tx,
-      companyId,
-      orderId,
-      notCancelled,
-      async (_order, orderBales) => {
-        const updates: PriceUpdate[] = [];
-        for (const bale of orderBales) {
-          const key = bale.articleCode?.toLowerCase().trim();
-          if (!key) continue;
-          const price = changedPrice(priceMap.get(key) || null, bale.priceUsed);
-          if (price) updates.push({ baleRowId: bale.id, price });
-        }
-        return updates;
-      },
-      "Order has no bales"
-    )
-  );
-}
-
 export function registerArticleRepricing(app: Express) {
   app.patch(
     "/api/factory/customer-orders/:id/bales/reprice-article",
@@ -59,21 +27,7 @@ export function registerArticleRepricing(app: Express) {
           return res.status(400).json({ message: "Invalid price value" });
         }
 
-        const result = await db.transaction((tx) =>
-          repriceOrderTx(
-            tx,
-            companyId,
-            orderId,
-            notCancelled,
-            async (_order, bales) =>
-              bales
-                .filter((bale) => moneyString(price) !== moneyString(bale.priceUsed))
-                .map((bale) => ({ baleRowId: bale.id, price })),
-            "Order has no bales to reprice",
-            articleCode
-          )
-        );
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+        const { result, updatedOrder } = await applyArticlePricing(companyId, orderId, articleCode, price);
         res.json({ ...updatedOrder, ...result });
       } catch (error: unknown) {
         pricingErrorResponse(res, error, "Error repricing article:");

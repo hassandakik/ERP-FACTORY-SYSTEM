@@ -208,7 +208,13 @@ export function useFactoryDispatchBatchDetailState() {
   };
 }
 
-function useAuditScans(batchId: number | null, selectedCompany: ReturnType<typeof useCompany>["selectedCompany"], me: {role:string}|undefined, showBales: boolean, isDeveloper: boolean) {
+function useAuditScans(
+  batchId: number | null,
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  me: { role: string } | undefined,
+  showBales: boolean,
+  isDeveloper: boolean
+) {
   return useQuery<AuditScan[]>({
     queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id, me?.role ?? null),
     placeholderData: () => undefined,

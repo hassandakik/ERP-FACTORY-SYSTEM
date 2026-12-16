@@ -34,7 +34,7 @@ import { requireCreateOnlyVerifiedCreate } from "../../../services/security/crea
 import { validateRequest } from "../../../lib/validateRequest";
 import { updateNamesByCodeInput, createStockItemInput } from "./itemsHelpers";
 import { getSessionUserId } from "../../../lib/requestContext";
-import { updateStockItemNamesByCode } from "./updateStockItemNamesByCode";
+import { updateStockItemNamesByCode } from "../../../services/stock/groups-items/updateStockItemNamesByCode";
 
 /**
  * No page param: read the page in SQL. A legacy caller (no pagination

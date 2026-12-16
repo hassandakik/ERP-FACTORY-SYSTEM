@@ -9,8 +9,27 @@
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
 import type { KinshasaHistoricalStockProof } from "./payment-core/kinshasaHistoricalStockProof";
 import { defined } from "@shared/defined";
-import { type StockIdentity, type DestinationStockCreation, type VerifiedStockAssignment, type PropertiesStockSeed, type DestinationStockMappingPlan, StockMappingError, normCode, normName, sizeTokens, normUnit, requireUsable } from "./VerifiedStockAssignment";
-export { type StockIdentity, type DestinationStockCreation, type VerifiedStockAssignment, type PropertiesStockSeed, type DestinationStockMappingPlan, StockMappingError } from "./VerifiedStockAssignment";
+import {
+  type StockIdentity,
+  type DestinationStockCreation,
+  type VerifiedStockAssignment,
+  type PropertiesStockSeed,
+  type DestinationStockMappingPlan,
+  StockMappingError,
+  normCode,
+  normName,
+  sizeTokens,
+  normUnit,
+  requireUsable,
+} from "./VerifiedStockAssignment";
+export {
+  type StockIdentity,
+  type DestinationStockCreation,
+  type VerifiedStockAssignment,
+  type PropertiesStockSeed,
+  type DestinationStockMappingPlan,
+  StockMappingError,
+} from "./VerifiedStockAssignment";
 
 export type StockAliasIdentity = {
   companyId: number;

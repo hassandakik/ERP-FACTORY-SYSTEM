@@ -19,8 +19,11 @@ import { getUserHideAllCosts } from "../helpers/_helpers";
 import { factoryBales, factorySettings } from "@shared/schema";
 import { eq, and, sql, inArray, not, getTableColumns, type SQL } from "drizzle-orm";
 import { plusMoney, toMoney } from "../../../lib/money";
-import { BALES_EXPORT_BATCH_SIZE, streamBalesFullWorkbook } from "./streamBalesFullWorkbook";
-export { BALES_EXPORT_BATCH_SIZE } from "./streamBalesFullWorkbook";
+import {
+  BALES_EXPORT_BATCH_SIZE,
+  streamBalesFullWorkbook,
+} from "../../../services/factory/bales/streamBalesFullWorkbook";
+export { BALES_EXPORT_BATCH_SIZE } from "../../../services/factory/bales/streamBalesFullWorkbook";
 
 export function registerBalesExportRoutes(app: Express) {
   // ───────────────────────────────────────────────

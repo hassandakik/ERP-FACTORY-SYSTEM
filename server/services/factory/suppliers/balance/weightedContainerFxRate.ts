@@ -1,5 +1,4 @@
-// Extracted from ./createSupplierStatsCalculator.ts
-import { resolveStoredFxRate } from "../../../../services/factory/currencyConversion";
+import { resolveStoredFxRate } from "../../currencyConversion";
 import { sumMoney, toMoney } from "../../../../lib/money";
 import {
   ZERO,
@@ -7,8 +6,8 @@ import {
   loadSuppliersWithBalancesData,
   receivedValue,
   type MoneyBucket,
-} from "./loadSuppliersWithBalancesData";
-import { computeSupplierContainerTotals } from "./computeSupplierContainerTotals";
+} from "../../../../routes/factory/suppliers/balance/loadSuppliersWithBalancesData";
+import { computeSupplierContainerTotals } from "../../../../routes/factory/suppliers/balance/computeSupplierContainerTotals";
 
 type SupplierTransferRow = Extract<
   Awaited<ReturnType<typeof loadSuppliersWithBalancesData>>,

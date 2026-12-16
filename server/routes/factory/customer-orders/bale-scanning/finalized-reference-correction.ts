@@ -17,8 +17,12 @@ import { syncOrderTotalsTx, recalculateFinalizedOrderChargesTx } from "../shared
 import { syncLoadingStartedDaybookTotal } from "../loadingDaybookAmount";
 import { company, id } from "./registerFinalizedReturnReadRoutes";
 
-import { lockCorrectionInputsTx, refuse, type Correction } from "./finalized-reference-eligibility";
-import { priceCorrectionTx } from "./finalized-reference-pricing";
+import {
+  lockCorrectionInputsTx,
+  refuse,
+  type Correction,
+} from "../../../../services/factory/customer-orders/bale-scanning/finalized-reference-eligibility";
+import { priceCorrectionTx } from "../../../../services/factory/customer-orders/bale-scanning/finalized-reference-pricing";
 /** Amend an ordinary finalized container, never a financially posted dispatch trip.
  * All stock, historical pricing, receivable, daybook, GL and export writes commit together.
  */

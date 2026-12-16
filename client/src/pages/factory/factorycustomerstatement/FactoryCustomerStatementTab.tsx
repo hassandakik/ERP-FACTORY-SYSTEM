@@ -63,7 +63,17 @@ export function FactoryCustomerStatementTab({
 }) {
   return (
     <TabsContent value="statement">
-      {renderFactoryCustomerStatementFilters(filterDestination, setFilterDestination, filterDateFrom, filterDateTo, setFilterDateFrom, setFilterDateTo, hasFilters, filteredHistory, statement)}
+      {renderFactoryCustomerStatementFilters(
+        filterDestination,
+        setFilterDestination,
+        filterDateFrom,
+        filterDateTo,
+        setFilterDateFrom,
+        setFilterDateTo,
+        hasFilters,
+        filteredHistory,
+        statement
+      )}
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">

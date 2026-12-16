@@ -1,4 +1,3 @@
-// Extracted from ./registerRetailCustomerHistoryRoutes.ts
 import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   retailBrands,
@@ -9,7 +8,7 @@ import {
   retailProducts,
 } from "@shared/schema";
 import { db } from "../../db";
-import { retailItemSearchCondition } from "./retailItemSearchCondition";
+import { retailItemSearchCondition } from "../../routes/pos/retailItemSearchCondition";
 
 export async function loadCustomerReturns(saleIds: number[], companyId: number) {
   const returnRows = saleIds.length

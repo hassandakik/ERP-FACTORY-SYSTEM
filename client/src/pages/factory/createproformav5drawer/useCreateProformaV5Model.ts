@@ -96,7 +96,14 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
 
   const visibleTotalBalance = visibleRows.reduce((s, r) => s + r.freeToPromise, 0);
 
-  const proformaDetails = { customerId: hs.customerId, setCustomerId: hs.setCustomerId, proformaName: hs.proformaName, setProformaName: hs.setProformaName, destination: hs.destination, setDestination: hs.setDestination };
+  const proformaDetails = {
+    customerId: hs.customerId,
+    setCustomerId: hs.setCustomerId,
+    proformaName: hs.proformaName,
+    setProformaName: hs.setProformaName,
+    destination: hs.destination,
+    setDestination: hs.setDestination,
+  };
   return {
     articleRows,
     ...proformaDetails,
@@ -183,9 +190,9 @@ function useArticleRows(allArticleRows: ArticleRow[]) {
   }, [allArticleRows]);
 }
 
-  function isGarbageOrWipers(row: ArticleRow) {
-    const category = row.categoryName?.trim().toLowerCase();
-    if (category) return category === "wipers" || category === "garbage";
-    const name = row.productName.toLowerCase();
-    return name.includes("wiper") || name.includes("garbage");
-  }
+function isGarbageOrWipers(row: ArticleRow) {
+  const category = row.categoryName?.trim().toLowerCase();
+  if (category) return category === "wipers" || category === "garbage";
+  const name = row.productName.toLowerCase();
+  return name.includes("wiper") || name.includes("garbage");
+}

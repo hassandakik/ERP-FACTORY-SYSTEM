@@ -52,7 +52,7 @@ export function useDashboardData() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const isViewer = isExistingRecordReadOnlyRole(viewer?.currentRole ?? viewer?.role);
 
-  const { isAddDialogOpen, setIsAddDialogOpen, isAddPayableDialogOpen, setIsAddPayableDialogOpen, selectedAccountId, setSelectedAccountId, selectedPayableAccountId, setSelectedPayableAccountId, payableComboboxOpen, setPayableComboboxOpen, cashComboboxOpen, setCashComboboxOpen, balesExpanded, setBalesExpanded, categoriesExpanded, setCategoriesExpanded, importCycleExpanded, setImportCycleExpanded }=useDashboardControls();
+  const model = useDashboardControls();
 
   const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
   const {
@@ -146,8 +146,8 @@ export function useDashboardData() {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
-      setIsAddDialogOpen(false);
-      setSelectedAccountId(0);
+      model.setIsAddDialogOpen(false);
+      model.setSelectedAccountId(0);
       toast({ title: "Added", description: "Account added to dashboard" });
     },
     onError: (error: unknown) => {
@@ -191,8 +191,8 @@ export function useDashboardData() {
       void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
-      setIsAddPayableDialogOpen(false);
-      setSelectedPayableAccountId(0);
+      model.setIsAddPayableDialogOpen(false);
+      model.setSelectedPayableAccountId(0);
       toast({
         title: "Added",
         description: "Payable account added to dashboard",
@@ -214,24 +214,24 @@ export function useDashboardData() {
     formatAmount,
     formatCashAmount,
     setLocation,
-    isAddDialogOpen,
-    setIsAddDialogOpen,
-    isAddPayableDialogOpen,
-    setIsAddPayableDialogOpen,
-    selectedAccountId,
-    setSelectedAccountId,
-    selectedPayableAccountId,
-    setSelectedPayableAccountId,
-    payableComboboxOpen,
-    setPayableComboboxOpen,
-    cashComboboxOpen,
-    setCashComboboxOpen,
-    balesExpanded,
-    setBalesExpanded,
-    categoriesExpanded,
-    setCategoriesExpanded,
-    importCycleExpanded,
-    setImportCycleExpanded,
+    isAddDialogOpen: model.isAddDialogOpen,
+    setIsAddDialogOpen: model.setIsAddDialogOpen,
+    isAddPayableDialogOpen: model.isAddPayableDialogOpen,
+    setIsAddPayableDialogOpen: model.setIsAddPayableDialogOpen,
+    selectedAccountId: model.selectedAccountId,
+    setSelectedAccountId: model.setSelectedAccountId,
+    selectedPayableAccountId: model.selectedPayableAccountId,
+    setSelectedPayableAccountId: model.setSelectedPayableAccountId,
+    payableComboboxOpen: model.payableComboboxOpen,
+    setPayableComboboxOpen: model.setPayableComboboxOpen,
+    cashComboboxOpen: model.cashComboboxOpen,
+    setCashComboboxOpen: model.setCashComboboxOpen,
+    balesExpanded: model.balesExpanded,
+    setBalesExpanded: model.setBalesExpanded,
+    categoriesExpanded: model.categoriesExpanded,
+    setCategoriesExpanded: model.setCategoriesExpanded,
+    importCycleExpanded: model.importCycleExpanded,
+    setImportCycleExpanded: model.setImportCycleExpanded,
     profitData,
     incomeStatus,
     isLoading,
@@ -253,7 +253,10 @@ export function useDashboardData() {
   };
 }
 
-function useDashboardQuery(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"], modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate) {
+function useDashboardQuery(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate
+) {
   return useQuery<AccountsAllPayload<Account>, Error, Account[]>({
     queryKey: [API.accounts.all.path, selectedCompany?.id],
     queryFn: async () => {

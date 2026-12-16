@@ -58,7 +58,9 @@ export default function FactoryShippingContainers() {
           showAllCols={m.showAllCols}
           hiddenCount={m.hiddenCount}
           exportMenu={
-            m.activeComplete ? <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} /> : undefined
+            m.activeComplete ? (
+              <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} />
+            ) : undefined
           }
         />
 
@@ -89,7 +91,15 @@ export default function FactoryShippingContainers() {
           Select Container #, Destination, ETA, Shipping Co., Note, Anything or Arrived to edit inline.
         </p>
 
-        {!m.isLoading && !m.activeComplete && <div role="status" className="flex items-center gap-2 text-sm text-warning-soft-foreground">The full active shipping list could not be confirmed. Column filters and export are unavailable; summaries cover loaded rows only.<Button size="sm" variant="outline" onClick={() => void m.refetchActive()}>Retry</Button></div>}
+        {!m.isLoading && !m.activeComplete && (
+          <div role="status" className="flex items-center gap-2 text-sm text-warning-soft-foreground">
+            The full active shipping list could not be confirmed. Column filters and export are unavailable; summaries
+            cover loaded rows only.
+            <Button size="sm" variant="outline" onClick={() => void m.refetchActive()}>
+              Retry
+            </Button>
+          </div>
+        )}
         {m.activeComplete && m.columnRules.controls}
         {/* ── Main Table ── */}
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-card">

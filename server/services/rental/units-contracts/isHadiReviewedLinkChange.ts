@@ -1,6 +1,5 @@
-// Extracted from ./contracts.ts
-import { HADI_UNLINK_CONTRACT_IDS } from "../../../services/rental/hadiRentalUnlinkPolicy";
-import { type RentalModule } from "../shared";
+import { HADI_UNLINK_CONTRACT_IDS } from "../hadiRentalUnlinkPolicy";
+import { type RentalModule } from "../../../routes/rental/shared";
 import { db } from "../../../db";
 import { z } from "zod";
 import { eq } from "drizzle-orm";

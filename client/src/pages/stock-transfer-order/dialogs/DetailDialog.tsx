@@ -1,4 +1,8 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "@/pages/stock-ledger/stockReportColumnMenus";
 import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
@@ -72,14 +76,27 @@ export function DetailDialog({
   const columns: StockReportColumn<StockMovementTransaction>[] = [
     { id: "type", label: "Type", kind: "text", value: (r) => r.type },
     { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
-    ...(showReference ? [{ id: "reference", label: "Reference", kind: "text" as const, value: (r: StockMovementTransaction) => r.reference }] : []),
+    ...(showReference
+      ? [
+          {
+            id: "reference",
+            label: "Reference",
+            kind: "text" as const,
+            value: (r: StockMovementTransaction) => r.reference,
+          },
+        ]
+      : []),
     { id: "qty", label: "Qty", kind: "number", value: (r) => r.qty },
     { id: "rate", label: "Rate", kind: "number", value: displayRate },
     { id: "value", label: "Value", kind: "number", value: displayValue },
   ];
   const allowedColumns = permittedStockHistoryFilterColumns(columns, typedDetailData?.costVisible, ["rate", "value"]);
-  const menus = useStockReportColumnMenus(rows, allowedColumns,
-    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]), "transfer-movement-detail");
+  const menus = useStockReportColumnMenus(
+    rows,
+    allowedColumns,
+    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]),
+    "transfer-movement-detail"
+  );
 
   return (
     <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
@@ -116,7 +133,13 @@ export function DetailDialog({
                 </tr>
               </thead>
               <tbody>
-                {menus.filteredRows.length === 0 && <tr><td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">No matching transactions.</td></tr>}
+                {menus.filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">
+                      No matching transactions.
+                    </td>
+                  </tr>
+                )}
                 {menus.filteredRows.map((transaction, index) => (
                   <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
                     <td className="px-3 py-2">
@@ -131,7 +154,7 @@ export function DetailDialog({
                       <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{transaction.reference}</td>
                     )}
                     <td className="text-end px-3 py-2 tabular-nums font-medium">
-                      {formatNumber((transaction.qty || 0), { maximumFractionDigits: 2 })}
+                      {formatNumber(transaction.qty || 0, { maximumFractionDigits: 2 })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
                       {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

@@ -8,14 +8,11 @@ import {
   factoryInvoiceLoadingSessions,
 } from "@shared/schema";
 import { sumMoney, toMoney } from "../../../../lib/money";
-import {
-  hasAnyPhysicalDispatchTx,
-  hasLiveFinancialTripTx,
-} from "../../../../services/factory/dispatchTripFinancialGuards";
-import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../priority-scan-queue/priorityScanQueue";
-import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
-import { ReturnBlocked } from "./finalized-returns-helpers";
+import { hasAnyPhysicalDispatchTx, hasLiveFinancialTripTx } from "../../dispatchTripFinancialGuards";
+import { acquireProformaCapacityTransactionLock } from "../../../../routes/factory/customer-orders/proformaCapacityConcurrency";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../../../../routes/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { lockCustomerOrderTx } from "../../../../routes/factory/customer-orders/shared/orderChargeLedger";
+import { ReturnBlocked } from "../../../../routes/factory/customer-orders/bale-scanning/finalized-returns-helpers";
 
 export function refuse(reason: string): never {
   throw new ReturnBlocked(reason);

@@ -48,8 +48,14 @@ export function DoneContainersSection({
   onDelete,
 }: DoneContainersSectionProps) {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
-  const rules = useToolbarColumnRules(expanded && !loading && completeRows ? completeRows : [], completedShippingColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, !!completeRows]), "shipping-done", "Completed container filters", () => onDonePage(() => 1));
+  const rules = useToolbarColumnRules(
+    expanded && !loading && completeRows ? completeRows : [],
+    completedShippingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, !!completeRows]),
+    "shipping-done",
+    "Completed container filters",
+    () => onDonePage(() => 1)
+  );
   const total = completeRows ? rules.filteredRows.length : doneTotal;
   const pages = completeRows ? Math.max(1, Math.ceil(total / 100)) : doneTotalPages;
   const page = Math.min(donePage, Math.max(1, pages));
@@ -71,11 +77,24 @@ export function DoneContainersSection({
         <span className="text-xs">Collapse to keep workspace clean</span>
       </button>
 
-      {expanded && !loading && !completeRows && !loadError && <p className="px-4 py-2 text-xs text-muted-foreground">Full history not confirmed; using server pages without column filters.</p>}
+      {expanded && !loading && !completeRows && !loadError && (
+        <p className="px-4 py-2 text-xs text-muted-foreground">
+          Full history not confirmed; using server pages without column filters.
+        </p>
+      )}
       {expanded && rules.controls}
       {expanded &&
-        (loading ? <p className="p-4 text-sm text-muted-foreground">Loading completed containers…</p> : loadError ? <p role="alert" className="p-4 text-sm text-destructive">Completed containers could not be loaded.</p> : shown.length === 0 ? (
-          <EmptyState title={rules.active ? "No completed containers match the filters." : "No done containers yet."} className="min-h-0 rounded-none border-0 px-4 py-6" />
+        (loading ? (
+          <p className="p-4 text-sm text-muted-foreground">Loading completed containers…</p>
+        ) : loadError ? (
+          <p role="alert" className="p-4 text-sm text-destructive">
+            Completed containers could not be loaded.
+          </p>
+        ) : shown.length === 0 ? (
+          <EmptyState
+            title={rules.active ? "No completed containers match the filters." : "No done containers yet."}
+            className="min-h-0 rounded-none border-0 px-4 py-6"
+          />
         ) : (
           <div>
             <div className="overflow-x-auto">

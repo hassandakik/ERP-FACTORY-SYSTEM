@@ -114,7 +114,7 @@ export async function loadPostedTripPoSourceTx(
       "Financially posted revision has no matching frozen barcode evidence"
     );
   }
-await verifyTripPostingTx(tx,scope,financialId,revision,f);
+  await verifyTripPostingTx(tx, scope, financialId, revision, f);
   const { charges, bales } = await loadCharges(tx, financialId, scope, revision);
   if (charges.some((c) => c.lockedAt == null)) {
     throw new TripPoExportError(
@@ -122,7 +122,7 @@ await verifyTripPostingTx(tx,scope,financialId,revision,f);
       "Financial charge revision has unlocked entries; posting must be reconciled"
     );
   }
-await verifyUniqueTripBalesTx(tx,scope);
+  await verifyUniqueTripBalesTx(tx, scope);
   return {
     companyId: scope.companyId,
     orderId: scope.orderId,
@@ -232,7 +232,13 @@ export async function findTripPoExportTx(
     : null;
 }
 
-async function verifyTripPostingTx(tx:ExecuteTx,scope:TripPoScope,financialId:number,revision:number,f: Record<string,unknown>){
+async function verifyTripPostingTx(
+  tx: ExecuteTx,
+  scope: TripPoScope,
+  financialId: number,
+  revision: number,
+  f: Record<string, unknown>
+) {
   const [posted] = await query(
     tx,
     sql`

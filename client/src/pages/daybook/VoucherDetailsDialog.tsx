@@ -112,11 +112,11 @@ export function VoucherDetailsDialog({
       ? voucherNoteLabels.stockIssued[language]
       : selectedVoucher.description;
   const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
-  const isJournalTransfer = () => (selectedVoucher.voucherType === "Journal" &&
+  const isJournalTransfer = () =>
+    selectedVoucher.voucherType === "Journal" &&
     ((selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (") ||
-      (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for ")));
-  const isAutomaticFx =
-    isJournalTransfer();
+      (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for "));
+  const isAutomaticFx = isJournalTransfer();
   const mayCorrectFx =
     !crossCompanyPreview &&
     isAutomaticFx &&
@@ -132,48 +132,58 @@ export function VoucherDetailsDialog({
       ? projectGcOwnerWithdrawalForDisplay(viewVoucherEntries, entryBalances)
       : { entries: viewVoucherEntries, entryBalances };
 
-  const renderVoucherEntries = () => (viewEntriesLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : (
-                <div className="border rounded-lg overflow-hidden">
-                  {selectedVoucher.voucherType === "Purchase" ? (
-                    <PurchaseVoucherEntries
-                      viewVoucherEntries={viewVoucherEntries}
-                      purchaseOrderData={purchaseOrderData}
-                      readOnlyPreview={!!crossCompanyPreview}
-                      poSupplierBalance={poSupplierBalance}
-                      showAccountingEntries={
-                        (appMode === "properties" || company?.companyType === "properties") &&
-                        !hasRolePermission(user?.currentRole, "pos.terminal")
-                      }
-                      entryBalances={entryBalances}
-                      isPOSUser={isPOSUser}
-                      formatAmount={formatAmount}
-                      onOpenChange={onOpenChange}
-                      navigate={navigate}
-                    />
-                  ) : isSalesLike ? (
-                    renderSalesVoucherEntries(viewVoucherEntries, viewProfitFilter, isPOSUser, cashAccountBalance, entryBalances, selectedDialogRow, setSelectedDialogRow, formatAmount)
-                  ) : (
-                    <LedgerVoucherEntries
-                      selectedVoucher={selectedVoucher}
-                      viewVoucherEntries={gcOwnerWithdrawalPresentation.entries}
-                      isPOSUser={isPOSUser}
-                      isStockTransferType={isStockTransferType}
-                      transferDetail={transferDetail}
-                      cashAccountBalance={cashAccountBalance}
-                      entryBalances={gcOwnerWithdrawalPresentation.entryBalances}
-                      formatAmount={formatAmount}
-                      resolveEntryName={resolveEntryName}
-                      user={user}
-                    />
-                  )}
-                </div>
-              ));
+  const renderVoucherEntries = () =>
+    viewEntriesLoading ? (
+      <div className="space-y-2">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    ) : (
+      <div className="border rounded-lg overflow-hidden">
+        {selectedVoucher.voucherType === "Purchase" ? (
+          <PurchaseVoucherEntries
+            viewVoucherEntries={viewVoucherEntries}
+            purchaseOrderData={purchaseOrderData}
+            readOnlyPreview={!!crossCompanyPreview}
+            poSupplierBalance={poSupplierBalance}
+            showAccountingEntries={
+              (appMode === "properties" || company?.companyType === "properties") &&
+              !hasRolePermission(user?.currentRole, "pos.terminal")
+            }
+            entryBalances={entryBalances}
+            isPOSUser={isPOSUser}
+            formatAmount={formatAmount}
+            onOpenChange={onOpenChange}
+            navigate={navigate}
+          />
+        ) : isSalesLike ? (
+          renderSalesVoucherEntries(
+            viewVoucherEntries,
+            viewProfitFilter,
+            isPOSUser,
+            cashAccountBalance,
+            entryBalances,
+            selectedDialogRow,
+            setSelectedDialogRow,
+            formatAmount
+          )
+        ) : (
+          <LedgerVoucherEntries
+            selectedVoucher={selectedVoucher}
+            viewVoucherEntries={gcOwnerWithdrawalPresentation.entries}
+            isPOSUser={isPOSUser}
+            isStockTransferType={isStockTransferType}
+            transferDetail={transferDetail}
+            cashAccountBalance={cashAccountBalance}
+            entryBalances={gcOwnerWithdrawalPresentation.entryBalances}
+            formatAmount={formatAmount}
+            resolveEntryName={resolveEntryName}
+            user={user}
+          />
+        )}
+      </div>
+    );
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -242,7 +252,16 @@ export function VoucherDetailsDialog({
               />
             )}
             <div className="space-y-4">
-              {renderVoucherDetailsDialogDiv(showNoteItems, language, isRetailSale, viewEntriesLoading, isSalesLike, isPOSUser, viewProfitFilter, setViewProfitFilter)}
+              {renderVoucherDetailsDialogDiv(
+                showNoteItems,
+                language,
+                isRetailSale,
+                viewEntriesLoading,
+                isSalesLike,
+                isPOSUser,
+                viewProfitFilter,
+                setViewProfitFilter
+              )}
 
               {renderVoucherEntries()}
 

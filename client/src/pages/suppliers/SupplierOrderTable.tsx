@@ -1,6 +1,6 @@
+import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SupplierDetailDialogTabsSection.tsx
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { type SupplierPurchaseOrder } from "./supplierDisplay";
@@ -52,46 +52,27 @@ export function SupplierOrderTable({
   const displayedPOs = poHeaders.filteredRows;
   return (
     <div className="space-y-2">
-      {poHeaders.active && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>
-            Showing {displayedPOs.length} of {sortedPOs.length} purchase orders. Grand Total remains the full selected
-            supplier scope.
-          </span>
-          <button type="button" className="underline" onClick={poHeaders.clear}>
-            Clear column filters
-          </button>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
-        {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
-      </div>
-      <Table mobileLayout="cards" data-mobile-card-density="compact" wrapperClassName="max-h-[calc(90vh-340px)]">
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="h-9 text-xs font-semibold">
-              <span className="sm:hidden">Container</span>
-              <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
-            </TableHead>
-            <TableHead className="h-9 text-xs font-semibold">
-              <span className="sm:hidden">Import Date</span>
-              <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
-            </TableHead>
-            <TableHead className="h-9 text-xs font-semibold">
-              <span className="sm:hidden">Company</span>
-              <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
-            </TableHead>
-            <TableHead className="h-9 text-xs font-semibold">
-              <span className="sm:hidden">Destination</span>
-              <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
-            </TableHead>
-            <TableHead className="h-9 text-xs font-semibold text-end">Total</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {displayedPOs.map((po, idx: number) => (
-            <TableRow key={po.id} className="text-sm cursor-pointer" onClick={() => onPOClick(po)}>
-              <TableCell className="py-3">
+      <OrderFilters poHeaders={poHeaders} total={sortedPOs.length} />
+      <DataTable
+        rows={displayedPOs}
+        rowKey={(po) => po.id}
+        onRowClick={onPOClick}
+        rowProps={() => ({ className: "text-sm cursor-pointer" })}
+        wrapperClassName="max-h-[calc(90vh-340px)]"
+        emptyMessage="No purchase orders match these column rules."
+        columns={[
+          {
+            id: "container",
+            header: (
+              <>
+                <span className="sm:hidden">Container</span>
+                <span className="hidden sm:inline">{poHeaders.render("container", "desktop")}</span>
+              </>
+            ),
+            headerClassName: "h-9 text-xs font-semibold",
+            className: "py-3",
+            cell: (po, idx) => (
+              <>
                 {po.containerId ? (
                   <button
                     onClick={(e) => {
@@ -107,28 +88,60 @@ export function SupplierOrderTable({
                 ) : (
                   <span className="font-mono font-semibold">{po.containerNumber || "-"}</span>
                 )}
-              </TableCell>
-              <TableCell className="py-3 font-mono text-sm text-muted-foreground">
-                {po.importDate ? format(new Date(po.importDate), "dd MMM yyyy") : "-"}
-              </TableCell>
-              <TableCell className="py-3">
+              </>
+            ),
+          },
+          {
+            id: "date",
+            header: (
+              <>
+                <span className="sm:hidden">Import Date</span>
+                <span className="hidden sm:inline">{poHeaders.render("importDate", "desktop")}</span>
+              </>
+            ),
+            headerClassName: "h-9 text-xs font-semibold",
+            className: "py-3 font-mono text-sm text-muted-foreground",
+            cell: (po) => <>{po.importDate ? format(new Date(po.importDate), "dd MMM yyyy") : "-"}</>,
+          },
+          {
+            id: "company",
+            header: (
+              <>
+                <span className="sm:hidden">Company</span>
+                <span className="hidden sm:inline">{poHeaders.render("company", "desktop")}</span>
+              </>
+            ),
+            headerClassName: "h-9 text-xs font-semibold",
+            className: "py-3",
+            cell: (po) => (
+              <>
                 <Badge variant="secondary" className="text-xs">
                   {po.companyName}
                 </Badge>
-              </TableCell>
-              <TableCell className="py-3 text-sm">{po.destinationCompanyName || "Unassigned"}</TableCell>
-              <TableCell className="py-3 text-end font-mono font-semibold">{formatAmount(po.totalAmount)}</TableCell>
-            </TableRow>
-          ))}
-          {displayedPOs.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                No purchase orders match these column rules.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+              </>
+            ),
+          },
+          {
+            id: "destination",
+            header: (
+              <>
+                <span className="sm:hidden">Destination</span>
+                <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
+              </>
+            ),
+            headerClassName: "h-9 text-xs font-semibold",
+            className: "py-3 text-sm",
+            cell: (po) => <>{po.destinationCompanyName || "Unassigned"}</>,
+          },
+          {
+            id: "total",
+            header: "Total",
+            headerClassName: "h-9 text-xs font-semibold text-end",
+            className: "py-3 text-end font-mono font-semibold",
+            cell: (po) => <>{formatAmount(po.totalAmount)}</>,
+          },
+        ]}
+      />
       <div className="flex justify-end">
         <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm">
           <span className="text-muted-foreground">
@@ -138,5 +151,26 @@ export function SupplierOrderTable({
         </div>
       </div>
     </div>
+  );
+}
+function OrderFilters({ poHeaders, total }: { poHeaders: ReturnType<typeof useSupplierOrderMenus>; total: number }) {
+  return (
+    <>
+      {" "}
+      {poHeaders.active && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            Showing {poHeaders.filteredRows.length} of {total} purchase orders. Grand Total remains the full selected
+            supplier scope.
+          </span>
+          <button type="button" className="underline" onClick={poHeaders.clear}>
+            Clear column filters
+          </button>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
+        {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
+      </div>
+    </>
   );
 }

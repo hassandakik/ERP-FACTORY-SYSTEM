@@ -25,7 +25,13 @@ import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
 import { relinkHandoverTx } from "./statementHandoverLinks";
 import { withOpeningLine } from "./statementHandoverOpeningLine";
 import { defined } from "@shared/defined";
-import { STATEMENT_HANDOVER_ACTION, type StatementHandoverActor, lockPair, liveLines, createHandoverSuccessor } from "./statementHandoverAccounts";
+import {
+  STATEMENT_HANDOVER_ACTION,
+  type StatementHandoverActor,
+  lockPair,
+  liveLines,
+  createHandoverSuccessor,
+} from "./statementHandoverAccounts";
 export { STATEMENT_HANDOVER_ACTION, type StatementHandoverActor } from "./statementHandoverAccounts";
 
 /**

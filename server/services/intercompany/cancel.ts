@@ -49,7 +49,11 @@ async function applyLinkedCancellationTx(
   historicalCancellationRehearsal: boolean
 ) {
   const lockAndReleaseCancelledTradeResult = await lockAndReleaseCancelledTrade(
-    { trade, fingerprint }, tx, input, actor, historicalCancellationRehearsal
+    { trade, fingerprint },
+    tx,
+    input,
+    actor,
+    historicalCancellationRehearsal
   );
   if (lockAndReleaseCancelledTradeResult.done) return lockAndReleaseCancelledTradeResult.value;
   const { fresh, data, amount, totalReleased, accountingBasis, destinationBasisAccountId } =

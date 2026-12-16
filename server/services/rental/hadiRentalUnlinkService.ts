@@ -129,8 +129,20 @@ async function loadRentalEvidenceTx(tx: DbTransaction, lock: boolean) {
     )
     .orderBy(propertyUnitDocuments.id);
 
-
-  return {asOf, source, months, payments, proofVouchers, proof, cash, cashOwner, accrualIds, accrualEntries,destinationUnits,documents};
+  return {
+    asOf,
+    source,
+    months,
+    payments,
+    proofVouchers,
+    proof,
+    cash,
+    cashOwner,
+    accrualIds,
+    accrualEntries,
+    destinationUnits,
+    documents,
+  };
 }
 function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvidenceTx>>) {
   const { asOf, source, months, payments, proof, cashOwner, accrualIds, accrualEntries, destinationUnits } = evidence;
@@ -226,10 +238,11 @@ function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvid
     check(credited.gte(outstanding), "Unpaid rental months exceed the original payable voucher credit.");
   }
 }
-async function loadPlan(tx:DbTransaction,lock:boolean){
- const evidence=await loadRentalEvidenceTx(tx,lock);
- verifyRentalEvidence(evidence);
- const {asOf,source,months,payments,proofVouchers,proof,cash,accrualEntries,destinationUnits,documents}=evidence;
+async function loadPlan(tx: DbTransaction, lock: boolean) {
+  const evidence = await loadRentalEvidenceTx(tx, lock);
+  verifyRentalEvidence(evidence);
+  const { asOf, source, months, payments, proofVouchers, proof, cash, accrualEntries, destinationUnits, documents } =
+    evidence;
   const planHash = createHash("sha256")
     .update(
       JSON.stringify({

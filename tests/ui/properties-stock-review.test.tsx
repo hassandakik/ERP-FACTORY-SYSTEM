@@ -1,20 +1,20 @@
+import * as companyContext from "@/contexts/CompanyContext";
+import * as uploads from "@/pages/poimport/PropertiesIntercompanyPOImportTypes";
+import * as requests from "@/lib/queryClient";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, act, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, it, expect, vi } from "vitest";
 import type { ReactNode } from "react";
 import { usePropertiesIntercompanyPOImportState } from "@/pages/poimport/usePropertiesIntercompanyPOImportState";
 
-const state = vi.hoisted(() => ({ company: 1, post: vi.fn() }));
-vi.mock("@/contexts/CompanyContext", () => ({
-  useCompany: () => ({ selectedCompany: { companyType: "properties", role: "Admin", id: state.company } }),
-}));
-vi.mock("@/contexts/ApplicationLanguageContext", () => ({ useApplicationLanguageCode: () => "en" }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock("@/lib/queryClient", () => ({ queryClient: { invalidateQueries: vi.fn() }, apiRequest: vi.fn() }));
-vi.mock("@/pages/poimport/PropertiesIntercompanyPOImportTypes", () => ({
-  API: "/api/intercompany-container-trading",
-  postForm: state.post,
-}));
+const state = { company: 1, post: vi.spyOn(uploads, "postForm") };
+vi.spyOn(companyContext, "useCompany").mockImplementation(
+  () =>
+    ({ selectedCompany: { companyType: "properties", role: "Admin", id: state.company } }) as ReturnType<
+      typeof companyContext.useCompany
+    >
+);
+vi.spyOn(requests.queryClient, "invalidateQueries").mockResolvedValue(undefined);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

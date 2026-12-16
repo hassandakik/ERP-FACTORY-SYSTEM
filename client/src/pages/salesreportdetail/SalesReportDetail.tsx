@@ -10,110 +10,61 @@ import { SalesReportItemsView } from "./components/SalesReportItemsView";
 import type { SalesReportItem } from "./types";
 
 export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQueryEnabled?: boolean } = {}) {
-  const {
-    handleBack,
-    formatAmount,
-    hasUnverifiedZmw,
-    plFilter,
-    setPlFilter,
-    plBasis,
-    setPlBasis,
-    expandedItems,
-    setExpandedItems,
-    expandedLocations,
-    setExpandedLocations,
-    viewMode,
-    setViewMode,
-    expandedVouchers,
-    setExpandedVouchers,
-    ITEM_COLUMNS,
-    hiddenColumns,
-    setHiddenColumns,
-    col,
-    toggleColumn,
-    displayDate,
-    hasSelectedPeriod,
-    grouping,
-    allCompanies,
-    selectedCompanyId,
-    isCreditSaleParam,
-    searchTerm,
-    items,
-    error,
-    isError,
-    isFetching,
-    isPending,
-    refetch,
-    itemGroups,
-    locationColorMap,
-    multipleLocations,
-    toggleItem,
-    toggleLocation,
-    creditCustomerLabel,
-    totalQty,
-    totalSales,
-    totalCost,
-    totalConfiguredCost,
-    costProfit,
-    configuredProfit,
-    voucherGroups,
-    toggleVoucher,
-    lineRules,
-  } = useSalesReportDetailModel();
+  const model = useSalesReportDetailModel();
 
-  const stockQueryHref = makeStockQueryHref(stockQueryEnabled,selectedCompanyId,allCompanies);
+  const stockQueryHref = makeStockQueryHref(stockQueryEnabled, model.selectedCompanyId, model.allCompanies);
 
-  const hasVisibleSales = viewMode === "items" ? itemGroups.length > 0 : voucherGroups.length > 0;
+  const hasVisibleSales = model.viewMode === "items" ? model.itemGroups.length > 0 : model.voucherGroups.length > 0;
 
   return (
     <div className="flex flex-col gap-4 p-3 sm:p-6 w-full min-w-0">
       <SalesReportDetailHeader
-        handleBack={handleBack}
-        displayDate={displayDate}
-        isCreditSaleParam={isCreditSaleParam}
-        creditCustomerLabel={creditCustomerLabel}
-        grouping={grouping}
-        searchTerm={searchTerm}
-        plFilter={plFilter}
-        setPlFilter={setPlFilter}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        voucherGroups={voucherGroups}
-        expandedVouchers={expandedVouchers}
-        setExpandedVouchers={setExpandedVouchers}
-        itemGroups={itemGroups}
-        expandedItems={expandedItems}
-        setExpandedItems={setExpandedItems}
-        setExpandedLocations={setExpandedLocations}
-        hiddenColumns={hiddenColumns}
-        setHiddenColumns={setHiddenColumns}
-        ITEM_COLUMNS={ITEM_COLUMNS}
-        toggleColumn={toggleColumn}
-        plBasis={plBasis}
-        setPlBasis={setPlBasis}
+        handleBack={model.handleBack}
+        displayDate={model.displayDate}
+        isCreditSaleParam={model.isCreditSaleParam}
+        creditCustomerLabel={model.creditCustomerLabel}
+        grouping={model.grouping}
+        searchTerm={model.searchTerm}
+        plFilter={model.plFilter}
+        setPlFilter={model.setPlFilter}
+        viewMode={model.viewMode}
+        setViewMode={model.setViewMode}
+        voucherGroups={model.voucherGroups}
+        expandedVouchers={model.expandedVouchers}
+        setExpandedVouchers={model.setExpandedVouchers}
+        itemGroups={model.itemGroups}
+        expandedItems={model.expandedItems}
+        setExpandedItems={model.setExpandedItems}
+        setExpandedLocations={model.setExpandedLocations}
+        hiddenColumns={model.hiddenColumns}
+        setHiddenColumns={model.setHiddenColumns}
+        ITEM_COLUMNS={model.ITEM_COLUMNS}
+        toggleColumn={model.toggleColumn}
+        plBasis={model.plBasis}
+        setPlBasis={model.setPlBasis}
       />
 
-      {isError && (
+      {model.isError && (
         <ErrorState
           title="Could not load sales details"
-          description={items.length > 0 ? "Showing the last loaded sales details." : error?.message}
+          description={model.items.length > 0 ? "Showing the last loaded sales details." : model.error?.message}
           actionLabel="Retry"
-          onAction={() => void refetch()}
-          actionPending={isFetching}
+          onAction={() => void model.refetch()}
+          actionPending={model.isFetching}
         />
       )}
-      {hasSelectedPeriod && !isPending && lineRules.controls}
-      {!hasSelectedPeriod ? (
+      {model.hasSelectedPeriod && !model.isPending && model.lineRules.controls}
+      {!model.hasSelectedPeriod ? (
         <EmptyState title="Select a period from the Sales Report" />
-      ) : isPending ? (
+      ) : model.isPending ? (
         <LoadingState title="Loading sales details…" />
       ) : !hasVisibleSales ? (
-        !isError && (
+        !model.isError && (
           <EmptyState
             title={
-              items.length === 0
+              model.items.length === 0
                 ? "No sales data found for this period."
-                : lineRules.noMatches
+                : model.lineRules.noMatches
                   ? "No sales match the column filters."
                   : "No sales match the selected filters."
             }
@@ -121,51 +72,68 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
         )
       ) : (
         <div className="space-y-4">
-          {hasUnverifiedZmw && (
+          {model.hasUnverifiedZmw && (
             <p className="text-sm text-muted-foreground" role="status">
               Some older Kwacha sales could not be reconciled to their original posted amounts. Their displayed values
               are estimates.
             </p>
           )}
           <SalesReportSummaryCards
-            totalQty={totalQty}
-            totalSales={totalSales}
-            totalCost={totalCost}
-            costProfit={costProfit}
-            totalConfiguredCost={totalConfiguredCost}
-            configuredProfit={configuredProfit}
-            formatAmount={formatAmount}
+            totalQty={model.totalQty}
+            totalSales={model.totalSales}
+            totalCost={model.totalCost}
+            costProfit={model.costProfit}
+            totalConfiguredCost={model.totalConfiguredCost}
+            configuredProfit={model.configuredProfit}
+            formatAmount={model.formatAmount}
           />
 
           {/* By-Sale table */}
-          {viewMode === "bySale" && (
-            renderSalesReportBySaleView(allCompanies, voucherGroups, stockQueryHref, expandedVouchers, toggleVoucher, col, plFilter, formatAmount)
-          )}
+          {model.viewMode === "bySale" &&
+            renderSalesReportBySaleView(
+              model.allCompanies,
+              model.voucherGroups,
+              stockQueryHref,
+              model.expandedVouchers,
+              model.toggleVoucher,
+              model.col,
+              model.plFilter,
+              model.formatAmount
+            )}
 
           {/* Item-grouped table */}
-          {viewMode === "items" && (
+          {model.viewMode === "items" && (
             <Card>
               <CardContent className="p-0">
                 <SalesReportItemsView
-                  itemGroups={itemGroups}
-                  expandedItems={expandedItems}
-                  toggleItem={toggleItem}
-                  expandedLocations={expandedLocations}
-                  toggleLocation={toggleLocation}
-                  locationColorMap={locationColorMap}
-                  multipleLocations={multipleLocations}
-                  col={col}
-                  plFilter={plFilter}
-                  totalQty={totalQty}
-                  totalSales={totalSales}
-                  totalCost={totalCost}
-                  totalConfiguredCost={totalConfiguredCost}
-                  costProfit={costProfit}
-                  configuredProfit={configuredProfit}
-                  formatAmount={formatAmount}
+                  itemGroups={model.itemGroups}
+                  expandedItems={model.expandedItems}
+                  toggleItem={model.toggleItem}
+                  expandedLocations={model.expandedLocations}
+                  toggleLocation={model.toggleLocation}
+                  locationColorMap={model.locationColorMap}
+                  multipleLocations={model.multipleLocations}
+                  col={model.col}
+                  plFilter={model.plFilter}
+                  totalQty={model.totalQty}
+                  totalSales={model.totalSales}
+                  totalCost={model.totalCost}
+                  totalConfiguredCost={model.totalConfiguredCost}
+                  costProfit={model.costProfit}
+                  configuredProfit={model.configuredProfit}
+                  formatAmount={model.formatAmount}
                 />
 
-                {renderSalesReportItemMobileView(itemGroups, expandedItems, toggleItem, multipleLocations, locationColorMap, formatAmount, expandedLocations, toggleLocation)}
+                {renderSalesReportItemMobileView(
+                  model.itemGroups,
+                  model.expandedItems,
+                  model.toggleItem,
+                  model.multipleLocations,
+                  model.locationColorMap,
+                  model.formatAmount,
+                  model.expandedLocations,
+                  model.toggleLocation
+                )}
               </CardContent>
             </Card>
           )}

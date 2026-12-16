@@ -1,17 +1,9 @@
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useForm } from "react-hook-form";
 // Extracted from ./DeductionsView.tsx
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FactoryWorker } from "@shared/schema";
 import { useDeductionsViewState } from "./useDeductionsViewState";
@@ -26,34 +18,29 @@ export function AddDeductionDialog({
   workers,
   createMutation,
 }: Pick<DeductionState, "addOpen" | "setAddOpen" | "form" | "setForm" | "workers" | "createMutation">) {
+  const dialog = useForm({ values: form, mode: "onChange" });
+  const blocked = !form.workerId || !form.amount || !form.deductionDate;
   return (
-    <Dialog open={addOpen} onOpenChange={setAddOpen}>
-      <DialogContent data-testid="dialog-add-deduction">
-        <DialogHeader>
-          <DialogTitle>Add Worker Deduction</DialogTitle>
-          <DialogDescription>
-            This deduction will be applied when payroll is next generated for this worker.
-          </DialogDescription>
-        </DialogHeader>
-        <DeductionFormFields {...{ form, setForm, workers }} />
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setAddOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => createMutation.mutate()}
-            disabled={!form.workerId || !form.amount || !form.deductionDate || createMutation.isPending}
-            data-testid="button-submit-deduction"
-          >
-            {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
-            Save Deduction
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={addOpen}
+      onOpenChange={setAddOpen}
+      form={dialog}
+      title="Add Worker Deduction"
+      description="This deduction will be applied when payroll is next generated for this worker."
+      contentTestId="dialog-add-deduction"
+      submitTestId="button-submit-deduction"
+      submitLabel="Save Deduction"
+      pending={createMutation.isPending}
+      submitDisabled={blocked}
+      otherErrors="caller"
+      onSubmit={() => {
+        if (!blocked) return createMutation.mutateAsync();
+      }}
+    >
+      <DeductionFormFields {...{ form, setForm, workers }} />
+    </FormDialog>
   );
 }
-
 function DeductionFormFields({ form, setForm, workers }: Pick<DeductionState, "form" | "setForm" | "workers">) {
   return (
     <div className="space-y-3">

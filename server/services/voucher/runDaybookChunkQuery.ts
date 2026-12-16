@@ -1,9 +1,12 @@
-// Extracted from ./daybookPaginationQueries.ts
 import type { Request, Response } from "express";
 import { pool } from "../../db";
 import { parsePositiveInt } from "../../lib/listPagination";
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "./daybookPaginationRoutesHelpers";
-import { daybookChunkScope, decodeDaybookCursor, sendDaybookChunk } from "./daybookPaginationRoutesRequest";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../../routes/voucher/daybookPaginationRoutesHelpers";
+import {
+  daybookChunkScope,
+  decodeDaybookCursor,
+  sendDaybookChunk,
+} from "../../routes/voucher/daybookPaginationRoutesRequest";
 
 /**
  * The `$n` placeholder for a parameter position (values.push(...) returns the

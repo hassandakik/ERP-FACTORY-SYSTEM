@@ -30,7 +30,10 @@ const employeeColumns = defineLoadedTableColumns(
   ["employee", "code"] as const,
   { employee: "Employee", code: "Code" },
   { employee: "text", code: "text" },
-  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code }
+  {
+    employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
+    code: (r: EmployeeRow) => r.code,
+  }
 );
 
 export default function FactoryEmployeeWithdrawalsTab() {
@@ -61,9 +64,14 @@ export default function FactoryEmployeeWithdrawalsTab() {
   } = useFactoryEmployeeWithdrawalsTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !singleOpen && !bulkOpen;
-  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-balances", "Employee column filters");
+  const rules = useToolbarColumnRules(
+    ready ? employees : [],
+    employeeColumns,
+    JSON.stringify([company?.id, company?.role, ready]),
+    "employee-balances",
+    "Employee column filters"
+  );
   const shown = ready ? rules.filteredRows : employees;
-
 
   return (
     <div className="space-y-4">
@@ -83,8 +91,16 @@ export default function FactoryEmployeeWithdrawalsTab() {
         )}
       </div>
 
-      {listComplete ? rules.controls : employeesData && <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
-      {ready && rules.active && !shown.length && <p className="text-sm text-muted-foreground">No matching employees.</p>}
+      {listComplete
+        ? rules.controls
+        : employeesData && (
+            <p className="text-xs text-muted-foreground">
+              The complete employee directory is not confirmed. Column filters are unavailable.
+            </p>
+          )}
+      {ready && rules.active && !shown.length && (
+        <p className="text-sm text-muted-foreground">No matching employees.</p>
+      )}
       {isError && !employeesData ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       ) : employees.length === 0 ? (

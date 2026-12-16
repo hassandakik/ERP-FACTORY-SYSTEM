@@ -24,7 +24,7 @@ import {
   type RequestSchemas,
 } from "../../../../lib/validateRequest";
 import { getSessionUserId } from "../../../../lib/requestContext";
-import { loadTripColumns } from "./loadTripColumns";
+import { loadTripColumns } from "../../../../services/factory/customer-orders/order-crud/loadTripColumns";
 
 // The handler's parseId keeps its own "Valid order and customer IDs required" check.
 const changeCustomerInput = {

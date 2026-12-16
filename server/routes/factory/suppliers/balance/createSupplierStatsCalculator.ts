@@ -12,7 +12,10 @@ import {
 import { computeSupplierContainerTotals } from "./computeSupplierContainerTotals";
 import { computeSupplierContainerPipeline } from "./computeSupplierContainerPipeline";
 import { indexSupplierRows, indexSupplierTransfers, supplierRows } from "./indexSupplierRows";
-import { addSupplierFxTransfers, weightedContainerFxRate } from "./weightedContainerFxRate";
+import {
+  addSupplierFxTransfers,
+  weightedContainerFxRate,
+} from "../../../../services/factory/suppliers/balance/weightedContainerFxRate";
 
 export function createSupplierStatsCalculator({
   allFxTransfers,

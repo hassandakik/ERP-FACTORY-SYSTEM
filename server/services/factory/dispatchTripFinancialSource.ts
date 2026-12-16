@@ -17,7 +17,13 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
-import { idString, type Row, type DispatchSourceBale, type DispatchFinancialSourceSnapshot, type DispatchSourceInput } from "./dispatchTripFinancialSourceHelpers";
+import {
+  idString,
+  type Row,
+  type DispatchSourceBale,
+  type DispatchFinancialSourceSnapshot,
+  type DispatchSourceInput,
+} from "./dispatchTripFinancialSourceHelpers";
 import { refuse } from "./DispatchFinancialSourceError";
 export { DispatchFinancialSourceError } from "./DispatchFinancialSourceError";
 export type {
@@ -269,13 +275,16 @@ export async function loadDispatchTripFinancialSource(
     })),
   });
   // Keep the fingerprint stable after the reviewed amounts are saved to the loading.
-  const missing = new Set(orderBalesRows.filter((row) => Number(row.savedPrice) === 0)
-    .map((row) => Number(row.baleId)));
-  const sellingPriceBaleIds = source.bales.filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
+  const missing = new Set(
+    orderBalesRows.filter((row) => Number(row.savedPrice) === 0).map((row) => Number(row.baleId))
+  );
+  const sellingPriceBaleIds = source.bales
+    .filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
     .map((b) => b.baleId);
   const resolved = sellingPriceBaleIds.length ? { ...source, sellingPriceBaleIds } : source;
   if (!isJnah27(source)) return resolved;
-  const amendments = resultRows(await tx.execute(sql`
+  const amendments = resultRows(
+    await tx.execute(sql`
     SELECT e.details->>'original' AS original, e.details->>'amended' AS amended
       FROM factory_dispatch_financial_events e
       JOIN factory_dispatch_trip_financials f
@@ -285,11 +294,15 @@ export async function loadDispatchTripFinancialSource(
        AND e.event_type=${jnah27.event}
        AND ((f.status='REVERSED' AND f.posting_revision=1)
          OR (f.status IN ('POSTED','CONSOLIDATED') AND f.posting_revision=2))
-  `));
+  `)
+  );
   if (!amendments.length) return resolved;
   const amended = amendJnahSource(source);
-  if (amendments.length !== 1 || amendments[0].original !== source.sourceFingerprint ||
-      amendments[0].amended !== amended.sourceFingerprint) {
+  if (
+    amendments.length !== 1 ||
+    amendments[0].original !== source.sourceFingerprint ||
+    amendments[0].amended !== amended.sourceFingerprint
+  ) {
     throw new Error("Dispatch #27 amendment evidence is missing or inconsistent");
   }
   return amended;

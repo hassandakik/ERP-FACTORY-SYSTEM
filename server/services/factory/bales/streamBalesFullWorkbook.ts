@@ -1,4 +1,3 @@
-// Extracted from ./balesExportRoutes.ts
 import type { Response } from "express";
 import {
   applyFactoryOperationalPrintBrand,

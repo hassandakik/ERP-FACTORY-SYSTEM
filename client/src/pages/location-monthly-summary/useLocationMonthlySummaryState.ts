@@ -19,7 +19,12 @@ import {
 } from "@shared/stockMovementMonthlyHeaders";
 import { useCompany } from "@/contexts/CompanyContext";
 import { formatNumber } from "@/lib/format/numbers";
-import { useView, type MonthlyData, type MonthlyDetailResponse, type LocationMonthlySummaryData } from "./LocationMonthlySummaryData";
+import {
+  useView,
+  type MonthlyData,
+  type MonthlyDetailResponse,
+  type LocationMonthlySummaryData,
+} from "./LocationMonthlySummaryData";
 export { type MonthlyData } from "./LocationMonthlySummaryData";
 
 export function toSafeNumber(value: unknown): number {

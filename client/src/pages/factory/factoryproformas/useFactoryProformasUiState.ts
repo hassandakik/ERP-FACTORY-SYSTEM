@@ -121,7 +121,12 @@ export function useFactoryProformasUiState() {
   const expandedProformaIdList = Array.from(expandedProformaIds).sort((a, b) => a - b);
   const expandedProformaQueries = useQueries({
     queries: expandedProformaIdList.map((proformaId) => ({
-      queryKey: companyQueryKey("/api/factory/customer-proformas", selectedCompany?.id, proformaId, selectedCompany?.role ?? null),
+      queryKey: companyQueryKey(
+        "/api/factory/customer-proformas",
+        selectedCompany?.id,
+        proformaId,
+        selectedCompany?.role ?? null
+      ),
       placeholderData: () => undefined,
       queryFn: async () => {
         const response = await modeApiRequest("GET", `/api/factory/customer-proformas/${proformaId}`);

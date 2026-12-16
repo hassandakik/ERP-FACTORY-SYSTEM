@@ -50,8 +50,17 @@ export async function rebuildSaleItems(
     preservedItems?: ReadonlyMap<PosEditSaleItemInput, SalesItemRow>;
   }
 ): Promise<RebuildSaleItemsResult> {
-  const { voucherId, targetLocationId, items, oldItemsMap, canSellNegativeStock, companyId, canonicalRevision, useExactErpCost = false, preservedItems } =
-    params;
+  const {
+    voucherId,
+    targetLocationId,
+    items,
+    oldItemsMap,
+    canSellNegativeStock,
+    companyId,
+    canonicalRevision,
+    useExactErpCost = false,
+    preservedItems,
+  } = params;
 
   const sortedNewItems = [...items].sort(
     (a: { stockItemId: number }, b: { stockItemId: number }) => a.stockItemId - b.stockItemId
@@ -71,13 +80,16 @@ export async function rebuildSaleItems(
     if (preserved) {
       const exactRelief = toInventoryDecimal(preserved.valueMoved);
       const costPrice = sellQty.isZero() ? toInventoryDecimal(preserved.costPrice) : exactRelief.dividedBy(sellQty);
-      await tx.update(salesItems).set({
-        sellingPrice: inventoryUnitCost(effectiveSellingPrice),
-        totalSales: inventoryMoney(totalSales),
-        costPrice: inventoryUnitCost(costPrice),
-        totalCost: inventoryMoney(exactRelief),
-        profit: inventoryMoney(subtractInventoryValues(totalSales, exactRelief)),
-      }).where(and(eq(salesItems.id, preserved.id), eq(salesItems.voucherId, voucherId)));
+      await tx
+        .update(salesItems)
+        .set({
+          sellingPrice: inventoryUnitCost(effectiveSellingPrice),
+          totalSales: inventoryMoney(totalSales),
+          costPrice: inventoryUnitCost(costPrice),
+          totalCost: inventoryMoney(exactRelief),
+          profit: inventoryMoney(subtractInventoryValues(totalSales, exactRelief)),
+        })
+        .where(and(eq(salesItems.id, preserved.id), eq(salesItems.voucherId, voucherId)));
       relieved = relieved.plus(exactRelief);
       grandTotal = addInventoryValues(grandTotal, totalSales);
       totalSupplierCostEdit = addInventoryValues(totalSupplierCostEdit, exactRelief);
@@ -100,8 +112,18 @@ export async function rebuildSaleItems(
     }
 
     const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
-    const costPrice = toInventoryDecimal((oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
-    const { issued, configuredPrice } = await loadIssued(tx, stockItemId, targetLocationId, sellQty, companyId, voucherId);
+    const costPrice = toInventoryDecimal(
+      (oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ??
+        inventoryRecord?.averageRate
+    );
+    const { issued, configuredPrice } = await loadIssued(
+      tx,
+      stockItemId,
+      targetLocationId,
+      sellQty,
+      companyId,
+      voucherId
+    );
     const exactRelief = relievedValue(issued);
     // For ERP, use the same exact cost for the sale's profit, inventory
     // evidence and COGS. Supplier-partner commercial costing is unchanged.

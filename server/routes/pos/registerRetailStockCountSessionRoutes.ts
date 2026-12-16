@@ -20,8 +20,14 @@ import {
 import { retailStockCountHistoryContract } from "@shared/retailStockCountHistoryHeaders";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import { respondStockCountError, requireStockCountSessionCompany } from "./requireStockCountSessionCompany";
-export { respondStockCountError, requireStockCountSessionCompany } from "./requireStockCountSessionCompany";
+import {
+  respondStockCountError,
+  requireStockCountSessionCompany,
+} from "../../services/pos/requireStockCountSessionCompany";
+export {
+  respondStockCountError,
+  requireStockCountSessionCompany,
+} from "../../services/pos/requireStockCountSessionCompany";
 
 const createSchema = z.strictObject({
   locationId: z.coerce.number().int().positive(),

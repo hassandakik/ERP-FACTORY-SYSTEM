@@ -1,4 +1,3 @@
-// Extracted from ./registerPosImportRoutes.ts
 import type { Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -7,7 +6,7 @@ import { db } from "../../db";
 import { generateInvoicePdf } from "../../helpers/generateInvoicePdf";
 import { generateStockPdf } from "../../helpers/generateStockPdf";
 import { getErpExportVisibility } from "../../helpers/exportVisibility";
-import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../../services/whatsappService";
+import { sendWhatsAppFileByUploadPos, sendWhatsAppFileToChatIdPos } from "../whatsappService";
 import { companies } from "@shared/schema";
 
 /** After an import: the invoice PDF and the location's stock report go to its WhatsApp group. */

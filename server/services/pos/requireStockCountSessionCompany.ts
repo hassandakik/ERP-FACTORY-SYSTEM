@@ -1,4 +1,3 @@
-// Extracted from ./registerRetailStockCountSessionRoutes.ts
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { retailStockCountSessions } from "@shared/schema";
@@ -7,9 +6,9 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import {
   RetailStockCountConflictError,
   RetailStockCountValidationError,
-} from "../../services/retail/retail-stock-count/retailStockCount";
-import { requireRetailLocationScope } from "./retailLocationAccess";
-import { requireRetailCompany } from "./retailPosContext";
+} from "../retail/retail-stock-count/retailStockCount";
+import { requireRetailLocationScope } from "../../routes/pos/retailLocationAccess";
+import { requireRetailCompany } from "../../routes/pos/retailPosContext";
 
 export function respondStockCountError(res: Parameters<Parameters<Express["post"]>[1]>[1], error: unknown): void {
   if (error instanceof RetailStockCountConflictError) {

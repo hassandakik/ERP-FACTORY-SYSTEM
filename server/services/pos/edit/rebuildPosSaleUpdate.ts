@@ -173,10 +173,14 @@ export async function rebuildPosSaleUpdate(
   // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
   await rebalanceVoucherRoundingTx(tx, { companyId: lockedVoucher.companyId, voucherId });
 
-  const isGoldenCoastCashSale = () => (isGoldenCoastEdit && clientSaleId && !isCreditSale);
+  const isGoldenCoastCashSale = () => isGoldenCoastEdit && clientSaleId && !isCreditSale;
   if (isGoldenCoastCashSale()) {
     const oldPaymentEntry = oldEntries.find((entry) => toMoney(entry.debitAmount).gt(0));
-    const {normalizedPaymentId,normalizedPaymentType}=resolveGoldenCoastPayment(rawPaymentAccountType,rawPaymentAccountId,oldPaymentEntry);
+    const { normalizedPaymentId, normalizedPaymentType } = resolveGoldenCoastPayment(
+      rawPaymentAccountType,
+      rawPaymentAccountId,
+      oldPaymentEntry
+    );
     const payableAmount = Math.max(
       0,
       spPayableAfterDeduction(
@@ -200,7 +204,14 @@ export async function rebuildPosSaleUpdate(
     });
   }
 
-  await recordPeriodicRestatementTx(tx,lockedVoucher.companyId,voucherId,canonicalRevision,isSpCompanyEdit,restatementResiduals);
+  await recordPeriodicRestatementTx(
+    tx,
+    lockedVoucher.companyId,
+    voucherId,
+    canonicalRevision,
+    isSpCompanyEdit,
+    restatementResiduals
+  );
   // Perpetual inventory (wave 8.1): the edited sale's COGS replaces the old one.
   if (!isSpCompanyEdit) {
     await postSaleCogsTx(tx, {

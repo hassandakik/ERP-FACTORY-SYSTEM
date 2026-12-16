@@ -34,7 +34,7 @@ import {
   buildPaymentReceiptEditRequest,
   correctClosedPaymentReceiptTx,
   assertPaymentReceiptEditableTx,
-} from "./buildPaymentReceiptEditRequest";
+} from "../../services/vouchers/buildPaymentReceiptEditRequest";
 export { buildLegacyPaymentReceiptEditTarget } from "./buildLegacyPaymentReceiptEditTarget";
 
 /** Only active Payment/Receipt -> active Payment/Receipt edits are served here; the rest stay on the legacy route. */

@@ -6,7 +6,11 @@ import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useOrphanedRecordsPageModel } from "./OrphanedRecordsPageModel";
 import type { StockGroupArchive } from "./orphanedRecordsTypes";
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "../stock-ledger/stockReportColumnMenus";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
 import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 
@@ -16,7 +20,9 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
   const definitions: StockReportColumn<StockGroupArchive>[] = buildDefinitions(costsAllowed);
   const menus = useStockReportColumnMenus(
     orp.archivesLoading || orp.archivesError ? [] : orp.stockGroupArchives,
-    definitions, JSON.stringify(["stock-group-archives", orp.archivesLoading, orp.archivesError]), "archived-stock-group"
+    definitions,
+    JSON.stringify(["stock-group-archives", orp.archivesLoading, orp.archivesError]),
+    "archived-stock-group"
   );
   const visible = orp.archivesError ? orp.stockGroupArchives : menus.filteredRows;
   const header = (field: string, label: string) =>
@@ -43,8 +49,15 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
         renderNoArchivedStockGroups()
       ) : (
         <>
-          {!orp.archivesError && <StockReportColumnControls menus={menus} note="Filters affect only displayed archives; restore and delete remain individual-record actions." />}
-          {visible.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No archives match these filters.</p>}
+          {!orp.archivesError && (
+            <StockReportColumnControls
+              menus={menus}
+              note="Filters affect only displayed archives; restore and delete remain individual-record actions."
+            />
+          )}
+          {visible.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">No archives match these filters.</p>
+          )}
           <div className="hidden md:block phone-land:hidden">
             <Table mobileLayout="cards">
               {renderTableHeader(header, costsAllowed)}
@@ -61,9 +74,11 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     <TableCell className="text-end font-mono" data-testid={`text-archive-qty-${archive.id}`}>
                       {parseFloat(archive.totalQuantity).toFixed(3)}
                     </TableCell>
-{costsAllowed && <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
-                      {orp.formatAmount(archive.totalValue)}
-                    </TableCell>}
+                    {costsAllowed && (
+                      <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
+                        {orp.formatAmount(archive.totalValue)}
+                      </TableCell>
+                    )}
                     <TableCell data-testid={`text-archive-date-${archive.id}`}>
                       {orp.formatDisplayDate(archive.archivedAt)}
                     </TableCell>
@@ -112,10 +127,12 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     <p className="text-xs text-muted-foreground">Qty</p>
                     <p className="font-mono">{parseFloat(archive.totalQuantity).toFixed(3)}</p>
                   </div>
-                  {costsAllowed && <div>
-                    <p className="text-xs text-muted-foreground">Value</p>
-                    <p className="font-mono">{orp.formatAmount(archive.totalValue)}</p>
-                  </div>}
+                  {costsAllowed && (
+                    <div>
+                      <p className="text-xs text-muted-foreground">Value</p>
+                      <p className="font-mono">{orp.formatAmount(archive.totalValue)}</p>
+                    </div>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mb-2">{orp.formatDisplayDate(archive.archivedAt)}</p>
                 <div className="flex flex-wrap gap-2">

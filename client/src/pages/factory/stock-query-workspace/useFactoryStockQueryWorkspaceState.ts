@@ -89,8 +89,15 @@ export const label = "block mb-1.5 text-xs font-semibold text-muted-foreground";
 
 export function useFactoryStockQueryWorkspaceState() {
   const mhd = useFactoryMhdView();
-  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
+  const {
+    selectedCompany,
+    isLoading: companyLoading,
+    isCheckingCompanySession,
+    isSyncingCompany,
+    error: companyError,
+  } = useCompany();
+  const scopeReady =
+    !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
   const [search, setSearch] = useView("search", "");
@@ -129,7 +136,8 @@ export function useFactoryStockQueryWorkspaceState() {
   const report = useStockQueryReport(selectedCompany, params, scopeReady);
   const { isFetching, error, refetch } = report;
   const isLoading = !scopeReady || report.isLoading || isFetching;
-  const data = scopeReady && report.isSuccess && !report.isPlaceholderData && !isFetching && !error ? report.data : undefined;
+  const data =
+    scopeReady && report.isSuccess && !report.isPlaceholderData && !isFetching && !error ? report.data : undefined;
 
   const products = useMemo(() => {
     const q = search.trim().toLowerCase();

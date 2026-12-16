@@ -35,7 +35,7 @@ import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
 import { getSessionCompanyId } from "../../lib/requestContext";
-import { buildClosedPaymentProposal } from "./buildClosedPaymentProposal";
+import { buildClosedPaymentProposal } from "../../services/vouchers/buildClosedPaymentProposal";
 
 const updatePaymentReceiptInput = {
   params: z.strictObject({ id: stringParam }),

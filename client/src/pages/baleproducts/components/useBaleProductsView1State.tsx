@@ -138,10 +138,22 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
     rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
   const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
-  const scope = JSON.stringify(["factory-bale-products", selectedCompany?.id, selectedCompany?.role, hideAvgRate, hideSellingPriceBP]);
-  const visibleFields = activeBaleProductColumns.fields.filter((field) =>
-    !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP));
-  const visibleColumns = defineLoadedTableColumns(visibleFields, activeBaleProductColumns.labels, activeBaleProductColumns.kinds, activeBaleProductColumns.values);
+  const scope = JSON.stringify([
+    "factory-bale-products",
+    selectedCompany?.id,
+    selectedCompany?.role,
+    hideAvgRate,
+    hideSellingPriceBP,
+  ]);
+  const visibleFields = activeBaleProductColumns.fields.filter(
+    (field) => !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP)
+  );
+  const visibleColumns = defineLoadedTableColumns(
+    visibleFields,
+    activeBaleProductColumns.labels,
+    activeBaleProductColumns.kinds,
+    activeBaleProductColumns.values
+  );
   const activeHeaders = useLoadedTableColumnMenus(
     defaultActiveRows,
     visibleColumns,

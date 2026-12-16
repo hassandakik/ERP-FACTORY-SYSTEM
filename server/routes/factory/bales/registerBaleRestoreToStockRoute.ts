@@ -36,14 +36,17 @@ const restoreToStockInput = {
   params: stringIdParams,
   query: emptyQuery,
   body: z.strictObject({
-    reason: z.string().optional(), recoverRecordOnly: z.boolean().optional(),
-    legacyReconstruction: z.strictObject({
-      locationId: z.number().int().positive(),
-      weightKg: z.string().regex(/^\d{1,10}(\.\d{1,3})?$/),
-      totalCost: z.string().regex(/^\d{1,10}(\.\d{1,7})?$/),
-      stockEntryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      confirmedExistingStock: z.literal(true),
-    }).optional(),
+    reason: z.string().optional(),
+    recoverRecordOnly: z.boolean().optional(),
+    legacyReconstruction: z
+      .strictObject({
+        locationId: z.number().int().positive(),
+        weightKg: z.string().regex(/^\d{1,10}(\.\d{1,3})?$/),
+        totalCost: z.string().regex(/^\d{1,10}(\.\d{1,7})?$/),
+        stockEntryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        confirmedExistingStock: z.literal(true),
+      })
+      .optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -80,17 +83,33 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .for("update");
           if (req.body.recoverRecordOnly === true) {
             if (bale) {
-              throw new BaleStatusChangeRefusal("The bale record already exists. Refresh the reference before continuing.", [
-                { id, from: bale.status, to: bale.status },
-              ]);
+              throw new BaleStatusChangeRefusal(
+                "The bale record already exists. Refresh the reference before continuing.",
+                [{ id, from: bale.status, to: bale.status }]
+              );
             }
-            const archived = await recoverPurgedBaleRecordTx(tx, companyId, id, actorId || "unknown", actorName, reason);
-            const recovered = archived ?? (req.body.legacyReconstruction
-              ? await reconstructLegacyMissingBaleTx(tx, companyId, id, req.body.legacyReconstruction, actorId || "unknown", actorName, reason)
-              : null);
-            return recovered
-              ? { outcome: "recovered" as const, ...recovered }
-              : { outcome: "missing" as const };
+            const archived = await recoverPurgedBaleRecordTx(
+              tx,
+              companyId,
+              id,
+              actorId || "unknown",
+              actorName,
+              reason
+            );
+            const recovered =
+              archived ??
+              (req.body.legacyReconstruction
+                ? await reconstructLegacyMissingBaleTx(
+                    tx,
+                    companyId,
+                    id,
+                    req.body.legacyReconstruction,
+                    actorId || "unknown",
+                    actorName,
+                    reason
+                  )
+                : null);
+            return recovered ? { outcome: "recovered" as const, ...recovered } : { outcome: "missing" as const };
           }
           if (!bale) return { outcome: "missing" as const };
           // Older deletions can have DELETED status without a timestamp.
@@ -110,7 +129,14 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .orderBy(desc(factoryPhysicalBaleDeletions.id));
           const physicalDeletion = physicalDeletions[0];
           if (!physicalDeletion) {
-            const restored = await restoreLegacyDeletedBaleTx(tx, companyId, bale, actorId || "unknown", actorName, reason);
+            const restored = await restoreLegacyDeletedBaleTx(
+              tx,
+              companyId,
+              bale,
+              actorId || "unknown",
+              actorName,
+              reason
+            );
             if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
             return { outcome: "restored" as const, ...restored, legacy: true };
           }
@@ -148,10 +174,20 @@ export function registerBaleRestoreToStockRoute(app: Express) {
           }
 
           const cycles = await inspectBaleRemovalCyclesTx(tx, companyId, id);
-          const expectedKey = baleRemovalKey(companyId, id, physicalDeletions.length > 1 ? physicalDeletion.id : undefined);
+          const expectedKey = baleRemovalKey(
+            companyId,
+            id,
+            physicalDeletions.length > 1 ? physicalDeletion.id : undefined
+          );
           const original = cycles.open[0];
-          if (!cycles.valid || cycles.open.length !== 1 || cycles.removals.length !== physicalDeletions.length ||
-              !original || original.locationId !== locationId || original.idempotencyKey !== expectedKey) {
+          if (
+            !cycles.valid ||
+            cycles.open.length !== 1 ||
+            cycles.removals.length !== physicalDeletions.length ||
+            !original ||
+            original.locationId !== locationId ||
+            original.idempotencyKey !== expectedKey
+          ) {
             throw new BaleStatusChangeRefusal(
               "The current stock debit is missing, already reversed, or inconsistent. Reconcile inventory before restoring this bale.",
               [{ id, from: bale.status, to: "IN_STOCK" }]
@@ -176,7 +212,9 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .where(and(eq(stockItems.companyId, companyId), eq(stockItems.id, original.stockItemId)))
             .limit(1);
           const currentItems = currentCode
-            ? await tx.select({ id: stockItems.id, code: stockItems.code }).from(stockItems)
+            ? await tx
+                .select({ id: stockItems.id, code: stockItems.code })
+                .from(stockItems)
                 .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, currentCode)))
                 .limit(2)
             : [];
@@ -225,29 +263,42 @@ export function registerBaleRestoreToStockRoute(app: Express) {
               { stockItemId: originalItem.id, fromLocationId: locationId, suffix: "out" },
               { stockItemId: currentItem.id, toLocationId: locationId, suffix: "in" },
             ]) {
-              const correction = await postStockMovementTx(tx, {
-                companyId,
-                stockItemId: leg.stockItemId,
-                kind: "adjustment",
-                quantity: "1",
-                unitCost: String(original.unitCost),
-                fromLocationId: leg.fromLocationId,
-                toLocationId: leg.toLocationId,
-                occurredAt,
-                source: {
-                  sourceType: "factory_bale_reentry_reclassification",
-                  sourceId: String(id),
-                  idempotencyKey: `factory-bale-reentry-reclass:${companyId}:${id}:${original.id}:${leg.suffix}`,
+              const correction = await postStockMovementTx(
+                tx,
+                {
+                  companyId,
+                  stockItemId: leg.stockItemId,
+                  kind: "adjustment",
+                  quantity: "1",
+                  unitCost: String(original.unitCost),
+                  fromLocationId: leg.fromLocationId,
+                  toLocationId: leg.toLocationId,
+                  occurredAt,
+                  source: {
+                    sourceType: "factory_bale_reentry_reclassification",
+                    sourceId: String(id),
+                    idempotencyKey: `factory-bale-reentry-reclass:${companyId}:${id}:${original.id}:${leg.suffix}`,
+                  },
+                  // The old item is unchanged on net, including if it was short.
+                  allowNegativeStock: leg.suffix === "out",
+                  actor: { userId: actorId, username: actorName, reason },
                 },
-                // The old item is unchanged on net, including if it was short.
-                allowNegativeStock: leg.suffix === "out",
-                actor: { userId: actorId, username: actorName, reason },
-              }, movementAdapter);
+                movementAdapter
+              );
               if (correction.idempotent) throw new Error("Re-entry product correction already exists");
               reentryMovementIds.push(...correction.movements.map((row) => row.id));
             }
-            const receipt = await adjustInventory(tx, locationId, currentItem.id, 1, companyId,
-              undefined, undefined, undefined, { incomingValue: String(original.unitCost) });
+            const receipt = await adjustInventory(
+              tx,
+              locationId,
+              currentItem.id,
+              1,
+              companyId,
+              undefined,
+              undefined,
+              undefined,
+              { incomingValue: String(original.unitCost) }
+            );
             if (!toMoney(receipt.valueDelta).equals(toMoney(original.unitCost))) {
               throw new BaleStatusChangeRefusal(
                 "Current inventory has a shortage valuation conflict. Reconcile its value before restoring.",
@@ -266,8 +317,27 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .returning({ id: factoryBales.id, status: factoryBales.status });
           if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
 
-          await recordBaleReentry(tx, { companyId,id,bale,physicalDeletion,original,currentItem,reentryMovementIds,locationId,reclassified,reason,actorId,actorName });
-          return { outcome: "restored" as const, ...restored, legacy: false, movementIds: reentryMovementIds, reclassified };
+          await recordBaleReentry(tx, {
+            companyId,
+            id,
+            bale,
+            physicalDeletion,
+            original,
+            currentItem,
+            reentryMovementIds,
+            locationId,
+            reclassified,
+            reason,
+            actorId,
+            actorName,
+          });
+          return {
+            outcome: "restored" as const,
+            ...restored,
+            legacy: false,
+            movementIds: reentryMovementIds,
+            reclassified,
+          };
         });
         if (result.outcome === "missing") return res.status(404).json({ message: "Bale not found" });
         res.json(result);

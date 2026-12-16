@@ -38,8 +38,13 @@ export interface PersonAttendancePanelProps {
 }
 
 const attendanceColumns = defineLoadedTableColumns(
-  ["date", "status"] as const, { date: "Date", status: "Status" }, { date: "date", status: "text" },
-  { date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null, status: (r: PersonAttendanceRecord) => r.status }
+  ["date", "status"] as const,
+  { date: "Date", status: "Status" },
+  { date: "date", status: "text" },
+  {
+    date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null,
+    status: (r: PersonAttendanceRecord) => r.status,
+  }
 );
 
 export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }: PersonAttendancePanelProps) {
@@ -63,8 +68,13 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     },
   });
   const records = data ?? [];
-  const rules = useToolbarColumnRules(ready && !isLoading && !isError ? records : [], attendanceColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]), "person-attendance", "Attendance column filters");
+  const rules = useToolbarColumnRules(
+    ready && !isLoading && !isError ? records : [],
+    attendanceColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]),
+    "person-attendance",
+    "Attendance column filters"
+  );
   const counts = STATUS_OPTIONS.map((status) => ({
     status,
     count: records.filter((record) => record.status === status).length,
@@ -139,7 +149,9 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
       <Card>
         <CardContent className="p-0">
           <div className="px-3">{rules.controls}</div>
-          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>}
+          {rules.noMatches && (
+            <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>
+          )}
           {!ready ? (
             <EmptyState title="Choose a start and end date" className="border-0" />
           ) : isLoading ? (

@@ -25,7 +25,11 @@ import {
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { assertNoInventoryCutoverTx } from "./perpetualInventory/cutoverRefusal";
-import type { LockedVoucherForReversal, VoucherReversalLoader, ExactVoucherReversalRequest } from "./voucherReversalTypes";
+import type {
+  LockedVoucherForReversal,
+  VoucherReversalLoader,
+  ExactVoucherReversalRequest,
+} from "./voucherReversalTypes";
 import { swapAmounts } from "./swapAmounts";
 export type {
   LockedVoucherRow,

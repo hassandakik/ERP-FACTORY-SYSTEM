@@ -7660,6 +7660,20 @@
       "status": "transaction-order-dependency",
       "rationale": "Freight statement handover validates each original trade against the newly inserted audit event.",
       "orderingDependency": "The properties_freight_handover_ok call requires the event.id returned by the immediately preceding insert, the successor account, and each original trade ID. Any false result aborts the transaction before it returns the event; this is post-mutation integrity verification, not ordinary report hydration."
+    },
+    {
+      "id": "P6D-eb67a0ca1224",
+      "reviewedAt": "2026-12-16",
+      "status": "transaction-order-dependency",
+      "rationale": "lockPair acquires exactly two transaction advisory locks for a source and destination account.",
+      "orderingDependency": "Sorting the pair numerically before sequential acquisition keeps opposite transfer directions in the same lock order."
+    },
+    {
+      "id": "P6D-c66a74d4c41e",
+      "reviewedAt": "2026-12-16",
+      "status": "transaction-order-dependency",
+      "rationale": "The linked receipt reversal checks one inventory record by company, location and stock item. The location and stock item pair has a unique index.",
+      "orderingDependency": "SELECT FOR UPDATE must follow the exact-value reversal and precede cost memory restoration. Prefetching would validate the pre-reversal row and miss failed compensation."
     }
   ]
 }

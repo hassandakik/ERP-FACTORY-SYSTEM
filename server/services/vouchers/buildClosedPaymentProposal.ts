@@ -1,12 +1,11 @@
-// Extracted from ./voucherPaymentRoutes.ts
-import { computePaymentReceiptVoucherTotals } from "../../services/accounting/payment-receipt-voucher-posting/computePaymentReceiptVoucherTotals";
-import { buildPaymentReceiptVoucherEntries } from "../../services/accounting/payment-receipt-voucher-posting/buildPaymentReceiptVoucherEntries";
+import { computePaymentReceiptVoucherTotals } from "../accounting/payment-receipt-voucher-posting/computePaymentReceiptVoucherTotals";
+import { buildPaymentReceiptVoucherEntries } from "../accounting/payment-receipt-voucher-posting/buildPaymentReceiptVoucherEntries";
 import type { Request } from "express";
 import { type DbTransaction } from "../../db";
 import {
   type PaymentReceiptEditBody,
   type PaymentReceiptEditPlan,
-} from "../../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
+} from "../accounting/payment-receipt/paymentReceiptVoucherEdit";
 
 /** The proposed replacement voucher of a closed-period payment/receipt correction, built from the edit body. */
 export async function buildClosedPaymentProposal(

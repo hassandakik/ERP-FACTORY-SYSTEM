@@ -30,7 +30,7 @@ import {
   validHistoryTimeZone,
 } from "./retailSalesHistoryHeaderQuery";
 import { retailItemSearchCondition } from "./retailItemSearchCondition";
-import { loadCustomerReturns, searchSalesByItem } from "./loadCustomerReturns";
+import { loadCustomerReturns, searchSalesByItem } from "../../services/pos/loadCustomerReturns";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */

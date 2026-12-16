@@ -3,9 +3,18 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
 import { sendBoundedList } from "../../../lib/sqlListPage";
-import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, assertHistoryCapacity, COMPLETE_HISTORY_ROW_LIMIT } from "../../../lib/completeHistorySnapshot";
+import {
+  completeHistoryRequested,
+  serveCompleteHistory,
+  sendHistoryCapacityError,
+  assertHistoryCapacity,
+  COMPLETE_HISTORY_ROW_LIMIT,
+} from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
-import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../../services/security/activeCompanyPermissionContext";
+import {
+  getActiveCompanyPermissionContext,
+  ActiveCompanyPermissionContextError,
+} from "../../../services/security/activeCompanyPermissionContext";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { eq, and, desc, count } from "drizzle-orm";
 import { employees, factoryWorkers, factoryWorkerDeductions } from "@shared/schema";
@@ -141,7 +150,10 @@ export function registerWorkerDeductionsRoutes(app: Express) {
             createdAt: factoryWorkerDeductions.createdAt,
           })
           .from(factoryWorkerDeductions)
-          .leftJoin(factoryWorkers, and(eq(factoryWorkerDeductions.workerId, factoryWorkers.id), eq(factoryWorkers.companyId, companyId)))
+          .leftJoin(
+            factoryWorkers,
+            and(eq(factoryWorkerDeductions.workerId, factoryWorkers.id), eq(factoryWorkers.companyId, companyId))
+          )
           .where(scope)
           .orderBy(desc(factoryWorkerDeductions.createdAt), desc(factoryWorkerDeductions.id))
           .limit(limit)
@@ -149,13 +161,15 @@ export function registerWorkerDeductionsRoutes(app: Express) {
       if (completeHistoryRequested(req)) {
         const context = await getActiveCompanyPermissionContext(req);
         if (context.companyId !== companyId) return res.status(403).json({ message: "Company scope mismatch" });
-        return await serveCompleteHistory(req, res, context, { report: "worker-deductions" }, () => withHistoryReadSnapshot(async () => {
-          const total = (await db.select({ n: count() }).from(factoryWorkerDeductions).where(scope))[0]?.n ?? 0;
-          assertHistoryCapacity(total);
-          const items = await pageOfDeductions(COMPLETE_HISTORY_ROW_LIMIT + 1, 0);
-          if (items.length !== total) throw new Error("Incomplete worker deductions");
-          return { items };
-        }));
+        return await serveCompleteHistory(req, res, context, { report: "worker-deductions" }, () =>
+          withHistoryReadSnapshot(async () => {
+            const total = (await db.select({ n: count() }).from(factoryWorkerDeductions).where(scope))[0]?.n ?? 0;
+            assertHistoryCapacity(total);
+            const items = await pageOfDeductions(COMPLETE_HISTORY_ROW_LIMIT + 1, 0);
+            if (items.length !== total) throw new Error("Incomplete worker deductions");
+            return { items };
+          })
+        );
       }
       return await sendBoundedList(req, res, {
         rows: pageOfDeductions,
@@ -163,7 +177,8 @@ export function registerWorkerDeductionsRoutes(app: Express) {
       });
     } catch (error: unknown) {
       if (sendHistoryCapacityError(res, error)) return;
-      if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
+      if (error instanceof ActiveCompanyPermissionContextError)
+        return res.status(error.status).json({ message: error.message, code: error.code });
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });

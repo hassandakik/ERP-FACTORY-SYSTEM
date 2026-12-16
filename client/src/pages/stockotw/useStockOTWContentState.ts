@@ -117,11 +117,11 @@ export function useStockOTWContentState({
     loadedContainers !== undefined &&
     loadedOtwItems !== undefined &&
     (!isSupplierPartner || loadedSpContainers !== undefined);
-  const isRetryingSources = () => ((containersFailed && fetchingContainers) ||
+  const isRetryingSources = () =>
+    (containersFailed && fetchingContainers) ||
     (otwItemsFailed && fetchingOtwItems) ||
-    (spContainersFailed && fetchingSpContainers));
-  const isRetrying =
-    isRetryingSources();
+    (spContainersFailed && fetchingSpContainers);
+  const isRetrying = isRetryingSources();
 
   const retryFailedQueries = () => {
     if (containersFailed) void refetchContainers();
@@ -174,8 +174,15 @@ export function useStockOTWContentState({
     );
   });
 
-  const columnFiltersReady =
-    buildColumnFiltersReady(hasLoadedSources, hasErrors, isLoading, fetchingContainers, fetchingOtwItems, isSupplierPartner, fetchingSpContainers);
+  const columnFiltersReady = buildColumnFiltersReady(
+    hasLoadedSources,
+    hasErrors,
+    isLoading,
+    fetchingContainers,
+    fetchingOtwItems,
+    isSupplierPartner,
+    fetchingSpContainers
+  );
   const columnFilterScope = JSON.stringify([
     selectedCompany?.id,
     selectedCompany?.role,
@@ -260,7 +267,18 @@ export function useStockOTWContentState({
       setIsExporting(false);
     }
   };
-  const inventoryFilters = { categoryOptions, clearFilters, gradeOptions, hasActiveFilters, searchTerm, selectedCategory, selectedGrade, setSearchTerm, setSelectedCategory, setSelectedGrade };
+  const inventoryFilters = {
+    categoryOptions,
+    clearFilters,
+    gradeOptions,
+    hasActiveFilters,
+    searchTerm,
+    selectedCategory,
+    selectedGrade,
+    setSearchTerm,
+    setSelectedCategory,
+    setSelectedGrade,
+  };
   return {
     ...inventoryFilters,
     columnFiltersReady,

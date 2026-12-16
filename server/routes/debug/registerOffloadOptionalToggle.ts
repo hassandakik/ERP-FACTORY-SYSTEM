@@ -6,7 +6,7 @@ import { LinkedReceiptCorrectionBlocked } from "../../services/intercompany/Link
 import { StockMovementValidationError } from "../../services/inventory/stockMovementIntegrityService";
 import { sendLinkedReceiptCorrection, sendManagementCostCorrection } from "./offloadToggleCorrectionHandlers";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
-import { db } from "../../db";
+import { executeOffloadToggle } from "../../services/debug/executeOffloadToggle";
 import { requireAuth, requireRole } from "../../auth";
 import { assertActiveCompanyAccess, sendCompanyAccessError } from "../../security/companyAccessBoundary";
 import {
@@ -125,7 +125,7 @@ export function registerOffloadOptionalToggle(app: Express) {
           });
         }
 
-        const outcome = await db.transaction(async (tx) => applyOffloadOptionalToggleTx(tx, toggleInput));
+        const outcome = await executeOffloadToggle(toggleInput);
         res.json({ optional: outcome.optional, replayed: outcome.replayed, message: outcome.message });
       } catch (error: unknown) {
         if (

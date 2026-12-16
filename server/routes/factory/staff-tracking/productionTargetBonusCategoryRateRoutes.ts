@@ -14,8 +14,16 @@ import {
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
-import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../../services/security/activeCompanyPermissionContext";
-import { completeHistoryRequested, serveCompleteHistory, COMPLETE_HISTORY_ROW_LIMIT, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
+import {
+  getActiveCompanyPermissionContext,
+  ActiveCompanyPermissionContextError,
+} from "../../../services/security/activeCompanyPermissionContext";
+import {
+  completeHistoryRequested,
+  serveCompleteHistory,
+  COMPLETE_HISTORY_ROW_LIMIT,
+  sendHistoryCapacityError,
+} from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 
 // The handler keeps its own checks and message; this fixes the shape the

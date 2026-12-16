@@ -120,7 +120,8 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     delete permittedHeaders.filters.notes;
     delete permittedHeaders.conditions.voucher;
     delete permittedHeaders.conditions.notes;
-    if (permittedHeaders.sort?.field === "voucher" || permittedHeaders.sort?.field === "notes") delete permittedHeaders.sort;
+    if (permittedHeaders.sort?.field === "voucher" || permittedHeaders.sort?.field === "notes")
+      delete permittedHeaders.sort;
   }
   const filtered = applyLoadedColumnHeaders(
     searchFiltered,
@@ -185,9 +186,12 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
   };
 }
 
-function useUpdateNotesMutation(toast: ReturnType<typeof useToast>["toast"], setEditingTransfer: React.Dispatch<React.SetStateAction<StockTransferRow | null>>) {
+function useUpdateNotesMutation(
+  toast: ReturnType<typeof useToast>["toast"],
+  setEditingTransfer: React.Dispatch<React.SetStateAction<StockTransferRow | null>>
+) {
   return useMutation({
-    mutationFn: async ({ transferId, notes }: { transferId: number; notes: string; }) => {
+    mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
       const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
       if (!res.ok) throw new Error(await res.text());
       return res.json();

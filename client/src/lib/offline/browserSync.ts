@@ -147,9 +147,10 @@ export async function syncBrowserOperations(
       const code = typeof body.code === "string" ? body.code : `HTTP_${res.status}`;
 
       if (res.status === 200) {
-        const matchesOperation = () => (body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome)));
+        const matchesOperation = () =>
+          body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome));
         if (matchesOperation()) {
-          await markOperationSynced(actor,record,body);
+          await markOperationSynced(actor, record, body);
           if (record.kind === "pos.sale.v1") {
             const locationId = Number(input.locationId);
             if (Number.isSafeInteger(locationId) && locationId > 0) {
@@ -286,13 +287,17 @@ export async function approveBrowserOperation(actor: BrowserActor, id: string): 
   });
 }
 
-async function markOperationSynced(actor:BrowserActor,record:BrowserOperationRecord,body:Awaited<ReturnType<typeof readJson>>){
-          await updateBrowserOperation(actor, record.id, {
-            state: "synced",
-            outcome: String(body.outcome),
-            cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
-            syncedAt: Date.now(),
-            lastError: null,
-            attempts: record.attempts + 1,
-          });
+async function markOperationSynced(
+  actor: BrowserActor,
+  record: BrowserOperationRecord,
+  body: Awaited<ReturnType<typeof readJson>>
+) {
+  await updateBrowserOperation(actor, record.id, {
+    state: "synced",
+    outcome: String(body.outcome),
+    cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
+    syncedAt: Date.now(),
+    lastError: null,
+    attempts: record.attempts + 1,
+  });
 }

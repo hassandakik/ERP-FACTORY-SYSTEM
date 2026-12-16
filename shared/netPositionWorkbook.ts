@@ -1,5 +1,14 @@
 import type ExcelJS from "exceljs";
-import { type PositionExportAccount, type PositionExportLayoutNode, type Group, money, total, groupAccounts, style, banner } from "./groupAccounts";
+import {
+  type PositionExportAccount,
+  type PositionExportLayoutNode,
+  type Group,
+  money,
+  total,
+  groupAccounts,
+  style,
+  banner,
+} from "./groupAccounts";
 export { type PositionExportAccount, type PositionExportLayoutNode } from "./groupAccounts";
 
 export interface PositionWorkbookInput {

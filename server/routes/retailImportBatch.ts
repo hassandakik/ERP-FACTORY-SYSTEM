@@ -15,7 +15,7 @@ import {
   type RetailImportCatalog,
   loadRetailImportCatalog,
   ensureImportProduct,
-} from "./loadRetailImportCatalog";
+} from "../services/loadRetailImportCatalog";
 
 /** The rows of one import, its batch key and the importing user. */
 export type RetailImportContext = {

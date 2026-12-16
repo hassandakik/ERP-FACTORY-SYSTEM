@@ -1,10 +1,9 @@
-// Extracted from ./retailImportBatch.ts
 import type { z } from "zod";
 import { and, eq, inArray } from "drizzle-orm";
 import { locations, retailImportRowSchema, retailProductVariants, retailProducts } from "@shared/schema";
 import type { DbTransaction } from "../db";
-import { getOrCreateBrand } from "../services/retail/retailBrands";
-import { normalize } from "./retailRoutesLoadProducts";
+import { getOrCreateBrand } from "./retail/retailBrands";
+import { normalize } from "../routes/retailRoutesLoadProducts";
 
 export type RetailImportRow = z.infer<typeof retailImportRowSchema>;
 type BarcodeOwner = { id: number; barcode: string; productId: number; color: string; size: string };

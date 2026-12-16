@@ -19,8 +19,8 @@ import {
 } from "./daybookPaginationRoutesRequest";
 import { escapeDaybookLikeLiteral } from "./daybookColumnFilterSql";
 import { daybookHistoricalOtwFilter, shouldHideDaybookHistoricalOtw } from "./daybookHistoricalOtwFilter";
-import { placeholder, type DaybookQueryInput } from "./runDaybookChunkQuery";
-export { type DaybookQueryInput, runDaybookChunkQuery } from "./runDaybookChunkQuery";
+import { placeholder, type DaybookQueryInput } from "../../services/voucher/runDaybookChunkQuery";
+export { type DaybookQueryInput, runDaybookChunkQuery } from "../../services/voucher/runDaybookChunkQuery";
 
 /** Appends a value to the query's parameter list and returns its `$n` placeholder. */
 export type DaybookBind = (value: unknown) => string;

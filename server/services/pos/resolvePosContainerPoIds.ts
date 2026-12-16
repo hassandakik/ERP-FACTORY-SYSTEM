@@ -1,4 +1,3 @@
-// Extracted from ./posContainerTrackingRoutes.ts
 import type { Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { intercompanyTrades } from "@shared/schema";

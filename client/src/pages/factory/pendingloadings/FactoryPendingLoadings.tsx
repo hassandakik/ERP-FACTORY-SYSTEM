@@ -29,57 +29,14 @@ const DISMISS_BUTTON = {
 } as const;
 
 export default function FactoryPendingLoadings({ allowNewLoading = true }: { allowNewLoading?: boolean } = {}) {
-  const {
-    refetchLoads,
-    loadsError,
-    listComplete,
-    columnRules,
-    exportGroups,
-    canStartLoading,
-    closeLinkDialog,
-    collapsedCustomers,
-    customerCount,
-    customerFilter,
-    customerNames,
-    deleteTarget,
-    dismissUndo,
-    formatDate,
-    formatDisplayDate,
-    groups,
-    handleConfirmDelete,
-    handleConfirmLink,
-    handleUndo,
-    isLoading,
-    linkProformaMutation,
-    linkTarget,
-    loads,
-    navigate,
-    proformas,
-    proformasLoading,
-    queryClient,
-    renderLoadCard,
-    restoreMutation,
-    searchTerm,
-    selectedProformaId,
-    setCustomerFilter,
-    setDeleteTarget,
-    setSearchTerm,
-    setSelectedProformaId,
-    setSortOrder,
-    sortOrder,
-    toggleCustomer,
-    totalBales,
-    totalKg,
-    undoItems,
-    visibleLoads,
-  } = useFactoryPendingLoadingsState();
+  const model = useFactoryPendingLoadingsState();
 
   return (
     <div className="flex h-full flex-col gap-4 bg-background px-3 py-4 sm:px-5">
       {/* Undo banners */}
-      {undoItems.length > 0 && (
+      {model.undoItems.length > 0 && (
         <div className="space-y-2">
-          {undoItems.map((item) => {
+          {model.undoItems.map((item) => {
             const elapsed = Date.now() - item.cancelledAt;
             const remaining = Math.max(0, UNDO_TIMEOUT_MS - elapsed);
             const pct = (remaining / UNDO_TIMEOUT_MS) * 100;
@@ -105,8 +62,8 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                     size="sm"
                     variant="outline"
                     className="border-warning text-warning-soft-foreground"
-                    onClick={() => handleUndo(item)}
-                    disabled={restoreMutation.isPending}
+                    onClick={() => model.handleUndo(item)}
+                    disabled={model.restoreMutation.isPending}
                     data-testid={`button-undo-${item.load.id}`}
                   >
                     <Undo2 className="h-3.5 w-3.5 me-1.5" />
@@ -114,7 +71,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
                   </Button>
                   <Button
                     {...DISMISS_BUTTON}
-                    onClick={() => dismissUndo(item)}
+                    onClick={() => model.dismissUndo(item)}
                     data-testid={`button-dismiss-undo-${item.load.id}`}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -126,11 +83,11 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         </div>
       )}
 
-      {allowNewLoading && canStartLoading && (
+      {allowNewLoading && model.canStartLoading && (
         <div className="flex justify-end">
           <Button
             className="w-full rounded-xl sm:w-auto"
-            onClick={() => navigate("/factory/sales/loading/new")}
+            onClick={() => model.navigate("/factory/sales/loading/new")}
             data-testid="button-start-new"
           >
             <Plus className="me-2 h-4 w-4" />
@@ -140,37 +97,42 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
       )}
 
       <FactoryPendingLoadingsSummary
-        loads={loads}
-        totalBales={totalBales}
-        totalKg={totalKg}
-        customerCount={customerCount}
-        isLoading={isLoading}
+        loads={model.loads}
+        totalBales={model.totalBales}
+        totalKg={model.totalKg}
+        customerCount={model.customerCount}
+        isLoading={model.isLoading}
       />
 
       <FactoryPendingLoadingsToolbar
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-        sortOrder={sortOrder}
-        setSortOrder={setSortOrder}
-        customerFilter={customerFilter}
-        setCustomerFilter={setCustomerFilter}
-        customerNames={customerNames}
-        queryClient={queryClient}
-        groups={exportGroups}
-        formatDate={formatDate}
+        searchTerm={model.searchTerm}
+        setSearchTerm={model.setSearchTerm}
+        sortOrder={model.sortOrder}
+        setSortOrder={model.setSortOrder}
+        customerFilter={model.customerFilter}
+        setCustomerFilter={model.setCustomerFilter}
+        customerNames={model.customerNames}
+        queryClient={model.queryClient}
+        groups={model.exportGroups}
+        formatDate={model.formatDate}
       />
 
-      {!isLoading && !loadsError && !listComplete && <p role="status" className="text-sm text-warning-soft-foreground">The complete loading list could not be confirmed. Totals cover loaded orders only; column filters are disabled.</p>}
-      {!isLoading && !loadsError && columnRules.controls}
-      {isLoading ? (
+      {!model.isLoading && !model.loadsError && !model.listComplete && (
+        <p role="status" className="text-sm text-warning-soft-foreground">
+          The complete loading list could not be confirmed. Totals cover loaded orders only; column filters are
+          disabled.
+        </p>
+      )}
+      {!model.isLoading && !model.loadsError && model.columnRules.controls}
+      {model.isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-28 w-full rounded-2xl" />
           ))}
         </div>
-      ) : loadsError && loads.length === 0 ? (
-        <ErrorState onAction={() => void refetchLoads()} actionLabel="Try again" />
-      ) : loads.length === 0 && undoItems.length === 0 ? (
+      ) : model.loadsError && model.loads.length === 0 ? (
+        <ErrorState onAction={() => void model.refetchLoads()} actionLabel="Try again" />
+      ) : model.loads.length === 0 && model.undoItems.length === 0 ? (
         <div
           className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-background/70 py-16 text-center text-muted-foreground"
           data-testid="text-no-loads"
@@ -179,7 +141,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
           <p className="text-lg font-semibold">No pending loads</p>
           <p className="mt-1 max-w-md text-sm">All container loadings are either complete or not yet started.</p>
         </div>
-      ) : visibleLoads.length === 0 ? (
+      ) : model.visibleLoads.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-background/70 px-6 py-12 text-center">
           <Search className="mx-auto mb-3 h-9 w-9 text-muted-foreground/60" />
           <p className="font-semibold">No matching pending loads</p>
@@ -188,9 +150,9 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             variant="outline"
             className="mt-4 rounded-xl"
             onClick={() => {
-              setCustomerFilter("all");
-              setSearchTerm("");
-              columnRules.clear();
+              model.setCustomerFilter("all");
+              model.setSearchTerm("");
+              model.columnRules.clear();
             }}
           >
             Clear filters
@@ -198,43 +160,43 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         </div>
       ) : (
         <FactoryPendingLoadingsListPendingLoadings
-          collapsedCustomers={collapsedCustomers}
-          groups={groups}
-          renderLoadCard={renderLoadCard}
-          toggleCustomer={toggleCustomer}
+          collapsedCustomers={model.collapsedCustomers}
+          groups={model.groups}
+          renderLoadCard={model.renderLoadCard}
+          toggleCustomer={model.toggleCustomer}
         />
       )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog
-        open={!!deleteTarget}
+        open={!!model.deleteTarget}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (!open) model.setDeleteTarget(null);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete pending loading?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will delete Loading #{deleteTarget?.id} for <strong>{deleteTarget?.customerName}</strong> and return
-              all {deleteTarget?.totalQtyBales} scanned bales back to stock.
+              This will delete Loading #{model.deleteTarget?.id} for <strong>{model.deleteTarget?.customerName}</strong>{" "}
+              and return all {model.deleteTarget?.totalQtyBales} scanned bales back to stock.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {renderCancelDeleteButton(handleConfirmDelete)}
+          {renderCancelDeleteButton(model.handleConfirmDelete)}
         </AlertDialogContent>
       </AlertDialog>
 
       {/* Link Proforma Dialog */}
       <FactoryPendingLoadingsDialogSection
-        closeLinkDialog={closeLinkDialog}
-        formatDisplayDate={formatDisplayDate}
-        handleConfirmLink={handleConfirmLink}
-        linkProformaMutation={linkProformaMutation}
-        linkTarget={linkTarget}
-        proformas={proformas}
-        proformasLoading={proformasLoading}
-        selectedProformaId={selectedProformaId}
-        setSelectedProformaId={setSelectedProformaId}
+        closeLinkDialog={model.closeLinkDialog}
+        formatDisplayDate={model.formatDisplayDate}
+        handleConfirmLink={model.handleConfirmLink}
+        linkProformaMutation={model.linkProformaMutation}
+        linkTarget={model.linkTarget}
+        proformas={model.proformas}
+        proformasLoading={model.proformasLoading}
+        selectedProformaId={model.selectedProformaId}
+        setSelectedProformaId={model.setSelectedProformaId}
       />
     </div>
   );

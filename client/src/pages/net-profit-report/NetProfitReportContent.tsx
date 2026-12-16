@@ -136,7 +136,10 @@ export function NetProfitReportContent({
       <Card>
         {renderCardHeader()}
         <CardContent className="space-y-1">
-          <p className="text-xs text-muted-foreground">Sales revenue uses the workbook calculation (POS sales plus applicable non-POS income). The Sales account rows show ledger movements; their sum may differ from that revenue total.</p>
+          <p className="text-xs text-muted-foreground">
+            Sales revenue uses the workbook calculation (POS sales plus applicable non-POS income). The Sales account
+            rows show ledger movements; their sum may differ from that revenue total.
+          </p>
           <AccountSection
             title="Sales"
             accounts={rp?.salesAccounts?.accounts || []}

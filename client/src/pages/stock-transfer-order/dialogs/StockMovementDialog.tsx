@@ -1,4 +1,8 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "@/pages/stock-ledger/stockReportColumnMenus";
 import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
@@ -59,23 +63,37 @@ export function StockMovementDialog({
   const mobileCards = useMobileCardTable();
   const typedHistoryData = historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
-  const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] = buildStockMovementDialogColumns();
+  const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] =
+    buildStockMovementDialogColumns();
   const allowedColumns = permittedStockHistoryFilterColumns(columns, typedHistoryData?.costVisible, [
-    "openingRate", "openingValue", "inwardRate", "inwardValue", "outwardRate", "outwardValue", "closingRate", "closingValue",
+    "openingRate",
+    "openingValue",
+    "inwardRate",
+    "inwardValue",
+    "outwardRate",
+    "outwardValue",
+    "closingRate",
+    "closingValue",
   ]);
-  const menus = useStockReportColumnMenus(monthlyData, allowedColumns,
-    JSON.stringify([historyItem?.id, historyLocation?.id, historyPeriod.fromDate, historyPeriod.toDate, historyDialogOpen]), "transfer-movement-monthly");
+  const menus = useStockReportColumnMenus(
+    monthlyData,
+    allowedColumns,
+    JSON.stringify([
+      historyItem?.id,
+      historyLocation?.id,
+      historyPeriod.fromDate,
+      historyPeriod.toDate,
+      historyDialogOpen,
+    ]),
+    "transfer-movement-monthly"
+  );
   const hasMovement = monthlyData.some(
     (month) => month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0
   );
   const formatQty = (value: number) =>
-    value === 0
-      ? "—"
-      : formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const formatRate = (value: number) =>
-    value === 0
-      ? "—"
-      : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const formatValue = (value: number) => (value === 0 ? "—" : formatAmount(value));
 
   return (
@@ -117,7 +135,13 @@ export function StockMovementDialog({
             >
               <StockMovementTableHead />
               <tbody>
-                {menus.filteredRows.length === 0 && <tr><td colSpan={13} className="py-6 text-center text-muted-foreground">No matching months.</td></tr>}
+                {menus.filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={13} className="py-6 text-center text-muted-foreground">
+                      No matching months.
+                    </td>
+                  </tr>
+                )}
                 {menus.filteredRows.map((month) => {
                   const active =
                     month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0;
@@ -186,9 +210,7 @@ export function StockMovementDialog({
                         {formatQty(month.closingQty)}
                       </td>
                       <td className="text-end px-3 py-2 tabular-nums font-medium">{formatRate(month.closingRate)}</td>
-                      <td className="text-end px-3 py-2 tabular-nums font-medium">
-                        {formatValue(month.closingValue)}
-                      </td>
+                      <td className="text-end px-3 py-2 tabular-nums font-medium">{formatValue(month.closingValue)}</td>
                     </tr>
                   );
                 })}

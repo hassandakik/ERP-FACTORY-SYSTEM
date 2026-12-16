@@ -135,7 +135,12 @@ export function useFactoryContainerLoadingScanUiState() {
   });
 
   const existingLoading = !!orderId || !!new URLSearchParams(search).get("orderId");
-  const operational = useFactoryOperationalLocations(warehouseLocations, selectedLocationId, setSelectedLocationId, !existingLoading);
+  const operational = useFactoryOperationalLocations(
+    warehouseLocations,
+    selectedLocationId,
+    setSelectedLocationId,
+    !existingLoading
+  );
   const locations = existingLoading ? (warehouseLocations ?? []) : operational.options;
 
   const { data: proformas = [] } = useLoadingCustomer(customerId);

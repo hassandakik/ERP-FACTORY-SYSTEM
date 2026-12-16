@@ -9,7 +9,7 @@ import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { loadOffloadsResult } from "./loadOffloadsResult";
+import { loadOffloadsResult } from "../../services/stats/loadOffloadsResult";
 
 // Helper: normalize any date value from pg to a YYYY-MM-DD string
 function toDateKey(raw: unknown): string {
@@ -76,7 +76,6 @@ export function registerStatsCountryActivityRoutes(app: Express) {
 
           // ── 3. Containers imported per company per day ────────────────────────
           try {
-            const companyIdList = companyIds.join(",");
             const purchasesResult = await pool.query<{
               company_id: string;
               day: unknown;
@@ -99,11 +98,11 @@ export function registerStatsCountryActivityRoutes(app: Express) {
             ) AS containers
           FROM containers c
           LEFT JOIN suppliers s ON s.id = c.supplier_id
-          WHERE c.company_id IN (${companyIdList})
+          WHERE c.company_id = ANY($3::int[])
             AND c.created_at::date BETWEEN $1::date AND $2::date
           GROUP BY c.company_id, c.created_at::date
         `,
-              [startDateStr, endDateStr]
+              [startDateStr, endDateStr, companyIds]
             );
 
             for (const row of purchasesResult.rows) {
@@ -211,10 +210,8 @@ async function addOffloadedContainers(
 ) {
   // ── 2. Offloaded containers per company per day (with container details) ──
   try {
-    const companyIdList = companyIds.join(",");
-
     // Aggregate with container details via json_agg
-    const offloadsResult = await loadOffloadsResult(companyIdList, startDateStr, endDateStr);
+    const offloadsResult = await loadOffloadsResult(companyIds, startDateStr, endDateStr);
 
     for (const row of offloadsResult.rows) {
       const entry = ensureDay(row.company_id, toDateKey(row.day));
@@ -251,12 +248,12 @@ async function addOffloadedContainers(
             FROM container_offloads co
             JOIN containers c ON c.id = co.container_id
             JOIN locations l  ON l.id  = co.location_id
-            WHERE c.company_id IN (${companyIdList})
+            WHERE c.company_id = ANY($3::int[])
               AND co.offloaded_at::date BETWEEN $1::date AND $2::date
             GROUP BY c.company_id, co.offloaded_at::date, co.location_id, l.name
             ORDER BY co.offloaded_at::date DESC, COUNT(*) DESC
           `,
-        [startDateStr, endDateStr]
+        [startDateStr, endDateStr, companyIds]
       );
 
       for (const row of locResult.rows) {

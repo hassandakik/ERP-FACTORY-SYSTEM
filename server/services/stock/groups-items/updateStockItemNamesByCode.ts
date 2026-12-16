@@ -1,15 +1,14 @@
-// Extracted from ./items.ts
 import type { Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { logAudit } from "../../helpers/_helpers";
+import { logAudit } from "../../../routes/helpers/_helpers";
 import { stockItems } from "@shared/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import {
   finishStockItemEditCaptureTx,
   stockItemEditRecorder,
   updateStockItemFieldsTx,
-} from "../../../services/inventory/stockItemEditCapture";
+} from "../../inventory/stockItemEditCapture";
 import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function updateStockItemNamesByCode(req: Request, res: Response) {

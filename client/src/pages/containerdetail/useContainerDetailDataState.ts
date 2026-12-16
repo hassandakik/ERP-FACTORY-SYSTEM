@@ -212,7 +212,14 @@ export function useContainerDetailDataState(
     });
   };
 
-  const uploadDocMutation = useUploadDocMutation(recordChanges, containerId, setShowUploadDialog, setUploadDocTypeId, setUploadFile, toast);
+  const uploadDocMutation = useUploadDocMutation(
+    recordChanges,
+    containerId,
+    setShowUploadDialog,
+    setUploadDocTypeId,
+    setUploadFile,
+    toast
+  );
   return {
     formatDisplayDate,
     containerId,
@@ -269,9 +276,16 @@ export function useContainerDetailDataState(
   };
 }
 
-function useUploadDocMutation(recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess, containerId: string | undefined, setShowUploadDialog: React.Dispatch<React.SetStateAction<boolean>>, setUploadDocTypeId: React.Dispatch<React.SetStateAction<string>>, setUploadFile: React.Dispatch<React.SetStateAction<File | null>>, toast: ReturnType<typeof useToast>["toast"]) {
+function useUploadDocMutation(
+  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
+  containerId: string | undefined,
+  setShowUploadDialog: React.Dispatch<React.SetStateAction<boolean>>,
+  setUploadDocTypeId: React.Dispatch<React.SetStateAction<string>>,
+  setUploadFile: React.Dispatch<React.SetStateAction<File | null>>,
+  toast: ReturnType<typeof useToast>["toast"]
+) {
   return useMutation({
-    mutationFn: async ({ docTypeId, file }: { docTypeId: number; file: File; }) => {
+    mutationFn: async ({ docTypeId, file }: { docTypeId: number; file: File }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const formData = new FormData();
       formData.append("file", file);

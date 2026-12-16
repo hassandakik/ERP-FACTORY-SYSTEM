@@ -15,7 +15,10 @@ import {
   containersLoad,
   containersStart,
 } from "./spMigrationRehearsalContainersSteps";
-import { updateRehearsalSupplier, readRehearsalPurchaseOrder } from "./rehearsalContainerSuppliers";
+import {
+  updateRehearsalSupplier,
+  readRehearsalPurchaseOrder,
+} from "../../../services/sp/migration-rehearsal/rehearsalContainerSuppliers";
 
 export async function importContainers(req: Request, res: Response): Promise<Response | void> {
   const started = await containersStart(req, res);

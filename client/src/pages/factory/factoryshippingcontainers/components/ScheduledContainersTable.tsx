@@ -12,57 +12,46 @@ import { useScheduledContainersTableState } from "./useScheduledContainersTableS
 import { ScheduledContainersTableTableRow } from "./ScheduledContainersTableTableRow";
 
 export function ScheduledContainersTable() {
-  const {
-    recordChanges,
-    canAddRow,
-    editing,
-    setEditing,
-    setAdding,
-    adding,
-    expanded,
-    setExpanded,
-    newRow,
-    setNewRow,
-    isLoading,
-    isError,
-    refetch,
-    activeRows,
-    addMutation,
-    saveMutation,
-    deleteMutation,
-    startEdit,
-    handleAddKey,
-    handleEditKey,
-  } = useScheduledContainersTableState();
+  const model = useScheduledContainersTableState();
+  const { editing } = model;
   const selectedCompany = useOptionalCompany()?.selectedCompany;
-  const canFilter = !isLoading && !isError && !adding && !editing;
-  const rules = useToolbarColumnRules(canFilter ? activeRows : [], scheduledColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]), "shipping-scheduled", "Scheduled container filters");
-  const shown = canFilter ? rules.filteredRows : activeRows;
+  const canFilter = !model.isLoading && !model.isError && !model.adding && !editing;
+  const rules = useToolbarColumnRules(
+    canFilter ? model.activeRows : [],
+    scheduledColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]),
+    "shipping-scheduled",
+    "Scheduled container filters"
+  );
+  const shown = canFilter ? rules.filteredRows : model.activeRows;
 
   return (
     <div className="space-y-3">
       <div className="rounded-md border overflow-hidden">
-        <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${expanded ? "border-b" : ""}`}>
+        <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${model.expanded ? "border-b" : ""}`}>
           <button
             type="button"
             className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
+            onClick={() => model.setExpanded((value) => !value)}
+            aria-expanded={model.expanded}
             data-testid="button-toggle-scheduled"
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+            {model.expanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+            )}
             <span>Scheduled Containers</span>
-            <span className="text-xs text-muted-foreground">({activeRows.length})</span>
+            <span className="text-xs text-muted-foreground">({model.activeRows.length})</span>
           </button>
-          {canAddRow && (
+          {model.canAddRow && (
             <Button
               size="sm"
               onClick={() => {
-                setExpanded(true);
-                setAdding(true);
+                model.setExpanded(true);
+                model.setAdding(true);
               }}
-              disabled={adding}
+              disabled={model.adding}
               data-testid="button-add-scheduled"
             >
               <Plus className="h-3.5 w-3.5 me-1" /> Add Row
@@ -70,30 +59,32 @@ export function ScheduledContainersTable() {
           )}
         </div>
 
-        {expanded && (
+        {model.expanded && (
           <div className="overflow-x-auto">
             <div className="px-3 pt-2">{rules.controls}</div>
-            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No scheduled rows match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="px-3 py-2 text-sm text-muted-foreground">No scheduled rows match the column filters.</p>
+            )}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               {renderTableHeader()}
               <TableBody>
-                {isLoading ? (
+                {model.isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin inline me-2" />
                       Loading…
                     </TableCell>
                   </TableRow>
-                ) : isError && activeRows.length === 0 && !adding ? (
+                ) : model.isError && model.activeRows.length === 0 && !model.adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-destructive">
                       Could not load scheduled containers.
-                      <Button size="sm" variant="outline" className="ms-3" onClick={() => void refetch()}>
+                      <Button size="sm" variant="outline" className="ms-3" onClick={() => void model.refetch()}>
                         Retry
                       </Button>
                     </TableCell>
                   </TableRow>
-                ) : activeRows.length === 0 && !adding ? (
+                ) : model.activeRows.length === 0 && !model.adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
                       No active rows. Click "Add Row" to start.
@@ -102,14 +93,14 @@ export function ScheduledContainersTable() {
                 ) : (
                   <>
                     {shown.map((row) =>
-                      recordChanges.allowed && editing?.id === row.id ? (
+                      model.recordChanges.allowed && editing?.id === row.id ? (
                         <TableRow key={row.id} className="bg-muted/30">
                           <TableCell>
                             <Input
                               type="date"
                               value={editing.date}
-                              onChange={(e) => setEditing({ ...editing, date: e.target.value })}
-                              onKeyDown={handleEditKey}
+                              onChange={(e) => model.setEditing({ ...editing, date: e.target.value })}
+                              onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
                               data-testid={`input-scheduled-date-${row.id}`}
                             />
@@ -117,8 +108,8 @@ export function ScheduledContainersTable() {
                           <TableCell>
                             <Input
                               value={editing.shippingCompany}
-                              onChange={(e) => setEditing({ ...editing, shippingCompany: e.target.value })}
-                              onKeyDown={handleEditKey}
+                              onChange={(e) => model.setEditing({ ...editing, shippingCompany: e.target.value })}
+                              onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
                               placeholder="e.g. Maersk"
                               data-testid={`input-scheduled-company-${row.id}`}
@@ -128,8 +119,8 @@ export function ScheduledContainersTable() {
                             <NumericInput
                               min="0"
                               value={editing.scheduledContainers}
-                              onChange={(e) => setEditing({ ...editing, scheduledContainers: e.target.value })}
-                              onKeyDown={handleEditKey}
+                              onChange={(e) => model.setEditing({ ...editing, scheduledContainers: e.target.value })}
+                              onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
                               data-testid={`input-scheduled-count-${row.id}`}
                             />
@@ -137,8 +128,8 @@ export function ScheduledContainersTable() {
                           <TableCell>
                             <Input
                               value={editing.note}
-                              onChange={(e) => setEditing({ ...editing, note: e.target.value })}
-                              onKeyDown={handleEditKey}
+                              onChange={(e) => model.setEditing({ ...editing, note: e.target.value })}
+                              onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
                               placeholder="Optional note"
                               data-testid={`input-scheduled-note-${row.id}`}
@@ -147,8 +138,8 @@ export function ScheduledContainersTable() {
                           <TableCell>
                             <Input
                               value={editing.details}
-                              onChange={(e) => setEditing({ ...editing, details: e.target.value })}
-                              onKeyDown={handleEditKey}
+                              onChange={(e) => model.setEditing({ ...editing, details: e.target.value })}
+                              onKeyDown={model.handleEditKey}
                               className="h-7 text-xs"
                               placeholder="Type anything"
                               data-testid={`input-scheduled-details-${row.id}`}
@@ -160,8 +151,8 @@ export function ScheduledContainersTable() {
                                 aria-label="Save"
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => saveMutation.mutate(editing)}
-                                disabled={saveMutation.isPending}
+                                onClick={() => model.saveMutation.mutate(editing)}
+                                disabled={model.saveMutation.isPending}
                                 data-testid={`button-scheduled-save-${row.id}`}
                               >
                                 <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
@@ -170,7 +161,7 @@ export function ScheduledContainersTable() {
                                 aria-label="Cancel"
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => setEditing(null)}
+                                onClick={() => model.setEditing(null)}
                                 data-testid={`button-scheduled-cancel-${row.id}`}
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -181,8 +172,8 @@ export function ScheduledContainersTable() {
                       ) : (
                         <TableRow
                           key={row.id}
-                          className={recordChanges.allowed ? "hover-elevate cursor-pointer" : undefined}
-                          onClick={recordChanges.allowed ? () => startEdit(row) : undefined}
+                          className={model.recordChanges.allowed ? "hover-elevate cursor-pointer" : undefined}
+                          onClick={model.recordChanges.allowed ? () => model.startEdit(row) : undefined}
                           data-testid={`row-scheduled-${row.id}`}
                         >
                           <TableCell>{row.date}</TableCell>
@@ -192,16 +183,16 @@ export function ScheduledContainersTable() {
                           <TableCell className="text-muted-foreground">{row.details || "—"}</TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
-                              {recordChanges.allowed && (
+                              {model.recordChanges.allowed && (
                                 <Button
                                   aria-label="Delete"
                                   size="icon"
                                   variant="ghost"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    deleteMutation.mutate(row.id);
+                                    model.deleteMutation.mutate(row.id);
                                   }}
-                                  disabled={deleteMutation.isPending}
+                                  disabled={model.deleteMutation.isPending}
                                   data-testid={`button-scheduled-delete-${row.id}`}
                                 >
                                   <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -212,13 +203,13 @@ export function ScheduledContainersTable() {
                         </TableRow>
                       )
                     )}
-                    {canAddRow && adding && (
+                    {model.canAddRow && model.adding && (
                       <ScheduledContainersTableTableRow
-                        addMutation={addMutation}
-                        handleAddKey={handleAddKey}
-                        newRow={newRow}
-                        setAdding={setAdding}
-                        setNewRow={setNewRow}
+                        addMutation={model.addMutation}
+                        handleAddKey={model.handleAddKey}
+                        newRow={model.newRow}
+                        setAdding={model.setAdding}
+                        setNewRow={model.setNewRow}
                       />
                     )}
                   </>

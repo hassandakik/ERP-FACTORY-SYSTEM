@@ -119,7 +119,7 @@ const findingColumns = defineLoadedTableColumns(
     reference: (row: BaleFinding) => row.baleReference || "Bale #" + row.baleId,
     article: (row: BaleFinding) => [row.articleCode, row.productName].filter(Boolean).join(" — ") || null,
     difference: (row: BaleFinding) => explainReason(row.reason),
-    kg: (row: BaleFinding) => Number.isFinite(row.weightKg) ? String(row.weightKg) : null,
+    kg: (row: BaleFinding) => (Number.isFinite(row.weightKg) ? String(row.weightKg) : null),
   }
 );
 
@@ -142,11 +142,17 @@ export function Findings({
 }) {
   const [, navigate] = useLocation();
   const [visibleCount, setVisibleCount] = useState(30);
-  const rules = useToolbarColumnRules(canFilter ? items : [], findingColumns, JSON.stringify([filterScope, kind]), "dispatch-finding-" + kind, "Finding column filters", () => setVisibleCount(30));
+  const rules = useToolbarColumnRules(
+    canFilter ? items : [],
+    findingColumns,
+    JSON.stringify([filterScope, kind]),
+    "dispatch-finding-" + kind,
+    "Finding column filters",
+    () => setVisibleCount(30)
+  );
   const shown = canFilter ? rules.filteredRows : items;
   const visible = shown.slice(0, visibleCount);
-  const icon =
-    buildIcon(kind);
+  const icon = buildIcon(kind);
 
   return (
     <Card className="min-w-0 border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
@@ -176,7 +182,9 @@ export function Findings({
         ) : (
           <>
             {canFilter && rules.controls}
-            {canFilter && rules.noMatches && <p className="text-sm text-muted-foreground">No references match the column filters.</p>}
+            {canFilter && rules.noMatches && (
+              <p className="text-sm text-muted-foreground">No references match the column filters.</p>
+            )}
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
               <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">

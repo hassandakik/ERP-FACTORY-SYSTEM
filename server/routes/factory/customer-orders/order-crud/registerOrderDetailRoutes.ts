@@ -112,7 +112,12 @@ export function registerOrderDetailRoutes(app: Express) {
           .where(and(eq(customerProformas.id, orderProformaId), eq(customerProformas.companyId, companyId)));
         // Continuations have a loading-specific remaining plan; prefer it
         // over the full reusable proforma when calculating follow-on quantities.
-        const currentExpectedLines = await loadCurrentExpectedLines(continuationProforma, companyId, id, orderProformaId);
+        const currentExpectedLines = await loadCurrentExpectedLines(
+          continuationProforma,
+          companyId,
+          id,
+          orderProformaId
+        );
         const originalProformaLines = continuationProforma
           ? await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, orderProformaId))
           : [];
@@ -188,18 +193,38 @@ export function registerOrderDetailRoutes(app: Express) {
         voucherId: c.voucher_id ?? null,
       }));
 
-      const canViewPostedCharges = reportAccess.visibility.totals && ["Admin", "Owner", "Developer"].includes(reportAccess.context.role);
+      const canViewPostedCharges =
+        reportAccess.visibility.totals && ["Admin", "Owner", "Developer"].includes(reportAccess.context.role);
       const postedDispatchCharges =
         order.status === "FINALIZED" && canViewPostedCharges
           ? await readFinalizedDispatchInvoiceCharges(db, companyId, id)
           : [];
       res.json({
-        ...maskReportFields(order, reportAccess.visibility.totals, ["subtotalBales", "freightAmount", "otherChargesTotal", "grandTotal"]),
-        lines: lines.map(line => maskReportFields(line, reportAccess.visibility.documents && reportAccess.visibility.totals, ["pricePerBale", "pricePerKg", "totalPrice"])),
-        bales: bales.map(row => maskReportFields(row, reportAccess.visibility.documents && reportAccess.visibility.totals, ["priceUsed"])),
-        charges: charges.map(row => maskReportFields(row, reportAccess.visibility.totals, ["amount"])),
+        ...maskReportFields(order, reportAccess.visibility.totals, [
+          "subtotalBales",
+          "freightAmount",
+          "otherChargesTotal",
+          "grandTotal",
+        ]),
+        lines: lines.map((line) =>
+          maskReportFields(line, reportAccess.visibility.documents && reportAccess.visibility.totals, [
+            "pricePerBale",
+            "pricePerKg",
+            "totalPrice",
+          ])
+        ),
+        bales: bales.map((row) =>
+          maskReportFields(row, reportAccess.visibility.documents && reportAccess.visibility.totals, ["priceUsed"])
+        ),
+        charges: charges.map((row) => maskReportFields(row, reportAccess.visibility.totals, ["amount"])),
         ...(postedDispatchCharges.length ? { postedDispatchCharges } : {}),
-        ...(proformaRemainingLines ? { proformaRemainingLines: proformaRemainingLines.map(line => maskReportFields(line, reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) } : {}),
+        ...(proformaRemainingLines
+          ? {
+              proformaRemainingLines: proformaRemainingLines.map((line) =>
+                maskReportFields(line, reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])
+              ),
+            }
+          : {}),
       });
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });

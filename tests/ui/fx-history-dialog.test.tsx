@@ -1,10 +1,10 @@
+import * as requests from "@/lib/queryClient";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { FxHistoryDialog, type FxHistoryDialogProps } from "@/components/netposition/FxHistoryDialog";
 
-const request = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/queryClient", () => ({ apiRequest: request }));
+const request = vi.spyOn(requests, "apiRequest");
 afterEach(cleanup);
 
 function report(props: Partial<FxHistoryDialogProps>) {

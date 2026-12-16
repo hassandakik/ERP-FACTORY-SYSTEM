@@ -35,7 +35,7 @@ export function useFactoryPosFormState() {
     return p ? parseInt(p) : null;
   })();
 
-  const { locationId, setLocationId, customerName, setCustomerName, paymentType, setPaymentType, selectedCustomerId, setSelectedCustomerId, notes, setNotes, txDate, setTxDate, currencyCode, setCurrencyCode, cashAccountId, setCashAccountId }=useSaleHeader();
+  const saleHeader = useSaleHeader();
   const [rows, setRows] = useState<CartRow[]>([emptyRow("1")]);
   const [expenseRows, setExpenseRows] = useState<ExpenseRow[]>([]);
   const [search, setSearch] = useState("");
@@ -65,14 +65,14 @@ export function useFactoryPosFormState() {
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
-    queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, locationId),
+    queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, saleHeader.locationId),
     queryFn: async () => {
-      if (!locationId) return [];
-      const res = await fetch(`/api/factory/location-inventory/${locationId}`, { credentials: "include" });
+      if (!saleHeader.locationId) return [];
+      const res = await fetch(`/api/factory/location-inventory/${saleHeader.locationId}`, { credentials: "include" });
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!locationId && Boolean(selectedCompany?.id),
+    enabled: !!saleHeader.locationId && Boolean(selectedCompany?.id),
   });
   // Factory POS needs cash and deduction options even when the user has no
   // general Accounting module access. This endpoint is read-only, limited to
@@ -97,17 +97,23 @@ export function useFactoryPosFormState() {
   // Company changes invalidate every local draft selection, not just the cash account.
   // Never allow a previous company's unsaved POS rows or edit hydration to survive.
   useEffect(() => {
-    setCashAccountId("");
-    setLocationId("");
-    setSelectedCustomerId("");
-    setCustomerName("");
+    saleHeader.setCashAccountId("");
+    saleHeader.setLocationId("");
+    saleHeader.setSelectedCustomerId("");
+    saleHeader.setCustomerName("");
     setRows([emptyRow("1")]);
     setExpenseRows([]);
     setSavedSale(null);
     setVoidId(null);
     setEditLoaded(false);
     setShowPrintDialog(false);
-  }, [selectedCompany?.id, setCashAccountId, setCustomerName, setLocationId, setSelectedCustomerId]);
+  }, [
+    selectedCompany?.id,
+    saleHeader.setCashAccountId,
+    saleHeader.setCustomerName,
+    saleHeader.setLocationId,
+    saleHeader.setSelectedCustomerId,
+  ]);
   const { data: salesHistory, isLoading: salesLoading } = useQuery<FactoryPosSalesHistory>({
     queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id, "history"),
     queryFn: ({ signal }) => loadFactoryPosSalesHistory(signal),
@@ -135,14 +141,14 @@ export function useFactoryPosFormState() {
   // Populate form when edit data loads
   useEffect(() => {
     if (!editSaleData || editLoaded) return;
-    setLocationId(editSaleData.locationId ? String(editSaleData.locationId) : "");
-    setCustomerName(editSaleData.customerName || "");
-    setPaymentType((editSaleData.paymentType as "CASH" | "CREDIT") || "CASH");
-    setSelectedCustomerId(editSaleData.customerId ? String(editSaleData.customerId) : "");
-    setNotes(editSaleData.notes || "");
-    setTxDate(editSaleData.txDate || getAppDate());
-    setCurrencyCode(editSaleData.currencyCode || "USD");
-    setCashAccountId(editSaleData.cashAccountId ? String(editSaleData.cashAccountId) : "");
+    saleHeader.setLocationId(editSaleData.locationId ? String(editSaleData.locationId) : "");
+    saleHeader.setCustomerName(editSaleData.customerName || "");
+    saleHeader.setPaymentType((editSaleData.paymentType as "CASH" | "CREDIT") || "CASH");
+    saleHeader.setSelectedCustomerId(editSaleData.customerId ? String(editSaleData.customerId) : "");
+    saleHeader.setNotes(editSaleData.notes || "");
+    saleHeader.setTxDate(editSaleData.txDate || getAppDate());
+    saleHeader.setCurrencyCode(editSaleData.currencyCode || "USD");
+    saleHeader.setCashAccountId(editSaleData.cashAccountId ? String(editSaleData.cashAccountId) : "");
     if (editSaleData.items && editSaleData.items.length > 0) {
       setRows(
         editSaleData.items.map((it: EditSaleItem) => ({
@@ -167,16 +173,31 @@ export function useFactoryPosFormState() {
     if (editSaleData.expensesJson) {
       try {
         const expArr = JSON.parse(editSaleData.expensesJson);
-        setExpenseRows(
-          expArr.map((e: ParsedExpense) => (buildIdFields(e)))
-        );
+        setExpenseRows(expArr.map((e: ParsedExpense) => buildIdFields(e)));
       } catch {
         /* ignore */
       }
     }
     setEditLoaded(true);
-  }, [editSaleData, editLoaded, selectedCompany?.id, setCashAccountId, setCurrencyCode, setCustomerName, setLocationId, setNotes, setPaymentType, setSelectedCustomerId, setTxDate]);
-  const saleCustomer = { customerName, setCustomerName, selectedCustomerId, setSelectedCustomerId };
+  }, [
+    editSaleData,
+    editLoaded,
+    selectedCompany?.id,
+    saleHeader.setCashAccountId,
+    saleHeader.setCurrencyCode,
+    saleHeader.setCustomerName,
+    saleHeader.setLocationId,
+    saleHeader.setNotes,
+    saleHeader.setPaymentType,
+    saleHeader.setSelectedCustomerId,
+    saleHeader.setTxDate,
+  ]);
+  const saleCustomer = {
+    customerName: saleHeader.customerName,
+    setCustomerName: saleHeader.setCustomerName,
+    selectedCustomerId: saleHeader.selectedCustomerId,
+    setSelectedCustomerId: saleHeader.setSelectedCustomerId,
+  };
   return {
     selectedCompany,
     toast,
@@ -184,19 +205,19 @@ export function useFactoryPosFormState() {
     printRef,
     inputRefs,
     editSaleId,
-    locationId,
-    setLocationId,
+    locationId: saleHeader.locationId,
+    setLocationId: saleHeader.setLocationId,
     ...saleCustomer,
-    paymentType,
-    setPaymentType,
-    notes,
-    setNotes,
-    txDate,
-    setTxDate,
-    currencyCode,
-    setCurrencyCode,
-    cashAccountId,
-    setCashAccountId,
+    paymentType: saleHeader.paymentType,
+    setPaymentType: saleHeader.setPaymentType,
+    notes: saleHeader.notes,
+    setNotes: saleHeader.setNotes,
+    txDate: saleHeader.txDate,
+    setTxDate: saleHeader.setTxDate,
+    currencyCode: saleHeader.currencyCode,
+    setCurrencyCode: saleHeader.setCurrencyCode,
+    cashAccountId: saleHeader.cashAccountId,
+    setCashAccountId: saleHeader.setCashAccountId,
     rows,
     setRows,
     expenseRows,

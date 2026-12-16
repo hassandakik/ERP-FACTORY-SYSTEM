@@ -1,15 +1,14 @@
-// Extracted from ./centralPaymentReceiptLifecycleRoute.ts
-import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
-import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { correctClosedManagementLedgerTx } from "../accounting/closedManagementLedgerCorrection";
+import { getActiveCompanyPermissionContext } from "../security/activeCompanyPermissionContext";
 import type { Request } from "express";
 import { type DbTransaction } from "../../db";
-import { buildPaymentReceiptPostingRequest } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
-import { assertVoucherEditableTx } from "../../services/accounting/voucherCorrection";
+import { buildPaymentReceiptPostingRequest } from "../accounting/payment-receipt/paymentReceiptPosting";
+import { assertVoucherEditableTx } from "../accounting/voucherCorrection";
 import {
   buildLegacyPaymentReceiptEditTarget,
   type CentralPaymentReceiptBody,
-} from "./buildLegacyPaymentReceiptEditTarget";
-import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
+} from "../../routes/vouchers/buildLegacyPaymentReceiptEditTarget";
+import { expectedVoucherVersion } from "../accounting/voucher/voucherEditVersion";
 
 export function buildPaymentReceiptEditRequest(p: {
   req: Request;

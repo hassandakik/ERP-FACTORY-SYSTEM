@@ -26,9 +26,21 @@ export function FactoryDispatchBatchDetailBody({
 }) {
   const { selectedCompany } = useCompany();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, bd.me?.role, batchId, view.batch.status]);
-  const progress = useToolbarColumnRules(view.progress, batchProgressColumns, scope, "dispatch-batch-progress", "Proforma progress column filters");
+  const progress = useToolbarColumnRules(
+    view.progress,
+    batchProgressColumns,
+    scope,
+    "dispatch-batch-progress",
+    "Proforma progress column filters"
+  );
   // Active scan/reopen candidates stay visible. Only a closed read-only batch may filter truck rides.
-  const rides = useToolbarColumnRules(view.isReadOnly ? view.rides : [], closedBatchRideColumns, scope, "dispatch-batch-rides", "Truck ride column filters");
+  const rides = useToolbarColumnRules(
+    view.isReadOnly ? view.rides : [],
+    closedBatchRideColumns,
+    scope,
+    "dispatch-batch-rides",
+    "Truck ride column filters"
+  );
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -107,7 +119,9 @@ export function FactoryDispatchBatchDetailBody({
                       header: "Scanned",
                       numeric: true,
                       cell: (p) => (
-                        <span className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}>
+                        <span
+                          className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}
+                        >
                           {p.scannedQty}
                         </span>
                       ),
@@ -118,7 +132,13 @@ export function FactoryDispatchBatchDetailBody({
                       numeric: true,
                       cell: (p) => (
                         <span
-                          className={p.remaining < 0 ? "text-warning-soft-foreground" : p.remaining === 0 ? "text-success-soft-foreground" : ""}
+                          className={
+                            p.remaining < 0
+                              ? "text-warning-soft-foreground"
+                              : p.remaining === 0
+                                ? "text-success-soft-foreground"
+                                : ""
+                          }
                         >
                           {p.remaining}
                         </span>

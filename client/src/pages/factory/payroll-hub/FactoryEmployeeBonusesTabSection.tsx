@@ -23,7 +23,9 @@ import { FactoryEmployeeBonusesTabSectionContent } from "./FactoryEmployeeBonuse
 
 type Row = ReturnType<typeof useFactoryEmployeeBonusesTabState>["shownBonuses"][number];
 const columns = defineLoadedTableColumns(
-  ["employee", "date"] as const, { employee: "Employee Name", date: "Date" }, { employee: "text", date: "date" },
+  ["employee", "date"] as const,
+  { employee: "Employee Name", date: "Date" },
+  { employee: "text", date: "date" },
   { employee: (r: Row) => bonusName(r), date: (r: Row) => bonusDate(r).slice(0, 10) || null }
 );
 
@@ -74,8 +76,13 @@ export function FactoryEmployeeBonusesTabSection({
   | "visibleColumns"
 >) {
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(isLoading ? [] : shownBonuses, columns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, startDate, endDate, search]), "employee-bonuses", "Bonus column filters");
+  const rules = useToolbarColumnRules(
+    isLoading ? [] : shownBonuses,
+    columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, startDate, endDate, search]),
+    "employee-bonuses",
+    "Bonus column filters"
+  );
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       {/* Employees hub "Bonuses" tab: the Payroll hub PageHeader titles the page; keep the record count only. */}
@@ -203,10 +210,10 @@ export function FactoryEmployeeBonusesTabSection({
             data-testid="bonus-total-banner"
           >
             <Gift className="h-4 w-4 text-success-soft-foreground shrink-0" />
-            <span className="text-sm font-medium text-success-soft-foreground">Total bonuses (period and employee filters)</span>
-            <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
-              {fmt(totalBonuses)}
-            </strong>
+            <span className="text-sm font-medium text-success-soft-foreground">
+              Total bonuses (period and employee filters)
+            </span>
+            <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">{fmt(totalBonuses)}</strong>
           </div>
         )}
 

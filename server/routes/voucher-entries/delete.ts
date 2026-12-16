@@ -33,7 +33,7 @@ import { type DeleteVoucherInput } from "./deleteSoftDeleteInterCompanyCounterpa
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { getSessionUserId } from "../../lib/requestContext";
-import { deleteVoucherTx } from "./deleteVoucherTx";
+import { deleteVoucherTx } from "../../services/voucher-entries/deleteVoucherTx";
 export {
   softDeleteInterCompanyCounterpartTx,
   type DeleteVoucherInput,

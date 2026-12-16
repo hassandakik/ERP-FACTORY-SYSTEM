@@ -185,7 +185,17 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       }));
       const next = fullPoCost(data.destination.po).plus(sumMoney(poDeltas.map((d) => d.goods)));
       if (!next.gt(0)) rejectEdit("A linked PO cannot have non-positive landed cost");
-      const revision = await loadRevision(tx, data, input, identity, next, updates, replacementRequested, productReplacements, replacementFingerprint);
+      const revision = await loadRevision(
+        tx,
+        data,
+        input,
+        identity,
+        next,
+        updates,
+        replacementRequested,
+        productReplacements,
+        replacementFingerprint
+      );
       const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
       for (const line of updates) {
         const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };

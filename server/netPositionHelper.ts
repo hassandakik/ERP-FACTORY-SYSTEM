@@ -164,7 +164,12 @@ export function classifyNetPositionAccounts(
     }
   }
 
-  const isExcludedFromNetPosition = createNetPositionExclusionFilter(includeSupplierMigrationClearing, includeSupplierTypeAccounts, additionalExcludedCodes, ledgerStockAccounts);
+  const isExcludedFromNetPosition = createNetPositionExclusionFilter(
+    includeSupplierMigrationClearing,
+    includeSupplierTypeAccounts,
+    additionalExcludedCodes,
+    ledgerStockAccounts
+  );
 
   let forUsTotal = 0;
   let onUsTotal = 0;
@@ -252,7 +257,12 @@ export function classifyNetPositionAccounts(
   };
 }
 
-function createNetPositionExclusionFilter(includeSupplierMigrationClearing: boolean, includeSupplierTypeAccounts: boolean, additionalExcludedCodes: Set<string>, ledgerStockAccounts: boolean) {
+function createNetPositionExclusionFilter(
+  includeSupplierMigrationClearing: boolean,
+  includeSupplierTypeAccounts: boolean,
+  additionalExcludedCodes: Set<string>,
+  ledgerStockAccounts: boolean
+) {
   return (acc: AccountLike): boolean => {
     // Management Net Position only: exclude the specific company-12 October
     // payroll-overpayment receivable. The underlying posted GL remains intact.
@@ -262,7 +272,10 @@ function createNetPositionExclusionFilter(includeSupplierMigrationClearing: bool
     const type = buildType(acc);
     if (excludedBalanceSheetTypes.has(type)) {
       const counterparty = /^SUP-CUTOVER-([1-9][0-9]*)$/.exec(acc.code ?? "")?.[1];
-      const isSupplierMigrationClearing = type === "intercompany" && counterparty && acc.name === `Supplier migration clearing — company #${counterparty}`;
+      const isSupplierMigrationClearing =
+        type === "intercompany" &&
+        counterparty &&
+        acc.name === `Supplier migration clearing — company #${counterparty}`;
       if (!includeSupplierMigrationClearing || !isSupplierMigrationClearing) return true;
     }
     if (acc.code === "PRODUCTION_ADJUSTMENT" || acc.code === "CONSUMPTION_EXPENSE") return true;

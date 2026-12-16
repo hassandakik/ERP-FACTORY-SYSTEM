@@ -13,7 +13,14 @@ import { projectStockReceipt } from "./retail-sack-custody/retailSackReceiptProj
 import { retailSystemAccountIdTx } from "./retail-sack-custody/retailLedgerPosting";
 import { RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT } from "./retailInventoryJournal";
 import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
-import { type Basis, type Request, type Sources, type Plan, type Accounts, recordTrackedMovementTx } from "./recordTrackedMovementTx";
+import {
+  type Basis,
+  type Request,
+  type Sources,
+  type Plan,
+  type Accounts,
+  recordTrackedMovementTx,
+} from "./recordTrackedMovementTx";
 const money = (s: string | number) => new MoneyDecimal(s);
 const delta = (b: { quantity: string; averageCost: string }, a: { quantity: string; averageCost: string }) =>
   money(a.quantity).times(a.averageCost).minus(money(b.quantity).times(b.averageCost));

@@ -67,10 +67,9 @@ export function buildFxCorrectionPreview(
   const lines: Omit<FxCorrectionLine, "automaticAdjustmentUsd" | "manuallyOverridden">[] = [];
   const entries: VoucherEntryInsertFields[] = [];
   if (targetDate === originalDate) {
-
-appendOriginalFxLines({originalEntries,valuation,blockers},lines,entries);
+    appendOriginalFxLines({ originalEntries, valuation, blockers }, lines, entries);
   } else {
-appendRevaluedLines({valuation,rates,targetDate,blockers},lines,entries);
+    appendRevaluedLines({ valuation, rates, targetDate, blockers }, lines, entries);
   }
   // Overrides may alter USD book valuation only, not the original foreign-currency quantity,
   // FX currency, account, rate or native debit/credit. The counter-entry is
@@ -119,12 +118,19 @@ appendRevaluedLines({valuation,rates,targetDate,blockers},lines,entries);
     ).toFixed(2),
     netGainUsd: net.toFixed(2),
     lines: revisedLines,
-    bookOverrideKeys: targetDate === originalDate
-      ? [...new Set([
-          ...valuation.accounts.filter((account) => account.manualFxBookOverride).map((account) => account.accountKey),
-          ...revisedLines.filter((line) => line.manuallyOverridden).map((line) => line.accountKind + ":" + line.accountId),
-        ])].sort()
-      : [],
+    bookOverrideKeys:
+      targetDate === originalDate
+        ? [
+            ...new Set([
+              ...valuation.accounts
+                .filter((account) => account.manualFxBookOverride)
+                .map((account) => account.accountKey),
+              ...revisedLines
+                .filter((line) => line.manuallyOverridden)
+                .map((line) => line.accountKind + ":" + line.accountId),
+            ]),
+          ].sort()
+        : [],
     blockers: [...new Set(blockers)],
   };
   const previewKey = base.blockers.length
@@ -181,8 +187,8 @@ function hasInvalidPostedAmounts(debit: Decimal, credit: Decimal, delta: Decimal
   );
 }
 
-type FxSource=Awaited<ReturnType<typeof loadFxCorrectionSource>>;
-type AdjustmentDraft=Omit<FxCorrectionLine, "automaticAdjustmentUsd" | "manuallyOverridden">;
+type FxSource = Awaited<ReturnType<typeof loadFxCorrectionSource>>;
+type AdjustmentDraft = Omit<FxCorrectionLine, "automaticAdjustmentUsd" | "manuallyOverridden">;
 function appendOriginalFxLines(
   { originalEntries, valuation, blockers }: Pick<FxSource, "originalEntries" | "valuation" | "blockers">,
   lines: AdjustmentDraft[],

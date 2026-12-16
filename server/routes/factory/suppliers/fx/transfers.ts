@@ -37,7 +37,10 @@ import {
   assertCommissionAllocationCoveredTx,
   postSupplierFxTransferJournalTx,
 } from "../../../../services/factory/supplierFxTransferJournal";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { withOptionalDurableFinancialOperation } from "../../../../services/accounting/durableFinancialOperation";
 import {
   financialOperationErrorStatus,
