@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.13.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Add a development-only HMD connector read for one complete bounded Retail stock-count session through the canonical detail service.",
+      "Recheck active membership, Retail company and assigned location scope, legacy POS page/module access and exact retail.stock_items:view permission.",
+      "Reject incomplete, empty, oversized, canceled and foreign count sessions, and keep all stock-count mutation and export operations unavailable.",
+      "Extend the isolated PostgreSQL 18 connector matrix to cover canonical parity, revocation and unchanged Retail business state."
+    ]
+  },
+  {
     "version": "3.12.0",
     "date": "2026-12-18",
     "changes": [

@@ -3,6 +3,7 @@ import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
+import type { QueryResultRow } from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { blankTemplateDefinition, templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
@@ -13,6 +14,7 @@ import { createHmdAccountPeriodReportBinding } from "../server/services/hmdConne
 import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
 import { createIsolatedFileVault } from "../../hmd-system-connector/src/mcp/isolated-files.mjs";
 import { createNodeSecurityCrypto } from "../../hmd-system-connector/src/security/node-crypto.mjs";
+import type { Intent } from "../../hmd-system-connector/src/security/index.mjs";
 import { digestFileBytes } from "../../hmd-system-connector/src/mcp/node-wire.mjs";
 
 const ERP_REVIEW = "e82a2aa88b69db311f8878f76053e9295c320be7";
@@ -63,7 +65,7 @@ async function seedWorld() {
     "INSERT INTO user_security_permissions (user_id,company_id,permission,granted_by) VALUES ($1,$2,'reports.builder.use',$1)",
     [userId, companyId]
   );
-  const q = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
+  const q = async <T extends QueryResultRow = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     (await pool.query<T>(text, params)).rows;
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0].id);
   return { companyId, userId, q, one };
@@ -171,7 +173,14 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
       bindings: [binding],
       vault,
     });
-    const actor = { employeeId: world.userId };
+    const actor = {
+      employeeId: world.userId,
+      authEpoch: "report-auth-1",
+      enrollmentEpoch: "report-enrollment-1",
+      clientId: "hmd-report-client",
+      familyId: "hmd-report-family",
+      resource: "https://hmd-test.invalid/mcp",
+    };
     const operation = layer.tools[0].operation;
     const request = {
       operationId: operation.id,
@@ -180,13 +189,14 @@ describe("HMD canonical account-period report on migrated PostgreSQL", () => {
       action: "export",
       risk: "read",
       companyId: world.companyId,
+      idempotencyKey: null,
       input: {
         limit: 1,
         offset: 0,
         format: "xlsx",
         filters: { scope: "ledger_account_period", accountId, from, asOf, currency: "USD" },
       },
-    };
+    } satisfies Intent;
     const result = (await operation.execute({}, actor, request)) as any;
     expect(result.rows).toEqual([
       {

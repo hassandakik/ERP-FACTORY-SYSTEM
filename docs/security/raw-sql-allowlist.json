@@ -2,6 +2,36 @@
   "description": "Manually reviewed raw SQL construction sites. Each entry is bound to a scanner fingerprint; see docs/security/raw-sql-audit.md. Never bulk-approve.",
   "entries": [
     {
+      "id": "580492f74d0ee1099a44",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "name", "source": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix", "validation": "the runner constructs the identifier internally and databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/ before use as a connection target" }],
+      "reason": "CREATE DATABASE targets only the disposable, internally generated Phase 13 database on an explicitly confirmed loopback admin connection; no request, fixture or stored value reaches the identifier."
+    },
+    {
+      "id": "253c6d2f2c97fd08a595",
+      "path": "scripts/hmd-connector-phase13-matrix.mjs",
+      "kind": "query-text",
+      "context": "main",
+      "classification": "allowlisted-identifier",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "name", "source": "the same internally generated disposable database name used by CREATE DATABASE", "validation": "fixed hmd_phase13_ prefix plus process id and randomBytes(4) lowercase hexadecimal suffix; databaseUrl independently requires /^hmd_phase13_[a-z0-9_]+$/" }],
+      "reason": "DROP DATABASE cleanup targets exactly the disposable database created by this runner on the confirmed loopback server; no external value reaches the identifier."
+    },
+    {
+      "id": "73811cf12c2aa36728b9",
+      "path": "tests/hmd-connector-financial-report.database.test.ts",
+      "kind": "indirect-query-text",
+      "context": "seedWorld.q",
+      "classification": "test-fixture",
+      "userControlled": "no",
+      "dynamicInputs": [{ "expression": "text", "source": "code-owned SQL literals at every seedWorld test call site", "validation": "all fixture values use positional parameters; the helper runs only in NODE_ENV=test after enforcing a loopback DATABASE_URL" }],
+      "reason": "The helper executes only reviewed fixture literals against the disposable PostgreSQL test database; no HTTP request, imported workbook or stored business value reaches SQL syntax."
+    },
+    {
       "id": "d71ca4e79a2e8c3b687c",
       "path": "tests/hmd-connector-automation-store.database.test.ts",
       "kind": "query-text",

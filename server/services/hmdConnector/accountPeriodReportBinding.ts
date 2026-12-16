@@ -10,6 +10,7 @@ import { readReportSource } from "../reportBuilder/source-engine/sourceEngine";
 import { makeReportApiGrant, type ReportApiGrant } from "../reportBuilder/report-grant/reportGrant";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { runWithCompanyRequestRuntimeContext } from "../security/companyRequestRuntimeContext";
+import type { ReportBinding, ReportDownload } from "../../../../hmd-system-connector/src/reports/index.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -157,7 +158,7 @@ function cents(value: unknown): string {
   return amount.toFixed(2);
 }
 
-export function createHmdAccountPeriodReportBinding(input: HmdAccountPeriodReportConfig) {
+export function createHmdAccountPeriodReportBinding(input: HmdAccountPeriodReportConfig): ReportBinding<unknown> {
   assertConfig(input);
   const command = {
     templateId: input.templateId,
@@ -257,9 +258,9 @@ export function createHmdAccountPeriodReportBinding(input: HmdAccountPeriodRepor
           bytes: file.bytes,
           sha256: file.sha256,
           filename: file.filename,
-          mediaType: file.contentType,
-          cacheControl: file.cacheControl,
-        };
+          mediaType: XLSX,
+          cacheControl: file.cacheControl as "private, no-store",
+        } satisfies ReportDownload;
       });
     },
   });
