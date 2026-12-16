@@ -92,7 +92,7 @@ function renderProductionDates(state: ReturnType<typeof useProductionTabPanelSta
       </Button>
       <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
         <SelectTrigger className="w-40" aria-label="Report period" data-testid="select-preset">
-          <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+          <CalendarDays className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

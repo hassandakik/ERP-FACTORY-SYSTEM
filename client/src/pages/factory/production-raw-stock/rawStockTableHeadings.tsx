@@ -4,7 +4,7 @@ import { ActionsTableHead } from "../shared/ActionsTableHead";
 
 export function renderTableHeader() {
   return (
-    <TableHeader className="bg-slate-100 dark:bg-slate-800  ">
+    <TableHeader className="bg-muted  ">
       <TableRow className="hover:bg-transparent">
         <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
           Source / Supplier

@@ -100,7 +100,7 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
     const permissionMap = await loadUserPermissionMap(company.id, role, userId);
     otw =
       context.filters.projection === "mhd" &&
-      (role === "Manager" || role === "Owner") &&
+      (hasRolePermission(role, "company.manager") || hasRolePermission(role, "company.owner")) &&
       canAccess(role, "page_stock_otw", permissionMap);
     if (!canAccess(role, "page_sales_report", permissionMap)) {
       throw new CompanyAccessError(

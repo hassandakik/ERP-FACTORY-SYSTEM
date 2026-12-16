@@ -9,18 +9,9 @@ export function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
   const formatUsd = useDisplayUsdFormatter();
   return (
     <tr
-      className={cn(
-        "border-b border-border/40 transition-colors last:border-b-0 hover:bg-violet-500/10",
-        getRealRowBg(r)
-      )}
+      className={cn("border-b border-border/40 transition-colors last:border-b-0 hover:bg-chart-4/10", getRealRowBg(r))}
     >
-      <td className="py-0.5 px-2 font-mono font-bold">{r.containerNumber}</td>
-      <td className="py-0.5 px-2 whitespace-normal break-words">{r.supplierCode ?? "—"}</td>
-      <td className="py-0.5 px-2 font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
-      <td className="py-0.5 px-2">{fmtD(r.eta)}</td>
-      <td className="py-0.5 px-2 font-mono">{r.numberPlate ?? "—"}</td>
-      <td className="py-0.5 px-2 whitespace-normal break-words">{r.trackingLocation ?? "—"}</td>
-      <td className="py-0.5 px-2">{fmtD(r.borderDate)}</td>
+      <ShipmentDetails r={r} />
       <td className={cn("py-0.5 px-2", r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
         {fmtD(r.maxOffloadDate)}
         {r.daysDelayed ? <span className="ms-1 text-[11px]">+{r.daysDelayed}d</span> : null}
@@ -43,5 +34,20 @@ export function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
         {r.trackingDescription ?? "—"}
       </td>
     </tr>
+  );
+}
+
+function ShipmentDetails({ r }: { r: EnrichedContainerApi }) {
+  const formatUsd = useDisplayUsdFormatter();
+  return (
+    <>
+      <td className="py-0.5 px-2 font-mono font-bold">{r.containerNumber}</td>
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.supplierCode ?? "—"}</td>
+      <td className="py-0.5 px-2 font-semibold">{formatUsd(parseNum(r.grandTotal), 2)}</td>
+      <td className="py-0.5 px-2">{fmtD(r.eta)}</td>
+      <td className="py-0.5 px-2 font-mono">{r.numberPlate ?? "—"}</td>
+      <td className="py-0.5 px-2 whitespace-normal break-words">{r.trackingLocation ?? "—"}</td>
+      <td className="py-0.5 px-2">{fmtD(r.borderDate)}</td>
+    </>
   );
 }

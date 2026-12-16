@@ -24,11 +24,11 @@ export function InventoryProductFilters({ inventory }: { inventory: FactoryLocat
         data-testid="button-proforma-autosave-toggle"
       >
         <Zap
-          className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-green-500 text-success-soft-foreground" : ""}`}
+          className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-success text-success-soft-foreground" : ""}`}
         />
         Autosave
         <span
-          className={`w-7 h-3.5 rounded-full relative transition-colors ${inventory.proformaAutoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}
+          className={`w-7 h-3.5 rounded-full relative transition-colors ${inventory.proformaAutoSave ? "bg-success" : "bg-muted-foreground/30"}`}
         >
           <span
             className={`absolute top-0.5 w-2.5 h-2.5 rounded-full bg-white shadow-sm transition-transform ${inventory.proformaAutoSave ? "translate-x-3.5" : "translate-x-0.5"}`}

@@ -1,0 +1,22 @@
+export const erpEndpoints = {
+  importBaleProducts: "/api/factory/bale-products/import-excel",
+  pressingMachineActor: "/api/factory/pressing-machines/me",
+  parsePosImport: "/api/pos-import/parse",
+  barcode: (barcode: string | number) => `/api/barcode/${encodeURIComponent(barcode)}`,
+  container: (containerId: string | number | null | undefined) => `/api/containers/${containerId}`,
+  dispatchAudit: (batchId: string | number | null | undefined) => `/api/factory/dispatch-batches/${batchId}/audit`,
+  balePicker: "/api/factory/bale-products?profile=picker",
+  marketAnalysis: "/api/reports/item-market-analysis?",
+  voucherEntries: (journalId: string | number | null | undefined) => `/api/vouchers/${journalId}/view-entries`,
+  brands: "/api/retail/brands",
+  catalogFacets: "/api/retail/catalog-facets",
+  sackCandidates: "/api/retail/sack-intake/factory-candidates?",
+  stockCounts: "/api/pos/retail/stock-counts",
+  linkFactoryBale: "/api/retail/sack-intake/factory-link",
+  sackAction: (sackId: string | number | null | undefined, path: string | number) =>
+    `/api/retail/sack-intake/${sackId}/${path}`,
+  startExport: "/api/export/start",
+  sendExportWhatsApp: "/api/daily-export/trigger-whatsapp",
+  otwSummary: "/api/containers?profile=otw-summary",
+  otwItems: "/api/containers/otw-items?profile=stock-otw-v2",
+} as const;

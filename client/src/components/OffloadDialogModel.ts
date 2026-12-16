@@ -1,3 +1,4 @@
+// Extracted from ./OffloadDialog.tsx
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";

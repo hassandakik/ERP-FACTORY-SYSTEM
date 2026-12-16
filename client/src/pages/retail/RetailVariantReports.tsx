@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -28,7 +29,7 @@ import { voidAsync } from "@/lib/voidAsync";
 function useReportPickerOptions(companyKey: number) {
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
-    queryFn: () => getJson("/api/retail/brands"),
+    queryFn: () => getJson(erpEndpoints.brands),
   });
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
@@ -36,7 +37,7 @@ function useReportPickerOptions(companyKey: number) {
   });
   const { data: facets } = useQuery<RetailCatalogFacets>({
     queryKey: ["retail-catalog-facets", companyKey],
-    queryFn: () => getJson("/api/retail/catalog-facets"),
+    queryFn: () => getJson(erpEndpoints.catalogFacets),
     staleTime: 60_000,
   });
   return { brands, locations, facets };

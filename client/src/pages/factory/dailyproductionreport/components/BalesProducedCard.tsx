@@ -22,11 +22,11 @@ function ProductionRateDisplay({ data, valuationMode }: Pick<ProductionPanelProp
   const val = data?.production.totalValue ?? 0;
   const rate = kg > 0 ? val / kg : 0;
   return (
-    <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-blue-200 dark:border-blue-800/40">
+    <div className="flex flex-col items-center justify-center py-3 mt-1 border-t border-primary dark:border-primary/40">
       <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-0.5">
         {valuationMode === "selling" ? "Selling / kg" : "Cost / kg"}
       </span>
-      <span className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">{fmtRate(rate)}</span>
+      <span className="text-3xl font-extrabold text-primary tabular-nums">{fmtRate(rate)}</span>
     </div>
   );
 }
@@ -39,13 +39,14 @@ export function BalesProducedCard({
   valuationMode,
 }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode">) {
   const fmtMoney = useCompactDisplayUsdFormatter();
+  const totalBales = data?.production.totalBales ?? 0;
   return (
     <Card
-      className="border-blue-200 dark:border-blue-800/50 bg-blue-50/60 dark:bg-blue-950/20"
+      className="border-primary dark:border-primary/50 bg-primary/10 dark:bg-primary/20"
       data-testid="card-bales-produced"
     >
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+        <CardTitle className="text-xs font-bold uppercase tracking-wide text-primary flex items-center gap-1.5">
           <PackageCheck className="h-3.5 w-3.5" />
           Bales Produced
         </CardTitle>
@@ -62,10 +63,10 @@ export function BalesProducedCard({
           <>
             <div className="flex items-center justify-between py-1">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"># Bales</span>
-              <span className="text-sm font-bold">{data?.production.totalBales ?? 0}</span>
+              <span className="text-sm font-bold">{totalBales}</span>
             </div>
             <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
-            {!costsHidden && (!isOwner || valuationMode === "cost") && (
+            {showProductionValue(costsHidden, isOwner, valuationMode) && (
               <>
                 <StatRow
                   label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
@@ -80,4 +81,12 @@ export function BalesProducedCard({
       </CardContent>
     </Card>
   );
+}
+
+function showProductionValue(
+  hidden: ProductionPanelProps["costsHidden"],
+  owner: ProductionPanelProps["isOwner"],
+  mode: ProductionPanelProps["valuationMode"]
+) {
+  return !hidden && (!owner || mode === "cost");
 }

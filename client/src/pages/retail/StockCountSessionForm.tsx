@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./RetailStockCountCardSection.tsx
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ export function RetailStockCountSection3({
         />
         {t("retail.retailStockCountCardSection.includeVariantsWithNoStockHere")}
       </label>
-      {recordChanges.canCreate("POST", "/api/pos/retail/stock-counts") && (
+      {recordChanges.canCreate("POST", erpEndpoints.stockCounts) && (
         <Button
           disabled={!locationId || createMutation.isPending}
           onClick={() => createMutation.mutate()}

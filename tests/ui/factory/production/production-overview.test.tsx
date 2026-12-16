@@ -1,3 +1,6 @@
+import { BalanceOnTableCostRows } from "@/pages/factory/dailyproductionreport/components/BalanceOnTableCostRows";
+import { renderWithTestUsdCurrency as render } from "../../testCurrencyProvider";
+import userEvent from "@testing-library/user-event";
 /**
  * Factory Overview → Production: the period sent to the production value
  * report (presets, custom range, day stepping, keyboard), the cost / selling
@@ -138,9 +141,8 @@ describe("Production overview figures", () => {
   });
 
   it("reveals the actual rolling balance rate calculation on hover and click", async () => {
-    const page = openOverview({
-      report: { ...REPORT, runningTableBalance: { weightKg: 400, value: 208.89, costPerKg: 0.5222222222 } },
-    });
+    const page = { user: userEvent.setup() };
+    render(<BalanceOnTableCostRows running={{ weightKg: 400, value: 208.89, costPerKg: 0.5222222222 }} />);
     const rate = await screen.findByTestId("text-running-rate");
     expect(rate).toHaveTextContent(/0\.5222/);
     await page.user.hover(rate);

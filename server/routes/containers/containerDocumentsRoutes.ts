@@ -26,6 +26,20 @@ import { canExportErpCosts } from "../../helpers/exportVisibility";
 import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
 import { appendOffloadWorksheetRows } from "./appendOffloadWorksheetRows";
 
+async function loadOffloadStockRows(offloadStockIds: number[]) {
+  return offloadStockIds.length > 0
+    ? await db
+        .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
+        .from(stockItems)
+        .where(inArray(stockItems.id, offloadStockIds))
+        .execute()
+    : [];
+}
+
+function buildIncludeCosts(includeCosts: boolean, destinationView: boolean) {
+  return includeCosts && !destinationView;
+}
+
 export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -268,18 +282,4 @@ export function registerContainerDocumentsRoutes(app: Express) {
   // no line carries its "(Backfilled)" narration, so it never ran there).
 
   // Price import from Excel: preview matching by stock item code
-}
-
-async function loadOffloadStockRows(offloadStockIds: number[]) {
-  return offloadStockIds.length > 0
-    ? await db
-        .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
-        .from(stockItems)
-        .where(inArray(stockItems.id, offloadStockIds))
-        .execute()
-    : [];
-}
-
-function buildIncludeCosts(includeCosts: boolean, destinationView: boolean) {
-  return includeCosts && !destinationView;
 }

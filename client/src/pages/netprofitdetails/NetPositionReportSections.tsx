@@ -113,16 +113,14 @@ export function PartnerResults({
       {/* SP Partner: Realized POS Profit */}
       {(profit !== 0 || hasSpPosProfitBaseline) && (
         <Card data-testid="card-sp-pos-profit" className="overflow-hidden">
-          <div className="bg-blue-500/10 dark:bg-blue-500/15 px-5 py-4">
+          <div className="bg-primary/10 dark:bg-primary/15 px-5 py-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">
+                <div className="p-2 rounded-lg bg-primary/15 text-primary">
                   <TrendingUp className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="font-semibold text-base text-blue-600 dark:text-blue-400">
-                    Realized Profit (POS Sales)
-                  </div>
+                  <div className="font-semibold text-base text-primary">Realized Profit (POS Sales)</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     Supplier partner POS profit —{" "}
                     {hasSpPosProfitBaseline
@@ -132,7 +130,7 @@ export function PartnerResults({
                 </div>
               </div>
               <span
-                className={`text-2xl font-bold font-mono tabular-nums ${profit >= 0 ? "text-blue-600 dark:text-blue-400" : "text-destructive"}`}
+                className={`text-2xl font-bold font-mono tabular-nums ${profit >= 0 ? "text-primary" : "text-destructive"}`}
               >
                 {formatAmount(profit)}
               </span>
@@ -142,9 +140,7 @@ export function PartnerResults({
             <div className="rounded-md overflow-hidden border border-border/60">
               <div className="flex items-center justify-between px-3 py-2.5 text-sm">
                 <span className="text-foreground">Supplier Partner POS Profit</span>
-                <span className="font-mono tabular-nums font-medium text-blue-600 dark:text-blue-400">
-                  {formatAmount(profit)}
-                </span>
+                <span className="font-mono tabular-nums font-medium text-primary">{formatAmount(profit)}</span>
               </div>
               <div className="px-3 py-2 bg-muted/40 text-xs text-muted-foreground border-t border-border/50">
                 Formula: Sum of (sale price − cost price) for sales in this month

@@ -4,7 +4,7 @@ import type { RealtimeInvalidationMessage, RealtimeInvalidationTopic } from "@sh
 import type { BandwidthInvalidationScope } from "@/lib/bandwidthInvalidationPolicy";
 import { isFxRateDependentQuery } from "@shared/fxRateQueryInvalidation";
 import { API } from "@/lib/api/endpoints";
-import { TOPIC_QUERY_PREFIXES } from "./TOPIC_QUERY_PREFIXES";
+import { TOPIC_QUERY_PREFIXES } from "@/lib/api/topicQueryPrefixes";
 
 // Heavy analytical queries that are intentionally excluded from automatic WS invalidation.
 // These are expensive to compute, have a manual Refresh button, and should not jump

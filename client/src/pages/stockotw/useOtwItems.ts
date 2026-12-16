@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -8,7 +9,7 @@ export function useOtwItems(selectedCompany: ReturnType<typeof useCompany>["sele
     // Request the dictionary-compressed contract explicitly. Production data
     // has thousands of item/container pairs, so even the older flat compact
     // profile can exceed the operational response budget.
-    queryKey: companyQueryKey("/api/containers/otw-items?profile=stock-otw-v2", selectedCompany?.id),
+    queryKey: companyQueryKey(erpEndpoints.otwItems, selectedCompany?.id),
     select: expandStockOtwWirePayload,
     enabled: !!selectedCompany?.id,
   });

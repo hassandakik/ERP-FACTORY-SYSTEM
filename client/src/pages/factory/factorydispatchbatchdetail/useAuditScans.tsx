@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { getDispatchAuditScans } from "@/lib/api/getDispatchAuditScans";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -12,7 +13,7 @@ export function useAuditScans(
   isDeveloper: boolean
 ) {
   return useQuery<AuditScan[]>({
-    queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id, me?.role ?? null),
+    queryKey: companyQueryKey(erpEndpoints.dispatchAudit(batchId), selectedCompany?.id, me?.role ?? null),
     placeholderData: () => undefined,
     queryFn: async () => {
       return getDispatchAuditScans(batchId);

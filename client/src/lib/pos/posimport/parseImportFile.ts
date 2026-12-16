@@ -1,5 +1,6 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 export const parseImportFile = async (formData: FormData) => {
-  const res = await fetch("/api/pos-import/parse", {
+  const res = await fetch(erpEndpoints.parsePosImport, {
     method: "POST",
     body: formData,
   });

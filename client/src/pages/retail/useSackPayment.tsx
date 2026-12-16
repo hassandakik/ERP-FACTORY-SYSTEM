@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./RetailSackPayments.tsx
 import { useSackReviewGuard } from "./useSackReviewGuard";
 import { useState, useMemo } from "react";
@@ -63,7 +64,7 @@ function usePaymentPost(canPay: boolean, sackId: number, onSuccess: () => Promis
   return useMutation({
     mutationFn: async (action: { path: string; body: Record<string, unknown> }) => {
       if (!canPay) throw Error("Reopen this sack in its Retail company");
-      return (await apiRequest("POST", `/api/retail/sack-intake/${sackId}/${action.path}`, action.body)).json();
+      return (await apiRequest("POST", erpEndpoints.sackAction(sackId, action.path), action.body)).json();
     },
     onSuccess,
   });

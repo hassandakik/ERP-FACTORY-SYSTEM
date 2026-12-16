@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./FactorySackIntakeLookup.tsx
 import { defined } from "@shared/defined";
 import { useState } from "react";
@@ -39,7 +40,7 @@ export type LookupProps = {
 
 async function reserveFactoryBale(chosen: Candidate, supplier: string, location: string) {
   return (
-    await apiRequest("POST", "/api/retail/sack-intake/factory-link", {
+    await apiRequest("POST", erpEndpoints.linkFactoryBale, {
       factoryCompanyId: chosen.factoryCompanyId,
       customerId: chosen.customerId,
       supplierId: Number(supplier),
@@ -77,7 +78,7 @@ export function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupPr
     queryFn: () => {
       const lookup = defined(search, "factory sack search");
       return getJson(
-        "/api/retail/sack-intake/factory-candidates?" +
+        erpEndpoints.sackCandidates +
           new URLSearchParams({ factoryCompanyId: String(lookup.factoryCompanyId), reference: lookup.reference })
       );
     },

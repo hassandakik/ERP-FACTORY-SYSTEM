@@ -54,7 +54,7 @@ export function FactoryPosSalesCard({
                   <TableCell className="text-end font-mono text-success-soft-foreground hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.cashSales))}
                   </TableCell>
-                  <TableCell className="text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell">
+                  <TableCell className="text-end font-mono text-primary hidden sm:table-cell">
                     {formatAmount(parseFloat(factoryPosSummary.grand.creditSales))}
                   </TableCell>
                   <TableCell className="text-end font-mono hidden sm:table-cell">
@@ -123,7 +123,7 @@ function customerColumns(
       id: "credit",
       header: "Credit Sales",
       headerClassName: "text-end hidden sm:table-cell",
-      className: "text-end font-mono text-blue-600 dark:text-blue-400 hidden sm:table-cell",
+      className: "text-end font-mono text-primary hidden sm:table-cell",
       cell: (row) => <>{formatAmount(parseFloat(row.creditSales))}</>,
     },
     {

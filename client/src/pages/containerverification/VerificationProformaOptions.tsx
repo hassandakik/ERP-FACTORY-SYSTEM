@@ -11,7 +11,7 @@ export function VerificationProformaOptions({
       {proformas.map((p) => (
         <SelectItem key={p.id} value={String(p.id)}>
           <span className="flex items-center gap-1.5">
-            {p.isStarred && <Star className="h-3 w-3 fill-amber-400 text-amber-400 shrink-0" />}
+            {p.isStarred && <Star className="h-3 w-3 fill-warning text-warning shrink-0" />}
             {p.reference}
           </span>
         </SelectItem>

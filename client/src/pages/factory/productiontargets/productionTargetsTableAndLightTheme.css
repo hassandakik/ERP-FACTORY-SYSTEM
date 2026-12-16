@@ -1,4 +1,4 @@
-@import "./productionTargetsTable.css";
+@import "../../../styles/factory/productionTargetsTable.css";
 
 /*
  * Light theme: the global ThemeProvider applies .light/.dark to <html>.

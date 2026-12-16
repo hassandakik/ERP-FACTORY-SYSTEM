@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { useOtwViewingAmount } from "./useOtwViewingAmount";
 import { Package, Ship, Truck, DollarSign, Clock, Scale } from "lucide-react";
@@ -11,15 +12,15 @@ export function OtwTrackingSummary({ m }: { m: ReturnType<typeof useFactoryOtwTr
       <SummaryCard
         label="Active containers"
         value={m.otwContainers.length}
-        icon={<Package className="h-5 w-5 text-blue-500" />}
-        accent="bg-blue-500/10"
+        icon={<Package className="h-5 w-5 text-primary" />}
+        accent="bg-primary/10"
         helper="Currently tracked"
       />
       <SummaryCard
         label="In transit"
         value={m.inTransit}
-        icon={<Truck className="h-5 w-5 text-cyan-500" />}
-        accent="bg-cyan-500/10"
+        icon={<Truck className="h-5 w-5 text-chart-2" />}
+        accent="bg-chart-2/10"
         helper={m.arrived + " arrived"}
       />
       <SummaryCard
@@ -31,9 +32,9 @@ export function OtwTrackingSummary({ m }: { m: ReturnType<typeof useFactoryOtwTr
       />
       <SummaryCard
         label="Total weight"
-        value={Math.round(m.totalWeight).toLocaleString() + " KG"}
-        icon={<Scale className="h-5 w-5 text-violet-500" />}
-        accent="bg-violet-500/10"
+        value={formatQuantity(Math.round(m.totalWeight)) + " KG"}
+        icon={<Scale className="h-5 w-5 text-chart-4" />}
+        accent="bg-chart-4/10"
         helper="Filtered containers"
       />
       {Object.entries(m.totalByCurrencyWithUsdBalance).map(([ccy, item]) => (
@@ -51,8 +52,8 @@ export function OtwTrackingSummary({ m }: { m: ReturnType<typeof useFactoryOtwTr
           key={"freight-" + ccy}
           label={ccy === "USD" ? "Freight (USD basis)" : "Freight (" + ccy + ")"}
           value={displayAmount(ccy, item.symbol, item.amount)}
-          icon={<Ship className="h-5 w-5 text-sky-500" />}
-          accent="bg-sky-500/10"
+          icon={<Ship className="h-5 w-5 text-chart-3" />}
+          accent="bg-chart-3/10"
           helper="Filtered containers"
         />
       ))}

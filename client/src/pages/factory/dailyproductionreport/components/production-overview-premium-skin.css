@@ -1,4 +1,4 @@
-@import "./production-overview-charts.css";
+@import "../../../../styles/factory/production-overview-charts.css";
 
 /* Weight breakdown mirrors the primary KPI row: small labels, large numeric values. */
 .factory-production-premium .production-premium-weights > div {

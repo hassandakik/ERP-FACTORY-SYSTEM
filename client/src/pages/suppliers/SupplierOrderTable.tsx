@@ -1,9 +1,10 @@
+import { formatDatePattern as format } from "@/lib/format/dates";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SupplierDetailDialogTabsSection.tsx
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "lucide-react";
-import { format } from "date-fns";
+
 import { type SupplierPurchaseOrder } from "./supplierDisplay";
 import { useSupplierDetailDialogState } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";

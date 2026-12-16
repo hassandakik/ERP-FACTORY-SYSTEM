@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format/dates";
 // Extracted from ./RetailFinancialPanel.tsx
 import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { AlertTriangle } from "lucide-react";
@@ -28,7 +29,7 @@ export function RetailReconciliationProblems({ problems }: { problems: Reconcili
               <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
               {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
             </strong>
-            <span>{new Date(row.created_at).toLocaleString()}</span>
+            <span>{formatDateTime(row.created_at)}</span>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
             {tNode("retail.retailFinancialPanel.salePaidRefunds", {

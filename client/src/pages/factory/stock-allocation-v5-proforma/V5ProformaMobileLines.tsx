@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/formatNumber";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ export function V5ProformaMobileLines(props: Props) {
               {props.variant === "create" && (
                 <div>
                   <span className="block text-muted-foreground">{tx("currentStock")}</span>
-                  <strong className="tabular-nums">{(row.currentStock ?? 0).toLocaleString()}</strong>
+                  <strong className="tabular-nums">{formatQuantity(row.currentStock ?? 0)}</strong>
                 </div>
               )}
               {renderAvailableBalance(row, tx)}
@@ -101,7 +102,7 @@ export function V5ProformaMobileLines(props: Props) {
                     {tx("expectedAcrossContainers")} · {multiplier}
                   </span>
                   <strong className="tabular-nums">
-                    {requested.toLocaleString()} {tx("bales")}
+                    {formatQuantity(requested)} {tx("bales")}
                   </strong>
                 </div>
               ) : null}
@@ -165,7 +166,7 @@ export function V5ProformaMobileLines(props: Props) {
               <p className="mt-2 flex items-center gap-1 text-xs text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 {props.variant === "create"
-                  ? `${tx("shortBales")} ${short.toLocaleString()} ${tx("bales")}`
+                  ? `${tx("shortBales")} ${formatQuantity(short)} ${tx("bales")}`
                   : tx("lowStock")}
               </p>
             ) : null}
@@ -219,7 +220,7 @@ function renderAvailableBalance(row: MobileProformaRow, tx: (key: Parameters<typ
         className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}
       >
         {row.freeToPromise > 0 ? "+" : ""}
-        {row.freeToPromise.toLocaleString()}
+        {formatQuantity(row.freeToPromise)}
       </strong>
     </div>
   );

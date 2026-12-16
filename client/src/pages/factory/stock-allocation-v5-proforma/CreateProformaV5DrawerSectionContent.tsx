@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./CreateProformaV5DrawerSection.tsx
 import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle } from "lucide-react";
@@ -98,7 +99,7 @@ export function CreateProformaV5DrawerSectionContent({
             </td>
 
             <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
-              {(row.currentStock ?? 0).toLocaleString()}
+              {formatQuantity(row.currentStock ?? 0)}
             </td>
             <td
               className={cn(

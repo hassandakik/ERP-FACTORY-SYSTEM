@@ -1,3 +1,4 @@
+// Extracted from ./PurchaseOrderEdit.tsx
 import { searchAny } from "@shared/searchNormalization";
 import { useCallback, useMemo } from "react";
 import { focusScopedTestId } from "@/lib/scopedFocus";

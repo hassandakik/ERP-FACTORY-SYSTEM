@@ -74,7 +74,12 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
     requireAuth,
     guard,
     validateRequest(saveCategoryRateInput),
-    saveCategoryRate
+    async (req: Request, res: Response) => {
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+      const companyId = companyFor(req);
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
+      return saveCompanyCategoryRate(req, res, companyId);
+    }
   );
 }
 
@@ -191,10 +196,7 @@ function registerProductionBonusRates(app: Express) {
     }
   );
 }
-async function saveCategoryRate(req: Request, res: Response) {
-  if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-  const companyId = companyFor(req);
-  if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
+async function saveCompanyCategoryRate(req: Request, res: Response, companyId: number) {
   const category = normalizeBonusCategory(req.body?.category);
   const effectiveFrom = req.body?.effectiveFrom;
   const enabled = req.body?.enabled;

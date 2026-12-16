@@ -7,7 +7,7 @@ import type { FactoryShippingContainersModel } from "./FactoryShippingContainers
 export function ShippingContainerHeadings({ m }: { m: FactoryShippingContainersModel }) {
   return (
     <TableHeader className="sticky top-0 z-20">
-      <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 dark:bg-muted dark:hover:bg-muted">
+      <TableRow className="bg-muted/90 hover:bg-muted/90 dark:bg-muted dark:hover:bg-muted">
         {renderShippingIdentity(m)}
         {m.colVis.finalized && <TableHead className="text-xs min-w-[90px]">Finalized</TableHead>}
         {m.colVis.shippingCo && <TableHead className="text-xs min-w-[110px]">Shipping Co.</TableHead>}

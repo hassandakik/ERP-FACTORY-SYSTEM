@@ -1,3 +1,5 @@
+import { formatQuantity } from "@/lib/formatNumber";
+import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
@@ -42,9 +44,7 @@ const Quantity = memo(function Quantity({
   return (
     <td
       data-mhd-selected={selected}
-      className={
-        "sticky end-0 px-3 py-1 text-end " + (selected ? "bg-emerald-100 dark:bg-emerald-950" : "bg-background")
-      }
+      className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
         type="text"
@@ -161,7 +161,7 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             </option>
             {list.map((d, i) => (
               <option key={i} value={i}>
-                {d.name.trim() || "Proforma"} · {new Date(d.updated).toLocaleString()}
+                {d.name.trim() || "Proforma"} · {formatDateTime(d.updated)}
               </option>
             ))}
           </select>
@@ -212,8 +212,8 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
         {selected && <SelectedLines />}
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
           <strong>
-            {totals.items} items · {totals.bales.toLocaleString()} bales
-            {!review && ` · ${totals.kg.toLocaleString()} kg`}
+            {totals.items} items · {formatQuantity(totals.bales)} bales
+            {!review && ` · ${formatQuantity(totals.kg)} kg`}
           </strong>
           {!review && !!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
           <span role="status" className="ms-auto">

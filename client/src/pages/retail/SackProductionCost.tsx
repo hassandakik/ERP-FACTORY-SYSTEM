@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { allocateSackInvoiceCents } from "@shared/retailSackInvoiceAllocation";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./retailInventoryTypes";
@@ -62,7 +63,7 @@ export function SackProductionCost({ model, ...props }: Props) {
 function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retail: number; query: string }) {
   const result = useQuery<CostRow[]>({
     queryKey: ["sack-production-cost", retail, query],
-    queryFn: () => getJson("/api/retail/sack-intake/factory-candidates?" + query),
+    queryFn: () => getJson(erpEndpoints.sackCandidates + query),
     staleTime: 30000,
     retry: false,
   });

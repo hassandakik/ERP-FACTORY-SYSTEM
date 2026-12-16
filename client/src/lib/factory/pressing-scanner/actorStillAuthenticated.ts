@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 interface PressingActor {
   companyId: number;
   userId: string;
@@ -5,7 +6,7 @@ interface PressingActor {
 
 export async function actorStillAuthenticated(actor: PressingActor): Promise<boolean> {
   try {
-    const response = await fetch("/api/factory/pressing-machines/me", {
+    const response = await fetch(erpEndpoints.pressingMachineActor, {
       credentials: "include",
       cache: "no-store",
     });

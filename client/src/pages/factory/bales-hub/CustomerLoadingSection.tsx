@@ -14,7 +14,7 @@ export function CustomerLoadingSection({
 >) {
   return (
     <thead className="sticky top-0 z-30 bg-muted shadow-[0_1px_0_hsl(var(--border))] dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
-      <tr className="text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-blue-100/85">
+      <tr className="text-start text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         <th className="sticky start-0 z-40 w-12 bg-muted px-3 py-3 dark:bg-[hsl(var(--factory-hue)_39%_24%)]">
           <Checkbox
             checked={allVisibleSelected}
@@ -36,10 +36,7 @@ export function CustomerLoadingSection({
             aria-label="Select visible products"
           />
         </th>
-        {isColumnVisible("articleCode") && <th className="min-w-[130px] px-4 py-3 font-medium">Article Code</th>}
-        {isColumnVisible("product") && <th className="min-w-[220px] px-4 py-3 font-medium">Product</th>}
-        {isColumnVisible("arabicName") && <th className="min-w-[180px] px-4 py-3 font-medium">Arabic Name</th>}
-        {isColumnVisible("category") && <th className="px-4 py-3 font-medium">Category</th>}
+        <ProductHeadings isColumnVisible={isColumnVisible} />
         {isColumnVisible("weight") && <th className="px-4 py-3 text-end font-medium">Wt/Bale</th>}
         {isColumnVisible("sellPrice") && <th className="px-4 py-3 text-end font-medium">Sell Price</th>}
         {isColumnVisible("availableStock") && <th className="px-4 py-3 text-end font-medium">Available Stock</th>}
@@ -50,5 +47,16 @@ export function CustomerLoadingSection({
         {isColumnVisible("qty") && <th className="px-4 py-3 text-end font-medium">Qty</th>}
       </tr>
     </thead>
+  );
+}
+
+function ProductHeadings({ isColumnVisible }: Pick<ReturnType<typeof useCustomerLoadingState>, "isColumnVisible">) {
+  return (
+    <>
+      {isColumnVisible("articleCode") && <th className="min-w-[130px] px-4 py-3 font-medium">Article Code</th>}
+      {isColumnVisible("product") && <th className="min-w-[220px] px-4 py-3 font-medium">Product</th>}
+      {isColumnVisible("arabicName") && <th className="min-w-[180px] px-4 py-3 font-medium">Arabic Name</th>}
+      {isColumnVisible("category") && <th className="px-4 py-3 font-medium">Category</th>}
+    </>
   );
 }

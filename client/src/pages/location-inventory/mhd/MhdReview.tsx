@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
@@ -16,7 +17,7 @@ const field = "h-8 rounded border bg-background px-2";
 function useReviewData(scope: string, editor: Editor) {
   const { draft } = editor;
   const products = useQuery<Product[]>({
-    queryKey: erpCompanyDataKey("/api/factory/bale-products?profile=picker", scope, "mhd-review"),
+    queryKey: erpCompanyDataKey(erpEndpoints.balePicker, scope, "mhd-review"),
     retry: false,
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -41,7 +42,7 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
           onChange={(e) => patch({ article: e.target.value })}
         />
         {issue && (
-          <div className="text-amber-700">
+          <div className="text-warning-soft-foreground">
             {issue} · {line.stockItemCode}
           </div>
         )}

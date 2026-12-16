@@ -23,7 +23,7 @@ export function ProductionMoneySummary({
             {valuationMode === "selling" ? "Selling Value" : "Cost Value"}
           </span>
           <ProductionSummaryMetric
-            className="text-base font-bold text-blue-600 dark:text-blue-400"
+            className="text-base font-bold text-primary"
             testId="text-production-value"
             formula={formulas.value}
           >

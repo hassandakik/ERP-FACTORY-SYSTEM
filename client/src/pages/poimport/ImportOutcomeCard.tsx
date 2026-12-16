@@ -1,3 +1,5 @@
+import { formatUsd } from "@/lib/moneyDisplay";
+import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./PropertiesIntercompanyPOImport.tsx
 import type { WorkbookPreview } from "./PropertiesIntercompanyPOImportTypes";
 import { PackageCheck } from "lucide-react";
@@ -6,8 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DataTable } from "@/components/ui/data-table";
 import { usePropertiesIntercompanyPOImportState } from "./usePropertiesIntercompanyPOImportState";
 
-export const currency = (amount: number | string) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(amount));
+export const currency = (amount: number | string) => formatUsd(Number(amount));
 
 export function renderDataTable(container: WorkbookPreview["containers"][number]): import("react").ReactNode {
   return (
@@ -24,7 +25,7 @@ export function renderDataTable(container: WorkbookPreview["containers"][number]
           id: "quantity",
           header: "Quantity",
           align: "end",
-          cell: (item) => Number(item.quantity).toLocaleString("en-US"),
+          cell: (item) => formatQuantity(Number(item.quantity)),
         },
         { id: "rate", header: "Rate", align: "end", cell: (item) => currency(item.rate) },
         {

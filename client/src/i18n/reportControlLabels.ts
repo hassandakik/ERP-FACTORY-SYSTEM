@@ -18,8 +18,8 @@ const labels = {
   },
   fr: {
     group: "Commandes des groupes de la position nette",
-    show: "Tout afficher",
-    hide: "Tout masquer",
+    show: "Afficher tout",
+    hide: "Masquer tout",
     reconcile: "Rapprocher le bénéfice de la position nette",
     master: "Stock des balles principales",
     search: "Rechercher des sociétés",

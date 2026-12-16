@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./useBarcodeManagerState.ts
 export interface PendingBarcode {
   id: number;
@@ -24,7 +25,7 @@ export function barcodeLabelDocument(toPrint: PendingBarcode[]) {
           .map(
             (b) => `
           <div class="label">
-            <img class="barcode-img" src="/api/barcode/${encodeURIComponent(b.barcode)}" alt="${b.barcode}" />
+            <img class="barcode-img" src="${erpEndpoints.barcode(b.barcode)}" alt="${b.barcode}" />
             <div class="barcode-text">${b.barcode}</div>
             ${b.category || b.grade || b.origin ? `<div class="barcode-info">${[b.category, b.grade, b.origin].filter(Boolean).join(" | ")}</div>` : ""}
           </div>

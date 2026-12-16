@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./ExportCenter.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -50,7 +51,7 @@ export function useSendViaWhatsApp({
         mode,
         ...exportDateRange(fromDate, toDate),
       };
-      const result = await (await apiRequest("POST", "/api/export/start", body)).json();
+      const result = await (await apiRequest("POST", erpEndpoints.startExport, body)).json();
       setActiveJobId(result.jobId);
       setActiveMode(mode);
       setProgressOpen(true);
@@ -62,7 +63,7 @@ export function useSendViaWhatsApp({
   const sendViaWaMutation = useMutation({
     mutationFn: async () => {
       const body = exportDateRange(fromDate, toDate);
-      return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
+      return (await apiRequest("POST", erpEndpoints.sendExportWhatsApp, body)).json();
     },
     onSuccess: (data) => {
       toast({ title: "WhatsApp export started", description: data.message });

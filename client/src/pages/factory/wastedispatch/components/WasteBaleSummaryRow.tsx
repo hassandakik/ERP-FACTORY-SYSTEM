@@ -11,7 +11,7 @@ export function WasteBaleSummaryRow({
   totalProducts,
 }: Pick<WasteDispatchModel, "summaryTotals"> & { totalProducts: number }) {
   return (
-    <TableRow className="border-t-2 border-warning-soft-border bg-orange-50/70 font-bold dark:bg-orange-500/10">
+    <TableRow className="border-t-2 border-warning-soft-border bg-warning-soft font-bold">
       <TableCell className="px-3 py-2" />
       <TableCell className="px-3 py-2 text-xs" colSpan={2}>
         TOTAL — {totalProducts} product{totalProducts !== 1 ? "s" : ""}

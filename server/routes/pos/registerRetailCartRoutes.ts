@@ -139,6 +139,39 @@ export const returnInput = {
 export const transferInput = { query: emptyQuery, body: transferSchema } satisfies RequestSchemas;
 export const adjustmentInput = { query: emptyQuery, body: adjustmentSchema } satisfies RequestSchemas;
 
+async function otherLocationStock(
+  companyId: number,
+  variantId: number,
+  allowedLocations: number[] | null,
+  locationId: number
+) {
+  const otherSellable = retailSellableQuantitySql(
+    companyId,
+    sql`${retailVariantInventory.variantId}`,
+    sql`${retailVariantInventory.locationId}`,
+    sql`${retailVariantInventory.quantity}`
+  );
+  const otherLocations = await db
+    .select({
+      locationId: retailVariantInventory.locationId,
+      locationName: locations.name,
+      quantity: otherSellable,
+    })
+    .from(retailVariantInventory)
+    .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
+    .where(
+      and(
+        eq(retailVariantInventory.companyId, companyId),
+        eq(retailVariantInventory.variantId, variantId),
+        allowedLocations ? inArray(retailVariantInventory.locationId, allowedLocations) : undefined,
+        sql`${retailVariantInventory.locationId} <> ${locationId}`,
+        sql`${otherSellable} > 0`
+      )
+    )
+    .orderBy(locations.name);
+  return otherLocations;
+}
+
 export function registerRetailCartRoutes(app: Express) {
   registerRetailItemRoutes(app);
 
@@ -241,37 +274,4 @@ export function registerRetailCartRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
-}
-
-async function otherLocationStock(
-  companyId: number,
-  variantId: number,
-  allowedLocations: number[] | null,
-  locationId: number
-) {
-  const otherSellable = retailSellableQuantitySql(
-    companyId,
-    sql`${retailVariantInventory.variantId}`,
-    sql`${retailVariantInventory.locationId}`,
-    sql`${retailVariantInventory.quantity}`
-  );
-  const otherLocations = await db
-    .select({
-      locationId: retailVariantInventory.locationId,
-      locationName: locations.name,
-      quantity: otherSellable,
-    })
-    .from(retailVariantInventory)
-    .innerJoin(locations, eq(locations.id, retailVariantInventory.locationId))
-    .where(
-      and(
-        eq(retailVariantInventory.companyId, companyId),
-        eq(retailVariantInventory.variantId, variantId),
-        allowedLocations ? inArray(retailVariantInventory.locationId, allowedLocations) : undefined,
-        sql`${retailVariantInventory.locationId} <> ${locationId}`,
-        sql`${otherSellable} > 0`
-      )
-    )
-    .orderBy(locations.name);
-  return otherLocations;
 }

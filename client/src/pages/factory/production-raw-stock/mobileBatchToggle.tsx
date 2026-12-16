@@ -26,7 +26,7 @@ export function renderButtonToggleShowAllBatchesMobile(
 
 export function renderTableHeader() {
   return (
-    <TableHeader className="bg-slate-100/80 dark:bg-slate-800/70">
+    <TableHeader className="bg-muted/80 dark:bg-muted/70">
       <TableRow>
         <TableHead className="min-w-40">Batch Code</TableHead>
         <TableHead>Name</TableHead>

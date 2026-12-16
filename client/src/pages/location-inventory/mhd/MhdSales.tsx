@@ -1,3 +1,5 @@
+import { formatMoneyNumber } from "@/lib/moneyDisplay";
+import { formatQuantity } from "@/lib/formatNumber";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
@@ -12,10 +14,8 @@ export type Comparison = {
   label: string;
 };
 export const MhdSales = createContext<Comparison | null>(null);
-const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const units = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 function price(value: number | null) {
-  return value === null ? "—" : amount.format(value);
+  return value === null ? "—" : formatMoneyNumber(value);
 }
 export function details(view: Comparison, id: number) {
   const rows = view.companies.map((c) => {
@@ -46,8 +46,8 @@ function Metrics({ m }: { m: MhdPerformance }) {
       <td>{price(m.low)}</td>
       <td className="font-semibold">{price(m.average)}</td>
       <td>{price(m.high)}</td>
-      <td>{units.format(m.sold)}</td>
-      <td>{units.format(m.stock)}</td>
+      <td>{formatQuantity(m.sold)}</td>
+      <td>{formatQuantity(m.stock)}</td>
     </>
   );
 }
@@ -88,8 +88,8 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
                 <td />
                 <td>{price(d.avg)}</td>
                 <td />
-                <td>{units.format(d.sold)}</td>
-                <td>{units.format(d.stock)}</td>
+                <td>{formatQuantity(d.sold)}</td>
+                <td>{formatQuantity(d.stock)}</td>
               </tr>
             </tfoot>
           )}
@@ -97,7 +97,7 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
-          {units.format(d.daily)} sold/day ·{" "}
+          {formatQuantity(d.daily)} sold/day ·{" "}
           {d.daily > 0 ? Math.max(0, d.stock / d.daily).toFixed(1) + " days of stock" : "No positive net sales"}
         </p>
       )}
@@ -189,7 +189,7 @@ export function SoldCell({ id }: { id?: number }) {
   const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
     <td className="text-end px-3 font-semibold tabular-nums" title={d.partial ? "Matched companies only" : view.label}>
-      {d.sold === null ? "—" : units.format(d.sold) + (d.partial ? "*" : "")}
+      {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
     </td>
   );
 }

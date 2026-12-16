@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format/dates";
 // Extracted from ./RetailSalesHistory.tsx
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ function renderPurchaseTotals(
               <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
               <strong>
                 {customerHistoryQuery.data.summary.lastPurchaseAt
-                  ? new Date(customerHistoryQuery.data.summary.lastPurchaseAt).toLocaleDateString()
+                  ? formatDate(customerHistoryQuery.data.summary.lastPurchaseAt)
                   : "—"}
               </strong>
             </div>

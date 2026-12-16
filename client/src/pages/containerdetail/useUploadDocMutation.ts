@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { uploadContainerDocument } from "@/lib/api/uploadContainerDocument";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ export function useUploadDocMutation({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "documents"] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
+      void queryClient.invalidateQueries({ queryKey: [erpEndpoints.container(containerId)] });
       setShowUploadDialog(false);
       setUploadDocTypeId("");
       setUploadFile(null);

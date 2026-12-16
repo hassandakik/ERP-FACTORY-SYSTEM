@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format/dates";
 import { Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { queryClient } from "@/lib/queryClient";
@@ -77,7 +78,7 @@ function renderLockStatus(model: ReturnType<typeof useFixedProductionPlannerDial
       </span>
       {model.planQuery.data?.updatedAt && (
         <span className="text-muted-foreground">
-          {model.tr("lastSaved", { date: new Date(model.planQuery.data.updatedAt).toLocaleString() })}
+          {model.tr("lastSaved", { date: formatDateTime(model.planQuery.data.updatedAt) })}
         </span>
       )}
     </div>

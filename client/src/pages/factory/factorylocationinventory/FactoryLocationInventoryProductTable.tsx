@@ -1,3 +1,4 @@
+// Extracted from ./FactoryLocationInventoryProductView.tsx
 import { Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

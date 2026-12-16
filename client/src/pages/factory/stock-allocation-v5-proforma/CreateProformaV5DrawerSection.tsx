@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./CreateProformaV5Drawer.tsx to keep that module under the source-size cap.
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
@@ -105,7 +106,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums">
-              {visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0).toLocaleString()}
+              {formatQuantity(visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0))}
             </td>
             <td
               className={cn(

@@ -1,7 +1,8 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 export const uploadBaleProducts = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await fetch("/api/factory/bale-products/import-excel", {
+  const res = await fetch(erpEndpoints.importBaleProducts, {
     method: "POST",
     body: formData,
     credentials: "include",
