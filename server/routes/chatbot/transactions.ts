@@ -15,13 +15,11 @@ import { eq, and, isNull } from "drizzle-orm";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { toMoney } from "../../lib/money";
 import { registerChatbotTransactionSearchRoutes } from "./registerChatbotTransactionSearchRoutes";
+import { forwardStockTransfer } from "./forwardStockTransfer";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 const numberish = z.union([z.number(), z.string()]);
-
-/** How long the forwarded stock-transfer request may take before it is abandoned. */
-const STOCK_TRANSFER_FORWARD_TIMEOUT_MS = 60_000;
 
 // Locations and items stay optional: the handler answers its own 400s, and
 // converts ids and quantities with Number()/String().
@@ -146,31 +144,17 @@ export function registerChatbotTransactionRoutes(app: Express) {
           }
         }
 
-        // Forward to the normal stock-transfer route so its permission,
-        // location and validation middleware all apply. The request carries the
-        // user's session cookie, so the session's CSRF token must go with it:
-        // without it the CSRF guard refuses the transfer with 403.
-        const csrfToken = typeof req.session.csrfToken === "string" ? req.session.csrfToken : "";
-        const resp = await fetch(`http://localhost:${process.env.PORT || 5000}/api/stock-transfers`, {
-          method: "POST",
-          signal: AbortSignal.timeout(STOCK_TRANSFER_FORWARD_TIMEOUT_MS),
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: req.headers.cookie || "",
-            ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
-          },
-          body: JSON.stringify({
+        const resp = await forwardStockTransfer(req, {
+          sourceLocationId: Number(sourceLocationId),
+          destinationLocationId: Number(destinationLocationId),
+          notes: notes || "",
+          voucherDate: date || new Date().toISOString().split("T")[0],
+          optional: isOptional,
+          items: items.map((i: Record<string, unknown>) => ({
+            stockItemId: Number(i.stockItemId),
+            quantity: String(i.quantity),
             sourceLocationId: Number(sourceLocationId),
-            destinationLocationId: Number(destinationLocationId),
-            notes: notes || "",
-            voucherDate: date || new Date().toISOString().split("T")[0],
-            optional: isOptional,
-            items: items.map((i: Record<string, unknown>) => ({
-              stockItemId: Number(i.stockItemId),
-              quantity: String(i.quantity),
-              sourceLocationId: Number(sourceLocationId),
-            })),
-          }),
+          })),
         });
         const data = await resp.json();
         if (!resp.ok) return res.status(resp.status).json(data);

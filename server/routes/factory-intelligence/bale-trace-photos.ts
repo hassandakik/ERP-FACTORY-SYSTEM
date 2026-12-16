@@ -49,6 +49,25 @@ type BaleTraceSource = {
   kgUsed: number;
 };
 
+/**
+ * The session company and the bale a photo is for, when that company owns the
+ * bale. The company never comes from the request body.
+ */
+async function sessionCompanyBale(
+  db: AppDb,
+  req: Request
+): Promise<{ companyId: number; baleId: number } | { status: number; message: string }> {
+  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  if (!companyId) return { status: 400, message: "No company selected" };
+  const baleId = Number(req.params.id);
+  if (!Number.isSafeInteger(baleId) || baleId <= 0) return { status: 400, message: "Invalid bale id" };
+  const [bale] = await db
+    .select({ id: factoryBales.id })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)));
+  return bale ? { companyId, baleId } : { status: 404, message: "Bale not found" };
+}
+
 export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: AuthMiddleware, db: AppDb) {
   app.get("/api/factory/bales/:id/trace", requireAuth, async (req: Request, res: Response) => {
     try {
@@ -176,20 +195,12 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     validateRequest(uploadBalePhotoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const scope = await sessionCompanyBale(db, req);
+        if ("status" in scope) return res.status(scope.status).json({ message: scope.message });
 
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });
 
-        const baleId = parseInt(req.params.id);
-        if (!Number.isSafeInteger(baleId) || baleId <= 0) return res.status(400).json({ message: "Invalid bale id" });
-
-        const [bale] = await db
-          .select({ id: factoryBales.id })
-          .from(factoryBales)
-          .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)));
-        if (!bale) return res.status(404).json({ message: "Bale not found" });
-
+        const { companyId, baleId } = scope;
         const url = `/api/factory/uploads/bale-photos/${req.file.filename}`;
 
         const [photo] = await db

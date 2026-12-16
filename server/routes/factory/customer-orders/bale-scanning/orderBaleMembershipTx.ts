@@ -6,7 +6,7 @@
  * added to the same order twice, even by a concurrent scan or import whose
  * snapshot of the order was read before this transaction.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { customerOrderBales } from "@shared/schema";
 import type { BaleScanTx } from "./orderBaleScanTypes";
 
@@ -19,10 +19,25 @@ export async function isBaleOnOrderTx(tx: BaleScanTx, orderId: number, baleId: n
   return rows.length > 0;
 }
 
-export async function orderBaleIdsTx(tx: BaleScanTx, orderId: number): Promise<Set<number>> {
+/** The given bales minus those already on the order. */
+export async function balesNotOnOrderTx<T extends { id: number }>(
+  tx: BaleScanTx,
+  orderId: number,
+  bales: T[]
+): Promise<T[]> {
+  if (bales.length === 0) return bales;
   const rows = await tx
     .select({ baleId: customerOrderBales.baleId })
     .from(customerOrderBales)
-    .where(eq(customerOrderBales.orderId, orderId));
-  return new Set(rows.map((row) => row.baleId).filter((id): id is number => id != null));
+    .where(
+      and(
+        eq(customerOrderBales.orderId, orderId),
+        inArray(
+          customerOrderBales.baleId,
+          bales.map((bale) => bale.id)
+        )
+      )
+    );
+  const onOrder = new Set(rows.map((row) => row.baleId));
+  return bales.filter((bale) => !onOrder.has(bale.id));
 }

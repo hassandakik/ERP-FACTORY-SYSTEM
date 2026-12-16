@@ -136,7 +136,6 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         );
         const bulkCrossOrderRow = firstRow(bulkCrossOrderCheck);
         if (bulkCrossOrderRow) return { kind: "notFound" as const };
-
         let proformaPrice: ScannedBaleProformaPrice | null = null;
         if (order.proformaIdUsed) {
           const [pl] = await tx

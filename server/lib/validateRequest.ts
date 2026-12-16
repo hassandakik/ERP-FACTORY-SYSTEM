@@ -182,9 +182,17 @@ export type ValidatedRequestHandler<S extends RequestSchemas> = RequestHandler &
   [VALIDATED_SCHEMAS]: S;
 };
 
-function isMultipartRequest(req: Request): boolean {
+/**
+ * The company guard in requireAuth and the access boundary run before a
+ * route's multer middleware parses a multipart form, so they never see a
+ * companyId sent as a form field. validateRequest is mounted after multer, so
+ * it checks that field against the session company too. Answers the request
+ * and returns false when the field names another company.
+ */
+function multipartCompanyScopeAllowed(req: Request, res: Response): boolean {
   const contentType = req.headers?.["content-type"];
-  return typeof contentType === "string" && contentType.toLowerCase().startsWith("multipart/");
+  const multipart = typeof contentType === "string" && contentType.toLowerCase().startsWith("multipart/");
+  return !multipart || authorizeExplicitCompanyScope(req, res);
 }
 
 export function validateRequest<S extends RequestSchemas>(
@@ -199,14 +207,7 @@ export function validateRequest<S extends RequestSchemas>(
     if (schema) assertStrictSchema(schema, location);
   }
 
-  // A named function expression: the route manifest records this name.
-  const middleware = function validateRequest(req: Request, res: Response, next: NextFunction) {
-    // The company guard in requireAuth and the access boundary run before a
-    // route's multer middleware parses a multipart form, so they never see a
-    // companyId sent as a form field. validateRequest is mounted after multer,
-    // so check that field against the session company here as well.
-    if (isMultipartRequest(req) && !authorizeExplicitCompanyScope(req, res)) return;
-
+  const validate = function validateParts(req: Request, res: Response, next: NextFunction) {
     const errors: RequestValidationIssue[] = [];
     const parsed: Partial<Record<Location, unknown>> = {};
     for (const location of LOCATIONS) {
@@ -236,6 +237,10 @@ export function validateRequest<S extends RequestSchemas>(
     if ("body" in parsed) req.body = alignKeyOrder(parsed.body, req.body);
     (req as RequestWithValidated)[VALIDATED] = parsed;
     next();
+  };
+  // A named function expression: the route manifest records this name.
+  const middleware = function validateRequest(req: Request, res: Response, next: NextFunction) {
+    if (multipartCompanyScopeAllowed(req, res)) validate(req, res, next);
   };
   // Which parts this middleware checks. tests/write-route-validation.test.ts
   // reads it from the live route stack to require a params schema on every
