@@ -132,7 +132,18 @@ describe("HMD canonical linked Properties purchase", () => {
           layer.checkApprovalIntent(current, intent),
         projectRead: async (_context: unknown, _current: typeof actor, intent: Intent, value: unknown) =>
           layer.checkProjection(intent, value, value as Json),
-        allowApproval: async (_context: unknown, employeeId: string) => employeeId === approverId,
+        allowApproval: async (context: unknown, employeeId: string, _requester: typeof actor, intent: Intent) => {
+          if (employeeId !== approverId || intent.companyId !== world.sourceCompanyId) return false;
+          const result = await (context as { query: Function }).query(
+            `SELECT u.active,r.company_id,r.role FROM users u
+             JOIN user_company_roles r ON r.user_id=u.id
+             WHERE u.id=$1 AND r.company_id=ANY($2::int[])`,
+            [employeeId, [world.sourceCompanyId, world.destinationCompanyId]]
+          );
+          return result.rows.length === 2 && result.rows.every(
+            (row: { active: boolean; role: string }) => row.active === true && ["Owner", "Developer", "Administrator", "Admin"].includes(row.role)
+          );
+        },
       },
       identityService: {
         assertEnabled: async () => undefined,
@@ -229,6 +240,15 @@ describe("HMD canonical linked Properties purchase", () => {
     await pool.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
       world.userId,
       world.sourceCompanyId,
+    ]);
+    await pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [
+      approverId,
+      world.destinationCompanyId,
+    ]);
+    await expect(execute(currentView, currentPending, `linked-${suffix}-current`)).rejects.toThrow();
+    await pool.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=$2", [
+      approverId,
+      world.destinationCompanyId,
     ]);
 
     const finalView = await preview(ref.fileId, containerNumber);
