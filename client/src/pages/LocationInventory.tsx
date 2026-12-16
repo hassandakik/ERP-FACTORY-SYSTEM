@@ -1,3 +1,4 @@
+import { MhdToolbar } from "./location-inventory/mhd/MhdToolbar";
 import { LocationInventoryMovementFilter } from "./location-inventory/LocationInventoryMovementFilter";
 import type { AuthMe } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -32,7 +33,8 @@ export default function LocationInventory({
   posUser,
   stockQueryEnabled = false,
 }: { posUser?: AuthMe; stockQueryEnabled?: boolean } = {}) {
-  const companyId = useCompany().selectedCompany?.id;
+  const { selectedCompany, companies } = useCompany();
+  const companyId = selectedCompany?.id;
   const filters = useLocationStockFilters();
   const period = useLocationPeriod();
   const selection = useLocationSelection(companyId, filters);
@@ -60,6 +62,22 @@ export default function LocationInventory({
     <div className="flex flex-col min-h-0 h-full">
       <LocationInventoryPageHeader posUser={posUser} selection={selection} directory={directory} />
 
+      {!posUser && selectedCompany?.companyType === "erp" && (
+        <MhdToolbar
+          key={companyId}
+          active={selectedCompany}
+          companies={companies}
+          rows={
+            selection.showAllStock
+              ? allStock.filteredCombinedRows
+              : selection.group
+                ? stock.filteredStockItems
+                : selection.viewAllItems
+                  ? stock.allItemsFiltered
+                  : stock.inventory
+          }
+        />
+      )}
       <LocationInventoryMovementFilter
         selectedLocationLocal={selection.location}
         viewAllItems={selection.viewAllItems}

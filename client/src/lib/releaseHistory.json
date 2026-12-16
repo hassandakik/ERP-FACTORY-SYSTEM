@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Choose ERP companies and a sales period in Location Inventory’s MHD View and review missing or conflicting item matches."
+    ]
+  },
+  {
     "version": "3.10.11",
     "date": "2026-12-16",
     "changes": [
