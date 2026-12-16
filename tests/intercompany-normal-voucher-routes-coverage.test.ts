@@ -346,6 +346,33 @@ describe("mirrored receipt", () => {
 });
 
 describe("edit guard", () => {
+  it("reclassifies only an already recorded local receipt credit, without posting another voucher", () =>
+    inWorld(async (ctx) => {
+      const cash = await ctx.ledger(ctx.sourceCompanyId, "LOCALCASH", "Cash");
+      const oldCredit = await ctx.ledger(ctx.sourceCompanyId, "OLDCREDIT", "Liability");
+      const voucherId = await ctx.one(
+        `INSERT INTO vouchers (company_id, voucher_number, voucher_type, voucher_date, total_amount, description)
+         VALUES ($1, $2, 'Receipt', '2026-06-15', '40', 'Received') RETURNING id`,
+        [ctx.sourceCompanyId, `${ctx.tag}-LOCAL-RC`]
+      );
+      await ctx.q(
+        `INSERT INTO voucher_entries (voucher_id, ledger_account_id, debit_amount, credit_amount)
+         VALUES ($1,$2,40,0),($1,$3,0,40)`, [voucherId, cash, oldCredit]
+      );
+      const before = await ctx.q("SELECT id, ledger_account_id, debit_amount, credit_amount FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [voucherId]);
+      const body = receipt(ctx, { paymentAccountType: "ledger", paymentAccountId: cash, notes: "Received", currency: "USD" });
+      const invalid = await ctx.agent.patch(`/api/vouchers/${voucherId}/payment-receipt`).send({
+        ...body, entries: [{ accountType: "ledger", accountId: ctx.accounts.sourceReceivableAccountId, amount: "41" }],
+      });
+      expect(invalid.status).toBe(409);
+      const corrected = await ctx.agent.patch(`/api/vouchers/${voucherId}/payment-receipt`).send(body);
+      expect(corrected.status).toBe(200);
+      const after = await ctx.q("SELECT id, ledger_account_id, debit_amount, credit_amount FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [voucherId]);
+      expect(after).toEqual([before[0], { ...before[1], ledger_account_id: ctx.accounts.sourceReceivableAccountId }]);
+      const pairs = await ctx.q("SELECT id FROM intercompany_container_payments WHERE source_receipt_voucher_id=$1", [voucherId]);
+      expect(pairs).toEqual([]);
+    }));
+
   it("refuses editing an ordinary voucher into a linked account and passes other edits through", () =>
     inWorld(async (ctx) => {
       const voucherId = await ctx.one(
