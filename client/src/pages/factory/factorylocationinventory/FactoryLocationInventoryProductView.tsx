@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  MapPin,
-  Layers,
-  Package,
-  Printer,
-  ClipboardList,
-  X,
-  FileSpreadsheet,
-  Check,
-  Pencil,
-  AlertTriangle,
-  TrendingUp,
-  Weight,
-  DollarSign,
+MapPin,
+Layers,
+Package,
+Printer,
+ClipboardList,
+X,
+FileSpreadsheet,
+Check,
+Pencil,
+AlertTriangle,
+TrendingUp,
+Weight,
+DollarSign,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { StatCard } from "./components/StatCard";
@@ -25,7 +25,7 @@ import { createFactoryLocationProductRenderers } from "./FactoryLocationInventor
 import { createFactoryLocationProductMetrics } from "./productMetrics";
 import { FactoryLocationInventoryProductFooterDialogs } from "./ProductFooterDialogs";
 import { FactoryLocationInventoryProductTable } from "./FactoryLocationInventoryProductTable";
-import { BreakdownStatCard, type FactoryLocationInventoryModel } from "./BreakdownStatCard";
+import { BreakdownStatCard,type FactoryLocationInventoryModel } from "./BreakdownStatCard";
 import { InventoryProductFilters } from "./InventoryProductFilters";
 export type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 
@@ -214,14 +214,6 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
                 data-testid="button-apply-selling-price"
               >
                 Apply Sell Price
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={inventory.applyProductionPrices}
-                data-testid="button-apply-production-price"
-              >
-                Apply Prod Price
               </Button>
             </>
           )}

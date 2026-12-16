@@ -1,5 +1,5 @@
 // Extracted from ./ProductionTabPanelSection.tsx
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PackageCheck } from "lucide-react";
 import { fmtKg } from "../utils";
@@ -66,7 +66,7 @@ export function BalesProducedCard({
               <span className="text-sm font-bold">{totalBales}</span>
             </div>
             <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
-            {showProductionValue(costsHidden, isOwner, valuationMode) && (
+            {!costsHidden && !isOwner && (
               <>
                 <StatRow
                   label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
@@ -81,12 +81,4 @@ export function BalesProducedCard({
       </CardContent>
     </Card>
   );
-}
-
-function showProductionValue(
-  hidden: ProductionPanelProps["costsHidden"],
-  owner: ProductionPanelProps["isOwner"],
-  mode: ProductionPanelProps["valuationMode"]
-) {
-  return !hidden && (!owner || mode === "cost");
 }

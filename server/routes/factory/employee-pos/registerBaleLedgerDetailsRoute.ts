@@ -1,11 +1,11 @@
 // Extracted from ./employeeLedgerWasteRoutes.ts to keep that module under the source-size cap.
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import type { Express, Request, Response } from "express";
-import { db, type RawQueryRow } from "../../../db";
+import type { Express,Request,Response } from "express";
+import { db,type RawQueryRow } from "../../../db";
 import { requireAuth } from "../../../auth";
-import { factoryBaleProducts, factoryCategories } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { factoryBaleProducts,factoryCategories } from "@shared/schema";
+import { eq,sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { toMoney } from "../../../lib/money";
 import type { WasteLedgerBaleRow } from "./registerBaleLedgerRoute";
@@ -50,7 +50,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
             .select({
               id: factoryBaleProducts.id,
               categoryId: factoryBaleProducts.categoryId,
-              productionPrice: factoryBaleProducts.productionPrice,
+              sellingPrice: factoryBaleProducts.sellingPrice,
             })
             .from(factoryBaleProducts)
             .where(eq(factoryBaleProducts.companyId, companyId)),
@@ -105,7 +105,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
       }
       function getSellingPrice(bale: WasteLedgerBaleRow): number {
         const p = bale.productId ? productMap.get(bale.productId) : null;
-        return toMoney(p?.productionPrice).toNumber();
+        return toMoney(p?.sellingPrice).toNumber();
       }
 
       function classify(bale: WasteLedgerBaleRow): string {

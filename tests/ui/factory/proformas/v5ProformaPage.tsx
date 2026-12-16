@@ -1,10 +1,9 @@
 /** Mount the full-page V5 Create / Edit Proforma screens over one stock allocation snapshot. */
-import React from "react";
 import { screen } from "@testing-library/react";
 import FactoryStockAllocationV5CreateProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma";
 import FactoryStockAllocationV5EditProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma";
 import type { V5AllocationRow } from "@/lib/v5AllocationPaginationClient";
-import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
 
 export const ALLOCATION_URL = "/api/factory/v5/stock-allocation";
 
@@ -12,7 +11,6 @@ function row(
   overrides: Partial<V5AllocationRow> & Pick<V5AllocationRow, "articleCode" | "productName">
 ): V5AllocationRow {
   return {
-    currentStock: overrides.stockAvailable ?? 0,
     stockAvailable: 0,
     totalLoaded: 0,
     expectedToLoad: 0,
@@ -49,7 +47,15 @@ export const CUSTOMERS = [
 ];
 
 export function snapshot(rows: V5AllocationRow[] = ROWS) {
-  return { rows, productNames: {}, totals: {}, total: rows.length, page: 1, limit: 250, totalPages: 1 };
+  return {
+    rows: rows.map((item) => ({ ...item, currentStock: item.currentStock ?? item.stockAvailable })),
+    productNames: {},
+    totals: {},
+    total: rows.length,
+    page: 1,
+    limit: 250,
+    totalPages: 1,
+  };
 }
 
 export interface V5Options extends RenderPageOptions {

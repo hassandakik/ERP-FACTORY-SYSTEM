@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8927,
+    "scannedFiles": 8928,
     "perRoot": {
       "server": 4760,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
-      "tests": 3292
+      "tests": 3293
     },
     "totalSites": 1521,
     "byCategory": {
@@ -8885,7 +8885,7 @@
     },
     {
       "findingId": "RSQL-0386",
-      "id": "3f47ee5bdc0f9b830788",
+      "id": "73aa9aeb54e9f8e230ff",
       "path": "server/routes/performance/bandwidthFactoryReads.ts",
       "line": 98,
       "category": "query-text",
@@ -8903,7 +8903,7 @@
     },
     {
       "findingId": "RSQL-0387",
-      "id": "e4eadff9ef413aeca938",
+      "id": "f42c310678975f0604e1",
       "path": "server/routes/performance/bandwidthFactoryReads.ts",
       "line": 195,
       "category": "query-text",
@@ -11096,7 +11096,7 @@
       "findingId": "RSQL-0488",
       "id": "20544a16ec36c53ebdbc",
       "path": "server/routes/voucher/daybookPaginationRoutes.ts",
-      "line": 94,
+      "line": 99,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "handleDaybook",
@@ -33176,9 +33176,9 @@
     },
     {
       "findingId": "RSQL-1509",
-      "id": "cfec9490926ababb1aed",
+      "id": "1b1a192601ff08d9911a",
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
-      "line": 87,
+      "line": 88,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33205,7 +33205,7 @@
     },
     {
       "findingId": "RSQL-1510",
-      "id": "f82455fa3728118037b1",
+      "id": "ce9b32de9c976480419b",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 27,
       "category": "assembled-sql-text",
@@ -33234,7 +33234,7 @@
     },
     {
       "findingId": "RSQL-1511",
-      "id": "df130713fa0adbdb4ddb",
+      "id": "257dcb03757f647aeb3a",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 28,
       "category": "assembled-sql-text",
@@ -33263,9 +33263,9 @@
     },
     {
       "findingId": "RSQL-1512",
-      "id": "44c157feec9ee39608b7",
+      "id": "e27a5745cada594e8f14",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
-      "line": 152,
+      "line": 153,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",

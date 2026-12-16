@@ -12,7 +12,6 @@ export async function downloadBaleProductTemplate(toast: ReturnType<typeof useBa
           Category: "Category A",
           Source: "Source A",
           "Weight Per Bale": "45",
-          "Production Price": "100.00",
           "Selling Price": "120.00",
         },
         {
@@ -21,7 +20,6 @@ export async function downloadBaleProductTemplate(toast: ReturnType<typeof useBa
           Category: "Category B",
           Source: "Source B",
           "Weight Per Bale": "50",
-          "Production Price": "80.00",
           "Selling Price": "100.00",
         },
       ];

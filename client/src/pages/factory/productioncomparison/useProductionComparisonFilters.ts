@@ -6,8 +6,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import type { Preset, ReportData } from "./types";
-import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr, yesterdayStr } from "./utils";
+import type { Preset,ReportData } from "./types";
+import { lastMonthRange,lastYearRange,thisMonthRange,thisYearRange,todayStr,yesterdayStr } from "./utils";
 
 const useView = scopedHistoryViewState("factory-production-comparison");
 
@@ -130,7 +130,12 @@ export function useProductionComparisonFilters() {
     staleTime: 0,
     placeholderData: keepWhileOnlyWorkersChange(reportKey(companyId, rangeA, workerIdsParam, role)),
     queryFn: async () => {
-      const params = new URLSearchParams({ from: rangeA[0], to: rangeA[1], view: "production-comparison" });
+      const params = new URLSearchParams({
+        from: rangeA[0],
+        to: rangeA[1],
+        view: "production-comparison",
+        valuationMode: "selling",
+      });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");
@@ -144,7 +149,12 @@ export function useProductionComparisonFilters() {
     staleTime: 0,
     placeholderData: keepWhileOnlyWorkersChange(reportKey(companyId, rangeB, workerIdsParam, role)),
     queryFn: async () => {
-      const params = new URLSearchParams({ from: rangeB[0], to: rangeB[1], view: "production-comparison" });
+      const params = new URLSearchParams({
+        from: rangeB[0],
+        to: rangeB[1],
+        view: "production-comparison",
+        valuationMode: "selling",
+      });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
       const r = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "Request failed");

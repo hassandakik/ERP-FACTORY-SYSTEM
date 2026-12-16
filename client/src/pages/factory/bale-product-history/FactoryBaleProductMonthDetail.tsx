@@ -1,11 +1,11 @@
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Package, Pencil } from "lucide-react";
+import { EmptyState,ErrorState } from "@/components/ui/page-state";
+import { Package,Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { baleHistoryExportColumns } from "./baleHistoryExport";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 
@@ -194,18 +194,7 @@ export function FactoryBaleProductMonthDetail() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost/KG</div>
-                      <div className="font-mono">{formatAmount(bale.costPerKg)}</div>
-                    </div>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost Price</div>
-                      <div className="font-mono">{formatAmount(bale.totalCost)}</div>
-                    </div>
-                  )}
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>

@@ -3,8 +3,8 @@ import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { productionOverviewExport } from "./productionOverviewExport";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronRight, ChevronLeft, CalendarDays } from "lucide-react";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
+import { ChevronRight,ChevronLeft,CalendarDays } from "lucide-react";
 import type { Preset } from "../types";
 import { labelled } from "../../shared/factoryA11yProps";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
@@ -31,7 +31,7 @@ function ProductionOverviewExportMenu({
 }
 
 export function ProductionControls({ state }: { state: ReturnType<typeof useProductionTabPanelState> }) {
-  const { data, costsHidden, valuationMode, setValuationMode } = state;
+  const { data, costsHidden, valuationMode } = state;
   return (
     <div className="production-premium-topbar">
       <div className="production-premium-heading">
@@ -44,34 +44,6 @@ export function ProductionControls({ state }: { state: ReturnType<typeof useProd
         {renderProductionDates(state)}
 
         <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />
-
-        {data && !costsHidden && (
-          <div
-            className="inline-flex items-center rounded-md border bg-muted/40 p-0.5"
-            data-testid="production-valuation-toggle"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={valuationMode === "selling" ? "default" : "ghost"}
-              className="h-8 px-3"
-              onClick={() => setValuationMode("selling")}
-              data-testid="button-valuation-selling"
-            >
-              Selling Price
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={valuationMode === "cost" ? "default" : "ghost"}
-              className="h-8 px-3"
-              onClick={() => setValuationMode("cost")}
-              data-testid="button-valuation-cost"
-            >
-              Cost Price
-            </Button>
-          </div>
-        )}
       </div>
     </div>
   );

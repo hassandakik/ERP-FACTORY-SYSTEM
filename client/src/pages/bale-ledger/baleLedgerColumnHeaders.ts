@@ -9,7 +9,7 @@ const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
  * Loading, Waste Dispatched). The response is the whole Factory company ledger
  * for its defined window (all active bales; sold/dispatched bales of the last
  * 90 days), so rules run on loaded product rows. Avg Sell/Bale and Total Sell
- * Value come from Factory bale cost and have no separate cost-role contract on
+ * Value come from catalogue selling prices and have no separate cost-role contract on
  * this route, so they are not facets. Category and section subtotals keep
  * every row.
  */

@@ -4,7 +4,7 @@ import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
 import { Tag } from "lucide-react";
-import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
+import { GRADE_COLORS,GRADE_ORDER,classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
@@ -12,10 +12,10 @@ import { MiniPieChart } from "./MiniPieChart";
 import { ProductionGradeCumulativeValue } from "./ProductionGradeCumulativeValue";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { SalaryOverviewSection } from "./SalaryOverviewSection";
-import { ProductionTabPanelSection, useProductionTabPanelState } from "./ProductionTabPanelSection";
+import { ProductionTabPanelSection,useProductionTabPanelState } from "./ProductionTabPanelSection";
 import {
-  ProductionTabPanelCardSummaryBar,
-  ProductionTabPanelExpandableCardSection,
+ProductionTabPanelCardSummaryBar,
+ProductionTabPanelExpandableCardSection,
 } from "./ProductionTabPanelCardSummaryBar";
 import { ProductionControls } from "./ProductionControls";
 
@@ -196,7 +196,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
           if (!open) setSelectedMixBatchId(null);
         }}
         readOnly
-        hideCosts={costsHidden || (isOwner && valuationMode !== "cost")}
+        hideCosts={costsHidden || isOwner}
         errorMessage={selectedMixBatchError ? "Unable to load this mix batch's details. Please try again." : null}
       />
     </>

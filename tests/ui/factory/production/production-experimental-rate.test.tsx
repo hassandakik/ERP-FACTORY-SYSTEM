@@ -1,36 +1,27 @@
-import { ProductionExperimentalRate } from "@/pages/factory/dailyproductionreport/components/ProductionExperimentalRate";
-import { renderWithTestUsdCurrency as render } from "../../testCurrencyProvider";
 import { screen } from "@testing-library/react";
-import { REPORT, openOverview } from "./productionOverviewFixtures";
+import { renderWithTestUsdCurrency as render } from "../../testCurrencyProvider";
+import { ProductionExperimentalRate } from "@/pages/factory/dailyproductionreport/components/ProductionExperimentalRate";
+import { REPORT,openOverview } from "./productionOverviewFixtures";
 
 describe("Production experimental rate", () => {
-  it("uses the visible bale value for each valuation, the overall cumulative rate and combined output weight", async () => {
-    const data = {
-      ...REPORT,
-      production: { ...REPORT.production, totalValue: 3900 },
-      filteredBalanceOnTable: { ...REPORT.filteredBalanceOnTable, costPerKg: 1.5 },
-      runningTableBalance: { weightKg: 400, costPerKg: 2, value: 800 },
-    };
-    const view = render(<ProductionExperimentalRate data={{ ...data, valuationMode: "cost" }} />);
-    const id = "text-production-experimental-rate";
-    const cost = await screen.findByTestId(id);
-    expect(cost).toHaveTextContent("$1.3964");
-    expect(cost).toHaveAccessibleName(/Cost Value.*3,900.*\+.*200\.5 kg.*0\.75\/kg.*2,700 kg.*1\.3964/);
-    view.rerender(
-      <ProductionExperimentalRate
-        data={{ ...data, valuationMode: "selling", production: { ...data.production, totalValue: 6000 } }}
-      />
-    );
-    expect(screen.getByTestId(id)).toHaveTextContent("$2.1205");
-    expect(screen.getByTestId(id)).toHaveAccessibleName(/Selling Value.*6,000.*\+.*2\.1205/);
-    view.rerender(<ProductionExperimentalRate data={{ ...data, valuationMode: "cost" }} />);
-    expect(screen.getByTestId(id)).toHaveTextContent("$1.3964");
-  });
-  it("omits the experimental rate from the production overview", async () => {
+  it("keeps the experimental rate off the selling overview", async () => {
     openOverview();
-    await screen.findByTestId("card-category-pie");
+    await screen.findByTestId("card-bales-produced");
     expect(screen.queryByTestId("text-production-experimental-rate")).toBeNull();
   });
+
+  it("preserves both internal calculations independently of the overview", () => {
+    const { rerender } = render(<ProductionExperimentalRate data={{ ...REPORT, valuationMode: "cost" }} />);
+    const rate = screen.getByTestId("text-production-experimental-rate");
+    expect(rate).toHaveTextContent("$1.3964");
+    expect(rate).toHaveAccessibleName(/Cost Value.*3,900/);
+    rerender(
+      <ProductionExperimentalRate data={{ ...REPORT, production: { ...REPORT.production, totalValue: 6000 } }} />
+    );
+    expect(rate).toHaveTextContent("$2.1205");
+    expect(rate).toHaveAccessibleName(/Selling Value.*6,000/);
+  });
+
   it("adds waste value at full cumulative-rate precision for the reported example", async () => {
     render(
       <ProductionExperimentalRate

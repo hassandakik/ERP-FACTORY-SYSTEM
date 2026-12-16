@@ -1,6 +1,6 @@
 // Extracted from ./ProductionTabPanelCardSummaryBar.tsx
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { getProductionSummaryFormulas, ProductionSummaryMetric } from "./ProductionSummaryMetric";
+import { Minus,TrendingDown,TrendingUp } from "lucide-react";
+import { getProductionSummaryFormulas,ProductionSummaryMetric } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
 export type SummaryState = ReturnType<typeof useProductionTabPanelState>;
@@ -17,7 +17,7 @@ export function ProductionMoneySummary({
 }) {
   return (
     <div className="production-premium-metrics">
-      {(!isOwner || valuationMode === "cost") && (
+      {!isOwner && (
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {valuationMode === "selling" ? "Selling Value" : "Cost Value"}

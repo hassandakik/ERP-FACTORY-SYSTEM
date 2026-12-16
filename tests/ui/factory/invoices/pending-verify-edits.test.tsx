@@ -3,11 +3,11 @@
  * bale recovery and exports, each with one exact request (or file) and
  * nothing sent while a required field is missing.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { ORDER, openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
+import { ORDER,openVerify,orderDetail,verification,verifyAction } from "./pendingVerifyPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -85,18 +85,14 @@ describe("Pending invoice verification edits", () => {
     expect(page.writes()).toEqual([{ method: "DELETE", path: `${ORDER}/charges/61`, body: undefined }]);
   });
 
-  it("applies production and selling prices", async () => {
+  it("applies selling prices only", async () => {
     const page = openVerify({
       api: (api) => api.post(`${ORDER}/reprice-production`, { updated: 7 }).post(`${ORDER}/reprice`, { repriced: 3 }),
     });
-    await verifyAction(page, "menu-apply-production-prices");
-    expect(await screen.findByText("7 bale(s) updated")).toBeInTheDocument();
+    expect(screen.queryByTestId("menu-apply-production-prices")).toBeNull();
     await verifyAction(page, "menu-apply-selling-prices");
     expect(await screen.findByText("3 bale(s) updated")).toBeInTheDocument();
-    expect(page.writes()).toEqual([
-      { method: "POST", path: `${ORDER}/reprice-production`, body: {} },
-      { method: "POST", path: `${ORDER}/reprice`, body: {} },
-    ]);
+    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/reprice`, body: {} }]);
   });
 
   it("applies saved agreed prices to an active loading using the server's stored destination", async () => {

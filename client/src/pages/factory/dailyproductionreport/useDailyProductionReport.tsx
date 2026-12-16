@@ -1,7 +1,7 @@
 import { buildPresets } from "./buildPresets";
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState,useMemo,useCallback,useEffect } from "react";
 import { useSearch } from "wouter";
-import { addDays, format } from "date-fns";
+import { addDays,format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -9,17 +9,17 @@ import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 
-import type { Preset, ProductionValuationMode, ReportData } from "./types";
+import type { Preset,ProductionValuationMode,ReportData } from "./types";
 import {
-  computeWorkerExpectedSalary,
-  lastMonthRange,
-  monthEnd,
-  monthStart,
-  todayStr,
-  weekEnd,
-  weekStart,
-  yearStart,
-  yesterdayStr,
+computeWorkerExpectedSalary,
+lastMonthRange,
+monthEnd,
+monthStart,
+todayStr,
+weekEnd,
+weekStart,
+yearStart,
+yesterdayStr,
 } from "./utils";
 import { API } from "@/lib/api/endpoints";
 
@@ -65,33 +65,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_payroll",
   ]);
-  const [valuationMode, setValuationModeState] = useState<ProductionValuationMode>("cost");
-  const [valuationLoadedKey, setValuationLoadedKey] = useState<string | null>(null);
-
-  const valuationStorageKey = useMemo(() => {
-    if (!authenticatedUser?.id || !selectedCompany?.id) return null;
-    return `factory:production-overview:valuation:${String(authenticatedUser.id)}:${selectedCompany.id}`;
-  }, [authenticatedUser?.id, selectedCompany?.id]);
-
-  useEffect(() => {
-    if (!valuationStorageKey) {
-      setValuationLoadedKey(null);
-      return;
-    }
-    const saved = window.localStorage.getItem(valuationStorageKey);
-    setValuationModeState(saved === "selling" ? "selling" : "cost");
-    setValuationLoadedKey(valuationStorageKey);
-  }, [valuationStorageKey]);
-
-  const setValuationMode = useCallback(
-    (mode: ProductionValuationMode) => {
-      setValuationModeState(mode);
-      if (valuationStorageKey) window.localStorage.setItem(valuationStorageKey, mode);
-    },
-    [valuationStorageKey]
-  );
-
-  const valuationReady = valuationStorageKey !== null && valuationLoadedKey === valuationStorageKey;
+  const valuationMode: ProductionValuationMode = "selling";
 
   const { from, to } = useMemo(() => {
     if (preset === "today") return { from: todayStr(), to: todayStr() };
@@ -144,7 +118,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     enabled:
       loadProductionData &&
       Boolean(selectedCompany?.id) &&
-      valuationReady &&
+      Boolean(authenticatedUser?.id) &&
       (preset === "alltime" || (!!from && !!to)),
     staleTime: 0,
     refetchOnMount: "always",
@@ -269,7 +243,6 @@ export function useDailyProductionReport(loadProductionData = true) {
     statusPositive,
     profitValue,
     valuationMode,
-    setValuationMode,
   };
 }
 

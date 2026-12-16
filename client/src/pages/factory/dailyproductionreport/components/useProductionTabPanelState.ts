@@ -20,7 +20,6 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
     isLoading,
     presets,
     valuationMode,
-    setValuationMode,
   } = report;
   const [selectedMixBatchId, setSelectedMixBatchId] = useState<number | null>(null);
   const { data: selectedMixBatch, isError: selectedMixBatchError } = useQuery<FactoryMixBatch>({
@@ -37,7 +36,7 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
   const effectiveRole = currentUser?.currentRole ?? currentUser?.role ?? "";
   const isOwner = hasRolePermission(effectiveRole, "company.owner");
   const costsHidden = Boolean(data?.costsHidden);
-  const showMoneySummary = !costsHidden && (!isOwner || valuationMode === "cost");
+  const showMoneySummary = !costsHidden && !isOwner;
   // Profit is calculated once on the backend from the period-scoped remaining
   // material value. Do not rebuild it from the Balance on Table card here.
   const productionProfitValue = data?.summary.profitValue ?? 0;
@@ -61,7 +60,6 @@ export function useProductionTabPanelState({ report }: { report: DailyProduction
     setCustomTo,
     setPreset,
     setSelectedMixBatchId,
-    setValuationMode,
     showMoneySummary,
     stepDates,
     valuationMode,

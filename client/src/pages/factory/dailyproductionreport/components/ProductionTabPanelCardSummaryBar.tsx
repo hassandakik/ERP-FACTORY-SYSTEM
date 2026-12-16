@@ -2,20 +2,20 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
-import { Card, CardContent } from "@/components/ui/card";
+import { Card,CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
 import { FlaskConical } from "lucide-react";
 import { fmtKg } from "../utils";
-import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter,useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import {
-  getProductionSummaryFormulas,
-  ProductionSummaryFormulaScope,
-  ProductionSummaryMetric,
+getProductionSummaryFormulas,
+ProductionSummaryFormulaScope,
+ProductionSummaryMetric,
 } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
-import { type SummaryState, type SummaryFormulas, ProductionMoneySummary } from "./ProductionMoneySummary";
+import { type SummaryState,type SummaryFormulas,ProductionMoneySummary } from "./ProductionMoneySummary";
 
 export function ProductionTabPanelCardSummaryBar({
   data,
@@ -59,7 +59,12 @@ export function ProductionTabPanelCardSummaryBar({
                 />
               )}
 
-              {/* Missing-price diagnostics are intentionally not shown in the Production Overview UI. */}
+              {showMoneySummary && data && data.summary.missingSellingPriceBales > 0 && (
+                <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                  Missing selling prices for {data.summary.missingSellingPriceBales}{" "}
+                  {data.summary.missingSellingPriceBales === 1 ? "bale" : "bales"}. Selling value may be incomplete.
+                </p>
+              )}
 
               {/* Row 2 — weight breakdown */}
               <ProductionWeightSummary data={data} showMoneySummary={showMoneySummary} formulas={formulas} />
