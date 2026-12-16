@@ -43,6 +43,9 @@ export function CreateProformaV5DetailsForm({
   setShowGarbageWipers,
   setShowNegativeOnly,
   showGarbageWipers,
+  showZeroItems,
+  setShowZeroItems,
+  zeroItemCount,
   showNegativeOnly,
 }: Pick<
   ReturnType<typeof useCreateProformaV5DrawerState>,
@@ -78,6 +81,9 @@ export function CreateProformaV5DetailsForm({
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
   | "showGarbageWipers"
+  | "showZeroItems"
+  | "setShowZeroItems"
+  | "zeroItemCount"
   | "showNegativeOnly"
 >) {
   return (
@@ -207,7 +213,7 @@ export function CreateProformaV5DetailsForm({
       </div>
 
       {/* Row 2 — view filters + price actions (only shown when relevant) */}
-      {(nonPositiveCount > 0 || negativeCount > 0 || productsQuery.data) && (
+      {(zeroItemCount > 0 || nonPositiveCount > 0 || negativeCount > 0 || productsQuery.data) && (
         <CreateProformaV5StockToolbar
           appliedPrice={appliedPrice}
           applyCatalogProductionPrice={applyCatalogProductionPrice}
@@ -228,6 +234,9 @@ export function CreateProformaV5DetailsForm({
           setShowGarbageWipers={setShowGarbageWipers}
           setShowNegativeOnly={setShowNegativeOnly}
           showGarbageWipers={showGarbageWipers}
+          showZeroItems={showZeroItems}
+          setShowZeroItems={setShowZeroItems}
+          zeroItemCount={zeroItemCount}
           showNegativeOnly={showNegativeOnly}
         />
       )}

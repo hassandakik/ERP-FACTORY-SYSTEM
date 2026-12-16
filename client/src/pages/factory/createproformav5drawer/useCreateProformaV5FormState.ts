@@ -40,6 +40,7 @@ export function useCreateProformaV5FormState(
   const [appliedPrice, setAppliedPrice] = useState<"sell" | "prod" | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [hideNonPositive, setHideNonPositive] = useState(false);
+  const [showZeroItems, setShowZeroItems] = useState(false);
   const [showNegativeOnly, setShowNegativeOnly] = useState(false);
   const [showGarbageWipers, setShowGarbageWipers] = useState(false);
   const [articleSearch, setArticleSearch] = useState("");
@@ -71,6 +72,7 @@ export function useCreateProformaV5FormState(
       setAppliedPrice(null);
       setErrors({});
       setHideNonPositive(false);
+      setShowZeroItems(false);
       setShowNegativeOnly(false);
       setShowGarbageWipers(false);
       setArticleSearch("");
@@ -196,6 +198,8 @@ export function useCreateProformaV5FormState(
     setErrors,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,

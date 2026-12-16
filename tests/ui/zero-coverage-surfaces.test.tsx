@@ -132,7 +132,7 @@ describe("Wave H zero-coverage production surfaces", () => {
     expect(await screen.findByTestId("button-v5-open-create-proforma")).toBeInTheDocument();
   });
 
-  it("shows only in-stock V5 create-proforma products in every balance filter", async () => {
+  it("hides zero-stock V5 create-proforma products by default and reveals them on demand", async () => {
     const { default: CreateProformaV5Drawer } =
       await import("@/pages/factory/stock-allocation-v5-proforma/CreateProformaV5Drawer");
     const articleRows = [
@@ -196,7 +196,17 @@ describe("Wave H zero-coverage production surfaces", () => {
     expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
     expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
     expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
-    expect(screen.queryByTestId("button-v5-toggle-zero")).not.toBeInTheDocument();
+    const toggleZero = screen.getByTestId("button-v5-toggle-zero");
+    expect(toggleZero).toHaveTextContent("Show 0-stock (3)");
+    fireEvent.click(toggleZero);
+    expect(toggleZero).toHaveTextContent("Hide 0-stock (3)");
+    expect(screen.getAllByText("BAL-102").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BAL-103").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BAL-105").length).toBeGreaterThan(0);
+    fireEvent.click(toggleZero);
+    expect(screen.queryAllByText("BAL-102")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-103")).toHaveLength(0);
+    expect(screen.queryAllByText("BAL-105")).toHaveLength(0);
 
     fireEvent.click(screen.getByTestId("button-v5-show-negative-only"));
     expect(screen.queryAllByText("BAL-101")).toHaveLength(0);
