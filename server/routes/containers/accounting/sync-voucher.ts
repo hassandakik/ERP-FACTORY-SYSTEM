@@ -1,3 +1,4 @@
+import { planVoucherFreight, planParentEntries } from "./syncVoucherPlan";
 /**
  * containerAccountingRoutes: ContainerSyncVoucher endpoints.
  *
@@ -11,7 +12,7 @@ import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { vouchers, voucherEntries, suppliers } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
-import { calcPoAmountsExact, syncIntercoParentVoucher } from "../containerHelpers";
+import { syncIntercoParentVoucher } from "../containerHelpers";
 import { toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
@@ -32,34 +33,16 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
         let updatedLocalVouchers = 0;
         let updatedParentVouchers = 0;
         for (const po of pos) {
-          const { grossTotal: poTotal, intercoTotal: poIntercoTotal } = calcPoAmountsExact({
-            itemsTotal: po.itemsTotal,
-            freight: po.freight,
-            surcharge: po.surcharge,
-            fumigation: po.fumigation,
-            documentCharges: po.documentCharges,
-            discount: po.discount,
-            otherCharges: po.otherCharges,
-            freightPaidBy: po.freightPaidBy,
-          });
-          const poFreightPaidBy: string = po.freightPaidBy || "supplier";
-          const poFreight = toMoney(po.freight);
-          const poFreightParentAccountId: number | null = po.freightParentAccountId
-            ? Number(po.freightParentAccountId)
-            : null;
-          const poFreightOwnAccountId: number | null = po.freightOwnAccountId ? Number(po.freightOwnAccountId) : null;
-          const hasParentFreight = poFreightPaidBy === "parent" && poFreight.gt(0) && !!poFreightParentAccountId;
-          const hasOwnFreight = poFreightPaidBy === "own" && poFreight.gt(0) && !!poFreightOwnAccountId;
-          const hasEmbeddedFreight = hasParentFreight || hasOwnFreight;
-          // Which account to credit for freight inside the purchase voucher
-          const freightAccountId = hasParentFreight
-            ? poFreightParentAccountId
-            : hasOwnFreight
-              ? poFreightOwnAccountId
-              : null;
-
-          // Local voucher amount: grossTotal when freight is embedded, intercoTotal otherwise.
-          const poLocalTotal = hasEmbeddedFreight ? poTotal : poIntercoTotal;
+          const {
+            poTotal,
+            poIntercoTotal,
+            poFreight,
+            poFreightParentAccountId,
+            hasParentFreight,
+            hasOwnFreight,
+            freightAccountId,
+            poLocalTotal,
+          } = planVoucherFreight(po);
 
           if (poTotal.lte(0)) {
             skipped.push(`PO ${po.poNumber}: total is 0`);
@@ -123,27 +106,11 @@ export function registerContainerSyncVoucherRoutes(app: Express) {
                     const childSettings = await storage.getCompanySettings(po.companyId);
                     const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
 
-                    let parentCreditEntryId: number | null = null;
-                    let purchasesAcctId: number | null = null;
-                    const toDeleteIds: number[] = [];
-
-                    for (const entry of entries) {
-                      const acctId = entry.ledgerAccountId as number | null;
-                      const isDebit = toMoney(entry.debitAmount).gt(0) && toMoney(entry.creditAmount).isZero();
-                      const isCredit = toMoney(entry.creditAmount).gt(0) && toMoney(entry.debitAmount).isZero();
-
-                      if (isCredit && acctId === parentCreditAcctId && parentCreditEntryId === null) {
-                        // Keep this one — we'll update it to grossTotal
-                        parentCreditEntryId = entry.id;
-                      } else {
-                        // Everything else (wrong freight DRs/CRs, extra goods DRs, etc.) — delete
-                        toDeleteIds.push(entry.id);
-                        // Capture purchases account from any non-freight DR
-                        if (isDebit && acctId !== poFreightParentAccountId && !purchasesAcctId) {
-                          purchasesAcctId = acctId;
-                        }
-                      }
-                    }
+                    const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = planParentEntries(
+                      entries,
+                      parentCreditAcctId,
+                      poFreightParentAccountId
+                    );
 
                     // Delete all stale entries in one shot
                     if (toDeleteIds.length > 0) {
