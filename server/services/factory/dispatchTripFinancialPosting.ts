@@ -76,7 +76,7 @@ export async function postDispatchTripFinancialTx(
   if (unpricedBales.length > 0) {
     const references = unpricedBales.slice(0, 8).map((bale) => bale.baleReference).join(", ");
     refuse("TRIP_PRICE_UNRESOLVED",
-      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set an agreed or selling price and apply it to the loading before posting this trip.`);
+      `${unpricedBales.length} bale(s) have no price: ${references}${unpricedBales.length > 8 ? ", …" : ""}. Set a positive selling price and refresh the preview, or apply an agreed price.`);
   }
   const revision = (financial?.postingRevision ?? 0) + 1;
   const charges = financial ? await readCharges(tx, financial.id, revision, scope) : [];
@@ -93,6 +93,22 @@ export async function postDispatchTripFinancialTx(
       AND company_id = ${scope.companyId} AND invoice_number IS NOT NULL LIMIT 1
   `);
   if (alreadyInvoiced) refuse("TRIP_ORDER_ALREADY_INVOICED", "This loading already owns an invoice number");
+
+  if (source.sellingPriceBaleIds?.length) {
+    const { repriceOrderTx } = await import("../../routes/factory/customer-orders/order-pricing/repriceOrderTx");
+    const missing = new Set(source.sellingPriceBaleIds);
+    const reviewed = new Map(source.bales.filter((b) => missing.has(b.baleId))
+      .map((b) => [b.baleId, money(b.lineTotal)] as const));
+    const result = await repriceOrderTx(tx, scope.companyId, scope.orderId, () => null, (_order, editable) =>
+      Promise.resolve(editable.flatMap((row) => {
+        const price = reviewed.get(row.baleId);
+        return price && Number(row.priceUsed) === 0 ? [{ baleRowId: row.id, price }] : [];
+      }))
+    );
+    if (result.repriced !== reviewed.size) {
+      refuse("TRIP_SOURCE_CHANGED", "Loading prices changed or are locked. Refresh the financial preview.");
+    }
+  }
 
   let financialId = financial?.id ?? 0;
   if (!financial) {

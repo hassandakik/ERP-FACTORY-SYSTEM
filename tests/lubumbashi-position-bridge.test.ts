@@ -72,8 +72,9 @@ function report(source: LubumbashiBasis | undefined, from?: string, extra = 0) {
     closing: from ? 27 + extra : undefined,
   };
   const b = salesProfitBridge({ totalSales: 100, totalCost: 60, costProfit: 40 }, indirect, data, false);
+  if (b.difference === undefined) throw new Error("Expected a complete comparison");
   return {
-    rows: Object.fromEntries(comparisonRows({ ...b, difference: b.difference! }, data, from, false)),
+    rows: Object.fromEntries(comparisonRows({ ...b, difference: b.difference }, data, from, false)),
     note: bridgeExplanation(data, false),
   };
 }

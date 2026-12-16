@@ -96,7 +96,7 @@ export function CreateProformaV5DrawerSectionContent({
             </td>
 
             <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
-              {(row.currentStock ?? 0).toLocaleString()}
+              {formatNumber(row.currentStock ?? 0)}
             </td>
             <td
               className={cn(

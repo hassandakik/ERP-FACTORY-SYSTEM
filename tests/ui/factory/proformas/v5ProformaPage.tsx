@@ -12,6 +12,7 @@ function row(
   overrides: Partial<V5AllocationRow> & Pick<V5AllocationRow, "articleCode" | "productName">
 ): V5AllocationRow {
   return {
+    currentStock: overrides.stockAvailable ?? 0,
     stockAvailable: 0,
     totalLoaded: 0,
     expectedToLoad: 0,

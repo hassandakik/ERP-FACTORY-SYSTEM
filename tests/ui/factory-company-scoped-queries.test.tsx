@@ -51,7 +51,11 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/FactoryLoadingsHub"),
     urls: ["/api/factory/my-access"],
   },
-  { name: "FactoryDaybook", load: () => import("@/pages/factory/daybook/FactoryDaybook"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryDaybook",
+    load: () => import("@/pages/factory/daybook/FactoryDaybook"),
+    urls: ["/api/factory/my-access"],
+  },
   {
     name: "FactoryAdvancesTab",
     load: () => import("@/pages/factory/workers-hub/FactoryAdvancesTab"),
@@ -79,7 +83,11 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/CustomerLogosSettings"),
     urls: ["/api/factory/customers"],
   },
-  { name: "FactoryContacts", load: () => import("@/pages/factory/contacts/FactoryContacts"), urls: ["/api/factory/contacts"] },
+  {
+    name: "FactoryContacts",
+    load: () => import("@/pages/factory/contacts/FactoryContacts"),
+    urls: ["/api/factory/contacts"],
+  },
   {
     name: "FactoryCustomers",
     load: () => import("@/pages/factory/factorycustomers/FactoryCustomers"),
@@ -120,7 +128,11 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/factorypos/FactoryPOS"),
     urls: ["/api/factory/customers", "/api/factory/pos/sales"],
   },
-  { name: "FactoryBalesHub", load: () => import("@/pages/factory/bales-hub/FactoryBalesHub"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryBalesHub",
+    load: () => import("@/pages/factory/bales-hub/FactoryBalesHub"),
+    urls: ["/api/factory/my-access"],
+  },
   {
     name: "FactoryPayrollHub",
     load: () => import("@/pages/factory/payroll-hub/FactoryPayrollHub"),
@@ -146,14 +158,22 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/production-intel-hub/FactoryProductionIntelHub"),
     urls: ["/api/factory/my-access"],
   },
-  { name: "FactoryImport", load: () => import("@/pages/factory/factoryimport/FactoryImport"), urls: ["/api/factory/my-access"] },
+  {
+    name: "FactoryImport",
+    load: () => import("@/pages/factory/factoryimport/FactoryImport"),
+    urls: ["/api/factory/my-access"],
+  },
   { name: "FactoryKpis", load: () => import("@/pages/factory/kpis/FactoryKpis"), urls: ["/api/factory/my-access"] },
   {
     name: "FactoryInvoices",
     load: () => import("@/pages/factory/factoryinvoices/FactoryInvoices"),
-    urls: ["/api/factory/customers", "/api/factory/customer-orders"],
+    urls: ["/api/factory/customers", "/api/factory/customer-orders?includeTripExtras=1"],
   },
-  { name: "FactoryPendingInvoices", load: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices"), urls: [] },
+  {
+    name: "FactoryPendingInvoices",
+    load: () => import("@/pages/factory/pending-invoices/FactoryPendingInvoices"),
+    urls: [],
+  },
   {
     name: "FactoryCustomerStatement",
     load: () => import("@/pages/factory/factorycustomerstatement/FactoryCustomerStatement"),
@@ -174,7 +194,11 @@ const SCREENS: Array<{ name: string; load: () => Promise<{ default: React.Compon
     load: () => import("@/pages/factory/payroll-hub/FactoryEmployeePayrollTab"),
     urls: ["/api/factory/employees"],
   },
-  { name: "BaleStockEntry", load: () => import("@/pages/factory/bale-stock-entry/BaleStockEntry"), urls: ["/api/factory/my-access"] },
+  {
+    name: "BaleStockEntry",
+    load: () => import("@/pages/factory/bale-stock-entry/BaleStockEntry"),
+    urls: ["/api/factory/my-access"],
+  },
   {
     name: "FactoryBaleRelabeling",
     load: () => import("@/pages/factory/factorybalerelabeling/FactoryBaleRelabeling"),
@@ -251,7 +275,8 @@ describe("Factory hubs wait for access that names the selected company", () => {
   });
 
   it("offers Sheets & Sacks editing only with access that names the selected company", async () => {
-    const { default: FactorySheetsAndSacks } = await import("@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks");
+    const { default: FactorySheetsAndSacks } =
+      await import("@/pages/factory/factorysheetsandsacks/FactorySheetsAndSacks");
     const render = (companyId: number) =>
       renderPage(<FactorySheetsAndSacks />, {
         company: { id: COMPANY, companyType: "factory" },

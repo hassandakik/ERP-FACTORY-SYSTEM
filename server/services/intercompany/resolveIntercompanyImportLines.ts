@@ -1,3 +1,4 @@
+import { isJnahTradingPair, matchesTradingSupplierIdentity } from "./trading-provisioning/tradingProvisioningPlan";
 // Extracted from ./getTradingSetup.ts
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
@@ -145,6 +146,17 @@ const postingKeys = [
 
 /** Partner settings may have changed while the request awaited the source lock.
  * Never post under a stale account map or a now-disabled relationship. */
+async function verifiesDestinationPartner(
+  tx: DbTransaction,
+  policy: Policy,
+  partner: typeof companyScopedSuppliers.$inferSelect,
+  sourceName: string
+): Promise<boolean> {
+  if (matchesTradingSupplierIdentity(partner, sourceName, policy)) return true;
+  if (isJnahTradingPair(sourceName, policy)) return false;
+  return hasVerifiedPartnerLink(tx, policy, partner.id);
+}
+
 function assertPoliciesUnchanged(policies: readonly Policy[], freshPolicies: Policy[], sourceCompanyId: number) {
   for (const selected of policies) {
     const current = freshPolicies.find((p) => p.id === selected.id);
@@ -262,9 +274,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
     );
     assert(
-      partner &&
-        (normalizedName(partner.legalName) === normalizedName(source.name) ||
-          (await hasVerifiedPartnerLink(tx, p, partner.id))),
+      partner && (await verifiesDestinationPartner(tx, p, partner, source.name)),
       "Destination supplier must be the source Properties company"
     );
   }

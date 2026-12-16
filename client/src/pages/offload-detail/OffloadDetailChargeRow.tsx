@@ -84,6 +84,7 @@ export interface OffloadDetailData {
   containerChargesTotal: string;
   optional: boolean;
   linkedReceipt?: boolean;
+  receiptJournalId?: number | null;
   linkedReceiptLifecycleVersion?: number;
   linkedReceiptCorrectionAvailable?: boolean;
   linkedReceiptGitDateOnlyAvailable?: boolean;

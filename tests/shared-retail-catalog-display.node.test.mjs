@@ -22,14 +22,14 @@ test("shared catalog always hides sold-out variants, including after search and 
   let refresh;
   let requests = 0;
   const context = vm.createContext({
-    document: { getElementById: id => elements[id], createElement: node, addEventListener() {}, hidden: false },
+    document: { getElementById: id => elements[id], createElement: node, addEventListener() { return undefined; }, hidden: false },
     location: { hash: "#test" },
-    window: { addEventListener() {}, scrollTo() {} },
-    IntersectionObserver: class { disconnect() {} observe() {} },
+    window: { addEventListener() { return undefined; }, scrollTo() { return undefined; } },
+    IntersectionObserver: class { disconnect() { return undefined; } observe() { return undefined; } },
     AbortController, AbortSignal,
     fetch: async () => { requests++; return { ok: true, json: async () => data }; },
     setInterval(fn) { refresh = fn; return 1; },
-    clearInterval() {},
+    clearInterval() { return undefined; },
   });
   vm.runInContext(script, context);
   await new Promise(resolve => setImmediate(resolve));

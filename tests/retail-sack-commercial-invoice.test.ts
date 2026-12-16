@@ -58,7 +58,7 @@ describe("individual physical sacks", () => {
     const batch = buildSackInvoiceBatch(parseSackCommercialInvoice(invoiceRows()));
     expect(batch.sacks.map((sack) => sack.sackReference)).toEqual(["TEST-100-001", "TEST-100-002", "TEST-100-003"]);
     expect(batch.sacks.map((sack) => sack.articleCode)).toEqual(["ART1", "ART1", "ART2"]);
-    expect(batch.sacks.map((sack) => sack.allocatedCents)).toEqual([5563, 5562, 6675]);
+    expect(batch.sacks.map((sack) => sack.allocatedCents)).toEqual([5600, 5600, 6600]);
     expect(validSackInvoiceBatch(batch)).toBe(true);
     batch.sacks[1].sackReference = " test-100-001 ";
     expect(validSackInvoiceBatch(batch)).toBe(false);
@@ -70,10 +70,15 @@ describe("individual physical sacks", () => {
     expect(costs.reduce((sum, amount) => sum + amount, 0)).toBe(220800);
   });
 
+  it("adds the same charge to every physical sack regardless of cost", () => {
+    expect(allocateSackInvoiceCents([7000, 9000, 5000], 1800)).toEqual([7600, 9600, 5600]);
+    expect(() => allocateSackInvoiceCents([0, 100], -50)).toThrow();
+  });
+
   it("preserves every cent, including discounts and zero-value goods", () => {
     expect(allocateSackInvoiceCents([100, 100, 100], 1)).toEqual([100, 101, 100]);
     expect(allocateSackInvoiceCents([0, 0, 0], 5)).toEqual([2, 1, 2]);
-    expect(allocateSackInvoiceCents([100, 200], -150)).toEqual([50, 100]);
+    expect(allocateSackInvoiceCents([100, 200], -150)).toEqual([25, 125]);
     expect(() => allocateSackInvoiceCents([100], -101)).toThrow();
     expect(() => allocateSackInvoiceCents(Array(251).fill(1), 0)).toThrow();
   });

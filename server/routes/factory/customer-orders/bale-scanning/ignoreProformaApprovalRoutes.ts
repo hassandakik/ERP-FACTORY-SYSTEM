@@ -69,10 +69,6 @@ export function registerIgnoreProformaApprovalRoutes(app: Express) {
             .json({ message: "Only Factory Admins and Owners can approve or reject Ignore Proforma requests" });
         if (status === "unavailable") return res.status(404).json({ message: "Loading not available" });
         if (status === "not_pending") return res.status(409).json({ message: "This request is no longer pending" });
-        if (status === "no_approver")
-          return res
-            .status(409)
-            .json({ message: "No active Factory Admin or Owner is available to approve this request" });
         return res.json({ status });
       } catch (error: unknown) {
         return res.status(500).json({ message: getErrorMessage(error) });

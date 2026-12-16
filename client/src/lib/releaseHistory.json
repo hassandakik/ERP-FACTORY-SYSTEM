@@ -8,6 +8,41 @@
     ]
   },
   {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+    ]
+  },
+  {
+    "version": "3.11.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+    ]
+  },
+  {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+    ]
+  },
+  {
     "version": "3.11.2",
     "date": "2026-12-16",
     "changes": [

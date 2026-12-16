@@ -14,7 +14,12 @@ let seq = 0;
 
 export async function createIntercompanyTradeWorld(
   client: PoolClient,
-  options: { landed?: string; quantity?: number; separateSourceStock?: boolean } = {}
+  options: {
+    landed?: string;
+    quantity?: number;
+    separateSourceStock?: boolean;
+    fixedCompanyIds?: { source: number; destination: number };
+  } = {}
 ) {
   const tag = `IC${process.pid}${Date.now().toString(36)}${++seq}`.toUpperCase().slice(0, 16);
   const landed = options.landed ?? "100.00";
@@ -23,13 +28,14 @@ export async function createIntercompanyTradeWorld(
     (await client.query(text, params)).rows as T[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
 
-  const company = (suffix: string, type: string, currency = "USD") =>
+  const company = (suffix: string, type: string, currency = "USD", fixedId?: number) =>
     one(
-      `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $2, $3, $4) RETURNING id`,
-      [`${tag}${suffix}`, `${tag} ${suffix} Holdings`, type, currency]
+      `INSERT INTO companies (code, name, company_type, base_currency, id)
+       VALUES ($1::varchar, $2, $3, $4, COALESCE($5::integer, nextval(pg_get_serial_sequence('companies','id')))) RETURNING id`,
+      [`${tag}${suffix}`, `${tag} ${suffix} Holdings`, type, currency, fixedId ?? null]
     );
-  const sourceCompanyId = await company("P", "properties");
-  const destinationCompanyId = await company("E", "erp");
+  const sourceCompanyId = await company("P", "properties", "USD", options.fixedCompanyIds?.source);
+  const destinationCompanyId = await company("E", "erp", "USD", options.fixedCompanyIds?.destination);
   const [source] = await q<{ name: string }>(`SELECT name FROM companies WHERE id = $1`, [sourceCompanyId]);
 
   const [user] = await q<{ id: string }>(`INSERT INTO users (username, password) VALUES ($1, 'x') RETURNING id`, [

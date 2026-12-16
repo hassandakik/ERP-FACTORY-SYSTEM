@@ -110,7 +110,7 @@ export function V5ProformaMobileLines({
               {variant === "create" && (
                 <div>
                   <span className="block text-muted-foreground">{tx("currentStock")}</span>
-                  <strong className="tabular-nums">{(row.currentStock ?? 0).toLocaleString()}</strong>
+                  <strong className="tabular-nums">{formatNumber(row.currentStock ?? 0)}</strong>
                 </div>
               )}
               <div>

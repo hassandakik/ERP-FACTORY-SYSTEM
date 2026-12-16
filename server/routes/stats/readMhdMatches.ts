@@ -1,11 +1,10 @@
 import type { MhdPerformance } from "@shared/mhdInventory";
-import { pool } from "../../db";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
-import { matchMhdItems, type MhdIdentity } from "../../services/reports/mhdItemMatching";
-import { mhdIdentitySql } from "../../services/reports/mhdIdentityQuery";
+import { matchMhdItems } from "../../services/reports/mhdItemMatching";
+import { readMhdIdentityRows } from "../../services/reports/readMhdIdentityRows";
 import {
   reportLocations,
   type ItemMarketAnalysisContext,
@@ -29,13 +28,13 @@ export function readMhdMatches(context: ItemMarketAnalysisContext, companies: It
         })
       );
       const pairs = scopes.flat();
-      const result = await pool.query<MhdIdentity & { metrics: MhdPerformance }>(mhdIdentitySql, [
+      const result = await readMhdIdentityRows(
         pairs.map((p) => p.company),
         pairs.map((p) => p.location),
         filters.startDate ?? null,
         filters.endDate ?? null,
-        [...otwCompanies],
-      ]);
+        [...otwCompanies]
+      );
       const matches = matchMhdItems(activeCompanyId, companyIds, result.rows);
       const linked = new Set(Object.values(matches.items).flatMap((row) => Object.values(row)));
       const performance: Record<number, MhdPerformance> = {};
