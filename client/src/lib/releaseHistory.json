@@ -1,10 +1,18 @@
 [
   {
-    "version": "3.11.0",
+    "version": "3.12.0",
     "date": "2026-12-16",
     "changes": [
       "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
       "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
     ]
   },
   {
