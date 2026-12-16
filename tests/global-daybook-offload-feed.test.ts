@@ -79,6 +79,17 @@ describe("All Daybook cross-company offload feed", () => {
     expect(statements[2]).toContain("COUNT(DISTINCT");
   });
 
+  it("groups the exact displayed receipt journal without changing posted summary totals", async () => {
+    await getGlobalDaybookFeed({ targetCompanyIds: [17], page: 1, limit: 50 });
+    const [page, count, summary] = query.mock.calls.map(([sql]) => String(sql));
+    for (const sql of [page, count]) {
+      expect(sql).toContain('receipt."receiptJournalId" = candidate.id');
+      expect(sql).toContain('receipt."companyId" = candidate."companyId"');
+    }
+    expect(summary).toContain("FROM combined j");
+    expect(summary).not.toContain("FROM display_rows");
+  });
+
   it("applies Offload, date, company and optional filters before the union", async () => {
     await getGlobalDaybookFeed({
       targetCompanyIds: [1, 2],

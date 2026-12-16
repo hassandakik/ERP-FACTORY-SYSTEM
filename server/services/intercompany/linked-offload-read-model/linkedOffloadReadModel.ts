@@ -1,6 +1,13 @@
 import { activeLinkedReceipt } from "../activeLinkedReceipt";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
-import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion, linkedReceiptEffectiveStockSuspended, linkedReceiptHeldPostingDate } from "../linkedReceiptEffectiveFields";
+import {
+  linkedReceiptEffectiveDate,
+  linkedReceiptEffectiveHold,
+  linkedReceiptEffectiveSuspended,
+  linkedReceiptEffectiveVersion,
+  linkedReceiptEffectiveStockSuspended,
+  linkedReceiptHeldPostingDate,
+} from "../linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -27,10 +34,7 @@ export async function hasLinkedOffloadReadSchema() {
   return found.rows[0]?.present === true;
 }
 
-export async function readLinkedOffloadDetail(
-  receiptId: number,
-  companyId: number,
-) {
+export async function readLinkedOffloadDetail(receiptId: number, companyId: number) {
   if (!(await hasLinkedOffloadReadSchema())) return null;
   const [receipt] = await db
     .select({
@@ -38,9 +42,8 @@ export async function readLinkedOffloadDetail(
       sourceCompanyId: t.sourceCompanyId,
       tradeId: t.id,
       destinationPoId: t.destinationPoId,
-      localVoucherId: sql<
-        number | null
-      >`(to_jsonb(${r})->>'local_charge_voucher_id')::int`,
+      receiptJournalId: r.receiptVoucherId,
+      localVoucherId: sql<number | null>`(to_jsonb(${r})->>'local_charge_voucher_id')::int`,
       containerNumber: containers.containerNumber,
       locationId: r.locationId,
       locationName: locations.name,
@@ -82,30 +85,18 @@ export async function readLinkedOffloadDetail(
         eq(t.id, r.tradeId),
         eq(t.state, "active"),
         eq(t.relationshipId, r.relationshipId),
-        eq(t.destinationCompanyId, r.destinationCompanyId),
-      ),
+        eq(t.destinationCompanyId, r.destinationCompanyId)
+      )
     )
-    .innerJoin(
-      containers,
-      and(
-        eq(containers.id, t.physicalContainerId),
-        eq(containers.companyId, t.sourceCompanyId),
-      ),
-    )
-    .innerJoin(
-      locations,
-      and(
-        eq(locations.id, r.locationId),
-        eq(locations.companyId, r.destinationCompanyId),
-      ),
-    )
+    .innerJoin(containers, and(eq(containers.id, t.physicalContainerId), eq(containers.companyId, t.sourceCompanyId)))
+    .innerJoin(locations, and(eq(locations.id, r.locationId), eq(locations.companyId, r.destinationCompanyId)))
     .where(
       and(
         eq(r.id, receiptId),
         eq(r.destinationCompanyId, companyId),
         activeLinkedReceipt(),
-        sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`,
-      ),
+        sql`NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = ${containers.id})`
+      )
     )
     .limit(1);
   if (!receipt) return null;
@@ -120,28 +111,15 @@ export async function readLinkedOffloadDetail(
       totalValue: ri.valueMoved,
     })
     .from(ri)
-    .innerJoin(
-      r,
-      and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)),
-    )
-    .leftJoin(
-      stockItems,
-      and(
-        eq(stockItems.id, ri.stockItemId),
-        eq(stockItems.companyId, companyId),
-      ),
-    )
+    .innerJoin(r, and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)))
+    .leftJoin(stockItems, and(eq(stockItems.id, ri.stockItemId), eq(stockItems.companyId, companyId)))
     .where(eq(ri.receiptId, receiptId));
-  if (
-    rows.length === 0 ||
-    rows.some((row) => !toMoney(row.quantity).greaterThan(0))
-  )
-    return null;
+  if (rows.length === 0 || rows.some((row) => !toMoney(row.quantity).greaterThan(0))) return null;
   const items = sortOffloadItemsByName(
     rows.map((row) => ({
       ...row,
       rate: toMoney(row.totalValue).dividedBy(row.quantity).toFixed(6),
-    })),
+    }))
   );
   const totalBales = sumMoney(items.map((row) => row.quantity)).toString();
   const breakdown = await readLinkedOffloadCharges({
@@ -159,19 +137,28 @@ export async function readLinkedOffloadDetail(
     locationName: receipt.locationName,
     offloadedAt: receipt.offloadedAt ?? receipt.heldOffloadedAt ?? receipt.originalOffloadedAt,
     linkedReceipt: true,
+    receiptJournalId: receipt.receiptJournalId,
     companyId,
     optional: receipt.suspended,
     linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
-    linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
-    linkedReceiptGitDateOnlyAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
-      receipt.lifecycleVersion === 1 && receipt.hasGitDateOnlyEvidence,
-    linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && !receipt.gitDateOnlyApplied && !receipt.chargedExcelReceipt,
+    linkedReceiptCorrectionAvailable:
+      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
+    linkedReceiptGitDateOnlyAvailable:
+      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
+      receipt.lifecycleVersion === 1 &&
+      receipt.hasGitDateOnlyEvidence,
+    linkedReceiptHoldAvailable:
+      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
+      !receipt.gitDateOnlyApplied &&
+      !receipt.chargedExcelReceipt,
     linkedReceiptHold: receipt.hold === true,
     linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
     linkedReceiptReverseAvailable:
-      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.accountingBasis === "historical-periodic" &&
-      !receipt.suspended && receipt.offloadedAt === receipt.originalOffloadedAt &&
-      receipt.originalOffloadedAt === await companyBusinessDate(companyId),
+      process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
+      receipt.accountingBasis === "historical-periodic" &&
+      !receipt.suspended &&
+      receipt.offloadedAt === receipt.originalOffloadedAt &&
+      receipt.originalOffloadedAt === (await companyBusinessDate(companyId)),
     linkedReceiptStockSuspended: receipt.stockSuspended,
     totalBales,
     items,

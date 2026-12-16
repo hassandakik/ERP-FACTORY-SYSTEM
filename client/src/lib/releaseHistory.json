@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
     "version": "3.11.6",
     "date": "2026-12-16",
     "changes": [
