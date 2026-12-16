@@ -27,11 +27,13 @@ import { toMoney } from "../../lib/money";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
-// Multipart: multer leaves only the text form fields in req.body.
+// Multipart with only the file part. The company always comes from the
+// session: a companyId form field is refused, because multer parses the form
+// after the request-level company guard has already run.
 const uploadBalePhotoInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
-  body: z.strictObject({ companyId: z.string().optional() }),
+  body: emptyBody,
 } satisfies RequestSchemas;
 
 const deleteBalePhotoInput = {
@@ -174,12 +176,20 @@ export function registerFactoryBaleTracePhotoRoutes(app: Express, requireAuth: A
     validateRequest(uploadBalePhotoInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         if (!req.file) return res.status(400).json({ message: "No photo uploaded" });
 
         const baleId = parseInt(req.params.id);
+        if (!Number.isSafeInteger(baleId) || baleId <= 0) return res.status(400).json({ message: "Invalid bale id" });
+
+        const [bale] = await db
+          .select({ id: factoryBales.id })
+          .from(factoryBales)
+          .where(and(eq(factoryBales.id, baleId), eq(factoryBales.companyId, companyId)));
+        if (!bale) return res.status(404).json({ message: "Bale not found" });
+
         const url = `/api/factory/uploads/bale-photos/${req.file.filename}`;
 
         const [photo] = await db

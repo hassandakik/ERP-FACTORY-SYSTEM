@@ -149,6 +149,8 @@ export const uploadedFileResponseGuard: RequestHandler = (_req, res, next) => {
 export const UPLOADED_FILE_DOWNLOAD_PATHS: string[] = [
   "/api/factory/uploads",
   "/api/factory/customer-logos",
+  "/api/factory/shipping-container-docs",
+  "/api/factory/shipping-invoice-docs",
   "/api/retail/media",
   "/api/tickets/:ticketId/attachments",
 ];

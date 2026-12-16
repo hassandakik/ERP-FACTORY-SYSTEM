@@ -22,6 +22,7 @@ import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scanne
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
+import { orderBaleIdsTx } from "./orderBaleMembershipTx";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -148,8 +149,12 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             // already know are claimed by another active order from the snapshot
             // taken before this tx. Note: the snapshot can be stale, so for V5
             // we re-verify each candidate inside the tx below before inserting.
+            // Re-read this order's bales under the order row lock: the snapshot
+            // in alreadyAddedBaleIds predates this transaction, so a concurrent
+            // scan or import could otherwise add the same bale to it twice.
+            const onOrderNow = await orderBaleIdsTx(tx, orderId);
             const candidateBales = availableBales.filter(
-              (b) => !alreadyAddedBaleIds.has(b.id) && !v5BlockedBaleIds.has(b.id)
+              (b) => !alreadyAddedBaleIds.has(b.id) && !onOrderNow.has(b.id) && !v5BlockedBaleIds.has(b.id)
             );
 
             const capacity =

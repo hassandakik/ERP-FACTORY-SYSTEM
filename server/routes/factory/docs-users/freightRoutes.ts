@@ -89,30 +89,45 @@ export function registerFactoryFreightRoutes(app: Express) {
           return res.status(403).json({ message: "Access denied" });
         }
 
-        await db.delete(containerFreightPayments).where(eq(containerFreightPayments.containerFreightId, freightId));
-        const [deleted] = await db
-          .delete(containerFreight)
-          .where(
-            and(
-              eq(containerFreight.id, freightId),
-              eq(containerFreight.containerId, containerId),
-              eq(containerFreight.companyId, companyId)
+        // Delete the freight row first, scoped to this company and container,
+        // so a freight id from another company deletes nothing. Its payments
+        // go in the same transaction, scoped the same way.
+        const deleted = await db.transaction(async (tx) => {
+          const [freight] = await tx
+            .delete(containerFreight)
+            .where(
+              and(
+                eq(containerFreight.id, freightId),
+                eq(containerFreight.containerId, containerId),
+                eq(containerFreight.companyId, companyId)
+              )
             )
-          )
-          .returning();
-        if (!deleted) return res.status(404).json({ message: "Freight not found" });
+            .returning();
+          if (!freight) return null;
 
-        await writeDaybookEntry(db, {
-          companyId: companyId || deleted.companyId,
-          txDate: req.body?.txDate || getClientDate(req),
-          txType: "FREIGHT_DELETE",
-          referenceId: containerId,
-          referenceTable: "containers",
-          description: `Deleted freight charge ${deleted.currency} ${deleted.freightAmount} from container #${containerId}`,
-          currencyCode: deleted.currency,
-          amountCurrency: Number(deleted.freightAmount),
-          createdBy: req.session.userId || undefined,
+          await tx
+            .delete(containerFreightPayments)
+            .where(
+              and(
+                eq(containerFreightPayments.containerFreightId, freight.id),
+                eq(containerFreightPayments.companyId, companyId)
+              )
+            );
+
+          await writeDaybookEntry(tx, {
+            companyId,
+            txDate: req.body?.txDate || getClientDate(req),
+            txType: "FREIGHT_DELETE",
+            referenceId: containerId,
+            referenceTable: "containers",
+            description: `Deleted freight charge ${freight.currency} ${freight.freightAmount} from container #${containerId}`,
+            currencyCode: freight.currency,
+            amountCurrency: Number(freight.freightAmount),
+            createdBy: req.session.userId || undefined,
+          });
+          return freight;
         });
+        if (!deleted) return res.status(404).json({ message: "Freight not found" });
 
         res.json({ success: true });
       } catch (error: unknown) {

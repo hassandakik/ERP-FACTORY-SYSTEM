@@ -225,6 +225,7 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
               SELECT id, remaining_balance FROM employee_advances
               WHERE company_id = ${companyId} AND employee_id = ${empId} AND fully_paid = false
               ORDER BY advance_date ASC, id ASC
+              FOR UPDATE
             `);
               let remaining = dep.deduction;
               for (const adv of outstanding.rows) {
@@ -242,24 +243,28 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
                 await tx.execute(sql`
                 UPDATE employee_advances
                 SET remaining_balance = ${newBal.toFixed(2)}, fully_paid = ${fullyPaid}
-                WHERE id = ${adv.id}
+                WHERE id = ${adv.id} AND company_id = ${companyId}
               `);
                 remaining = remaining.minus(toDeduct);
               }
             }
 
-            // Update employee balance: net = salary - deduction (can go negative)
-            const newBalance = toMoney(emp.currentBalance).plus(dep.amount).minus(dep.deduction);
-            const newDeposits = toMoney(emp.totalDeposits).plus(dep.amount);
-            const newWithdrawals = toMoney(emp.totalWithdrawals).plus(dep.deduction);
+            // Update employee balance: net = salary - deduction (can go negative).
+            // Increment in place instead of writing back a value read earlier, so
+            // a second line for the same employee in this payload, or a posting
+            // committed by another request meanwhile, is never overwritten.
             await tx
               .update(employees)
               .set({
-                currentBalance: newBalance.toFixed(2),
-                totalDeposits: newDeposits.toFixed(2),
-                ...(dep.deduction.gt(0) ? { totalWithdrawals: newWithdrawals.toFixed(2) } : {}),
+                currentBalance: sql`COALESCE(${employees.currentBalance}, 0) + CAST(${dep.amount.minus(dep.deduction).toFixed(2)} AS numeric)`,
+                totalDeposits: sql`COALESCE(${employees.totalDeposits}, 0) + CAST(${dep.amount.toFixed(2)} AS numeric)`,
+                ...(dep.deduction.gt(0)
+                  ? {
+                      totalWithdrawals: sql`COALESCE(${employees.totalWithdrawals}, 0) + CAST(${dep.deduction.toFixed(2)} AS numeric)`,
+                    }
+                  : {}),
               })
-              .where(eq(employees.id, empId));
+              .where(and(eq(employees.id, empId), eq(employees.companyId, companyId)));
 
             results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
           }

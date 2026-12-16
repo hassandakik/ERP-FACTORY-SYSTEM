@@ -25,6 +25,7 @@
  */
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
+import { authorizeExplicitCompanyScope } from "../authHelpers";
 
 export interface RequestSchemas {
   body?: z.ZodType;
@@ -181,6 +182,11 @@ export type ValidatedRequestHandler<S extends RequestSchemas> = RequestHandler &
   [VALIDATED_SCHEMAS]: S;
 };
 
+function isMultipartRequest(req: Request): boolean {
+  const contentType = req.headers?.["content-type"];
+  return typeof contentType === "string" && contentType.toLowerCase().startsWith("multipart/");
+}
+
 export function validateRequest<S extends RequestSchemas>(
   schemas: S,
   options: ValidateRequestOptions = {}
@@ -195,6 +201,12 @@ export function validateRequest<S extends RequestSchemas>(
 
   // A named function expression: the route manifest records this name.
   const middleware = function validateRequest(req: Request, res: Response, next: NextFunction) {
+    // The company guard in requireAuth and the access boundary run before a
+    // route's multer middleware parses a multipart form, so they never see a
+    // companyId sent as a form field. validateRequest is mounted after multer,
+    // so check that field against the session company here as well.
+    if (isMultipartRequest(req) && !authorizeExplicitCompanyScope(req, res)) return;
+
     const errors: RequestValidationIssue[] = [];
     const parsed: Partial<Record<Location, unknown>> = {};
     for (const location of LOCATIONS) {

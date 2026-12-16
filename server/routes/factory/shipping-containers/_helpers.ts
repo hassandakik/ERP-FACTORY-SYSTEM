@@ -5,6 +5,7 @@
  */
 import multer from "multer";
 import http from "http";
+import { isActiveContentUpload } from "../../../security/uploadedFileResponse";
 
 export function getCompanyId(req: import("express").Request): number | null {
   return req.session.factoryCompanyId || req.session.currentCompanyId || null;
@@ -26,7 +27,9 @@ export const scrUploadBase = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 }, // 25 MB
   fileFilter(_req, file, cb) {
-    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    // The declared MIME type comes from the client, so also refuse any name a
+    // browser could run (HTML, SVG, XML, scripts) whatever type it claims.
+    if (ALLOWED_MIME_TYPES.has(file.mimetype) && !isActiveContentUpload(file.originalname, file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error("Unsupported file type"));
