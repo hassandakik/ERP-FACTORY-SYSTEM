@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Show GC–LSHI only under Inter-company Credit Accounts in Net Position. Totals remain unchanged."
+    ]
+  },
+  {
     "version": "3.10.1",
     "date": "2026-12-16",
     "changes": [
