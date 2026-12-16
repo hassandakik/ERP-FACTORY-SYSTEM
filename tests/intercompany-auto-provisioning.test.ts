@@ -61,7 +61,7 @@ describe("automatic Properties to ERP container trading setup", () => {
 
 describe("Hassan Trading to Jnah's approved supplier", () => {
   const pair = { sourceCompanyId: 13, destinationCompanyId: 17 };
-  const jnah = { id: 84, companyId: 17, code: "JG", legalName: "JNAH GOODS CREDIT", active: true, deletedAt: null };
+  const jnah = { id: 84, companyId: 17, code: "JNAHGO", legalName: "JNAH GOODS CREDIT", active: true, deletedAt: null };
   const alternate = { ...jnah, id: 85, code: "HB", legalName: "HMD BEIRUT" };
   const generic = { ...jnah, id: 86, code: "IC-PROP-13-17", legalName: "HASSAN TRADING" };
 
@@ -75,7 +75,7 @@ describe("Hassan Trading to Jnah's approved supplier", () => {
       [{ ...jnah, companyId: 18 }],
       [{ ...jnah, active: false }],
       [jnah, { ...jnah, id: 99 }],
-      [{ ...jnah, code: "WRONG" }],
+      [{ ...jnah, code: "JG" }],
     ]) {
       expect(() => uniquePropertiesSupplier(candidates, "Hassan Trading", pair)).toThrow(/JNAH GOODS CREDIT/);
     }

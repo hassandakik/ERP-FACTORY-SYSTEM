@@ -104,7 +104,7 @@ export function isJnahTradingPair(sourceName: string, pair?: TradingPair): boole
 function isJnahGoodsCredit(supplier: SupplierIdentity): boolean {
   return (
     supplier.companyId === 17 &&
-    supplier.code?.trim().toUpperCase() === "JG" &&
+    supplier.code?.trim().toUpperCase() === "JNAHGO" &&
     normalizedTradingName(supplier.legalName) === "jnahgoodscredit"
   );
 }
@@ -126,7 +126,7 @@ function uniqueJnahSupplier<T extends SupplierIdentity & { active: boolean; dele
   const matches = suppliers.filter(isJnahGoodsCredit);
   const supplier = matches[0];
   if (matches.length !== 1 || !supplier?.active || supplier.deletedAt) {
-    throw new Error("Hassan Trading to Jnah requires exactly one active JNAH GOODS CREDIT supplier (JG)");
+    throw new Error("Hassan Trading to Jnah requires exactly one active JNAH GOODS CREDIT supplier (JNAHGO)");
   }
   return supplier;
 }

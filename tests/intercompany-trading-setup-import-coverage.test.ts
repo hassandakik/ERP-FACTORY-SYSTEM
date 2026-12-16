@@ -531,7 +531,7 @@ describe("approved Jnah Goods Credit trading pair", () => {
       const w = await createIntercompanyTradeWorld(client, { fixedCompanyIds: { source: 13, destination: 17 } });
       await w.q(`UPDATE companies SET name='★ HASSAN TRADING ★' WHERE id=$1`, [w.sourceCompanyId]);
       await w.q(
-        `UPDATE suppliers SET code='JG', legal_name='JNAH GOODS CREDIT', opening_balance='33.00'
+        `UPDATE suppliers SET code='JNAHGO', legal_name='JNAH GOODS CREDIT', opening_balance='33.00'
         WHERE id=$1`,
         [w.partnerSupplierId]
       );
