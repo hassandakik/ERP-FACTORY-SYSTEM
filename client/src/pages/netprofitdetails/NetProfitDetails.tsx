@@ -246,6 +246,7 @@ export default function NetProfitDetails() {
                           accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
                           salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
                           postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+                          basis: data.erpReconciliation?.kinshasaBasis,
                           exactCost: data.erpReconciliation?.salesInventoryCost,
                         }
                       : undefined,
