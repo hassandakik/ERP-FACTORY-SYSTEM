@@ -159,9 +159,10 @@ it("shows Zambia's verified income, FX and posted sales bridge without a balanci
     </ReportTestProviders>
   );
 
-  expect(await screen.findByLabelText("Zambia Net Position comparison")).toHaveTextContent("100.00 − 30.00 = 70.00");
-  expect(screen.getByText("Posted sales compared with Sales Report").nextElementSibling).toHaveTextContent("0.02");
-  expect(screen.queryByText("Remaining difference")).not.toBeInTheDocument();
+  expect(await screen.findByLabelText("Zambia Net Position comparison")).toHaveTextContent("100.02 − 30.02 = 70.00");
+  expect(screen.getByText("Posted sales").nextElementSibling).toHaveTextContent("130.02");
+  expect(screen.queryByText("Posted sales compared with Sales Report")).toBeNull();
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("0.00");
 });
 
 it.each([

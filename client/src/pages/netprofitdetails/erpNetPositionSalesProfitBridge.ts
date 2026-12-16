@@ -27,21 +27,18 @@ function beiraBridge(totals: SalesTotals, reconciliation: SalesProfitReconciliat
   ];
 }
 
-function zambiaBridge(totals: SalesTotals, zambia: SalesProfitReconciliation["zambiaAdjustments"]): Row[] {
+function salesBasis(report: SalesTotals, postedSales?: number): SalesTotals {
+  if (postedSales == null || !Number.isFinite(postedSales)) return report;
+  const totalSales = differencePositionMoney(postedSales, 0);
+  return { totalSales, totalCost: report.totalCost, costProfit: differencePositionMoney(totalSales, report.totalCost) };
+}
+
+function zambiaBridge(zambia: SalesProfitReconciliation["zambiaAdjustments"]): Row[] {
   if (!zambia) return [];
-  const posted =
-    zambia.postedSales === undefined
-      ? []
-      : [
-          {
-            label: "Posted sales compared with Sales Report",
-            value: differencePositionMoney(zambia.postedSales, totals.totalSales),
-          },
-        ];
   return [
     { label: "Access Cash (indirect income)", value: zambia.accessCash },
     { label: "Unrealized FX gain or loss", value: zambia.unrealizedFx },
-    ...posted,
+    { label: "Sales returns and allowances", value: zambia.salesReturns ?? 0 },
   ];
 }
 
@@ -154,19 +151,20 @@ function bridgeRowsFor(
 
 /** Every figure the comparison shows, from the two reports and the identified adjustments. */
 export function salesProfitBridge(
-  totals: SalesTotals,
+  reportTotals: SalesTotals,
   indirect: IndirectExpenses | undefined,
   reconciliation: SalesProfitReconciliation,
   exactCostInExpenses: boolean
 ) {
   const { zambiaAdjustments } = reconciliation;
+  const totals = salesBasis(reportTotals, zambiaAdjustments?.postedSales);
   const operatingProfit = indirect ? differencePositionMoney(totals.costProfit, indirect.total) : undefined;
   const netPosition = differencePositionMoney(reconciliation.whatWeHave, reconciliation.whatWeOwe);
   const difference = operatingProfit === undefined ? undefined : differencePositionMoney(netPosition, operatingProfit);
   const mixing = stockMixing(reconciliation, indirect);
   const stockTotal = stockValue(reconciliation);
   const beiraRows = beiraBridge(totals, reconciliation, stockTotal);
-  const zambiaRows = zambiaBridge(totals, zambiaAdjustments);
+  const zambiaRows = zambiaBridge(zambiaAdjustments);
   const incomeRows = [
     ...lubumbashiRows(reconciliation, totals, indirect, stockTotal),
     ...incomeBridge(totals, reconciliation, exactCostInExpenses, zambiaRows),
@@ -177,6 +175,8 @@ export function salesProfitBridge(
   );
   const bridgeRows = bridgeRowsFor(reconciliation, showIncomeRows, incomeRows, beiraRows);
   return {
+    totals,
+    reportTotals,
     operatingProfit,
     netPosition,
     difference,
@@ -214,7 +214,9 @@ export function comparisonRows(
   ];
   const incomeRows = () => [
     ...bridge.incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
-    ...(kinshasa || jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
+    ...(kinshasa || jnah || reconciliation.zambiaAdjustments || otherDifference
+      ? [["Remaining difference", otherDifference ?? 0] as const]
+      : []),
   ];
   const summaryRows = (subtotal: number, periodLabel: string) => [
     ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
@@ -251,6 +253,7 @@ export function detailRows(
   const { mixing, otherDifference, showIncomeRows } = bridge;
   return [
     ...positionTotals(reconciliation, fromDate),
+    ...(reconciliation.zambiaAdjustments ? [["Sales Report item total", bridge.reportTotals.totalSales] as const] : []),
     ...(mixing === 0 || mali || beiraBasis || reconciliation.kinshasa
       ? []
       : [["Stock mixing already reflected in inventory", mixing] as const]),
@@ -280,7 +283,7 @@ export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kin
   if (reconciliation.jnahIncome)
     return "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total.";
   if (reconciliation.zambiaAdjustments)
-    return "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance.";
+    return "Zambia uses posted sales less Sales Report costs. Sales returns, Access Cash and unrealized FX are included once.";
   if (reconciliation.beiraBasis)
     return "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount.";
   return "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.";

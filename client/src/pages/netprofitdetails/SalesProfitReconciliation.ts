@@ -17,7 +17,7 @@ export type SalesProfitReconciliation = {
   };
   jnahIncome?: { accessMoney: number; salesReturns: number };
   mali?: { ledgerBasis?: number };
-  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
+  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number; salesReturns?: number };
   assets?: ReadonlyArray<{ name: string; value: number }>;
   liabilities?: ReadonlyArray<{ name: string; value: number }>;
   beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
