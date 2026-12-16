@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineCommit": "2a3e11068acab3ab0a1ffd3079a9f59b56ac45cc",
-  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release 2a3e11068a, which includes the routes added since a344f6d5c (OTW cutover, Properties import review, statement handover, Lubumbashi Net Position) and preserves both frozen characterization snapshots byte-for-byte.",
+  "baselineCommit": "aee568a0895c8abcb0954f258a2c62ed38930bdb",
+  "purpose": "Focused behavior regression gate, additional to the full existing suites. Coverage is not exhaustive. Existing golden files must not be regenerated merely to pass refactors. This baseline is the merged main release aee568a089 (3.8.0), re-pinned with the owner's approval in #3976. It includes the routes and report characterization changes merged since 2a3e11068a (column filters #3917 and #3978, Ignore Proforma approval #3977, Shared Online Retail catalog #3981) and preserves the inventory costing snapshot byte-for-byte.",
   "protectedArtifacts": [
     "config/route-manifest.json",
     "tests/snapshots/report-characterization.json",
