@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.10.11",
+    "version": "3.10.12",
     "date": "2026-12-16",
     "changes": [
       "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
@@ -9,6 +9,13 @@
       "Lock an employee advance while recording a repayment, and update employee balances in place during bulk payroll, so simultaneous or repeated entries are no longer lost.",
       "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
       "Fix the AI assistant's confirmed stock transfer, which the security check refused."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
     ]
   },
   {

@@ -71,6 +71,9 @@ export default function CreateProformaV5Drawer(props: Props) {
     setShowGarbageWipers,
     setShowNegativeOnly,
     showGarbageWipers,
+    showZeroItems,
+    setShowZeroItems,
+    zeroItemCount,
     showNegativeOnly,
     totalExpected,
     totalKg,
@@ -126,6 +129,9 @@ export default function CreateProformaV5Drawer(props: Props) {
         setShowGarbageWipers={setShowGarbageWipers}
         setShowNegativeOnly={setShowNegativeOnly}
         showGarbageWipers={showGarbageWipers}
+        showZeroItems={showZeroItems}
+        setShowZeroItems={setShowZeroItems}
+        zeroItemCount={zeroItemCount}
         showNegativeOnly={showNegativeOnly}
       />
 
