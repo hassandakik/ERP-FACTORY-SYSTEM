@@ -1,3 +1,5 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { readLubumbashiBasis } from "./readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
@@ -171,6 +173,9 @@ export async function readErpNetPositionReconciliation(
     isLive && periodicInventory ? await readJnahPendingSupplierOpening(companyId) : null;
   return {
     ...costBasis,
+    ...(companyId === GC_LSHI_MOVEMENT_COMPANY_ID && periodicInventory
+      ? { lubumbashiBasis: await readLubumbashiBasis(companyId, asOf) }
+      : {}),
     ...(companyId === 8 ? { kinshasaBasis: await readKinshasaBasis(companyId, asOf) } : {}),
     unpostedSupplierOpeningDifference,
     periodicInventory,

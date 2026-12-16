@@ -1,3 +1,4 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { LubumbashiManagementOpening } from "./LubumbashiManagementOpening";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useState } from "react";
@@ -23,7 +24,6 @@ import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 import { beiraStockEvidence } from "./beiraStockEvidence";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
 
-
 /** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
 function zambiaReconciliation(report: NetProfitData) {
   return {
@@ -38,6 +38,7 @@ function zambiaReconciliation(report: NetProfitData) {
 
 export default function NetProfitDetails() {
   const { selectedCompany, isDeveloperMode, roleReady } = useNetProfitReportAccess();
+  const lubumbashi = selectedCompany?.id === GC_LSHI_MOVEMENT_COMPANY_ID && selectedCompany.companyType === "erp";
   const {
     accountOrder,
     clearDates,
@@ -57,7 +58,11 @@ export default function NetProfitDetails() {
     setFxHistorySide,
     setPeriod,
     toDate,
-  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode || selectedCompany?.id === 8, roleReady);
+  } = useNetProfitDetailsState(
+    selectedCompany?.id,
+    isDeveloperMode || lubumbashi || selectedCompany?.id === 8,
+    roleReady
+  );
 
   const refreshComparison = useRefreshSalesProfitReports(selectedCompany?.id);
   const refreshReport = () => {
@@ -138,7 +143,9 @@ export default function NetProfitDetails() {
 
   const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
   const showPositionComparison =
-    showsErpPositionComparison(selectedCompany) || (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+    lubumbashi ||
+    showsErpPositionComparison(selectedCompany) ||
+    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
   const { historicalStockDifference, allTimeEvidence: beiraAllTimeEvidence } = beiraStockEvidence(
     beira,
     fromDate,
@@ -248,6 +255,7 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
+                  lubumbashi: lubumbashi ? { basis: data.erpReconciliation?.lubumbashiBasis } : undefined,
                   kinshasa:
                     selectedCompany.id === 8
                       ? {
