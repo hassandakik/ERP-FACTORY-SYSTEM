@@ -4913,6 +4913,14 @@ column	public.retail_online_allocations.order_id	{"type":"uuid","notNull":true,"
 column	public.retail_online_allocations.quantity	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_allocations.unit_price	{"type":"numeric(20,6)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_allocations.variant_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.actor_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.created_at	{"type":"timestamp with time zone","notNull":true,"default":"statement_timestamp()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.decision	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.id	{"type":"bigint","notNull":true,"default":null,"identity":"a","generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.order_id	{"type":"uuid","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.previous_status	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_order_decisions.reason	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_orders.address	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_orders.area	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_orders.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -8049,6 +8057,12 @@ constraint	public.retail_online_allocations.retail_online_allocations_pkey	{"typ
 constraint	public.retail_online_allocations.retail_online_allocations_quantity_check	{"type":"c","def":"CHECK (quantity > 0)","validated":true}
 constraint	public.retail_online_allocations.retail_online_allocations_unit_price_check	{"type":"c","def":"CHECK (unit_price >= 0::numeric)","validated":true}
 constraint	public.retail_online_allocations.retail_online_allocations_variant_id_fkey	{"type":"f","def":"FOREIGN KEY (variant_id) REFERENCES retail_product_variants(id)","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_actor_id_fkey	{"type":"f","def":"FOREIGN KEY (actor_id) REFERENCES users(id)","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_company_id_order_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id, order_id) REFERENCES retail_online_orders(company_id, id)","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_decision_check	{"type":"c","def":"CHECK (decision = ANY (ARRAY['approved'::text, 'rejected'::text, 'cancelled'::text]))","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_previous_status_check	{"type":"c","def":"CHECK (previous_status = ANY (ARRAY['pending'::text, 'approved'::text]))","validated":true}
+constraint	public.retail_online_order_decisions.retail_online_order_decisions_reason_check	{"type":"c","def":"CHECK (length(reason) <= 500)","validated":true}
 constraint	public.retail_online_orders.retail_online_orders_check	{"type":"c","def":"CHECK (expires_at > created_at)","validated":true}
 constraint	public.retail_online_orders.retail_online_orders_check1	{"type":"c","def":"CHECK (fulfillment <> 'delivery'::text OR NULLIF(TRIM(BOTH FROM address), ''::text) IS NOT NULL)","validated":true}
 constraint	public.retail_online_orders.retail_online_orders_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id)","validated":true}
@@ -9986,6 +10000,9 @@ index	public.retail_label_print_events_variant_idx	{"table":"public.retail_label
 index	public.retail_online_allocations_pkey	{"table":"public.retail_online_allocations","def":"CREATE UNIQUE INDEX retail_online_allocations_pkey ON public.retail_online_allocations USING btree (company_id, order_id, variant_id, location_id)","valid":true,"constraint":true}
 index	public.retail_online_expiry	{"table":"public.retail_online_orders","def":"CREATE INDEX retail_online_expiry ON public.retail_online_orders USING btree (expires_at) WHERE (status = 'pending'::text)","valid":true,"constraint":false}
 index	public.retail_online_inventory	{"table":"public.retail_online_allocations","def":"CREATE INDEX retail_online_inventory ON public.retail_online_allocations USING btree (company_id, variant_id, location_id)","valid":true,"constraint":false}
+index	public.retail_online_order_decisions_history	{"table":"public.retail_online_order_decisions","def":"CREATE INDEX retail_online_order_decisions_history ON public.retail_online_order_decisions USING btree (company_id, order_id, id)","valid":true,"constraint":false}
+index	public.retail_online_order_decisions_pkey	{"table":"public.retail_online_order_decisions","def":"CREATE UNIQUE INDEX retail_online_order_decisions_pkey ON public.retail_online_order_decisions USING btree (id)","valid":true,"constraint":true}
+index	public.retail_online_order_staff_inbox	{"table":"public.retail_online_orders","def":"CREATE INDEX retail_online_order_staff_inbox ON public.retail_online_orders USING btree (company_id, created_at DESC, id DESC)","valid":true,"constraint":false}
 index	public.retail_online_orders_company_id_request_id_key	{"table":"public.retail_online_orders","def":"CREATE UNIQUE INDEX retail_online_orders_company_id_request_id_key ON public.retail_online_orders USING btree (company_id, request_id)","valid":true,"constraint":true}
 index	public.retail_online_orders_pkey	{"table":"public.retail_online_orders","def":"CREATE UNIQUE INDEX retail_online_orders_pkey ON public.retail_online_orders USING btree (company_id, id)","valid":true,"constraint":true}
 index	public.retail_online_phone	{"table":"public.retail_online_orders","def":"CREATE INDEX retail_online_phone ON public.retail_online_orders USING btree (company_id, phone) WHERE (status = 'pending'::text)","valid":true,"constraint":false}
@@ -10685,6 +10702,7 @@ policy	public.retail_discount_approvals.retail_discount_approvals_company_scope_
 policy	public.retail_inventory_openings.retail_inventory_openings_company_scope_policy	{"table":"public.retail_inventory_openings","name":"retail_inventory_openings_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_label_print_events.retail_label_print_events_company_scope_policy	{"table":"public.retail_label_print_events","name":"retail_label_print_events_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_allocations.retail_allocation_scope	{"table":"public.retail_online_allocations","name":"retail_allocation_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.retail_online_order_decisions.retail_online_decision_scope	{"table":"public.retail_online_order_decisions","name":"retail_online_decision_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_orders.retail_order_scope	{"table":"public.retail_online_orders","name":"retail_order_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_phone_challenges.retail_online_phone_challenge_scope	{"table":"public.retail_online_phone_challenges","name":"retail_online_phone_challenge_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_whatsapp_outbox.retail_online_whatsapp_scope	{"table":"public.retail_online_whatsapp_outbox","name":"retail_online_whatsapp_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -11656,6 +11674,7 @@ table	public.retail_discount_approvals	{"kind":"r","unlogged":false,"rls":true,"
 table	public.retail_inventory_openings	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_label_print_events	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_allocations	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.retail_online_order_decisions	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_orders	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_phone_challenges	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_whatsapp_outbox	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

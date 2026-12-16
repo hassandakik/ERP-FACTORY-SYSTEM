@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2633,
+  "routeCount": 2635,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /shared-stock/data#1","guards":"<anonymous> > <anonymous>","auth":"signed-token","companyScope":"none","roles":"any","permission":"none"},
@@ -1520,6 +1520,8 @@
     {"id":"POST /api/retail/products#1","guards":"requireAuth > requireNonPOS > createOnlyVerifiedCreate > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":"none","policies":["permissions-v2"]},
     {"id":"PATCH /api/retail/products/:id#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":"none","policies":["permissions-v2"]},
     {"id":"POST /api/retail/import#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]},"company":{"deny":["POS","View Only","Create Only"],"reason":"operational-task"}},"permission":["act_import_data"],"policies":["permissions-v2"]},
+    {"id":"GET /api/retail/online-orders#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Owner","Admin"]},"company":{"allow":["Owner","Admin"],"reason":"operational-task"}},"permission":"none"},
+    {"id":"POST /api/retail/online-orders/:id/decision#1","guards":"requireAuth > <anonymous> > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Owner","Admin"]},"company":{"allow":["Owner","Admin"],"reason":"operational-task"}},"permission":"none","policies":["permissions-v2"]},
     {"id":"GET /api/retail/media/:id#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"GET /api/retail/catalog-navigation#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":"none"},
     {"id":"GET /api/retail/catalog-facets#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":"none"},

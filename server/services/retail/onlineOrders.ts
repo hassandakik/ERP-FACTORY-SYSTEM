@@ -139,12 +139,28 @@ export async function decideOnlineOrder(
   company: number,
   order: string,
   actor: string,
-  decision: "approved" | "rejected" | "cancelled"
+  decision: "approved" | "rejected" | "cancelled",
+  reason?: string
 ) {
   z.enum(["approved", "rejected", "cancelled"]).parse(decision);
   return onlineOrderTransaction(pool, async (client) => {
     const key = [company, order];
-    await client.query("SELECT id FROM retail_online_orders WHERE company_id=$1 AND id=$2 FOR UPDATE", key);
+    const prior = await client.query<Receipt>(
+      "SELECT id,status,expires_at FROM retail_online_orders WHERE company_id=$1 AND id=$2 FOR UPDATE",
+      key
+    );
+    if (prior.rows[0]?.status === decision) return prior.rows[0];
+    // Serialize approval with inventory writers and checkout allocation. In
+    // particular, a stock issue after the deadline must not race an uncommitted
+    // approval that would turn the expired hold into an indefinite one.
+    if (decision === "approved" && prior.rows[0]?.status === "pending") {
+      await client.query(
+        `SELECT i.id FROM retail_online_allocations a JOIN retail_variant_inventory i
+          ON i.company_id=a.company_id AND i.variant_id=a.variant_id AND i.location_id=a.location_id
+          WHERE a.company_id=$1 AND a.order_id=$2 ORDER BY i.variant_id,i.location_id FOR UPDATE OF i`,
+        key
+      );
+    }
     const result = await client.query<Receipt>(
       `UPDATE retail_online_orders SET status=$3,decided_by=$4,decided_at=statement_timestamp()
        WHERE company_id=$1 AND id=$2 AND ((status='pending' AND expires_at>statement_timestamp())
@@ -152,6 +168,10 @@ export async function decideOnlineOrder(
       [...key, decision, actor]
     );
     if (!result.rowCount) throw new Error("Order unavailable or expired");
+    await client.query(
+      "INSERT INTO retail_online_order_decisions(company_id,order_id,actor_id,previous_status,decision,reason) VALUES ($1,$2,$3,$4,$5,$6)",
+      [company, order, actor, prior.rows[0].status, decision, reason ?? null]
+    );
     return result.rows[0];
   });
 }
