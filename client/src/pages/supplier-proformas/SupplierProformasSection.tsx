@@ -1,11 +1,9 @@
 import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SupplierProformas.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { toIsoLocalDate } from "@/lib/format";
@@ -13,6 +11,7 @@ import { useSupplierProformasState } from "./useSupplierProformasState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+export { SupplierProformasDialogSection } from "./SupplierProformasDialogSection";
 
 export function SupplierProformasSection({
   isError,
@@ -185,96 +184,6 @@ export function SupplierProformasSection({
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-export function SupplierProformasDialogSection({
-  createDestinationId,
-  createMutation,
-  createNotes,
-  createRef,
-  destinations,
-  ownerCompanyId,
-  setCreateDestinationId,
-  setCreateNotes,
-  setCreateRef,
-  setShowCreateDialog,
-  showCreateDialog,
-}: Pick<
-  ReturnType<typeof useSupplierProformasState>,
-  | "createDestinationId"
-  | "createMutation"
-  | "createNotes"
-  | "createRef"
-  | "destinations"
-  | "ownerCompanyId"
-  | "setCreateDestinationId"
-  | "setCreateNotes"
-  | "setCreateRef"
-  | "setShowCreateDialog"
-  | "showCreateDialog"
->) {
-  return (
-    <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Create Proforma</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div>
-            <label className="text-sm font-medium mb-1 block">Reference *</label>
-            <Input
-              value={createRef}
-              onChange={(e) => setCreateRef(e.target.value)}
-              placeholder="e.g. PF-2026-001"
-              data-testid="input-proforma-ref"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Notes</label>
-            <Textarea
-              value={createNotes}
-              onChange={(e) => setCreateNotes(e.target.value)}
-              placeholder="Optional notes..."
-              data-testid="input-proforma-notes"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Destination company *</label>
-            <Select value={createDestinationId || String(ownerCompanyId ?? "")} onValueChange={setCreateDestinationId}>
-              <SelectTrigger data-testid="select-proforma-destination">
-                <SelectValue placeholder="Select destination" />
-              </SelectTrigger>
-              <SelectContent>
-                {destinations.map((company) => (
-                  <SelectItem key={company.id} value={String(company.id)}>
-                    {company.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() =>
-                createMutation.mutate({
-                  reference: createRef,
-                  notes: createNotes,
-                  destinationCompanyId: Number(createDestinationId || ownerCompanyId),
-                })
-              }
-              disabled={!createRef.trim() || !Number(createDestinationId || ownerCompanyId) || createMutation.isPending}
-              data-testid="button-confirm-create"
-            >
-              Create
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 

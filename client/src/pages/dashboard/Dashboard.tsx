@@ -170,7 +170,13 @@ export default function Dashboard() {
         {!isFactoryMode && (
           <DashboardKPICard
             title="Total Income"
-            value={incomeStatus === "loading" ? "Loading..." : incomeStatus === "ready" && profitData ? formatAmount(profitData.totalIncome) : "Unavailable"}
+            value={
+              incomeStatus === "loading"
+                ? "Loading..."
+                : incomeStatus === "ready" && profitData
+                  ? formatAmount(profitData.totalIncome)
+                  : "Unavailable"
+            }
             change="All income accounts combined"
             changeType={incomeStatus === "ready" ? "positive" : "neutral"}
             icon={DollarSign}
@@ -183,8 +189,12 @@ export default function Dashboard() {
         )}
         <DashboardKPICard
           title="Net Position"
-          value={isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition)}
-          change={isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"}
+          value={
+            isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition)
+          }
+          change={
+            isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"
+          }
           changeType={isError || isLoading ? "neutral" : (profitData?.netPosition ?? 0) >= 0 ? "positive" : "negative"}
           icon={TrendingUp}
           stripeClass={(profitData?.netPosition ?? 0) >= 0 ? " bg-chart-2  " : " bg-destructive  "}

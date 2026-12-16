@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { type ProductEditPayload } from "./ProductEditPayload";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -21,20 +22,6 @@ const GRADE_OPTIONS = [
 
 function inferGradeFromArticleCode(articleCode: string): string {
   return GRADE_OPTIONS.find((option) => articleCode.startsWith(option.prefix))?.value ?? "";
-}
-
-/** The changed product fields only; unchanged fields are never resent. */
-interface ProductEditPayload {
-  name?: string;
-  articleCode?: string;
-  weightPerBaleKg?: number | null;
-  categoryId?: number | null;
-  source?: string | null;
-  description?: string;
-  productionPrice?: string;
-  sellingPrice?: string;
-  labelDesignColor?: string | null;
-  grade?: string;
 }
 
 export function BaleProductsDialog1({ model }: { model: Model }) {

@@ -82,14 +82,22 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
   const { rowPositionById, visibleProducts, canReorder, byId, openWorkerBreakdown, rowTotal, persistOrder } =
     factoryMonthlyProductionMatrixRows;
   const columnRules = useMonthlyMatrixColumnRules({
-    visibleProducts, months, monthLabel, mhd, byId, rowTotal,
+    visibleProducts,
+    months,
+    monthLabel,
+    mhd,
+    byId,
+    rowTotal,
     scope: JSON.stringify([queryKey, search, selectedCategories, months, mhd.mode, language]),
     ready: !!data && !error && !isLoading,
-    onChange: () => { setMoveItemId(null); setDraggingId(null); },
+    onChange: () => {
+      setMoveItemId(null);
+      setDraggingId(null);
+    },
   });
   const factoryMonthlyProductionMatrixReordering = useFactoryMonthlyProductionMatrixReordering({
     canReorder: canReorder && !columnRules.active,
-    persistOrder: (next) => columnRules.active ? Promise.resolve(false) : persistOrder(next),
+    persistOrder: (next) => (columnRules.active ? Promise.resolve(false) : persistOrder(next)),
     rowPositionById,
     visibleProducts,
     byId,
@@ -123,7 +131,7 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     refetch,
     exportProgress,
   });
-  const {openMoveDialog, ...reordering} = factoryMonthlyProductionMatrixReordering;
+  const { openMoveDialog, ...reordering } = factoryMonthlyProductionMatrixReordering;
   return {
     ...reordering,
     monthLabel,
@@ -144,7 +152,9 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     moveItemId: columnRules.active ? null : moveItemId,
     moveRowNumber,
     moveSearch,
-    openMoveDialog: (id: number) => { if (!columnRules.active) openMoveDialog(id); },
+    openMoveDialog: (id: number) => {
+      if (!columnRules.active) openMoveDialog(id);
+    },
     openWorkerBreakdown,
     orderedProducts,
     pickedMonth,

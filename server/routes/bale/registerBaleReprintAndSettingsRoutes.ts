@@ -26,22 +26,13 @@ import { allLedgerAccountsOwned } from "../helpers/companyOwnership";
 import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";
+import { upsertCompanySettingsInput } from "./upsertCompanySettingsInput";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
 const reprintInput = {
   query: emptyQuery,
   body: z.strictObject({ baleId: z.union([z.number(), z.string()]).nullable().optional() }),
-} satisfies RequestSchemas;
-
-// The handler still runs insertCompanySettingsSchema after resolving companyId
-// (the session company; another or non-canonical id is answered 404).
-const upsertCompanySettingsInput = {
-  query: emptyQuery,
-  body: insertCompanySettingsSchema
-    .omit({ companyId: true })
-    .extend({ companyId: z.union([z.number(), z.string()]).nullable().optional() })
-    .strict(),
 } satisfies RequestSchemas;
 
 /** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */

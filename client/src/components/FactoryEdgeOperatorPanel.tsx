@@ -21,7 +21,14 @@ export function FactoryEdgeOperatorPanel() {
   const company = useOptionalCompany();
   const selected = company?.selectedCompany;
   // Never keep site-wide evidence or an open control dialog across company/role changes.
-  if (!selected || company?.isLoading || company?.isSyncingCompany || company?.isCheckingCompanySession || company?.error) return null;
+  if (
+    !selected ||
+    company?.isLoading ||
+    company?.isSyncingCompany ||
+    company?.isCheckingCompanySession ||
+    company?.error
+  )
+    return null;
   return <ScopedFactoryEdgeOperatorPanel key={JSON.stringify([selected.id, selected.role, selected.posViewOnly])} />;
 }
 

@@ -58,21 +58,24 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
         WHERE ri.receipt_id=${receiptId} AND NOT (m.source_type IN ('intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
           AND m.source_id=${String(receiptId)} AND (m.occurred_at AT TIME ZONE 'UTC')::date=${businessDay}::date))
       AS ok`);
-  if (guard.rows[0]?.ok !== true) refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
+  if (guard.rows[0]?.ok !== true)
+    refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
   const proof = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId, receiptId });
   const original = new Map(proof.evidence.map((row) => [row.stockItemId, row]));
   for (const item of proof.plan) {
     const archived = original.get(item.stockItemId);
-    const hasInvalidSettlement = () => (!archived || !new MoneyDecimal(item.settlementVariance).isZero() ||
+    const hasInvalidSettlement = () =>
+      !archived ||
+      !new MoneyDecimal(item.settlementVariance).isZero() ||
       !new MoneyDecimal(item.shortageAdded).isZero() ||
       new MoneyDecimal(archived.before.quantity).lt(0) ||
-      item.before.quantity !== archived.after.quantity || item.before.totalValue !== archived.after.totalValue ||
+      item.before.quantity !== archived.after.quantity ||
+      item.before.totalValue !== archived.after.totalValue ||
       item.before.costMemory !== archived.after.costMemory ||
-      item.after.quantity !== archived.before.quantity || item.after.totalValue !== archived.before.totalValue ||
-      item.after.costMemory !== archived.before.costMemory);
-    if (
-      hasInvalidSettlement()
-    ) {
+      item.after.quantity !== archived.before.quantity ||
+      item.after.totalValue !== archived.before.totalValue ||
+      item.after.costMemory !== archived.before.costMemory;
+    if (hasInvalidSettlement()) {
       refuse("The receipt's exact original stock value or quantity no longer matches. Nothing was reversed.");
     }
   }
@@ -80,20 +83,36 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
   // and anything other than the original receiving company's liability charges.
   const { documents } = await loadLinkedReceiptCorrectionJournalsTx(tx, { companyId, receiptId });
   const held = await holdLinkedReceiptTx(tx, {
-    companyId, receiptId, expectedVersion: current.version, expectedPostingDate: businessDay,
-    action: "suspend", businessDate: businessDay, actor,
+    companyId,
+    receiptId,
+    expectedVersion: current.version,
+    expectedPostingDate: businessDay,
+    action: "suspend",
+    businessDate: businessDay,
+    actor,
   });
   const retired = held.optionalVoucherIds;
-  if (!Array.isArray(retired) || retired.length !== documents.length ||
-      documents.some((doc) => !retired.includes(doc.id))) {
+  if (
+    !Array.isArray(retired) ||
+    retired.length !== documents.length ||
+    documents.some((doc) => !retired.includes(doc.id))
+  ) {
     refuse("Not all verified local charges were reversed.");
   }
   const payload = {
-    mode: "periodic-same-day-void", tradeId: current.tradeId, receiptId, destinationCompanyId: companyId,
-    postingDate: businessDay, holdVersion: held.version, reason: actor.reason.trim(),
-    requestFingerprint: auditDigest(input), confirmedLocalChargeCorrection: true,
+    mode: "periodic-same-day-void",
+    tradeId: current.tradeId,
+    receiptId,
+    destinationCompanyId: companyId,
+    postingDate: businessDay,
+    holdVersion: held.version,
+    reason: actor.reason.trim(),
+    requestFingerprint: auditDigest(input),
+    confirmedLocalChargeCorrection: true,
     localChargeEvidence: "Operator confirmed erroneous offload postings; no actual cash or supplier payment reversed",
-    receiptReversalVoucherId: null, localReversalVoucherId: null, retiredVoucherIds: retired,
+    receiptReversalVoucherId: null,
+    localReversalVoucherId: null,
+    retiredVoucherIds: retired,
     noSupplierOrIntercompanyPaymentReversed: true,
   };
   const written = await tx.execute<{ id: number }>(sql`

@@ -85,7 +85,9 @@ export function CreateProformaV5DrawerSectionContent({
           >
             <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
+                {row.freeToPromise < 0 && (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />
+                )}
                 <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
                   {row.productName}
                 </span>
@@ -114,7 +116,17 @@ export function CreateProformaV5DrawerSectionContent({
 
             <td className="border-e px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">
-                {renderNumericInput(qtyRefs, idx, rawVal, handleQtyChange, row, handleQtyKeyDown, hasError, shortage, qty)}
+                {renderNumericInput(
+                  qtyRefs,
+                  idx,
+                  rawVal,
+                  handleQtyChange,
+                  row,
+                  handleQtyKeyDown,
+                  hasError,
+                  shortage,
+                  qty
+                )}
                 {hasError && <span className="text-[11px] text-destructive">{errors[`qty_${row.articleCode}`]}</span>}
                 {shortage && !hasError && (
                   <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
@@ -130,9 +142,7 @@ export function CreateProformaV5DrawerSectionContent({
               const product = map.get(row.articleCode);
               const weightPerBale = parseFloat(product?.weightPerBaleKg || "0");
               const rowKg = qty > 0 && weightPerBale > 0 ? qty * weightPerBale : null;
-              return (
-                renderTd(rowKg)
-              );
+              return renderTd(rowKg);
             })()}
 
             {sendToLoading && n > 0 && (

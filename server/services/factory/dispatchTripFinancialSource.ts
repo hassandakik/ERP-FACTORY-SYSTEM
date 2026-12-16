@@ -16,34 +16,15 @@ import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
-import {
-  idString,
-  type DispatchFinancialSourceErrorCode,
-  type Row,
-  type DispatchSourceBale,
-  type DispatchFinancialSourceSnapshot,
-  type DispatchSourceInput,
-} from "./dispatchTripFinancialSourceHelpers";
+import { idString, type Row, type DispatchSourceBale, type DispatchFinancialSourceSnapshot, type DispatchSourceInput } from "./dispatchTripFinancialSourceHelpers";
+import { refuse } from "./DispatchFinancialSourceError";
+export { DispatchFinancialSourceError } from "./DispatchFinancialSourceError";
 export type {
   DispatchFinancialSourceErrorCode,
   DispatchSourceBale,
   DispatchFinancialSourceSnapshot,
   DispatchSourceInput,
 } from "./dispatchTripFinancialSourceHelpers";
-
-export class DispatchFinancialSourceError extends Error {
-  constructor(
-    readonly code: DispatchFinancialSourceErrorCode,
-    message: string
-  ) {
-    super(message);
-    this.name = "DispatchFinancialSourceError";
-  }
-}
-
-function refuse(code: DispatchFinancialSourceErrorCode, message: string): never {
-  throw new DispatchFinancialSourceError(code, message);
-}
 
 function decimal(value: unknown, places: number, label: string): Decimal {
   const str = String(value ?? "");

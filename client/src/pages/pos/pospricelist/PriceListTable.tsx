@@ -11,7 +11,7 @@ import { AlertCircle, Layers, MapPin } from "lucide-react";
 import { useLocation } from "wouter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { StockMovementDialog } from "@/pages/location-inventory/StockMovementDialog";
@@ -25,6 +25,7 @@ import type { PosPriceListModel } from "./usePosPriceListModel";
 import { MasterPriceCells, SingleLocationPriceCell, StatsBar, EmptyState } from "./PriceListTableParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { PriceColumnHeadings } from "./PriceColumnHeadings";
 
 function ItemsTable({ model }: { model: PosPriceListModel }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
@@ -84,59 +85,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
           {(["item", "quantity"] as const).map((field) => columnHeaders.render(field, "mobile"))}
         </div>
         <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="text-xs">
-                <span className="sm:hidden">{t("pos.priceListTable.itemName")}</span>
-                <span className="hidden sm:inline">{columnHeaders.render("item", "desktop")}</span>
-              </TableHead>
-              {showCostPrice && (
-                <TableHead className="text-xs text-end hidden sm:table-cell w-32">
-                  {t("pos.priceListTable.costPrice")}
-                </TableHead>
-              )}
-              {showCostPrice && (
-                <TableHead className="text-xs text-end hidden sm:table-cell w-32">
-                  {t("pos.priceListTable.offloadingCost")}
-                </TableHead>
-              )}
-
-              {/* All-mode: one column per visible master */}
-              {isAllMode &&
-                model.visibleMasters.map((m) => (
-                  <TableHead key={m.id} className="text-xs text-end w-40">
-                    {m.name}
-                  </TableHead>
-                ))}
-
-              {isAllMode && (
-                <TableHead className="text-xs text-end w-32">
-                  <span className="sm:hidden">{t("pos.priceListTable.totalQty")}</span>
-                  <span className="hidden sm:inline">{columnHeaders.render("quantity", "desktop")}</span>
-                </TableHead>
-              )}
-
-              {/* Actual sales history for the selected location and date range. */}
-              {!isAllMode && (
-                <TableHead className="text-xs text-end w-32">{t("pos.priceListTable.highestPriceSold")}</TableHead>
-              )}
-              {!isAllMode && (
-                <TableHead className="text-xs text-end w-32">{t("pos.priceListTable.lowestPriceSold")}</TableHead>
-              )}
-              {!isAllMode && <TableHead className="text-xs text-end w-28">{t("pos.priceListTable.qtySold")}</TableHead>}
-
-              {/* Single-location mode: one editable Selling Price column */}
-              {!isAllMode && (
-                <TableHead className="text-xs text-end w-48">{t("pos.priceListTable.sellingPrice")}</TableHead>
-              )}
-
-              {!isAllMode && (
-                <TableHead className="text-xs text-end hidden sm:table-cell w-28">
-                  {columnHeaders.render("quantity", "desktop")}
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
+          <PriceColumnHeadings model={model} />
           <TableBody>
             {filteredItems.map((item) => (
               <TableRow

@@ -22,6 +22,7 @@ import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scanne
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
+import { loadBlockedRows } from "./loadBlockedRows";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -77,8 +78,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             .map((p) => p.id);
 
           // Build bale query conditions
-          const matchConditions =
-            buildMatchConditions(matchingProductIds, codeLower);
+          const matchConditions = buildMatchConditions(matchingProductIds, codeLower);
 
           // Per-article tx: lock candidate bales with SELECT FOR UPDATE, filter
           // the locked set in-memory to drop already-claimed/cross-order ones,
@@ -106,14 +106,13 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            const isOrderUnavailable = () => (!currentOrder ||
+            const isOrderUnavailable = () =>
+              !currentOrder ||
               currentOrder.deletedAt ||
               currentOrder.proformaIdUsed !== order.proformaIdUsed ||
               (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
-              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status));
-            if (
-              isOrderUnavailable()
-            ) {
+              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status);
+            if (isOrderUnavailable()) {
               return [] as number[];
             }
 
@@ -285,18 +284,6 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }
-  );
-}
-
-
-async function loadBlockedRows(companyId: number, orderId: number) {
-  return await db.execute(
-    sql`SELECT cob.bale_id FROM customer_order_bales cob
-              JOIN customer_orders co ON co.id = cob.order_id
-              WHERE co.status != 'CANCELLED'
-                AND co.company_id = ${companyId}
-                AND co.deleted_at IS NULL
-                AND cob.order_id != ${orderId}`
   );
 }
 

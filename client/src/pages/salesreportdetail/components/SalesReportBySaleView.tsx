@@ -10,12 +10,13 @@ import { useSaleStock } from "../useSaleStock";
 import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
+import { renderTableFooter } from "./salesReportTotals";
 
 /** Item name that opens its Stock Query in a new tab when the viewer may open it. */
 function StockQueryItemName({ href, name }: { href: string | null | undefined; name: string }) {
@@ -289,49 +290,5 @@ export function SalesReportBySaleView({
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-function renderTableFooter(
-  voucherGroups: SalesReportBySaleViewProps["voucherGroups"],
-  plFilter: SalesReportBySaleViewProps["plFilter"],
-  col: SalesReportBySaleViewProps["col"],
-  formatAmount: SalesReportBySaleViewProps["formatAmount"]
-) {
-  return (
-    <TableFooter className="sticky bottom-0 bg-background border-t">
-      <TableRow className="font-semibold">
-        <TableCell></TableCell>
-        <TableCell />
-        <TableCell>
-          Total ({voucherGroups.length} sale{voucherGroups.length !== 1 ? "s" : ""}
-          {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
-        </TableCell>
-        {col("qty") && (
-          <TableCell className="text-end font-mono">
-            {formatNumber(voucherGroups.reduce((s, v) => s + v.totalQty, 0))}
-          </TableCell>
-        )}
-        {col("costPrice") && <TableCell></TableCell>}
-        {col("pricePerBale") && <TableCell></TableCell>}
-        {col("costProfitBale") && <TableCell></TableCell>}
-        {col("hassanPrice") && <TableCell></TableCell>}
-        {col("hassanProfitBale") && <TableCell></TableCell>}
-        {col("hassanProfitTotal") && (
-          <TableCell
-            className={`text-end font-mono ${profitColor(voucherGroups.reduce((s, v) => s + v.configuredProfit, 0))}`}
-          >
-            {formatAmount(Math.abs(voucherGroups.reduce((s, v) => s + v.configuredProfit, 0)))}
-          </TableCell>
-        )}
-        {col("costProfitTotal") && (
-          <TableCell
-            className={`text-end font-mono ${profitColor(voucherGroups.reduce((s, v) => s + v.costProfit, 0))}`}
-          >
-            {formatAmount(Math.abs(voucherGroups.reduce((s, v) => s + v.costProfit, 0)))}
-          </TableCell>
-        )}
-      </TableRow>
-    </TableFooter>
   );
 }

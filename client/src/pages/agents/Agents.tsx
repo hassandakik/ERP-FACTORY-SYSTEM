@@ -32,6 +32,7 @@ import {
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
 import { voidAsync } from "@/lib/voidAsync";
+import { buildStatementError } from "./buildStatementError";
 const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
@@ -290,15 +291,4 @@ export default function Agents() {
       {addDialog}
     </div>
   );
-}
-
-function buildStatementError(
-  transactionsQuery: ReturnType<typeof useAgentLedger>["transactionsQuery"],
-  openingBalanceFailed: boolean
-) {
-  return transactionsQuery.isError
-    ? (transactionsQuery.error?.message ?? "Could not load statement transactions")
-    : openingBalanceFailed
-      ? "Could not load the opening balance"
-      : undefined;
 }

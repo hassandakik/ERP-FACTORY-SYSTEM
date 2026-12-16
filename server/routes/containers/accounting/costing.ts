@@ -34,6 +34,7 @@ import {
 } from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { parentFreightOptions } from "./costingParentFreight";
+import { readContainerTotals } from "./readContainerTotals";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -212,16 +213,7 @@ export function registerContainerCostingRoutes(app: Express) {
               cid
             );
 
-            const [existingContainer] = await db
-              .select({
-                id: containers.id,
-                itemsTotal: containers.itemsTotal,
-                chargesTotal: containers.chargesTotal,
-                grandTotal: containers.grandTotal,
-              })
-              .from(containers)
-              .where(eq(containers.id, cid))
-              .limit(1);
+            const existingContainer = await readContainerTotals(cid);
 
             if (existingContainer) {
               const mismatch =

@@ -2,11 +2,8 @@ import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { AccountTransactionRows } from "./AccountTransactionRows";
 import { AccountStatementCards } from "./AccountStatementCards";
 import { FxAgentEurStatement } from "./FxAgentEurStatement";
-import { ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
-import { drCrClass } from "@/lib/formatNumber";
 import "./propertiesLedger.css";
 import "./propertiesLedgerLightTheme.css";
-import { OpeningBalanceAmount, openingBalanceLabel } from "./AccountStatementOpeningBalance";
 import type { AccountStatementViewProps } from "./AccountStatementViewTypes";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
 import { AccountStatementViewSection } from "./AccountStatementViewSection";
@@ -16,6 +13,7 @@ import { AccountStatementFxCurrencyTabs } from "./AccountStatementFxCurrencyTabs
 import { AccountStatementDesktopKpis } from "./AccountStatementDesktopKpis";
 import { PropertiesFreightHistoryPanel } from "./PropertiesFreightHistoryPanel";
 import { CentralizedSupplierHistoryPanel } from "../suppliers/CentralizedSupplierHistoryPanel";
+import { MobileStatementSummary } from "./MobileStatementSummary";
 
 export function AccountStatementView(props: AccountStatementViewProps) {
   const {
@@ -190,33 +188,7 @@ export function AccountStatementView(props: AccountStatementViewProps) {
 
       {/* Stats row */}
       {!isEurTab && isPhone && !hideBalances && !transactionsLoading && !transactionError && (
-        <ErpMobileSummaryGrid
-          data-testid="account-statement-summary"
-          items={[
-            { label: "Transactions", value: transactionCount },
-            {
-              label: openingBalanceLabel(showNativeBalance),
-              value: (
-                <OpeningBalanceAmount openingBalance={openingBalance} side={openingSide} formatAmount={formatAmount} />
-              ),
-            },
-            {
-              label: showNativeBalance ? "Historical USD closing" : "Closing Balance",
-              value: (
-                <>
-                  {formatAmount(Math.abs(displayClosingBalance))}
-                  <span
-                    className={`ms-1 text-[11px] font-normal opacity-70 ${drCrClass(balSide(displayClosingBalance))}`}
-                  >
-                    {balSide(displayClosingBalance)}
-                  </span>
-                </>
-              ),
-            },
-            { label: showNativeBalance ? "Historic USD debit" : "Total Debit", value: formatAmount(totalDebit) },
-            { label: showNativeBalance ? "Historic USD credit" : "Total Credit", value: formatAmount(totalCredit) },
-          ]}
-        />
+  <MobileStatementSummary {...{transactionCount,showNativeBalance,openingBalance,openingSide,formatAmount,displayClosingBalance,balSide,totalDebit,totalCredit}} />
       )}
       {!isEurTab && !isPhone && !hideBalances && !transactionsLoading && !transactionError && (
         <AccountStatementDesktopKpis

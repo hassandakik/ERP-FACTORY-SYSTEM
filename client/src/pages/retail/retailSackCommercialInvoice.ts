@@ -30,7 +30,10 @@ const cellText = (value: unknown): string => {
   }
   return String(value).trim();
 };
-const normalized = (value: unknown) => cellText(value).toLowerCase().replace(/[\s_.-]+/g, "");
+const normalized = (value: unknown) =>
+  cellText(value)
+    .toLowerCase()
+    .replace(/[\s_.-]+/g, "");
 function cents(value: unknown, label: string) {
   const text = cellText(value);
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Invalid " + label);
@@ -45,14 +48,21 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     const keys = row.map(normalized);
     return ["articlecode", "product", "qty", "price/bale", "total"].every((key) => keys.includes(key));
   });
-  if (header < 0) throw new Error("Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)");
+  if (header < 0)
+    throw new Error("Commercial invoice columns not found (Article Code, Product, Qty, Price/Bale, Total)");
   const keys = rows[header].map(normalized);
   const col = (key: string) => keys.indexOf(key);
   const meta = (key: string) => {
     const row = rows.slice(0, header).find((r) => r.some((cell) => normalized(cell) === key));
     if (!row) return "";
     const index = row.findIndex((cell) => normalized(cell) === key);
-    return row.slice(index + 1).map(cellText).filter((value) => value && normalized(value) !== key).at(-1) ?? "";
+    return (
+      row
+        .slice(index + 1)
+        .map(cellText)
+        .filter((value) => value && normalized(value) !== key)
+        .at(-1) ?? ""
+    );
   };
   const reference = meta("invoiceno");
   const date = meta("date");
@@ -89,7 +99,7 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     lines.push({ articleCode, name, quantity: qty, unitCost: unit / 100, total: total / 100 });
   }
   if (!lines.length || totalsIndex < 0) throw new Error("Invoice bale lines or reconciled Totals row missing");
-const {chargeCents,grandTotal}=reconcileInvoiceCharges(rows,totalsIndex,col,goodsCents);
+  const { chargeCents, grandTotal } = reconcileInvoiceCharges(rows, totalsIndex, col, goodsCents);
   return {
     reference,
     date,
@@ -100,27 +110,38 @@ const {chargeCents,grandTotal}=reconcileInvoiceCharges(rows,totalsIndex,col,good
     total: grandTotal / 100,
   };
 
-function reconcileInvoiceCharges(rows:unknown[][],totalsIndex:number,col:(key:string)=>number,goodsCents:number){
-  let chargeCents = 0;
-  let subtotalSeen = false;
-  let grandTotal: number | null = null;
-  for (const row of rows.slice(totalsIndex + 1)) {
-    const label = normalized(row[col("price/bale")]);
-    if (label === "subtotal") {
-      if (subtotalSeen || cents(row[col("total")], "subtotal") !== goodsCents)
-        throw new Error("Invoice subtotal does not reconcile");
-      subtotalSeen = true;
-    } else if (label === "grandtotal") {
-      grandTotal = cents(row[col("total")], "grand total");
-      break;
-    } else if (subtotalSeen && label) {
-      chargeCents += cents(row[col("total")], "invoice charge");
+  function reconcileInvoiceCharges(
+    rows: unknown[][],
+    totalsIndex: number,
+    col: (key: string) => number,
+    goodsCents: number
+  ) {
+    let chargeCents = 0;
+    let subtotalSeen = false;
+    let grandTotal: number | null = null;
+    for (const row of rows.slice(totalsIndex + 1)) {
+      const label = normalized(row[col("price/bale")]);
+      if (label === "subtotal") {
+        if (subtotalSeen || cents(row[col("total")], "subtotal") !== goodsCents)
+          throw new Error("Invoice subtotal does not reconcile");
+        subtotalSeen = true;
+      } else if (label === "grandtotal") {
+        grandTotal = cents(row[col("total")], "grand total");
+        break;
+      } else if (subtotalSeen && label) {
+        chargeCents += cents(row[col("total")], "invoice charge");
+      }
     }
+    if (
+      !subtotalSeen ||
+      grandTotal === null ||
+      grandTotal !== goodsCents + chargeCents ||
+      grandTotal < 0 ||
+      grandTotal > 1e12
+    )
+      throw new Error("Invoice grand total does not reconcile with goods and additional charges");
+    return { chargeCents, grandTotal };
   }
- if(!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || grandTotal < 0 || grandTotal > 1e12)
-    throw new Error("Invoice grand total does not reconcile with goods and additional charges");
-return {chargeCents,grandTotal};
-}
 }
 
 export type InvoicePhysicalSack = {
@@ -137,8 +158,7 @@ function hasInvalidBaleAmounts(articleCode: string, name: string, qty: number, u
 }
 
 export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoiceBatch {
-  if (invoice.quantity > MAX_INVOICE_SACKS)
-    throw Error("Maximum " + MAX_INVOICE_SACKS + " physical sacks per invoice");
+  if (invoice.quantity > MAX_INVOICE_SACKS) throw Error("Maximum " + MAX_INVOICE_SACKS + " physical sacks per invoice");
   const sacks = invoice.lines.flatMap((line) =>
     Array.from({ length: line.quantity }, () => ({
       name: line.name,
@@ -146,8 +166,14 @@ export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoi
       goodsCostCents: Math.round(line.unitCost * 100),
     }))
   );
-  const costs = allocateSackInvoiceCents(sacks.map((sack) => sack.goodsCostCents), Math.round(invoice.charges * 100));
-  if (sacks.length !== invoice.quantity || costs.reduce((sum, value) => sum + value, 0) !== Math.round(invoice.total * 100))
+  const costs = allocateSackInvoiceCents(
+    sacks.map((sack) => sack.goodsCostCents),
+    Math.round(invoice.charges * 100)
+  );
+  if (
+    sacks.length !== invoice.quantity ||
+    costs.reduce((sum, value) => sum + value, 0) !== Math.round(invoice.total * 100)
+  )
     throw Error("Sack invoice totals do not reconcile");
   return {
     invoice,
@@ -161,10 +187,18 @@ export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoi
 
 export function validSackInvoiceBatch(batch: SackInvoiceBatch) {
   const refs = batch.sacks.map((sack) => sack.sackReference.trim().toLowerCase());
-  return batch.sacks.length > 0 && new Set(refs).size === refs.length &&
-    batch.sacks.every((sack) =>
-      Boolean(sack.sackReference.trim()) && sack.sackReference.trim().length <= 100 &&
-      !/^SACK-ID-/i.test(sack.sackReference.trim()) && Boolean(sack.name.trim()) &&
-      sack.name.trim().length <= 240 && Boolean(sack.articleCode.trim()) && sack.articleCode.trim().length <= 191
-    );
+  return (
+    batch.sacks.length > 0 &&
+    new Set(refs).size === refs.length &&
+    batch.sacks.every(
+      (sack) =>
+        Boolean(sack.sackReference.trim()) &&
+        sack.sackReference.trim().length <= 100 &&
+        !/^SACK-ID-/i.test(sack.sackReference.trim()) &&
+        Boolean(sack.name.trim()) &&
+        sack.name.trim().length <= 240 &&
+        Boolean(sack.articleCode.trim()) &&
+        sack.articleCode.trim().length <= 191
+    )
+  );
 }

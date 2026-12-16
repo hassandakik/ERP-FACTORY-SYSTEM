@@ -10,7 +10,6 @@ import {
   ScanSearch,
   Info,
   ShieldCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +26,7 @@ import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
 import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
+import { renderRecoveryDiagnostics } from "./renderRecoveryDiagnostics";
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
@@ -292,16 +292,5 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
         companyId={selectedCompany?.id}
       />
     </div>
-  );
-}
-
-function renderRecoveryDiagnostics() {
-  return (
-    <SectionHeading
-      icon={Sparkles}
-      eyebrow="Workspace tools"
-      title="Recovery, diagnostics & insights"
-      description="Open a focused tool only when you need to inspect or change system data."
-    />
   );
 }

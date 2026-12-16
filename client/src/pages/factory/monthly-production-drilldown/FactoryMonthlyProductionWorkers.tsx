@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { monthlyWorkerColumns } from "./monthlyWorkerColumns";
 import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import {
@@ -14,9 +13,9 @@ import {
   kg,
   DrilldownBack,
   useFactoryMonthlyProductionWorkersState,
-  type Worker,
 } from "./FactoryMonthlyProductionWorkersParts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { renderRowsExportMenu } from "./productionDrilldownExport";
 export {
   root,
   validMonths,
@@ -32,12 +31,28 @@ export {
 } from "./FactoryMonthlyProductionWorkersParts";
 
 export function FactoryMonthlyProductionWorkers() {
-  const { backToMatrix, data, dt, enabled, error, filtered, filterScope, isLoading, months, openBales, refetch, search, setSearch } =
-    useFactoryMonthlyProductionWorkersState();
+  const {
+    backToMatrix,
+    data,
+    dt,
+    enabled,
+    error,
+    filtered,
+    filterScope,
+    isLoading,
+    months,
+    openBales,
+    refetch,
+    search,
+    setSearch,
+  } = useFactoryMonthlyProductionWorkersState();
   const columns = useMemo(() => monthlyWorkerColumns(data?.months ?? []), [data?.months]);
   const rules = useToolbarColumnRules(
-    !error && !isLoading ? filtered : [], columns, filterScope,
-    "monthly-production-worker", "Worker production column filters"
+    !error && !isLoading ? filtered : [],
+    columns,
+    filterScope,
+    "monthly-production-worker",
+    "Worker production column filters"
   );
 
   return (
@@ -274,42 +289,5 @@ export function FactoryMonthlyProductionWorkers() {
         )
       )}
     </main>
-  );
-}
-
-function renderRowsExportMenu(
-  data: ReturnType<typeof useFactoryMonthlyProductionWorkersState>["data"],
-  filtered: Worker[]
-) {
-  return (
-    <RowsExportMenu
-      title={`Monthly Production by Worker ${data?.product.articleCode ?? ""}`}
-      sheetName="Workers"
-      rows={filtered}
-      columns={[
-        { header: "Worker", value: (worker) => worker.workerName },
-        ...(data?.months ?? []).map((month) => ({
-          header: monthText(month),
-          value: (worker: Worker) => worker.monthlyBales[month] ?? 0,
-          type: "number" as const,
-        })),
-        { header: "Weight (kg)", value: (worker) => Number(worker.weightKg), type: "number" },
-        { header: "Total bales", value: (worker) => worker.quantity, type: "number" },
-      ]}
-      footer={
-        data
-          ? [
-              "Total (all workers)",
-              ...data.months.map((month) =>
-                data.workers.reduce((sum, worker) => sum + (worker.monthlyBales[month] ?? 0), 0)
-              ),
-              Number(data.totalWeightKg),
-              data.totalBales,
-            ]
-          : undefined
-      }
-      filters={data ? [{ label: "Product", value: `${data.product.name} (${data.product.articleCode})` }] : undefined}
-      resource="factory.production"
-    />
   );
 }

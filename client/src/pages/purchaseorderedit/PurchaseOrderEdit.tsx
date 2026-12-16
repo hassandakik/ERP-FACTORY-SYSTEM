@@ -3,13 +3,12 @@ import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { ArrowLeft, Loader2, Save, Search, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { PageHeader } from "@/components/PageHeader";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 import { PurchaseOrderEditSection } from "./PurchaseOrderEditSection";
 import { PurchaseOrderEditCharges } from "./PurchaseOrderEditCharges";
-import { EmptyState } from "@/components/ui/page-state";
 import { PurchaseOrderEditContent } from "./PurchaseOrderEditContent";
+import { OrderItemSearchResults } from "./OrderItemSearchResults";
 
 export default function PurchaseOrderEdit() {
   const {
@@ -275,33 +274,7 @@ export default function PurchaseOrderEdit() {
                 Search Items
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <ScrollArea className="h-[400px]">
-                <div className="p-2 space-y-1">
-                  {filteredStockItems.length === 0 ? (
-                    <EmptyState title="No items found" className="py-8" />
-                  ) : (
-                    filteredStockItems.map((item, itemIndex) => {
-                      const isHighlighted = itemIndex === highlightedIndex;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`w-full text-start px-3 py-2 rounded-md hover-elevate active-elevate-2 ${isHighlighted ? "bg-accent" : ""}`}
-                          data-testid={`button-suggest-item-${item.id}`}
-                          onMouseDown={(event) => {
-                            event.preventDefault();
-                            handleSelectItem(item);
-                          }}
-                        >
-                          <div className="text-sm font-medium">{item.name}</div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </ScrollArea>
-            </CardContent>
+  <OrderItemSearchResults {...{filteredStockItems,highlightedIndex,handleSelectItem}} />
           </Card>
         )}
       </div>

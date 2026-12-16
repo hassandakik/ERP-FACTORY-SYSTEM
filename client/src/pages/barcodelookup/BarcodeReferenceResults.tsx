@@ -80,14 +80,19 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   data-testid="button-restore-deleted"
                 >
                   <ArchiveRestore className="h-3.5 w-3.5 me-1" />
-                  {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
+                  {model.restoreDeletedMutation.isPending
+                    ? "Restoring…"
+                    : result.legacyMissingRecord
+                      ? "Recover Missing Bale"
+                      : baleInfo?.archivedRecord
+                        ? "Recover Deleted Record"
+                        : "Restore to Stock"}
                 </Button>
               )}
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||
                 baleInfo?.status === "RESERVED" ||
-                baleInfo?.status === "SOLD") && (
-                renderSwapBaleButton(openSwap)
-              )}
+                baleInfo?.status === "SOLD") &&
+                renderSwapBaleButton(openSwap)}
               {baleInfo && canReturnToStock && (
                 <Button
                   size="sm"

@@ -18,15 +18,7 @@ import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
 import { apiRequest } from "@/lib/queryClient";
-
-interface StockItem {
-  id: number;
-  code: string;
-  name: string;
-  uom: string;
-  stockGroupId: number | null;
-  active: boolean;
-}
+import { type PagedStockItems, renderTableRow } from "./stockQueryRows";
 
 interface FactoryBaleProduct {
   id: number;
@@ -34,14 +26,6 @@ interface FactoryBaleProduct {
   name: string;
   articleCode: string | null;
   active: boolean;
-}
-
-interface PagedStockItems {
-  data: StockItem[];
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
 }
 
 export default function StockQuery() {
@@ -137,118 +121,117 @@ export default function StockQuery() {
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
-  const renderQueryResults = () => (isLoading ? (
-        <div className="border rounded-xl overflow-hidden">
-          <div className="bg-muted/40 border-b h-11" />
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="h-5 w-14 rounded-full" />
+  const renderQueryResults = () =>
+    isLoading ? (
+      <div className="border rounded-xl overflow-hidden">
+        <div className="bg-muted/40 border-b h-11" />
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 flex-1" />
+            <Skeleton className="h-5 w-14 rounded-full" />
+          </div>
+        ))}
+      </div>
+    ) : isError ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
+    ) : items.length === 0 && (isFactory || !headerFilters) ? (
+      <EmptyState
+        icon={Search}
+        title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
+        description={hasSearch ? "Try a different name or code" : undefined}
+        className="py-20"
+      />
+    ) : (
+      <>
+        {/* Desktop table */}
+        <ErpListTable
+          pageKey="stock-query"
+          companyId={selectedCompany?.id}
+          showDensityControl={!isFactory}
+          scrollLabel="Stock query results"
+          wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
+        >
+          <TableHeader className="sticky top-0 z-30 bg-muted">
+            <TableRow className="h-11 bg-muted/40 border-b">
+              <TableHead className="text-start px-4 font-medium w-32">
+                <StockQueryHeaderFilter
+                  field="code"
+                  encoded={headerFilters}
+                  setEncoded={setHeaderFilters}
+                  companyId={selectedCompany?.id}
+                  search={debouncedSearch}
+                  surface="table"
+                />
+              </TableHead>
+              <TableHead className="text-start px-4 font-medium">
+                <StockQueryHeaderFilter
+                  field="name"
+                  encoded={headerFilters}
+                  setEncoded={setHeaderFilters}
+                  companyId={selectedCompany?.id}
+                  search={debouncedSearch}
+                  surface="table"
+                />
+              </TableHead>
+              <TableHead className="text-start px-4 font-medium w-24">
+                <StockQueryHeaderFilter
+                  field="status"
+                  encoded={headerFilters}
+                  setEncoded={setHeaderFilters}
+                  companyId={selectedCompany?.id}
+                  search={debouncedSearch}
+                  surface="table"
+                />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
+                  No items match the column filters.
+                </TableCell>
+              </TableRow>
+            )}
+            {items.map((item) => renderTableRow(item, handleItemClick))}
+          </TableBody>
+        </ErpListTable>
+
+        {/* Mobile list */}
+        <div className="md:hidden phone-land:block space-y-1.5">
+          {items.length === 0 && <EmptyState title="No items match the column filters" />}
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center gap-3 border rounded-xl px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
+              {...activationProps(() => handleItemClick(item))}
+              data-testid={`row-stock-item-${item.id}`}
+            >
+              <Package className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
+                  {item.name}
+                </div>
+                <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
+              </div>
+              <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
+                {item.active ? "Active" : "Inactive"}
+              </Badge>
             </div>
           ))}
         </div>
-      ) : isError ? (
-        <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      ) : items.length === 0 && (isFactory || !headerFilters) ? (
-        <EmptyState
-          icon={Search}
-          title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
-          description={hasSearch ? "Try a different name or code" : undefined}
-          className="py-20"
-        />
-      ) : (
-        <>
-          {/* Desktop table */}
-          <ErpListTable
-            pageKey="stock-query"
-            companyId={selectedCompany?.id}
-            showDensityControl={!isFactory}
-            scrollLabel="Stock query results"
-            wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
-          >
-            <TableHeader className="sticky top-0 z-30 bg-muted">
-              <TableRow className="h-11 bg-muted/40 border-b">
-                <TableHead className="text-start px-4 font-medium w-32">
-                  <StockQueryHeaderFilter
-                    field="code"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-                <TableHead className="text-start px-4 font-medium">
-                  <StockQueryHeaderFilter
-                    field="name"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-                <TableHead className="text-start px-4 font-medium w-24">
-                  <StockQueryHeaderFilter
-                    field="status"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                    No items match the column filters.
-                  </TableCell>
-                </TableRow>
-              )}
-              {items.map((item) => (
-                renderTableRow(item, handleItemClick)
-              ))}
-            </TableBody>
-          </ErpListTable>
-
-          {/* Mobile list */}
-          <div className="md:hidden phone-land:block space-y-1.5">
-            {items.length === 0 && <EmptyState title="No items match the column filters" />}
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 border rounded-xl px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
-                {...activationProps(() => handleItemClick(item))}
-                data-testid={`row-stock-item-${item.id}`}
-              >
-                <Package className="h-4 w-4 text-muted-foreground shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
-                    {item.name}
-                  </div>
-                  <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
-                </div>
-                <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
-                  {item.active ? "Active" : "Inactive"}
-                </Badge>
-              </div>
-            ))}
-          </div>
-          {!isFactory && pagedStockItems ? (
-            <ErpListPagination
-              page={currentPage}
-              totalPages={pagedStockItems.totalPages}
-              totalItems={pagedStockItems.total}
-              pageSize={pageSize}
-              onPageChange={setCurrentPage}
-            />
-          ) : null}
-        </>
-      ));
+        {!isFactory && pagedStockItems ? (
+          <ErpListPagination
+            page={currentPage}
+            totalPages={pagedStockItems.totalPages}
+            totalItems={pagedStockItems.total}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+          />
+        ) : null}
+      </>
+    );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
@@ -302,34 +285,5 @@ export default function StockQuery() {
       {/* ── Table ── */}
       {renderQueryResults()}
     </div>
-  );
-}
-
-function renderTableRow(
-  item: { id: number; code: string; name: string; active: boolean },
-  handleItemClick: (item: { id: number }) => void
-) {
-  return (
-    <TableRow
-      key={item.id}
-      className="border-t hover:bg-muted/30 transition-colors cursor-pointer"
-      onClick={() => handleItemClick(item)}
-      data-testid={`row-stock-item-${item.id}`}
-    >
-      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs" data-testid={`code-${item.id}`}>
-        {item.code}
-      </TableCell>
-      <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
-        <div className="flex items-center gap-2">
-          <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          {item.name}
-        </div>
-      </TableCell>
-      <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-        <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
-          {item.active ? "Active" : "Inactive"}
-        </Badge>
-      </TableCell>
-    </TableRow>
   );
 }

@@ -21,6 +21,7 @@ import {
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
+import { buildMonthNames } from "./buildMonthNames";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -277,34 +278,16 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
   return {};
 }
 
-function buildMonthNames() {
-  return [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-}
-
-
 type MonthlyStockSummary = {
-        month: number;
-        monthName: string;
-        inwardQty: number;
-        inwardValue: number;
-        outwardQty: number;
-        outwardValue: number;
-        soldQty: number;
-        soldValue: number;
-        soldRate: number;
-        closingQty: number;
-        closingValue: number;
+  month: number;
+  monthName: string;
+  inwardQty: number;
+  inwardValue: number;
+  outwardQty: number;
+  outwardValue: number;
+  soldQty: number;
+  soldValue: number;
+  soldRate: number;
+  closingQty: number;
+  closingValue: number;
 };

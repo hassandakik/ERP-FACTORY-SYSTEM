@@ -14,6 +14,7 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
 import { API } from "@/lib/api/endpoints";
+import { TINTS } from "./rawStockTints";
 
 function displayKg(value: number): string {
   return formatNumber(value, 3);
@@ -286,14 +287,6 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
 
 type PlannerRow = ReturnType<typeof useFixedProductionPlannerDialogState>["rows"][number];
 type PlannerColumn = DataTableColumn<PlannerRow>;
-const TINTS = {
-  sky: ["bg-sky-500/5", "bg-sky-500/10"],
-  blue: ["bg-blue-500/5", "bg-blue-500/10"],
-  amber: ["bg-warning-soft", "bg-warning-soft"],
-  emerald: ["bg-success-soft", "bg-success-soft"],
-  slate: ["bg-muted", "bg-muted"],
-  lime: ["bg-lime-500/5", "bg-lime-500/10"],
-} as const;
 
 function tinted(column: PlannerColumn, tint: keyof typeof TINTS): PlannerColumn {
   const [cell, head] = TINTS[tint];

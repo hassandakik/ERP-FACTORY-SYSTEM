@@ -24,6 +24,7 @@ import { sumMoney, toMoney } from "../../lib/money";
 import { createWorkbook, aoaToSheet, writeWorkbook } from "../../excelHelper";
 import { canExportErpCosts } from "../../helpers/exportVisibility";
 import { loadContainersExportDetails } from "../../storage/containers-store/loadContainersExportDetails";
+import { appendOffloadWorksheetRows } from "./appendOffloadWorksheetRows";
 
 export function registerContainerDocumentsRoutes(app: Express) {
   app.get("/api/containers/:id/export", requireAuth, requireNonPOS, async (req, res) => {
@@ -116,8 +117,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
       ]);
 
       const offloadStockIds = [...new Set(offloadItems.map((i) => i.stockItemId).filter(Boolean) as number[])];
-      const offloadStockRows =
-        await loadOffloadStockRows(offloadStockIds);
+      const offloadStockRows = await loadOffloadStockRows(offloadStockIds);
 
       const stockMap = new Map([...poStockRows, ...offloadStockRows].map((s) => [s.id, s]));
       const posWithItems = exportPurchaseOrders({ purchaseOrders, allPoLineItems, stockMap, includeCosts });
@@ -237,39 +237,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
           }
         }
 
-        const offloadRecord = details.offloadByContainer.get(container.id);
-        if (offloadRecord) {
-          const locationName = details.locationNames.get(offloadRecord.locationId);
-          sheetData.push(["OFFLOAD DETAILS"]);
-          sheetData.push(["Location", locationName || ""]);
-          if (includeCosts) {
-            sheetData.push(["Duties", offloadRecord.duties]);
-            sheetData.push(["Office Charges", offloadRecord.officeCharges]);
-            sheetData.push(["Transfer Charges", offloadRecord.transferCharges]);
-            sheetData.push(["Transport Fees", offloadRecord.transportFees]);
-            sheetData.push(["Total Charges", offloadRecord.totalCharges]);
-          }
-          sheetData.push(["Total Bales", offloadRecord.totalBales]);
-          if (includeCosts) sheetData.push(["Additional Cost/Bale", offloadRecord.additionalCostPerBale]);
-          sheetData.push(["Offloaded At", offloadRecord.offloadedAt?.toISOString() || ""]);
-          sheetData.push([]);
-
-          const offloadItems = details.offloadItemsByOffload.get(offloadRecord.id) ?? [];
-
-          if (offloadItems.length > 0) {
-            sheetData.push(["OFFLOAD ITEMS"]);
-            sheetData.push(["Stock Code", "Item Name", "Quantity", ...(includeCosts ? ["Rate", "Total Value"] : [])]);
-            for (const item of offloadItems) {
-              const stockItem = details.stockItems.get(item.stockItemId);
-              sheetData.push([
-                stockItem?.code || "",
-                stockItem?.name || "",
-                item.quantity,
-                ...(includeCosts ? [item.rate, item.totalValue] : []),
-              ]);
-            }
-          }
-        }
+        appendOffloadWorksheetRows(details, container.id, sheetData, includeCosts);
 
         const sheetName = container.containerNumber.replace(/[\\/*?:[\]]/g, "_").substring(0, 31);
         aoaToSheet(workbook, sheetData, sheetName);

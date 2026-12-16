@@ -20,6 +20,7 @@ import {
   type MonetaryReportOverlayDiagnostic,
   type MonetaryReportOverlayResult,
 } from "./monetaryFxReportOverlayHelpers";
+import { buildTotals } from "./buildTotals";
 export {
   applyCurrentAccountsFxOverlay,
   applyCurrentCustomerFxOverlay,
@@ -293,14 +294,3 @@ export {
   type MonetaryBalanceSheetPayload,
   type MonetaryBalanceSheetOverlayResult,
 } from "./monetaryFxBalanceSheetOverlay";
-
-function buildTotals(
-  payload: MonetaryNetPositionPayload,
-  forUs: NonNullable<MonetaryNetPositionPayload["forUs"]>,
-  onUs: NonNullable<MonetaryNetPositionPayload["onUs"]>
-) {
-  return {
-    forUs: new Decimal(forUs.total ?? payload.forUsTotal ?? 0),
-    onUs: new Decimal(onUs.total ?? payload.onUsTotal ?? 0),
-  };
-}

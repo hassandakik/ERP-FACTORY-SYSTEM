@@ -9,26 +9,8 @@ import {
   type PressingReportColumn,
   type PressingReportFilters,
 } from "@shared/pressingReportContracts";
-
-export interface PressingDetailRow {
-  id: number;
-  referenceNumber: string;
-  articleCode: string | null;
-  productName: string | null;
-  weightKg: string;
-  machineId: number;
-  machineName: string;
-  operatorUserId: string;
-  operatorName: string | null;
-  shiftId: number | null;
-  productionDate: string;
-  confirmedAt: string;
-  deviceCapturedAt: string | null;
-  voidedAt: string | null;
-  canReturn?: boolean;
-  timezoneName: string;
-  secondsSincePrevious: string | null;
-}
+import { type PressingDetailRow } from "./PressingDetailRow";
+export { type PressingDetailRow } from "./PressingDetailRow";
 export interface PressingCondensedRow {
   productionDate: string;
   machineId: number;
@@ -275,8 +257,7 @@ export async function exportPressingReport(
     filters: [
       {
         label: "Period (Beirut)",
-        value:
-          resolveStartDate(filters),
+        value: resolveStartDate(filters),
       },
       { label: "As of", value: pressingDisplayDateTime(first.asOf) },
       { label: "Accepted bales", value: String(first.summary.totalBales) },

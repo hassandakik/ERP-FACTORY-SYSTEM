@@ -13,9 +13,9 @@ import {
   monthlyBaleFilteredRows,
   parseMonthlyBaleHeaderRequest,
 } from "../../../services/factory/monthlyProductionBaleHeaders";
+import { type Period, productionSource } from "./productionSource";
 
 type Row = Record<string, unknown>;
-type Period = { productId: number; months: string[] };
 const number = (value: unknown) => Number(value ?? 0);
 const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId);
 
@@ -33,30 +33,6 @@ function parsePeriod(req: Request): Period | null {
   )
     return null;
   return { productId, months };
-}
-
-// IMPORTANT: This is deliberately identical to the matrix counting rule.
-// One active, non-deleted bale = one produced bale, even if its stock status
-// has subsequently changed or it was imported without a worker.
-function productionSource(companyId: number, period: Period) {
-  const monthParams = sql.join(
-    period.months.map((month) => sql`${month}`),
-    sql`, `
-  );
-  return sql`
-    FROM factory_bales b
-    JOIN factory_bale_products p
-      ON p.company_id = b.company_id AND p.deleted_at IS NULL AND p.active = TRUE
-      AND (p.id = b.product_id OR (b.product_id IS NULL AND p.article_code = b.article_code))
-    LEFT JOIN factory_workers fw ON fw.id = b.finalized_by AND fw.company_id = b.company_id
-    LEFT JOIN locations l ON l.id = b.erp_location_id AND l.company_id = b.company_id
-    WHERE b.company_id = ${companyId}
-      AND p.id = ${period.productId}
-      AND b.deleted_at IS NULL
-      AND b.status NOT IN ('DELETED', 'REMOVED', 'REPACKED')
-      AND TO_CHAR(DATE_TRUNC('month', COALESCE(b.stock_entry_date::date, b.created_at::date)), 'YYYY-MM')
-          IN (${monthParams})
-  `;
 }
 
 async function productFor(companyId: number, productId: number) {
@@ -147,9 +123,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
     if (!access.allowed) return sendFactoryAccessDenied(res, access);
     const period = parsePeriod(req);
     const rawWorker = req.query.workerId;
-    if (
-      !period || invalidWorker(rawWorker)
-    )
+    if (!period || invalidWorker(rawWorker))
       return res.status(400).json({ message: "Invalid product, months or worker" });
 
     const workerId = Number(rawWorker);

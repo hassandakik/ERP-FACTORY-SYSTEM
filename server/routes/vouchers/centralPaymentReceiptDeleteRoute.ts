@@ -1,11 +1,10 @@
-import type {DbTransaction} from "../../db";
+import type { DbTransaction } from "../../db";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import {
   interCompanyTransfers,
   intercompanyPaymentRequests,
   propertyPayments,
-  salesItems,
   voucherEntries,
   vouchers,
 } from "@shared/schema";
@@ -29,23 +28,12 @@ import {
 } from "../../services/accounting/payment-receipt/paymentReceiptDeletionPolicy";
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
-import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { getSessionUserId } from "../../lib/requestContext";
 import { removeRetiredDaybookPayment } from "./centralPaymentReceiptRetiredDaybook";
+import { countSalesItems } from "./countSalesItems";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
-
-// Called with both the pool handle and a transaction handle, which share the
-// select surface this probe uses.
-async function countSalesItems(connection: DatabaseOrTransaction, voucherId: number): Promise<number> {
-  const rows = await connection
-    .select({ id: salesItems.id })
-    .from(salesItems)
-    .where(eq(salesItems.voucherId, voucherId))
-    .limit(1);
-  return rows.length;
-}
 
 async function deleteActivePaymentReceipt(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();

@@ -27,11 +27,27 @@ export function ContainerTableHeader({
           {renderColumnHeader?.("container") ?? "Container #"}
         </TableHead>
         {renderSupplierHeader(colVis, renderColumnHeader)}
-        {colVis.company && <TableHead className="w-[120px] font-bold h-9 text-white">{renderColumnHeader?.("company") ?? "Company"}</TableHead>}
-        {colVis.shopName && <TableHead className="w-[100px] font-bold h-9 text-white">{renderColumnHeader?.("shopName") ?? "Shop Name"}</TableHead>}
+        {colVis.company && (
+          <TableHead className="w-[120px] font-bold h-9 text-white">
+            {renderColumnHeader?.("company") ?? "Company"}
+          </TableHead>
+        )}
+        {colVis.shopName && (
+          <TableHead className="w-[100px] font-bold h-9 text-white">
+            {renderColumnHeader?.("shopName") ?? "Shop Name"}
+          </TableHead>
+        )}
         {renderEtaHeader(colVis, renderColumnHeader)}
-        {colVis.cost && <TableHead className="w-[85px] font-bold text-end h-9 text-white">{renderColumnHeader?.("cost") ?? "Cost ($)"}</TableHead>}
-        {colVis.freight && <TableHead className="w-[70px] font-bold text-center h-9 text-white">{renderColumnHeader?.("freight") ?? "Freight"}</TableHead>}
+        {colVis.cost && (
+          <TableHead className="w-[85px] font-bold text-end h-9 text-white">
+            {renderColumnHeader?.("cost") ?? "Cost ($)"}
+          </TableHead>
+        )}
+        {colVis.freight && (
+          <TableHead className="w-[70px] font-bold text-center h-9 text-white">
+            {renderColumnHeader?.("freight") ?? "Freight"}
+          </TableHead>
+        )}
         {colVis.truckNo && (
           <TableHead className="w-[100px] font-bold h-9 text-white">
             {renderColumnHeader?.("truck") ?? "Truck #"}
@@ -42,9 +58,17 @@ export function ContainerTableHeader({
             {renderColumnHeader?.("location") ?? "Location"}
           </TableHead>
         )}
-{renderTransitColumns(colVis,renderColumnHeader)}
-        {colVis.notes && <TableHead className="w-[120px] font-bold h-9 text-white">{renderColumnHeader?.("notes") ?? "Notes"}</TableHead>}
-        {colVis.blDocs && <TableHead className="w-[120px] font-bold h-9 text-white">{renderColumnHeader?.("blDocs") ?? "BL Docs"}</TableHead>}
+        {renderTransitColumns(colVis, renderColumnHeader)}
+        {colVis.notes && (
+          <TableHead className="w-[120px] font-bold h-9 text-white">
+            {renderColumnHeader?.("notes") ?? "Notes"}
+          </TableHead>
+        )}
+        {colVis.blDocs && (
+          <TableHead className="w-[120px] font-bold h-9 text-white">
+            {renderColumnHeader?.("blDocs") ?? "BL Docs"}
+          </TableHead>
+        )}
       </TableRow>
     </TableHeader>
   );

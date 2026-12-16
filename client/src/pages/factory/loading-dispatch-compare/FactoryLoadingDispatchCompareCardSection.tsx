@@ -158,14 +158,16 @@ export function FactoryLoadingDispatchCompareCardSection({
               id: "missing",
               header: "Missing",
               align: "end",
-              className: (article) => cn("font-mono", (article.missingQty ?? 0) > 0 && "font-bold text-warning-soft-foreground"),
+              className: (article) =>
+                cn("font-mono", (article.missingQty ?? 0) > 0 && "font-bold text-warning-soft-foreground"),
               cell: (article) => printNumber(article.missingQty),
             },
             {
               id: "extra",
               header: "Extra",
               align: "end",
-              className: (article) => cn("font-mono", article.extraQty > 0 && "font-bold text-destructive-soft-foreground"),
+              className: (article) =>
+                cn("font-mono", article.extraQty > 0 && "font-bold text-destructive-soft-foreground"),
               cell: (article) => (article.expectedQty === null ? "—" : printNumber(article.extraQty)),
             },
             {

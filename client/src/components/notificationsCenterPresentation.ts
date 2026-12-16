@@ -11,11 +11,20 @@ export const TABS: { id: TabId; label: string }[] = [
 ];
 
 export const EVENT_META: Record<string, { label: string; className: string }> = {
-  FACTORY_IGNORE_PROFORMA_APPROVAL: { label: "Ignore Proforma", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
+  FACTORY_IGNORE_PROFORMA_APPROVAL: {
+    label: "Ignore Proforma",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
   LOADING_STARTED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   LOADING_FINALIZED: { label: "Loading", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  INVOICE_PENDING: { label: "Invoice", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  INVOICE_FINALIZED: { label: "Invoice", className: "bg-success-soft text-success-soft-foreground border-success-soft-border" },
+  INVOICE_PENDING: {
+    label: "Invoice",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  INVOICE_FINALIZED: {
+    label: "Invoice",
+    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+  },
   INTERCOMPANY_REQUEST: { label: "Intercompany", className: "bg-purple-500/15 text-purple-600 border-purple-300/50" },
   FACTORY_CONTAINER_OFFLOADED: {
     label: "Offload",
@@ -57,32 +66,71 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
     label: "Intercompany",
     className: "bg-purple-500/15 text-purple-600 border-purple-300/50",
   },
-  ERP_VOUCHER_UPDATED: { label: "Voucher", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_VOUCHER_DELETED: { label: "Voucher", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_PAYMENT_POSTED: { label: "Payment", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_RECEIPT_POSTED: { label: "Receipt", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_INVOICE_OVERDUE: { label: "Overdue", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
+  ERP_VOUCHER_UPDATED: {
+    label: "Voucher",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_VOUCHER_DELETED: {
+    label: "Voucher",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_PAYMENT_POSTED: {
+    label: "Payment",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_RECEIPT_POSTED: {
+    label: "Receipt",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_INVOICE_OVERDUE: {
+    label: "Overdue",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
   ERP_RECONCILIATION_ISSUE: {
     label: "Reconciliation",
     className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
   },
   ERP_VOUCHER_CREATED: { label: "Voucher", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  ERP_VOUCHER_POSTED: { label: "Voucher", className: "bg-success-soft text-success-soft-foreground border-success-soft-border" },
-  ERP_CREDIT_NOTE_CREATED: { label: "Credit Note", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_CREDIT_NOTE_UPDATED: { label: "Credit Note", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_STOCK_ADJUSTMENT_CREATED: { label: "Inventory", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
-  ERP_STOCK_ADJUSTMENT_UPDATED: { label: "Inventory", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
+  ERP_VOUCHER_POSTED: {
+    label: "Voucher",
+    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+  },
+  ERP_CREDIT_NOTE_CREATED: {
+    label: "Credit Note",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_CREDIT_NOTE_UPDATED: {
+    label: "Credit Note",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_STOCK_ADJUSTMENT_CREATED: {
+    label: "Inventory",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
+  ERP_STOCK_ADJUSTMENT_UPDATED: {
+    label: "Inventory",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
   ERP_PURCHASE_ORDER_IMPORTED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_UPDATED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   ERP_PURCHASE_ORDER_DELETED: { label: "Purchasing", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_CREATED: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_SEEN: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_START: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_FINALIZE: { label: "Ticket", className: "bg-success-soft text-success-soft-foreground border-success-soft-border" },
-  TICKET_REOPEN: { label: "Ticket", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
+  TICKET_FINALIZE: {
+    label: "Ticket",
+    className: "bg-success-soft text-success-soft-foreground border-success-soft-border",
+  },
+  TICKET_REOPEN: {
+    label: "Ticket",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
   TICKET_COMMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
   TICKET_ATTACHMENT: { label: "Ticket", className: "bg-blue-500/15 text-blue-600 border-blue-300/50" },
-  TICKET_OVERDUE: { label: "Overdue", className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" },
+  TICKET_OVERDUE: {
+    label: "Overdue",
+    className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border",
+  },
 };
 
 export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {

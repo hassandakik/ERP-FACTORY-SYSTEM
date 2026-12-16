@@ -139,8 +139,8 @@ export function FxRevaluationCorrectionDialog({
         <DialogHeader>
           <DialogTitle>Correct FX Revaluation</DialogTitle>
           <DialogDescription>
-            {voucher.voucherNumber}: correct the accounting date or USD adjustments without changing native cash.
-            This creates an audited reversal and a corrected journal.
+            {voucher.voucherNumber}: correct the accounting date or USD adjustments without changing native cash. This
+            creates an audited reversal and a corrected journal.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -209,7 +209,18 @@ export function FxRevaluationCorrectionDialog({
             </p>
           )}
         </div>
-        {renderDialogFooter(onOpenChange, finished, busy, preview, amountsChanged, date, originalDate, hasManualAmounts, reason, correct)}
+        {renderDialogFooter(
+          onOpenChange,
+          finished,
+          busy,
+          preview,
+          amountsChanged,
+          date,
+          originalDate,
+          hasManualAmounts,
+          reason,
+          correct
+        )}
       </DialogContent>
     </Dialog>
   );

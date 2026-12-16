@@ -11,7 +11,7 @@ import { db, type DbTransaction } from "../../../db";
 import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
-import { datedMonetaryRateTx, fxDay, MonetaryFxError } from "./monetaryFxRates";
+import { fxDay } from "./monetaryFxRates";
 import { companyBusinessDate } from "../companyBusinessDate";
 import { customerLinksBody, noNonCustomerTarget } from "../balances/partyLineRules";
 import {
@@ -19,7 +19,6 @@ import {
   monetaryFxEligibility,
   type MonetaryFxEligibilityOptions,
   type MonetaryFxRate,
-  type MonetaryFxRateMap,
 } from "./monetaryFxValuationCore";
 import { buildMonetaryFxValuationResult } from "./monetaryFxValuationServiceResult";
 import type {
@@ -27,6 +26,7 @@ import type {
   MonetaryMasterRow,
   NativeMovementRow,
 } from "./monetaryFxValuationServiceTypes";
+import { resolveValuationRates } from "./resolveValuationRates";
 
 export type { MonetaryFxValuationResult, MonetaryFxValuationRow } from "./monetaryFxValuationServiceTypes";
 
@@ -215,40 +215,6 @@ function readSql(query: string, companyId: number, businessDate?: string) {
     .filter(Boolean)
     .map((chunk) => (chunk === "$1" ? sql`${companyId}` : chunk === "$2" ? sql`${businessDate}` : sql.raw(chunk)));
   return sql.join(chunks, sql``);
-}
-
-/** The existing audited datedMonetaryRateTx is authoritative for directions/conflicts. */
-async function resolveValuationRates(
-  tx: DbTransaction,
-  companyId: number,
-  day: string,
-  currencies: ReadonlySet<string>
-): Promise<{ rates: MonetaryFxRateMap; errors: Record<string, string> }> {
-  const rates = new Map<string, MonetaryFxRate>();
-  const errors: Record<string, string> = {};
-  for (const code of [...currencies].sort()) {
-    if (code === "USD") continue;
-    try {
-      const quote = await datedMonetaryRateTx(tx, companyId, code, day);
-      if (!quote) {
-        errors[code] = "FX_RATE_MISSING";
-        continue;
-      }
-      rates.set(code, {
-        currency: code,
-        rate: quote.source === "DIRECT_RECORDED" ? quote.rateUnitPerBase : quote.rateBasePerUnit,
-        direction: quote.source === "DIRECT_RECORDED" ? "FOREIGN_PER_USD" : "USD_PER_FOREIGN",
-        effectiveDate: quote.effectiveDate,
-      });
-    } catch (error) {
-      if (!(error instanceof MonetaryFxError)) throw error;
-      // A conflicting stored EUR rate must not prevent a valid CFA account
-      // from being valued. It does, however, make all affected EUR rows
-      // provisional until an audited rate-history repair is approved.
-      errors[code] = error.code;
-    }
-  }
-  return { rates, errors };
 }
 
 /** Primary Phase 2 read model. No rate writes or posting side effects. */

@@ -19,6 +19,7 @@ import { ContainerTableHeader, type ContainerTableProps } from "./ContainerTable
 import { ContainerTruckNoCell } from "./ContainerTruckNoCell";
 import { ContainerTrackingLocationCell } from "./ContainerTrackingLocationCell";
 import { ContainerTrackingNotesCell } from "./ContainerTrackingNotesCell";
+import { ContainerCostCells } from "./ContainerCostCells";
 
 const TRACKING_ROW_HEIGHT = 40;
 
@@ -283,30 +284,5 @@ export function ContainerTable({
         </div>
       </div>
     </div>
-  );
-}
-
-function ContainerCostCells({
-  c,
-  colVis,
-}: {
-  c: ContainerTableProps["containers"][number];
-  colVis: ContainerTableProps["colVis"];
-}) {
-  const displayAmount = useDisplayUsdFormatter();
-  const freight = parseFloat(c.poFreight ?? "0");
-  return (
-    <>
-      {colVis.cost && (
-        <TableCell className="text-end font-mono text-muted-foreground h-10">
-          {c.grandTotal ? displayAmount(c.grandTotal, 0, 2) : "—"}
-        </TableCell>
-      )}
-      {colVis.freight && (
-        <TableCell className="text-end font-mono text-muted-foreground h-10">
-          {freight > 0 ? displayAmount(freight, 0, 2) : "—"}
-        </TableCell>
-      )}
-    </>
   );
 }

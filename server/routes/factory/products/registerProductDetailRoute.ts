@@ -64,7 +64,10 @@ export function registerProductDetailRoute(app: Express) {
             priceUsed: customerOrderBales.priceUsed,
           })
           .from(customerOrderBales)
-          .innerJoin(customerOrders, and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId)))
+          .innerJoin(
+            customerOrders,
+            and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
+          )
           .where(eq(customerOrderBales.articleCode, articleCode));
 
         if (orderBalesForProduct.length > 0) {
@@ -157,7 +160,15 @@ export function registerProductDetailRoute(app: Express) {
         locations: Array.from(locStockMap.values()).sort((a, b) => b.qty - a.qty),
       };
 
-      return res.json({ product: maskCatalogPrices(product, reportAccess.visibility), pressed: pressed.map(row => maskReportFields(row, reportAccess.visibility.costs, ["totalCost"])), sales: sales.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), loaded: loaded.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), currentStock });
+      return res.json({
+        product: maskCatalogPrices(product, reportAccess.visibility),
+        pressed: pressed.map((row) => maskReportFields(row, reportAccess.visibility.costs, ["totalCost"])),
+        sales: sales.map((row) => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])),
+        loaded: loaded.map((row) =>
+          maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])
+        ),
+        currentStock,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching bale product detail:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

@@ -1,13 +1,28 @@
 [
   {
-    "version": "3.10.14",
+    "version": "3.11.2",
     "date": "2026-12-16",
     "changes": [
       "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
       "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
       "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
       "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
-      "Split complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
     ]
   },
   {

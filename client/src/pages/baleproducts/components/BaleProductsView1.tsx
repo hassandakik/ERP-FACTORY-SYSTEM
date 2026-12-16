@@ -101,8 +101,18 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         </div>
         {activeHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2" role="status">
-            {activeProducts.length === 0 && <span className="text-sm text-muted-foreground">No products match the column filters.</span>}
-            <Button type="button" size="sm" variant="outline" onClick={() => activeHeaders.clear()} data-testid="clear-active-bale-product-column-filters">Clear all column filters</Button>
+            {activeProducts.length === 0 && (
+              <span className="text-sm text-muted-foreground">No products match the column filters.</span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => activeHeaders.clear()}
+              data-testid="clear-active-bale-product-column-filters"
+            >
+              Clear all column filters
+            </Button>
           </div>
         )}
         {isLoading ? (

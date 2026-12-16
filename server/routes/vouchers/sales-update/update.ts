@@ -1,6 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
-import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 /**
  * voucherSalesUpdateRoutes: VoucherUpdate endpoints.
  *
@@ -9,7 +8,7 @@ import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postab
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
@@ -22,7 +21,7 @@ import {
 } from "../../../services/accounting/intercompanyTransferLegGuard";
 import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
-import { vouchers, voucherEntries } from "@shared/schema";
+import { vouchers } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
 import { eq } from "drizzle-orm";
 import { applyVoucherOptionalInventoryChange } from "./optionalInventoryEvidence";
@@ -30,10 +29,8 @@ import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import {
   assertReplacementEntryAmounts,
   assertValidReplacementEntries,
-  linkCustomerLedgerTargets,
   replacementErrorStatus,
   storedEntriesAsAmountInput,
-  type ReplacementEntryInput,
   type ReplacementEntryTargets,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
@@ -45,6 +42,7 @@ import {
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../../services/accounting/engineRounding";
+import { replaceVoucherEntries } from "./replaceVoucherEntries";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -281,29 +279,4 @@ export function registerVoucherUpdateRoutes(app: Express) {
       res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
-}
-
-async function replaceVoucherEntries(
-  tx: DbTransaction,
-  companyId: number,
-  id: number,
-  replacementTargets: ReplacementEntryTargets[],
-  entries: ReplacementEntryInput[]
-) {
-  const targets = await linkCustomerLedgerTargets(tx, companyId, replacementTargets);
-  await assertPostingLedgerLeavesTx(
-    tx,
-    companyId,
-    targets.flatMap((target) => (target.ledgerAccountId == null ? [] : [target.ledgerAccountId]))
-  );
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, id));
-  for (const [index, entry] of entries.entries()) {
-    await tx.insert(voucherEntries).values({
-      voucherId: id,
-      ...targets[index],
-      debitAmount: String(entry.debitAmount || "0"),
-      creditAmount: String(entry.creditAmount || "0"),
-      narration: typeof entry.narration === "string" ? entry.narration : "",
-    });
-  }
 }

@@ -21,56 +21,15 @@ import {
 import { createDatabasePostingDependencies } from "../../accounting/database-posting-dependencies/databasePostingDependencies";
 import { ensureFirstRetailSupplierOpeningTx } from "./ensureFirstRetailSupplierOpeningTx";
 import { retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
-import { retailSupplierPurchaseSchema } from "../retail-supplier-purchase/parseRetailSupplierPurchase";
 import { allocateRetailSackCost } from "./retailSackCostAllocation.mjs";
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+import { money, pendingSackReceiptSchema, pendingSackContentsSchema, type DraftLine, pendingSackStoredMetadata } from "./pendingSackStoredMetadata";
+export { pendingSackReceiptSchema, pendingSackLineSchema, pendingSackContentsSchema, pendingSackStoredMetadata } from "./pendingSackStoredMetadata";
 
 export const RETAIL_PENDING_SACK_ACCOUNT = "RETAIL-PENDING-SACK";
 const operationType = "pending_sack";
 const dependencies = createDatabasePostingDependencies();
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
-const identity = z.string().trim().min(1).max(100);
-const positiveId = z.number().int().positive();
-const money = z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/);
-
-export const pendingSackReceiptSchema = z.strictObject({
-  idempotencyKey: z.string().trim().min(12).max(191),
-  supplierId: positiveId,
-  locationId: positiveId,
-  baleType: z.string().trim().min(1).max(240).optional(),
-  articleCode: z.string().trim().min(1).max(191).optional(),
-  sackReference: identity.refine((value) => !/^SACK-ID-/i.test(value), "Reserved sack reference"),
-  invoiceReference: identity,
-  invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  currency: z.string().trim().length(3).default("USD"),
-  exchangeRate: z.union([z.string(), z.number()]).optional(),
-  totalCost: money,
-});
-
-export const pendingSackLineSchema = retailSupplierPurchaseSchema.shape.lines.element
-  .omit({ costPrice: true })
-  .strict();
-export const pendingSackContentsSchema = z.strictObject({
-  expectedVersion: z.number().int().nonnegative(),
-  // The caller may append validated spreadsheet rows, then save a complete
-  // snapshot using the current version. Cost is deliberately not client input.
-  lines: z.array(pendingSackLineSchema).max(50000),
-});
-type DraftLine = z.infer<typeof pendingSackLineSchema>;
-export const pendingSackStoredMetadata = z
-  .object({
-    status: z.literal("pending"),
-    version: z.number().int().nonnegative(),
-    supplierId: positiveId,
-    locationId: positiveId,
-    baseTotal: money,
-    sackReference: z.string().trim().min(1).max(191),
-    invoiceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    voucherId: positiveId.nullable(),
-    pendingAccountId: positiveId.nullable(),
-    contents: z.array(pendingSackLineSchema).max(50000),
-  })
-  .passthrough();
 
 /**
  * External supplier only. No stock quantities or catalog entries are created.

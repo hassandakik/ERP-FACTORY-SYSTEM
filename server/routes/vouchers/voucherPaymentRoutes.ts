@@ -1,7 +1,5 @@
 import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { computePaymentReceiptVoucherTotals } from "../../services/accounting/payment-receipt-voucher-posting/computePaymentReceiptVoucherTotals";
-import { buildPaymentReceiptVoucherEntries } from "../../services/accounting/payment-receipt-voucher-posting/buildPaymentReceiptVoucherEntries";
 import { companyClosedThroughTx } from "../../services/accounting/voucherCorrection";
 import { dateOnly } from "../../services/accounting/voucherCorrectionHelpers";
 import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
@@ -37,6 +35,7 @@ import { paymentReceiptBodyFields } from "./voucherWriteInputSchemas";
 import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 import { sendClosedPeriodCorrection } from "./closedPeriodCorrectionResponse";
 import { getSessionCompanyId } from "../../lib/requestContext";
+import { buildClosedPaymentProposal } from "./buildClosedPaymentProposal";
 
 const updatePaymentReceiptInput = {
   params: z.strictObject({ id: stringParam }),
@@ -56,43 +55,6 @@ function isInClosedPeriod(voucher: PriorPaymentVoucher, through: string | null):
   return Boolean(
     through && [voucher.voucherDate, voucher.effectiveDate].map(dateOnly).some((d) => d != null && d <= through)
   );
-}
-
-/** The proposed replacement voucher of a closed-period payment/receipt correction, built from the edit body. */
-async function buildClosedPaymentProposal(
-  tx: DbTransaction,
-  p: {
-    req: Request;
-    companyId: number;
-    editBody: PaymentReceiptEditBody;
-    editPlan: PaymentReceiptEditPlan;
-  }
-) {
-  const { req, companyId, editBody, editPlan } = p;
-  const input = {
-    ...editBody,
-    companyId,
-    currency: editPlan.currency,
-    exchangeRate: editPlan.rate == null ? null : String(editPlan.rate),
-    sourceId: "preview-only",
-    actor: { userId: req.session.userId, username: req.session.username },
-    reason: "Closed-period payment correction",
-  };
-  const plan = computePaymentReceiptVoucherTotals(input, tx);
-  const built = await buildPaymentReceiptVoucherEntries(plan);
-  return {
-    voucher: {
-      companyId,
-      voucherType: editBody.voucherType,
-      voucherDate: editBody.voucherDate,
-      effectiveDate: editBody.effectiveDate || null,
-      currency: editPlan.currency,
-      optional: editBody.optional ?? false,
-      totalAmount: editPlan.baseTotal.toFixed(6),
-      description: editBody.notes || null,
-    },
-    entries: built.voucherEntriesToCreate,
-  };
 }
 
 /**

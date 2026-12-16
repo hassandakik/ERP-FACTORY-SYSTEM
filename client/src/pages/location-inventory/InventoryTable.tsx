@@ -1,3 +1,6 @@
+import { DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
+import { useContext } from "react";
+import { MhdSales, SoldCell } from "./mhd/MhdSales";
 import { Card } from "@/components/ui/card";
 import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
 import { locationQuantityTotal } from "./locationItemHeaders";
@@ -46,23 +49,9 @@ export function InventoryTable({
   selectedGroup,
 }: InventoryTableProps) {
   const mobileCards = useMobileCardTable();
-  const colSpan = inventoryColSpan(canViewCost, showMovement);
-  // Footer totals are summed once per data change, in the same order as before.
-  const totals = useMemo(() => {
-    let opening = 0;
-    let closing = 0;
-    let movement = 0;
-    let value = 0;
-    for (const item of filteredStockItems) {
-      const qty = parseFloat(item.quantity || "0");
-      const open = openingInventoryMap.get(item.stockItemId) || 0;
-      opening += open;
-      closing += qty;
-      movement = movement + qty - open;
-      value += qty * parseFloat(item.averageRate || "0");
-    }
-    return { opening, closing, movement, value };
-  }, [filteredStockItems, openingInventoryMap]);
+  const mhd = useContext(MhdSales);
+  const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!mhd) + Number(useDraftColumn());
+  const totals = useInventoryTotals(filteredStockItems, openingInventoryMap);
   const groupItemCount = useMemo(
     () => (selectedGroup ? inventory.filter((i) => i.stockGroupId === selectedGroup.groupId).length : 0),
     [inventory, selectedGroup]
@@ -105,6 +94,8 @@ export function InventoryTable({
                 </td>
               </tr>
             </tbody>
+          ) : mhd ? (
+            <tbody>{filteredStockItems.map(renderRow)}</tbody>
           ) : (
             <DirectoryChunks
               table
@@ -146,6 +137,8 @@ export function InventoryTable({
                     <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
                   </>
                 )}
+                <SoldCell />
+                <DraftCell />
               </tr>
             </tfoot>
           )}
@@ -163,4 +156,26 @@ export function InventoryTable({
 /** Columns in the desktop table: item and category, plus movement and cost columns when shown. */
 function inventoryColSpan(canViewCost: boolean, showMovement: boolean) {
   return 3 + (showMovement ? 2 : 0) + (canViewCost ? 2 : 0);
+}
+
+function useInventoryTotals(
+  filteredStockItems: InventoryTableProps["filteredStockItems"],
+  openingInventoryMap: InventoryTableProps["openingInventoryMap"]
+) {
+  // Footer totals are summed once per data change, in the same order as before.
+  return useMemo(() => {
+    let opening = 0;
+    let closing = 0;
+    let movement = 0;
+    let value = 0;
+    for (const item of filteredStockItems) {
+      const qty = parseFloat(item.quantity || "0");
+      const open = openingInventoryMap.get(item.stockItemId) || 0;
+      opening += open;
+      closing += qty;
+      movement = movement + qty - open;
+      value += qty * parseFloat(item.averageRate || "0");
+    }
+    return { opening, closing, movement, value };
+  }, [filteredStockItems, openingInventoryMap]);
 }

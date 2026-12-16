@@ -3,7 +3,6 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
-import { readErpWorkerAdvanceBalance } from "./readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
 import {
   getPartyBalances,
@@ -25,6 +24,7 @@ import {
 } from "./netPositionPartiesHelpers";
 
 import { erpPayrollBalance } from "./netPositionPayrollBalance";
+import { loadWorkers } from "./loadWorkers";
 
 export async function loadNetPositionPartyBalances(companyId: number, options: NetPositionPartyOptions) {
   const { asOf, codes } = options;
@@ -231,8 +231,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     // ERP Payroll's Advances tab is the authoritative current outstanding balance:
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
-    const workers =
-      await loadWorkers(options, companyId, asOf, workersDr);
+    const workers = await loadWorkers(options, companyId, asOf, workersDr);
     if (workers > 0) {
       forUs.push({
         name: "Worker Advances (Prepaid)",
@@ -282,29 +281,6 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     }
   }
   return { forUs, onUs, memo, customerLedgerIds, payrollSigned };
-}
-
-async function loadWorkers(
-  options: NetPositionPartyOptions,
-  companyId: number,
-  asOf: string | null,
-  workersDr: import("decimal.js").Decimal
-) {
-  return options.canonicalErpPayroll && options.employees === "erp"
-    ? await readErpWorkerAdvanceBalance(companyId, asOf)
-    : options.employees === "erp" && !asOf
-      ? round2(
-          Number(
-            (
-              await db.execute(sql`
-          SELECT COALESCE(SUM(remaining_balance::numeric), 0) AS outstanding
-          FROM salary_advances
-          WHERE company_id = ${companyId} AND fully_paid = false
-        `)
-            ).rows[0]?.outstanding ?? 0
-          )
-        )
-      : round2(workersDr.toNumber());
 }
 
 function buildBase(shared: { name: string; code: string } | undefined, party: PartyBalance) {

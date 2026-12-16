@@ -70,7 +70,8 @@ export default function FactoryInvoices() {
     visibleOptionalColumns,
   } = useFactoryInvoicesState();
   const columnRules = useInvoiceDirectoryColumnRules(
-    filteredOrders, isColumnVisible,
+    filteredOrders,
+    isColumnVisible,
     JSON.stringify([customerFilter, statusFilter, searchTerm, fromDate, toDate, showHidden]),
     !isLoading && !isError
   );
@@ -197,7 +198,16 @@ export default function FactoryInvoices() {
           </details>
         )}
 
-        {!isLoading && !isError && <div className="px-3 pt-2">{columnRules.controls}{columnRules.active && <p className="text-xs text-muted-foreground">Showing matching individual orders. Clear column filters to restore customer grouping and move controls.</p>}</div>}
+        {!isLoading && !isError && (
+          <div className="px-3 pt-2">
+            {columnRules.controls}
+            {columnRules.active && (
+              <p className="text-xs text-muted-foreground">
+                Showing matching individual orders. Clear column filters to restore customer grouping and move controls.
+              </p>
+            )}
+          </div>
+        )}
         {isLoading ? (
           <div className="space-y-3 p-4">
             {[...Array(5)].map((_, i) => (

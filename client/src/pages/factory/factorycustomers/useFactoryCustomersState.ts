@@ -20,6 +20,7 @@ import { API } from "@/lib/api/endpoints";
 import { loadCompleteStructuredList, type CompleteStructuredList } from "@/lib/completeStructuredList";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { factoryCustomerColumns } from "./factoryCustomerColumns";
+import { useCreateMutation } from "./useFactoryCustomerCreation";
 
 export function useFactoryCustomersState() {
   const { toast } = useToast();
@@ -284,33 +285,4 @@ export function useFactoryCustomersState() {
     visibleCustomers,
     zeroBalanceCount,
   };
-}
-
-function useCreateMutation(
-  toast: ReturnType<typeof useToast>["toast"],
-  setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  resetForm: () => void
-) {
-  return useMutation({
-    mutationFn: async (data: {
-      legalName: string;
-      phone?: string;
-      openingBalance?: string;
-      openingBalanceSide?: string;
-      paymentTermsDays?: number;
-    }) => {
-      return await factoryApiRequest("POST", API.factory.customers.path, data);
-    },
-    onSuccess: () => {
-      toast({ title: "Created", description: "Customer created" });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-      setIsCreateOpen(false);
-      resetForm();
-    },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    },
-  });
 }

@@ -4,50 +4,20 @@ import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { loadSackPosSourcesTx, bookedTrackedCostTx, findOriginalAllocation } from "./retailSackPosStockTx";
 import { planSackStockRemoval, type AvailableRange } from "./retail-sack-custody/retailSackPosAllocation.mjs";
-import { applyPhysicalRangeChange } from "./shared/retailSackStockChanges.mjs";
 import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retail-sack-custody/retailSackCustody";
 import { assertPriorSackOffloadsTx } from "./retail-sack-custody/assertPriorSackOffloadsTx";
 import { assertSubmittedSackAssetTx } from "./retail-sack-custody/assertSubmittedSackAssetTx";
-import { readSubmittedSack, exactSackRangeValue } from "./retail-sack-custody/retailSackBatchModel";
+import { exactSackRangeValue } from "./retail-sack-custody/retailSackBatchModel";
 import { lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
 import { projectStockReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
-import { postRetailJournalTx, retailSystemAccountIdTx, type RetailJournalActor } from "./retail-sack-custody/retailLedgerPosting";
-import { RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT, type RetailStockValueTracker } from "./retailInventoryJournal";
+import { retailSystemAccountIdTx } from "./retail-sack-custody/retailLedgerPosting";
+import { RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT } from "./retailInventoryJournal";
 import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
-
-type Basis = {
-  companyId: number;
-  variantId: number;
-  locationId: number;
-  actor: RetailJournalActor;
-  eventKey: string;
-  tracker?: RetailStockValueTracker;
-};
-type Request = Basis &
-  (
-    | {
-        kind: "transfer";
-        quantity: number;
-        destination: number;
-        documentId: number;
-        revision: number;
-        reverse: boolean;
-        deferred?: boolean;
-      }
-    | { kind: "adjust"; target: number; gainCost?: string }
-  );
+import { type Basis, type Request, type Sources, type Plan, type Accounts, recordTrackedMovementTx } from "./recordTrackedMovementTx";
 const money = (s: string | number) => new MoneyDecimal(s);
 const delta = (b: { quantity: string; averageCost: string }, a: { quantity: string; averageCost: string }) =>
   money(a.quantity).times(a.averageCost).minus(money(b.quantity).times(b.averageCost));
-type Sources = Awaited<ReturnType<typeof loadSackPosSourcesTx>>;
 type Stock = Awaited<ReturnType<typeof lockInventoryRowExact>>;
-type Plan = ReturnType<typeof planSackStockRemoval>;
-type Accounts = { from: number; target: number };
-type TrackedEvent = Accounts & {
-  s: Sources[number];
-  chosen: Plan["ranges"];
-  booked: InstanceType<typeof MoneyDecimal>;
-};
 async function hasCustodyToReverseTx(tx: DbTransaction, p: Request) {
   if (p.kind !== "transfer" || !p.reverse) return false;
   const { companyId } = p;
@@ -185,90 +155,6 @@ async function stockAccountsTx(tx: DbTransaction, p: Request, plan: Plan) {
     if (p.kind === "transfer" && !p.deferred) await activeSackInventoryAccountTx(tx, companyId, p.destination, target);
   }
   return { from, target };
-}
-
-async function movementVoucherTx(tx: DbTransaction, p: Request, event: TrackedEvent, id: number, destination: number) {
-  const { s, booked, from, target } = event;
-  const { companyId, locationId } = p;
-  return postRetailJournalTx(tx, {
-    companyId,
-    locationId: destination,
-    voucherNumber: "RETAIL-SACK-" + (p.kind === "transfer" ? "CUSTODY" : "LOSS") + "-" + id,
-    sourceType: p.kind === "transfer" ? "retail-sack-custody" : "retail-sack-stock-loss",
-    sourceId: String(id),
-    actor: p.actor,
-    reason: p.kind === "transfer" ? "Transfer traced stock" : "Record physical shortage",
-    description: "Sack " + s.sack.sackReference + " stock movement",
-    lines: [
-      {
-        ledgerAccountId: from,
-        amount: booked.negated(),
-        narration: "Original booked sack pieces leaving location " + locationId,
-      },
-      {
-        ledgerAccountId: target,
-        amount: booked,
-        narration:
-          p.kind === "transfer"
-            ? "Original booked sack pieces entering location " + destination
-            : "Physical shortage of original sack pieces",
-      },
-    ],
-  });
-}
-
-async function recordTrackedMovementTx(tx: DbTransaction, p: Request, event: TrackedEvent) {
-  const { s, booked, from, target, chosen } = event;
-  const { companyId, locationId } = p;
-  const type = p.kind === "transfer" ? "sack_custody" : "sack_stock_loss";
-  const [op] = await tx
-    .insert(retailStockOperations)
-    .values({
-      companyId,
-      operationType: type,
-      idempotencyKey: type + ":" + p.eventKey + ":" + s.id,
-      referenceId: String(p.kind === "transfer" ? p.documentId : s.id),
-      createdBy: p.actor.userId,
-      metadata: {},
-    })
-    .returning({ id: retailStockOperations.id });
-  const destination = p.kind === "transfer" ? p.destination : locationId;
-  const voucherId = await movementVoucherTx(tx, p, event, op.id, destination);
-  const metadata = {
-    stage: p.kind === "transfer" && p.deferred ? "dispatch" : "transfer",
-    sackId: s.id,
-    fromLocationId: locationId,
-    toLocationId: destination,
-    sourceAccountId: from,
-    destinationAccountId: target,
-    bookedCost: booked.toFixed(2),
-    ranges: chosen,
-    voucherId,
-    ...(p.kind === "transfer" ? { documentId: p.documentId, revision: p.revision } : { sourceKey: p.eventKey }),
-  };
-  await tx
-    .update(retailStockOperations)
-    .set({ metadata })
-    .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, op.id)));
-  const batches = applyPhysicalRangeChange(
-    s.sack.batches,
-    chosen,
-    p.kind === "transfer"
-      ? {
-          kind: p.deferred ? "dispatch" : "transfer",
-          locationId: destination,
-          accountId: target,
-          operationId: op.id,
-        }
-      : { kind: "discard" }
-  );
-  const updated = { ...s.metadata, batches, version: s.sack.version + 1 };
-  readSubmittedSack(s.id, updated);
-  await tx
-    .update(retailStockOperations)
-    .set({ metadata: updated })
-    .where(and(eq(retailStockOperations.companyId, companyId), eq(retailStockOperations.id, s.id)));
-  return op.id;
 }
 
 async function moveTrackedRangesTx(tx: DbTransaction, p: Request, sources: Sources, plan: Plan, accounts: Accounts) {

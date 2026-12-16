@@ -163,8 +163,23 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 setSearch={setSearch}
               />
             )}
-            {section === "CHARGES" && <DispatchDashboardCharges value={value} label={label} filterScope={filterScope} canFilter={canFilter && value.schemaReady} />}
-            {section === "PO_FILES" && <DispatchDashboardPoFiles value={value} date={date} onOpenTrip={onOpenTrip} filterScope={filterScope} canFilter={canFilter && value.schemaReady} />}
+            {section === "CHARGES" && (
+              <DispatchDashboardCharges
+                value={value}
+                label={label}
+                filterScope={filterScope}
+                canFilter={canFilter && value.schemaReady}
+              />
+            )}
+            {section === "PO_FILES" && (
+              <DispatchDashboardPoFiles
+                value={value}
+                date={date}
+                onOpenTrip={onOpenTrip}
+                filterScope={filterScope}
+                canFilter={canFilter && value.schemaReady}
+              />
+            )}
             {section === "HISTORY" && (
               <DispatchDashboardHistoryPanel
                 date={date}

@@ -7,6 +7,7 @@ import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementDa
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { factoryCustomerStatementColumns } from "./factoryCustomerStatementColumns";
+import { useToolbarHistory } from "./useToolbarHistory";
 
 export function useFactoryCustomerStatementState() {
   const {
@@ -80,7 +81,14 @@ export function useFactoryCustomerStatementState() {
     statement,
     toast,
   });
-  const historyFilters = { filterDateFrom, filterDateTo, filterDestination, setFilterDateFrom, setFilterDateTo, setFilterDestination };
+  const historyFilters = {
+    filterDateFrom,
+    filterDateTo,
+    filterDestination,
+    setFilterDateFrom,
+    setFilterDateTo,
+    setFilterDestination,
+  };
   return {
     accessReady,
     companyId,
@@ -284,28 +292,4 @@ function useFactoryCustomerStatementActions({
     statementRules,
     totals,
   };
-}
-
-function useToolbarHistory(
-  statement: import("./statementHelpers").StatementData | undefined,
-  filterDestination: string,
-  filterDateFrom: string,
-  filterDateTo: string
-) {
-  return useMemo(() => {
-    if (!statement?.balanceHistory) return [];
-    return statement.balanceHistory.filter((entry) => {
-      if (filterDestination) {
-        const dest = entry.destination?.toLowerCase() ?? "";
-        if (!dest.includes(filterDestination.toLowerCase())) return false;
-      }
-      if (filterDateFrom && entry.transactionDate) {
-        if (entry.transactionDate.toString().slice(0, 10) < filterDateFrom) return false;
-      }
-      if (filterDateTo && entry.transactionDate) {
-        if (entry.transactionDate.toString().slice(0, 10) > filterDateTo) return false;
-      }
-      return true;
-    });
-  }, [statement?.balanceHistory, filterDestination, filterDateFrom, filterDateTo]);
 }

@@ -25,12 +25,8 @@ import {
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { assertNoInventoryCutoverTx } from "./perpetualInventory/cutoverRefusal";
-import type {
-  LockedVoucherEntryRow,
-  LockedVoucherForReversal,
-  VoucherReversalLoader,
-  ExactVoucherReversalRequest,
-} from "./voucherReversalTypes";
+import type { LockedVoucherForReversal, VoucherReversalLoader, ExactVoucherReversalRequest } from "./voucherReversalTypes";
+import { swapAmounts } from "./swapAmounts";
 export type {
   LockedVoucherRow,
   LockedVoucherEntryRow,
@@ -53,28 +49,6 @@ function requiredText(value: unknown, field: string): string {
     throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} is required`);
   }
   return text;
-}
-
-function swapAmounts(entry: LockedVoucherEntryRow): VoucherEntryInsertFields {
-  return {
-    ledgerAccountId: entry.ledgerAccountId ?? null,
-    bankAccountId: entry.bankAccountId ?? null,
-    fixedAssetId: entry.fixedAssetId ?? null,
-    supplierId: entry.supplierId ?? null,
-    employeeId: entry.employeeId ?? null,
-    customerId: entry.customerId ?? null,
-    factorySupplierId: entry.factorySupplierId ?? null,
-    debitAmount: String(entry.creditAmount ?? "0"),
-    creditAmount: String(entry.debitAmount ?? "0"),
-    narration: entry.narration ?? null,
-    transactionCurrency: entry.transactionCurrency ?? null,
-    transactionDebitAmount: entry.transactionCreditAmount == null ? null : String(entry.transactionCreditAmount),
-    transactionCreditAmount: entry.transactionDebitAmount == null ? null : String(entry.transactionDebitAmount),
-    baseDebitAmount: entry.baseCreditAmount == null ? null : String(entry.baseCreditAmount),
-    baseCreditAmount: entry.baseDebitAmount == null ? null : String(entry.baseDebitAmount),
-    historicalExchangeRate: entry.historicalExchangeRate == null ? null : String(entry.historicalExchangeRate),
-    rateConvention: entry.rateConvention ?? null,
-  };
 }
 
 /** Correction-owned vouchers (management source/reversal, closed POS) are corrected through their own workflow. */

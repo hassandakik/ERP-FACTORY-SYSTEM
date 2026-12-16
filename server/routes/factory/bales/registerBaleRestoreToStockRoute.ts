@@ -6,14 +6,10 @@ import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
 import { z } from "zod";
 import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
-import { writeAuditEvent } from "../../../services/audit/auditService";
-import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { adjustInventory } from "../../../inventoryHelper";
-import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
-import { writeDaybookEntry } from "../helpers/_helpers";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
 import { recoverPurgedBaleRecordTx } from "../../bale-reprint-and-settings/purgedBaleRecordRecovery";
@@ -33,6 +29,7 @@ import {
   baleWriteErrorResponse,
   lockPriorityScanQueueTx,
 } from "./baleStatusWriteGuards";
+import { recordBaleReentry } from "./recordBaleReentry";
 
 // The handler parses the id with parseId and keeps its own 400s.
 const restoreToStockInput = {
@@ -269,55 +266,7 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .returning({ id: factoryBales.id, status: factoryBales.status });
           if (!restored) throw new Error("Bale status changed while restoring; transaction cancelled");
 
-          await recordFactoryStockValueEventTx(tx, {
-            companyId,
-            kind: "WASTE",
-            amount: toMoney(bale.totalCost ?? 0),
-            sourceType: "factory-bale-physical-reentry",
-            sourceId: id,
-          });
-          await writeDaybookEntry(tx, {
-            companyId,
-            txDate: await companyBusinessDate(companyId, tx),
-            txType: "BALE_REENTRY",
-            referenceId: id,
-            referenceTable: "factory_bales",
-            description: `Bale ${bale.referenceNumber} restored to stock by ${actorName}. Reason: ${reason}`,
-            createdBy: actorName,
-            metaJson: JSON.stringify({
-              baleId: id,
-              referenceNumber: bale.referenceNumber,
-              originalDeletionId: physicalDeletion.id,
-              originalMovementId: original.id,
-              reentryMovementIds,
-              locationId,
-              stockItemId: currentItem.id,
-              originalStockItemId: original.stockItemId,
-              reclassified,
-              reason,
-            }),
-          });
-          await writeAuditEvent(
-            {
-              userId: actorId || "unknown",
-              username: actorName,
-              companyId,
-              action: "update",
-              tableName: "factory_bales",
-              recordId: id,
-              recordIdentifier: bale.referenceNumber || `Bale #${id}`,
-              changes: {
-                status: { old: "DELETED", new: "IN_STOCK" },
-                deletedAt: { old: bale.deletedAt, new: null },
-                originalDeletionId: { new: physicalDeletion.id },
-                reversedStockMovementId: { new: original.id },
-                restoredStockItemId: { old: original.stockItemId, new: currentItem.id },
-                reentryMovementIds: { new: reentryMovementIds },
-                reason: { new: reason },
-              },
-            },
-            tx
-          );
+          await recordBaleReentry(tx, { companyId,id,bale,physicalDeletion,original,currentItem,reentryMovementIds,locationId,reclassified,reason,actorId,actorName });
           return { outcome: "restored" as const, ...restored, legacy: false, movementIds: reentryMovementIds, reclassified };
         });
         if (result.outcome === "missing") return res.status(404).json({ message: "Bale not found" });

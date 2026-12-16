@@ -1,119 +1,25 @@
-// Extracted from ./FactoryLocationInventoryProductView.tsx
-import { useMemo } from "react";
 import { Layers } from "lucide-react";
-import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { PrintAllRowsProvider } from "@/components/PrintAllRows";
 import { useCardLayout } from "@/hooks/use-card-layout";
 import { MOBILE_QUERY } from "@/lib/breakpoints";
-import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
-import {
-  factoryOwnedInventoryFields,
-  useFactoryOwnedInventoryHeaders,
-} from "./ownedInventoryHeaderFilters";
 import { InventoryTableColumns } from "./components/InventoryTableColumns";
-import { createFactoryLocationProductMetrics } from "./productMetrics";
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
-import type { createFactoryLocationProductRenderers } from "./FactoryLocationInventoryProductRenderers";
 import { FactoryLocationInventoryProductToolbar } from "./FactoryLocationInventoryProductToolbar";
 import { SectionTotalRow } from "./FactoryLocationInventorySectionTotal";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-
-type Metrics = ReturnType<typeof createFactoryLocationProductMetrics>;
-type Renderers = ReturnType<typeof createFactoryLocationProductRenderers>;
-type Mhd = ReturnType<typeof useFactoryMhdView>;
-type Headers = ReturnType<typeof useFactoryOwnedInventoryHeaders>["regularHeaders"];
-type HeaderField = (typeof factoryOwnedInventoryFields)[number];
-
-/** Rows, column-filter menus and totals shared by the phone cards and the desktop tables. */
-type InventoryView = ReturnType<typeof useOwnedInventoryView> & { renderers: Renderers };
-
-function useOwnedInventoryView(inventory: FactoryLocationInventoryModel, baseMetrics: Metrics, mhd: Mhd) {
-  const { col } = baseMetrics;
-  const companyId = useOptionalCompany()?.selectedCompany?.id;
-  const enabled =
-    !!companyId &&
-    !!inventory.selectedLocation &&
-    !inventory.proformaMode &&
-    // The zero-stock view adds the catalog's zero-quantity products; rules wait for the whole catalog.
-    (!inventory.showZeroStock || inventory.catalogReady) &&
-    !inventory.inventoryLoading &&
-    !inventory.bookInventoryError;
-  // Sorted once per data/view change rather than per layout and per render.
-  const sortedRegular = useMemo(
-    () => mhd.sortRows(inventory.regularProducts, (prod) => prod.articleCode),
-    [mhd, inventory.regularProducts]
-  );
-  const sortedSpecial = useMemo(
-    () => mhd.sortRows(inventory.specialProducts, (prod) => prod.articleCode),
-    [mhd, inventory.specialProducts]
-  );
-  const scope = JSON.stringify([
-    companyId,
-    inventory.selectedLocation?.id,
-    inventory.proformaMode,
-    inventory.showZeroStock,
-    mhd.mode,
-    mhd.revision,
-    col("category"),
-    col("total_kg"),
-  ]);
-  const headers = useFactoryOwnedInventoryHeaders({
-    enabled,
-    regular: sortedRegular,
-    special: sortedSpecial,
-    nameFor: mhd.nameFor,
-    scope,
-  });
-  const narrowed = !!(headers.regularHeaders?.active || headers.specialHeaders?.active);
-  const metrics = narrowed
-    ? createFactoryLocationProductMetrics({
-        ...inventory,
-        regularProducts: headers.regular,
-        specialProducts: headers.special,
-      })
-    : baseMetrics;
-  return {
-    ...headers,
-    inventory,
-    metrics,
-    narrowed,
-    showSpecialSection: headers.special.length > 0 || !!headers.specialHeaders?.active,
-    hasCandidates: inventory.regularProducts.length > 0 || inventory.specialProducts.length > 0,
-    visibleHeaderFields: factoryOwnedInventoryFields.filter(
-      (field) => field === "product" || field === "bales" || col(field)
-    ),
-  };
-}
-
-function sectionTotals(view: InventoryView, section: "regular" | "special") {
-  const { metrics } = view;
-  if (section === "regular") {
-    const { totalBales: bales, totalKg: kg, totalSellValue: sellValue, totalProdValue: prodValue } = metrics;
-    return { products: view.regular.length, bales, kg, sellValue, prodValue };
-  }
-  const { spTotalBales: bales, spTotalKg: kg, spTotalSellValue: sellValue, spTotalProdValue: prodValue } = metrics;
-  return { products: view.special.length, bales, kg, sellValue, prodValue };
-}
-
-function noProductsSuffix(inventory: FactoryLocationInventoryModel, headersActive: boolean) {
-  return headersActive || inventory.productSearch || inventory.categoryFilter.length > 0
-    ? " matching your filters"
-    : " at this location";
-}
-
-function HeaderFilterChips({ headers, fields, label }: { headers: Headers; fields: HeaderField[]; label: string }) {
-  if (!headers) return null;
-  return (
-    <div className="flex flex-wrap gap-1 print:hidden" aria-label={label}>
-      {fields.map((field) => (
-        <span key={field}>{headers.render(field, "mobile")}</span>
-      ))}
-    </div>
-  );
-}
+import {
+  type Metrics,
+  type Renderers,
+  type Mhd,
+  type InventoryView,
+  useOwnedInventoryView,
+  sectionTotals,
+  noProductsSuffix,
+  HeaderFilterChips,
+} from "./useOwnedInventoryView";
 
 function NarrowedNotice({ view }: { view: InventoryView }) {
   if (!view.narrowed) return null;

@@ -1,14 +1,12 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { commitPropertiesProductionOtwCutover, readPropertiesProductionCutoverStatus, productionOtwRequestDigest, productionOtwScopeDigest } from "../../services/intercompany/propertiesProductionCutoverExecution";
-import { once } from "node:events";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
 import { TradingImportError } from "../../services/intercompany/container-trading-workbook/containerTradingWorkbook";
-import { canonicalAuditChunks } from "../../services/intercompany/cutoverAuditJson";
-import { checkpointCutoverAudit, CutoverAuditResourceError, withCutoverAuditRequest } from "../../services/intercompany/cutoverAuditResources";
+import { CutoverAuditResourceError } from "../../services/intercompany/cutoverAuditResources";
 import { capturePropertiesCutoverBaseline, previewPropertiesSupplierMappings, freezePropertiesPhase2Review } from "../../services/intercompany/capture-cutover-baseline/capturePropertiesCutoverBaseline";
 
 import { previewSupplierCentralization } from "../../services/intercompany/supplierCentralizationService";
@@ -18,6 +16,7 @@ import { previewHistoricalOtwConversion,compactPropertiesCutoverBaseline,preview
 import { commitPropertiesTestCutover, readPropertiesTestCutoverStatus } from "../../services/intercompany/propertiesTestCutoverExecution";
 import { TEST_CUTOVER_CONFIRMATION } from "../../services/intercompany/propertiesTestCutoverAuthority";
 import {previewPropertiesCreditHandover,commitPropertiesCreditHandover,CREDIT_HANDOVER_CONFIRMATION} from "../../services/intercompany/properties-credit-handover/propertiesCreditHandover";
+import { runAuditRequest, sendAuditResult } from "./sendAuditResult";
 
 const id = z.number().int().positive().max(2147483647);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -131,39 +130,6 @@ function sendError(res: Response, error: unknown) {
   if (error instanceof z.ZodError) return res.status(400).json({ message: "Invalid audit parameters" });
   logger.error("Properties historical cutover audit failed", { error });
   return res.status(500).json({ message: "Audit failed. No partial baseline or posting was committed." });
-}
-
-/** Hold the admission slot through the actual read and response, including
- * backpressure. Disconnects cancel at collection checkpoints, not by
- * pretending the original database work has already finished. */
-async function runAuditRequest<T>(res: Response, operation: (signal: AbortSignal) => Promise<T>) {
-  const controller = new AbortController();
-  const closed = () => { if (!res.writableFinished) controller.abort(); };
-  res.once("close", closed);
-  if (res.destroyed) controller.abort();
-  try {
-    return await withCutoverAuditRequest(controller.signal, () => operation(controller.signal));
-  } finally {
-    res.off("close", closed);
-  }
-}
-
-async function sendAuditResult(res: Response, result: unknown, signal: AbortSignal) {
-  checkpointCutoverAudit();
-  res.set("Cache-Control", "no-store");
-  res.set("Content-Type", "application/json; charset=utf-8");
-  let chunks = 0;
-  for (const chunk of canonicalAuditChunks(result)) {
-    if (!res.write(chunk)) await once(res, "drain", { signal });
-    if (++chunks % 16 === 0) {
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      checkpointCutoverAudit();
-    }
-  }
-  checkpointCutoverAudit();
-  res.end();
-  if (!res.writableFinished) await once(res, "finish", { signal });
-  return res;
 }
 
 export function registerPropertiesCutoverAuditRoutes(app: Express) {

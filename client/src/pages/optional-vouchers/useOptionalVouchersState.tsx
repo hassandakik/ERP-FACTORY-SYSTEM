@@ -19,6 +19,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { optionalVoucherColumns } from "./optionalVoucherColumns";
+import { buildGetTypeBadgeVariant } from "./voucherBadgeVariant";
 export function useOptionalVouchersState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -189,34 +190,6 @@ export function useOptionalVouchersState() {
     voucherTypes,
     vouchers,
   };
-}
-
-function buildGetTypeBadgeVariant() {
-  const voucherTypes = [
-    "Sales",
-    "Payment",
-    "Receipt",
-    "Journal",
-    "Stock Transfer",
-    "Purchase",
-    "Contra",
-    "Credit Note",
-    "Debit Note",
-  ];
-
-  const getTypeBadgeVariant = (type: string): "default" | "secondary" | "outline" => {
-    switch (type) {
-      case "Sales":
-        return "default";
-      case "Payment":
-        return "secondary";
-      case "Receipt":
-        return "outline";
-      default:
-        return "secondary";
-    }
-  };
-  return { getTypeBadgeVariant, voucherTypes };
 }
 
 export function OptionalVouchersTableBodySection({

@@ -3,7 +3,7 @@ import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { locations, retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
+import { locations, retailVariantInventory } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -16,7 +16,10 @@ import {
 } from "../../lib/validateRequest";
 import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { evaluateRetailDiscountPolicy } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import {
+  effectiveManualDiscountPercent,
+  hasManualAdjustment,
+} from "../../services/retail/retail-pricing/retailPricing";
 import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
@@ -26,6 +29,7 @@ import {
 } from "../../services/retail/retail-sale/retailSaleService";
 import { registerRetailItemRoutes } from "./registerRetailItemRoutes";
 import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
+import { findRetailBarcode } from "./findRetailBarcode";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 
@@ -270,50 +274,4 @@ async function otherLocationStock(
     )
     .orderBy(locations.name);
   return otherLocations;
-}
-
-async function findRetailBarcode(companyId: number, locationId: number, barcode: string) {
-  const sellable = retailSellableQuantitySql(
-    companyId,
-    sql`${retailProductVariants.id}`,
-    sql`${locationId}`,
-    sql`${retailVariantInventory.quantity}`
-  );
-  const lookup = (match: ReturnType<typeof eq>) =>
-    db
-      .select({
-        variantId: retailProductVariants.id,
-        productId: retailProducts.id,
-        code: retailProducts.code,
-        name: retailProducts.name,
-        category: retailProducts.category,
-        brand: retailBrands.name,
-        color: retailProductVariants.color,
-        variantImageUrls: retailProductVariants.imageUrls,
-        productImageUrls: retailProducts.imageUrls,
-        size: retailProductVariants.size,
-        sku: retailProductVariants.sku,
-        barcode: retailProductVariants.barcode,
-        price: retailProductVariants.sellingPrice,
-        quantity: sellable,
-        variantActive: retailProductVariants.active,
-        productActive: retailProducts.active,
-      })
-      .from(retailProductVariants)
-      .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-      .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-      .leftJoin(
-        retailVariantInventory,
-        and(
-          eq(retailVariantInventory.variantId, retailProductVariants.id),
-          eq(retailVariantInventory.locationId, locationId),
-          eq(retailVariantInventory.companyId, companyId)
-        )
-      )
-      .where(and(eq(retailProductVariants.companyId, companyId), match))
-      .limit(1);
-  // Exact match first; scanners and keyboards sometimes change letter case of alphanumeric codes.
-  let [row] = await lookup(eq(retailProductVariants.barcode, barcode));
-  if (!row) [row] = await lookup(sql`lower(${retailProductVariants.barcode}) = lower(${barcode})`);
-  return row;
 }

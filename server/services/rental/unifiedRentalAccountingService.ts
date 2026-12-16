@@ -12,13 +12,7 @@ import Decimal from "decimal.js";
 import type { DbTransaction } from "../../db";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { fxDay } from "../accounting/monetary-fx/monetaryFxRates";
-import {
-  getDuePeriods,
-  getRentalBillingDay,
-  getRentalPeriodExpectedAmount,
-  rentalBillingTerms,
-  type RentalBillingTerms,
-} from "./rentalPeriodService";
+import { getRentalPeriodExpectedAmount, type RentalBillingTerms } from "./rentalPeriodService";
 import { listRentalExpenseLinksTx } from "./rentalExpenseAttributionService";
 import { RentalAccountingError } from "./rentalExpenseAttributionService";
 import type { RentalOriginModule } from "../accounting/unifiedAccountingFoundation";
@@ -33,27 +27,8 @@ import {
   monthsTx,
   depositJournalTx,
 } from "./unifiedRentalAccountingServiceHelpers";
+import { contractDuePeriods } from "./contractDuePeriods";
 export { listRentalAccountingContractsTx, type RentalContractRecord } from "./unifiedRentalAccountingServiceHelpers";
-import type { RentalContractRecord } from "./unifiedRentalAccountingServiceHelpers";
-
-type ContractBillingFields = Pick<
-  RentalContractRecord,
-  "billing_policy" | "opening_proration" | "opening_amount" | "start_date"
->;
-
-/** Billing terms snapshot plus the due periods up to `until` for one contract. */
-function contractDuePeriods(contract: ContractBillingFields, contractId: number, until: string) {
-  const terms = rentalBillingTerms({
-    billingPolicy: contract.billing_policy,
-    openingProration: contract.opening_proration,
-    openingAmount: contract.opening_amount,
-    startDate: contract.start_date,
-  });
-  const billDay = getRentalBillingDay(contract.start_date, contractId, terms);
-  const allDue =
-    until < contract.start_date ? [] : getDuePeriods(contract.start_date, billDay, until, contractId, terms);
-  return { terms, allDue };
-}
 
 /**
  * Expected amount 0 in a pre-created advance month means not billed yet;

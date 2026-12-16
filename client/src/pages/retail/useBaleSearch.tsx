@@ -1,0 +1,126 @@
+// Extracted from ./FactorySackIntakeLookup.tsx
+import { defined } from "@shared/defined";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { canUseSackFactory } from "./useSackOperatorAccess";
+import { useSackReviewGuard } from "./useSackReviewGuard";
+import { useCompany } from "@/contexts/CompanyContext";
+import { getJson, type Location } from "./retailInventoryTypes";
+import type { SupplierOption } from "./retailSupplierImportTypes";
+
+export type Candidate = {
+  factoryCompanyId: number;
+  baleId: number;
+  baleReference: string;
+  productName: string;
+  orderChargeCost?: string;
+  orderChargeFingerprint?: string | null;
+  goodsCost: string;
+  billableChargeCost: string;
+  discountCost: string;
+  payableCost: string;
+  orderId: number;
+  dispatchId: number;
+  financialId: number;
+  revision: number;
+  sourceFingerprint: string;
+  customerId: number;
+  customerName: string;
+};
+
+export type LookupProps = {
+  companyId: number;
+  suppliers: SupplierOption[];
+  locations: Location[];
+  disabled: boolean;
+  onReserved: (reservationId: number) => void;
+};
+
+async function reserveFactoryBale(chosen: Candidate, supplier: string, location: string) {
+  return (
+    await apiRequest("POST", "/api/retail/sack-intake/factory-link", {
+      factoryCompanyId: chosen.factoryCompanyId,
+      customerId: chosen.customerId,
+      supplierId: Number(supplier),
+      receivingLocationId: Number(location),
+      orderId: chosen.orderId,
+      dispatchId: chosen.dispatchId,
+      baleId: chosen.baleId,
+      expectedRevision: chosen.revision,
+      expectedSourceFingerprint: chosen.sourceFingerprint,
+      expectedPayableCost: chosen.payableCost,
+      ...(chosen.orderChargeFingerprint ? { expectedOrderChargeFingerprint: chosen.orderChargeFingerprint } : {}),
+      confirmCounterparty: true,
+    })
+  ).json();
+}
+
+export function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupProps, "suppliers" | "locations">) {
+  const { companies, selectedCompany } = useCompany();
+  const [factory, setFactory] = useState("");
+  const [reference, setReference] = useState("");
+  const [search, setSearch] = useState<{ factoryCompanyId: number; reference: string } | null>(null);
+  const [chosen, setChosen] = useState<Candidate | null>(null);
+  const [supplier, setSupplier] = useState("");
+  const [location, setLocation] = useState("");
+  const [error, setError] = useState("");
+  const active = selectedCompany?.id === companyId;
+  const factoryAllowed = canUseSackFactory(companies.find((c) => String(c.id) === factory));
+  const reviewed = useSackReviewGuard(
+    companyId,
+    active && factoryAllowed && !disabled,
+    [factory, chosen?.baleId, chosen?.sourceFingerprint, supplier, location].join(":")
+  );
+  const candidates = useQuery<Candidate[]>({
+    queryKey: ["retail-sack-factory-candidates", companyId, search],
+    queryFn: () => {
+      const lookup = defined(search, "factory sack search");
+      return getJson(
+        "/api/retail/sack-intake/factory-candidates?" +
+          new URLSearchParams({ factoryCompanyId: String(lookup.factoryCompanyId), reference: lookup.reference })
+      );
+    },
+    enabled: active && factoryAllowed && search !== null,
+  });
+  const link = useMutation<{ destinationReservationId: number }>({
+    mutationFn: async () => {
+      if (!active || !factoryAllowed || !chosen || !supplier || !location)
+        throw new Error("Choose a Factory bale, supplier and receiving location");
+      return reserveFactoryBale(chosen, supplier, location);
+    },
+    onSuccess: (result) => {
+      setError("");
+      setSearch(null);
+      setChosen(null);
+      setReference("");
+      void queryClient.invalidateQueries({ queryKey: ["retail-sack-reservations", companyId] });
+      onReserved(result.destinationReservationId);
+    },
+    onError: (e) => setError(e.message),
+  });
+  const locked = disabled || link.isPending || !active;
+
+  return {
+    companies,
+    factory,
+    reference,
+    search,
+    chosen,
+    supplier,
+    location,
+    error,
+    factoryAllowed,
+    reviewed,
+    link,
+    locked,
+    candidates,
+    setFactory,
+    setReference,
+    setSearch,
+    setChosen,
+    setSupplier,
+    setLocation,
+    setError,
+  };
+}
