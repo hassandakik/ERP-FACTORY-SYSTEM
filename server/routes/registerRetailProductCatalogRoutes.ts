@@ -26,26 +26,7 @@ import {
 import { defined } from "@shared/defined";
 
 export function registerRetailProductCatalogRoutes(app: Express) {
-  app.post(
-    "/api/retail/brands",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(createRetailBrandInput),
-    async (req, res) => {
-      try {
-        const companyId = await requireRetailCompany(req, res);
-        if (!companyId) return;
-
-        const name = String(req.body?.name ?? "").trim();
-        if (!name) return res.status(400).json({ message: "Brand name is required" });
-
-        const brand = await getOrCreateBrand(db, companyId, name);
-        res.status(201).json(brand);
-      } catch (error) {
-        res.status(400).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
+  registerPostRetailBrands(app);
 
   app.get("/api/retail/products", requireAuth, async (req, res) => {
     try {
@@ -200,6 +181,29 @@ export function registerRetailProductCatalogRoutes(app: Express) {
 
         const [product] = await loadProducts(companyId, productId);
         res.status(201).json(product);
+      } catch (error) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+}
+
+function registerPostRetailBrands(app: Express) {
+  app.post(
+    "/api/retail/brands",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createRetailBrandInput),
+    async (req, res) => {
+      try {
+        const companyId = await requireRetailCompany(req, res);
+        if (!companyId) return;
+
+        const name = String(req.body?.name ?? "").trim();
+        if (!name) return res.status(400).json({ message: "Brand name is required" });
+
+        const brand = await getOrCreateBrand(db, companyId, name);
+        res.status(201).json(brand);
       } catch (error) {
         res.status(400).json({ message: getErrorMessage(error) });
       }

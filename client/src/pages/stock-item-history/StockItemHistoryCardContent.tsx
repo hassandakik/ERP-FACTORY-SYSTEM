@@ -146,52 +146,7 @@ export function StockItemHistoryCardContent({
           )}
           {shownMonths.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
-            return (
-              <ResponsiveDataListItem
-                key={month.month}
-                className={hasData ? "cursor-pointer" : "opacity-50"}
-                onClick={() => hasData && handleMonthClick(month.month)}
-                data-testid={`row-month-${month.month}`}
-              >
-                <ResponsiveDataListHeader>
-                  <ResponsiveDataListTitle>
-                    {hasData ? (
-                      <button type="button" className="text-start hover:underline">
-                        {month.monthName}
-                      </button>
-                    ) : (
-                      month.monthName
-                    )}
-                  </ResponsiveDataListTitle>
-                </ResponsiveDataListHeader>
-                <ResponsiveDataListFields>
-                  <ResponsiveDataListField
-                    label="Inward quantity"
-                    value={month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Inward value"
-                    value={month.inwardValue > 0 ? formatAmount(month.inwardValue) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Outward quantity"
-                    value={month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Outward value"
-                    value={month.outwardValue > 0 ? formatAmount(month.outwardValue) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Closing quantity"
-                    value={month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : "—"}
-                  />
-                  <ResponsiveDataListField
-                    label="Closing value"
-                    value={month.closingValue !== 0 ? formatAmount(month.closingValue) : "—"}
-                  />
-                </ResponsiveDataListFields>
-              </ResponsiveDataListItem>
-            );
+            return renderResponsiveDataListItem(month, hasData, handleMonthClick, formatNumber, formatAmount);
           })}
         </ResponsiveDataList>
 
@@ -222,5 +177,63 @@ export function StockItemHistoryCardContent({
         )}
       </div>
     </CardContent>
+  );
+}
+
+function renderResponsiveDataListItem(
+  month: NonNullable<NonNullable<ReturnType<typeof useStockItemHistoryState>["data"]>["monthlyData"]>[number],
+  hasData: boolean,
+  handleMonthClick: (month: number) => void,
+  formatNumber: (num: number, decimals?: number) => string,
+  formatAmount: (
+    amount: number | string | null | undefined,
+    currency?: import("../../contexts/CurrencyContextValueProvider").Currency
+  ) => string
+) {
+  return (
+    <ResponsiveDataListItem
+      key={month.month}
+      className={hasData ? "cursor-pointer" : "opacity-50"}
+      onClick={() => hasData && handleMonthClick(month.month)}
+      data-testid={`row-month-${month.month}`}
+    >
+      <ResponsiveDataListHeader>
+        <ResponsiveDataListTitle>
+          {hasData ? (
+            <button type="button" className="text-start hover:underline">
+              {month.monthName}
+            </button>
+          ) : (
+            month.monthName
+          )}
+        </ResponsiveDataListTitle>
+      </ResponsiveDataListHeader>
+      <ResponsiveDataListFields>
+        <ResponsiveDataListField
+          label="Inward quantity"
+          value={month.inwardQty > 0 ? formatNumber(month.inwardQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Inward value"
+          value={month.inwardValue > 0 ? formatAmount(month.inwardValue) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Outward quantity"
+          value={month.outwardQty > 0 ? formatNumber(month.outwardQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Outward value"
+          value={month.outwardValue > 0 ? formatAmount(month.outwardValue) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Closing quantity"
+          value={month.closingQty !== 0 ? formatNumber(month.closingQty, 0) : "—"}
+        />
+        <ResponsiveDataListField
+          label="Closing value"
+          value={month.closingValue !== 0 ? formatAmount(month.closingValue) : "—"}
+        />
+      </ResponsiveDataListFields>
+    </ResponsiveDataListItem>
   );
 }

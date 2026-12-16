@@ -8,6 +8,17 @@
     ]
   },
   {
+    "version": "3.11.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
     "version": "3.11.8",
     "date": "2026-12-16",
     "changes": [

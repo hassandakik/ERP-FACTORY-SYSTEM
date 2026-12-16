@@ -1,3 +1,4 @@
+import { useReportQueries, invalidPressingPeriod } from "./useReportQueries";
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import type { PressingReportColumn, PressingReportFilters } from "@shared/pressingReportContracts";
 import {
   fetchPressingReport,
-  fetchCompletePressingReport,
   type PressingCondensedRow,
   type PressingDetailRow,
   pressingKpiWorkers,
@@ -68,8 +68,14 @@ export function usePressingHistoryReportState({
   });
   const [search, setSearch] = useState("");
   const [headerScope, setHeaderScope] = useState({ companyId, userId, mode: filters.mode, value: "" });
-  const headerFilters = headerScope.companyId === companyId && headerScope.userId === userId && headerScope.mode === filters.mode ? headerScope.value : "";
-  const setHeaderFilters = (value: string) => { setHeaderScope({ companyId, userId, mode: filters.mode, value }); setFilters(current => ({ ...current, page: 1 })); };
+  const headerFilters =
+    headerScope.companyId === companyId && headerScope.userId === userId && headerScope.mode === filters.mode
+      ? headerScope.value
+      : "";
+  const setHeaderFilters = (value: string) => {
+    setHeaderScope({ companyId, userId, mode: filters.mode, value });
+    setFilters((current) => ({ ...current, page: 1 }));
+  };
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showCorrections, setShowCorrections] = useState(false);
@@ -81,26 +87,8 @@ export function usePressingHistoryReportState({
   const onHourlyData = useCallback((data: PressingHourlySnapshot | undefined, sourceCompanyId: number) => {
     setHourlySnapshot({ companyId: sourceCompanyId, data });
   }, []);
-  const invalidDates = Boolean(
-    filters.from &&
-    filters.to &&
-    (filters.from > filters.to ||
-      (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
-  );
-  const key = [ROOT, "data", companyId, userId];
-
-  const options = useQuery<PressingReportOptions>({
-    queryKey: [ROOT, "options", companyId, userId],
-    enabled: active,
-    queryFn: async () => {
-      const response = await fetch(ROOT + "/options", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Could not load pressing filter options");
-      return response.json();
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-  });
+  const hasInvalidPeriod = () => invalidPressingPeriod(filters);
+  const { options, key, invalidDates } = usePressingOptions(hasInvalidPeriod, companyId, userId, active);
   useEffect(() => {
     const day = options.data?.serverToday;
     if (simpleMode || !day || initialDate) return;
@@ -111,30 +99,32 @@ export function usePressingHistoryReportState({
     if (options.data?.serverToday) setHourlyDay(options.data.serverToday);
   }, [companyId, options.data?.serverToday]);
 
-  const baseReport = useQuery({
-    queryKey: [...key, { ...filters, page: 1 }],
-    enabled: active && !invalidDates,
-    queryFn: () => fetchPressingReport({ ...filters, page: 1 }),
-    staleTime: 0,
-    refetchInterval: active ? 30000 : false,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
-  const history = useQuery({
-    queryKey: [...key, "complete-history", { ...filters, page: 1 }, headerFilters],
-    enabled: active && historyExpanded && !invalidDates,
-    queryFn: ({ signal }) => fetchCompletePressingReport(filters, companyId, headerFilters, signal),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
+  const { baseReport, history } = useReportQueries({
+    key,
+    filters,
+    active,
+    invalidDates,
+    historyExpanded,
+    companyId,
+    headerFilters,
   });
   const fullReport = history.isError || invalidDates ? undefined : history.data;
   const actualPage = Math.min(filters.page, Math.max(1, Math.ceil((fullReport?.total ?? 0) / filters.limit)));
-  const report = historyExpanded ? {
-    ...history,
-    data: fullReport ? { ...fullReport, page: actualPage, rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit) } : undefined,
-  } : baseReport;
+  const report = historyExpanded
+    ? {
+        ...history,
+        data: fullReport
+          ? {
+              ...fullReport,
+              page: actualPage,
+              rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit),
+            }
+          : undefined,
+      }
+    : baseReport;
   useEffect(() => {
-    if (historyExpanded && fullReport && actualPage !== filters.page) setFilters(current => ({ ...current, page: actualPage }));
+    if (historyExpanded && fullReport && actualPage !== filters.page)
+      setFilters((current) => ({ ...current, page: actualPage }));
   }, [historyExpanded, fullReport, actualPage, filters.page]);
   const update = (value: Partial<PressingReportFilters>) => {
     if (value.mode && value.mode !== filters.mode) setHeaderScope({ companyId, userId, mode: value.mode, value: "" });
@@ -145,18 +135,7 @@ export function usePressingHistoryReportState({
   const productionDay = hourlyDay || options.data?.serverToday;
   // Keep the worker scoreboard independent. Supervisors also need to see
   // confirmed scans made by admin and other non-scoreboard accounts.
-  const allConfirmed = useQuery({
-    queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
-    enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
-    queryFn: () => fetchPressingReport({
-      from: productionDay, to: productionDay, fromTime: "07:00", toTime: "16:59",
-      status: "active", mode: "condensed", page: 1, limit: 1,
-    }),
-    staleTime: 0,
-    refetchInterval: active ? 30000 : false,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
+  const allConfirmed = useAllConfirmed({ companyId, userId, productionDay, active, simpleMode, canSeeEveryone });
   const summary = report.data?.summary;
   const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
   // The four daily KPI cards are the sum of the exact same 07:00–17:00
@@ -184,6 +163,7 @@ export function usePressingHistoryReportState({
     update({
       userId: filters.userId === selectedId ? undefined : selectedId,
     });
+  const reportFilters = { filters, headerFilters, setHeaderFilters, search, setFilters, setSearch };
   return {
     active,
     allConfirmed,
@@ -195,10 +175,8 @@ export function usePressingHistoryReportState({
     condensed,
     detail,
     exporting,
-    filters,
+    ...reportFilters,
     fullReport,
-    headerFilters,
-    setHeaderFilters,
     historyExpanded,
     hourlyDay,
     invalidDates,
@@ -209,13 +187,10 @@ export function usePressingHistoryReportState({
     pageCount,
     report,
     sameHourlyDay,
-    search,
     selectWorker,
     setExporting,
-    setFilters,
     setHistoryExpanded,
     setHourlyDay,
-    setSearch,
     setShowCorrections,
     showCorrections,
     simpleMode,
@@ -227,4 +202,59 @@ export function usePressingHistoryReportState({
     weightOptions,
     workers,
   };
+}
+
+function usePressingOptions(hasInvalidPeriod: () => boolean, companyId: number, userId: string, active: boolean) {
+  const invalidDates = hasInvalidPeriod();
+  const key = [ROOT, "data", companyId, userId];
+
+  const options = useQuery<PressingReportOptions>({
+    queryKey: [ROOT, "options", companyId, userId],
+    enabled: active,
+    queryFn: async () => {
+      const response = await fetch(ROOT + "/options", { credentials: "include", cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load pressing filter options");
+      return response.json();
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+  });
+  return { options, key, invalidDates };
+}
+
+function useAllConfirmed({
+  companyId,
+  userId,
+  productionDay,
+  active,
+  simpleMode,
+  canSeeEveryone,
+}: {
+  companyId: number;
+  userId: string;
+  productionDay: string | undefined;
+  active: boolean;
+  simpleMode: boolean;
+  canSeeEveryone: boolean;
+}) {
+  return useQuery({
+    queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
+    enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
+    queryFn: () =>
+      fetchPressingReport({
+        from: productionDay,
+        to: productionDay,
+        fromTime: "07:00",
+        toTime: "16:59",
+        status: "active",
+        mode: "condensed",
+        page: 1,
+        limit: 1,
+      }),
+    staleTime: 0,
+    refetchInterval: active ? 30000 : false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
 }

@@ -1,10 +1,10 @@
 // Extracted from ./ProformaCard.tsx
-import { BookmarkCheck, Pencil, Plus, RefreshCw } from "lucide-react";
+import { BookmarkCheck,Pencil,Plus,RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { downloadFromUrl,exportFileName } from "@/lib/exportFile";
 import { invoicingProformaEditPath } from "@/lib/factoryProformaEditRoutes";
-import type { Proforma, ProformaLine } from "./types";
+import type { Proforma,ProformaLine } from "./types";
 import { ProformaLinesTable } from "./ProformaLinesTable";
 import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { useToast } from "@/hooks/use-toast";

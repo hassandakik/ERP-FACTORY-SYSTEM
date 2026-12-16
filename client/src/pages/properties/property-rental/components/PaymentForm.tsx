@@ -140,13 +140,7 @@ export function PaymentForm({
               }))
             }
           >
-            <SelectTrigger
-              className="h-9 w-full text-sm"
-              data-testid={`select-${testIdPrefix}-payment-currency`}
-              aria-label="Currency"
-            >
-              <SelectValue />
-            </SelectTrigger>
+            {renderCurrency(testIdPrefix)}
             <SelectContent>
               {CURRENCIES.filter((c) => (contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW")).map((c) => (
                 <SelectItem key={c} value={c}>
@@ -240,6 +234,17 @@ export function PaymentForm({
   );
 }
 
+function renderCurrency(testIdPrefix: string) {
+  return (
+    <SelectTrigger
+      className="h-9 w-full text-sm"
+      data-testid={`select-${testIdPrefix}-payment-currency`}
+      aria-label="Currency"
+    >
+      <SelectValue />
+    </SelectTrigger>
+  );
+}
 // ──────────────────────────────────────────────────────────
 // TAB 2: MODIFY RENT
 // ──────────────────────────────────────────────────────────

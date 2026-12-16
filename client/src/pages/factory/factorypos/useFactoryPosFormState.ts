@@ -1,3 +1,5 @@
+import { usePosDirectories } from "./usePosDirectories";
+import { buildIdFields } from "./buildIdFields";
 // Extracted from ./useFactoryPosProductEntry.ts
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,9 +14,7 @@ import type {
   ExpenseRow,
   InventoryItem,
   ParsedExpense,
-  PosCustomer,
   PosLedgerAccount,
-  PosLocation,
   PosSale,
   SavedSale,
 } from "./types";
@@ -35,14 +35,17 @@ export function useFactoryPosFormState() {
     return p ? parseInt(p) : null;
   })();
 
-  const [locationId, setLocationId] = useState<string>("");
-  const [customerName, setCustomerName] = useState("");
-  const [paymentType, setPaymentType] = useState<"CASH" | "CREDIT">("CASH");
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
-  const [notes, setNotes] = useState("");
-  const [txDate, setTxDate] = useState(getAppDate());
-  const [currencyCode, setCurrencyCode] = useState("USD");
-  const [cashAccountId, setCashAccountId] = useState<string>("");
+  const saleHeader = useSaleHeader();
+  const {
+    setCashAccountId,
+    setCurrencyCode,
+    setCustomerName,
+    setLocationId,
+    setNotes,
+    setPaymentType,
+    setSelectedCustomerId,
+    setTxDate,
+  } = saleHeader;
   const [rows, setRows] = useState<CartRow[]>([emptyRow("1")]);
   const [expenseRows, setExpenseRows] = useState<ExpenseRow[]>([]);
   const [search, setSearch] = useState("");
@@ -63,23 +66,16 @@ export function useFactoryPosFormState() {
   const [mobileRowTarget, setMobileRowTarget] = useState<number | null>(null);
 
   // Queries
-  const { data: locations } = useQuery<PosLocation[]>({
-    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-  const { data: allCustomers } = useQuery<PosCustomer[]>({
-    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
+  const { locations, allCustomers } = usePosDirectories(selectedCompany);
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
-    queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, locationId),
+    queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, saleHeader.locationId),
     queryFn: async () => {
-      if (!locationId) return [];
-      const res = await fetch(`/api/factory/location-inventory/${locationId}`, { credentials: "include" });
+      if (!saleHeader.locationId) return [];
+      const res = await fetch(`/api/factory/location-inventory/${saleHeader.locationId}`, { credentials: "include" });
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!locationId && Boolean(selectedCompany?.id),
+    enabled: !!saleHeader.locationId && Boolean(selectedCompany?.id),
   });
   // Factory POS needs cash and deduction options even when the user has no
   // general Accounting module access. This endpoint is read-only, limited to
@@ -88,17 +84,7 @@ export function useFactoryPosFormState() {
     data: ledgerAccounts,
     isLoading: accountOptionsLoading,
     isError: accountOptionsError,
-  } = useQuery<PosLedgerAccount[]>({
-    queryKey: ["/api/factory/pos/account-options", selectedCompany?.id],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/pos/account-options", { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load Factory POS payment accounts");
-      return (await response.json()) as PosLedgerAccount[];
-    },
-    enabled: !!selectedCompany?.id,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  } = usePaymentAccounts(selectedCompany);
   const cashAccounts = (ledgerAccounts || []).filter((a) => a.accountType === "Cash");
 
   // Company changes invalidate every local draft selection, not just the cash account.
@@ -114,7 +100,7 @@ export function useFactoryPosFormState() {
     setVoidId(null);
     setEditLoaded(false);
     setShowPrintDialog(false);
-  }, [selectedCompany?.id]);
+  }, [selectedCompany?.id, setCashAccountId, setCustomerName, setLocationId, setSelectedCustomerId]);
   const { data: salesHistory, isLoading: salesLoading } = useQuery<FactoryPosSalesHistory>({
     queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id, "history"),
     queryFn: ({ signal }) => loadFactoryPosSalesHistory(signal),
@@ -174,20 +160,25 @@ export function useFactoryPosFormState() {
     if (editSaleData.expensesJson) {
       try {
         const expArr = JSON.parse(editSaleData.expensesJson);
-        setExpenseRows(
-          expArr.map((e: ParsedExpense) => ({
-            id: String(Date.now() + Math.random()),
-            accountId: String(e.accountId),
-            description: e.description || "",
-            amount: String(e.amount),
-          }))
-        );
+        setExpenseRows(expArr.map((e: ParsedExpense) => buildIdFields(e)));
       } catch {
         /* ignore */
       }
     }
     setEditLoaded(true);
-  }, [editSaleData, editLoaded, selectedCompany?.id]);
+  }, [
+    editSaleData,
+    editLoaded,
+    selectedCompany?.id,
+    setCashAccountId,
+    setCurrencyCode,
+    setCustomerName,
+    setLocationId,
+    setNotes,
+    setPaymentType,
+    setSelectedCustomerId,
+    setTxDate,
+  ]);
   return {
     selectedCompany,
     toast,
@@ -195,22 +186,7 @@ export function useFactoryPosFormState() {
     printRef,
     inputRefs,
     editSaleId,
-    locationId,
-    setLocationId,
-    customerName,
-    setCustomerName,
-    paymentType,
-    setPaymentType,
-    selectedCustomerId,
-    setSelectedCustomerId,
-    notes,
-    setNotes,
-    txDate,
-    setTxDate,
-    currencyCode,
-    setCurrencyCode,
-    cashAccountId,
-    setCashAccountId,
+    ...saleHeader,
     rows,
     setRows,
     expenseRows,
@@ -253,4 +229,46 @@ export function useFactoryPosFormState() {
     printUserName,
     editSaleData,
   };
+}
+
+function useSaleHeader() {
+  const [locationId, setLocationId] = useState<string>("");
+  const [customerName, setCustomerName] = useState("");
+  const [paymentType, setPaymentType] = useState<"CASH" | "CREDIT">("CASH");
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [notes, setNotes] = useState("");
+  const [txDate, setTxDate] = useState(getAppDate());
+  const [currencyCode, setCurrencyCode] = useState("USD");
+  const [cashAccountId, setCashAccountId] = useState<string>("");
+  return {
+    locationId,
+    setLocationId,
+    customerName,
+    setCustomerName,
+    paymentType,
+    setPaymentType,
+    selectedCustomerId,
+    setSelectedCustomerId,
+    notes,
+    setNotes,
+    txDate,
+    setTxDate,
+    currencyCode,
+    setCurrencyCode,
+    cashAccountId,
+    setCashAccountId,
+  };
+}
+function usePaymentAccounts(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]) {
+  return useQuery<PosLedgerAccount[]>({
+    queryKey: ["/api/factory/pos/account-options", selectedCompany?.id],
+    queryFn: async () => {
+      const response = await fetch("/api/factory/pos/account-options", { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to load Factory POS payment accounts");
+      return (await response.json()) as PosLedgerAccount[];
+    },
+    enabled: !!selectedCompany?.id,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
 }

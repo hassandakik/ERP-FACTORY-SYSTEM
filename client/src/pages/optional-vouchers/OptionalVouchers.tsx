@@ -50,20 +50,7 @@ export default function OptionalVouchers() {
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header ── */}
-      <PageHeader
-        title="Optional Vouchers"
-        subtitle="Draft vouchers pending edit or finalization"
-        icon={<FileText className="h-5 w-5" />}
-        meta={
-          !isLoading &&
-          !isError &&
-          vouchers.length > 0 && (
-            <Badge variant="secondary" className="text-xs sm:text-sm px-2 py-0.5" data-testid="text-voucher-count">
-              {vouchers.length} draft{vouchers.length !== 1 ? "s" : ""}
-            </Badge>
-          )
-        }
-      />
+      {renderOptionalVouchers(isLoading, isError, vouchers)}
 
       {/* Shared ERP search, desktop filters and phone filter sheet. */}
       <ErpListFilters
@@ -101,20 +88,7 @@ export default function OptionalVouchers() {
             />
           </>
         }
-        actions={
-          hasFilters ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearFilters}
-              data-testid="button-clear-filters"
-              className="gap-1.5"
-            >
-              <X className="h-4 w-4" />
-              Clear
-            </Button>
-          ) : undefined
-        }
+        actions={hasFilters ? renderClearFiltersButton(clearFilters) : undefined}
       />
 
       {/* ── Stats pill bar ── */}
@@ -225,5 +199,37 @@ export default function OptionalVouchers() {
         }}
       />
     </div>
+  );
+}
+
+function renderOptionalVouchers(
+  isLoading: boolean,
+  isError: boolean,
+  vouchers: ReturnType<typeof useOptionalVouchersState>["vouchers"]
+) {
+  return (
+    <PageHeader
+      title="Optional Vouchers"
+      subtitle="Draft vouchers pending edit or finalization"
+      icon={<FileText className="h-5 w-5" />}
+      meta={
+        !isLoading &&
+        !isError &&
+        vouchers.length > 0 && (
+          <Badge variant="secondary" className="text-xs sm:text-sm px-2 py-0.5" data-testid="text-voucher-count">
+            {vouchers.length} draft{vouchers.length !== 1 ? "s" : ""}
+          </Badge>
+        )
+      }
+    />
+  );
+}
+
+function renderClearFiltersButton(clearFilters: () => void) {
+  return (
+    <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="button-clear-filters" className="gap-1.5">
+      <X className="h-4 w-4" />
+      Clear
+    </Button>
   );
 }

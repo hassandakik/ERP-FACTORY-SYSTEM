@@ -1,8 +1,8 @@
 // Extracted from ./useProductComparisonChartsState.tsx
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData,useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { buildAutomaticComparisonRanges, isValidComparisonRange } from "./utils";
+import { buildAutomaticComparisonRanges,isValidComparisonRange } from "./utils";
 import type { useProductComparisonFilters } from "./useProductComparisonFilters";
 
 export function useProductComparisonReports({

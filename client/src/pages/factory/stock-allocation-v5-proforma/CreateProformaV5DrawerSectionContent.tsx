@@ -1,3 +1,4 @@
+import { formatQuantity } from "@/lib/formatNumber";
 // Extracted from ./CreateProformaV5DrawerSection.tsx
 import { NumericInput } from "@/components/ui/numeric-input";
 import { AlertTriangle } from "lucide-react";
@@ -65,7 +66,12 @@ export function CreateProformaV5DrawerSectionContent({
     <tbody>
       {visibleRows.map((row, idx) => {
         const rawVal = quantities[row.articleCode] ?? "";
-        const { qty, request, shortage, shortBy } = stockRequest(rawVal, row.currentStock, sendToLoading, n);
+        const parsed = parseInt(rawVal);
+        const qty = isNaN(parsed) ? 0 : parsed;
+        const request = sendToLoading && n > 0 ? qty * n : qty;
+        const balance = (row.currentStock ?? 0) - request;
+        const shortage = request > 0 && balance < 0;
+        const shortBy = Math.abs(balance);
         const hasError = !!errors[`qty_${row.articleCode}`];
 
         return (
@@ -93,7 +99,7 @@ export function CreateProformaV5DrawerSectionContent({
             </td>
 
             <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
-              {formatNumber(row.currentStock ?? 0)}
+              {formatQuantity(row.currentStock ?? 0)}
             </td>
             <td
               className={cn(
@@ -111,24 +117,17 @@ export function CreateProformaV5DrawerSectionContent({
 
             <td className="border-e px-2 py-2.5">
               <div className="flex flex-col gap-0.5 items-center">
-                <NumericInput
-                  ref={(el) => {
-                    qtyRefs.current[idx] = el;
-                  }}
-                  min={0}
-                  value={rawVal}
-                  onChange={(e) => handleQtyChange(row.articleCode, e.target.value)}
-                  onKeyDown={(e) => handleQtyKeyDown(e, idx)}
-                  onFocus={(e) => e.target.select()}
-                  placeholder="0"
-                  className={cn(
-                    "h-7 text-center text-xs font-mono w-20 px-1 tabular-nums",
-                    hasError && "border-destructive",
-                    shortage && !hasError && "border-warning",
-                    qty > 0 && !shortage && !hasError && "border-blue-400 dark:border-blue-500"
-                  )}
-                  data-testid={`input-v5-qty-${row.articleCode}`}
-                />
+                {renderNumericInput({
+                  qtyRefs,
+                  idx,
+                  rawVal,
+                  handleQtyChange,
+                  row,
+                  handleQtyKeyDown,
+                  hasError,
+                  shortage,
+                  qty,
+                })}
                 {hasError && <span className="text-[11px] text-destructive">{errors[`qty_${row.articleCode}`]}</span>}
                 {shortage && !hasError && (
                   <span className="text-[11px] text-warning-soft-foreground flex items-center gap-0.5 whitespace-nowrap">
@@ -144,17 +143,7 @@ export function CreateProformaV5DrawerSectionContent({
               const product = map.get(row.articleCode);
               const weightPerBale = parseFloat(product?.weightPerBaleKg || "0");
               const rowKg = qty > 0 && weightPerBale > 0 ? qty * weightPerBale : null;
-              return (
-                <td className="border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
-                  {rowKg != null ? (
-                    <span className="text-foreground font-medium">
-                      {formatNumber(rowKg, { maximumFractionDigits: 1 })} kg
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground/40">—</span>
-                  )}
-                </td>
-              );
+              return renderTd(rowKg);
             })()}
 
             {sendToLoading && n > 0 && (
@@ -246,13 +235,57 @@ export function CreateProformaV5DrawerSectionContent({
   );
 }
 
-function stockRequest(rawVal: string, currentStock: number | undefined, sendToLoading: boolean, n: number) {
-  const parsed = parseInt(rawVal);
-  const qty = isNaN(parsed) ? 0 : parsed;
-  const request = sendToLoading && n > 0 ? qty * n : qty;
-  const balance = (currentStock ?? 0) - request;
-  const shortage = request > 0 && balance < 0;
-  const shortBy = Math.abs(balance);
+function renderNumericInput({
+  qtyRefs,
+  idx,
+  rawVal,
+  handleQtyChange,
+  row,
+  handleQtyKeyDown,
+  hasError,
+  shortage,
+  qty,
+}: {
+  qtyRefs: React.RefObject<(HTMLInputElement | null)[]>;
+  idx: number;
+  rawVal: string;
+  handleQtyChange: (code: string, val: string) => void;
+  row: import("../createproformav5drawer/types").ArticleRow;
+  handleQtyKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, rowIdx: number) => void;
+  hasError: boolean;
+  shortage: boolean;
+  qty: number;
+}) {
+  return (
+    <NumericInput
+      ref={(el) => {
+        qtyRefs.current[idx] = el;
+      }}
+      min={0}
+      value={rawVal}
+      onChange={(e) => handleQtyChange(row.articleCode, e.target.value)}
+      onKeyDown={(e) => handleQtyKeyDown(e, idx)}
+      onFocus={(e) => e.target.select()}
+      placeholder="0"
+      className={cn(
+        "h-7 text-center text-xs font-mono w-20 px-1 tabular-nums",
+        hasError && "border-destructive",
+        shortage && !hasError && "border-warning",
+        qty > 0 && !shortage && !hasError && "border-blue-400 dark:border-blue-500"
+      )}
+      data-testid={`input-v5-qty-${row.articleCode}`}
+    />
+  );
+}
 
-  return { qty, request, shortage, shortBy };
+function renderTd(rowKg: number | null) {
+  return (
+    <td className="border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs text-muted-foreground">
+      {rowKg != null ? (
+        <span className="text-foreground font-medium">{formatNumber(rowKg, { maximumFractionDigits: 1 })} kg</span>
+      ) : (
+        <span className="text-muted-foreground/40">—</span>
+      )}
+    </td>
+  );
 }

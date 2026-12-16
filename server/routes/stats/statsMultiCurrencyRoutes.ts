@@ -22,31 +22,7 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   // History drill-down shared by ERP and Factory Net Position. Factory scope is
   // the same pinned company the Factory Net Position report itself uses.
   // Read-only: never create a voucher for an unrealized FX presentation line.
-  app.get("/api/accounts/multi-currency/fx-activity", requireAuth, requireNonPOS, async (req, res) => {
-    // ERP Accounts scope only. Factory uses /api/factory/net-position/fx-activity,
-    // which is governed by Factory Net Position's own page permission.
-    const companyId = req.session.currentCompanyId;
-    if (!companyId) return res.status(400).json({ message: "No company selected" });
-    res.setHeader("Cache-Control", "private, no-store");
-    try {
-      return res.json(
-        await loadNetPositionFxActivity({
-          companyId,
-          factory: false,
-          from: req.query.from,
-          to: req.query.to,
-          view: req.query.view,
-          sourceKey: req.query.sourceKey,
-        })
-      );
-    } catch (error) {
-      if (error instanceof Error && /Invalid history date|History start date|Invalid FX history/.test(error.message)) {
-        return res.status(400).json({ message: error.message });
-      }
-      logger.error("FX history evidence failed", { companyId, error });
-      return res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  registerFxActivity(app);
 
   // Phase 5: audit-friendly effective rates for a selected company-local date.
   // Historical ACCOUNT balances remain booked at their original USD basis.
@@ -92,7 +68,12 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
   // snapshot is translated; historical/as-of views retain locked posted USD.
   // Group Net Position captures this wrapper too, keeping one projection.
   app.use(async (req, res, next) => {
-    if (req.method !== "GET" || req.path !== "/api/stats/net-profit" || req.query.toDate || req.query.inventoryReconciliation === "1")
+    if (
+      req.method !== "GET" ||
+      req.path !== "/api/stats/net-profit" ||
+      req.query.toDate ||
+      req.query.inventoryReconciliation === "1"
+    )
       return next();
     const companyId = req.session.currentCompanyId;
     // Mali uses booked FX in both live and dated management balances.
@@ -149,6 +130,34 @@ export function registerStatsMultiCurrencyRoutes(app: Express) {
       logger.error("Multi-currency account summary failed:", {
         error: error,
       });
+      return res.status(500).json({ message: getErrorMessage(error) });
+    }
+  });
+}
+
+function registerFxActivity(app: Express) {
+  app.get("/api/accounts/multi-currency/fx-activity", requireAuth, requireNonPOS, async (req, res) => {
+    // ERP Accounts scope only. Factory uses /api/factory/net-position/fx-activity,
+    // which is governed by Factory Net Position's own page permission.
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    res.setHeader("Cache-Control", "private, no-store");
+    try {
+      return res.json(
+        await loadNetPositionFxActivity({
+          companyId,
+          factory: false,
+          from: req.query.from,
+          to: req.query.to,
+          view: req.query.view,
+          sourceKey: req.query.sourceKey,
+        })
+      );
+    } catch (error) {
+      if (error instanceof Error && /Invalid history date|History start date|Invalid FX history/.test(error.message)) {
+        return res.status(400).json({ message: error.message });
+      }
+      logger.error("FX history evidence failed", { companyId, error });
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });

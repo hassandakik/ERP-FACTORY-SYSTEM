@@ -1,10 +1,10 @@
+import { formatUsd } from "@/lib/moneyDisplay";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { DataTable } from "@/components/ui/data-table";
-import { API } from "@/lib/api/endpoints";
-import { formatUsd } from "@/lib/moneyDisplay";
 
 type JournalEntry = {
   id: number;
@@ -19,11 +19,7 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
   const [open, setOpen] = useState(false);
   const sameCompany = companyId === selectedCompany?.id;
   const { data, isPending, isError } = useQuery<JournalEntry[]>({
-    queryKey: companyDataKey(
-      `${API.vouchers.root.path}/${journalId}/view-entries`,
-      companyId,
-      "offload-receipt-journal"
-    ),
+    queryKey: companyDataKey(erpEndpoints.voucherEntries(journalId), companyId, "offload-receipt-journal"),
     enabled: sameCompany && open,
     ...frontendQueryPolicies.live,
   });
@@ -40,11 +36,20 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
           aria-label="Offload accounting journal"
           rows={data}
           rowKey={(entry) => entry.id}
-          mobileLayout="scroll"
           columns={[
             { id: "account", header: "Account", cell: (entry) => entry.accountName ?? "Account entry" },
-            { id: "debit", header: "Debit", numeric: true, cell: (entry) => formatUsd(entry.debitAmount ?? 0) },
-            { id: "credit", header: "Credit", numeric: true, cell: (entry) => formatUsd(entry.creditAmount ?? 0) },
+            {
+              id: "debit",
+              header: "Debit",
+              numeric: true,
+              cell: (entry) => formatUsd(Number(entry.debitAmount ?? 0)),
+            },
+            {
+              id: "credit",
+              header: "Credit",
+              numeric: true,
+              cell: (entry) => formatUsd(Number(entry.creditAmount ?? 0)),
+            },
           ]}
         />
       )}

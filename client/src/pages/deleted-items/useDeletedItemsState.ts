@@ -121,28 +121,7 @@ export function useDeletedItemsState() {
     },
   });
 
-  const permanentDeleteMutation = useMutation({
-    mutationFn: async ({ type, id }: { type: string; id: number }) => {
-      return modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
-      toast({
-        title: "Permanently Deleted",
-        description: "The item has been permanently removed.",
-        variant: "destructive",
-      });
-      setConfirmDialog({ open: false, action: "delete", item: null });
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({
-        title: "Delete failed",
-        description: error.message || "Failed to permanently delete item",
-        variant: "destructive",
-      });
-    },
-  });
+  const permanentDeleteMutation = usePermanentDeleteMutation(modeApiRequest, toast, setConfirmDialog);
 
   const bulkDeleteMutation = useMutation({
     mutationFn: async (itemsToDelete: { type: string; id: number }[]) => {
@@ -279,4 +258,35 @@ export function useDeletedItemsState() {
     toggleItem,
     voucherEntries,
   };
+}
+
+function usePermanentDeleteMutation(
+  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
+  toast: ReturnType<typeof useToast>["toast"],
+  setConfirmDialog: React.Dispatch<
+    React.SetStateAction<{ open: boolean; action: "restore" | "delete"; item: DeletedItem | null }>
+  >
+) {
+  return useMutation({
+    mutationFn: async ({ type, id }: { type: string; id: number }) => {
+      return modeApiRequest("DELETE", `/api/deleted-items/${type}/${id}/permanent`);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["/api/deleted-items"] });
+      toast({
+        title: "Permanently Deleted",
+        description: "The item has been permanently removed.",
+        variant: "destructive",
+      });
+      setConfirmDialog({ open: false, action: "delete", item: null });
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({
+        title: "Delete failed",
+        description: error.message || "Failed to permanently delete item",
+        variant: "destructive",
+      });
+    },
+  });
 }

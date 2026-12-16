@@ -30,6 +30,8 @@ import {
   type SavedBrowserOperation,
   type BrowserQueueCounts,
 } from "./browserOutboxHelpers";
+import { owned } from "./updateBrowserOperation";
+export { updateBrowserOperation } from "./updateBrowserOperation";
 export {
   BROWSER_LOCAL_REF_BASE,
   UNSYNCED_STATES,
@@ -168,10 +170,6 @@ export async function listBrowserOperations(
     .sort((a, b) => a.createdAt - b.createdAt || a.localRef - b.localRef);
 }
 
-function owned(actor: BrowserActor, record: BrowserOperationRecord | undefined): record is BrowserOperationRecord {
-  return !!record && record.companyId === actor.companyId && record.userId === actor.userId;
-}
-
 export async function getBrowserOperation(actor: BrowserActor, id: string): Promise<BrowserOperationRecord | null> {
   const record = await db.browserOperations.get(id);
   return owned(actor, record) ? record : null;
@@ -243,28 +241,6 @@ export async function editBrowserOperation(
   };
   await db.browserOperations.put(updated);
   return updated;
-}
-
-/** Change a record's delivery state (only the owner's records). */
-export async function updateBrowserOperation(
-  actor: BrowserActor,
-  id: string,
-  patch: Partial<BrowserOperationRecord>
-): Promise<BrowserOperationRecord | null> {
-  return db.transaction("rw", db.browserOperations, async () => {
-    const current = await db.browserOperations.get(id);
-    if (!owned(actor, current)) return null;
-    const next = {
-      ...current,
-      ...patch,
-      id: current.id,
-      companyId: current.companyId,
-      userId: current.userId,
-      updatedAt: Date.now(),
-    };
-    await db.browserOperations.put(next);
-    return next;
-  });
 }
 
 /** Forget synced and discarded records older than the given age (storage management). */

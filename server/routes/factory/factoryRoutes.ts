@@ -87,19 +87,8 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         const priorityQueueOnly =
           ["PUT", "DELETE"].includes(req.method) && suffix === "loading-list/priority-scan-config";
         const readOnlyMetadata = ["loading-note", "hidden"].includes(suffix);
-        const statusTransition = req.method === "POST" && ["verify", "finalize-loading"].includes(suffix);
-        // A posted earlier truck must not prevent new physical bales being scanned
-        // into the still-open parent loading. The scan route enforces stock,
-        // duplicate, proforma and order-status rules in its own transaction.
-        const continuingLoadingScan = req.method === "POST" && suffix === "bales";
-        // The per-bale delete handler validates posted-trip ownership and live
-        // dispatch scans under the customer-order lock. Do not treat removing
-        // an unshipped item as a rewrite of a financially posted trip.
-        const continuingUnshippedRemoval = req.method === "DELETE" && /^bales\/\d+$/.test(suffix);
-        // Pricing has its own order-locked transaction: only unposted bales can change.
-        const scopedPricing =
-          (req.method === "POST" && ["reprice", "reprice-production", "apply-proforma-prices"].includes(suffix)) ||
-          (req.method === "PATCH" && suffix === "bales/reprice-article");
+        const { statusTransition, continuingLoadingScan, continuingUnshippedRemoval, scopedPricing } =
+          buildScopedPricing(req, suffix);
         // This one customer change route owns an atomic reversal/repost under
         // the parent order lock. All other legacy mutations remain guarded.
         const scopedCustomerChange = req.method === "PATCH" && suffix === "change-customer";
@@ -107,14 +96,16 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         // customer/capacity checks and signed reconciliation guard.
         const scopedProformaLink = req.method === "PATCH" && suffix === "link-proforma";
         if (
-          !scopedProformaLink &&
-          !scopedCustomerChange &&
-          !dispatchOperation &&
-          !priorityQueueOnly &&
-          !readOnlyMetadata &&
-          !statusTransition &&
-          !continuingLoadingScan &&
-          !continuingUnshippedRemoval &&
+          buildScopedProformaLink({
+            scopedProformaLink,
+            scopedCustomerChange,
+            dispatchOperation,
+            priorityQueueOnly,
+            readOnlyMetadata,
+            statusTransition,
+            continuingLoadingScan,
+            continuingUnshippedRemoval,
+          }) &&
           !scopedPricing
         ) {
           const companyId = Number(req.session.factoryCompanyId);
@@ -223,4 +214,52 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
   registerFactoryProductionWorkerLinkRoutes(app);
   registerFactoryTargetBonusRoutes(app);
   registerFactoryProductionTargetBonusReportRoutes(app, loadProductionTargetBonusHistory);
+}
+
+function buildScopedPricing(req: import("express").Request, suffix: string) {
+  const statusTransition = req.method === "POST" && ["verify", "finalize-loading"].includes(suffix);
+  // A posted earlier truck must not prevent new physical bales being scanned
+  // into the still-open parent loading. The scan route enforces stock,
+  // duplicate, proforma and order-status rules in its own transaction.
+  const continuingLoadingScan = req.method === "POST" && suffix === "bales";
+  // The per-bale delete handler validates posted-trip ownership and live
+  // dispatch scans under the customer-order lock. Do not treat removing
+  // an unshipped item as a rewrite of a financially posted trip.
+  const continuingUnshippedRemoval = req.method === "DELETE" && /^bales\/\d+$/.test(suffix);
+  // Pricing has its own order-locked transaction: only unposted bales can change.
+  const scopedPricing =
+    (req.method === "POST" && ["reprice", "reprice-production", "apply-proforma-prices"].includes(suffix)) ||
+    (req.method === "PATCH" && suffix === "bales/reprice-article");
+  return { statusTransition, continuingLoadingScan, continuingUnshippedRemoval, scopedPricing };
+}
+
+function buildScopedProformaLink({
+  scopedProformaLink,
+  scopedCustomerChange,
+  dispatchOperation,
+  priorityQueueOnly,
+  readOnlyMetadata,
+  statusTransition,
+  continuingLoadingScan,
+  continuingUnshippedRemoval,
+}: {
+  scopedProformaLink: boolean;
+  scopedCustomerChange: boolean;
+  dispatchOperation: boolean;
+  priorityQueueOnly: boolean;
+  readOnlyMetadata: boolean;
+  statusTransition: boolean;
+  continuingLoadingScan: boolean;
+  continuingUnshippedRemoval: boolean;
+}) {
+  return (
+    !scopedProformaLink &&
+    !scopedCustomerChange &&
+    !dispatchOperation &&
+    !priorityQueueOnly &&
+    !readOnlyMetadata &&
+    !statusTransition &&
+    !continuingLoadingScan &&
+    !continuingUnshippedRemoval
+  );
 }

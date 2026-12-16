@@ -6,11 +6,11 @@ import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRule
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
-import { useState, useMemo } from "react";
+import { useState,useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ChevronDown, ChevronRight, Tag } from "lucide-react";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { ChevronDown,ChevronRight,Tag } from "lucide-react";
 import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 

@@ -1,36 +1,9 @@
-import { GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
-/**
- * The arithmetic behind the ERP Net Position sales-profit comparison: how
- * Sales Report cost profit, Analytics indirect expenses and the company's
- * identified adjustments bridge to the Net Position balance or movement.
- * Pure functions over the two reports, so the card only fetches and renders.
- */
-import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import type { selectExpensePeriodReport } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
+import { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
+export { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
 
-export type SalesProfitReconciliation = {
-  whatWeHave: number;
-  whatWeOwe: number;
-  opening?: number;
-  closing?: number;
-  historicalStockDifference?: number;
-  lubumbashi?: { basis?: ErpNetPositionReconciliation["lubumbashiBasis"] };
-  kinshasa?: {
-    basis?: ErpNetPositionReconciliation["kinshasaBasis"];
-    accessCash: number;
-    salesReturns: number;
-    postedSales: number;
-    exactCost?: number;
-  };
-  jnahIncome?: { accessMoney: number; salesReturns: number };
-  mali?: { ledgerBasis?: number };
-  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
-  assets?: ReadonlyArray<{ name: string; value: number }>;
-  liabilities?: ReadonlyArray<{ name: string; value: number }>;
-  beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
-  auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
-};
+import { lubumbashiRows, managementComparison, managementDetails, positionTotals } from "./lubumbashiProfitRows";
 
 type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
 type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;
@@ -133,48 +106,6 @@ function stockValue(reconciliation: SalesProfitReconciliation) {
     stock.map(({ name, value }) => ({ label: name, value })),
     0
   );
-}
-
-function lubumbashiRows(
-  report: SalesProfitReconciliation,
-  totals: SalesTotals,
-  indirect: IndirectExpenses | undefined,
-  stock: number
-): Row[] {
-  const b = report.lubumbashi?.basis;
-  if (!b || !indirect) return [];
-  const category = (name: string) =>
-    differencePositionMoney(
-      report.assets?.find((row) => row.name === name)?.value ?? 0,
-      report.liabilities?.find((row) => row.name === name)?.value ?? 0
-    );
-  // Stock includes transit. Restore the cost already deducted by Sales Report,
-  // then remove capitalized purchases once. No use of the target Net Position.
-  const movement = differencePositionMoney(stock, b.stock);
-  const stockAdjustment = differencePositionMoney(differencePositionMoney(movement, -totals.totalCost), b.landed);
-  return [
-    { label: "Opening Balance Net Position", value: differencePositionMoney(b.stock, -b.accounts) },
-    { label: "Posted income compared with sales", value: differencePositionMoney(b.income, totals.totalSales) },
-    { label: "Stock adjustment", value: stockAdjustment },
-    ...indirect.managementAdjustments.map(({ name, amount }) => ({
-      label: name + " already in balances",
-      value: amount,
-    })),
-    {
-      label: "Worker advances compared with postings",
-      value: differencePositionMoney(category("Worker Advances"), b.worker),
-    },
-    {
-      label: "Rent balances compared with postings",
-      value: differencePositionMoney(category("Prepaid Rent") + category("Rent Payable"), b.rent),
-    },
-    { label: "Capital movements", value: b.capital },
-    { label: "Account migration clearing", value: b.transfers },
-    { label: "GC movement excluded before Dec 9", value: b.excludedGc },
-    { label: "Entries without a matching company ledger", value: b.missingLedger },
-    { label: "Unassigned entries", value: b.unassigned },
-    { label: "Inventory controls and voucher imbalance", value: differencePositionMoney(b.imbalance, b.controls) },
-  ];
 }
 
 /** Stock mixing the bridge adds back: none where income adjustments already explain it. */
@@ -315,7 +246,7 @@ export function detailRows(
   fromDate: string | undefined
 ): Array<readonly [string, number]> {
   const b = reconciliation.lubumbashi?.basis;
-  if (b) return managementDetails(b, reconciliation, fromDate);
+  if (b) return managementDetails(b, stockValue(reconciliation), reconciliation, fromDate);
   const { mali, beiraBasis } = reconciliation;
   const { mixing, otherDifference, showIncomeRows } = bridge;
   return [
@@ -353,55 +284,4 @@ export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kin
   if (reconciliation.beiraBasis)
     return "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount.";
   return "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.";
-}
-
-function managementComparison(
-  bridge: Bridge & { difference: number },
-  reconciliation: SalesProfitReconciliation,
-  fromDate?: string
-): Array<readonly [string, number]> {
-  const { mixing, otherDifference, difference } = bridge;
-  const management = fromDate === GC_LSHI_MOVEMENT_START;
-  const rows: Array<readonly [string, number]> = [];
-  if (management) rows.push(["Management opening on Dec 9, 2026", 0]);
-  else if (reconciliation.opening != null) rows.push(["Net Position at the start", reconciliation.opening]);
-  rows.push(["Profit after indirect expenses", bridge.operatingProfit ?? 0]);
-  if (mixing) rows.push(["Stock mixing already reflected in inventory", mixing]);
-  rows.push(...bridge.bridgeRows.filter((row) => row.value !== 0).map((row) => [row.label, row.value] as const));
-  rows.push(["Remaining difference", otherDifference ?? difference]);
-  rows.push([balanceLabel(fromDate), bridge.netPosition]);
-  if (management && reconciliation.opening != null)
-    rows.push(["Accounting balance at Dec 8 close", reconciliation.opening]);
-  if (reconciliation.closing != null) rows.push(["Accounting Net Position at the end", reconciliation.closing]);
-  return rows;
-}
-
-function managementDetails(
-  b: NonNullable<ErpNetPositionReconciliation["lubumbashiBasis"]>,
-  reconciliation: SalesProfitReconciliation,
-  fromDate?: string
-): Array<readonly [string, number]> {
-  return [
-    ...positionTotals(reconciliation, fromDate),
-    ...(!fromDate ? [["Opening stock", b.stock] as const, ["Opening accounts", b.accounts] as const] : []),
-    ["Stock movement including goods in transit", differencePositionMoney(stockValue(reconciliation), b.stock)],
-    ["Purchases, transit and direct costs", b.landed],
-    ["Posted income", b.income],
-    ["Inventory control entries", -b.controls],
-    ["Voucher debits minus credits", b.imbalance],
-  ];
-}
-
-function positionTotals(
-  reconciliation: SalesProfitReconciliation,
-  fromDate?: string
-): Array<readonly [string, number]> {
-  return [
-    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
-  ];
-}
-function balanceLabel(fromDate?: string) {
-  if (fromDate === GC_LSHI_MOVEMENT_START) return "Management balance";
-  return fromDate ? "Net Position change" : "Net Position balance";
 }

@@ -2,8 +2,8 @@
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Check, X, Pencil, RefreshCw } from "lucide-react";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Check,X,Pencil,RefreshCw } from "lucide-react";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { activationProps } from "@/lib/keyboardActivation";

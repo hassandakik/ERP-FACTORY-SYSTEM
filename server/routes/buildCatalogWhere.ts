@@ -138,7 +138,7 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
       `POSITION(${raw} IN ${field}) > 0${normalized ? ` OR POSITION(${normalized} IN regexp_replace(${field}, '[^[:alnum:]]+', '', 'g')) > 0` : ""}`;
     clauses.push(`(${match(productText)} OR ${match(variantText)})`);
   }
-  const photoFiltered = query.photoStatus === "with" || query.photoStatus === "without";
+  const photoFiltered = buildPhotoFiltered(query);
   if (photoFiltered) {
     const hasPhoto = `(EXISTS (
       SELECT 1 FROM jsonb_array_elements_text(p.image_urls) AS product_photo(url)
@@ -154,7 +154,16 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
   if (query.color) clauses.push(`LOWER(BTRIM(match_variant.color)) = ${add(query.color)}`);
   if (query.size) clauses.push(`LOWER(BTRIM(match_variant.size)) = ${add(query.size)}`);
   if (query.allowedLocationIds != null) {
-    clauses.push(`EXISTS (SELECT 1 FROM retail_variant_inventory scoped_inventory WHERE scoped_inventory.company_id = match_variant.company_id AND scoped_inventory.variant_id = match_variant.id AND scoped_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[]))`);
+    clauses.push(
+      `EXISTS (SELECT 1 FROM retail_variant_inventory scoped_inventory WHERE scoped_inventory.company_id = match_variant.company_id AND scoped_inventory.variant_id = match_variant.id AND scoped_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[]))`
+    );
+  }
+  function inventoryLocationClause(alias: "low_inventory" | "stock_inventory") {
+    return query.locationId
+      ? `AND ${alias}.location_id = ${add(query.locationId)}`
+      : query.allowedLocationIds != null
+        ? `AND ${alias}.location_id = ANY(${add(query.allowedLocationIds)}::int[])`
+        : "";
   }
   if (query.locationId) {
     clauses.push(`EXISTS (
@@ -165,7 +174,7 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
     )`);
   }
   if (query.stockStatus === "low") {
-    const locationClause = query.locationId ? `AND low_inventory.location_id = ${add(query.locationId)}` : query.allowedLocationIds != null ? `AND low_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[])` : "";
+    const locationClause = inventoryLocationClause("low_inventory");
     clauses.push(`EXISTS (
       SELECT 1 FROM retail_variant_inventory low_inventory
       WHERE low_inventory.company_id = match_variant.company_id
@@ -174,7 +183,7 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
         AND low_inventory.quantity <= match_variant.low_stock_threshold
     )`);
   } else if (query.stockStatus === "in" || query.stockStatus === "out") {
-    const locationClause = query.locationId ? `AND stock_inventory.location_id = ${add(query.locationId)}` : query.allowedLocationIds != null ? `AND stock_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[])` : "";
+    const locationClause = inventoryLocationClause("stock_inventory");
     const comparator = query.stockStatus === "in" ? "> 0" : "<= 0";
     clauses.push(`COALESCE((
       SELECT SUM(stock_inventory.quantity) FROM retail_variant_inventory stock_inventory
@@ -183,6 +192,10 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
     ), 0) ${comparator}`);
   }
   return clauses.join(" AND ");
+}
+
+function buildPhotoFiltered(query: CatalogQuery) {
+  return query.photoStatus === "with" || query.photoStatus === "without";
 }
 
 /** matchVariantRows is for facet queries joining the exact variant as match_variant. */

@@ -96,30 +96,12 @@ export function usePropertyRentalOverview(
 
   // Contracts carry their own recorded currency. Never label an unconverted
   // mixture as USD merely because the historical summary defaulted to dollars.
-  const contractTotalsAreUsd = hasSingleUsdBasis(
-    units
-      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
-      .map((unit) => ({ currency: unit.contract?.currency }))
+  const { currentBalance, scopedSnapshot, contractTotalsAreUsd } = useRentalBalance(
+    units,
+    showHistoricalPaid,
+    historyReconciliation,
+    selectedCompany
   );
-
-  // The two ledger-backed cards are independently usable even if payment-history
-  // reconciliation fails. The full reconciliation remains gated below.
-  const scopedSnapshot =
-    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
-  const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
-    queryKey: currentBalanceKey(selectedCompany?.id),
-    enabled: showHistoricalPaid && !!selectedCompany?.id,
-    queryFn: async () => {
-      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
-      return response.json();
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    refetchInterval: visibleTabInterval(30_000),
-    refetchIntervalInBackground: false,
-  });
   const currentRentAndCashBalance = currentBalance.isError ? null : (currentBalance.data?.rentAndCashBalance ?? null);
   const rentAndCashReady = currentRentAndCashBalance !== null;
   const guaranteeBalance = scopedSnapshot?.depositBalance ?? null;
@@ -175,4 +157,37 @@ export function usePropertyRentalOverview(
     paidLabel,
     paidFigure,
   };
+}
+
+function useRentalBalance(
+  units: import("./property-rental/types").Unit[],
+  showHistoricalPaid: boolean,
+  historyReconciliation: import("./property-rental/components/PaymentsReconciliation").ReconciliationSnapshot | null,
+  selectedCompany: import("../../contexts/useCompanySelectionState").Company | null
+) {
+  const contractTotalsAreUsd = hasSingleUsdBasis(
+    units
+      .filter((unit) => unit.contract && !unit.isInternalLeaseProjection)
+      .map((unit) => ({ currency: unit.contract?.currency }))
+  );
+
+  // The two ledger-backed cards are independently usable even if payment-history
+  // reconciliation fails. The full reconciliation remains gated below.
+  const scopedSnapshot =
+    showHistoricalPaid && historyReconciliation?.companyId === selectedCompany?.id ? historyReconciliation : null;
+  const currentBalance = useQuery<{ rentAndCashBalance: number | null }>({
+    queryKey: currentBalanceKey(selectedCompany?.id),
+    enabled: showHistoricalPaid && !!selectedCompany?.id,
+    queryFn: async () => {
+      const response = await apiRequest("GET", API.properties.rentalBalanceSummary.path);
+      return response.json();
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    refetchInterval: visibleTabInterval(30000),
+    refetchIntervalInBackground: false,
+  });
+  return { currentBalance, scopedSnapshot, contractTotalsAreUsd };
 }

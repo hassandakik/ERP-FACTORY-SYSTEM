@@ -1,4 +1,4 @@
-import type { Express, RequestHandler } from "express";
+import type { Express,RequestHandler } from "express";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";

@@ -1,11 +1,11 @@
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Package, Pencil } from "lucide-react";
+import { EmptyState,ErrorState } from "@/components/ui/page-state";
+import { Package,Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { baleHistoryExportColumns } from "./baleHistoryExport";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 
@@ -95,16 +95,7 @@ export function FactoryBaleProductAllMonths() {
               <SelectTrigger {...ALL_STATUS_FILTER}>
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                <SelectItem value="LOST">Lost</SelectItem>
-                <SelectItem value="LOADING">Loading</SelectItem>
-                <SelectItem value="SOLD">Sold</SelectItem>
-                <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELETED">Deleted</SelectItem>
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
           </div>
         </CardHeader>
@@ -264,5 +255,20 @@ export function FactoryBaleProductAllMonths() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All statuses</SelectItem>
+      <SelectItem value="IN_STOCK">In Stock</SelectItem>
+      <SelectItem value="LOST">Lost</SelectItem>
+      <SelectItem value="LOADING">Loading</SelectItem>
+      <SelectItem value="SOLD">Sold</SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
+      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+      <SelectItem value="DELETED">Deleted</SelectItem>
+    </SelectContent>
   );
 }

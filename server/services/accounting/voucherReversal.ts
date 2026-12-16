@@ -1,3 +1,4 @@
+import { positiveId } from "./positiveId";
 import {
   hasClosedPosCorrectionHistoryTx,
   isClosedPosCorrectionVoucher,
@@ -26,11 +27,11 @@ import {
 } from "../../lib/migratedVoucherGuard";
 import { assertNoInventoryCutoverTx } from "./perpetualInventory/cutoverRefusal";
 import type {
-  LockedVoucherEntryRow,
   LockedVoucherForReversal,
   VoucherReversalLoader,
   ExactVoucherReversalRequest,
 } from "./voucherReversalTypes";
+import { swapAmounts } from "./swapAmounts";
 export type {
   LockedVoucherRow,
   LockedVoucherEntryRow,
@@ -39,42 +40,12 @@ export type {
   ExactVoucherReversalRequest,
 } from "./voucherReversalTypes";
 
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} must be a positive integer`);
-  }
-  return id;
-}
-
 function requiredText(value: unknown, field: string): string {
   const text = String(value ?? "").trim();
   if (!text) {
     throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} is required`);
   }
   return text;
-}
-
-function swapAmounts(entry: LockedVoucherEntryRow): VoucherEntryInsertFields {
-  return {
-    ledgerAccountId: entry.ledgerAccountId ?? null,
-    bankAccountId: entry.bankAccountId ?? null,
-    fixedAssetId: entry.fixedAssetId ?? null,
-    supplierId: entry.supplierId ?? null,
-    employeeId: entry.employeeId ?? null,
-    customerId: entry.customerId ?? null,
-    factorySupplierId: entry.factorySupplierId ?? null,
-    debitAmount: String(entry.creditAmount ?? "0"),
-    creditAmount: String(entry.debitAmount ?? "0"),
-    narration: entry.narration ?? null,
-    transactionCurrency: entry.transactionCurrency ?? null,
-    transactionDebitAmount: entry.transactionCreditAmount == null ? null : String(entry.transactionCreditAmount),
-    transactionCreditAmount: entry.transactionDebitAmount == null ? null : String(entry.transactionDebitAmount),
-    baseDebitAmount: entry.baseCreditAmount == null ? null : String(entry.baseCreditAmount),
-    baseCreditAmount: entry.baseDebitAmount == null ? null : String(entry.baseDebitAmount),
-    historicalExchangeRate: entry.historicalExchangeRate == null ? null : String(entry.historicalExchangeRate),
-    rateConvention: entry.rateConvention ?? null,
-  };
 }
 
 /** Correction-owned vouchers (management source/reversal, closed POS) are corrected through their own workflow. */

@@ -136,13 +136,7 @@ export function useOfflinePrepPanelState() {
 
   // Summarise readiness
   const statusBadge = () => {
-    if (running)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Preparing…
-        </Badge>
-      );
+    if (running) return renderBadge();
     if (!readiness || readiness.preparedAt === null)
       return (
         <Badge variant="outline" className="gap-1 text-muted-foreground">
@@ -196,4 +190,13 @@ export function useOfflinePrepPanelState() {
     handleUnlock,
     statusBadge,
   };
+}
+
+function renderBadge() {
+  return (
+    <Badge variant="outline" className="gap-1">
+      <Loader2 className="h-3 w-3 animate-spin" />
+      Preparing…
+    </Badge>
+  );
 }

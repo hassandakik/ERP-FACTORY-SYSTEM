@@ -1,8 +1,9 @@
+import type { CorrectionItemInput } from "./CorrectionItemInput";
 import { and, eq } from "drizzle-orm";
-import { erpPayrollRuns, erpPayrollRunItems, factoryWorkerDeductions } from "@shared/schema";
+import { factoryWorkerDeductions } from "@shared/schema";
 import { db, type DbTransaction, type DatabaseOrTransaction } from "../../db";
 import { toMoney, parseMoneyInput, sumMoney } from "../../lib/money";
-import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { type ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { payrollDeductionOf } from "./payrollRunItems";
 import { reviewWorkerDeductionRefund } from "./closedWorkerDeductionRefund";
 import {
@@ -10,12 +11,11 @@ import {
   readSourceRevisions,
   checkSourceRevision,
   recordSourceRevision,
-  MANAGEMENT_SOURCE_MODULE,
   sourceRefuse,
   type SourceActor,
 } from "../accounting/managementSourceRevisions";
 import { companyClosedThroughTx } from "../accounting/voucherCorrection";
-import { runAdvanceDeductionsTx, type RunAdvanceDeduction } from "./advanceDeductionSources";
+import { runAdvanceDeductionsTx } from "./advanceDeductionSources";
 import {
   applyAdvanceDeductionCorrectionTx,
   type AdvanceAllocationInput,
@@ -31,10 +31,14 @@ import {
   buildPayrollCorrectionLines,
 } from "./closedPayrollCorrectionEvidence";
 import { defined } from "@shared/defined";
-type Item = typeof erpPayrollRunItems.$inferSelect;
-type Run = typeof erpPayrollRuns.$inferSelect;
+import {
+  type Item,
+  type WorkerDeductionEvidence,
+  type ItemCorrectionContext,
+  payrollItemsChanged,
+  postPayrollCorrectionVoucherTx,
+} from "./postPayrollCorrectionVoucherTx";
 type Money = ReturnType<typeof toMoney>;
-type WorkerDeductionEvidence = { employeeId: number; sourceIds: number[]; before: string; after: string };
 type Payload = {
   items: Item[];
   paymentAccountId: number;
@@ -45,32 +49,11 @@ type Payload = {
   workerDeductionEvidence?: WorkerDeductionEvidence[];
   advanceDeductionEvidence?: AdvanceDeductionEvidence[];
 };
-type CorrectionItemInput = {
-  employeeId: number;
-  baseSalary: unknown;
-  payrollDeduction?: unknown;
-  advanceDeduction?: unknown;
-  advanceAllocations?: AdvanceAllocationInput[];
-};
 type RequestedItem = {
   base: Money;
   worker: Money | undefined;
   advance: Money | undefined;
   allocations: AdvanceAllocationInput[] | undefined;
-};
-type ItemCorrectionContext = {
-  tx: DbTransaction;
-  companyId: number;
-  runId: number;
-  run: Run;
-  original: Item[];
-  revision: number;
-  date: string;
-  actor: SourceActor;
-  reason: string;
-  runRows: Map<number, RunAdvanceDeduction[]> | null;
-  workerDeductionEvidence: WorkerDeductionEvidence[];
-  advanceDeductionEvidence: AdvanceDeductionEvidence[];
 };
 const exact = (value: unknown) => {
   if ((typeof value !== "string" && typeof value !== "number") || !/^\d+(\.\d+)?$/.test(String(value)))
@@ -189,39 +172,6 @@ async function correctPayrollItemTx(ctx: ItemCorrectionContext, i: Item, req: Re
     netPay: net.toFixed(2),
     payrollDeduction: worker.toFixed(2),
   };
-}
-function payrollItemsChanged(advanceDeductionEvidence: AdvanceDeductionEvidence[], old: Item[], next: Item[]) {
-  return (
-    advanceDeductionEvidence.some((e) => e.allocations.length > 0) ||
-    next.some(
-      (i, k) =>
-        i.baseSalary !== old[k].baseSalary ||
-        !toMoney(i.deduction).eq(old[k].deduction) ||
-        !payrollDeductionOf(i).eq(payrollDeductionOf(old[k]))
-    )
-  );
-}
-async function postPayrollCorrectionVoucherTx(ctx: ItemCorrectionContext, lines: ErpVoucherLine[]) {
-  const { tx, companyId, runId, date, actor, reason, revision } = ctx;
-  // A reviewed redistribution with no net ledger effect (e.g. between advances
-  // or between employees of the same expense group and funding account) is
-  // still a dated revision with its own evidence, just without a voucher.
-  const posted = lines.length
-    ? await postErpVoucherTx(tx, {
-        companyId,
-        voucherType: "Journal",
-        voucherDate: date,
-        effectiveDate: date,
-        currency: "USD",
-        sourceModule: MANAGEMENT_SOURCE_MODULE,
-        description: "Payroll correction #" + runId,
-        lines,
-        source: { type: "management-payroll-correction", id: companyId + ":" + runId, revision },
-        actor: { ...actor, reason },
-      })
-    : null;
-  if (posted?.replayed) sourceRefuse("Payroll correction already posted; refresh.");
-  return posted;
 }
 async function recordPayrollCorrectionTx(
   ctx: ItemCorrectionContext,

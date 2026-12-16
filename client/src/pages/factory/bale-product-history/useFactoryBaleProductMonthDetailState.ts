@@ -99,21 +99,7 @@ export function useFactoryBaleProductMonthDetailState() {
   );
   const filteredData = columnRules.filteredRows;
 
-  const monthNames = [
-    "",
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
+  const monthNames = buildMonthNames();
   const monthName = monthNames[parseInt(month)] || month;
 
   const formatNumber = (num: number) => {
@@ -169,4 +155,22 @@ export function useFactoryBaleProductMonthDetailState() {
     formatDateTime,
     handleWeightSuccess,
   };
+}
+
+function buildMonthNames() {
+  return [
+    "",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 }

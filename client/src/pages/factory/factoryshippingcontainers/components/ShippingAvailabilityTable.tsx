@@ -62,13 +62,7 @@ export function ShippingAvailabilityTable() {
     "shipping-availability",
     "Availability filters"
   );
-  const archiveRules = useToolbarColumnRules(
-    !isLoading && !isError ? archivedRows : [],
-    archivedAvailabilityColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]),
-    "shipping-availability-archive",
-    "Archived availability filters"
-  );
+  const archiveRules = useArchiveRules(isLoading, isError, archivedRows, selectedCompany);
 
   return (
     <div className="space-y-3">
@@ -198,17 +192,7 @@ export function ShippingAvailabilityTable() {
                 <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>
               )}
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs w-36">Date</TableHead>
-                    <TableHead className="text-xs">Shipping Company</TableHead>
-                    <TableHead className="text-xs w-40">Available Containers</TableHead>
-                    <TableHead className="text-xs">Note</TableHead>
-                    <TableHead className="text-xs">Details</TableHead>
-                    <TableHead className="text-xs w-44">Archived</TableHead>
-                    <ActionsHead className="text-xs w-40" />
-                  </TableRow>
-                </TableHeader>
+                {renderTableHeader()}
                 <TableBody>
                   {(isError ? archivedRows : archiveRules.filteredRows).map((row) => (
                     <ArchivedAvailabilityRow
@@ -225,6 +209,37 @@ export function ShippingAvailabilityTable() {
           ))}
       </div>
     </div>
+  );
+}
+
+function useArchiveRules(
+  isLoading: boolean,
+  isError: boolean,
+  archivedRows: ReturnType<typeof useShippingAvailabilityTableState>["archivedRows"],
+  selectedCompany: import("@/contexts/CompanyContext").Company | null | undefined
+) {
+  return useToolbarColumnRules(
+    !isLoading && !isError ? archivedRows : [],
+    archivedAvailabilityColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]),
+    "shipping-availability-archive",
+    "Archived availability filters"
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="text-xs w-36">Date</TableHead>
+        <TableHead className="text-xs">Shipping Company</TableHead>
+        <TableHead className="text-xs w-40">Available Containers</TableHead>
+        <TableHead className="text-xs">Note</TableHead>
+        <TableHead className="text-xs">Details</TableHead>
+        <TableHead className="text-xs w-44">Archived</TableHead>
+        <ActionsHead className="text-xs w-40" />
+      </TableRow>
+    </TableHeader>
   );
 }
 

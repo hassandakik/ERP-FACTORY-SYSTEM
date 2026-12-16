@@ -1,3 +1,4 @@
+import { assertLinkableCompany } from "./assertLinkableCompany";
 /**
  * rentalUnitsContractsRoutes: RentalContract endpoints.
  *
@@ -7,24 +8,24 @@
 import type { RentalRoutesContext } from "./_helpers";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
-import { HADI_UNLINK_CONTRACT_IDS } from "../../../services/rental/hadiRentalUnlinkPolicy";
 import { logger } from "../../../lib/logger";
-import { getCompanyId, ensureMonthlyLedgerRows, type RentalModule } from "../shared";
+import { getCompanyId, ensureMonthlyLedgerRows } from "../shared";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { z } from "zod";
 import { eq, and, sql } from "drizzle-orm";
-import { companies, propertyUnits, propertyContracts, insertPropertyContractSchema } from "@shared/schema";
+import { propertyUnits, propertyContracts, insertPropertyContractSchema } from "@shared/schema";
 import { logAudit } from "../../helpers/_helpers";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createContractInput, editContractInfoInput, modifyRentInput } from "../rentalWriteRouteSchemas";
-import {
-  assertCompanyAccess,
-  CompanyAccessError,
-  sendCompanyAccessError,
-} from "../../../security/companyAccessBoundary";
+import { CompanyAccessError, sendCompanyAccessError } from "../../../security/companyAccessBoundary";
 import { getSessionUserId } from "../../../lib/requestContext";
+import {
+  stableContractTerms,
+  HADI_UNLINK_KEEP_HISTORY_MESSAGE,
+  isHadiReviewedLinkChange,
+} from "../../../services/rental/units-contracts/isHadiReviewedLinkChange";
 
 /**
  * A linked company may later settle the contract's rent, so a contract may
@@ -32,55 +33,6 @@ import { getSessionUserId } from "../../../lib/requestContext";
  * contract form offers (GET /api/companies). Linking to none, or to the
  * contract's own company, needs no further check.
  */
-async function assertLinkableCompany(req: Request, companyId: number, linkedCompanyId: number | null | undefined) {
-  if (linkedCompanyId === null || linkedCompanyId === undefined || linkedCompanyId === companyId) return;
-  await assertCompanyAccess(String(req.session.userId ?? ""), linkedCompanyId);
-}
-
-/**
- * The rental terms a new contract keeps for its whole life: the form's choice,
- * else the company's billing default, else anniversary billing.
- */
-async function stableContractTerms(
-  companyId: number,
-  data: Pick<z.infer<typeof insertPropertyContractSchema>, "billingPolicy" | "openingProration" | "openingAmount">
-) {
-  const [company] = await db
-    .select({ rentalBillingDefault: companies.rentalBillingDefault })
-    .from(companies)
-    .where(eq(companies.id, companyId));
-  return {
-    billingPolicy: data.billingPolicy ?? company?.rentalBillingDefault ?? "ANNIVERSARY",
-    openingProration: data.openingProration ?? "ACTUAL_DAYS",
-    openingAmount: data.openingAmount ?? null,
-  } as const;
-}
-
-const HADI_UNLINK_KEEP_HISTORY_MESSAGE =
-  "Use Unlink & Keep History from HADI L'SHI Rentals to preserve the independent statements.";
-
-/**
- * A reviewed HADI L'SHI Properties contract may not be linked to or unlinked
- * from company 1 by editing the link: Unlink & Keep History preserves the
- * independent statements.
- */
-function isHadiReviewedLinkChange(
-  companyId: number,
-  module: RentalModule,
-  id: number,
-  linkedCompanyId: number | null | undefined,
-  currentLinkedCompanyId: number | null
-): boolean {
-  return (
-    companyId === 13 &&
-    module === "PROPERTIES" &&
-    HADI_UNLINK_CONTRACT_IDS.some((reviewed) => reviewed === id) &&
-    linkedCompanyId !== undefined &&
-    linkedCompanyId !== currentLinkedCompanyId &&
-    (linkedCompanyId === 1 || currentLinkedCompanyId === 1)
-  );
-}
-
 export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
   // ── START CONTRACT ──

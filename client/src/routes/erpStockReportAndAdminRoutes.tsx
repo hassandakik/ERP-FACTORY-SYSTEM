@@ -85,10 +85,7 @@ export function erpStockReportAndAdminRoutes({
         </Route>
       )}
       {canAccess("location_summary") && canAccess("stock_query") ? (
-        <Route path="/location-summary">
-          {/* Stock Query has no "summary" tab; open the Stock hub's query tab directly. */}
-          <Redirect replace to="/stock?tab=query" />
-        </Route>
+        renderRoute()
       ) : (
         <Route path="/location-summary">
           <Redirect replace to="/tracking" />
@@ -222,5 +219,14 @@ export function erpStockReportAndAdminRoutes({
 
       <Route component={NotFound} />
     </>
+  );
+}
+
+function renderRoute() {
+  return (
+    <Route path="/location-summary">
+      {/* Stock Query has no "summary" tab; open the Stock hub's query tab directly. */}
+      <Redirect replace to="/stock?tab=query" />
+    </Route>
   );
 }

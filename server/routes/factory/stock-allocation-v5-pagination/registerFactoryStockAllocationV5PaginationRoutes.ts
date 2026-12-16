@@ -6,6 +6,7 @@ import { requireAuth } from "../../../auth";
 import { pool } from "../../../db";
 import { ACTIVE_ORDER_STATUSES, wantsPagination } from "./factoryStockAllocationV5PaginationRoutesTypes";
 import * as steps from "./registerFactoryStockAllocationV5PaginationRoutesHelpers";
+import { addActiveStockFilter } from "./addActiveStockFilter";
 
 export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): void {
   app.get("/api/factory/v5/stock-allocation", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
@@ -129,17 +130,7 @@ export function registerFactoryStockAllocationV5PaginationRoutes(app: Express): 
           )`);
       }
       if (hideZero) {
-        filterConditions.push(`(
-            ab.stock_available <> 0
-            OR ab.total_loaded <> 0
-            OR ab.expected_to_load <> 0
-            OR EXISTS (
-              SELECT 1
-              FROM active_orders aof
-              JOIN customer_proforma_lines cplf ON cplf.proforma_id = aof.proforma_id
-              WHERE cplf.article_code = ab.article_code
-            )
-          )`);
+        addActiveStockFilter(filterConditions);
       }
 
       const limitParam = bind(limit);

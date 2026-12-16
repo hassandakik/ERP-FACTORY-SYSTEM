@@ -69,19 +69,7 @@ export function useRentalReconciliation({
   isLoading: boolean;
   isError?: boolean;
 }): ReconciliationSnapshot {
-  const {
-    data: accounts,
-    isError: accountsError,
-    isLoading: accountsLoading,
-  } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
-    enabled: !!companyId,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load Accounts list");
-      return response.json();
-    },
-  });
+  const { data: accounts, isError: accountsError, isLoading: accountsLoading } = useReconciliationAccounts(companyId);
 
   const { withdrawal, deposits, ali, cashbox, cashboxAmbiguous } = resolveHistoricalRentalLedgerAccounts(
     companyId,
@@ -153,12 +141,13 @@ export function useRentalReconciliation({
   const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
   const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
   const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
-  const cashboxAmount =
+  const isCashboxUnavailable = () =>
     accountsError || !accounts || cashboxAmbiguous || cashboxError
       ? null
       : cashbox
         ? postedMovement(cashboxStatement, "debit")
         : 0;
+  const cashboxAmount = isCashboxUnavailable();
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(
@@ -171,18 +160,19 @@ export function useRentalReconciliation({
     accountSum !== null && bridge.reconciledTotal !== null ? accountSum - bridge.reconciledTotal : null;
   const mixedCurrency = payments.some((row) => row.currency && row.currency.toUpperCase() !== "USD");
   const loading = isLoading || accountsLoading || withdrawalLoading || depositsLoading || aliLoading || cashboxLoading;
-  const unavailable =
-    isError ||
-    accountsError ||
-    withdrawalError ||
-    depositsError ||
-    aliError ||
-    cashboxError ||
-    cashboxAmbiguous ||
-    !withdrawal ||
-    !deposits ||
-    !ali ||
-    mixedCurrency;
+  const unavailable = buildUnavailable({
+    isError,
+    accountsError,
+    withdrawalError,
+    depositsError,
+    aliError,
+    cashboxError,
+    cashboxAmbiguous,
+    withdrawal,
+    deposits,
+    ali,
+    mixedCurrency,
+  });
   const verified = !loading && !unavailable && difference === 0;
 
   return {
@@ -200,4 +190,50 @@ export function useRentalReconciliation({
     reconciled: bridge.reconciledTotal,
     difference,
   };
+}
+
+function buildUnavailable({
+  isError,
+  accountsError,
+  withdrawalError,
+  depositsError,
+  aliError,
+  cashboxError,
+  cashboxAmbiguous,
+  withdrawal,
+  deposits,
+  ali,
+  mixedCurrency,
+}: {
+  isError: boolean;
+  accountsError: boolean;
+  withdrawalError: boolean;
+  depositsError: boolean;
+  aliError: boolean;
+  cashboxError: boolean;
+  cashboxAmbiguous: boolean;
+  withdrawal: LedgerAccount | undefined;
+  deposits: LedgerAccount | undefined;
+  ali: LedgerAccount | undefined;
+  mixedCurrency: boolean;
+}) {
+  return (
+    [isError, accountsError, withdrawalError, depositsError, aliError, cashboxError].some(Boolean) ||
+    cashboxAmbiguous ||
+    !withdrawal ||
+    !deposits ||
+    !ali ||
+    mixedCurrency
+  );
+}
+function useReconciliationAccounts(companyId: number | undefined) {
+  return useQuery<LedgerAccount[]>({
+    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
+      if (!response.ok) throw new Error("Cannot load Accounts list");
+      return response.json();
+    },
+  });
 }

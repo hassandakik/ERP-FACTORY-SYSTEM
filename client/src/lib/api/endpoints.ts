@@ -83,9 +83,6 @@ export const API = {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),
   },
-  retailSackIntake: {
-    factoryCandidates: resource("/api/retail/sack-intake/factory-candidates"),
-  },
   retailCatalog: {
     /** Issues the signed read-only catalog link token for the company in X-Share-Catalog. */
     shareLink: resource("/api/retail/products?shareCatalog=1"),
@@ -192,7 +189,6 @@ export const API = {
     root: resource("/api/vouchers"),
   },
   reports: {
-    itemMarketAnalysis: resource("/api/reports/item-market-analysis"),
     ledgerMonthlySummary: resource("/api/reports/ledger-monthly-summary"),
     ledgerVouchers: resource("/api/reports/ledger-vouchers"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),

@@ -1,5 +1,5 @@
 // Extracted from ./ViewEntryModal.tsx
-import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DialogHeader,DialogTitle,DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import { DaybookEntryAmount } from "./DaybookEntryAmount";

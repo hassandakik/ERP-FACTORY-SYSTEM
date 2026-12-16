@@ -14,6 +14,7 @@ import { API } from "@/lib/api/endpoints";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
 import { useGlobalLedgerStatement } from "./useGlobalLedgerStatement";
+import { storedLegacyPins } from "./storedLegacyPins";
 
 type CatalogAccount = Account & { subType?: string | null; parentId?: number | null };
 export interface LedgerCompany {
@@ -42,23 +43,6 @@ export function fetchGlobalLedger<T>(url: string, signal?: AbortSignal): Promise
 const PINS_URL = API.globalLedger.pins.path;
 const GROUPS_URL = API.globalLedger.groups.path;
 const catalogUrl = (companyId: number) => `${API.globalLedger.root.path}/${companyId}/accounts`;
-
-function storedLegacyPins(key: string): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(value)) return [];
-    return [
-      ...new Set(
-        value.flatMap((item) => {
-          const parsed = parseGlobalLedgerAccountKey(item);
-          return parsed ? [parsed.key] : [];
-        })
-      ),
-    ];
-  } catch {
-    return [];
-  }
-}
 
 type CatalogResult = { data?: AccountsAllPayload<CatalogAccount>; isError: boolean };
 

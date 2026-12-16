@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -28,7 +29,7 @@ import { voidAsync } from "@/lib/voidAsync";
 function useReportPickerOptions(companyKey: number) {
   const { data: brands = [] } = useQuery<Brand[]>({
     queryKey: ["retail-brands", companyKey],
-    queryFn: () => getJson("/api/retail/brands"),
+    queryFn: () => getJson(erpEndpoints.brands),
   });
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: ["retail-locations", companyKey],
@@ -36,7 +37,7 @@ function useReportPickerOptions(companyKey: number) {
   });
   const { data: facets } = useQuery<RetailCatalogFacets>({
     queryKey: ["retail-catalog-facets", companyKey],
-    queryFn: () => getJson("/api/retail/catalog-facets"),
+    queryFn: () => getJson(erpEndpoints.catalogFacets),
     staleTime: 60_000,
   });
   return { brands, locations, facets };
@@ -122,25 +123,7 @@ export function RetailVariantReports({
     placeholderData: () => undefined,
   });
 
-  const exportCsv = async () => {
-    setExporting(true);
-    try {
-      await downloadFromUrl(`${endpoint}?${query}&format=csv`, {
-        fileName:
-          kind === "stock"
-            ? exportFileName("variant stock report", "csv")
-            : exportFileName("variant sales report", "csv", { from, to }),
-      });
-    } catch (error) {
-      toast({
-        title: t("retail.retailVariantReports.exportFailed"),
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const exportCsv = loadExportCsv({ setExporting, endpoint, query, kind, from, to, toast, t });
 
   const currentRows = isError || isPlaceholderData ? [] : rows;
   const stockRows = kind === "stock" ? (currentRows as StockRow[]) : [];
@@ -210,13 +193,7 @@ export function RetailVariantReports({
               <SelectTrigger className={selectClass} aria-label={t("retail.retailVariantReports.stockStatus")}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
           ) : (
             <>
@@ -247,5 +224,61 @@ export function RetailVariantReports({
         salesRows={salesRows}
       />
     </Card>
+  );
+}
+
+function loadExportCsv({
+  setExporting,
+  endpoint,
+  query,
+  kind,
+  from,
+  to,
+  toast,
+  t,
+}: {
+  setExporting: React.Dispatch<React.SetStateAction<boolean>>;
+  endpoint: "/api/retail/reporting/stock" | "/api/retail/reporting/variant-sales";
+  query: string;
+  kind: ReportKind;
+  from: string;
+  to: string;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: ReturnType<
+    typeof useModuleTranslation<
+      typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
+    >
+  >["t"];
+}) {
+  return async () => {
+    setExporting(true);
+    try {
+      await downloadFromUrl(`${endpoint}?${query}&format=csv`, {
+        fileName:
+          kind === "stock"
+            ? exportFileName("variant stock report", "csv")
+            : exportFileName("variant sales report", "csv", { from, to }),
+      });
+    } catch (error) {
+      toast({
+        title: t("retail.retailVariantReports.exportFailed"),
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      {STATUS_OPTIONS.map((option) => (
+        <SelectItem key={option.value} value={option.value}>
+          {option.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
   );
 }

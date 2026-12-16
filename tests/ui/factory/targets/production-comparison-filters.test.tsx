@@ -4,16 +4,16 @@
  * server with `workerIds`, and the raw-material-by-supplier table shows kg,
  * cost, rate and change per supplier and exports exactly those rows as CSV.
  */
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { A_FROM, A_TO, periodA, periodB } from "./productionComparisonFixtures";
+import { screen,waitFor,within } from "@testing-library/react";
+import { describe,expect,it,vi } from "vitest";
+import { A_FROM,A_TO,periodA,periodB } from "./productionComparisonFixtures";
 import {
-  cellsOf,
-  chooseNovemberVsOctober,
-  mountComparison,
-  reportQueries,
-  statSub,
-  statValue,
+cellsOf,
+chooseNovemberVsOctober,
+mountComparison,
+reportQueries,
+statSub,
+statValue,
 } from "./productionComparisonPage";
 
 const { downloadBlob } = vi.hoisted(() => ({ downloadBlob: vi.fn<(file: Blob, name: string) => void>() }));

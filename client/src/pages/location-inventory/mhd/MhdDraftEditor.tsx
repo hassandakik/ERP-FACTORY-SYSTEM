@@ -1,6 +1,6 @@
-import { DataTable } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatQuantity } from "@/lib/formatNumber";
 import { formatDateTime } from "@/lib/format/dates";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
 import { MhdSales } from "./MhdSales";
@@ -26,15 +26,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
 
   if (!editor) return null;
   if (!row) return <td />;
-  const value = editor.draft.lines[row.stockItemId]?.qty;
-  return (
-    <td
-      data-mhd-selected={!!value}
-      className={"sticky end-0 px-3 py-1 text-end " + (value ? "bg-success-soft" : "bg-background")}
-    >
-      <Quantity row={row} value={value} update={editor.quantity} />
-    </td>
-  );
+  return <Quantity row={row} value={editor.draft.lines[row.stockItemId]?.qty} update={editor.quantity} />;
 }
 const Quantity = memo(function Quantity({
   row,
@@ -48,8 +40,12 @@ const Quantity = memo(function Quantity({
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
+  const selected = !!value;
   return (
-    <>
+    <td
+      data-mhd-selected={selected}
+      className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
+    >
       <input
         type="text"
         inputMode="numeric"
@@ -86,7 +82,7 @@ const Quantity = memo(function Quantity({
           )}
         </div>
       )}
-    </>
+    </td>
   );
 });
 function SelectedLines() {
@@ -96,34 +92,24 @@ function SelectedLines() {
   return (
     <div className="flex-1 overflow-auto">
       {lines.length ? (
-        <DataTable
-          rows={lines}
-          rowKey={(row) => row.stockItemId}
-          virtualize={false}
-          mobileLayout="scroll"
-          density="compact"
-          columns={[
-            {
-              id: "item",
-              header: "Selected items",
-              cell: (row) => (
-                <>
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-sm">
+          <thead>
+            <tr>
+              <th className="text-start p-2">Selected items</th>
+              <DraftHeader />
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((row) => (
+              <tr key={row.stockItemId} className="border-t">
+                <td className="p-2">
                   {row.stockItemCode} · {row.stockItemName}
-                </>
-              ),
-            },
-            {
-              id: "qty",
-              header: "Proforma Qty",
-              align: "end",
-              cell: (row) => <Quantity row={row} value={row.qty} update={editor.quantity} />,
-              cellProps: (row) => ({
-                "data-mhd-selected": !!row.qty,
-                className: row.qty ? "bg-success-soft" : "bg-background",
-              }),
-            },
-          ]}
-        />
+                </td>
+                <DraftCell row={row} />
+              </tr>
+            ))}
+          </tbody>
+        </MobileCardsTable>
       ) : (
         <p className="p-4">Enter quantities in inventory to add items.</p>
       )}
@@ -175,7 +161,7 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             </option>
             {list.map((d, i) => (
               <option key={i} value={i}>
-                {d.name.trim() || "Proforma"} · {formatDateTime(new Date(d.updated))}
+                {d.name.trim() || "Proforma"} · {formatDateTime(d.updated)}
               </option>
             ))}
           </select>
@@ -226,8 +212,8 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
         {selected && <SelectedLines />}
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
           <strong>
-            {totals.items} items · {formatNumber(totals.bales)} bales
-            {!review && ` · ${formatNumber(totals.kg, { maximumFractionDigits: 3 })} kg`}
+            {totals.items} items · {formatQuantity(totals.bales)} bales
+            {!review && ` · ${formatQuantity(totals.kg)} kg`}
           </strong>
           {!review && !!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
           <span role="status" className="ms-auto">

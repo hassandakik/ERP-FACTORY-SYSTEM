@@ -36,31 +36,7 @@ export default function FactoryShippingContainers() {
           allowNewOrder={Boolean(m.me?.role && !isExistingRecordReadOnlyRole(m.me.role))}
           showOrderValue={m.colVis.containerCost}
         />
-        <ShippingToolbar
-          search={m.search}
-          onSearch={m.setSearch}
-          filterStatus={m.filterStatus}
-          onFilterStatus={(value) => {
-            m.setFilterStatus(value);
-            m.setQuickMode("all");
-          }}
-          destinationFilter={m.destinationFilter}
-          onDestinationFilter={m.setDestinationFilter}
-          destinations={m.destinations}
-          shippingCompanyFilter={m.shippingCompanyFilter}
-          onShippingCompanyFilter={m.setShippingCompanyFilter}
-          shippingCompanies={m.shippingCompanies}
-          showFilters={m.showFilters}
-          onToggleFilters={() => m.setShowFilters((v) => !v)}
-          hasActiveFilters={m.hasActiveFilters}
-          colVis={m.colVis}
-          toggleCol={m.toggleCol}
-          showAllCols={m.showAllCols}
-          hiddenCount={m.hiddenCount}
-          exportMenu={
-            m.activeComplete ? <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} /> : undefined
-          }
-        />
+        {renderShippingToolbar(m)}
 
         {m.showFilters && (
           <FilterPanel
@@ -89,7 +65,15 @@ export default function FactoryShippingContainers() {
           Select Container #, Destination, ETA, Shipping Co., Note, Anything or Arrived to edit inline.
         </p>
 
-        {!m.isLoading && !m.activeComplete && <div role="status" className="flex items-center gap-2 text-sm text-warning-soft-foreground">The full active shipping list could not be confirmed. Column filters and export are unavailable; summaries cover loaded rows only.<Button size="sm" variant="outline" onClick={() => void m.refetchActive()}>Retry</Button></div>}
+        {!m.isLoading && !m.activeComplete && (
+          <div role="status" className="flex items-center gap-2 text-sm text-warning-soft-foreground">
+            The full active shipping list could not be confirmed. Column filters and export are unavailable; summaries
+            cover loaded rows only.
+            <Button size="sm" variant="outline" onClick={() => void m.refetchActive()}>
+              Retry
+            </Button>
+          </div>
+        )}
         {m.activeComplete && m.columnRules.controls}
         {/* ── Main Table ── */}
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-card">
@@ -126,13 +110,7 @@ export default function FactoryShippingContainers() {
                 <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               </Button>
               <Select value={String(m.pageSize)} onValueChange={(value) => m.setPageSize(Number(value))}>
-                <SelectTrigger
-                  className="h-8 w-[98px] rounded-lg text-xs"
-                  aria-label="Shipping rows per page"
-                  data-testid="shipping-page-size"
-                >
-                  <SelectValue />
-                </SelectTrigger>
+                {renderShippingPageSize()}
                 <SelectContent>
                   <SelectItem value="10">10 / page</SelectItem>
                   <SelectItem value="20">20 / page</SelectItem>
@@ -207,5 +185,49 @@ export default function FactoryShippingContainers() {
         }}
       />
     </>
+  );
+}
+
+function renderShippingPageSize() {
+  return (
+    <SelectTrigger
+      className="h-8 w-[98px] rounded-lg text-xs"
+      aria-label="Shipping rows per page"
+      data-testid="shipping-page-size"
+    >
+      <SelectValue />
+    </SelectTrigger>
+  );
+}
+
+function renderShippingToolbar(m: ReturnType<typeof useFactoryShippingContainersModel>) {
+  return (
+    <ShippingToolbar
+      search={m.search}
+      onSearch={m.setSearch}
+      filterStatus={m.filterStatus}
+      onFilterStatus={(value) => {
+        m.setFilterStatus(value);
+        m.setQuickMode("all");
+      }}
+      destinationFilter={m.destinationFilter}
+      onDestinationFilter={m.setDestinationFilter}
+      destinations={m.destinations}
+      shippingCompanyFilter={m.shippingCompanyFilter}
+      onShippingCompanyFilter={m.setShippingCompanyFilter}
+      shippingCompanies={m.shippingCompanies}
+      showFilters={m.showFilters}
+      onToggleFilters={() => m.setShowFilters((v) => !v)}
+      hasActiveFilters={m.hasActiveFilters}
+      colVis={m.colVis}
+      toggleCol={m.toggleCol}
+      showAllCols={m.showAllCols}
+      hiddenCount={m.hiddenCount}
+      exportMenu={
+        m.activeComplete ? (
+          <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} />
+        ) : undefined
+      }
+    />
   );
 }

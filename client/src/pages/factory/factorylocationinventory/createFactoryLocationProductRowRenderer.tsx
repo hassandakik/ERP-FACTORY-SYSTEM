@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Package, Trash2, Tag } from "lucide-react";
+import { Package,Trash2,Tag } from "lucide-react";
 import type { FactoryBaleProduct } from "./types";
 import { catColor } from "./utils";
 import type { useFactoryLocationInventory } from "./FactoryLocationInventoryModel";
-import { labelledCheck, PRICE_INPUT, QTY_INPUT } from "../shared/proformaA11y";
+import { labelledCheck,PRICE_INPUT,QTY_INPUT } from "../shared/proformaA11y";
 import { voidAsync } from "@/lib/voidAsync";
 
 export type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;

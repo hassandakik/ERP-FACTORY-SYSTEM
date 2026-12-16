@@ -1,8 +1,9 @@
-import { DataTable } from "@/components/ui/data-table";
-import { formatNumber } from "@/lib/format/numbers";
+import { formatMoneyNumber } from "@/lib/moneyDisplay";
+import { formatQuantity } from "@/lib/formatNumber";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { createContext, useContext, useState, useRef, useEffect } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import type { MhdMatches } from "@shared/mhdInventory";
+import type { MhdMatches, MhdPerformance } from "@shared/mhdInventory";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 
 export type Comparison = {
@@ -13,11 +14,8 @@ export type Comparison = {
   label: string;
 };
 export const MhdSales = createContext<Comparison | null>(null);
-function units(value: number) {
-  return formatNumber(value, { maximumFractionDigits: 3 });
-}
 function price(value: number | null) {
-  return value === null ? "—" : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value === null ? "—" : formatMoneyNumber(value);
 }
 export function details(view: Comparison, id: number) {
   const rows = view.companies.map((c) => {
@@ -42,11 +40,16 @@ export function details(view: Comparison, id: number) {
     daily,
   };
 }
-type SaleRow = ReturnType<typeof details>["rows"][number];
-function metric(row: SaleRow, key: "low" | "average" | "high" | "stock" | "sold") {
-  const m = row.metrics;
-  if (!m) return key === "low" ? (row.conflict ? "Conflicting codes" : "No match") : null;
-  return key === "stock" || key === "sold" ? units(m[key]) : price(m[key]);
+function Metrics({ m }: { m: MhdPerformance }) {
+  return (
+    <>
+      <td>{price(m.low)}</td>
+      <td className="font-semibold">{price(m.average)}</td>
+      <td>{price(m.high)}</td>
+      <td>{formatQuantity(m.sold)}</td>
+      <td>{formatQuantity(m.stock)}</td>
+    </>
+  );
 }
 function Panel({ view, id, name }: { view: Comparison; id: number; name: string }) {
   const d = details(view, id);
@@ -55,49 +58,46 @@ function Panel({ view, id, name }: { view: Comparison; id: number; name: string 
       <strong>{name}</strong>
       <p className="text-muted-foreground">{view.label} · USD per unit</p>
       <div className="overflow-auto max-h-[45vh] my-2">
-        <DataTable
-          rows={d.rows}
-          rowKey={(r) => r.id}
-          mobileLayout="scroll"
-          density="compact"
-          className="text-xs [&_td]:p-1 [&_th]:p-1"
-          columns={[
-            {
-              id: "company",
-              header: "Company",
-              cell: (r) => r.name,
-              footer: d.sold === null ? undefined : d.partial ? "Matched" : "Total",
-            },
-            { id: "low", header: "Avg low", numeric: true, cell: (r) => metric(r, "low") },
-            {
-              id: "average",
-              header: "Avg",
-              numeric: true,
-              className: "font-semibold",
-              cell: (r) => metric(r, "average"),
-              footer: d.sold === null ? undefined : price(d.avg),
-            },
-            { id: "high", header: "Avg high", numeric: true, cell: (r) => metric(r, "high") },
-            {
-              id: "sold",
-              header: "Sold",
-              numeric: true,
-              cell: (r) => metric(r, "sold"),
-              footer: d.sold === null ? undefined : units(d.sold),
-            },
-            {
-              id: "stock",
-              header: "Stock",
-              numeric: true,
-              cell: (r) => metric(r, "stock"),
-              footer: d.sold === null ? undefined : units(d.stock),
-            },
-          ]}
-        />
+        <MobileCardsTable mobileLayout="scroll" className="w-full text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+          <thead>
+            <tr>
+              <th className="text-left">Company</th>
+              <th>Avg low</th>
+              <th>Avg</th>
+              <th>Avg high</th>
+              <th>Sold</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.rows.map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="text-left">{r.name}</td>
+                {r.metrics ? (
+                  <Metrics m={r.metrics} />
+                ) : (
+                  <td colSpan={5}>{r.conflict ? "Conflicting codes" : "No match"}</td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+          {d.sold !== null && (
+            <tfoot>
+              <tr className="border-t font-semibold">
+                <td className="text-left">{d.partial ? "Matched" : "Total"}</td>
+                <td />
+                <td>{price(d.avg)}</td>
+                <td />
+                <td>{formatQuantity(d.sold)}</td>
+                <td>{formatQuantity(d.stock)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </MobileCardsTable>
       </div>
       {d.sold !== null && d.daily !== null && (
         <p>
-          {units(d.daily)} sold/day ·{" "}
+          {formatQuantity(d.daily)} sold/day ·{" "}
           {d.daily > 0 ? Math.max(0, d.stock / d.daily).toFixed(1) + " days of stock" : "No positive net sales"}
         </p>
       )}
@@ -189,7 +189,7 @@ export function SoldCell({ id }: { id?: number }) {
   const d = { sold: matched ? sold : null, partial: matched < view.companies.length };
   return (
     <td className="text-end px-3 font-semibold tabular-nums" title={d.partial ? "Matched companies only" : view.label}>
-      {d.sold === null ? "—" : units(d.sold) + (d.partial ? "*" : "")}
+      {d.sold === null ? "—" : formatQuantity(d.sold) + (d.partial ? "*" : "")}
     </td>
   );
 }

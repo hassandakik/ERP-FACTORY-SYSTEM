@@ -26,22 +26,13 @@ import { allLedgerAccountsOwned } from "../helpers/companyOwnership";
 import { requestedSessionCompanyId } from "../helpers/requestedSessionCompanyId";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { apiError } from "@shared/i18n/serverMessages";
+import { upsertCompanySettingsInput } from "./upsertCompanySettingsInput";
 
 // The reprint screens send { baleId } as a number; the handler Number()-s it
 // and keeps its own positive-integer check.
 const reprintInput = {
   query: emptyQuery,
   body: z.strictObject({ baleId: z.union([z.number(), z.string()]).nullable().optional() }),
-} satisfies RequestSchemas;
-
-// The handler still runs insertCompanySettingsSchema after resolving companyId
-// (the session company; another or non-canonical id is answered 404).
-const upsertCompanySettingsInput = {
-  query: emptyQuery,
-  body: insertCompanySettingsSchema
-    .omit({ companyId: true })
-    .extend({ companyId: z.union([z.number(), z.string()]).nullable().optional() })
-    .strict(),
 } satisfies RequestSchemas;
 
 /** GET /api/company-settings' answer (30 s cached); GET /api/bootstrap reuses it. */
@@ -88,7 +79,8 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
 
         const { prepareAutomaticPriorityPrintBatchTx } =
           await import("../factory/customer-orders/priority-auto-allocation/priorityAutoAllocation");
-        const { PRIORITY_SCAN_LOCK_NAMESPACE } = await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
+        const { PRIORITY_SCAN_LOCK_NAMESPACE } =
+          await import("../factory/customer-orders/priority-scan-queue/priorityScanQueue");
         const priorityAllocation = await db.transaction(async (tx) => {
           // Resolve under the bale company's queue lock, in the same transaction
           // as the reprint audit. Already assigned bales return their original
@@ -197,6 +189,9 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
   registerProductionBaleRoutes(app);
 
   // Customer Balance API Routes
+  registerCustomerAndLocationReads(app);
+}
+function registerCustomerAndLocationReads(app: Express) {
   app.get("/api/customers/:id/balance", requireAuth, async (req, res) => {
     res.set("Cache-Control", "no-store");
     try {
@@ -241,6 +236,9 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
     }
   });
 
+  registerLocationReads(app);
+}
+function registerLocationReads(app: Express) {
   app.get("/api/inventory-by-location/:locationId", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

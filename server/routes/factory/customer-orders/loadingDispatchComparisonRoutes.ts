@@ -53,22 +53,7 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
   const order = orderRows[0];
   if (!order) return null;
 
-  const tripsRows = resultRows(
-    await tx.execute(sql`
-    SELECT id, dispatch_number AS "dispatchNumber", status,
-           truck_plate AS "truckPlate"
-      FROM factory_loading_dispatches
-     WHERE company_id = ${companyId} AND order_id = ${orderId}
-       AND status <> 'CANCELLED'
-     ORDER BY dispatch_number
-  `)
-  );
-  const trips: ComparisonTrip[] = tripsRows.map((row) => ({
-    id: stringValue(row.id),
-    dispatchNumber: numeric(row.dispatchNumber),
-    status: stringValue(row.status),
-    truckPlate: row.truckPlate == null ? null : stringValue(row.truckPlate),
-  }));
+  const trips = await loadComparisonTrips(tx, companyId, orderId);
   if (selectedDispatchId !== undefined && !trips.some((t) => t.id === String(selectedDispatchId))) {
     return { notFoundTrip: true as const };
   }
@@ -114,18 +99,7 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
      ORDER BY s.id
   `)
   );
-  const scans: ComparisonScan[] = scanRows.map((row) => ({
-    scanId: stringValue(row.scanId),
-    baleId: numeric(row.baleId),
-    baleReference: stringValue(row.baleReference),
-    articleCode: stringValue(row.articleCode),
-    productName: stringValue(row.productName),
-    weightKg: numeric(row.weightKg),
-    dispatchId: stringValue(row.dispatchId),
-    dispatchNumber: numeric(row.dispatchNumber),
-    scannedBy: stringValue(row.scannedBy),
-    scannedAt: stringValue(row.scannedAt),
-  }));
+  const scans: ComparisonScan[] = buildScans(scanRows);
 
   const expectedBaleRows = resultRows(
     await tx.execute(sql`
@@ -195,6 +169,21 @@ export async function loadFactoryLoadingDispatchComparisonSnapshot(
   };
 }
 
+function buildScans(scanRows: Record<string, unknown>[]): ComparisonScan[] {
+  return scanRows.map((row) => ({
+    scanId: stringValue(row.scanId),
+    baleId: numeric(row.baleId),
+    baleReference: stringValue(row.baleReference),
+    articleCode: stringValue(row.articleCode),
+    productName: stringValue(row.productName),
+    weightKg: numeric(row.weightKg),
+    dispatchId: stringValue(row.dispatchId),
+    dispatchNumber: numeric(row.dispatchNumber),
+    scannedBy: stringValue(row.scannedBy),
+    scannedAt: stringValue(row.scannedAt),
+  }));
+}
+
 async function respondWithComparison(req: Request, res: Response, tripScoped: boolean) {
   const state = await getFactoryAccessState(req);
   if (!state) return res.status(403).json({ message: "Factory access context unavailable" });
@@ -252,4 +241,24 @@ export function registerFactoryLoadingDispatchComparisonRoutes(app: Express): vo
       void respondWithComparison(req, res, true);
     }
   );
+}
+
+async function loadComparisonTrips(tx: DbTransaction, companyId: number, orderId: number) {
+  const tripsRows = resultRows(
+    await tx.execute(sql`
+    SELECT id, dispatch_number AS "dispatchNumber", status,
+           truck_plate AS "truckPlate"
+      FROM factory_loading_dispatches
+     WHERE company_id = ${companyId} AND order_id = ${orderId}
+       AND status <> 'CANCELLED'
+     ORDER BY dispatch_number
+  `)
+  );
+  const trips: ComparisonTrip[] = tripsRows.map((row) => ({
+    id: stringValue(row.id),
+    dispatchNumber: numeric(row.dispatchNumber),
+    status: stringValue(row.status),
+    truckPlate: row.truckPlate == null ? null : stringValue(row.truckPlate),
+  }));
+  return trips;
 }

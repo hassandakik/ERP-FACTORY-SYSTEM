@@ -19,12 +19,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { baleMatchesSearch } from "../optimizedData";
 import { fmtKg } from "../utils";
 import { WasteDispatchViewingAmount } from "../WasteDispatchViewingAmount";
-import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
 import { ActionsTableHead } from "../../shared/ActionsTableHead";
-
-type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
+import { type WasteDispatchModel, WasteBaleSummaryRow } from "./WasteBaleSummaryRow";
 
 const groupCheckboxProps = (group: WasteDispatchModel["groups"][number]) => ({
   "aria-label": `Select ${group.productName}`,
@@ -259,32 +257,6 @@ function WasteBaleGroupRow({
         !detailQuery?.isLoading &&
         bales.map((bale) => <WasteBaleDetailRow key={bale.id} {...{ bale, selected, toggleBale }} />)}
     </Fragment>
-  );
-}
-
-function WasteBaleSummaryRow({
-  summaryTotals,
-  totalProducts,
-}: Pick<WasteDispatchModel, "summaryTotals"> & { totalProducts: number }) {
-  return (
-    <TableRow className="border-t-2 border-warning-soft-border bg-orange-50/70 font-bold dark:bg-orange-500/10">
-      <TableCell className="px-3 py-2" />
-      <TableCell className="px-3 py-2 text-xs" colSpan={2}>
-        TOTAL — {totalProducts} product{totalProducts !== 1 ? "s" : ""}
-      </TableCell>
-      <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
-      <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
-      <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
-        {summaryTotals.bales > 0 ? (
-          <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />
-        ) : (
-          "—"
-        )}
-      </TableCell>
-      <TableCell className="px-3 py-2 text-end text-xs">
-        <WasteDispatchViewingAmount value={summaryTotals.cost} positiveOnly />
-      </TableCell>
-    </TableRow>
   );
 }
 

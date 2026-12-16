@@ -17,13 +17,10 @@ const defaultReport = (url: string) =>
       };
 
 beforeEach(() => {
-  getReport.mockReset();
-  getReport.mockImplementation(defaultReport);
+  getReport.mockReset().mockImplementation(defaultReport);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    return new Response(JSON.stringify(getReport(url)), {
-      headers: { "content-type": "application/json" },
-    });
+    return Response.json(getReport(url));
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -251,7 +248,6 @@ it("reports the outstanding Kinshasa difference after identified adjustments", a
 });
 
 it.each([
-  // Operating expenses 20 + mixing 6 = 26. Profit 94 + mixing 6 + opening 14 = 114.
   [undefined, 130, 20, 16],
   ["2026-01-02", 110, 0, 16],
   [undefined, 131, 20, 17],
@@ -284,6 +280,7 @@ it.each([
       </ReportTestProviders>
     );
     expect((await screen.findByText("Remaining difference")).nextElementSibling).toHaveTextContent(`${residual}.00`);
+    // Management expenses include 20 operating plus 6 mixing. The bridge restores the 6 once.
     expect(screen.getByText("Profit after indirect expenses").nextElementSibling).toHaveTextContent("94.00");
     expect(screen.getByText("Stock mixing already reflected in inventory").nextElementSibling).toHaveTextContent(
       "6.00"

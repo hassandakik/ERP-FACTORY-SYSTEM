@@ -1,4 +1,5 @@
-// Extracted from ./PropertiesIntercompanyPOImport.tsx to keep that module under the source-size cap.
+import { postPropertiesWorkbook } from "./postPropertiesWorkbook";
+import { usePropertiesStockReview } from "./usePropertiesStockReview";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -6,7 +7,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import { PROPERTIES_PO_IMPORT_ERRORS, propertiesPoImportText } from "@/i18n/propertiesPoImportTranslations";
 import {
   initializePropertiesDestinations,
@@ -17,9 +18,7 @@ import {
 import {
   API,
   postForm,
-  type AutoRelationship,
   type ImportOutcome,
-  type StockVerification,
   type TradingSetup,
   type WorkbookPreview,
 } from "./PropertiesIntercompanyPOImportTypes";
@@ -44,22 +43,6 @@ export function usePropertiesIntercompanyPOImportState() {
   const [destinations, setDestinations] = useState<PropertiesContainerDestinations>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [fileInputVersion, setFileInputVersion] = useState(0);
-  const [stockReview, setStockReview] = useState<{
-    signature: string;
-    data: StockVerification;
-  } | null>(null);
-  const stockSignature = JSON.stringify({
-    companyId,
-    supplierId,
-    fileSha256: preview?.sha256 ?? "",
-    destinations: Object.entries(destinations)
-      .map(([containerNumber, selection]) => [containerNumber, selection.destinationCompanyId])
-      .sort(([a], [b]) => String(a).localeCompare(String(b))),
-  });
-  const activeStockSignature = useRef(stockSignature);
-  activeStockSignature.current = stockSignature;
-  const currentStockReview = stockReview?.signature === stockSignature ? stockReview.data : null;
-
   const {
     data: setup,
     isPending: setupLoading,
@@ -80,6 +63,18 @@ export function usePropertiesIntercompanyPOImportState() {
     staleTime: 0,
   });
 
+  const activeFile = useRef(file);
+  activeFile.current = file;
+  const { currentStockReview, stockSignature, verifyStockMutation, setStockReview } = usePropertiesStockReview({
+    companyId,
+    supplierId,
+    file,
+    preview,
+    previewCompanyId,
+    destinations,
+    setup,
+    copy,
+  });
   // A preview is never carried into a different company or restored from
   // session storage: the original bytes must accompany the verified import.
   useEffect(() => {
@@ -91,7 +86,7 @@ export function usePropertiesIntercompanyPOImportState() {
     setDestinations({});
     setOutcome(null);
     setStockReview(null);
-  }, [companyId]);
+  }, [companyId, setStockReview]);
 
   const previewMutation = useMutation({
     mutationFn: async ({ selectedFile }: { selectedFile: File; requestedCompanyId: number }) => {
@@ -100,7 +95,8 @@ export function usePropertiesIntercompanyPOImportState() {
       return postForm<WorkbookPreview>(`${API}/preview`, body);
     },
     onSuccess: (parsed, variables) => {
-      if (variables.requestedCompanyId !== activeCompanyId.current) return;
+      if (variables.selectedFile !== activeFile.current || variables.requestedCompanyId !== activeCompanyId.current)
+        return;
       setPreview(parsed);
       setPreviewCompanyId(variables.requestedCompanyId);
       setDestinations(
@@ -123,121 +119,20 @@ export function usePropertiesIntercompanyPOImportState() {
       }),
   });
 
-  const verifyStockMutation = useMutation({
-    mutationFn: async ({ requestedCompanyId, signature }: { requestedCompanyId: number; signature: string }) => {
-      if (
-        requestedCompanyId !== activeCompanyId.current ||
-        !file ||
-        !preview ||
-        previewCompanyId !== requestedCompanyId ||
-        !setup
-      ) {
-        throw new Error(copy.stale);
-      }
-      const verified = validatePropertiesImportSelections(
-        preview.containers,
-        destinations,
-        new Set(setup.destinations.map((destination) => destination.id))
-      );
-      const body = new FormData();
-      body.append("file", file);
-      body.append(
-        "selections",
-        JSON.stringify(
-          verified.map((row) => ({
-            containerNumber: row.containerNumber,
-            destinationCompanyId: row.destinationCompanyId,
-          }))
-        )
-      );
-      if (supplierId) body.append("externalSupplierId", supplierId);
-      return {
-        signature,
-        requestedCompanyId,
-        result: await postForm<StockVerification>(`${API}/stock-preview`, body),
-      };
-    },
-    onSuccess: ({ signature, requestedCompanyId, result }) => {
-      if (
-        requestedCompanyId !== activeCompanyId.current ||
-        preview?.sha256 !== result.fileSha256 ||
-        signature !== activeStockSignature.current
-      )
-        return;
-      setStockReview({ signature, data: result });
-    },
-    onError: (error: Error) => {
-      setStockReview(null);
-      toast({
-        title: copy.stockReviewFailed,
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   const importMutation = useMutation({
-    mutationFn: async (requestedCompanyId: number) => {
-      if (requestedCompanyId !== activeCompanyId.current || !preview || previewCompanyId !== requestedCompanyId) {
-        throw new Error(copy.stale);
-      }
-      if (!file) throw new Error(copy.noFile);
-      if (
-        !supplierId ||
-        !setup?.suppliers.some(
-          (supplier) => supplier.companyId === requestedCompanyId && supplier.id === Number(supplierId)
-        )
-      ) {
-        throw new Error(copy.missingSupplier);
-      }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(importDate)) throw new Error(copy.importDate);
-      const permitted = new Set(setup.destinations.map((destination) => destination.id));
-      const validated = validatePropertiesImportSelections(preview.containers, destinations, permitted);
-      const usedDestinations = [...new Set(validated.map((entry) => entry.destinationCompanyId))];
-      const relationshipIds = new Map<number, number>();
-
-      // Provision only the destinations the user selected. These transactions
-      // create master data, never cash/stock/vouchers. The financial import
-      // below remains one all-or-nothing multi-company PostgreSQL transaction.
-      for (const destinationCompanyId of usedDestinations) {
-        if (activeCompanyId.current !== requestedCompanyId) throw new Error(copy.stale);
-        if (!canConfigureTrading) {
-          // Admin imports reuse an already enabled relationship; configuration is Owner/Developer-only.
-          const policy = setup.policies.find((entry) => entry.destinationCompanyId === destinationCompanyId && entry.tradeEnabled);
-          if (!policy) throw new Error("An Owner or Developer must enable trading for this destination first.");
-          relationshipIds.set(destinationCompanyId, policy.id);
-          continue;
-        }
-        const response = await apiRequest("POST", `${API}/relationships/auto`, {
-          destinationCompanyId,
-        });
-        const result = (await response.json()) as AutoRelationship;
-        if (!result.tradeEnabled || result.destinationCompanyId !== destinationCompanyId) {
-          throw new Error(copy.setupFailed);
-        }
-        relationshipIds.set(destinationCompanyId, result.relationshipId);
-      }
-      if (activeCompanyId.current !== requestedCompanyId) throw new Error(copy.stale);
-      const body = new FormData();
-      body.append("file", file);
-      body.append("externalSupplierId", supplierId);
-      body.append("importDate", importDate);
-      body.append(
-        "selections",
-        JSON.stringify(
-          validated.map((entry) => ({
-            containerNumber: entry.containerNumber,
-            relationshipId: relationshipIds.get(entry.destinationCompanyId),
-            chargesConfirmed: entry.chargesConfirmed,
-            ...(entry.chargeEvidenceReference ? { chargeEvidenceReference: entry.chargeEvidenceReference } : {}),
-          }))
-        )
-      );
-      return {
-        result: await postForm<ImportOutcome>(`${API}/import`, body),
-        requestedCompanyId,
-      };
-    },
+    mutationFn: (requestedCompanyId: number) =>
+      postPropertiesWorkbook(requestedCompanyId, {
+        activeCompanyId,
+        file,
+        preview,
+        previewCompanyId,
+        supplierId,
+        importDate,
+        setup,
+        destinations,
+        canConfigureTrading,
+        copy,
+      }),
     onSuccess: async ({ result, requestedCompanyId }) => {
       if (activeCompanyId.current !== requestedCompanyId) {
         await queryClient.invalidateQueries({

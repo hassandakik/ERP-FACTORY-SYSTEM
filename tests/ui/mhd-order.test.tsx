@@ -9,11 +9,6 @@ const product = { articleCode: "0012", name: "Adult Jogger 40KG", active: true, 
 const line = { stockItemId: 1, stockItemCode: "EG12", stockItemName: "Jogger" };
 const aliases = { 1: ["EG12", "0012"] };
 const draft = setQuantity(newDraft(), line, 12);
-function rowValues(values: unknown) {
-  if (!Array.isArray(values)) throw new Error("Expected worksheet cells in column order");
-  return values.slice(1);
-}
-
 describe("MHD Factory orders", () => {
   it("computes coverage across companies and refuses incomplete access", () => {
     const m = {
@@ -55,12 +50,16 @@ describe("MHD Factory orders", () => {
   it("ignores old price overrides when reviewing saved drafts", async () => {
     const saved = changeLine(draft, draft.lines[1], { price: "20" });
     const book = await proformaBook(review(saved, [product], aliases));
-    expect(rowValues(book.worksheets[0].getRow(2).values)).toEqual(["0012", product.name, 12]);
+    const row = book.worksheets[0].getRow(2).values;
+    if (!Array.isArray(row)) throw new Error("Expected an indexed spreadsheet row");
+    expect(row.slice(1)).toEqual(["0012", product.name, 12]);
   });
   it("round trips the generated XLSX through the genuine Factory upload handler", async () => {
     const book = await proformaBook(review(draft, [product], aliases));
     expect(book.worksheets.map((s) => s.name)).toEqual(["Proforma"]);
-    expect(rowValues(book.worksheets[0].getRow(1).values)).toEqual(["Article Code", "Product Name", "Quantity"]);
+    const row = book.worksheets[0].getRow(1).values;
+    if (!Array.isArray(row)) throw new Error("Expected an indexed spreadsheet row");
+    expect(row.slice(1)).toEqual(["Article Code", "Product Name", "Quantity"]);
     const bytes = await book.xlsx.writeBuffer();
     const file = new File([bytes], "Order.xlsx");
     const setExcelImportLines = vi.fn(),

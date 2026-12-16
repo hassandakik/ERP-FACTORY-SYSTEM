@@ -82,15 +82,7 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
                   onChange={voidAsync(handleDocUpload)}
                   data-testid="input-doc-upload"
                 />
-                <Button
-                  variant="outline"
-                  onClick={() => docInputRef.current?.click()}
-                  disabled={uploadingDoc}
-                  data-testid="button-upload-doc"
-                >
-                  <Upload className="h-4 w-4 me-2" />
-                  {uploadingDoc ? "Uploading..." : "Upload Document"}
-                </Button>
+                {renderButtonUploadDoc(docInputRef, uploadingDoc)}
               </div>
             )}
           </div>
@@ -223,6 +215,20 @@ export function FactoryWorkerDocumentsBalesPanel({ model }: FactoryWorkerDetailM
 }
 
 type WorkerDocument = NonNullable<FactoryWorkerDetailModelProps["model"]["documents"]>[number];
+
+function renderButtonUploadDoc(docInputRef: React.RefObject<HTMLInputElement | null>, uploadingDoc: boolean) {
+  return (
+    <Button
+      variant="outline"
+      onClick={() => docInputRef.current?.click()}
+      disabled={uploadingDoc}
+      data-testid="button-upload-doc"
+    >
+      <Upload className="h-4 w-4 me-2" />
+      {uploadingDoc ? "Uploading..." : "Upload Document"}
+    </Button>
+  );
+}
 
 function WorkerDocumentRow({ doc, model }: FactoryWorkerDetailModelProps & { doc: WorkerDocument }) {
   const { canChangeExistingRecords, deleteDocMutation, formatDate, setPendingDeleteDocId, setViewingDoc } = model;

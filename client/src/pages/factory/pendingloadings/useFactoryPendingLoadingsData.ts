@@ -1,6 +1,4 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
-// Extracted from ./FactoryPendingLoadings.tsx to keep that module under the source-size cap.
-import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,82 +11,17 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from "./FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
-import { companyQueryKey } from "@/lib/companyQueryScope";
-import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
+import { type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { pendingLoadingColumns } from "./pendingLoadingColumns";
-
-/** The loading orders' complete summary directory; the URL is also its cache-key prefix. */
-const LOADING_SUMMARY_URL = `${API.factory.customerOrders.path}?status=LOADING&profile=summary&pageSize=250`;
-const loadingSummaryQuery = (companyId: number | undefined, role: string | null) => ({
-  queryKey: companyQueryKey(LOADING_SUMMARY_URL, companyId, "complete-directory", role),
-  queryFn: ({ signal }: { signal: AbortSignal }) => readCompleteOrderSummary<PendingLoad>(LOADING_SUMMARY_URL, signal),
-  enabled: Boolean(companyId),
-  placeholderData: () => undefined,
-  refetchInterval: visibleTabInterval(60_000),
-});
-
-const NO_LOADS: PendingLoad[] = [];
-/** The column filters' storage key and accessible label. */
-const COLUMN_FILTER_STORE = ["pending-loadings", "Pending loading column filters"] as const;
-
-const customerLabel = (load: PendingLoad) => load.customerName || "Customer #" + load.customerId;
-
-function summarizeLoads(loads: PendingLoad[]) {
-  return {
-    totalBales: loads.reduce((sum, load) => sum + (load.totalQtyBales || 0), 0),
-    totalKg: loads.reduce((sum, load) => sum + (Number.parseFloat(load.totalWeightKg || "0") || 0), 0),
-    customerCount: new Set(loads.map((load) => load.customerId)).size,
-    customerNames: new Map(loads.map((load) => [load.customerId, customerLabel(load)])),
-  };
-}
-
-function loadMatchesSearch(load: PendingLoad, search: string) {
-  if (!search) return true;
-  const values = [
-    load.customerName,
-    String(load.id),
-    load.proformaName,
-    String(load.proformaIdUsed || ""),
-    load.containerNotes,
-  ];
-  return values.some((value) =>
-    String(value || "")
-      .toLocaleLowerCase()
-      .includes(search)
-  );
-}
-
-const startedAt = (load: PendingLoad) => Date.parse(load.loadingStartedAt || "") || 0;
-
-function compareLoads(sortOrder: string) {
-  return (a: PendingLoad, b: PendingLoad) => {
-    if (sortOrder === "bales") return (b.totalQtyBales || 0) - (a.totalQtyBales || 0);
-    const difference = startedAt(a) - startedAt(b);
-    return sortOrder === "newest" ? -difference : difference;
-  };
-}
-
-function filterAndSortLoads(loads: PendingLoad[], customerFilter: string, searchTerm: string, sortOrder: string) {
-  const search = searchTerm.trim().toLocaleLowerCase();
-  return loads
-    .filter((load) => customerFilter === "all" || String(load.customerId) === customerFilter)
-    .filter((load) => loadMatchesSearch(load, search))
-    .sort(compareLoads(sortOrder));
-}
-
-function groupLoadsByCustomer(visibleLoads: PendingLoad[]) {
-  const groups = new Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>();
-  for (const load of visibleLoads) {
-    let group = groups.get(load.customerId);
-    if (!group) {
-      group = { customerId: load.customerId, customerName: customerLabel(load), loads: [] };
-      groups.set(load.customerId, group);
-    }
-    group.loads.push(load);
-  }
-  return groups;
-}
+import {
+  loadingSummaryQuery,
+  NO_LOADS,
+  COLUMN_FILTER_STORE,
+  summarizeLoads,
+  filterAndSortLoads,
+  groupLoadsByCustomer,
+} from "./loadMatchesSearch";
 
 const useView = scopedHistoryViewState("factory-pending-loadings");
 
@@ -124,21 +57,7 @@ export function useFactoryPendingLoadingsData() {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [editingNoteText, setEditingNoteText] = useState<string>("");
 
-  const saveNoteMutation = useMutation({
-    mutationFn: async ({ id, note }: { id: number; note: string }) => {
-      const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setEditingNoteId(null);
-      toast({ title: "Note saved" });
-    },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
-    },
-  });
+  const saveNoteMutation = useSaveNoteMutation(queryClient, setEditingNoteId, toast);
 
   // Tick every 100ms to update progress bars
   useEffect(() => {
@@ -302,10 +221,9 @@ export function useFactoryPendingLoadingsData() {
   const visibleLoads = ready ? columnRules.filteredRows : baseLoads;
   const groups = useMemo(() => groupLoadsByCustomer(visibleLoads), [visibleLoads]);
   const exportGroups = useMemo(() => groupLoadsByCustomer(baseLoads), [baseLoads]);
+  const loadStatus = { refetchLoads, loadsError, listComplete, isLoading };
   return {
-    refetchLoads,
-    loadsError,
-    listComplete,
+    ...loadStatus,
     columnRules,
     exportGroups,
     canStartLoading,
@@ -328,7 +246,6 @@ export function useFactoryPendingLoadingsData() {
     handleExport,
     handleOpenLink,
     handleUndo,
-    isLoading,
     linkProformaMutation,
     linkTarget,
     loads,
@@ -355,4 +272,26 @@ export function useFactoryPendingLoadingsData() {
     undoItems,
     visibleLoads,
   };
+}
+
+function useSaveNoteMutation(
+  queryClient: import("@tanstack/query-core").QueryClient,
+  setEditingNoteId: React.Dispatch<React.SetStateAction<number | null>>,
+  toast: ReturnType<typeof useToast>["toast"]
+) {
+  return useMutation({
+    mutationFn: async ({ id, note }: { id: number; note: string }) => {
+      const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
+      return res.json();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      setEditingNoteId(null);
+      toast({ title: "Note saved" });
+    },
+    onError: (error: Error) => {
+      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
+      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
+    },
+  });
 }

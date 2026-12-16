@@ -57,19 +57,7 @@ function writeHeartbeat(res: Response): void {
 export function registerScreenFeedRoutes(app: Express) {
   registerScreenFeedAdminRoutes(app);
 
-  app.get("/api/screen-feed/capabilities", requireAuth, viewPermission, (req, res) => {
-    if (!requireSupportController(req, res)) return;
-    res.setHeader("Cache-Control", "no-store");
-    const screenFeedEnabled = isRemoteSupportEnabled("screenFeedEnabled");
-    res.json({
-      flags: {
-        screenFeedEnabled,
-        fastScreenFeed: screenFeedEnabled && isRemoteSupportEnabled("fastScreenFeed"),
-        remoteControl: screenFeedEnabled && isRemoteSupportEnabled("remoteControl"),
-        keyboardControl: screenFeedEnabled && isRemoteSupportEnabled("keyboardControl"),
-      },
-    });
-  });
+  registerGetScreenfeedCapabilities(app);
 
   // Legacy SSE recovery only. Normal status delivery is tab-scoped WebSocket.
   app.get("/api/screen-feed/live/status", requireLogin, (req, res) => {
@@ -198,4 +186,20 @@ export function registerScreenFeedRoutes(app: Express) {
   });
 
   registerScreenFeedFrameRoutes(app);
+}
+
+function registerGetScreenfeedCapabilities(app: Express) {
+  app.get("/api/screen-feed/capabilities", requireAuth, viewPermission, (req, res) => {
+    if (!requireSupportController(req, res)) return;
+    res.setHeader("Cache-Control", "no-store");
+    const screenFeedEnabled = isRemoteSupportEnabled("screenFeedEnabled");
+    res.json({
+      flags: {
+        screenFeedEnabled,
+        fastScreenFeed: screenFeedEnabled && isRemoteSupportEnabled("fastScreenFeed"),
+        remoteControl: screenFeedEnabled && isRemoteSupportEnabled("remoteControl"),
+        keyboardControl: screenFeedEnabled && isRemoteSupportEnabled("keyboardControl"),
+      },
+    });
+  });
 }

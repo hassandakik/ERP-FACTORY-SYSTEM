@@ -1,0 +1,260 @@
+/* Extracted from ./production-overview-premium.css */
+
+/* Factory Overview / Production: presentation-only skin.
+   All values continue to come from the existing report hook and server responses. */
+.factory-production-premium {
+  --op-border: hsl(var(--factory-hue) 52% 89%);
+  --op-surface: #ffffff;
+  --op-surface-2: hsl(var(--factory-hue) 100% 97%);
+  --op-muted: #52637c;
+  --op-text: hsl(var(--factory-hue) 43% 16%);
+  --op-blue: hsl(var(--factory-hue) 87% 51%);
+  --op-glow: 0 9px 26px hsl(var(--factory-hue) 73% 28% / 0.09);
+  color: var(--op-text);
+  background: transparent;
+}
+.dark .factory-production-premium {
+  --op-border: hsl(var(--factory-hue) 52% 53% / 0.28);
+  --op-surface: hsl(var(--factory-hue) 51% 13%);
+  --op-surface-2: hsl(var(--factory-hue) 62% 10%);
+  --op-muted: hsl(var(--factory-hue) 33% 75%);
+  --op-text: hsl(var(--factory-hue) 100% 96%);
+  --op-blue: hsl(var(--factory-hue) 100% 57%);
+  --op-glow: 0 12px 28px rgba(0, 0, 0, 0.19), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  background: hsl(var(--factory-hue) 63% 8%);
+}
+.factory-production-premium .production-premium-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding: 3px 2px 2px;
+}
+.factory-production-premium .production-premium-heading h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--op-text);
+}
+.factory-production-premium .production-premium-heading h2 span {
+  color: var(--op-blue);
+}
+.factory-production-premium .production-premium-heading p {
+  font-size: 0.8rem;
+  color: var(--op-muted);
+  margin-top: 4px;
+}
+.factory-production-premium .production-premium-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.factory-production-premium .production-premium-controls button[data-testid^="button-date-"],
+.factory-production-premium [data-testid="select-preset"],
+.factory-production-premium [data-testid="production-valuation-toggle"] {
+  height: 42px;
+  border: 1px solid var(--op-border);
+  border-radius: 11px;
+  background: var(--op-surface);
+  box-shadow: var(--op-glow);
+  color: var(--op-text);
+}
+.factory-production-premium .production-premium-controls button[data-testid^="button-date-"] {
+  width: 42px;
+}
+.factory-production-premium [data-testid="select-preset"] {
+  width: 156px;
+  font-size: 0.81rem;
+  font-weight: 650;
+  gap: 8px;
+}
+.factory-production-premium [data-testid="production-valuation-toggle"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  gap: 3px;
+  height: 42px;
+}
+.factory-production-premium [data-testid="production-valuation-toggle"] button {
+  height: 33px;
+  border-radius: 8px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.factory-production-premium [data-testid="production-valuation-toggle"] button[data-state="active"],
+.factory-production-premium [data-testid="production-valuation-toggle"] button.bg-primary {
+  box-shadow:
+    0 0 0 1px hsl(var(--factory-hue) 100% 69% / 0.48),
+    0 0 16px hsl(var(--factory-hue) 93% 54% / 0.22);
+}
+.factory-production-premium .production-premium-chart-grid {
+  display: grid;
+  /* Three cards side by side whenever the actual content area allows it. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.factory-production-premium .production-premium-chart-grid > [data-responsive-chart-panel] {
+  display: flex;
+  flex-direction: column;
+}
+.factory-production-premium .production-premium-chart-content {
+  /* Reserve the donut column first; let the legend use the remaining space. */
+  grid-template-columns: minmax(0, 17rem) min(9rem, 42%);
+  gap: 8px;
+  align-items: start;
+  justify-content: start;
+  width: 100%;
+}
+.factory-production-premium [data-responsive-chart-panel] {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  background: linear-gradient(138deg, var(--op-surface), var(--op-surface-2));
+  border: 1px solid var(--op-border);
+  border-radius: 15px;
+  box-shadow: var(--op-glow);
+  padding: 10px 12px;
+}
+.dark .factory-production-premium [data-responsive-chart-panel] {
+  background:
+    radial-gradient(ellipse at 100% 100%, hsl(var(--factory-hue) 64% 42% / 0.21), transparent 50%),
+    linear-gradient(135deg, hsl(var(--factory-hue) 51% 14%), hsl(var(--factory-hue) 60% 12%));
+}
+.factory-production-premium .production-premium-chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-height: 2rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  color: var(--op-text);
+}
+.factory-production-premium .production-premium-chart-title svg {
+  color: hsl(var(--factory-hue) 100% 63%);
+  flex-shrink: 0;
+}
+.factory-production-premium [data-responsive-chart-legend] {
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+.factory-production-premium [data-responsive-chart-legend] li {
+  padding: 4px 5px;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 2.7rem 3.9rem;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  border-radius: 6px;
+  background: hsl(var(--factory-hue) 47% 67% / 0.075);
+  border: 1px solid hsl(var(--factory-hue) 46% 67% / 0.075);
+}
+.factory-production-premium .production-premium-legend-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.factory-production-premium .production-premium-legend-percentage,
+.factory-production-premium .production-premium-legend-weight {
+  text-align: end;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.factory-production-premium [data-responsive-chart-legend] li .text-xs {
+  font-size: 0.73rem;
+  line-height: 1.25;
+}
+.factory-production-premium .production-donut-area {
+  position: relative;
+  width: 100%;
+  max-width: 9rem;
+  min-width: 0;
+}
+.factory-production-premium .production-pie-3d {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.factory-production-premium .production-pie-3d-slice {
+  cursor: default;
+}
+.factory-production-premium .production-pie-3d-slice:hover,
+.factory-production-premium .production-pie-3d-slice:focus-visible {
+  filter: brightness(1.14);
+  stroke: var(--op-text);
+  stroke-width: 1;
+  outline: none;
+}
+.factory-production-premium .production-donut-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--op-text);
+  letter-spacing: -0.02em;
+}
+.factory-production-premium .production-donut-total small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--op-muted);
+  letter-spacing: 0;
+}
+.factory-production-premium [data-testid="card-summary-bar"],
+.factory-production-premium [data-testid^="card-"][data-testid$="-breakdown"] {
+  border: 1px solid var(--op-border);
+  border-radius: 14px;
+  background: var(--op-surface);
+  box-shadow: var(--op-glow);
+}
+.dark .factory-production-premium [data-testid="card-summary-bar"] {
+  background: hsl(var(--factory-hue) 65% 13%);
+}
+.factory-production-premium [data-testid="card-summary-bar"] > div {
+  padding: 13px 16px;
+}
+.factory-production-premium .production-premium-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+}
+.factory-production-premium .production-premium-metrics > div:not(.w-px) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 3px 8px;
+  min-width: 0;
+}
+.factory-production-premium .production-premium-metrics > .w-px {
+  display: none;
+}
+.factory-production-premium .production-premium-metrics > div:not(.w-px) > span:first-child {
+  color: var(--op-muted);
+  font-size: 0.69rem;
+  letter-spacing: 0.045em;
+}
+.factory-production-premium .production-premium-metrics [data-testid^="text-"] {
+  font-size: clamp(1rem, 1.5vw, 1.32rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  padding: 0;
+  background: transparent;
+}
+.factory-production-premium [data-testid="card-summary-bar"] .production-premium-weights {
+  border-top: 1px solid var(--op-border);
+  padding-top: 10px;
+  margin-top: 3px;
+  gap: 12px;
+}

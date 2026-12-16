@@ -173,11 +173,10 @@ export function useAdvancesTabData() {
       toast({ title: "Save failed", description: error.message, variant: "destructive" });
     },
   });
+  const advancePermissions = { recordChanges, canCreateAdvance, canReassignAdvance };
   return {
     appMode,
-    recordChanges,
-    canCreateAdvance,
-    canReassignAdvance,
+    ...advancePermissions,
     modeApiRequest,
     selectedCompany,
     toast,

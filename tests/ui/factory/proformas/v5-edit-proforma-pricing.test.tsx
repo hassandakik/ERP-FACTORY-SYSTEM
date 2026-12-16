@@ -3,11 +3,11 @@
  * agreed prices for the customer, and which product rows stay in view.
  */
 import { defined } from "@shared/defined";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
 import { chooseOption } from "./factoryProformasPage";
-import { openEdit, tile } from "./v5ProformaPage";
+import { openEdit,tile } from "./v5ProformaPage";
 
 const PROFORMA = {
   id: 41,

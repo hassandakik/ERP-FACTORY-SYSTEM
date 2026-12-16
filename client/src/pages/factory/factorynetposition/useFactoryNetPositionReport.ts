@@ -1,8 +1,8 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions,useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { getAppDate, getQueryFn } from "@/lib/queryClient";
+import { getAppDate,getQueryFn } from "@/lib/queryClient";
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import type { NetPositionData } from "./types";
 

@@ -1,3 +1,5 @@
+import { decimal, articleCode, signedManifestRows } from "./dispatchManifestValidation";
+import { readDispatchBalePrices } from "./dispatchBalePrices";
 import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 /**
  * Phase 2 — signed physical dispatch -> immutable financial source snapshot.
@@ -11,69 +13,24 @@ import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendmen
  * will group the rows by ARTICLE CODE, not physical bale barcode.
  */
 import { createHash } from "node:crypto";
-import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import {
   idString,
-  type DispatchFinancialSourceErrorCode,
-  type Row,
   type DispatchSourceBale,
   type DispatchFinancialSourceSnapshot,
   type DispatchSourceInput,
 } from "./dispatchTripFinancialSourceHelpers";
+import { refuse } from "./DispatchFinancialSourceError";
+export { DispatchFinancialSourceError } from "./DispatchFinancialSourceError";
 export type {
   DispatchFinancialSourceErrorCode,
   DispatchSourceBale,
   DispatchFinancialSourceSnapshot,
   DispatchSourceInput,
 } from "./dispatchTripFinancialSourceHelpers";
-
-export class DispatchFinancialSourceError extends Error {
-  constructor(
-    readonly code: DispatchFinancialSourceErrorCode,
-    message: string
-  ) {
-    super(message);
-    this.name = "DispatchFinancialSourceError";
-  }
-}
-
-function refuse(code: DispatchFinancialSourceErrorCode, message: string): never {
-  throw new DispatchFinancialSourceError(code, message);
-}
-
-function decimal(value: unknown, places: number, label: string): Decimal {
-  const str = String(value ?? "");
-  if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(str)) {
-    refuse("MANIFEST_INVALID", label + " must be a non-negative decimal");
-  }
-  const result = new MoneyDecimal(str);
-  if (!result.isFinite() || result.isNegative() || result.decimalPlaces() > places) {
-    refuse("MANIFEST_INVALID", label + " has invalid precision or amount");
-  }
-  return result;
-}
-
-function articleCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!code || code.length > 50) refuse("ARTICLE_CODE_MISSING", "Every signed bale needs a valid article code");
-  return code;
-}
-
-function signedManifestRows(manifest: unknown): Row[] {
-  if (!Array.isArray(manifest) || manifest.length === 0) {
-    refuse("MANIFEST_UNAVAILABLE", "No saved bale-level closure manifest is available for financial posting");
-  }
-  return manifest.map((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) {
-      refuse("MANIFEST_INVALID", "Closure contains an invalid saved scan");
-    }
-    return row as Row;
-  });
-}
 
 /** Pure validator/fingerprint builder suitable for deterministic local tests. */
 export function createDispatchTripFinancialSource(input: DispatchSourceInput): DispatchFinancialSourceSnapshot {
@@ -253,28 +210,7 @@ export async function loadDispatchTripFinancialSource(
   if (!context.closureId) refuse("MANIFEST_UNAVAILABLE", "This trip has no saved close revision");
   if (context.reopenedAt) refuse("CLOSURE_REOPENED", "This signed closure was reopened and cannot be posted");
 
-  const orderBalesRows = resultRows(
-    await tx.execute(sql`
-    SELECT cob.bale_id AS "baleId", cob.bale_reference AS "baleReference",
-           cob.article_code AS "articleCode", cob.bale_name AS "productName",
-           cob.weight::text AS "weightKg", cob.price_used::text AS "savedPrice",
-           CASE WHEN COALESCE(cob.price_used, 0) = 0 THEN COALESCE(
-             (SELECT CASE WHEN MIN(p.selling_price) = MAX(p.selling_price)
-                          THEN ROUND(MIN(p.selling_price), 2) END
-                FROM factory_bale_products p
-               WHERE p.company_id = o.company_id AND p.selling_price > 0
-                 AND UPPER(TRIM(p.article_code)) = UPPER(TRIM(cob.article_code))),
-             (SELECT ROUND(p.selling_price, 2)
-                FROM factory_bales b
-                JOIN factory_bale_products p ON p.id = b.product_id AND p.company_id = b.company_id
-               WHERE b.company_id = o.company_id AND b.id = cob.bale_id AND p.selling_price > 0),
-             0
-           ) ELSE cob.price_used END::text AS "priceUsed"
-      FROM customer_order_bales cob
-      JOIN customer_orders o ON o.id = cob.order_id
-     WHERE o.company_id = ${companyId} AND o.id = ${orderId}
-  `)
-  );
+  const orderBalesRows = await readDispatchBalePrices(tx, companyId, orderId);
   const activeScanRows = resultRows(
     await tx.execute(sql`
     SELECT id::text AS "scanId", bale_id AS "baleId", dispatch_id::text AS "dispatchId"
@@ -308,13 +244,16 @@ export async function loadDispatchTripFinancialSource(
     })),
   });
   // Keep the fingerprint stable after the reviewed amounts are saved to the loading.
-  const missing = new Set(orderBalesRows.filter((row) => Number(row.savedPrice) === 0)
-    .map((row) => Number(row.baleId)));
-  const sellingPriceBaleIds = source.bales.filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
+  const missing = new Set(
+    orderBalesRows.filter((row) => Number(row.savedPrice) === 0).map((row) => Number(row.baleId))
+  );
+  const sellingPriceBaleIds = source.bales
+    .filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
     .map((b) => b.baleId);
   const resolved = sellingPriceBaleIds.length ? { ...source, sellingPriceBaleIds } : source;
   if (!isJnah27(source)) return resolved;
-  const amendments = resultRows(await tx.execute(sql`
+  const amendments = resultRows(
+    await tx.execute(sql`
     SELECT e.details->>'original' AS original, e.details->>'amended' AS amended
       FROM factory_dispatch_financial_events e
       JOIN factory_dispatch_trip_financials f
@@ -324,11 +263,15 @@ export async function loadDispatchTripFinancialSource(
        AND e.event_type=${jnah27.event}
        AND ((f.status='REVERSED' AND f.posting_revision=1)
          OR (f.status IN ('POSTED','CONSOLIDATED') AND f.posting_revision=2))
-  `));
+  `)
+  );
   if (!amendments.length) return resolved;
   const amended = amendJnahSource(source);
-  if (amendments.length !== 1 || amendments[0].original !== source.sourceFingerprint ||
-      amendments[0].amended !== amended.sourceFingerprint) {
+  if (
+    amendments.length !== 1 ||
+    amendments[0].original !== source.sourceFingerprint ||
+    amendments[0].amended !== amended.sourceFingerprint
+  ) {
     throw new Error("Dispatch #27 amendment evidence is missing or inconsistent");
   }
   return amended;

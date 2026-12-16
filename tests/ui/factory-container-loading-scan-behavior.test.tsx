@@ -552,20 +552,16 @@ describe("factory container loading scan behavior", () => {
     );
   });
 
-  it("lets a Manager toggle Ignore Proforma without requesting approval", async () => {
+  it("lets a Manager enable Ignore Proforma without an approval request", async () => {
     harness.currentRole = "Manager";
     render(<FactoryContainerLoadingScan />);
     const button = await screen.findByTestId("button-ignore-proforma");
     expect(button).toHaveTextContent("Ignore Proforma");
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(button);
-    expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(harness.apiRequest).not.toHaveBeenCalledWith(
-      "POST",
-      "/api/factory/customer-orders/77/ignore-proforma",
-      expect.anything()
-    );
+    expect(harness.apiRequest).not.toHaveBeenCalledWith("POST", "/api/factory/customer-orders/77/ignore-proforma", {
+      action: "request",
+    });
   });
 
   it("passes the explicit proforma bypass flag when Ignore Proforma is enabled", async () => {

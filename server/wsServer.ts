@@ -11,12 +11,7 @@ import {
   type RealtimeBroadcastRelayOptions,
 } from "./lib/realtimeBroadcastRelay";
 import { isAllowedWebSocketOrigin } from "./security/originGuard";
-import {
-  normalizeBroadcastCompanyIds,
-  normalizeBroadcastUserId,
-  shouldDeliverBroadcastToCompanies,
-  shouldDeliverBroadcastToUser,
-} from "./lib/broadcastScope";
+import { shouldDeliverBroadcastToCompanies, shouldDeliverBroadcastToUser } from "./lib/broadcastScope";
 import {
   cleanupScreenFeedWebSocket,
   type ScreenFeedSocketContext,
@@ -27,11 +22,10 @@ import {
   rawDataBuffer,
   parseJsonMessage,
   handleAuthenticatedSocketMessage,
-  type SessionResolution,
   type SessionResolver,
-  type SessionUpgradeRequest,
   type BroadcastOptions,
 } from "./wsServerHelpers";
+import { sessionCompanyResolver } from "./sessionCompanyResolver";
 export type { BroadcastOptions } from "./wsServerHelpers";
 
 let wss: WebSocketServer | null = null;
@@ -60,77 +54,6 @@ const socketUsers = new WeakMap<WebSocket, string | null>();
 const socketRealtimeClientIds = new WeakMap<WebSocket, string | null>();
 const socketRemoteContexts = new WeakMap<WebSocket, ScreenFeedSocketContext>();
 
-function positiveCompanyId(value: unknown): number | null {
-  const companyId = Number(value);
-  return Number.isInteger(companyId) && companyId > 0 ? companyId : null;
-}
-
-function upgradeResponseStub() {
-  // The rest parameters let the stub stand in for Response's methods; every
-  // call is ignored exactly as before.
-  const noop = (..._args: never[]): void => undefined;
-  return {
-    setHeader: noop,
-    getHeader: (..._args: never[]): unknown => undefined,
-    removeHeader: noop,
-    writeHead: noop,
-    write: (..._args: never[]): boolean => true,
-    end: noop,
-    on: noop,
-    once: noop,
-    emit: (..._args: never[]): boolean => false,
-    headersSent: false,
-    finished: false,
-  };
-}
-
-function sessionCompanyResolver(sessionMiddleware: RequestHandler): SessionResolver {
-  return (request) =>
-    new Promise((resolve) => {
-      let settled = false;
-      const finish = (result: SessionResolution) => {
-        if (settled) return;
-        settled = true;
-        resolve(result);
-      };
-
-      try {
-        sessionMiddleware(
-          request as Parameters<RequestHandler>[0],
-          upgradeResponseStub() as Parameters<RequestHandler>[1],
-          (error?: unknown) => {
-            if (error) {
-              logger.warn("[WS] Session-store lookup failed for a socket.", { error });
-              finish({ status: "unresolved" });
-              return;
-            }
-
-            const session = (request as SessionUpgradeRequest).session;
-            const companyIds = normalizeBroadcastCompanyIds([session?.currentCompanyId, session?.factoryCompanyId]);
-            const userId = normalizeBroadcastUserId(session?.userId);
-            if (companyIds.length > 0 || userId) {
-              finish({
-                status: "resolved",
-                companyIds,
-                userId,
-                username: cleanSessionText(session?.username) || userId || "",
-                role: cleanSessionText(session?.currentRole) || cleanSessionText(session?.role),
-                companyId: positiveCompanyId(session?.currentCompanyId) ?? positiveCompanyId(session?.factoryCompanyId),
-              });
-              return;
-            }
-            finish({ status: "missing" });
-          }
-        );
-      } catch (error) {
-        logger.warn("[WS] Could not resolve the session for a socket.", { error });
-        finish({ status: "unresolved" });
-      }
-
-      setTimeout(() => finish({ status: "unresolved" }), 5_000).unref?.();
-    });
-}
-
 function sendRealtimeReady(ws: WebSocket): void {
   if (ws.readyState !== WebSocket.OPEN) return;
   ws.send(JSON.stringify({ type: "realtime:ready" }));
@@ -149,11 +72,7 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler, opti
     server,
     path: "/ws",
     maxPayload: WS_MAX_PAYLOAD_BYTES,
-    verifyClient: ({ origin, req }: { origin: string | undefined; req: IncomingMessage }) => {
-      if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
-      logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
-      return false;
-    },
+    verifyClient: verifyWebSocketOrigin,
   });
   resolveSession = sessionMiddleware ? sessionCompanyResolver(sessionMiddleware) : null;
   relay = options.relayPool
@@ -349,4 +268,10 @@ function recordBroadcast(delivered: number, skipped: number): void {
   deliveredCount = 0;
   skippedCount = 0;
   lastReportAt = Date.now();
+}
+
+function verifyWebSocketOrigin({ origin, req }: { origin: string | undefined; req: IncomingMessage }) {
+  if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
+  logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
+  return false;
 }

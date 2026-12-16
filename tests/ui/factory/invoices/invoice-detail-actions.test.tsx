@@ -2,11 +2,11 @@
  * Factory invoice detail actions: line price edits, repricing, proforma prices,
  * bale removal / exchange and exports each send one exact request (or file).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
 import { serveFile } from "./factoryTestKit";
-import { chooseAction, openDetail } from "./invoiceDetailPage";
+import { chooseAction,openDetail } from "./invoiceDetailPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);

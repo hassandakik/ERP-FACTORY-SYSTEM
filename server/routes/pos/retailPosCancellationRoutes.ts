@@ -33,6 +33,7 @@ import {
   refundRetailPaymentsTx,
   validateRetailShiftTx,
 } from "../../services/retail/retail-financial/retailFinancialService";
+import { loadCanceledSaleItems } from "../../services/pos/loadCanceledSaleItems";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 
@@ -267,22 +268,6 @@ async function verifyCancellationReplay(tx: DbTransaction, companyId: number, sa
     .limit(1);
   if (!prior || prior.operationType !== "cancellation" || prior.referenceId !== String(saleId))
     throw Error("Cancellation request ID already used for a different operation");
-}
-
-async function loadCanceledSaleItems(tx: DbTransaction, companyId: number, saleId: number) {
-  return tx
-    .select({
-      id: retailPosSaleItems.id,
-      variantId: retailPosSaleItems.variantId,
-      quantity: retailPosSaleItems.quantity,
-      returnedQuantity: retailPosSaleItems.returnedQuantity,
-      unitPrice: retailPosSaleItems.unitPrice,
-      grossUnitPrice: retailPosSaleItems.grossUnitPrice,
-      taxAmount: retailPosSaleItems.taxAmount,
-      unitCost: retailPosSaleItems.unitCost,
-    })
-    .from(retailPosSaleItems)
-    .where(and(eq(retailPosSaleItems.saleId, saleId), eq(retailPosSaleItems.companyId, companyId)));
 }
 
 type CancellationStockContext = {

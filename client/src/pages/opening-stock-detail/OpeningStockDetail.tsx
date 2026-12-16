@@ -60,36 +60,7 @@ export default function OpeningStockDetail() {
           </span>
         }
       >
-        <RowsExportMenu
-          title={`Opening Stock ${data?.stockGroup?.name || groupName}`}
-          sheetName="Opening Stock"
-          rows={data?.items ?? []}
-          columns={[
-            { header: "Particulars", value: (item) => item.name },
-            { header: "Unit", value: (item) => item.uom },
-            { header: "Opening Quantity", value: (item) => item.opening.quantity || null, type: "number" },
-            { header: "Opening Rate", value: (item) => item.opening.rate, type: "number" },
-            { header: "Opening Value", value: (item) => item.opening.value || null, type: "number" },
-            { header: "Closing Quantity", value: (item) => item.closing.quantity || null, type: "number" },
-            { header: "Closing Rate", value: (item) => item.closing.rate, type: "number" },
-            { header: "Closing Value", value: (item) => item.closing.value || null, type: "number" },
-          ]}
-          footer={
-            data?.grandTotal
-              ? [
-                  "Grand Total",
-                  "BL",
-                  data.grandTotal.opening.quantity,
-                  openingRate,
-                  data.grandTotal.opening.value,
-                  data.grandTotal.closing.quantity,
-                  closingRate,
-                  data.grandTotal.closing.value,
-                ]
-              : undefined
-          }
-          resource="erp.inventory"
-        />
+        {renderRowsExportMenu(data, groupName, openingRate, closingRate)}
       </PageHeader>
 
       {allItems.length > 0 && (
@@ -163,22 +134,7 @@ export default function OpeningStockDetail() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             {/* Header */}
-            <div className="bg-primary text-primary-foreground min-w-[560px]">
-              <div className="grid grid-cols-7 p-3 font-semibold text-sm">
-                <div className="col-span-1">Particulars</div>
-                <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
-                <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
-              </div>
-              <div className="grid grid-cols-7 px-3 pb-2 text-xs">
-                <div></div>
-                <div className="text-end">Quantity</div>
-                <div className="text-end">Rate</div>
-                <div className="text-end">Value</div>
-                <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
-                <div className="text-end">Rate</div>
-                <div className="text-end">Value</div>
-              </div>
-            </div>
+            {renderOpeningStockDetailDiv()}
 
             {/* Body */}
             <div className="divide-y min-w-[560px]">
@@ -258,6 +214,67 @@ export default function OpeningStockDetail() {
           selectedItem={selectedItem}
         />
       </Dialog>
+    </div>
+  );
+}
+
+function renderRowsExportMenu(
+  data: ReturnType<typeof useOpeningStockDetailState>["data"],
+  groupName: string,
+  openingRate: number,
+  closingRate: number
+) {
+  return (
+    <RowsExportMenu
+      title={`Opening Stock ${data?.stockGroup?.name || groupName}`}
+      sheetName="Opening Stock"
+      rows={data?.items ?? []}
+      columns={[
+        { header: "Particulars", value: (item) => item.name },
+        { header: "Unit", value: (item) => item.uom },
+        { header: "Opening Quantity", value: (item) => item.opening.quantity || null, type: "number" },
+        { header: "Opening Rate", value: (item) => item.opening.rate, type: "number" },
+        { header: "Opening Value", value: (item) => item.opening.value || null, type: "number" },
+        { header: "Closing Quantity", value: (item) => item.closing.quantity || null, type: "number" },
+        { header: "Closing Rate", value: (item) => item.closing.rate, type: "number" },
+        { header: "Closing Value", value: (item) => item.closing.value || null, type: "number" },
+      ]}
+      footer={
+        data?.grandTotal
+          ? [
+              "Grand Total",
+              "BL",
+              data.grandTotal.opening.quantity,
+              openingRate,
+              data.grandTotal.opening.value,
+              data.grandTotal.closing.quantity,
+              closingRate,
+              data.grandTotal.closing.value,
+            ]
+          : undefined
+      }
+      resource="erp.inventory"
+    />
+  );
+}
+
+function renderOpeningStockDetailDiv() {
+  return (
+    <div className="bg-primary text-primary-foreground min-w-[560px]">
+      <div className="grid grid-cols-7 p-3 font-semibold text-sm">
+        <div className="col-span-1">Particulars</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">Opening Balance</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
+      </div>
+      <div className="grid grid-cols-7 px-3 pb-2 text-xs">
+        <div></div>
+        <div className="text-end">Quantity</div>
+        <div className="text-end">Rate</div>
+        <div className="text-end">Value</div>
+        <div className="text-end border-s border-primary-foreground/30 ps-2">Quantity</div>
+        <div className="text-end">Rate</div>
+        <div className="text-end">Value</div>
+      </div>
     </div>
   );
 }

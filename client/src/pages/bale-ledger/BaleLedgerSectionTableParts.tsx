@@ -1,13 +1,13 @@
 import {
-  StockReportColumnControls,
-  useStockReportColumnMenus,
-  type StockReportColumn,
+StockReportColumnControls,
+useStockReportColumnMenus,
+type StockReportColumn,
 } from "../stock-ledger/stockReportColumnMenus";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
+import { ViewUsd,ViewUsdText } from "@/components/ViewUsd";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { TableCell,TableRow } from "@/components/ui/table";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";

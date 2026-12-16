@@ -63,31 +63,7 @@ function OfflineBannerInner() {
     revision.current += 1;
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!OFFLINE_MODE_ENABLED) return;
-    const current = ++revision.current;
-    const actor = getVerifiedOfflineReadScope();
-    try {
-      const [legacyIdb, operations] = await Promise.all([
-        db.syncQueue.count(),
-        actor ? listOfflineOperations(actor) : Promise.resolve([] as OfflineOperation[]),
-      ]);
-      const latest = getVerifiedOfflineReadScope();
-      if (current !== revision.current) return;
-      // The verified user/company may have changed during an IndexedDB read.
-      if (!actor || !latest || actor.companyId !== latest.companyId || actor.userId !== latest.userId) {
-        setSnapshot({ operations: [], legacyCount: legacyIdb + getQueue().length, scoped: false });
-        return;
-      }
-      setSnapshot({
-        operations,
-        legacyCount: legacyIdb + getQueue().length,
-        scoped: true,
-      });
-    } catch {
-      if (current === revision.current) setSnapshot(EMPTY);
-    }
-  }, []);
+  const refresh = useRefresh(revision, setSnapshot);
 
   useEffect(() => {
     void refresh();
@@ -214,4 +190,35 @@ function OfflineBannerInner() {
       </Sheet>
     </>
   );
+}
+
+function useRefresh(
+  revision: React.RefObject<number>,
+  setSnapshot: React.Dispatch<React.SetStateAction<VisibleQueue>>
+) {
+  return useCallback(async () => {
+    if (!OFFLINE_MODE_ENABLED) return;
+    const current = ++revision.current;
+    const actor = getVerifiedOfflineReadScope();
+    try {
+      const [legacyIdb, operations] = await Promise.all([
+        db.syncQueue.count(),
+        actor ? listOfflineOperations(actor) : Promise.resolve([] as OfflineOperation[]),
+      ]);
+      const latest = getVerifiedOfflineReadScope();
+      if (current !== revision.current) return;
+      // The verified user/company may have changed during an IndexedDB read.
+      if (!actor || !latest || actor.companyId !== latest.companyId || actor.userId !== latest.userId) {
+        setSnapshot({ operations: [], legacyCount: legacyIdb + getQueue().length, scoped: false });
+        return;
+      }
+      setSnapshot({
+        operations,
+        legacyCount: legacyIdb + getQueue().length,
+        scoped: true,
+      });
+    } catch {
+      if (current === revision.current) setSnapshot(EMPTY);
+    }
+  }, [revision, setSnapshot]);
 }
