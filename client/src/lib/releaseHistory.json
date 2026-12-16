@@ -3,7 +3,7 @@
     "version": "3.10.4",
     "date": "2026-12-16",
     "changes": [
-      "Hide suppliers with no remaining raw stock in the mix batch supplier selector."
+      "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
     ]
   },
   {
