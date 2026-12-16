@@ -147,7 +147,7 @@ describe("Factory proformas for restricted roles", () => {
     expect(screen.queryByTestId("button-add-line-11")).toBeNull();
     expect(screen.queryByTestId("button-edit-in-allocation-11")).toBeNull();
     expect(screen.getByTestId("button-toggle-active-proforma-11")).toBeDisabled();
-    for (const id of ["save-agreed-prices", "apply-agreed-prices", "apply-production-prices", "apply-selling-prices"]) {
+    for (const id of ["save-agreed-prices", "apply-agreed-prices", "apply-selling-prices"]) {
       expect(screen.getByTestId(`button-${id}-11`)).toBeDisabled();
     }
     expect(screen.getByTestId("button-import-excel-proforma")).toBeInTheDocument();

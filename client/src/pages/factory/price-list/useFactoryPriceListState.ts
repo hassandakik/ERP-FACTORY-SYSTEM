@@ -44,7 +44,7 @@ export function useFactoryPriceListState() {
     }
 
     // Enter advances to the next product selling price.
-    let nextCell: { productId: number; field: "sellingPrice" | "productionPrice"; value: string } | undefined;
+    let nextCell: { productId: number; field: "sellingPrice"; value: string } | undefined;
     if (advance) {
       const index = filteredProducts.findIndex((product) => product.id === editingCell.productId);
       if (index >= 0 && index + 1 < filteredProducts.length) {

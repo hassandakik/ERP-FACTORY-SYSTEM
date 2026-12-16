@@ -240,14 +240,6 @@ function useBaleProductsModelPart3({
             articleCode = `HMD${String(num).padStart(2, "0")}000`;
           }
         }
-        const rawProdPrice =
-          row["Production Price"] ??
-          row["production price"] ??
-          row.productionPrice ??
-          row.production_price ??
-          row["Cost Price"] ??
-          row.costPrice ??
-          null;
         const rawSellPrice =
           row["Selling Price"] ?? row["selling price"] ?? row.sellingPrice ?? row.selling_price ?? null;
         return {
@@ -262,8 +254,6 @@ function useBaleProductsModelPart3({
           weightPerBaleKg:
             (row["Weight Per Bale"] || row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || "").toString() ||
             undefined,
-          productionPrice:
-            rawProdPrice !== null && rawProdPrice !== "" ? parseFloat(String(rawProdPrice)) || undefined : undefined,
           sellingPrice:
             rawSellPrice !== null && rawSellPrice !== "" ? parseFloat(String(rawSellPrice)) || undefined : undefined,
           active: row.active === undefined ? true : Boolean(row.active),

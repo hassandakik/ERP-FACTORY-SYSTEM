@@ -90,7 +90,7 @@ describe("Location inventory products", () => {
 
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(await screen.findByTestId("row-product-9")).toBeInTheDocument();
-    expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "$ 11", "$ 0", "0", ""]);
+    expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "0", ""]);
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(screen.queryByTestId("row-product-9")).not.toBeInTheDocument();
   });
@@ -156,7 +156,7 @@ describe("Location list", () => {
 
     await page.user.click(screen.getByTestId("button-export-all-locations"));
     await waitFor(() => expect(downloadFromUrl).toHaveBeenCalledTimes(1));
-    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all?view=book");
+    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all?view=book&includeCost=0");
     expect(downloadFromUrl.mock.calls[0][1].fileName).toMatch(/location.inventory.all.*\.xlsx$/);
   });
 
