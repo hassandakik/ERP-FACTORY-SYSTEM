@@ -62,56 +62,54 @@ export default function LocationInventory({
     <div className="flex flex-col min-h-0 h-full">
       <LocationInventoryPageHeader posUser={posUser} selection={selection} directory={directory} />
 
-      {!posUser && selectedCompany?.companyType === "erp" && (
-        <MhdToolbar
-          key={companyId}
-          active={selectedCompany}
-          companies={companies}
-          rows={
-            selection.showAllStock
-              ? allStock.filteredCombinedRows
-              : selection.group
-                ? stock.filteredStockItems
-                : selection.viewAllItems
-                  ? stock.allItemsFiltered
-                  : stock.inventory
-          }
+      <MhdToolbar
+        key={companyId}
+        active={posUser ? null : selectedCompany}
+        companies={companies}
+        rows={
+          selection.showAllStock
+            ? allStock.filteredCombinedRows
+            : selection.group
+              ? stock.filteredStockItems
+              : selection.viewAllItems
+                ? stock.allItemsFiltered
+                : stock.inventory
+        }
+      >
+        <LocationInventoryMovementFilter
+          selectedLocationLocal={selection.location}
+          viewAllItems={selection.viewAllItems}
+          fromDate={period.fromDate}
+          setFromDate={period.setFromDate}
+          asOfDate={period.asOfDate}
+          setAsOfDate={period.setAsOfDate}
         />
-      )}
-      <LocationInventoryMovementFilter
-        selectedLocationLocal={selection.location}
-        viewAllItems={selection.viewAllItems}
-        fromDate={period.fromDate}
-        setFromDate={period.setFromDate}
-        asOfDate={period.asOfDate}
-        setAsOfDate={period.setAsOfDate}
-      />
 
-      <div className="flex-1 overflow-auto">
-        {selection.showAllStock ? (
-          <LocationInventoryAllStockView
-            allStock={allStock}
-            locations={directory.locations}
-            categoriesList={directory.categoriesList}
-            posUser={posUser}
-            onBack={() => selection.setShowAllStock(false)}
-            openMovement={movement.openMovement}
-          />
-        ) : (
-          <LocationInventoryBrowser
-            posUser={posUser}
-            stockQueryEnabled={!posUser && stockQueryEnabled}
-            selection={selection}
-            filters={filters}
-            period={period}
-            stock={stock}
-            directory={directory}
-            actions={actions}
-            openCreateLocation={createDialog.open}
-          />
-        )}
-      </div>
-
+        <div className="flex-1 overflow-auto">
+          {selection.showAllStock ? (
+            <LocationInventoryAllStockView
+              allStock={allStock}
+              locations={directory.locations}
+              categoriesList={directory.categoriesList}
+              posUser={posUser}
+              onBack={() => selection.setShowAllStock(false)}
+              openMovement={movement.openMovement}
+            />
+          ) : (
+            <LocationInventoryBrowser
+              posUser={posUser}
+              stockQueryEnabled={!posUser && stockQueryEnabled}
+              selection={selection}
+              filters={filters}
+              period={period}
+              stock={stock}
+              directory={directory}
+              actions={actions}
+              openCreateLocation={createDialog.open}
+            />
+          )}
+        </div>
+      </MhdToolbar>
       {/* ── Dialogs ────────────────────────────────────────────────────────── */}
       <CreateLocationDialog {...createDialog.dialogProps} />
       <NegativeStockDialog

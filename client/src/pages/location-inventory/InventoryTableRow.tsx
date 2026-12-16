@@ -1,3 +1,4 @@
+import { MhdName, SoldCell } from "./mhd/MhdSales";
 // Extracted from ./InventoryTable.tsx
 import { Home, Package, Snowflake, Sun, TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -54,7 +55,7 @@ function InventoryItemLinkCell({
             <Package className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">
-            {item.stockItemName}
+            <MhdName id={item.stockItemId} name={item.stockItemName} />
           </span>
           {/* The code is a column on desktop search; phone cards show it under the name. */}
           <span className="hidden font-mono text-xs font-normal text-muted-foreground in-data-[mobile-cards=true]:inline">
@@ -118,7 +119,9 @@ function InventoryMovementCells({ openingQty, closingQty }: { openingQty: number
       <td className="px-3 text-end font-mono text-sm text-muted-foreground">
         {Math.floor(openingQty).toLocaleString()} <span className="text-xs">BL</span>
       </td>
-      <td className={`px-3 text-end font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}>
+      <td
+        className={`px-3 text-end font-mono font-semibold ${closingQty < 0 ? "text-destructive-soft-foreground" : ""}`}
+      >
         {Math.floor(closingQty).toLocaleString()} <span className="text-xs font-normal text-muted-foreground">BL</span>
       </td>
       <td
@@ -202,6 +205,7 @@ export function InventoryTableRow({
           </td>
         </>
       )}
+      <SoldCell id={item.stockItemId} />
     </tr>
   );
 }

@@ -1,3 +1,4 @@
+import { MhdName, MhdSales, SoldCell } from "@/pages/location-inventory/mhd/MhdSales";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, render, waitFor } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
@@ -64,4 +65,39 @@ it("uses inclusive calendar dates and never substitutes the active company for a
   expect(dates("all")).toMatch(/companyIds=2%2C4$/);
   expect(dates("custom")).toContain("startDate=2024-01-02&endDate=2024-02-03");
   expect(mhdQuery([], "all", "", "", "")).toBeNull();
+});
+
+it("shows only matched sales and weights company averages by gross quantity", async () => {
+  const m = { sold: 8, stock: 14, low: 20, high: 35, average: 33, gross: 10, revenue: 330, first: "2026-12-01" };
+  const value = {
+    label: "December",
+    start: "2026-12-01",
+    end: "2026-12-10",
+    companies: companies.slice(0, 2),
+    data: {
+      sourceCompanyId: 1,
+      items: { 7: { 1: 7, 2: 8 }, 9: { 1: 7, 2: "conflict" as const } },
+      performance: { 7: m, 8: { ...m, sold: 2, gross: 2, revenue: 90, average: 45, stock: 6 } },
+    },
+  };
+  render(
+    <MhdSales.Provider value={value}>
+      <table>
+        <tbody>
+          <tr>
+            <td>
+              <MhdName id={7} name="Joggers" />
+            </td>
+            <SoldCell id={7} />
+            <SoldCell id={9} />
+          </tr>
+        </tbody>
+      </table>
+    </MhdSales.Provider>
+  );
+  expect(screen.getByText("8*")).toBeTruthy();
+  fireEvent.mouseEnter(screen.getByText("Joggers"));
+  await screen.findByText("35.00", { selector: "tfoot td" });
+  expect(screen.getByText("1 sold/day · 20.0 days of stock")).toBeTruthy();
+  expect(screen.getByText("Kinshasa")).toBeTruthy();
 });

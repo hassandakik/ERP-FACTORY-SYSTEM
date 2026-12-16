@@ -1,3 +1,4 @@
+import { MhdName, SoldCell } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockViewContent.tsx
 import { Badge } from "@/components/ui/badge";
@@ -34,8 +35,7 @@ export function CombinedStockGroupRow({
             </span>
           </span>
           <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-            {formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
-            units
+            {formatNumber(groupTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} units
             {groupValue !== 0 && <span className="ms-3">{formatAmount(groupValue)}</span>}
           </span>
         </div>
@@ -111,7 +111,9 @@ export function CombinedStockItemRow({
         })}
         data-testid={`button-allstock-name-${row.stockItemId}`}
       >
-        <span className="hover:underline">{row.stockItemName}</span>
+        <span className="hover:underline">
+          <MhdName id={row.stockItemId} name={row.stockItemName} />
+        </span>
       </td>
       {showCategory && (
         <td className="px-4 py-2 whitespace-nowrap" data-testid={`allstock-category-${row.stockItemId}`}>
@@ -142,6 +144,7 @@ export function CombinedStockItemRow({
           <span className="text-muted-foreground/30">—</span>
         )}
       </td>
+      <SoldCell id={row.stockItemId} />
     </tr>
   );
 }
