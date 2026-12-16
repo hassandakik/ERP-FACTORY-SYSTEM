@@ -1,5 +1,5 @@
-import { API } from "@/lib/api/endpoints";
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatDatePattern as format } from "@/lib/format/dates";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { parseISO, subDays } from "date-fns";
 
 export function mhdQuery(ids: number[], period: string, from: string, to: string, today: string) {
@@ -10,8 +10,8 @@ export function mhdQuery(ids: number[], period: string, from: string, to: string
     params.set("startDate", from);
     params.set("endDate", to);
   } else if (period !== "all") {
-    params.set("startDate", toIsoLocalDate(subDays(parseISO(today), Number(period) - 1)));
+    params.set("startDate", format(subDays(parseISO(today), Number(period) - 1), "yyyy-MM-dd"));
     params.set("endDate", today);
   }
-  return API.reports.itemMarketAnalysis.path + "?" + params.toString();
+  return erpEndpoints.marketAnalysis + params.toString();
 }

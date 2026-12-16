@@ -1,4 +1,4 @@
-import { API } from "@/lib/api/endpoints";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { allocateSackInvoiceCents } from "@shared/retailSackInvoiceAllocation";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "./retailInventoryTypes";
@@ -43,10 +43,17 @@ export function productionCost(rows: CostRow[], props: Omit<Props, "model">) {
 
 export function SackProductionCost({ model, ...props }: Props) {
   const factories = model.companies?.filter((company) => canUseSackFactory(company)) ?? [];
-  const factory = factories.length === 1 ? factories[0] : undefined;
-  if (!model.companyId || !factory || !props.reference || !props.article || !props.quantity) return <>—</>;
+  if (
+    !model.companyId ||
+    factories.length !== 1 ||
+    !factories[0] ||
+    !props.reference ||
+    !props.article ||
+    !props.quantity
+  )
+    return <>—</>;
   const params = new URLSearchParams({
-    factoryCompanyId: String(factory.id),
+    factoryCompanyId: String(factories[0].id),
     reference: props.reference,
     date: props.date,
   });
@@ -56,7 +63,7 @@ export function SackProductionCost({ model, ...props }: Props) {
 function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retail: number; query: string }) {
   const result = useQuery<CostRow[]>({
     queryKey: ["sack-production-cost", retail, query],
-    queryFn: () => getJson(API.retailSackIntake.factoryCandidates.path + "?" + query),
+    queryFn: () => getJson(erpEndpoints.sackCandidates + query),
     staleTime: 30000,
     retry: false,
   });
@@ -64,7 +71,8 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
   if (result.isError) return <>Unavailable</>;
   const value = productionCost(result.data ?? [], props);
   if (!value) return <>—</>;
-  const share = chargeShare(result.data?.[0]?.charges, props);
+  const charges = Math.round(Number(result.data?.[0]?.charges) * 100);
+  const share = allocatedCharges(charges, props);
   if (share === null) return <>—</>;
   const landed = Math.round(value.cost * 100) + share;
   if (landed < 0) return <>—</>;
@@ -79,8 +87,7 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
   );
 }
 
-function chargeShare(rawCharges: string | undefined, props: Pick<Props, "index" | "quantity">) {
-  const charges = Math.round(Number(rawCharges) * 100);
+function allocatedCharges(charges: number, props: Pick<Props, "quantity" | "index">) {
   const index = Number(props.index) - 1;
   if (
     !Number.isSafeInteger(charges) ||
@@ -91,7 +98,7 @@ function chargeShare(rawCharges: string | undefined, props: Pick<Props, "index" 
     Number(props.quantity) > 250
   )
     return null;
-  const cents = allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index];
-  if (cents === undefined) return null;
-  return Math.sign(charges) * cents;
+  const portion = allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index];
+  if (portion === undefined) return null;
+  return Math.sign(charges) * portion;
 }

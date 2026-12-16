@@ -10,7 +10,6 @@ import {
   ScanSearch,
   Info,
   ShieldCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +26,7 @@ import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
 import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
+import { renderRecoveryDiagnostics } from "./renderRecoveryDiagnostics";
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
@@ -172,12 +172,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
 
       <OwnerSystemDiagnosticsPanel role={currentUser?.role} companyId={selectedCompany?.id} />
       <section className="space-y-4">
-        <SectionHeading
-          icon={Sparkles}
-          eyebrow="Workspace tools"
-          title="Recovery, diagnostics & insights"
-          description="Open a focused tool only when you need to inspect or change system data."
-        />
+        {renderRecoveryDiagnostics()}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
           {visibleCards.map((card) => (
             <SystemToolCard key={card.testId} card={card} />

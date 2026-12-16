@@ -15,6 +15,10 @@ import {
   containersLoad,
   containersStart,
 } from "./spMigrationRehearsalContainersSteps";
+import {
+  updateRehearsalSupplier,
+  readRehearsalPurchaseOrder,
+} from "../../../services/sp/migration-rehearsal/rehearsalContainerSuppliers";
 
 export async function importContainers(req: Request, res: Response): Promise<Response | void> {
   const started = await containersStart(req, res);
@@ -55,15 +59,7 @@ export async function importContainers(req: Request, res: Response): Promise<Res
       else supplierUnmatched++;
       if (supplier.warning) warnings.push(`Container ${sourceContainer.container_number}: ${supplier.warning}`);
 
-      const poResult = await db.execute(sql`
-        SELECT id, po_number, supplier_id, items_total, freight, surcharge, fumigation,
-               document_charges, discount, other_charges, freight_paid_by
-        FROM purchase_orders
-        WHERE container_id = ${sourceContainerId}
-        ORDER BY id DESC
-        LIMIT 1
-      `);
-      const po = firstRow(poResult) ?? null;
+      const po = await readRehearsalPurchaseOrder(sourceContainerId);
       const status = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase())
         ? "open"
         : "offloaded";
@@ -105,16 +101,7 @@ export async function importContainers(req: Request, res: Response): Promise<Res
         rowsCreated++;
         containersCreated++;
       } else {
-        await db.execute(sql`
-          UPDATE sp_containers
-          SET supplier_id = ${supplier.supplierId},
-              supplier_name = ${supplier.supplierName},
-              notes = CASE
-                WHEN COALESCE(notes, '') LIKE '%supplier match:%' THEN notes
-                ELSE trim(COALESCE(notes, '') || ' ' || ${migrationNote})
-              END
-          WHERE id = ${spContainerId} AND company_id = ${pair.targetId}
-        `);
+        await updateRehearsalSupplier(supplier, migrationNote, spContainerId, pair.targetId);
         containersUpgraded++;
       }
 

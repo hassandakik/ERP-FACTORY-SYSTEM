@@ -37,23 +37,7 @@ export async function loadHeldChargeSnapshot(
 ): Promise<HeldChargeSnapshot> {
   const ids = [...new Set(customerIds.filter((id) => Number.isSafeInteger(id) && id > 0))];
   if (!ids.length) return { byCustomer: new Map(), voucherIds: new Set() };
-  const idList = sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`, `
-  );
-  const dateCut = knownAt
-    ? sql`AND ${netPositionKnownTransactionThrough(
-        sql`COALESCE(v.effective_date, v.voucher_date)`,
-        sql`v.created_at`,
-        knownAt,
-        "utc-naive-timestamp"
-      )}`
-    : asOf
-      ? sql`AND COALESCE(v.effective_date, v.voucher_date) <= ${asOf}::date`
-      : sql``;
-  const visibleVoucher = knownAt
-    ? sql`(v.deleted_at IS NULL OR NOT ${netPositionRecordedThrough(sql`v.deleted_at`, knownAt, "utc-naive-timestamp")})`
-    : sql`v.deleted_at IS NULL`;
+  const { idList, visibleVoucher, dateCut } = buildVisibleVoucher(ids, knownAt, asOf);
   const orderRecorded = knownAt
     ? sql`AND ${netPositionRecordedThrough(sql`created_at`, knownAt, "utc-naive-timestamp")}`
     : sql``;
@@ -159,6 +143,35 @@ export async function loadHeldChargeSnapshot(
     if (Number.isSafeInteger(voucherId)) voucherIds.add(voucherId);
   }
   return { byCustomer: held, voucherIds };
+}
+
+function buildVisibleVoucher(
+  ids: number[],
+  knownAt: FactoryNetPositionAsOf | undefined,
+  asOf: string | null | undefined
+) {
+  const idList = sql.join(
+    ids.map((id) => sql`${id}`),
+    sql`, `
+  );
+  const dateCut = buildDateCut(knownAt, asOf);
+  const visibleVoucher = knownAt
+    ? sql`(v.deleted_at IS NULL OR NOT ${netPositionRecordedThrough(sql`v.deleted_at`, knownAt, "utc-naive-timestamp")})`
+    : sql`v.deleted_at IS NULL`;
+  return { idList, visibleVoucher, dateCut };
+}
+
+function buildDateCut(knownAt: FactoryNetPositionAsOf | undefined, asOf: string | null | undefined) {
+  return knownAt
+    ? sql`AND ${netPositionKnownTransactionThrough(
+        sql`COALESCE(v.effective_date, v.voucher_date)`,
+        sql`v.created_at`,
+        knownAt,
+        "utc-naive-timestamp"
+      )}`
+    : asOf
+      ? sql`AND COALESCE(v.effective_date, v.voucher_date) <= ${asOf}::date`
+      : sql``;
 }
 
 export async function heldUnfinalizedCustomerCharges(

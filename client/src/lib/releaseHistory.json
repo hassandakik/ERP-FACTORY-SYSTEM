@@ -1,9 +1,27 @@
 [
   {
-    "version": "3.11.8",
+    "version": "3.11.10",
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
+    "version": "3.11.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
     ]
   },
   {

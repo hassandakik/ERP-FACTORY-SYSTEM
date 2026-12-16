@@ -3,29 +3,19 @@ import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+DropdownMenu,
+DropdownMenuContent,
+DropdownMenuItem,
+DropdownMenuLabel,
+DropdownMenuSeparator,
+DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  ChevronDown,
-  DollarSign,
-  FileSpreadsheet,
-  FileText,
-  GitCompare,
-  Hammer,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { ChevronDown,DollarSign,FileSpreadsheet,FileText,GitCompare,RefreshCw,RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 
 export function FactoryPendingInvoiceVerifyPageHeaderSection({
-  applyProductionPricesMutation,
   applyProformaMutation,
   applySellingPricesMutation,
   canChange,
@@ -46,8 +36,8 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   setShowViewProformaDialog,
 }: Pick<
   ReturnType<typeof useFactoryPendingInvoiceVerifyState>,
-  | "applyProductionPricesMutation"
   | "applyProformaMutation"
+  | "applyProductionPricesMutation"
   | "applySellingPricesMutation"
   | "canChange"
   | "handleExportExcel"
@@ -66,21 +56,13 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const pricingBusy =
-    applyProductionPricesMutation.isPending || applySellingPricesMutation.isPending || applyProformaMutation.isPending;
+  const pricingBusy = applySellingPricesMutation.isPending || applyProformaMutation.isPending;
   const pricingActions = (
     <>
       {(isVerified || isLoadingStatus) && isAdminOrOwner && canChange && (
         <>
           <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => applyProductionPricesMutation.mutate()}
-            disabled={pricingBusy}
-            data-testid="menu-apply-production-prices"
-          >
-            <Hammer className={`h-4 w-4 ${applyProductionPricesMutation.isPending ? "animate-spin" : ""}`} />
-            Apply Production Prices
-          </DropdownMenuItem>
+
           <DropdownMenuItem
             onClick={() => applySellingPricesMutation.mutate()}
             disabled={pricingBusy}

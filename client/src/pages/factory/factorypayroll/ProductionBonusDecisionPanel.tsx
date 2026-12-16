@@ -96,15 +96,7 @@ export function ProductionBonusDecisionPanel({
       all?: boolean;
     }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const response = await factoryApiRequest(
-        "POST",
-        `/api/factory/payroll/${payrollId}/production-bonuses/decision`,
-        {
-          decision,
-          items: items ?? [],
-          all: all === true,
-        }
-      );
+      const response = await loadResponse(payrollId, decision, items, all);
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(body?.message || "Failed to update production bonus");
       return body as ProductionBonusDecisionResult;
@@ -279,4 +271,17 @@ export function ProductionBonusDecisionPanel({
       )}
     </div>
   );
+}
+
+async function loadResponse(
+  payrollId: number,
+  decision: string,
+  items: { runId: number; workerId: number }[] | undefined,
+  all: boolean | undefined
+) {
+  return await factoryApiRequest("POST", `/api/factory/payroll/${payrollId}/production-bonuses/decision`, {
+    decision,
+    items: items ?? [],
+    all: all === true,
+  });
 }

@@ -4,7 +4,7 @@
  * from it posts one atomic settlement (Payment voucher + EUR wallet movement)
  * instead of the generic USD voucher. Extracted from pages/Vouchers.tsx.
  */
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import Decimal from "decimal.js";
 import { confirmAction } from "@/components/ConfirmHost";
@@ -13,6 +13,7 @@ import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import { useVoucherFxWallets } from "./useVoucherFxWallets";
 import { useVoucherFxWalletSelection } from "./useVoucherFxWalletSelection";
+import { useWalletPaymentAccounts } from "./useWalletPaymentAccounts";
 
 type ApiRequest = (method: string, url: string, body?: unknown) => Promise<Response>;
 type Toast = (options: { title: string; description?: string; variant?: "destructive" }) => unknown;
@@ -113,18 +114,7 @@ export function useVoucherFxWalletPayment({
 
   // Most source pickers offer Cash/Bank only. Add active FX agent ledgers so
   // they are selectable directly in Pay From without editing their account.
-  const paymentPayFromAccounts = useMemo(() => {
-    const walletAccounts = (fxWallets?.wallets || []).map((w) => ({
-      type: "ledger" as const,
-      id: w.wallet.ledgerAccountId,
-      name: w.wallet.accountName + " (FX EUR)",
-      code: "FX",
-    }));
-    const present = new Set(payFromAccounts.map((account) => account.type + ":" + account.id));
-    return [...payFromAccounts, ...walletAccounts.filter((a) => !present.has("ledger:" + a.id))].sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-  }, [payFromAccounts, fxWallets?.wallets]);
+  const paymentPayFromAccounts = useWalletPaymentAccounts(fxWallets, payFromAccounts);
 
   const isWalletPayment = !!selectedFxWallet && activeTab === "payment" && !voucherIdToEdit;
 
@@ -252,9 +242,7 @@ export function useVoucherFxWalletPayment({
       ? [
           { label: "Supplier receives (EUR)", value: amount.toFixed(2) },
           { label: "Agent EUR deducted", value: amount.toFixed(2) },
-          ...(fxSupplierEurBasis === "native-ledger" &&
-          fxSupplierEurBalance !== null &&
-          amount > fxSupplierEurBalance
+          ...(fxSupplierEurBasis === "native-ledger" && fxSupplierEurBalance !== null && amount > fxSupplierEurBalance
             ? [{ label: "Supplier advance (EUR)", value: new Decimal(amount).minus(fxSupplierEurBalance).toFixed(2) }]
             : []),
         ]

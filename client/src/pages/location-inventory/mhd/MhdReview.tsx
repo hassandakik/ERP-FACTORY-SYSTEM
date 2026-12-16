@@ -1,5 +1,5 @@
-import { API } from "@/lib/api/endpoints";
-import { DataTable } from "@/components/ui/data-table";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ const field = "h-8 rounded border bg-background px-2";
 function useReviewData(scope: string, editor: Editor) {
   const { draft } = editor;
   const products = useQuery<Product[]>({
-    queryKey: erpCompanyDataKey(API.factory.baleProducts.path + "?profile=picker", scope, "mhd-review"),
+    queryKey: erpCompanyDataKey(erpEndpoints.balePicker, scope, "mhd-review"),
     retry: false,
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -27,49 +27,47 @@ function useReviewData(scope: string, editor: Editor) {
   const rows = useMemo(() => review(draft, products.data ?? [], codes ?? {}), [draft, products.data, codes]);
   return { products, rows, view };
 }
-type ReviewCellProps = { item: ReturnType<typeof review>[number]; editor: Editor };
-function ArticleInput({ item, editor }: ReviewCellProps) {
-  const { line, article, issue } = item;
+function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; editor: Editor }) {
+  const { draft, edit } = editor;
+  const { line, product, article, issue } = item;
+  const patch = (fields: Partial<typeof line>) => edit(changeLine(draft, line, fields));
   return (
-    <>
-      {" "}
-      <input
-        aria-label={"Item code " + line.stockItemCode}
-        list="mhd-articles"
-        className={field + " w-32"}
-        value={line.article ?? article}
-        onChange={(e) => editor.edit(changeLine(editor.draft, line, { article: e.target.value }))}
-      />
-      {issue && (
-        <div className="text-warning-soft-foreground">
-          {issue} · {line.stockItemCode}
-        </div>
-      )}
-    </>
-  );
-}
-function ReviewQuantity({ item: { line }, editor: { draft, edit } }: ReviewCellProps) {
-  return (
-    <>
-      {" "}
-      <input
-        aria-label={"Quantity " + line.stockItemCode}
-        data-mhd-qty={line.stockItemId}
-        onKeyDown={navigateQuantity}
-        type="number"
-        min={1}
-        className={field + " w-24"}
-        onFocus={(e) => e.currentTarget.select()}
-        value={line.qty}
-        onChange={(e) => {
-          const qty = Number(e.target.value);
-          if (Number.isInteger(qty) && qty > 0 && qty <= 999999999) edit(setQuantity(draft, line, qty));
-        }}
-      />
-      <button className="ms-3 underline" onClick={() => edit(setQuantity(draft, line, 0))}>
-        Remove
-      </button>
-    </>
+    <tr className="border-t">
+      <td>
+        <input
+          aria-label={"Item code " + line.stockItemCode}
+          list="mhd-articles"
+          className={field + " w-32"}
+          value={line.article ?? article}
+          onChange={(e) => patch({ article: e.target.value })}
+        />
+        {issue && (
+          <div className="text-warning-soft-foreground">
+            {issue} · {line.stockItemCode}
+          </div>
+        )}
+      </td>
+      <td>{product?.name ?? line.stockItemName}</td>
+      <td>
+        <input
+          aria-label={"Quantity " + line.stockItemCode}
+          data-mhd-qty={line.stockItemId}
+          onKeyDown={navigateQuantity}
+          type="number"
+          min={1}
+          className={field + " w-24"}
+          onFocus={(e) => e.currentTarget.select()}
+          value={line.qty}
+          onChange={(e) => {
+            const qty = Number(e.target.value);
+            if (Number.isInteger(qty) && qty > 0 && qty <= 999999999) edit(setQuantity(draft, line, qty));
+          }}
+        />
+        <button className="ms-3 underline" onClick={() => edit(setQuantity(draft, line, 0))}>
+          Remove
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -130,22 +128,25 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
             Export Excel
           </Button>
           {!!invalid && <strong>{invalid} lines need review</strong>}
+          {!rows.length && <strong>Add items in inventory</strong>}
           {!access.pending && !access.allowed && <span>Excel export permission required</span>}
           <span role="status">{message}</span>
         </div>
         <div className="overflow-x-auto">
-          <DataTable
-            rows={rows}
-            rowKey={(item) => item.line.stockItemId}
-            mobileLayout="scroll"
-            virtualize={false}
-            emptyMessage="Add items in inventory"
-            columns={[
-              { id: "article", header: "Item code", cell: (item) => <ArticleInput item={item} editor={editor} /> },
-              { id: "name", header: "Item name", cell: ({ product, line }) => product?.name ?? line.stockItemName },
-              { id: "qty", header: "Qty", cell: (item) => <ReviewQuantity item={item} editor={editor} /> },
-            ]}
-          />
+          <MobileCardsTable mobileLayout="scroll" className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
+            <thead>
+              <tr>
+                {["Item code", "Item name", "Qty"].map((h) => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((item) => (
+                <ReviewRow key={item.line.stockItemId} item={item} editor={editor} />
+              ))}
+            </tbody>
+          </MobileCardsTable>
         </div>
       </fieldset>
     </div>

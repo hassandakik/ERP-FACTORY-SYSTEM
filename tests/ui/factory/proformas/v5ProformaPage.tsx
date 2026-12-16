@@ -1,10 +1,9 @@
 /** Mount the full-page V5 Create / Edit Proforma screens over one stock allocation snapshot. */
-import React from "react";
 import { screen } from "@testing-library/react";
 import FactoryStockAllocationV5CreateProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma";
 import FactoryStockAllocationV5EditProforma from "@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma";
 import type { V5AllocationRow } from "@/lib/v5AllocationPaginationClient";
-import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,type RenderedPage,type RenderPageOptions } from "../../pageHarness";
 
 export const ALLOCATION_URL = "/api/factory/v5/stock-allocation";
 
@@ -28,27 +27,12 @@ export const ROWS: V5AllocationRow[] = [
     productName: "Alpha Bales",
     categoryName: "Cotton",
     stockAvailable: 20,
-    currentStock: 15,
     totalLoaded: 5,
     freeToPromise: 15,
   }),
-  row({
-    articleCode: "B2",
-    productName: "Beta Bales",
-    categoryName: "Synthetic",
-    stockAvailable: 3,
-    currentStock: 3,
-    freeToPromise: 3,
-  }),
-  row({ articleCode: "W3", productName: "Wiper Rags", stockAvailable: 10, currentStock: 10, freeToPromise: 10 }),
-  row({
-    articleCode: "Z4",
-    productName: "Zero Item",
-    categoryName: "Cotton",
-    stockAvailable: 0,
-    currentStock: 0,
-    freeToPromise: -2,
-  }),
+  row({ articleCode: "B2", productName: "Beta Bales", categoryName: "Synthetic", stockAvailable: 3, freeToPromise: 3 }),
+  row({ articleCode: "W3", productName: "Wiper Rags", stockAvailable: 10, freeToPromise: 10 }),
+  row({ articleCode: "Z4", productName: "Zero Item", categoryName: "Cotton", stockAvailable: 0, freeToPromise: -2 }),
 ];
 
 export const PRODUCTS = [
@@ -63,7 +47,15 @@ export const CUSTOMERS = [
 ];
 
 export function snapshot(rows: V5AllocationRow[] = ROWS) {
-  return { rows, productNames: {}, totals: {}, total: rows.length, page: 1, limit: 250, totalPages: 1 };
+  return {
+    rows: rows.map((item) => ({ ...item, currentStock: item.currentStock ?? item.stockAvailable })),
+    productNames: {},
+    totals: {},
+    total: rows.length,
+    page: 1,
+    limit: 250,
+    totalPages: 1,
+  };
 }
 
 export interface V5Options extends RenderPageOptions {

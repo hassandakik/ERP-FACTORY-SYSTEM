@@ -79,7 +79,6 @@ export const API = {
   globalTransactions: {
     root: resource("/api/global/transactions"),
   },
-  retailSackIntake: { factoryCandidates: resource("/api/retail/sack-intake/factory-candidates") },
   retailReporting: {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),
@@ -190,7 +189,6 @@ export const API = {
     root: resource("/api/vouchers"),
   },
   reports: {
-    itemMarketAnalysis: resource("/api/reports/item-market-analysis"),
     ledgerMonthlySummary: resource("/api/reports/ledger-monthly-summary"),
     ledgerVouchers: resource("/api/reports/ledger-vouchers"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),

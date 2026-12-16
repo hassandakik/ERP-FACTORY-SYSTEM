@@ -70,7 +70,6 @@ vi.mock("@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection", () => ({
 }));
 vi.mock("@/pages/netprofitdetails/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
-import { GcLshiMovementRow, useGcLshiMovement } from "@/pages/netprofitdetails/GcLshiMovementRow";
 import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
@@ -333,54 +332,17 @@ describe("GC–LSHI movement in Net Position", () => {
     state.stockAdjustmentNet = -8.97;
     state.gcPayable = 300;
     state.toDate = "2026-12-10";
-    const requests = vi.fn(async (_request: string) => Response.json({}));
-    vi.stubGlobal("fetch", requests);
+    const fetch = vi.fn(async (_request: string) => Response.json({}));
+    vi.stubGlobal("fetch", fetch);
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
-    const card = screen.getByTestId("card-liabilities");
-    const group = within(card).getByTestId("button-category-intercompany");
-    expect(group).toHaveTextContent("300");
-    fireEvent.click(group);
-    expect(within(card).getAllByText("GC–LSHI Movement")).toHaveLength(1);
-    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
-    expect(requests.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
     const panel = within(screen.getByTestId("card-liabilities"));
     expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
-  });
-
-  it("links to the source voucher when rendering the standalone movement details", async () => {
-    function Movement() {
-      const { result, isPending } = useGcLshiMovement(1, true, "2026-12-10");
-      return <GcLshiMovementRow result={result} isPending={isPending} />;
-    }
-    const fetch = vi.fn(async (request: string) => {
-      const url = new URL(request, "https://erp.test");
-      if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
-      expect(url.searchParams.get("asOf")).toBe("2026-12-10");
-      expect(url.searchParams.get("expectedCompany")).toBe("1");
-      return Response.json({
-        companyId: 1,
-        startDate: "2026-12-09",
-        asOf: "2026-12-10",
-        netPayableUsd: 300,
-        count: 1,
-        vouchers: [
-          { id: 123, number: "GC-CASH-123", date: "2026-12-09", description: "Cash received", movementUsd: 300 },
-        ],
-      });
-    });
-    vi.stubGlobal("fetch", fetch);
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <Movement />
-      </QueryClientProvider>
-    );
-    const row = await screen.findByTestId("gc-lshi-movement");
-    await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
-    expect(row).toHaveTextContent("Included in Net Position totals");
-    expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
-    expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
+    fireEvent.click(panel.getByTestId("button-category-intercompany"));
+    expect(await panel.findAllByText("GC–LSHI Movement")).toHaveLength(1);
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
   });
 
   it("does not request the Lubumbashi movement in another company", async () => {

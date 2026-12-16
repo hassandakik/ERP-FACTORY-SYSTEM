@@ -32,8 +32,7 @@ export function InventoryTableColumns({
         {col("avg_kg") && <col style={{ width: "110px" }} />}
         {!hideSellingPrice && col("sell_price") && <col style={{ width: "110px" }} />}
         {!hideSellingPrice && col("sell_value") && <col style={{ width: "130px" }} />}
-        {!hideSellingPrice && col("cost_price") && <col style={{ width: "110px" }} />}
-        {!hideSellingPrice && col("cost_value") && <col style={{ width: "130px" }} />}
+
         {col("total_kg") && <col style={{ width: "100px" }} />}
         {!proformaMode && col("actions") && <col style={{ width: "100px" }} />}
       </colgroup>
@@ -100,16 +99,7 @@ export function InventoryTableColumns({
               Sell Value
             </th>
           )}
-          {!hideSellingPrice && col("cost_price") && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Cost Price
-            </th>
-          )}
-          {!hideSellingPrice && col("cost_value") && (
-            <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
-              Cost Value
-            </th>
-          )}
+
           {col("total_kg") && (
             <th className="text-end px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">
               {renderHeader ? (

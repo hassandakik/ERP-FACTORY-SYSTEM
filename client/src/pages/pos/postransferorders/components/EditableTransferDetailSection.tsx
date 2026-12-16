@@ -5,9 +5,9 @@ import type { KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtQty } from "../utils";
-import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { type TransferDetailProps } from "./TransferDetailProps";
 
 // ─── Detail shell ─────────────────────────────────────────────────────────────
 
@@ -21,32 +21,6 @@ function gridCellKeyDown(move: (step: 1 | -1) => void) {
     move(forward ? 1 : -1);
   };
 }
-
-type TransferDetailProps = Pick<
-  ReturnType<typeof useEditableTransferDetailState>,
-  | "addExtraItem"
-  | "deltaRefs"
-  | "deltas"
-  | "extraItems"
-  | "focusRelative"
-  | "getDeltaNum"
-  | "hasChanges"
-  | "myItems"
-  | "normalizeDelta"
-  | "openPanel"
-  | "panelActiveIdx"
-  | "panelMatches"
-  | "panelOpen"
-  | "panelSearch"
-  | "removeExtra"
-  | "searchBarRef"
-  | "setDeltaVal"
-  | "setPanelActiveIdx"
-  | "setPanelOpen"
-  | "setPanelSearch"
-  | "totalItems"
-  | "updateExtraQty"
->;
 
 export function EditableTransferDetailSection({
   addExtraItem,

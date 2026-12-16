@@ -3,6 +3,7 @@ import {
   canGoBackToPreviousErpLocation,
   consumeErpScrollRestore,
   consumeWorkspaceScrollRegions,
+  currentVisitRegions,
   goBackToPreviousErpLocation,
   installErpNavigationHistory,
 } from "./erp-navigation-history";
@@ -26,6 +27,31 @@ afterEach(() => {
 });
 
 describe("ERP navigation history", () => {
+  it("reads the exact Factory visit before popstate without crossing URLs or workspaces", () => {
+    cleanup?.();
+    const replace = window.history.replaceState.bind(window.history);
+    const url = "/factory/stock-query";
+    replace(null, "", url);
+    cleanup = installErpNavigationHistory("user:factory");
+    main.scrollTop = 575;
+    window.history.replaceState(null, "", url);
+    const visit = window.history.state;
+    window.history.pushState(null, "", url + "/17");
+    expect(currentVisitRegions()).toBeNull();
+
+    // Simulate the browser exposing the destination before dispatching popstate.
+    replace(visit, "", url);
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+    expect(currentVisitRegions()).toEqual([{ key: "main", top: 575, left: 0 }]);
+    replace(visit, "", url + "?group=other");
+    expect(currentVisitRegions()).toBeNull();
+
+    cleanup();
+    cleanup = installErpNavigationHistory("user:other");
+    replace(visit, "", url);
+    expect(currentVisitRegions()).toBeNull();
+  });
+
   it("keeps one scoped visit for repeated navigation to the same URL", () => {
     cleanup?.();
     cleanup = installErpNavigationHistory("user:company");

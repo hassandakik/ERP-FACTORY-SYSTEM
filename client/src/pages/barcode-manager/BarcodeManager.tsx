@@ -61,21 +61,7 @@ export default function BarcodeManager() {
         className="hidden"
         onChange={handleFileUpload}
       />
-      <PageHeader
-        title="Barcode Manager"
-        subtitle="Import, print, and manage barcode labels for bales"
-        icon={<Barcode className="h-5 w-5" />}
-      >
-        <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload">
-          <FileSpreadsheet className="h-4 w-4 me-2" />
-          Import Excel
-        </Button>
-        <Button onClick={handlePrint} disabled={visibleUnusedBarcodes.length === 0} data-testid="button-print">
-          <Printer className="h-4 w-4 me-2" />
-          {pendingMenus.active && !selectedIds.length ? "Print matching unprinted labels" : "Print Labels"}{" "}
-          {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
-        </Button>
-      </PageHeader>
+      {renderBarcodeManager(fileInputRef, handlePrint, visibleUnusedBarcodes, pendingMenus, selectedIds)}
 
       <Card className="p-4 md:p-6">
         <h2 className="text-lg font-semibold mb-4">Add Barcode Manually</h2>
@@ -261,5 +247,31 @@ export default function BarcodeManager() {
         />
       )}
     </div>
+  );
+}
+
+function renderBarcodeManager(
+  fileInputRef: React.RefObject<HTMLInputElement | null>,
+  handlePrint: () => void,
+  visibleUnusedBarcodes: ReturnType<typeof useBarcodeManagerState>["visibleUnusedBarcodes"],
+  pendingMenus: ReturnType<typeof useBarcodeManagerState>["pendingMenus"],
+  selectedIds: number[]
+) {
+  return (
+    <PageHeader
+      title="Barcode Manager"
+      subtitle="Import, print, and manage barcode labels for bales"
+      icon={<Barcode className="h-5 w-5" />}
+    >
+      <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload">
+        <FileSpreadsheet className="h-4 w-4 me-2" />
+        Import Excel
+      </Button>
+      <Button onClick={handlePrint} disabled={visibleUnusedBarcodes.length === 0} data-testid="button-print">
+        <Printer className="h-4 w-4 me-2" />
+        {pendingMenus.active && !selectedIds.length ? "Print matching unprinted labels" : "Print Labels"}{" "}
+        {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
+      </Button>
+    </PageHeader>
   );
 }

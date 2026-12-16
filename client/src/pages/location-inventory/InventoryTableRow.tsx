@@ -186,7 +186,7 @@ export function InventoryTableRow({
   return (
     <tr
       data-testid={`row-item-desktop-${item.stockItemId}`}
-      className={`has-[td[data-mhd-selected=true]]:bg-success-soft h-12 cursor-pointer border-t border-border/60 transition-colors ${inventoryRowClassName(isSelected, closingQty < 0)}`}
+      className={`has-[td[data-mhd-selected=true]]:bg-success/10 h-12 cursor-pointer border-t border-border/60 transition-colors ${inventoryRowClassName(isSelected, closingQty < 0)}`}
       {...activationProps(() => onSelect(index), { role: null })}
     >
       <InventoryItemLinkCell item={item} stockQueryEnabled={stockQueryEnabled} navigate={navigate} />

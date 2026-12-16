@@ -30,14 +30,31 @@ test("shared catalog always hides sold-out variants, including after search and 
   let data = [item("Sold out jacket", false), item("Available jacket", true)];
   let refresh;
   let requests = 0;
-  const noop = () => undefined;
   const context = vm.createContext({
-    document: { getElementById: (id) => elements[id], createElement: node, addEventListener: noop, hidden: false },
+    document: {
+      getElementById: (id) => elements[id],
+      createElement: node,
+      addEventListener() {
+        return undefined;
+      },
+      hidden: false,
+    },
     location: { hash: "#test" },
-    window: { addEventListener: noop, scrollTo: noop },
+    window: {
+      addEventListener() {
+        return undefined;
+      },
+      scrollTo() {
+        return undefined;
+      },
+    },
     IntersectionObserver: class {
-      disconnect = noop;
-      observe = noop;
+      disconnect() {
+        return undefined;
+      }
+      observe() {
+        return undefined;
+      }
     },
     AbortController,
     AbortSignal,
@@ -49,7 +66,9 @@ test("shared catalog always hides sold-out variants, including after search and 
       refresh = fn;
       return 1;
     },
-    clearInterval: noop,
+    clearInterval() {
+      return undefined;
+    },
   });
   vm.runInContext(script, context);
   await new Promise((resolve) => setImmediate(resolve));

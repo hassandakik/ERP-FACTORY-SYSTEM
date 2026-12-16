@@ -136,11 +136,7 @@ export function useEditMixBatchFormState(
         if (existing) {
           existing.weightKg += srcWeight;
           existing.totalCost = isCompleted ? existing.totalCost + savedUsd : existing.weightKg * currentRate;
-          existing.costPerKg = isCompleted
-            ? existing.weightKg > 0
-              ? existing.totalCost / existing.weightKg
-              : 0
-            : currentRate;
+          buildExistingCostPerKg(existing, isCompleted, currentRate);
           existing.availableKg = currentRemaining + existing.weightKg;
         } else {
           supplierMap.set(src.supplierId, {
@@ -154,15 +150,7 @@ export function useEditMixBatchFormState(
       }
     }
 
-    const supplierSources: SourceSelection[] = Array.from(supplierMap.entries()).map(([supplierId, val]) => ({
-      type: "supplier",
-      sourceId: supplierId,
-      label: val.label,
-      weightKg: val.weightKg,
-      costPerKg: val.costPerKg,
-      totalCost: val.totalCost,
-      availableKg: val.availableKg,
-    }));
+    const supplierSources: SourceSelection[] = buildSupplierSources(supplierMap);
 
     setSelectedSources([...supplierSources, ...batchSourceList]);
     setInitialized(true);
@@ -184,16 +172,19 @@ export function useEditMixBatchFormState(
       setSourceReview(null);
     }
   }, [open]);
-  return {
-    toast,
-    recordChanges,
-    readOnly,
+  const sourceSelection = {
     selectedSources,
     setSelectedSources,
     addSourceType,
     setAddSourceType,
     selectedSourceId,
     setSelectedSourceId,
+  };
+  return {
+    toast,
+    recordChanges,
+    readOnly,
+    ...sourceSelection,
     weightInput,
     setWeightInput,
     batchName,
@@ -215,4 +206,29 @@ export function useEditMixBatchFormState(
     sourcesError,
     costsUnavailable,
   };
+}
+
+function buildSupplierSources(
+  supplierMap: Map<
+    number,
+    { weightKg: number; costPerKg: number; totalCost: number; label: string; availableKg: number }
+  >
+): SourceSelection[] {
+  return Array.from(supplierMap.entries()).map(([supplierId, val]) => ({
+    type: "supplier",
+    sourceId: supplierId,
+    label: val.label,
+    weightKg: val.weightKg,
+    costPerKg: val.costPerKg,
+    totalCost: val.totalCost,
+    availableKg: val.availableKg,
+  }));
+}
+
+function buildExistingCostPerKg(
+  existing: { weightKg: number; costPerKg: number; totalCost: number; label: string; availableKg: number },
+  isCompleted: boolean,
+  currentRate: number
+) {
+  existing.costPerKg = isCompleted ? (existing.weightKg > 0 ? existing.totalCost / existing.weightKg : 0) : currentRate;
 }

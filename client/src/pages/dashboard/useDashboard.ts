@@ -199,6 +199,7 @@ export function useDashboard() {
   const importCycleBalance = importCycleData?.netImportCycleBalance ?? null;
   const isImportCycleBalanced = importCycleBalance !== null && Math.abs(importCycleBalance) < 1;
 
+  const accountDialogs = { isAddDialogOpen, setIsAddDialogOpen, isAddPayableDialogOpen, setIsAddPayableDialogOpen };
   return {
     selectedCompany,
     formatAmount,
@@ -208,10 +209,7 @@ export function useDashboard() {
     setLocation,
     isFactoryMode,
     isViewer,
-    isAddDialogOpen,
-    setIsAddDialogOpen,
-    isAddPayableDialogOpen,
-    setIsAddPayableDialogOpen,
+    ...accountDialogs,
     selectedAccountId,
     setSelectedAccountId,
     selectedPayableAccountId,

@@ -1,14 +1,13 @@
+import { rentalProofTx } from "./rentalProofTx";
+import { lockRentalEvidence } from "./lockRentalEvidence";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   propertyContracts,
   propertyUnits,
   propertyMonthlyLedger,
   propertyPayments,
   propertyUnitDocuments,
-  vouchers,
-  ledgerAccounts,
-  voucherEntries,
 } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
@@ -22,20 +21,8 @@ export { RentalUnlinkConflict } from "./hadiRentalUnlinkCopy";
 const ids = [...HADI_UNLINK_CONTRACT_IDS];
 const normalizeUnit = (s: string) => s.trim().replace(/\s+/g, " ").toUpperCase();
 
-async function loadPlan(tx: DbTransaction, lock: boolean) {
-  if (lock) {
-    // Payment allocation uses the same contract advisory lock.
-    for (const id of ids) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"rental-contract:13:" + id}))`);
-    const idList = sql.join(
-      ids.map((id) => sql`${id}`),
-      sql`, `
-    );
-    await tx.execute(sql`SELECT id FROM property_contracts WHERE id IN (${idList}) ORDER BY id FOR UPDATE`);
-    await tx.execute(
-      sql`SELECT id FROM property_monthly_ledger WHERE contract_id IN (${idList}) ORDER BY id FOR UPDATE`
-    );
-    await tx.execute(sql`SELECT id FROM property_payments WHERE contract_id IN (${idList}) ORDER BY id FOR UPDATE`);
-  }
+async function loadRentalEvidenceTx(tx: DbTransaction, lock: boolean) {
+  if (lock) await lockRentalEvidence(tx, ids);
   const asOf = await companyBusinessDate(1, tx);
   const source = await tx
     .select({ contract: propertyContracts, unit: propertyUnits })
@@ -65,50 +52,11 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
     .from(propertyPayments)
     .where(inArray(propertyPayments.contractId, ids))
     .orderBy(propertyPayments.id);
-  const voucherIds = [
-    ...new Set(
-      [...months.map((m) => m.accrualVoucherId), ...payments.map((p) => p.voucherId)].filter(
-        (id): id is number => id !== null
-      )
-    ),
-  ];
-  const proofVouchers = voucherIds.length
-    ? await tx
-        .select({
-          id: vouchers.id,
-          companyId: vouchers.companyId,
-          deletedAt: vouchers.deletedAt,
-          optional: vouchers.optional,
-          voucherType: vouchers.voucherType,
-        })
-        .from(vouchers)
-        .where(inArray(vouchers.id, voucherIds))
-        .orderBy(vouchers.id)
-    : [];
-  const proof = new Map(proofVouchers.map((v) => [v.id, v]));
-  const cashIds = [...new Set(payments.map((p) => p.cashAccountId).filter((id): id is number => id !== null))];
-  const cash = cashIds.length
-    ? await tx
-        .select({ id: ledgerAccounts.id, companyId: ledgerAccounts.companyId })
-        .from(ledgerAccounts)
-        .where(inArray(ledgerAccounts.id, cashIds))
-        .orderBy(ledgerAccounts.id)
-    : [];
-  const cashOwner = new Map(cash.map((a) => [a.id, a.companyId]));
-  const accrualIds = [...new Set(months.map((m) => m.accrualVoucherId).filter((id): id is number => id !== null))];
-  const accrualEntries = accrualIds.length
-    ? await tx
-        .select({
-          voucherId: voucherEntries.voucherId,
-          accountId: voucherEntries.ledgerAccountId,
-          debit: voucherEntries.debitAmount,
-          credit: voucherEntries.creditAmount,
-          narration: voucherEntries.narration,
-        })
-        .from(voucherEntries)
-        .where(and(eq(voucherEntries.companyId, 1), inArray(voucherEntries.voucherId, accrualIds)))
-        .orderBy(voucherEntries.id)
-    : [];
+  const { proofVouchers, proof, cash, cashOwner, accrualIds, accrualEntries } = await rentalProofTx(
+    tx,
+    months,
+    payments
+  );
   const destinationUnits = await tx
     .select({ id: propertyUnits.id, unitNumber: propertyUnits.unitNumber })
     .from(propertyUnits)
@@ -129,6 +77,23 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
     )
     .orderBy(propertyUnitDocuments.id);
 
+  return {
+    asOf,
+    source,
+    months,
+    payments,
+    proofVouchers,
+    proof,
+    cash,
+    cashOwner,
+    accrualIds,
+    accrualEntries,
+    destinationUnits,
+    documents,
+  };
+}
+function verifyRentalEvidence(evidence: Awaited<ReturnType<typeof loadRentalEvidenceTx>>) {
+  const { asOf, source, months, payments, proof, cashOwner, accrualIds, accrualEntries, destinationUnits } = evidence;
   for (const { contract, unit } of source) {
     check(
       unit.companyId === 13 &&
@@ -220,6 +185,12 @@ async function loadPlan(tx: DbTransaction, lock: boolean) {
     const credited = sum(accrualEntries.filter((e) => e.voucherId === id && e.accountId === 1021).map((e) => e.credit));
     check(credited.gte(outstanding), "Unpaid rental months exceed the original payable voucher credit.");
   }
+}
+async function loadPlan(tx: DbTransaction, lock: boolean) {
+  const evidence = await loadRentalEvidenceTx(tx, lock);
+  verifyRentalEvidence(evidence);
+  const { asOf, source, months, payments, proofVouchers, proof, cash, accrualEntries, destinationUnits, documents } =
+    evidence;
   const planHash = createHash("sha256")
     .update(
       JSON.stringify({

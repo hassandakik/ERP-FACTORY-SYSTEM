@@ -64,17 +64,10 @@ export default function FactoryStockQueryWorkspace() {
       <PeriodFilter value={{ fromDate: from, toDate: to, preset: periodPreset }} onChange={setPeriod} />
     </div>
   );
+  const salesTotals = { totalBales, totalSalesValue, totalSold, totalSoldKg, totalStock };
   return (
     <main className="space-y-5 p-3 sm:p-5 lg:p-6" data-testid="factory-stock-query-workspace">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageHeader
-          title="Stock Query – Factory"
-          subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
-        />
-        <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          Read-only · Factory
-        </span>
-      </div>
+      {renderStockQueryFactory()}
 
       <section className="rounded-2xl border bg-card p-4 shadow-sm" aria-label="Stock query filters">
         <MobileFilters
@@ -228,11 +221,7 @@ export default function FactoryStockQueryWorkspace() {
       ) : (
         <FactoryStockQuerySalesPanel
           sales={sales}
-          totalBales={totalBales}
-          totalSalesValue={totalSalesValue}
-          totalSold={totalSold}
-          totalSoldKg={totalSoldKg}
-          totalStock={totalStock}
+          {...salesTotals}
           displayedProducts={displayedProducts}
           from={from}
           mhd={mhd}
@@ -257,5 +246,19 @@ export default function FactoryStockQueryWorkspace() {
         />
       )}
     </main>
+  );
+}
+
+function renderStockQueryFactory() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <PageHeader
+        title="Stock Query – Factory"
+        subtitle="Ordinary bale inventory and finalized orders, plus separate independent REF SAC stock and POS sales"
+      />
+      <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+        Read-only · Factory
+      </span>
+    </div>
   );
 }

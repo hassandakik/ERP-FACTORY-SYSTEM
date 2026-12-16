@@ -67,18 +67,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
           <SetupLabel htmlFor="loading-setup-customer" icon={UserRound}>
             {model.tr("customer")}
           </SetupLabel>
-          <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
-            <SelectTrigger {...CUSTOMER_TRIGGER}>
-              <SelectValue placeholder={model.tr("selectCustomer")} />
-            </SelectTrigger>
-            <SelectContent>
-              {model.customers.map((c) => (
-                <SelectItem key={c.id} value={c.id.toString()} data-testid={`select-customer-option-${c.id}`}>
-                  {c.legalName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {renderLoadingSetupCardSelect(model, orderId)}
         </div>
 
         <div>
@@ -193,5 +182,22 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         )}
       </div>
     </div>
+  );
+}
+
+function renderLoadingSetupCardSelect(model: FactoryContainerLoadingScanModel, orderId: number | null) {
+  return (
+    <Select value={model.selectedCustomerId} onValueChange={model.setSelectedCustomerId} disabled={!!orderId}>
+      <SelectTrigger {...CUSTOMER_TRIGGER}>
+        <SelectValue placeholder={model.tr("selectCustomer")} />
+      </SelectTrigger>
+      <SelectContent>
+        {model.customers.map((c) => (
+          <SelectItem key={c.id} value={c.id.toString()} data-testid={`select-customer-option-${c.id}`}>
+            {c.legalName}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

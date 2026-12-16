@@ -50,7 +50,7 @@ async function readOrderSummaryChain<T extends { id: number }>(
   };
   for (let page = 1; page <= MAX_PAGES; page++) {
     if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
-    const pageUrl = page === 1 ? url : url + (url.includes("?") ? "&" : "?") + "page=" + page;
+    const pageUrl = buildPageUrl(page, url);
     assertCompanyReadSnapshot(scope);
     const response = await read(pageUrl, signal);
     assertCompanyReadSnapshot(scope);
@@ -87,4 +87,8 @@ async function readOrderSummaryChain<T extends { id: number }>(
     if (items.length !== size) return { rows, complete: false };
   }
   return { rows, complete: false, reachedCeiling: true };
+}
+
+function buildPageUrl(page: number, url: string) {
+  return page === 1 ? url : url + (url.includes("?") ? "&" : "?") + "page=" + page;
 }

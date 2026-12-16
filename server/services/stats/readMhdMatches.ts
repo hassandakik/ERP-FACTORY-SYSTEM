@@ -1,15 +1,13 @@
 import type { MhdPerformance } from "@shared/mhdInventory";
-import {
-  createTenantDatabaseScope,
-  runWithDatabaseScopeRuntimeContext,
-} from "../../services/security/databaseScopeRuntimeContext";
-import { matchMhdItems } from "../../services/reports/mhdItemMatching";
-import { queryMhdIdentities } from "../../services/reports/mhdIdentityQuery";
+import { pool } from "../../db";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
+import { matchMhdItems, type MhdIdentity } from "../reports/mhdItemMatching";
+import { mhdIdentitySql } from "../reports/mhdIdentityQuery";
 import {
   reportLocations,
   type ItemMarketAnalysisContext,
   type ItemMarketCompany,
-} from "./itemMarketAnalysisCompanySections";
+} from "../../routes/stats/itemMarketAnalysisCompanySections";
 
 export function readMhdMatches(context: ItemMarketAnalysisContext, companies: ItemMarketCompany[]) {
   const { activeCompanyId, companyIds, filters } = context;
@@ -28,7 +26,13 @@ export function readMhdMatches(context: ItemMarketAnalysisContext, companies: It
         })
       );
       const pairs = scopes.flat();
-      const result = await queryMhdIdentities(pairs, filters, otwCompanies);
+      const result = await pool.query<MhdIdentity & { metrics: MhdPerformance }>(mhdIdentitySql, [
+        pairs.map((p) => p.company),
+        pairs.map((p) => p.location),
+        filters.startDate ?? null,
+        filters.endDate ?? null,
+        [...otwCompanies],
+      ]);
       const matches = matchMhdItems(activeCompanyId, companyIds, result.rows);
       const linked = new Set(Object.values(matches.items).flatMap((row) => Object.values(row)));
       const performance: Record<number, MhdPerformance> = {};

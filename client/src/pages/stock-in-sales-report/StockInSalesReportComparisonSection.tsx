@@ -1,3 +1,4 @@
+import { comparisonItemColumn } from "./comparisonItemColumn";
 // Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
 import type * as React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -68,22 +69,7 @@ export function StockInSalesReportComparisonSection({
   const periodLines = (data?.rows ?? []).flatMap((row) =>
     METRICS.map((metric, metricIndex) => ({ row, metric, metricIndex }))
   );
-  // The side values mix quantities, rates and money. Only labels and period
-  // keys are eligible; never build facets over incomparable financial values.
-  const overallRules = useToolbarColumnRules(
-    ready ? METRICS : [],
-    overallColumns,
-    JSON.stringify([filterScope, ready]),
-    "stock-comparison-overall",
-    "Overall comparison column filters"
-  );
-  const periodRules = useToolbarColumnRules(
-    periodReady ? periodLines : [],
-    periodColumns,
-    JSON.stringify([filterScope, periodReady]),
-    "stock-comparison-period",
-    "Period comparison column filters"
-  );
+  const { overallRules, periodRules } = useComparisonRules(ready, periodReady, filterScope, periodLines);
   return (
     <>
       <section className="space-y-3">
@@ -129,13 +115,19 @@ export function StockInSalesReportComparisonSection({
         </div>
         {periodRules.controls}
         {!!data && !periodReady && !isLoading && !isFetching && (
-          <p role="status" className="text-xs text-muted-foreground">Period filters require the complete comparison.</p>
+          <p role="status" className="text-xs text-muted-foreground">
+            Period filters require the complete comparison.
+          </p>
         )}
         <DataTable
           wrapperClassName="rounded-xl"
           minimumWidth="850px"
           loading={isLoading}
-          emptyMessage={periodRules.noMatches ? "No period metrics match the column filters." : "No activity was found for either side with the selected filters."}
+          emptyMessage={
+            periodRules.noMatches
+              ? "No period metrics match the column filters."
+              : "No activity was found for either side with the selected filters."
+          }
           columns={[
             {
               id: "period",
@@ -173,29 +165,7 @@ export function StockInSalesReportComparisonSection({
               Choose any report metric to compare every matching stock item across the two sides.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Select value={itemMetric} onValueChange={(value) => setItemMetric(value as MetricKey)}>
-              <SelectTrigger
-                className="w-52"
-                aria-label="Item comparison metric"
-                data-testid="select-item-comparison-metric"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {METRICS.map((metric) => (
-                  <SelectItem key={metric.key} value={metric.key}>
-                    {metric.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {data && (
-              <span className="text-xs text-muted-foreground">
-                {data.itemRowCount} item{data.itemRowCount === 1 ? "" : "s"}
-              </span>
-            )}
-          </div>
+          {renderStockInSalesReportComparisonSectionDiv(itemMetric, setItemMetric, data)}
         </div>
         {itemRules.controls}
         <div className="overflow-hidden rounded-xl border">
@@ -205,16 +175,7 @@ export function StockInSalesReportComparisonSection({
             loading={isLoading}
             emptyMessage={itemRules.noMatches ? "No items match the column filters." : "No matching stock items found."}
             columns={[
-              {
-                id: "item",
-                header: "Item",
-                cell: (row) => (
-                  <>
-                    <div className="font-medium">{row.stockItemName}</div>
-                    <div className="text-xs text-muted-foreground">{row.stockItemCode}</div>
-                  </>
-                ),
-              },
+              comparisonItemColumn(),
               {
                 id: "group",
                 header: "Stock Group",
@@ -254,6 +215,40 @@ type PeriodLine = {
   metricIndex: number;
 };
 
+function renderStockInSalesReportComparisonSectionDiv(
+  itemMetric: MetricKey,
+  setItemMetric: React.Dispatch<React.SetStateAction<MetricKey>>,
+  data: ReturnType<typeof useStockInSalesReportComparisonState>["data"]
+) {
+  return (
+    <div className="flex items-center gap-2">
+      <Select value={itemMetric} onValueChange={(value) => setItemMetric(value as MetricKey)}>
+        {renderItemComparisonMetric()}
+        <SelectContent>
+          {METRICS.map((metric) => (
+            <SelectItem key={metric.key} value={metric.key}>
+              {metric.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {data && (
+        <span className="text-xs text-muted-foreground">
+          {data.itemRowCount} item{data.itemRowCount === 1 ? "" : "s"}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function renderItemComparisonMetric() {
+  return (
+    <SelectTrigger className="w-52" aria-label="Item comparison metric" data-testid="select-item-comparison-metric">
+      <SelectValue />
+    </SelectTrigger>
+  );
+}
+
 function sideColumn<Row>(
   id: string,
   header: React.ReactNode,
@@ -264,4 +259,33 @@ function sideColumn<Row>(
 
 function differenceColumn<Row>(cell: (row: Row) => React.ReactNode): DataTableColumn<Row> {
   return { id: "difference", header: "Difference (A − B)", align: "end", className: "font-semibold", cell };
+}
+
+function useComparisonRules(
+  ready: boolean,
+  periodReady: boolean,
+  filterScope: ReturnType<typeof useStockInSalesReportComparisonState>["filterScope"],
+  periodLines: {
+    row: NonNullable<ReturnType<typeof useStockInSalesReportComparisonState>["data"]>["rows"][number];
+    metric: (typeof METRICS)[number];
+    metricIndex: number;
+  }[]
+) {
+  // The side values mix quantities, rates and money. Only labels and period
+  // keys are eligible; never build facets over incomparable financial values.
+  const overallRules = useToolbarColumnRules(
+    ready ? METRICS : [],
+    overallColumns,
+    JSON.stringify([filterScope, ready]),
+    "stock-comparison-overall",
+    "Overall comparison column filters"
+  );
+  const periodRules = useToolbarColumnRules(
+    periodReady ? periodLines : [],
+    periodColumns,
+    JSON.stringify([filterScope, periodReady]),
+    "stock-comparison-period",
+    "Period comparison column filters"
+  );
+  return { overallRules, periodRules };
 }

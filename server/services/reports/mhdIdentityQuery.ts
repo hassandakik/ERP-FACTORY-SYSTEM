@@ -1,7 +1,3 @@
-import type { MhdPerformance } from "@shared/mhdInventory";
-import { pool } from "../../db";
-import type { MhdIdentity } from "./mhdItemMatching";
-
 // Aggregate independently before joining aliases. Posted selling_price is the
 // historical ERP unit price used by Item Market Analysis, already in base USD.
 export const mhdIdentitySql = `
@@ -56,18 +52,3 @@ SELECT i.id,i.company_id AS "companyId",i.code,COALESCE(a.codes,'{}') AS aliases
  'gross',coalesce(v.gross,0),'revenue',coalesce(v.revenue,0),'first',v.first_day::date) AS metrics
 FROM visible v JOIN stock_items i ON i.id=v.stock_item_id AND i.company_id=v.company_id
 LEFT JOIN aliases a ON a.stock_item_id=i.id AND a.company_id=i.company_id`;
-
-/** Execute within the caller's tenant scope using only authorized company/location pairs. */
-export function queryMhdIdentities(
-  pairs: ReadonlyArray<{ company: number; location: number }>,
-  filters: { startDate?: string; endDate?: string },
-  otwCompanies: ReadonlySet<number>
-) {
-  return pool.query<MhdIdentity & { metrics: MhdPerformance }>(mhdIdentitySql, [
-    pairs.map((p) => p.company),
-    pairs.map((p) => p.location),
-    filters.startDate ?? null,
-    filters.endDate ?? null,
-    [...otwCompanies],
-  ]);
-}

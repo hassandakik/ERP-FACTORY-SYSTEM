@@ -101,19 +101,7 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     .limit(1);
   if (!receipt) return null;
 
-  const rows = await db
-    .select({
-      id: ri.id,
-      stockItemId: ri.stockItemId,
-      stockItemName: stockItems.name,
-      stockItemCode: stockItems.code,
-      quantity: ri.quantity,
-      totalValue: ri.valueMoved,
-    })
-    .from(ri)
-    .innerJoin(r, and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)))
-    .leftJoin(stockItems, and(eq(stockItems.id, ri.stockItemId), eq(stockItems.companyId, companyId)))
-    .where(eq(ri.receiptId, receiptId));
+  const rows = await loadRows(companyId, receiptId);
   if (rows.length === 0 || rows.some((row) => !toMoney(row.quantity).greaterThan(0))) return null;
   const items = sortOffloadItemsByName(
     rows.map((row) => ({
@@ -166,4 +154,20 @@ export async function readLinkedOffloadDetail(receiptId: number, companyId: numb
     transferCharges: "0",
     ...breakdown,
   };
+}
+
+async function loadRows(companyId: number, receiptId: number) {
+  return await db
+    .select({
+      id: ri.id,
+      stockItemId: ri.stockItemId,
+      stockItemName: stockItems.name,
+      stockItemCode: stockItems.code,
+      quantity: ri.quantity,
+      totalValue: ri.valueMoved,
+    })
+    .from(ri)
+    .innerJoin(r, and(eq(r.id, ri.receiptId), eq(r.destinationCompanyId, companyId)))
+    .leftJoin(stockItems, and(eq(stockItems.id, ri.stockItemId), eq(stockItems.companyId, companyId)))
+    .where(eq(ri.receiptId, receiptId));
 }

@@ -1,17 +1,10 @@
 // Extracted from ./rentalPaymentPostingService.ts
 import { randomUUID } from "node:crypto";
 import { db, type DbTransaction } from "../../db";
-import { propertyPayments, propertyMonthlyLedger, propertyContracts } from "@shared/schema";
-import { HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
+import { propertyPayments, propertyMonthlyLedger } from "@shared/schema";
 import { eq, and, sql, like } from "drizzle-orm";
 import { parseMoneyInput, sumMoney, toMoney } from "../../lib/money";
-import {
-  getRentalBillingDay,
-  getRentalPeriodDueDate,
-  getRentalPeriodExpectedAmount,
-  rentalBillingTerms,
-  type RentalBillingTerms,
-} from "./rentalPeriodService";
+import { getRentalBillingDay, rentalBillingTerms } from "./rentalPeriodService";
 import {
   approvedLegacyNonCashBillingAdjustment,
   buildAllocationsForPayment,
@@ -20,88 +13,11 @@ import {
 import { recordedRentalPaymentRate } from "./rentalPaymentRate";
 import { rentalPaymentGroupIdentity } from "./rentalPostingIdentity";
 import { isValidRentalBusinessDate } from "./rentalPaymentClassification";
-import type {
-  RentalContractRef,
-  RentalPaymentGroupOptions,
-  RentalPostingError,
-} from "./rentalPaymentPostingServiceTypes";
+import type { RentalPaymentGroupOptions, RentalPostingError } from "./rentalPaymentPostingServiceTypes";
 import { postScheduledGroup } from "./rentalPaymentPostingServicePostScheduledGroup";
+import { assertSharedLeaseStillLinked, ensureAllocationLedgerRows } from "./ensureAllocationLedgerRows";
 
-type AllocationPeriod = { year: number; month: number; chunk: string };
-
-/** A payment request may have read the shared lease before an unlink acquired the contract lock. */
-async function assertSharedLeaseStillLinked(
-  tx: DbTransaction,
-  opts: Pick<RentalPaymentGroupOptions, "isSharedPayment" | "companyId" | "contractCompanyId" | "contract">
-): Promise<void> {
-  const { isSharedPayment, companyId, contractCompanyId, contract } = opts;
-  if (
-    isSharedPayment &&
-    companyId === 1 &&
-    contractCompanyId === 13 &&
-    HADI_UNLINK_CONTRACT_IDS.some((id) => id === contract.id)
-  ) {
-    const [current] = await tx
-      .select({ linkedCompanyId: propertyContracts.linkedCompanyId })
-      .from(propertyContracts)
-      .where(
-        and(
-          eq(propertyContracts.id, contract.id),
-          eq(propertyContracts.companyId, 13),
-          eq(propertyContracts.status, "ACTIVE")
-        )
-      );
-    if (current?.linkedCompanyId !== 1) {
-      throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page before paying."), {
-        status: 409,
-      });
-    }
-  }
-}
-
-/**
- * Ensure a monthly ledger row exists for every allocated period. Periods
- * already due on the payment date get the period's expected rent; prepaid
- * periods start at zero. An existing non-zero expected amount is kept.
- */
-async function ensureAllocationLedgerRows(
-  tx: DbTransaction,
-  input: {
-    contractCompanyId: number;
-    mod: RentalPaymentGroupOptions["module"];
-    contract: RentalContractRef;
-    allocations: AllocationPeriod[];
-    billingDay: number;
-    terms: RentalBillingTerms;
-    paymentDate: string;
-  }
-): Promise<void> {
-  const { contractCompanyId, mod, contract, billingDay, terms, paymentDate } = input;
-  for (const alloc of input.allocations) {
-    const allocDueDate = getRentalPeriodDueDate(alloc.year, alloc.month, billingDay, contract.id, terms);
-    const allocIsDue = allocDueDate <= paymentDate;
-    const expectedForAlloc = allocIsDue
-      ? getRentalPeriodExpectedAmount(contract.id, alloc.year, alloc.month, contract.rentalAmount, terms)
-      : "0";
-    await tx.execute(sql`
-      INSERT INTO property_monthly_ledger (
-        company_id, module, contract_id, unit_id, year, month, expected_amount, paid_amount
-      ) VALUES (
-        ${contractCompanyId}, ${mod}, ${contract.id}, ${contract.unitId},
-        ${alloc.year}, ${alloc.month}, ${expectedForAlloc}, 0
-      )
-      ON CONFLICT (contract_id, year, month)
-      DO UPDATE SET
-        expected_amount = CASE
-          WHEN property_monthly_ledger.expected_amount::numeric = 0
-          THEN EXCLUDED.expected_amount
-          ELSE property_monthly_ledger.expected_amount
-        END
-    `);
-  }
-}
-
-export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions) {
+export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions, existingTx?: DbTransaction) {
   const {
     companyId,
     contractCompanyId,
@@ -178,7 +94,9 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
   const paymentGroupId =
     identity.groupId ?? `PG-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 10)}-${contract.id}`;
 
-  const { scheduledRows, postedNow, replayed } = await db.transaction(async (tx) => {
+  // Offline browser receipts use the existing caller transaction so cash,
+  // monthly allocation, audit and immutable sync receipt commit together.
+  const allocateTx = async (tx: DbTransaction) => {
     if (identity.prefix) {
       // Lock all attempts of one client request before any inserts or posting.
       await tx.execute(
@@ -341,7 +259,8 @@ export async function allocateRentalPaymentGroup(opts: RentalPaymentGroupOptions
           )
         : false;
     return { scheduledRows: created, postedNow, replayed: false };
-  });
+  };
+  const { scheduledRows, postedNow, replayed } = existingTx ? await allocateTx(existingTx) : await db.transaction(allocateTx);
   return {
     paymentDate,
     clientDate,

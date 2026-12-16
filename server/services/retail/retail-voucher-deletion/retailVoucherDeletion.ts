@@ -2,7 +2,6 @@ import { and, eq, gt } from "drizzle-orm";
 import {
   accountingPostingRequests,
   companies,
-  retailProductVariants,
   retailVariantInventory,
   retailStockMovements,
   vouchers,
@@ -23,14 +22,10 @@ import { reverseRetailSaleForDeletionTx } from "./retailSaleVoucherDeletion";
 
 import { isRetailReversibleVoucher } from "../retailVoucherDeletionPolicy";
 import { defined } from "@shared/defined";
-
-function check(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new HttpError(409, message);
-}
+import { check, type Posting, originalProductTx } from "./originalProductTx";
 
 type StockRow = typeof retailVariantInventory.$inferSelect;
 type Movement = typeof retailStockMovements.$inferSelect;
-type Posting = typeof accountingPostingRequests.$inferSelect;
 type Entry = VoucherEntry;
 
 const net = (entry: Entry) => toMoney(entry.debitAmount).minus(toMoney(entry.creditAmount));
@@ -80,30 +75,6 @@ function previousStock(
   const cost = prior.div(quantity).toDecimalPlaces(6);
   check(cost.gte(0) && cost.times(quantity).eq(prior), "Historical average cost cannot be reconstructed exactly");
   return { quantity, cost: cost.toFixed(6) };
-}
-
-async function originalProductTx(tx: DbTransaction, voucher: Voucher, marker: Posting) {
-  const companyId = voucher.companyId;
-  const match = /^Retail product stock · product (\d+) · variant (\d+)$/.exec(voucher.description ?? "");
-  check(
-    match && voucher.voucherNumber === "RETAIL-STK-PRODUCT-" + marker.sourceId,
-    "Original Retail product voucher identity is invalid"
-  );
-  const productId = Number(match[1]);
-  const variantId = Number(match[2]);
-  const [variant] = await tx
-    .select({ id: retailProductVariants.id })
-    .from(retailProductVariants)
-    .where(
-      and(
-        eq(retailProductVariants.companyId, companyId),
-        eq(retailProductVariants.id, variantId),
-        eq(retailProductVariants.productId, productId)
-      )
-    )
-    .for("update");
-  check(variant, "Original Retail product variant is missing");
-  return { variantId, productId };
 }
 
 async function verifyOriginalStockEventTx(

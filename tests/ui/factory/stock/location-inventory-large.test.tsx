@@ -4,7 +4,7 @@
  * reachable, and Print copies every row (react-to-print clones the table into
  * its own document, so off-screen chunks must be mounted before the copy).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { openLocations } from "./locationFixtures";
 import { emulateViewport } from "../../viewport";
@@ -100,7 +100,7 @@ describe("Location inventory with 1,200 products", () => {
     expect(mounted("row-product-")).toBe(40);
     expect(mounted("card-product-")).toBe(0);
     // Totals still cover every product, not just the mounted rows.
-    expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200$ 36,000180,000`);
+    expect(document.querySelector("tfoot")).toHaveTextContent(`Total (${ROWS} products)3,600$ 43,200180,000`);
 
     await page.user.click(screen.getByTestId("button-print"));
     await waitFor(() => expect(printJob.rowsCopied).toBe(ROWS));

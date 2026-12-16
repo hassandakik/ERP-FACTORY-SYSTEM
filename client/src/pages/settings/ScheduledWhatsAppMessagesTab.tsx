@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { CalendarClock, CheckCircle2, Clock, Pencil, Plus, Trash2, MessageSquare } from "lucide-react";
+import { CalendarClock, Clock, Pencil, Plus, Trash2, MessageSquare } from "lucide-react";
 import { ScheduledWhatsAppGroupPicker } from "./ScheduledWhatsAppGroupPicker";
 import { confirmAction } from "@/components/ConfirmHost";
 import { days, formatDays } from "./ScheduledWhatsAppMessagesTabHelpers";
 import { useScheduledWhatsAppMessagesTabState } from "./useScheduledWhatsAppMessagesTabState";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { voidAsync } from "@/lib/voidAsync";
+import { DeliveryHistoryCard } from "./DeliveryHistoryCard";
 
 export function ScheduledWhatsAppMessagesTab() {
   const {
@@ -274,29 +275,7 @@ export function ScheduledWhatsAppMessagesTab() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex gap-2 items-center">
-            <CheckCircle2 className="w-5 h-5" /> Send history
-          </CardTitle>
-          <CardDescription>Latest 100 delivery attempts. A separate result is recorded for each group.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {!history.length && <EmptyState title="No messages have been sent yet." />}
-          {history.map((entry) => (
-            <div key={entry.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm">
-              <div>
-                <p className="font-medium">
-                  {entry.title} → {entry.recipientName}
-                </p>
-                <p className="text-xs text-muted-foreground">{entry.localDate}</p>
-                {entry.error && <p className="text-xs text-destructive break-words">{entry.error}</p>}
-              </div>
-              <Badge variant={entry.status === "failed" ? "destructive" : "outline"}>{entry.status}</Badge>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <DeliveryHistoryCard {...{ history }} />
     </div>
   );
 }

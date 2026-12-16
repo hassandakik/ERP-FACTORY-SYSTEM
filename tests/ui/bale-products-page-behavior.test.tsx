@@ -1,4 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps,ReactNode } from "react";
+import { createContext,useContext } from "react";
+import { fireEvent,screen,waitFor } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 /** Props of the stand-in components below that only render their children. */
 type ChildrenProps = { children?: ReactNode };
@@ -9,10 +13,6 @@ type MutationConfig = {
   onError?: (error: unknown) => void;
   onSettled?: () => void;
 };
-import React, { createContext, useContext } from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
-import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   currentRole: "Admin",
@@ -343,35 +343,36 @@ describe("bale products page behavior", () => {
     );
   });
 
-  it("saves a cost price without resending null color, unchanged weight, category or grade", async () => {
+  it("saves a selling price without resending null color, unchanged weight, category or grade", async () => {
     render(<BaleProducts />);
     fireEvent.click(screen.getByTestId("button-edit-product-2"));
-    expect(screen.getByTestId("input-edit-product-production-price")).toHaveValue("80");
+    expect(screen.queryByTestId("input-edit-product-production-price")).toBeNull();
+    expect(screen.getByTestId("input-edit-product-selling-price")).toHaveValue("");
 
-    fireEvent.change(screen.getByTestId("input-edit-product-production-price"), {
+    fireEvent.change(screen.getByTestId("input-edit-product-selling-price"), {
       target: { value: "94.35" },
     });
     fireEvent.click(screen.getByTestId("button-save-edit-product"));
 
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/bale-products/2/cascade-update", {
-        productionPrice: "94.35",
+        sellingPrice: "94.35",
       })
     );
     expect(harness.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Product updated" }));
   });
 
-  it("clears an existing cost price to zero without changing unrelated product fields", async () => {
+  it("clears an existing selling price to zero without changing unrelated product fields", async () => {
     render(<BaleProducts />);
     fireEvent.click(screen.getByTestId("button-edit-product-1"));
-    fireEvent.change(screen.getByTestId("input-edit-product-production-price"), {
+    fireEvent.change(screen.getByTestId("input-edit-product-selling-price"), {
       target: { value: "" },
     });
     fireEvent.click(screen.getByTestId("button-save-edit-product"));
 
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/bale-products/1/cascade-update", {
-        productionPrice: "0",
+        sellingPrice: "0",
       })
     );
   });

@@ -50,16 +50,16 @@ describe("MHD Factory orders", () => {
   it("ignores old price overrides when reviewing saved drafts", async () => {
     const saved = changeLine(draft, draft.lines[1], { price: "20" });
     const book = await proformaBook(review(saved, [product], aliases));
-    const values = book.worksheets[0].getRow(2).values;
-    if (!Array.isArray(values)) throw new Error("Expected an indexed worksheet row");
-    expect(values.slice(1)).toEqual(["0012", product.name, 12]);
+    const row = book.worksheets[0].getRow(2).values;
+    if (!Array.isArray(row)) throw new Error("Expected an indexed spreadsheet row");
+    expect(row.slice(1)).toEqual(["0012", product.name, 12]);
   });
   it("round trips the generated XLSX through the genuine Factory upload handler", async () => {
     const book = await proformaBook(review(draft, [product], aliases));
     expect(book.worksheets.map((s) => s.name)).toEqual(["Proforma"]);
-    const values = book.worksheets[0].getRow(1).values;
-    if (!Array.isArray(values)) throw new Error("Expected an indexed worksheet row");
-    expect(values.slice(1)).toEqual(["Article Code", "Product Name", "Quantity"]);
+    const row = book.worksheets[0].getRow(1).values;
+    if (!Array.isArray(row)) throw new Error("Expected an indexed spreadsheet row");
+    expect(row.slice(1)).toEqual(["Article Code", "Product Name", "Quantity"]);
     const bytes = await book.xlsx.writeBuffer();
     const file = new File([bytes], "Order.xlsx");
     const setExcelImportLines = vi.fn(),

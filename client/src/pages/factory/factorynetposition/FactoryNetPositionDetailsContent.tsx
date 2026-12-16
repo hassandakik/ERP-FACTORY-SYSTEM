@@ -1,8 +1,8 @@
 // Extracted from ./FactoryNetPositionDetails.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, ChevronLeft, RefreshCw, CalendarDays } from "lucide-react";
-import { shiftDate, formatDateLabel } from "./utils";
+import { ChevronRight,ChevronLeft,RefreshCw,CalendarDays } from "lucide-react";
+import { shiftDate,formatDateLabel } from "./utils";
 import { useFactoryNetPositionDetailsState } from "./useFactoryNetPositionDetailsState";
 import { labelled } from "../shared/factoryA11yProps";
 
@@ -10,25 +10,13 @@ export function FactoryNetPositionDetailsContent({
   companyToday,
   displayAsOf,
   isFetching,
-  isSavingValuationMode,
   isToday,
   queryClient,
   refetch,
   setAsOf,
-  updatePref,
-  valuationMode,
 }: Pick<
   ReturnType<typeof useFactoryNetPositionDetailsState>,
-  | "companyToday"
-  | "displayAsOf"
-  | "isFetching"
-  | "isSavingValuationMode"
-  | "isToday"
-  | "queryClient"
-  | "refetch"
-  | "setAsOf"
-  | "updatePref"
-  | "valuationMode"
+  "companyToday" | "displayAsOf" | "isFetching" | "isToday" | "queryClient" | "refetch" | "setAsOf"
 >) {
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -43,26 +31,6 @@ export function FactoryNetPositionDetailsContent({
         />
       </div>
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1 border rounded-md p-0.5" data-testid="valuation-mode-toggle">
-          <Button
-            variant={valuationMode === "cost" ? "default" : "ghost"}
-            size="sm"
-            disabled={isSavingValuationMode}
-            onClick={() => updatePref({ factoryNetPositionValuationMode: "cost" })}
-            data-testid="button-valuation-cost"
-          >
-            Cost Price
-          </Button>
-          <Button
-            variant={valuationMode === "selling" ? "default" : "ghost"}
-            size="sm"
-            disabled={isSavingValuationMode}
-            onClick={() => updatePref({ factoryNetPositionValuationMode: "selling" })}
-            data-testid="button-valuation-selling"
-          >
-            Selling Price
-          </Button>
-        </div>
         {/* Date navigation */}
         <div className="flex items-center gap-1 border rounded-md px-1 py-0.5">
           <Button

@@ -174,16 +174,13 @@ export function useStockEntryHistoryModel({
     setEditingDateKey,
   });
 
+  const dateRange = { fromDate, setFromDate, toDate, setToDate, dateRangeValid };
   return {
     formatDisplayDate,
     toast,
-    fromDate,
-    setFromDate,
-    toDate,
-    setToDate,
+    ...dateRange,
     selectedWorkerId,
     setSelectedWorkerId,
-    dateRangeValid,
     loadMoreRef,
     search,
     setSearch,
