@@ -24,7 +24,7 @@ export interface DeleteContainerFreightInput {
 export async function deleteContainerFreight(input: DeleteContainerFreightInput): Promise<boolean> {
   const { companyId, containerId, freightId } = input;
   return db.transaction(async (tx) => {
-    const [freight] = await tx
+    const [deleted] = await tx
       .delete(containerFreight)
       .where(
         and(
@@ -34,13 +34,13 @@ export async function deleteContainerFreight(input: DeleteContainerFreightInput)
         )
       )
       .returning();
-    if (!freight) return false;
+    if (!deleted) return false;
 
     await tx
       .delete(containerFreightPayments)
       .where(
         and(
-          eq(containerFreightPayments.containerFreightId, freight.id),
+          eq(containerFreightPayments.containerFreightId, deleted.id),
           eq(containerFreightPayments.companyId, companyId)
         )
       );
@@ -51,9 +51,9 @@ export async function deleteContainerFreight(input: DeleteContainerFreightInput)
       txType: "FREIGHT_DELETE",
       referenceId: containerId,
       referenceTable: "containers",
-      description: `Deleted freight charge ${freight.currency} ${freight.freightAmount} from container #${containerId}`,
-      currencyCode: freight.currency,
-      amountCurrency: Number(freight.freightAmount),
+      description: `Deleted freight charge ${deleted.currency} ${deleted.freightAmount} from container #${containerId}`,
+      currencyCode: deleted.currency,
+      amountCurrency: Number(deleted.freightAmount),
       createdBy: input.createdBy,
     });
     return true;
