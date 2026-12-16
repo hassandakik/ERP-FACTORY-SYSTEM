@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.9.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Open tracking, all stock, prepaid rent, worker advances and individual employee and supplier statements from Net Position in a new tab."
+    ]
+  },
+  {
     "version": "3.8.0",
     "date": "2026-12-15",
     "changes": [
