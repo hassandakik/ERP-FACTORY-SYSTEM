@@ -7,7 +7,8 @@
       "Bind the exact trade and relationship versions, original purchase identities, destination warehouse and Inventory account, landed item allocation, and balanced Inventory/GIT settlement to approval.",
       "Recheck current privileged roles in both companies, execute through the existing linked-receipt transaction service, and independently verify receipt, inventory, accounting, provenance and audit evidence.",
       "Bind optional first-receipt duties, transport and additional local charges to exact destination paid-from accounts, capitalized inventory allocation and separate Payment vouchers, with current-account revalidation and transactional read-back.",
-      "Keep charged suspend, linked reversal, replacement, correction, shortage and historical variants unavailable to the connector."
+      "Add a development-only permanent reversal binding for pristine uncharged committed historical direct-GIT receipts, preserving the original voucher and posting exact compensating stock and ledger effects through the canonical correction transaction.",
+      "Keep Excel-linked or charged reversal, suspend/restore/date-corrected permanent reversal, replacement, shortage and unsupported variants unavailable to the connector."
     ]
   },
   {

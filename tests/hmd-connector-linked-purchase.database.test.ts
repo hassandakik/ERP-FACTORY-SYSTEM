@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createHmdLinkedPurchaseServices } from "../server/services/hmdConnector/linkedPurchaseBindings";
 import { createHmdLinkedReceiptServices } from "../server/services/hmdConnector/linkedReceiptBindings";
+import { createHmdLinkedReceiptReversalServices } from "../server/services/hmdConnector/linkedReceiptReversalBindings";
 import { createHmdPurchaseImportServices } from "../server/services/hmdConnector/purchaseImportBindings";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { createPhase6Purchasing, ERP_COMMIT } from "../../hmd-system-connector/src/purchasing/index.mjs";
@@ -120,6 +121,7 @@ describe("HMD canonical linked Properties purchase", () => {
   it("exposes a dedicated linked-purchase service instead of routing through the ordinary importer", () => {
     expect(typeof createHmdLinkedPurchaseServices).toBe("function");
     expect(typeof createHmdLinkedReceiptServices).toBe("function");
+    expect(typeof createHmdLinkedReceiptReversalServices).toBe("function");
   });
 
   it("posts one synthetic linked OTW purchase with exact scope, approval, replay, concurrency and rollback", async () => {
