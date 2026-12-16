@@ -352,6 +352,10 @@
     {
       "id": "0088_retail_online_order_decisions",
       "checksum": "8b2d759597ef2eb90473dd78b57c13d02c9a43910e98e5de0925afa36f1d9d3c"
+    },
+    {
+      "id": "0089_retail_online_fulfillment",
+      "checksum": "ac33af565a60ba3c7a7b8a6fe0953c83c98ab37a76f039ed06e7b2b2fafcccef"
     }
   ]
 }

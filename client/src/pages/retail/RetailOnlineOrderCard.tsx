@@ -1,3 +1,4 @@
+import { RetailOnlineOrderFulfillment } from "./RetailOnlineOrderFulfillment";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,16 +19,25 @@ export function RetailOnlineOrderCard({
   order,
   busy,
   onDecision,
+  onFulfilled,
 }: {
   order: StaffOrder;
   busy: boolean;
+  onFulfilled?: () => Promise<void>;
   onDecision: (id: string, decision: StaffOrderDecision) => Promise<void>;
 }) {
+  const [location, setLocation] = useState<number | null>(null);
   const [action, setAction] = useState<StaffOrderDecision["decision"] | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const pending = order.status === "pending";
   const approved = order.status === "approved";
+
+  const availableLocations = [...new Map(order.allocations.map((a) => [a.location_id, a.location])).entries()].filter(
+    ([id]) => !order.fulfillments.some((f) => f.location_id === id)
+  );
+
+  const activeLocation = availableLocations.some(([id]) => id === location) ? location : null;
 
   async function confirm() {
     if (!action || busy || (action !== "approved" && !reason.trim())) return;
@@ -94,6 +104,12 @@ export function RetailOnlineOrderCard({
               <div className="font-semibold tabular-nums">Qty {item.quantity}</div>
             </div>
           ))}
+          {order.fulfillments.map((f) => (
+            <p key={f.sale_id}>
+              POS sale #{f.sale_id} · {order.allocations.find((a) => a.location_id === f.location_id)?.location} ·{" "}
+              {date(f.created_at)}
+            </p>
+          ))}
           {order.decisions.map((event, index) => (
             <div key={`${event.created_at}:${index}`} className="border-l-2 pl-2 break-words">
               {event.previous_status} → {event.decision} · {date(event.created_at)} · staff {event.actor_id}
@@ -102,7 +118,24 @@ export function RetailOnlineOrderCard({
           ))}
         </div>
       </details>
-      {!action && (pending || approved) && (
+      {approved &&
+        onFulfilled &&
+        !action &&
+        activeLocation === null &&
+        availableLocations.map(([id, name]) => (
+          <Button key={id} size="sm" disabled={busy} onClick={() => setLocation(id)}>
+            Fulfill {name}
+          </Button>
+        ))}
+      {approved && onFulfilled && activeLocation !== null && (
+        <RetailOnlineOrderFulfillment
+          order={order}
+          locationId={activeLocation}
+          onFinished={onFulfilled}
+          onBack={() => setLocation(null)}
+        />
+      )}
+      {!action && activeLocation === null && (pending || approved) && (
         <div className="flex flex-wrap gap-2">
           {pending && (
             <>
@@ -126,7 +159,7 @@ export function RetailOnlineOrderCard({
           <p className="text-sm">
             {action === "approved"
               ? "Approve this reservation? Stock stays reserved until cancellation or fulfillment. No sale is posted."
-              : "Release these reserved pieces back into available stock?"}
+              : "Release remaining reserved pieces? Already posted sales are unchanged; use POS returns if needed."}
           </p>
           <label className="block text-sm">
             Reason {action === "approved" ? "(optional)" : "(required)"}

@@ -63,6 +63,18 @@ export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
     retry: false,
   });
 
+  async function refreshFulfillment() {
+    await result.refetch();
+    await queryClient.invalidateQueries({
+      predicate: (q) =>
+        q.queryKey.some(
+          (k) =>
+            typeof k === "string" &&
+            (k.startsWith("/api/retail/") || k.startsWith("retail-") || k.startsWith("/api/pos/retail/"))
+        ),
+    });
+  }
+
   async function decide(id: string, decision: StaffOrderDecision) {
     if (busy) return;
     setBusy(true);
@@ -152,7 +164,13 @@ export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
         <p>No orders match these filters.</p>
       ) : (
         result.data?.orders.map((order) => (
-          <RetailOnlineOrderCard key={order.id} order={order} busy={busy} onDecision={decide} />
+          <RetailOnlineOrderCard
+            key={order.id}
+            order={order}
+            busy={busy}
+            onDecision={decide}
+            onFulfilled={refreshFulfillment}
+          />
         ))
       )}
       <div className="flex justify-between items-center gap-2">

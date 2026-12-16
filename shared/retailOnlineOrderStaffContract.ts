@@ -41,6 +41,7 @@ export type StaffOrder = {
     location: string;
     quantity: number;
   }[];
+  fulfillments: { location_id: number; sale_id: number; actor_id: string; created_at: string }[];
   decisions: {
     actor_id: string;
     decision: string;

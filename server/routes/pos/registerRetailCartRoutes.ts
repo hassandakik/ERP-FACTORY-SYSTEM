@@ -16,7 +16,10 @@ import {
 } from "../../lib/validateRequest";
 import { ensureCompanyLocation, requireRetailCompany, toNumber } from "./retailPosContext";
 import { evaluateRetailDiscountPolicy } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import {
+  effectiveManualDiscountPercent,
+  hasManualAdjustment,
+} from "../../services/retail/retail-pricing/retailPricing";
 import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
@@ -53,6 +56,7 @@ const saleItemSchema = z.strictObject({
 export const saleSchema = z.strictObject({
   locationId: z.coerce.number().int().positive(),
   idempotencyKey: idempotencyKeySchema,
+  onlineOrderId: z.string().uuid().optional(),
   notes: z.string().trim().max(2000).optional(),
   shiftId: z.coerce.number().int().positive().optional(),
   payments: z.array(paymentSchema).min(1).max(8).optional(),

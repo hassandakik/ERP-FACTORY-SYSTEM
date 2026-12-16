@@ -80,7 +80,7 @@ test("online reservations against the migrated PostgreSQL schema", async (t) => 
     try {
       await tenant.query(`BEGIN;
         CREATE ROLE order_reader;
-        GRANT SELECT ON retail_online_orders,retail_online_allocations,retail_active_holds TO order_reader;
+        GRANT SELECT ON retail_online_orders,retail_online_allocations,retail_online_fulfillments,retail_active_holds TO order_reader;
         SET LOCAL ROLE order_reader;
         SET LOCAL app.current_company_id='802'`);
       for (const table of ["retail_online_orders", "retail_online_allocations", "retail_active_holds"]) {

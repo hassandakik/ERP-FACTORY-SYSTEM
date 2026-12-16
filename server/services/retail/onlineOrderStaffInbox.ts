@@ -40,7 +40,7 @@ export async function readOnlineOrderInbox(
        o.effective_status AS status,o.created_at,o.expires_at,o.decided_at,
        coalesce(n.state,'not_queued') AS notification_state,coalesce(n.attempts,0) AS notification_attempts,
        coalesce(a.total,0)::int AS total_pieces,coalesce(a.items,'[]'::jsonb) AS allocations,
-       coalesce(d.events,'[]'::jsonb) AS decisions
+       coalesce(d.events,'[]'::jsonb) AS decisions,coalesce(f.events,'[]'::jsonb) AS fulfillments
      FROM page o
      LEFT JOIN retail_online_whatsapp_outbox n ON n.company_id=o.company_id AND n.order_id=o.id
      LEFT JOIN LATERAL (
@@ -57,7 +57,11 @@ export async function readOnlineOrderInbox(
        SELECT jsonb_agg(jsonb_build_object('actor_id',actor_id,'previous_status',previous_status,
          'decision',decision,'reason',reason,'created_at',created_at) ORDER BY id) AS events
        FROM retail_online_order_decisions WHERE company_id=o.company_id AND order_id=o.id
-     ) d ON true ORDER BY o.created_at DESC,o.id DESC`,
+     ) d ON true
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object('location_id',location_id,'sale_id',sale_id,'actor_id',actor_id,'created_at',created_at) ORDER BY location_id) AS events
+       FROM retail_online_fulfillments WHERE company_id=o.company_id AND order_id=o.id
+     ) f ON true ORDER BY o.created_at DESC,o.id DESC`,
     [company, filter.status, filter.search, pageSize + 1, (filter.page - 1) * pageSize]
   );
   return { orders: rows.slice(0, pageSize), hasMore: rows.length > pageSize };

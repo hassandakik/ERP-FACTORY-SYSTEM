@@ -33,6 +33,7 @@ const order: StaffOrder = {
     },
   ],
   decisions: [],
+  fulfillments: [],
 };
 
 describe("staff order review", () => {
@@ -46,6 +47,22 @@ describe("staff order review", () => {
     expect(screen.getByText(/No sale is posted/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Confirm approved" }));
     await waitFor(() => expect(decide).toHaveBeenCalledWith(order.id, { decision: "approved", reason: undefined }));
+  });
+  it("offers fulfillment only for unfulfilled locations of approved orders", () => {
+    const { rerender } = render(
+      <RetailOnlineOrderCard order={order} busy={false} onDecision={vi.fn()} onFulfilled={vi.fn()} />
+    );
+    expect(screen.queryByRole("button", { name: "Fulfill Main" })).toBeNull();
+    const approved: StaffOrder = {
+      ...order,
+      status: "approved",
+      allocations: [...order.allocations, { ...order.allocations[0], location_id: 3, location: "Second" }],
+      fulfillments: [{ location_id: 2, sale_id: 12, actor_id: "staff", created_at: order.created_at }],
+    };
+    rerender(<RetailOnlineOrderCard order={approved} busy={false} onDecision={vi.fn()} onFulfilled={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Fulfill Main" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Fulfill Second" })).toBeInTheDocument();
+    expect(screen.getByText(/POS sale #12/)).toBeInTheDocument();
   });
   it("requires a reason to release and hides decisions on terminal orders", async () => {
     const decide = vi.fn().mockResolvedValue(undefined);
