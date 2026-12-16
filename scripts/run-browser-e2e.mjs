@@ -702,6 +702,12 @@ try {
     return { voucherId: voucher.id, debit: Number(debit.debit), credit: Number(credit.credit) };
   });
 
+  // Keep the saved journal form and its navigation guards out of the shared session driver.
+  await devPage.close();
+  devPage = await browser.newPage();
+  await devPage.setViewport({ width: 1440, height: 900 });
+  await openRoute(devPage, "/tracking");
+
   await runCase("Phone sidebar navigation reaches live location inventory", devPage, async () => {
     await selectCompany(devPage, "PHASE7-ERP");
     const phonePage = await browser.newPage();

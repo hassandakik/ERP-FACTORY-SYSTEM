@@ -48,7 +48,6 @@ const Quantity = memo(function Quantity({
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
-  const selected = !!value;
   return (
     <>
       <input
