@@ -1,9 +1,51 @@
 [
   {
-    "version": "3.10.7",
+    "version": "3.10.13",
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
     ]
   },
   {

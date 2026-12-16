@@ -8,31 +8,51 @@ const script = readFileSync(new URL("../client/public/catalog/catalog.js", impor
 
 function node() {
   return {
-    value: "", textContent: "", children: [], dataset: {},
-    append(...children) { this.children.push(...children); },
-    replaceChildren(...children) { this.children = children; },
+    value: "",
+    textContent: "",
+    children: [],
+    dataset: {},
+    append(...children) {
+      this.children.push(...children);
+    },
+    replaceChildren(...children) {
+      this.children = children;
+    },
   };
 }
 
 test("shared catalog always hides sold-out variants, including after search and refresh", async () => {
   assert.doesNotMatch(html, /id="stock"|In stock only/);
-  const elements = Object.fromEntries(["search", "count", "grid", "page", "prev", "next", "status"].map(id => [id, node()]));
+  const elements = Object.fromEntries(
+    ["search", "count", "grid", "page", "prev", "next", "status"].map((id) => [id, node()])
+  );
   const item = (name, available) => ({ name, available, category: "Jacket", color: "Black", size: "M" });
   let data = [item("Sold out jacket", false), item("Available jacket", true)];
   let refresh;
   let requests = 0;
+  const noop = () => undefined;
   const context = vm.createContext({
-    document: { getElementById: id => elements[id], createElement: node, addEventListener() {}, hidden: false },
+    document: { getElementById: (id) => elements[id], createElement: node, addEventListener: noop, hidden: false },
     location: { hash: "#test" },
-    window: { addEventListener() {}, scrollTo() {} },
-    IntersectionObserver: class { disconnect() {} observe() {} },
-    AbortController, AbortSignal,
-    fetch: async () => { requests++; return { ok: true, json: async () => data }; },
-    setInterval(fn) { refresh = fn; return 1; },
-    clearInterval() {},
+    window: { addEventListener: noop, scrollTo: noop },
+    IntersectionObserver: class {
+      disconnect = noop;
+      observe = noop;
+    },
+    AbortController,
+    AbortSignal,
+    fetch: async () => {
+      requests++;
+      return { ok: true, json: async () => data };
+    },
+    setInterval(fn) {
+      refresh = fn;
+      return 1;
+    },
+    clearInterval: noop,
   });
   vm.runInContext(script, context);
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements.count.textContent, "1 options");
   assert.equal(elements.grid.children.length, 1);
   assert.equal(elements.grid.children[0].children[1].children[1].textContent, "Available jacket");

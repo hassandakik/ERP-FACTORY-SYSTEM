@@ -1,19 +1,21 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { useLocation } from "wouter";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { ErpRoutes } from "@/routes/ErpRoutes";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
+import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 
-vi.mock("@/routes/useErpRouteGuards", () => ({
-  useErpRouteGuards: () => ({
-    effectiveRole: "Developer",
-    canAccess: () => true,
-    canAccessAny: () => true,
-    roleAllowed: () => true,
-    G: () => null,
-    R: () => null,
-  }),
-}));
+const company: Company = { id: 7, code: "QA", name: "Sandbox", companyType: "erp", active: true };
+const session = {
+  selectedCompany: company,
+  companies: [company],
+  isLoading: false,
+  isCheckingCompanySession: false,
+  error: null,
+  selectCompany: () => Promise.resolve(false),
+};
 
 // Mount the real route declarations, stopping before a destination fetches data.
 function Shortcut({ path }: { path: string }) {
@@ -52,7 +54,15 @@ it.each([
   try {
     window.history.pushState(null, "", path);
     const length = window.history.length;
-    render(<Shortcut path={path} />);
+    const client = new QueryClient();
+    client.setQueryData(erpPageAccessQueryOptions(company.id, true).queryKey, { fullAccess: true, pageKeys: [] });
+    render(
+      <QueryClientProvider client={client}>
+        <CompanyContext.Provider value={session}>
+          <Shortcut path={path} />
+        </CompanyContext.Provider>
+      </QueryClientProvider>
+    );
     expect(window.location.pathname + window.location.search).toBe(destination);
     expect(window.history.length).toBe(length);
     expect(window.history.state).toMatchObject({ __erpNavigation: { from: origin, depth: 1 } });

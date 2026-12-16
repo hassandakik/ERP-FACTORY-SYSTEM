@@ -2,8 +2,9 @@
 import type { Props } from "../createproformav5drawer/types";
 import { useCreateProformaV5Model } from "../createproformav5drawer/useCreateProformaV5Model";
 
-export function useCreateProformaV5DrawerState({ open, onClose, articleRows, onSuccess }: Props) {
+export function useCreateProformaV5DrawerState({ open, onClose, articleRows: allArticleRows, onSuccess }: Props) {
   const {
+    articleRows,
     customerId,
     setCustomerId,
     proformaName,
@@ -29,10 +30,11 @@ export function useCreateProformaV5DrawerState({ open, onClose, articleRows, onS
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
+    zeroItemCount,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,
@@ -63,13 +65,12 @@ export function useCreateProformaV5DrawerState({ open, onClose, articleRows, onS
     totalKg,
     filledLines,
     warningCount,
-    zeroItemCount,
     nonPositiveCount,
     totalValue,
     negativeCount,
     visibleRows,
     visibleTotalBalance,
-  } = useCreateProformaV5Model({ open, onClose, articleRows, onSuccess });
+  } = useCreateProformaV5Model({ open, onClose, articleRows: allArticleRows, onSuccess });
   return {
     addContainer,
     appliedPrice,
@@ -125,10 +126,11 @@ export function useCreateProformaV5DrawerState({ open, onClose, articleRows, onS
     setSendToLoading,
     setShowGarbageWipers,
     setShowNegativeOnly,
-    setShowZeroItems,
     showGarbageWipers,
-    showNegativeOnly,
     showZeroItems,
+    setShowZeroItems,
+    zeroItemCount,
+    showNegativeOnly,
     totalExpected,
     totalKg,
     totalQty,
@@ -137,6 +139,5 @@ export function useCreateProformaV5DrawerState({ open, onClose, articleRows, onS
     visibleRows,
     visibleTotalBalance,
     warningCount,
-    zeroItemCount,
   };
 }

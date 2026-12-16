@@ -70,6 +70,7 @@ vi.mock("@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection", () => ({
 }));
 vi.mock("@/pages/netprofitdetails/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
+import { GcLshiMovementRow, useGcLshiMovement } from "@/pages/netprofitdetails/GcLshiMovementRow";
 import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
@@ -300,14 +301,8 @@ describe("Net Position details visibility", () => {
       expect(other).not.toContainElement(view);
       const total = screen.getByText(side === "asset" ? "Total Assets" : "Total Liabilities");
       expect(view.nextElementSibling).toBe(total.parentElement);
-      if (side === "liability") {
-        const gc = screen.getByTestId("gc-lshi-movement");
-        expect(panel).toContainElement(gc);
-        expect(view.previousElementSibling).toBe(gc);
-        expect(gc.previousElementSibling).toHaveTextContent("Customers");
-      } else {
-        expect(view.previousElementSibling).toHaveTextContent("Customers");
-      }
+      expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+      expect(view.previousElementSibling).toHaveTextContent("Customers");
     }
     expect(view).not.toHaveAttribute("open");
     if (amount) {
@@ -338,6 +333,27 @@ describe("GC–LSHI movement in Net Position", () => {
     state.stockAdjustmentNet = -8.97;
     state.gcPayable = 300;
     state.toDate = "2026-12-10";
+    const requests = vi.fn(async (_request: string) => Response.json({}));
+    vi.stubGlobal("fetch", requests);
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const card = screen.getByTestId("card-liabilities");
+    const group = within(card).getByTestId("button-category-intercompany");
+    expect(group).toHaveTextContent("300");
+    fireEvent.click(group);
+    expect(within(card).getAllByText("GC–LSHI Movement")).toHaveLength(1);
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+    expect(requests.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
+    const panel = within(screen.getByTestId("card-liabilities"));
+    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
+  });
+
+  it("links to the source voucher when rendering the standalone movement details", async () => {
+    function Movement() {
+      const { result, isPending } = useGcLshiMovement(1, true, "2026-12-10");
+      return <GcLshiMovementRow result={result} isPending={isPending} />;
+    }
     const fetch = vi.fn(async (request: string) => {
       const url = new URL(request, "https://erp.test");
       if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
@@ -355,15 +371,14 @@ describe("GC–LSHI movement in Net Position", () => {
       });
     });
     vi.stubGlobal("fetch", fetch);
-    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Movement />
+      </QueryClientProvider>
+    );
     const row = await screen.findByTestId("gc-lshi-movement");
     await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
     expect(row).toHaveTextContent("Included in Net Position totals");
-    const panel = within(screen.getByTestId("card-liabilities"));
-    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
-    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
-    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
-    expect(screen.getByTestId("card-liabilities")).toContainElement(row);
     expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
     expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
   });

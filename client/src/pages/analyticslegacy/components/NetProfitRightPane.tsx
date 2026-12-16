@@ -1,4 +1,5 @@
 // Extracted from ./ReportsSectionPanel.tsx
+import { analyticsLedgerPath } from "../analyticsLedgerPath";
 import { ChevronRight, ChevronDown } from "lucide-react";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import type { Dispatch } from "react";
@@ -103,7 +104,7 @@ export function NetProfitRightPane({
                       <div
                         key={acc.id}
                         className="flex justify-between items-center px-6 py-2 text-sm text-muted-foreground cursor-pointer hover-elevate"
-                        {...activationProps(() => window.open(`/ledger-monthly/${acc.id}`, "_blank"))}
+                        {...activationProps(() => window.open(analyticsLedgerPath(appMode, acc.id), "_blank"))}
                         data-testid={`row-indirect-income-${acc.id}`}
                       >
                         <span className="flex items-center gap-2">
