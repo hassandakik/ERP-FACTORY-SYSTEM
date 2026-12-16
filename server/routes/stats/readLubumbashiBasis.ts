@@ -8,7 +8,7 @@ import { roundCents, toMoney } from "../../lib/money";
 
 // Snapshot of source amounts only. GC after the cutoff stays in Intercompany.
 // Preserve historical entries with no matching company ledger as a separate exception.
-export async function readLubumbashiBasis(companyId: number, asOf: string): Promise<LubumbashiBasis> {
+async function readSourceTotals(companyId: number, asOf: string) {
   const result = await db.execute<{
     openings: { kind: OpeningSideKind; account_type: string | null; amount: string; side: string | null }[];
     stock: string;
@@ -65,6 +65,11 @@ export async function readLubumbashiBasis(companyId: number, asOf: string): Prom
   `);
   const row = result.rows[0];
   if (!row) throw new Error("Missing Lubumbashi balance sources");
+  return row;
+}
+
+export async function readLubumbashiBasis(companyId: number, asOf: string): Promise<LubumbashiBasis> {
+  const row = await readSourceTotals(companyId, asOf);
   return {
     stock: roundCents(row.stock),
     landed: roundCents(row.landed),

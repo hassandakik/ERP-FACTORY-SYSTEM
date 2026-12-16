@@ -45,8 +45,7 @@ import {
 
 export type { HistoricalLineAdjustmentInput };
 
-/** Production accepts only a validated locked freight revision here. */
-export async function rehearseHistoricalLinkedTradeEditTx(
+async function historicalEditScope(
   tx: DbTransaction,
   input: HistoricalLineAdjustmentInput,
   identity: EditIdentity,
@@ -68,16 +67,17 @@ export async function rehearseHistoricalLinkedTradeEditTx(
     await tx.execute(
       sql`SELECT set_config('app.authorized_company_ids',${[trade.sourceCompanyId, trade.destinationCompanyId].sort((a, b) => a - b).join(",")},true)`
     );
-  const reference = input.supplierAdjustmentReference.trim(),
-    documentEvidence = input.documentEvidence.trim();
-  assertFreightPayerChange(input.freightPayerChange);
-  const fingerprint = historicalEditFingerprint(input, reference, documentEvidence);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
-  const [duplicate] = await tx
-    .select()
-    .from(intercompanyTradeRevisions)
-    .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
-  if (duplicate) return replayedHistoricalEdit(duplicate, input, fingerprint);
+  return freightOnly;
+}
+
+async function prepareRevision(
+  tx: DbTransaction,
+  input: HistoricalLineAdjustmentInput,
+  identity: EditIdentity,
+  trade: TradeData["trade"],
+  reference: string,
+  freightOnly: boolean
+) {
   const data = await loadTradeTx(tx, input.tradeId, true, true);
   requireUnreceived(data);
   assertUnchangedHistoricalTrade(data, input.expectedVersion, trade);
@@ -102,6 +102,35 @@ export async function rehearseHistoricalLinkedTradeEditTx(
     rejectEdit("No historical article, quantity, rate, charge or freight creditor changed");
   const next = prepared ? cents(prepared.plan.landed) : fullPoCost(data.destination.po).plus(delta);
   if (!goods.gt(0) || !next.gt(0)) rejectEdit("Revised goods and landed cost must remain positive");
+  return { data, next, articleCorrections, updates, delta, prepared };
+}
+
+/** Production accepts only a validated locked freight revision here. */
+export async function rehearseHistoricalLinkedTradeEditTx(
+  tx: DbTransaction,
+  input: HistoricalLineAdjustmentInput,
+  identity: EditIdentity,
+  trade: TradeData["trade"]
+) {
+  const freightOnly = await historicalEditScope(tx, input, identity, trade);
+  const reference = input.supplierAdjustmentReference.trim(),
+    documentEvidence = input.documentEvidence.trim();
+  assertFreightPayerChange(input.freightPayerChange);
+  const fingerprint = historicalEditFingerprint(input, reference, documentEvidence);
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  const [duplicate] = await tx
+    .select()
+    .from(intercompanyTradeRevisions)
+    .where(eq(intercompanyTradeRevisions.requestKey, input.requestKey));
+  if (duplicate) return replayedHistoricalEdit(duplicate, input, fingerprint);
+  const { data, next, articleCorrections, updates, delta, prepared } = await prepareRevision(
+    tx,
+    input,
+    identity,
+    trade,
+    reference,
+    freightOnly
+  );
   const revision = await beginRevisionTx(tx, data, {
     expectedVersion: input.expectedVersion,
     requestKey: input.requestKey,

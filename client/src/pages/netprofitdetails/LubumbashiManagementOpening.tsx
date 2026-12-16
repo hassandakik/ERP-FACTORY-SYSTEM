@@ -31,6 +31,10 @@ export function LubumbashiManagementOpening({ company, period, setPeriod, report
     );
   }
 
+  return <OpeningBalances report={report} formatAmount={formatAmount} end={end} />;
+}
+
+function OpeningBalances({ report, formatAmount, end }: Pick<Props, "report" | "formatAmount"> & { end: string }) {
   const opening = report?.periodOpeningNetPosition;
   const closing = report?.periodClosingNetPosition;
   if (!report || opening == null || closing == null || ![opening, closing, report.netPosition].every(Number.isFinite))

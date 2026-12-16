@@ -8,6 +8,20 @@
     ]
   },
   {
+    "version": "3.11.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
     "version": "3.11.0",
     "date": "2026-12-16",
     "changes": [

@@ -272,24 +272,7 @@ export function comparisonRows(
 ): Array<readonly [string, number]> {
   const { mali, jnahIncome: jnah, kinshasa, beiraBasis } = reconciliation;
   const { maliBasis, mixing, otherDifference, difference } = bridge;
-  if (reconciliation.lubumbashi) {
-    const management = fromDate === GC_LSHI_MOVEMENT_START;
-    const rows: Array<readonly [string, number]> = [];
-    if (management) rows.push(["Management opening on Dec 9, 2026", 0]);
-    else if (reconciliation.opening != null) rows.push(["Net Position at the start", reconciliation.opening]);
-    rows.push(["Profit after indirect expenses", bridge.operatingProfit ?? 0]);
-    if (mixing) rows.push(["Stock mixing already reflected in inventory", mixing]);
-    for (const { label, value } of bridge.bridgeRows) if (value) rows.push([label, value]);
-    rows.push(["Remaining difference", otherDifference ?? difference]);
-    rows.push([
-      management ? "Management balance" : fromDate ? "Net Position change" : "Net Position balance",
-      bridge.netPosition,
-    ]);
-    if (management && reconciliation.opening != null)
-      rows.push(["Accounting balance at Dec 8 close", reconciliation.opening]);
-    if (reconciliation.closing != null) rows.push(["Accounting Net Position at the end", reconciliation.closing]);
-    return rows;
-  }
+  if (reconciliation.lubumbashi) return managementComparison(bridge, reconciliation, fromDate);
   const maliRows = () => [
     ...(maliBasis === undefined
       ? []
@@ -332,22 +315,11 @@ export function detailRows(
   fromDate: string | undefined
 ): Array<readonly [string, number]> {
   const b = reconciliation.lubumbashi?.basis;
-  if (b)
-    return [
-      [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-      [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
-      ...(!fromDate ? [["Opening stock", b.stock] as const, ["Opening accounts", b.accounts] as const] : []),
-      ["Stock movement including goods in transit", differencePositionMoney(stockValue(reconciliation), b.stock)],
-      ["Purchases, transit and direct costs", b.landed],
-      ["Posted income", b.income],
-      ["Inventory control entries", -b.controls],
-      ["Voucher debits minus credits", b.imbalance],
-    ];
+  if (b) return managementDetails(b, reconciliation, fromDate);
   const { mali, beiraBasis } = reconciliation;
   const { mixing, otherDifference, showIncomeRows } = bridge;
   return [
-    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    ...positionTotals(reconciliation, fromDate),
     ...(mixing === 0 || mali || beiraBasis || reconciliation.kinshasa
       ? []
       : [["Stock mixing already reflected in inventory", mixing] as const]),
@@ -381,4 +353,56 @@ export function bridgeExplanation(reconciliation: SalesProfitReconciliation, kin
   if (reconciliation.beiraBasis)
     return "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount.";
   return "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.";
+}
+
+function managementComparison(
+  bridge: Bridge & { difference: number },
+  reconciliation: SalesProfitReconciliation,
+  fromDate?: string
+): Array<readonly [string, number]> {
+  const { mixing, otherDifference, difference } = bridge;
+  const management = fromDate === GC_LSHI_MOVEMENT_START;
+  const rows: Array<readonly [string, number]> = [];
+  if (management) rows.push(["Management opening on Dec 9, 2026", 0]);
+  else if (reconciliation.opening != null) rows.push(["Net Position at the start", reconciliation.opening]);
+  rows.push(["Profit after indirect expenses", bridge.operatingProfit ?? 0]);
+  if (mixing) rows.push(["Stock mixing already reflected in inventory", mixing]);
+  rows.push(...bridge.bridgeRows.filter((row) => row.value !== 0).map((row) => [row.label, row.value] as const));
+  rows.push(["Remaining difference", otherDifference ?? difference]);
+  rows.push([balanceLabel(fromDate), bridge.netPosition]);
+  if (management && reconciliation.opening != null)
+    rows.push(["Accounting balance at Dec 8 close", reconciliation.opening]);
+  if (reconciliation.closing != null) rows.push(["Accounting Net Position at the end", reconciliation.closing]);
+  return rows;
+}
+
+function managementDetails(
+  b: NonNullable<ErpNetPositionReconciliation["lubumbashiBasis"]>,
+  reconciliation: SalesProfitReconciliation,
+  fromDate?: string
+): Array<readonly [string, number]> {
+  return [
+    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
+    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    ...(!fromDate ? [["Opening stock", b.stock] as const, ["Opening accounts", b.accounts] as const] : []),
+    ["Stock movement including goods in transit", differencePositionMoney(stockValue(reconciliation), b.stock)],
+    ["Purchases, transit and direct costs", b.landed],
+    ["Posted income", b.income],
+    ["Inventory control entries", -b.controls],
+    ["Voucher debits minus credits", b.imbalance],
+  ];
+}
+
+function positionTotals(
+  reconciliation: SalesProfitReconciliation,
+  fromDate?: string
+): Array<readonly [string, number]> {
+  return [
+    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
+    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+  ];
+}
+function balanceLabel(fromDate?: string) {
+  if (fromDate === GC_LSHI_MOVEMENT_START) return "Management balance";
+  return fromDate ? "Net Position change" : "Net Position balance";
 }

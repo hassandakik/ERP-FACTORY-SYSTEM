@@ -2,12 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { newDraft, setQuantity } from "@/pages/location-inventory/mhd/mhdDraftStorage";
-import { destination, changeLine, review, suggestion, proformaBook } from "@/pages/location-inventory/mhd/mhdOrder";
+import { changeLine, review, suggestion, proformaBook } from "@/pages/location-inventory/mhd/mhdOrder";
 import { useFactoryProformasPricingImport } from "@/pages/factory/factoryproformas/useFactoryProformasPricingImport";
 
 const product = { articleCode: "0012", name: "Adult Jogger 40KG", active: true, code: "F001", companyId: 9 };
 const line = { stockItemId: 1, stockItemCode: "EG12", stockItemName: "Jogger" };
-const prices = [{ article_code: "0012", price_per_bale: "25.75" }];
 const aliases = { 1: ["EG12", "0012"] };
 const draft = setQuantity(newDraft(), line, 12);
 describe("MHD Factory orders", () => {
@@ -41,26 +40,22 @@ describe("MHD Factory orders", () => {
       suggestion({ ...view, data: { ...view.data, performance: { 1: m, 2: { ...m, otw: null } } } }, 1, 60)
     ).toBeNull();
   });
-  it("blocks duplicates, unresolved codes and zero prices", async () => {
+  it("blocks duplicates, unresolved codes", async () => {
     const two = setQuantity(draft, { ...line, stockItemId: 2, stockItemCode: "F001" }, 1);
-    const rows = review(two, [product], prices, aliases);
+    const rows = review(two, [product], aliases);
     expect(rows.map((r) => r.issue)).toEqual(["Duplicate article", "Duplicate article"]);
     await expect(proformaBook(rows)).rejects.toThrow();
-    expect(review(draft, [product], prices, {})[0].issue).toBe("Choose article");
-    expect(review(draft, [product], [], aliases)[0].issue).toBe("Enter price");
-    const override = changeLine(draft, draft.lines[1], { price: "20" });
-    expect(review(override, [product], prices, aliases)[0].price).toBe(20);
-    expect(destination(override, 45, "Kinshasa").lines[1].price).toBeUndefined();
+    expect(review(draft, [product], {})[0].issue).toBe("Choose article");
+  });
+  it("ignores old price overrides when reviewing saved drafts", async () => {
+    const saved = changeLine(draft, draft.lines[1], { price: "20" });
+    const book = await proformaBook(review(saved, [product], aliases));
+    expect(book.worksheets[0].getRow(2).values.slice(1)).toEqual(["0012", product.name, 12]);
   });
   it("round trips the generated XLSX through the genuine Factory upload handler", async () => {
-    const book = await proformaBook(review(draft, [product], prices, aliases));
+    const book = await proformaBook(review(draft, [product], aliases));
     expect(book.worksheets.map((s) => s.name)).toEqual(["Proforma"]);
-    expect(book.worksheets[0].getRow(1).values.slice(1)).toEqual([
-      "Article Code",
-      "Product Name",
-      "Quantity",
-      "Price Per Bale",
-    ]);
+    expect(book.worksheets[0].getRow(1).values.slice(1)).toEqual(["Article Code", "Product Name", "Quantity"]);
     const bytes = await book.xlsx.writeBuffer();
     const file = new File([bytes], "Order.xlsx");
     const setExcelImportLines = vi.fn(),
@@ -86,7 +81,7 @@ describe("MHD Factory orders", () => {
     await result.current.handleExcelFile(file);
     expect(setExcelImportErrors).toHaveBeenLastCalledWith([]);
     expect(setExcelImportLines).toHaveBeenLastCalledWith([
-      { articleCode: "0012", productName: product.name, quantity: "12", pricePerBale: "25.75" },
+      { articleCode: "0012", productName: product.name, quantity: "12", pricePerBale: "0" },
     ]);
   });
 });

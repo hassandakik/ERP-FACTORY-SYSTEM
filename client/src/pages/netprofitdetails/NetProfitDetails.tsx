@@ -137,7 +137,6 @@ export default function NetProfitDetails() {
       : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
-  const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
@@ -198,36 +197,7 @@ export default function NetProfitDetails() {
       )}
 
       {/* Only provisional totals need the warning; resolved historical rates are not news. */}
-      {data?.currency?.totalsProvisional && (
-        <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
-          <CardContent className="p-4 space-y-2">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <p className="text-sm font-semibold">Currency context</p>
-              <Badge variant={data.currency.totalsProvisional ? "outline" : "secondary"}>
-                {data.currency.totalsProvisional ? "Provisional" : "Historical rates resolved"}
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Native balances remain separate; historical base values use the {data.currency.rateConvention} convention.
-            </p>
-            {nativeCurrencies.length > 0 && (
-              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono">
-                {nativeCurrencies.map((currency) => (
-                  <span key={currency}>
-                    {currency} debit {data.currency?.nativeDebitByCurrency[currency]}
-                  </span>
-                ))}
-              </div>
-            )}
-            {data.currency.totalsProvisional && (
-              <p className="text-xs text-warning-soft-foreground" role="status">
-                {data.currency.unresolvedLegacyEntryCount} legacy foreign-currency entries remain unresolved and are
-                excluded from reliable base totals.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      <CurrencySummary data={data} />
 
       {/* ── Summary hero ── */}
       <NetProfitFormulaCard
@@ -428,5 +398,44 @@ export default function NetProfitDetails() {
         </Card>
       )}
     </div>
+  );
+}
+
+function CurrencySummary({ data }: { data: NetProfitData }) {
+  const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
+  return (
+    <>
+      {" "}
+      {data?.currency?.totalsProvisional && (
+        <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-sm font-semibold">Currency context</p>
+              <Badge variant={data.currency.totalsProvisional ? "outline" : "secondary"}>
+                {data.currency.totalsProvisional ? "Provisional" : "Historical rates resolved"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Native balances remain separate; historical base values use the {data.currency.rateConvention} convention.
+            </p>
+            {nativeCurrencies.length > 0 && (
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono">
+                {nativeCurrencies.map((currency) => (
+                  <span key={currency}>
+                    {currency} debit {data.currency?.nativeDebitByCurrency[currency]}
+                  </span>
+                ))}
+              </div>
+            )}
+            {data.currency.totalsProvisional && (
+              <p className="text-xs text-warning-soft-foreground" role="status">
+                {data.currency.unresolvedLegacyEntryCount} legacy foreign-currency entries remain unresolved and are
+                excluded from reliable base totals.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }
