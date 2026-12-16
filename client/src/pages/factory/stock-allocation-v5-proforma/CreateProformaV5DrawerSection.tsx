@@ -128,7 +128,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums">
-              {visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0).toLocaleString()}
+              {formatNumber(visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0))}
             </td>
             <td
               className={cn(
@@ -147,9 +147,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {totalKg > 0 ? (
-                <span className="text-foreground">
-                  {formatNumber(totalKg, { maximumFractionDigits: 1 })} kg
-                </span>
+                <span className="text-foreground">{formatNumber(totalKg, { maximumFractionDigits: 1 })} kg</span>
               ) : (
                 <span className="text-muted-foreground/40">—</span>
               )}

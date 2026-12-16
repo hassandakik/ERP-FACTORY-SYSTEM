@@ -95,8 +95,13 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
     );
   }
 
-  if (!hasRolePermission(role, "system.admin")) {
+  let otw = hasRolePermission(role, "system.admin");
+  if (!otw) {
     const permissionMap = await loadUserPermissionMap(company.id, role, userId);
+    otw =
+      context.filters.projection === "mhd" &&
+      (role === "Manager" || role === "Owner") &&
+      canAccess(role, "page_stock_otw", permissionMap);
     if (!canAccess(role, "page_sales_report", permissionMap)) {
       throw new CompanyAccessError(
         403,
@@ -104,18 +109,27 @@ async function resolveCompanyReportRole(context: ItemMarketAnalysisContext, comp
         "COMPANY_REPORT_ACCESS_DENIED"
       );
     }
+    if (context.filters.projection === "mhd" && !canAccess(role, "page_location_inventory", permissionMap)) {
+      throw new CompanyAccessError(
+        403,
+        "Location Inventory access required in " + company.name,
+        "COMPANY_REPORT_ACCESS_DENIED"
+      );
+    }
   }
-  return { role, assignment };
+  return { role, assignment, otw };
 }
 
-async function analyzeItemMarketCompany(
+export async function reportLocations(
   context: ItemMarketAnalysisContext,
-  company: ItemMarketCompany
-): Promise<ItemMarketSection> {
-  const { activeCompanyId, userId, session, filters, companyIds, stockGroupNames } = context;
-  const { role, assignment } = await resolveCompanyReportRole(context, company);
+  company: ItemMarketCompany,
+  otwCompanies?: Set<number>
+) {
+  const { activeCompanyId, userId, session } = context;
+  const { role, assignment, otw } = await resolveCompanyReportRole(context, company);
+  if (otw) otwCompanies?.add(company.id);
 
-  const locationIds = await resolveStockInSalesLocationIds({
+  return resolveStockInSalesLocationIds({
     companyId: company.id,
     userId,
     role,
@@ -123,7 +137,13 @@ async function analyzeItemMarketCompany(
       company.id === activeCompanyId ? session.currentLocationId : (assignment?.assignedLocationId ?? null),
     requestedLocationIds: [],
   });
-
+}
+async function analyzeItemMarketCompany(
+  context: ItemMarketAnalysisContext,
+  company: ItemMarketCompany
+): Promise<ItemMarketSection> {
+  const { filters, companyIds, stockGroupNames } = context;
+  const locationIds = await reportLocations(context, company);
   const analysis = await getItemMarketAnalysis({
     companyId: company.id,
     locationIds,

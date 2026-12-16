@@ -28,12 +28,27 @@ export const ROWS: V5AllocationRow[] = [
     productName: "Alpha Bales",
     categoryName: "Cotton",
     stockAvailable: 20,
+    currentStock: 15,
     totalLoaded: 5,
     freeToPromise: 15,
   }),
-  row({ articleCode: "B2", productName: "Beta Bales", categoryName: "Synthetic", stockAvailable: 3, freeToPromise: 3 }),
-  row({ articleCode: "W3", productName: "Wiper Rags", stockAvailable: 10, freeToPromise: 10 }),
-  row({ articleCode: "Z4", productName: "Zero Item", categoryName: "Cotton", stockAvailable: 0, freeToPromise: -2 }),
+  row({
+    articleCode: "B2",
+    productName: "Beta Bales",
+    categoryName: "Synthetic",
+    stockAvailable: 3,
+    currentStock: 3,
+    freeToPromise: 3,
+  }),
+  row({ articleCode: "W3", productName: "Wiper Rags", stockAvailable: 10, currentStock: 10, freeToPromise: 10 }),
+  row({
+    articleCode: "Z4",
+    productName: "Zero Item",
+    categoryName: "Cotton",
+    stockAvailable: 0,
+    currentStock: 0,
+    freeToPromise: -2,
+  }),
 ];
 
 export const PRODUCTS = [

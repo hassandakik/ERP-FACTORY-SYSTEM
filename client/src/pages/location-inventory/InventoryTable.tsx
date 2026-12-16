@@ -1,3 +1,6 @@
+import { DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
+import { useContext } from "react";
+import { MhdSales, SoldCell } from "./mhd/MhdSales";
 import { Card } from "@/components/ui/card";
 import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
 import { locationQuantityTotal } from "./locationItemHeaders";
@@ -46,7 +49,8 @@ export function InventoryTable({
   selectedGroup,
 }: InventoryTableProps) {
   const mobileCards = useMobileCardTable();
-  const colSpan = inventoryColSpan(canViewCost, showMovement);
+  const mhd = useContext(MhdSales);
+  const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!mhd) + Number(useDraftColumn());
   // Footer totals are summed once per data change, in the same order as before.
   const totals = useMemo(() => {
     let opening = 0;
@@ -105,6 +109,8 @@ export function InventoryTable({
                 </td>
               </tr>
             </tbody>
+          ) : mhd ? (
+            <tbody>{filteredStockItems.map(renderRow)}</tbody>
           ) : (
             <DirectoryChunks
               table
@@ -146,6 +152,8 @@ export function InventoryTable({
                     <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
                   </>
                 )}
+                <SoldCell />
+                <DraftCell />
               </tr>
             </tfoot>
           )}

@@ -1,3 +1,5 @@
+import { DraftHeader } from "./mhd/MhdDraftEditor";
+import { SoldHeader } from "./mhd/MhdSales";
 import type { ReactNode } from "react";
 import { locationItemFields, type LocationItemField } from "./locationItemHeaders";
 
@@ -47,6 +49,8 @@ export function LocationInventoryItemTableHead({
             <th className="text-end px-3 pe-6 font-medium">Total Value</th>
           </>
         )}
+        <SoldHeader />
+        <DraftHeader />
       </tr>
     </thead>
   );

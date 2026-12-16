@@ -1,3 +1,6 @@
+import { DraftHeader, DraftCell, useDraftColumn } from "./mhd/MhdDraftEditor";
+import { useContext } from "react";
+import { MhdSales, SoldCell, SoldHeader } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockView.tsx
 import type { ReactNode } from "react";
@@ -27,6 +30,8 @@ export function CombinedStockViewContent({
     renderColumnHeader: (field: CombinedInventoryField) => ReactNode;
     sortActive: boolean;
   }) {
+  const draftColumn = useDraftColumn();
+  const mhd = useContext(MhdSales);
   return (
     <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
       <thead className="sticky top-0 z-30 bg-muted">
@@ -47,8 +52,14 @@ export function CombinedStockViewContent({
           <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-s">
             {renderColumnHeader("totalQty")}
           </th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">{renderColumnHeader("avgCost")}</th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">{renderColumnHeader("totalValue")}</th>
+          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+            {renderColumnHeader("avgCost")}
+          </th>
+          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+            {renderColumnHeader("totalValue")}
+          </th>
+          <SoldHeader />
+          <DraftHeader />
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -66,7 +77,13 @@ export function CombinedStockViewContent({
                   key={`group-${row.stockGroupName}`}
                   groupName={row.stockGroupName}
                   groupRows={filteredCombinedRows.filter((r) => r.stockGroupName === row.stockGroupName)}
-                  colSpan={visibleLocations.length + 4 + (uniqueCategories.length > 0 ? 1 : 0)}
+                  colSpan={
+                    visibleLocations.length +
+                    4 +
+                    Number(!!mhd) +
+                    Number(draftColumn) +
+                    (uniqueCategories.length > 0 ? 1 : 0)
+                  }
                   formatAmount={formatAmount}
                 />
               );
@@ -117,6 +134,8 @@ export function CombinedStockViewContent({
           <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
             {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
           </td>
+          <SoldCell />
+          <DraftCell />
         </tr>
       </tfoot>
     </MobileCardsTable>

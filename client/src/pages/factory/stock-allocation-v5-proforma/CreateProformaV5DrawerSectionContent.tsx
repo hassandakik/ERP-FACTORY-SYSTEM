@@ -85,7 +85,9 @@ export function CreateProformaV5DrawerSectionContent({
           >
             <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
+                {row.freeToPromise < 0 && (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />
+                )}
                 <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
                   {row.productName}
                 </span>
@@ -96,7 +98,7 @@ export function CreateProformaV5DrawerSectionContent({
             </td>
 
             <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
-              {(row.currentStock ?? 0).toLocaleString()}
+              {formatNumber(row.currentStock ?? 0)}
             </td>
             <td
               className={cn(

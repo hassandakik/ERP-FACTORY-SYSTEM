@@ -1,9 +1,39 @@
 [
   {
-    "version": "3.10.13",
+    "version": "3.11.3",
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
+    "version": "3.11.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
+    ]
+  },
+  {
+    "version": "3.10.13",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+      "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
     ]
   },
   {
