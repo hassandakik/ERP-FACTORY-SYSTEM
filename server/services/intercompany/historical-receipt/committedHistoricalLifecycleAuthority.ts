@@ -6,13 +6,12 @@ import { assertTransactionCompanyScope } from "../../security/transactionCompany
 import { getDatabaseScopeRuntimeContext } from "../../security/databaseScopeRuntimeContext";
 import type { EditIdentity, Trade } from "../tradeSyncLoadTradeTx";
 
-type Operation="receipt"|"receipt-correction"|"goods-adjustment"|"payment"|"sale";
+type Operation="receipt"|"receipt-correction"|"locked-freight"|"goods-adjustment"|"payment"|"sale";
 const active=new WeakMap<DbTransaction,{tradeId:number;operation:Operation}>();
 
 /** A verified committed conversion may be received on its original database.
- * Production authority covers receiving and destination receipt corrections only; the isolated test lifecycle retains its
- * existing goods-adjustment support. Neither grants cutover writer authority,
- * cancellation, deletion or generic edits.
+ * Production freight access is restricted to an already locked Lubumbashi
+ * destination. It never grants the generic goods adjustment capability.
  */
 export function hasCommittedHistoricalLifecycleAuthority(tx:DbTransaction,tradeId:number,operation?:Operation){
   const capability=active.get(tx);
@@ -33,18 +32,20 @@ export async function withCommittedHistoricalLifecycleTx<T>(
       scope.companyId!==identity.initiatingCompanyId||
       pair.some(id=>id!==scope.companyId&&!scope.authorizedCompanyIds.includes(id)))
     throw new Error("Verified historical lifecycle company pair required");
-  // Production receiving is not a second cutover. Verify the same primary
-  // database identity that was durably recorded by the committed cutover.
-  const productionReceipt = operation === "receipt" || operation === "receipt-correction";
-  const production = productionReceipt && productionOtwTarget()
+  // Verify the primary database identity recorded by the original cutover.
+  const freight = operation === "locked-freight";
+  if (freight && (!productionOtwTarget() || trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
+    throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
+  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight;
+  const production = productionOperation && productionOtwTarget()
     ? productionOtwDatabase((await tx.execute<ProductionDatabaseIdentity>(sql`
         SELECT current_database() AS db, system_identifier::text AS cluster,
           NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
         FROM pg_control_system(), pg_roles WHERE rolname=current_user
       `)).rows[0])
     : null;
-  if (productionReceipt && productionOtwTarget() && !production)
-    throw new Error("Verified primary production receipt database required");
+  if (productionOperation && productionOtwTarget() && !production)
+    throw new Error("Verified primary production database required");
   const database = production?.database ?? assertTestCutoverDatabase(
     (await tx.execute<{db:string}>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? "");
   const eventType = production ? "properties-production-otw-cutover-committed" : "properties-isolated-test-cutover-committed";
@@ -85,6 +86,18 @@ export async function withCommittedHistoricalLifecycleTx<T>(
           AND c->>'manifestDigest'=b.file_sha256)
   ) AS ok`);
   if(recorded.rows[0]?.ok!==true)throw new Error("No verified committed conversion evidence for this historical trade on the current database");
+  if (freight) {
+    const eligible = await tx.execute<{ok:boolean}>(sql`SELECT EXISTS(
+      SELECT 1 FROM public.intercompany_trades t
+      JOIN public.purchase_orders p ON p.id=t.destination_po_id AND p.company_id=t.destination_company_id
+      JOIN public.vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+      WHERE t.id=${trade.id} AND t.destination_company_id=1 AND t.source_company_id=13
+        AND t.state='active' AND p.status='Open' AND p.container_id=t.physical_container_id
+        AND least(v.voucher_date,v.effective_date)<=public.erp_management_locked_through(p.company_id)
+        AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
+    ) AS ok`);
+    if (eligible.rows[0]?.ok !== true) throw new Error("An unreceived PO with a locked original voucher is required");
+  }
   active.set(tx,{tradeId:trade.id,operation});
   try{return await work();}finally{active.delete(tx);}
 }
