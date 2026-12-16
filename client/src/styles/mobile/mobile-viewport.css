@@ -3,6 +3,7 @@
 @layer utilities {
   :root {
     --app-viewport-height: 100vh;
+    --app-workspace-height: var(--app-viewport-height);
     --safe-area-top: env(safe-area-inset-top, 0px);
     --safe-area-right: env(safe-area-inset-right, 0px);
     --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -43,7 +44,20 @@
     overscroll-behavior-x: none;
   }
 
-  [data-slot="sidebar-wrapper"],
+  /* #root reserves vertical safe areas on phones. The workspace must fit its
+     remaining content box while the fixed desktop sidebar uses the full viewport. */
+  @media (max-width: 767px) {
+    :root {
+      --app-workspace-height: calc(var(--app-viewport-height) - var(--safe-area-top) - var(--safe-area-bottom));
+    }
+  }
+
+  [data-slot="sidebar-wrapper"] {
+    height: var(--app-workspace-height);
+    max-height: var(--app-workspace-height);
+    min-height: 0;
+  }
+
   [data-slot="sidebar-container"] {
     height: var(--app-viewport-height);
     max-height: var(--app-viewport-height);
@@ -57,6 +71,7 @@
   }
 
   #main-content {
+    min-height: 0;
     -webkit-overflow-scrolling: touch;
     scroll-padding-block: 1rem;
     scrollbar-gutter: stable;
