@@ -1,6 +1,6 @@
 // Extracted from ./StockEntryHistory.tsx: state, queries and handlers for StockEntryHistory.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { canUseFactorySurface } from "@/lib/factoryClientAccess";
@@ -9,17 +9,17 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { fetchProduction, type ProductionResponse } from "../factory/factoryProductionTargetsModel";
 import type { StockEntryWorker } from "./derived";
-import type { GroupRow, StockEntryHistoryPage, StockEntryHistoryProps } from "./types";
+import type { GroupRow, StockEntryHistoryProps } from "./types";
+import { useStockEntryHistoryPages } from "./useStockEntryHistoryPages";
 import { buildStockEntryWorkerGroups, buildStockEntryWorkerTargets } from "./stockEntryHistoryWorkerGroups";
-import {
-  createStockEntryHistoryGroupBaleHelpers,
-  groupBalesQuery,
-  groupKey,
-} from "./groupBaleHelpers";
+import { createStockEntryHistoryGroupBaleHelpers, groupBalesQuery, groupKey } from "./groupBaleHelpers";
 import { useStockEntryHistoryMutations } from "./useStockEntryHistoryMutations";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+/** The bounded, paged stock-entry history read (100 groups a page). */
+const HISTORY_ENDPOINT = "/api/factory/bales/stock-entry-history";
+
 export function useStockEntryHistoryModel({
   onActiveDateChange,
 }: {
@@ -78,38 +78,14 @@ export function useStockEntryHistoryModel({
   // Keep the initial response and detailed table small for broad historical ranges.
   params.set("limit", "100");
 
-  const {
-    data: historyPages,
-    isLoading,
-    isError,
-    refetch,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetching,
-    fetchNextPage,
-  } = useInfiniteQuery<StockEntryHistoryPage, Error>({
-    queryKey: companyQueryKey("/api/factory/bales/stock-entry-history", selectedCompany?.id, params.toString()),
-    initialPageParam: 1,
-    queryFn: async ({ pageParam, signal }) => {
-      const pageParams = new URLSearchParams(params);
-      pageParams.set("page", String(pageParam));
-      const response = await fetch(`/api/factory/bales/stock-entry-history?${pageParams.toString()}`, {
-        credentials: "include",
-        signal,
-      });
-      if (!response.ok) throw new Error(`Stock entry history failed: ${response.status}`);
-      const data = await response.json();
-      if (!Array.isArray(data.items)) throw new Error("Invalid response: items is not an array");
-      return data as StockEntryHistoryPage;
-    },
-    getNextPageParam: (lastPage) => (lastPage.hasNextPage ? lastPage.page + 1 : undefined),
-    enabled: Boolean(selectedCompany?.id) && dateRangeValid,
-    staleTime: 30_000,
-    refetchOnMount: true,
-    // Refocusing the browser (including after Find) must not replay every loaded page.
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: true,
-  });
+  const { pages: history, columnRules } = useStockEntryHistoryPages(
+    HISTORY_ENDPOINT,
+    selectedCompany?.id,
+    params,
+    Boolean(selectedCompany?.id) && dateRangeValid
+  );
+  const { data: historyPages, isLoading, isError, refetch, hasNextPage } = history;
+  const { isFetchingNextPage, isFetching, fetchNextPage } = history;
 
   useEffect(() => {
     const element = loadMoreRef.current;
@@ -234,6 +210,7 @@ export function useStockEntryHistoryModel({
     toggleExpand,
     updateDateMutation,
     bulkAssignMutation,
+    columnRules,
   };
 }
 
