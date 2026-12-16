@@ -222,10 +222,11 @@ function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshC
   window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
   // Records saved on, or delivered from, this laptop change the counters.
   const browserChanged = () => void refreshCounts();
-  window.addEventListener("erp:sync", voidAsync(handler));
+  const onSync = voidAsync(handler);
+  window.addEventListener("erp:sync", onSync);
   window.addEventListener("erp:browser-sync-changed", browserChanged);
   return () => {
-    window.removeEventListener("erp:sync", voidAsync(handler));
+    window.removeEventListener("erp:sync", onSync);
     window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
     window.removeEventListener("erp:browser-sync-changed", browserChanged);
   };

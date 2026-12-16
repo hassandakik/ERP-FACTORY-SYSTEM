@@ -192,8 +192,9 @@ export function BaleProductArabicEditBridge() {
         savingRef.current = false;
       }
     };
-    document.addEventListener("click", voidAsync(captureSave), true);
-    return () => document.removeEventListener("click", voidAsync(captureSave), true);
+    const onClick = voidAsync(captureSave);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, [dialog, toast, canChangeExistingRecords]);
 
   if (!mountNode || !canChangeExistingRecords) return null;

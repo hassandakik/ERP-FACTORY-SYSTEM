@@ -75,14 +75,15 @@ export function OfflineWriteStatusPanel() {
       }
     };
     void load();
-    window.addEventListener("erp:sync", voidAsync(load));
-    window.addEventListener("erp:offline-read-scope-verified", voidAsync(load));
-    window.addEventListener("focus", voidAsync(load));
+    const onReload = voidAsync(load);
+    window.addEventListener("erp:sync", onReload);
+    window.addEventListener("erp:offline-read-scope-verified", onReload);
+    window.addEventListener("focus", onReload);
     return () => {
       active = false;
-      window.removeEventListener("erp:sync", voidAsync(load));
-      window.removeEventListener("erp:offline-read-scope-verified", voidAsync(load));
-      window.removeEventListener("focus", voidAsync(load));
+      window.removeEventListener("erp:sync", onReload);
+      window.removeEventListener("erp:offline-read-scope-verified", onReload);
+      window.removeEventListener("focus", onReload);
     };
   }, []);
 

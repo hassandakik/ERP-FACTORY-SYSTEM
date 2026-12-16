@@ -57,8 +57,9 @@ export function useOfflinePrepPanelState() {
 
   useEffect(() => {
     void loadReadiness();
-    window.addEventListener("erp:offline-read-scope-verified", voidAsync(loadReadiness));
-    return () => window.removeEventListener("erp:offline-read-scope-verified", voidAsync(loadReadiness));
+    const onScopeVerified = voidAsync(loadReadiness);
+    window.addEventListener("erp:offline-read-scope-verified", onScopeVerified);
+    return () => window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
   }, [loadReadiness]);
 
   const handlePrepare = async () => {
