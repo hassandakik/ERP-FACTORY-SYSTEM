@@ -1,7 +1,5 @@
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useState } from "react";
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
-import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
@@ -24,9 +22,6 @@ import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 import { beiraStockEvidence } from "./beiraStockEvidence";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
 
-const GC_DETAILS_LOADING = "Loading GC–LSHI voucher details.";
-const GC_DETAILS_UNAVAILABLE =
-  "GC–LSHI voucher details unavailable; the server report already includes the posted payable.";
 
 /** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
 function zambiaReconciliation(report: NetProfitData) {
@@ -63,16 +58,9 @@ export default function NetProfitDetails() {
     toDate,
   } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode || selectedCompany?.id === 8, roleReady);
 
-  const gcMovement = useGcLshiMovement(
-    selectedCompany?.id,
-    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady,
-    toDate,
-    fromDate
-  );
   const refreshComparison = useRefreshSalesProfitReports(selectedCompany?.id);
   const refreshReport = () => {
     refreshComparison();
-    void gcMovement.refetch();
     return refetch();
   };
 
@@ -115,8 +103,8 @@ export default function NetProfitDetails() {
     );
   }
 
-  const adjustments = getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
-  const { gcAvailable, onUsTotal, netPos, netPositionLabel, rows } = adjustments;
+  const adjustments = getErpNetPositionAdjustments(data, undefined, fromDate);
+  const { onUsTotal, netPos, netPositionLabel, rows } = adjustments;
   const { forUsTotal } = data;
   const isPositive = netPos >= 0;
   const adjustedReport = {
@@ -165,7 +153,6 @@ export default function NetProfitDetails() {
       informationalGroup={informationalGroup}
     />
   );
-  const showGcMovement = gcMovement.visible;
   const liabilitiesPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="liabilities"
@@ -179,22 +166,7 @@ export default function NetProfitDetails() {
       displayLayout={displayLayout}
       orderActions={orderActions}
       groupExpansion={expansion}
-      informationalGroup={
-        showGcMovement ? (
-          <>
-            {showGcMovement && (
-              <GcLshiMovementRow
-                result={gcMovement.result ?? undefined}
-                isPending={gcMovement.isPending}
-                fromDate={fromDate}
-              />
-            )}
-            {informationalGroup}
-          </>
-        ) : (
-          informationalGroup
-        )
-      }
+      informationalGroup={informationalGroup}
     />
   );
 
@@ -242,11 +214,6 @@ export default function NetProfitDetails() {
         </Card>
       )}
 
-      {showGcMovement && !gcAvailable && (
-        <p role="status" className="text-xs text-warning-soft-foreground">
-          {gcMovement.isPending ? GC_DETAILS_LOADING : GC_DETAILS_UNAVAILABLE}
-        </p>
-      )}
       {/* ── Summary hero ── */}
       <NetProfitFormulaCard
         formatAmount={formatAmount}
