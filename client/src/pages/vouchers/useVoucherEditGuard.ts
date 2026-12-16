@@ -11,6 +11,9 @@ function voucherFields(root: Element) {
       field.matches('[type="search"],[type="password"],[type="hidden"],[data-testid*="search"],[data-testid*="filter"]')
     )
       return [];
+    // Journal pickers show temporary search text on focus, even before a selection changes.
+    const account = field.getAttribute("data-voucher-account");
+    if (account !== null) return [account];
     if (field instanceof HTMLInputElement && ["checkbox", "radio"].includes(field.type)) return [String(field.checked)];
     if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement)
       return [field.value];

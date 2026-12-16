@@ -103,6 +103,7 @@ export function JournalEntriesMobileCards({
               />
               <div className="flex-1 min-w-0">
                 <Input
+                  data-voucher-account={`${entry?.accountType ?? ""}:${entry?.accountId ?? 0}`}
                   value={activeJournalRow === index ? journalAccountSearchTerm : entry?.accountName || ""}
                   onChange={(event) => {
                     setJournalAccountSearchTerm(event.target.value);
@@ -143,9 +144,7 @@ export function JournalEntriesMobileCards({
                     <span
                       className={cn(
                         "font-mono",
-                        projectedBalance >= 0
-                          ? "text-success-soft-foreground"
-                          : "text-destructive-soft-foreground"
+                        projectedBalance >= 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
                       )}
                     >
                       {formatAmount(Math.abs(projectedBalance))} {projectedBalance >= 0 ? "Dr" : "Cr"}

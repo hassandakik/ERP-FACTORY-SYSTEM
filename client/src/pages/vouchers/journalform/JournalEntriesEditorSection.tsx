@@ -94,6 +94,7 @@ export function JournalEntriesEditorSection({
                         <FormControl>
                           <div className="space-y-1">
                             <Input
+                              data-voucher-account={`${entry?.accountType ?? ""}:${entry?.accountId ?? 0}`}
                               value={activeJournalRow === index ? journalAccountSearchTerm : entry?.accountName || ""}
                               onChange={(event) => {
                                 setJournalAccountSearchTerm(event.target.value);
