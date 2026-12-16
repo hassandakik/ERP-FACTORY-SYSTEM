@@ -176,7 +176,6 @@ function useBaleProductsModelPart3({
           Category: "Category A",
           Source: "Source A",
           "Weight Per Bale": "45",
-          "Production Price": "100.00",
           "Selling Price": "120.00",
         },
         {
@@ -185,7 +184,6 @@ function useBaleProductsModelPart3({
           Category: "Category B",
           Source: "Source B",
           "Weight Per Bale": "50",
-          "Production Price": "80.00",
           "Selling Price": "100.00",
         },
       ];
@@ -214,6 +212,12 @@ function useBaleProductsModelPart3({
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(worksheet);
+      // Reject legacy cost columns to ensure an import cannot silently alter stored costs.
+      const costHeaders = new Set(["productionprice", "costprice"]);
+      const importedHeaders = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
+      if (importedHeaders.some((header) => costHeaders.has(String(header).toLowerCase().replace(/[ _]/g, "")))) {
+        throw new Error("Remove the Production Price / Cost Price column before importing. Only selling prices can be imported here.");
+      }
       const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 })[0] ?? [];
       const hasSourceColumn = headers.some((header) => String(header).trim().toLowerCase() === "source");
 

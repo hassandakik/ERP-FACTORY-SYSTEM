@@ -43,20 +43,11 @@ export function useFactoryPriceListState() {
       return;
     }
 
-    // Enter follows the editable cells in table order:
-    // Sell Price → Prod. Cost → next product's Sell Price.
-    // Prod. Cost is hidden on narrow screens, so skip it there.
+    // Enter advances to the next product selling price.
     let nextCell: { productId: number; field: "sellingPrice" | "productionPrice"; value: string } | undefined;
     if (advance) {
       const index = filteredProducts.findIndex((product) => product.id === editingCell.productId);
-      const currentProduct = filteredProducts[index];
-      if (editingCell.field === "sellingPrice" && currentProduct && window.innerWidth >= 640) {
-        nextCell = {
-          productId: currentProduct.id,
-          field: "productionPrice",
-          value: currentProduct.productionPrice || "0",
-        };
-      } else if (index >= 0 && index + 1 < filteredProducts.length) {
+      if (index >= 0 && index + 1 < filteredProducts.length) {
         const nextProduct = filteredProducts[index + 1];
         nextCell = { productId: nextProduct.id, field: "sellingPrice", value: nextProduct.sellingPrice || "0" };
       }
@@ -90,7 +81,6 @@ export function useFactoryPriceListState() {
       { header: "Article Code", key: "articleCode", width: 18 },
       { header: "Bale Name", key: "name", width: 36 },
       { header: "Selling Price ($/bale)", key: "sellingPrice", width: 24 },
-      { header: "Production Cost ($/bale)", key: "productionPrice", width: 26 },
     ];
 
     const headerRow = ws.getRow(1);
@@ -102,13 +92,11 @@ export function useFactoryPriceListState() {
     const activeProducts = products.filter((p) => p.active);
     for (const p of activeProducts) {
       const sp = parseFloat(p.sellingPrice || "0");
-      const pp = parseFloat(p.productionPrice || "0");
       const row = ws.addRow({
         id: p.id,
         articleCode: p.articleCode || p.code || "",
         name: p.name,
         sellingPrice: sp > 0 ? sp : "",
-        productionPrice: pp > 0 ? pp : "",
       });
       // Gray out read-only columns (ID, Article Code, Bale Name)
       for (let c = 1; c <= 3; c++) {
@@ -116,7 +104,7 @@ export function useFactoryPriceListState() {
         row.getCell(c).font = { color: { argb: "FF666666" } };
       }
       // Highlight editable price columns
-      for (let c = 4; c <= 5; c++) {
+      for (let c = 4; c <= 4; c++) {
         row.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9E6" } };
       }
     }
@@ -144,7 +132,7 @@ export function useFactoryPriceListState() {
       const ws = wb.worksheets[0];
       if (!ws) throw new Error("No worksheet found in the file");
 
-      const prices: { id: number; sellingPrice?: string; productionPrice?: string }[] = [];
+      const prices: { id: number; sellingPrice?: string }[] = [];
 
       ws.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return; // skip header
@@ -153,12 +141,10 @@ export function useFactoryPriceListState() {
         if (isNaN(id) || id <= 0) return;
 
         const rawSell = row.getCell(4).value;
-        const rawProd = row.getCell(5).value;
 
         prices.push({
           id,
           sellingPrice: rawSell !== null && rawSell !== undefined ? String(rawSell) : undefined,
-          productionPrice: rawProd !== null && rawProd !== undefined ? String(rawProd) : undefined,
         });
       });
 
@@ -191,8 +177,7 @@ export function useFactoryPriceListState() {
         (Boolean(search.trim()) &&
           mhd.nameFor(p.articleCode, p.name).toLowerCase().includes(search.trim().toLowerCase()));
       const matchCategory = categoryFilter === "all" || String(p.categoryId) === categoryFilter;
-      // Keep a row visible while Enter moves from its selling price to production cost.
-      // Otherwise a "Show unpriced" refresh would unmount the second editable cell.
+      // Keep the active editing row visible during a price refresh.
       const matchZeroOnly = !showZeroOnly || parseFloat(p.sellingPrice || "0") === 0 || editingCell?.productId === p.id;
       return matchSearch && matchCategory && matchZeroOnly;
     });

@@ -247,14 +247,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               >
                 Apply Sell Price
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={inventory.applyProductionPrices}
-                data-testid="button-apply-production-price"
-              >
-                Apply Prod Price
-              </Button>
+
             </>
           )}
           <div className="flex items-center gap-1.5 ms-2">

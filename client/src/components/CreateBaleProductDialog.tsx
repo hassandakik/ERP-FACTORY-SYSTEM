@@ -163,19 +163,6 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="productionPrice"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Production Price</FormLabel>
-                    <FormControl>
-                      <NumericInput {...field} step="0.01" min="0" data-testid="input-production-price" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
                 name="sellingPrice"
                 render={({ field }) => (
                   <FormItem>

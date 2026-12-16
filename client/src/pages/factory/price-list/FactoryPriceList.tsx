@@ -179,7 +179,6 @@ export default function FactoryPriceList() {
           Selling prices set here are the catalog prices used across proformas when you click "Apply Catalog Prices."
         </p>
         <p>On each proforma line you can lock the price — locked lines are skipped when applying catalog prices.</p>
-        <p>Production cost is used for profitability reports and is not shown to customers.</p>
       </div>
     </div>
   );

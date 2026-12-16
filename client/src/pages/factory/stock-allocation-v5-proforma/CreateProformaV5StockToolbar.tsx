@@ -7,7 +7,6 @@ import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState
 
 export function CreateProformaV5StockToolbar({
   appliedPrice,
-  applyCatalogProductionPrice,
   applyCatalogSellingPrice,
   articleRows,
   customerId,
@@ -173,23 +172,7 @@ export function CreateProformaV5StockToolbar({
         {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         Sell Price
       </Button>
-      <Button
-        size="sm"
-        variant={appliedPrice === "prod" ? "secondary" : "outline"}
-        onClick={() => {
-          applyCatalogProductionPrice();
-          setAppliedPrice("prod");
-        }}
-        disabled={!productsQuery.data}
-        data-testid="button-v5-apply-prod-price"
-        className={cn(
-          "h-9 rounded-full px-4 text-xs font-semibold",
-          appliedPrice === "prod" && "ring-2 ring-violet-500/40"
-        )}
-      >
-        {appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-        Prod Price
-      </Button>
+
       {customerId && (
         <Button
           size="sm"

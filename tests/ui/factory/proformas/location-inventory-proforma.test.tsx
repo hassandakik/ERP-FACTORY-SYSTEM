@@ -95,8 +95,7 @@ describe("Location inventory proforma", () => {
     await selectEverything(page);
     await page.user.clear(screen.getByTestId("input-qty-7"));
     await page.user.type(screen.getByTestId("input-qty-7"), "3");
-    await page.user.click(screen.getByTestId("button-apply-production-price"));
-    expect(screen.getByTestId("input-price-7")).toHaveValue("8");
+    expect(screen.queryByTestId("button-apply-production-price")).toBeNull();
     await page.user.click(screen.getByTestId("button-apply-selling-price"));
     expect(screen.getByTestId("input-price-7")).toHaveValue("12");
 

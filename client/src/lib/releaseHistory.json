@@ -3,7 +3,7 @@
     "version": "3.11.8",
     "date": "2026-12-16",
     "changes": [
-      "Factory Production Overview and Net Position now use selling prices automatically. Production flags bales with missing selling prices."
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
     ]
   },
   {

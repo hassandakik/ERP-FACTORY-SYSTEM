@@ -60,13 +60,11 @@ describe("V5 Create Proforma stock view", () => {
     expect(shownRows()).toEqual(["A1", "B2", "W3", "Z4"]);
   });
 
-  it("fills prices from the catalogue selling or production price", async () => {
+  it("fills prices from the catalogue selling price", async () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
     await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("40"));
-    await page.user.click(screen.getByTestId("button-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("30");
-    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("45");
+    expect(screen.queryByTestId("button-v5-apply-prod-price")).toBeNull();
     await page.user.clear(screen.getByTestId("input-v5-price-B2"));
     await page.user.type(screen.getByTestId("input-v5-price-B2"), "70");
     await page.user.click(screen.getByTestId("button-v5-apply-sell-price"));

@@ -35,7 +35,6 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
               <TableHead>Category</TableHead>
               <TableHead>Source</TableHead>
               <TableHead>Weight/Bale</TableHead>
-              <TableHead>Cost Price</TableHead>
               <TableHead>Sell Price</TableHead>
               <TableHead>Description</TableHead>
             </TableRow>
@@ -48,9 +47,6 @@ export function BaleProductsDialog2({ model }: { model: Model }) {
                 <TableCell className="text-muted-foreground">{row.sourceOnly ? "Unchanged" : row.category || "Uncategorized"}</TableCell>
                 <TableCell className="text-muted-foreground">{row.source || "Unchanged"}</TableCell>
                 <TableCell>{row.weightPerBaleKg || "-"}</TableCell>
-                <TableCell>
-                  {row.productionPrice != null ? Number(row.productionPrice).toLocaleString() : "-"}
-                </TableCell>
                 <TableCell>{row.sellingPrice != null ? Number(row.sellingPrice).toLocaleString() : "-"}</TableCell>
                 <TableCell className="text-muted-foreground">{row.description || "-"}</TableCell>
               </TableRow>

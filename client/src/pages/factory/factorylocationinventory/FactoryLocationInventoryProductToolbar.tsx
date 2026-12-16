@@ -188,8 +188,6 @@ export function FactoryLocationInventoryProductToolbar({
                   ? [
                       { key: "sell_price", label: "Sell Price" },
                       { key: "sell_value", label: "Sell Value" },
-                      { key: "cost_price", label: "Cost Price" },
-                      { key: "cost_value", label: "Cost Value" },
                     ]
                   : []),
                 { key: "total_kg", label: "Total KG" },

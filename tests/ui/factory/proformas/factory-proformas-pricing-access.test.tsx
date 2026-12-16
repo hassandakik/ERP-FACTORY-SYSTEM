@@ -1,5 +1,5 @@
 /**
- * Re-pricing an expanded proforma (agreed, production and selling prices), its
+ * Re-pricing an expanded proforma (agreed, selling prices only), its
  * export errors, and what View Only and Create Only users may still do.
  */
 import { screen, waitFor } from "@testing-library/react";
@@ -80,7 +80,7 @@ describe("Factory proforma re-pricing", () => {
     expect(await screen.findByText("No Matching Saved Agreed Prices")).toBeInTheDocument();
   });
 
-  it("applies production and selling prices from the catalogue", async () => {
+  it("applies selling prices only from the catalogue", async () => {
     const page = openProformas({
       api: (api) => {
         api.post(`${APPLY}/apply-production-prices`, { updated: 2, skipped: 0 });
@@ -88,17 +88,15 @@ describe("Factory proforma re-pricing", () => {
       },
     });
     await expand(page, SUMMER.id);
-    await page.user.click(await screen.findByTestId("button-apply-production-prices-11"));
-    expect(await screen.findByText("2 line(s) updated with production prices")).toBeInTheDocument();
+    expect(screen.queryByTestId("button-apply-production-prices-11")).toBeNull();
     await page.user.click(screen.getByTestId("button-apply-selling-prices-11"));
     expect(await screen.findByText("1 line(s) updated, 1 skipped (no selling price)")).toBeInTheDocument();
     expect(page.writes().map((w) => w.path)).toEqual([
-      `${APPLY}/apply-production-prices`,
       `${APPLY}/apply-catalog-prices`,
     ]);
   });
 
-  it("reports skipped production prices and failed re-pricing", async () => {
+  it("reports failed re-pricing", async () => {
     const page = openProformas({
       api: (api) => {
         api.post(`${APPLY}/apply-production-prices`, { updated: 1, skipped: 1 });
@@ -108,8 +106,7 @@ describe("Factory proforma re-pricing", () => {
       },
     });
     await expand(page, SUMMER.id);
-    await page.user.click(await screen.findByTestId("button-apply-production-prices-11"));
-    expect(await screen.findByText("1 line(s) updated, 1 skipped (no production price)")).toBeInTheDocument();
+    expect(screen.queryByTestId("button-apply-production-prices-11")).toBeNull();
     await page.user.click(screen.getByTestId("button-apply-selling-prices-11"));
     expect(await screen.findByText("Catalogue offline")).toBeInTheDocument();
     await page.user.click(screen.getByTestId("button-apply-agreed-prices-11"));
@@ -118,7 +115,7 @@ describe("Factory proforma re-pricing", () => {
     expect(await screen.findByText("Save offline")).toBeInTheDocument();
   });
 
-  it("reports a failed production re-price and a failed export", async () => {
+  it("hides production repricing and reports failed exports", async () => {
     const page = openProformas({
       api: (api) => {
         api.post(`${APPLY}/apply-production-prices`, respond(500, { message: "Costs offline" }));
@@ -127,8 +124,7 @@ describe("Factory proforma re-pricing", () => {
       },
     });
     await expand(page, SUMMER.id);
-    await page.user.click(await screen.findByTestId("button-apply-production-prices-11"));
-    expect(await screen.findByText("Costs offline")).toBeInTheDocument();
+    expect(screen.queryByTestId("button-apply-production-prices-11")).toBeNull();
 
     await page.user.click(screen.getByTestId("button-export-proforma-11"));
     await page.user.click(await screen.findByTestId("button-export-excel-11"));

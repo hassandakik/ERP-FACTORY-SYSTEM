@@ -118,12 +118,8 @@ export function FactoryBaleProductAllMonths() {
                   <TableHead>Bale Code</TableHead>
                   <TableHead>Reference</TableHead>
                   <TableHead className="text-end">Weight (KG)</TableHead>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <TableHead className="text-end">Cost/KG</TableHead>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-end">Cost Price</TableHead>
-                  )}
+
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <TableHead className="text-end">Sell Price</TableHead>
                   )}
@@ -169,16 +165,8 @@ export function FactoryBaleProductAllMonths() {
                         )}
                       </span>
                     </TableCell>
-                    {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                      <TableCell className="text-end font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
-                        {formatAmount(bale.costPerKg)}
-                      </TableCell>
-                    )}
-                    {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-end font-mono" data-testid={`text-total-cost-${bale.id}`}>
-                        {formatAmount(bale.totalCost)}
-                      </TableCell>
-                    )}
+
+
                     {!hiddenCost.includes("bale_history_total_cost") && (
                       <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
@@ -255,18 +243,8 @@ export function FactoryBaleProductAllMonths() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost/KG</div>
-                      <div className="font-mono">{formatAmount(bale.costPerKg)}</div>
-                    </div>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost Price</div>
-                      <div className="font-mono">{formatAmount(bale.totalCost)}</div>
-                    </div>
-                  )}
+
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>
