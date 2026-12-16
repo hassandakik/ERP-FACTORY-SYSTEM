@@ -17,6 +17,18 @@ function importErrorMessage(text: string): string {
   }
 }
 
+function saveSheet(s: StatusBuilderSheet) {
+  return apiRequest("PUT", `/api/factory/status-builder/sheets/${s.id}`, {
+    name: s.name,
+    columns: s.columns,
+    rows: s.rows.map((r) => ({
+      id: r.id,
+      label: r.label,
+      cells: r.cells.map((c) => (c.link ? { value: c.value, link: c.link } : c.value)),
+    })),
+  });
+}
+
 export function useFactoryStatusBuilderSheetEditing({
   autosaveTimerRef,
   canCreateSheet,
@@ -53,27 +65,16 @@ export function useFactoryStatusBuilderSheetEditing({
     mutationFn: async (sheets: StatusBuilderSheet[]) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const dirty = sheets.filter((s) => s.dirty && s.id !== null);
-      await Promise.all(
-        dirty.map((s) =>
-          apiRequest("PUT", `/api/factory/status-builder/sheets/${s.id}`, {
-            name: s.name,
-            columns: s.columns,
-            rows: s.rows.map((r) => ({
-              id: r.id,
-              label: r.label,
-              cells: r.cells.map((c) => (c.link ? { value: c.value, link: c.link } : c.value)),
-            })),
-          })
-        )
-      );
+      await Promise.all(dirty.map(saveSheet));
+      return dirty;
     },
-    onSuccess: (_, submitted) => {
-      // Edits made during the request replace the sheet object and still need saving.
-      setLocalSheets((prev) =>
-        prev.map((s) => (s.dirty && s.id !== null && submitted.includes(s) ? { ...s, dirty: false } : s))
-      );
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
-      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    onSuccess: (saved) => {
+      if (saved.length) {
+        // A newer edit replaces the sheet object and must remain dirty.
+        setLocalSheets((prev) => prev.map((s) => (saved.includes(s) ? { ...s, dirty: false } : s)));
+        queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+        setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      }
       if (!silentSaveRef.current) toast({ title: "Saved", description: "All pages saved." });
       silentSaveRef.current = false;
     },

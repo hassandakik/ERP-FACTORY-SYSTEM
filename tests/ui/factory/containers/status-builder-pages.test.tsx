@@ -246,7 +246,7 @@ describe("Factory Sheets history, files and autosave", () => {
     expect(screen.queryByText("All pages saved.")).not.toBeInTheDocument();
 
     await page.user.click(screen.getByTestId("sb-button-save"));
-    expect(await screen.findByText("All changes already saved.")).toBeInTheDocument();
+    expect(await screen.findByText("All pages saved.")).toBeInTheDocument();
     expect(page.sent("PUT", `${SHEETS}/1`)).toHaveLength(1);
   });
 });
