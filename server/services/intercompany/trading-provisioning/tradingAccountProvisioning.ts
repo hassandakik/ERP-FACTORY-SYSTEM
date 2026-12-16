@@ -10,14 +10,9 @@ import { db } from "../../../db";
 import { logAudit } from "../../../routes/helpers/_helpers";
 import { eligibleDestinations, withinTrustedPair } from "../containerTradingImport";
 import { TradingImportError } from "../container-trading-workbook/containerTradingWorkbook";
-import { tradingProvisioningMessages } from "./tradingProvisioningMessages";
-import { propertiesSupplierCode, uniquePropertiesSupplier } from "./tradingProvisioningPlan";
-import {
-  provisionTradingRelationshipAccounts,
-  invalid,
-  supplierForPolicy,
-  type SupplierRow,
-} from "./provisionTradingRelationshipAccounts";
+import { propertiesSupplierCode } from "./tradingProvisioningPlan";
+import { provisionTradingRelationshipAccounts, invalid } from "./provisionTradingRelationshipAccounts";
+import { selectTradingSupplier } from "./selectTradingSupplier";
 
 export async function autoProvisionTradingRelationship(args: {
   sourceCompanyId: number;
@@ -42,16 +37,7 @@ export async function autoProvisionTradingRelationship(args: {
       if (tradingRelationshipAccounts.done) return tradingRelationshipAccounts.value;
       const { source, existing, suppliers, resolved, created, reusedAccounts } = tradingRelationshipAccounts;
 
-      let destinationSupplier: SupplierRow | undefined;
-      if (existing?.destinationSupplierId != null) {
-        destinationSupplier = supplierForPolicy(suppliers, existing, source.name);
-      } else {
-        try {
-          destinationSupplier = uniquePropertiesSupplier(suppliers, source.name);
-        } catch (error) {
-          throw invalid(error instanceof Error ? error.message : tradingProvisioningMessages.ambiguousSupplier);
-        }
-      }
+      let destinationSupplier = selectTradingSupplier(suppliers, source.name, args, existing);
 
       let createdSupplier = false;
       if (!destinationSupplier) {

@@ -90,10 +90,53 @@ export function normalizedTradingName(value: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-export function uniquePropertiesSupplier<T extends { legalName: string; active: boolean; deletedAt: Date | null }>(
+type TradingPair = { sourceCompanyId: number; destinationCompanyId: number };
+type SupplierIdentity = { legalName: string; code?: string; companyId?: number };
+
+export function isJnahTradingPair(sourceName: string, pair?: TradingPair): boolean {
+  return (
+    pair?.sourceCompanyId === 13 &&
+    pair.destinationCompanyId === 17 &&
+    normalizedTradingName(sourceName) === "hassantrading"
+  );
+}
+
+function isJnahGoodsCredit(supplier: SupplierIdentity): boolean {
+  return (
+    supplier.companyId === 17 &&
+    supplier.code?.trim().toUpperCase() === "JG" &&
+    normalizedTradingName(supplier.legalName) === "jnahgoodscredit"
+  );
+}
+
+/** Explicit approved identity for Hassan Trading → Jnah; all other pairs still require the source company name. */
+export function matchesTradingSupplierIdentity(
+  supplier: SupplierIdentity,
+  sourceName: string,
+  pair?: TradingPair
+): boolean {
+  return isJnahTradingPair(sourceName, pair)
+    ? isJnahGoodsCredit(supplier)
+    : normalizedTradingName(supplier.legalName) === normalizedTradingName(sourceName);
+}
+
+function uniqueJnahSupplier<T extends SupplierIdentity & { active: boolean; deletedAt: Date | null }>(
+  suppliers: T[]
+): T {
+  const matches = suppliers.filter(isJnahGoodsCredit);
+  const supplier = matches[0];
+  if (matches.length !== 1 || !supplier?.active || supplier.deletedAt) {
+    throw new Error("Hassan Trading to Jnah requires exactly one active JNAH GOODS CREDIT supplier (JG)");
+  }
+  return supplier;
+}
+
+export function uniquePropertiesSupplier<T extends SupplierIdentity & { active: boolean; deletedAt: Date | null }>(
   suppliers: T[],
-  sourceName: string
+  sourceName: string,
+  pair?: TradingPair
 ): T | undefined {
+  if (isJnahTradingPair(sourceName, pair)) return uniqueJnahSupplier(suppliers);
   const matches = suppliers.filter(
     (supplier) => normalizedTradingName(supplier.legalName) === normalizedTradingName(sourceName)
   );
