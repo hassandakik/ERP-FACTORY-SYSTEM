@@ -153,6 +153,7 @@ function ActivePriceInput({
         onKeyDown={handleKeyDown}
         disabled={updatePriceMutation.isPending}
         className="w-24 text-end font-mono"
+        aria-label={`Selling price for product ${productId}`}
         data-testid={`input-${variant}-price-${productId}`}
       />
       <Button
