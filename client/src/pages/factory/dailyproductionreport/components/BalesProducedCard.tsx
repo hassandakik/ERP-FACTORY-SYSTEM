@@ -6,7 +6,6 @@ import { fmtKg } from "../utils";
 import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { SkeletonBox } from "./SkeletonBox";
-import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 
 export type ProductionPanelProps = Pick<
@@ -74,7 +73,6 @@ export function BalesProducedCard({
                 />
                 {/* Big rate display */}
                 <ProductionRateDisplay data={data} valuationMode={valuationMode} />
-                {data && data.valuationMode === valuationMode && <ProductionExperimentalRate data={data} />}
               </>
             )}
           </>

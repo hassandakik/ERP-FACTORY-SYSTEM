@@ -12,7 +12,7 @@ import {
   PropertiesPurchasingRequired,
 } from "../../../services/intercompany/propertiesPurchasingPolicy";
 import { db } from "../../../db";
-import { storage } from "../../../storage";
+
 import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
 import { containers, containerCharges, purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
@@ -24,6 +24,7 @@ import {
 } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { resyncPoVoucherCosting } from "./costingVoucherResync";
 import {
+  checkedParentCompany,
   containerNumbersAcrossCompanies,
   containerTotals,
   poExactAmounts,
@@ -295,10 +296,4 @@ export function registerContainerCostingRoutes(app: Express) {
   );
 
   // Bulk import container tracking from Excel data
-}
-
-async function checkedParentCompany() {
-  const parentCompanyId = await storage.getParentCompanyId();
-  if (parentCompanyId) await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
-  return parentCompanyId;
 }

@@ -31,20 +31,7 @@ function ProductionOverviewExportMenu({
 }
 
 export function ProductionControls({ state }: { state: ReturnType<typeof useProductionTabPanelState> }) {
-  const {
-    stepDates,
-    preset,
-    setPreset,
-    presets,
-    customFrom,
-    customTo,
-    setCustomFrom,
-    setCustomTo,
-    data,
-    costsHidden,
-    valuationMode,
-    setValuationMode,
-  } = state;
+  const { data, costsHidden, valuationMode, setValuationMode } = state;
   return (
     <div className="production-premium-topbar">
       <div className="production-premium-heading">

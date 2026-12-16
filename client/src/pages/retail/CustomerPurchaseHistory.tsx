@@ -10,7 +10,7 @@ import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function CustomerPurchaseHistory({ state }: { state: ReturnType<typeof useRetailSalesHistoryState> }) {
   const { t } = useHistoryLabels();
-  const { customer, setCustomer, customerTerm, setCustomerTerm, customersQuery, customerHistoryQuery } = state;
+  const { customer, setCustomer, customerTerm, setCustomerTerm, customersQuery } = state;
   return (
     <Card>
       <CardHeader className="pb-3">

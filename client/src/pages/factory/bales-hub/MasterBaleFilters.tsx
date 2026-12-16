@@ -50,8 +50,7 @@ export function MasterBaleFilters({
   model: ReturnType<typeof useMasterBaleFilters>;
   options?: MasterBaleOptions;
 }) {
-  const { search, from, to, location, product, period, changePeriod, clearFilters, onSearch, onProduct, onLocation } =
-    model;
+  const { search, from, to, location, product, period, changePeriod, clearFilters, onSearch, onLocation } = model;
   const searchFilter = (
     <div className="space-y-1">
       <Label htmlFor="master-search">Search</Label>

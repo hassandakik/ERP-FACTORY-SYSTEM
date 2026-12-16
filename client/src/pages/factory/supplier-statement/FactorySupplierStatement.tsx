@@ -1,16 +1,14 @@
+import { statementContainerColumns, brokerCommissionColumns } from "./supplierStatementExports";
 import { FileText, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
-import { RowsExportMenu, type RowsExportColumn } from "@/components/export/RowsExportMenu";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formatNumber";
 import {
   FactorySupplierStatementCardSection,
-  getRowTotalOwed,
-  rowCommissionDisplay,
-  rowUsesCanonical,
   useFactorySupplierStatementState,
   type StatementRow,
 } from "./useFactorySupplierStatementState";
@@ -19,47 +17,6 @@ import { FactorySupplierCurrencyGroupCard } from "./FactorySupplierCurrencyGroup
 import { FactorySupplierStatementUsdEstimate } from "./FactorySupplierStatementUsdEstimate";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { brokerCommissionTableColumns } from "./brokerCommissionColumns";
-
-type FormatDate = (date: string) => string;
-type StatementColumns = RowsExportColumn<StatementRow>[];
-
-/** Columns of a currency group's container table, as the page shows them. */
-function statementContainerColumns(formatDate: FormatDate): StatementColumns {
-  return [
-    { header: "Container", value: (c) => c.containerNumber },
-    { header: "Date", value: (c) => (c.date ? formatDate(c.date) : null) },
-    { header: "Origin", value: (c) => c.origin },
-    { header: "Status", value: (c) => c.status },
-    { header: "Kg", value: (c) => parseFloat(c.actualReceivedKg || c.totalKg || "0"), type: "number" },
-    { header: "Rate", value: (c) => parseFloat(c.ratePerKg || "0"), type: "number" },
-    { header: "Goods Value", value: (c) => parseFloat(c.value), type: "number" },
-    { header: "Commission", value: (c) => rowCommissionDisplay(c).amount || null, type: "number" },
-    {
-      header: "Commission Currency",
-      value: (c) => (rowCommissionDisplay(c).amount > 0 ? rowCommissionDisplay(c).currency : null),
-    },
-    {
-      header: "Commission Basis",
-      value: (c) => (rowCommissionDisplay(c).amount > 0 ? (rowUsesCanonical(c) ? "canonical" : "est.") : null),
-    },
-    { header: "Total Owed", value: (c) => getRowTotalOwed(c), type: "number" },
-    { header: "Total Basis", value: (c) => (rowUsesCanonical(c) ? "all-in" : "est.") },
-  ];
-}
-
-/** Columns of the "Commission Earned (as Broker)" table. */
-function brokerCommissionColumns(formatDate: FormatDate): StatementColumns {
-  return [
-    { header: "Container", value: (c) => c.containerNumber },
-    { header: "Purchase Supplier", value: (c) => c.supplierName },
-    { header: "Date", value: (c) => (c.arrivalDate ? formatDate(c.arrivalDate) : null) },
-    { header: "Status", value: (c) => c.status },
-    { header: "Commission Earned", value: (c) => parseFloat(c.commissionAmount || "0"), type: "number" },
-    { header: "Currency", value: (c) => c.commissionCurrencyCode || "USD" },
-  ];
-}
-
-// ─── Component ───────────────────────────────────────────────────────────────
 
 export default function FactorySupplierStatement() {
   const {

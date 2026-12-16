@@ -25,8 +25,12 @@ type Props = {
 };
 
 export function productionCost(rows: CostRow[], props: Omit<Props, "model">) {
-  if (!props.quantity || rows.length !== props.quantity ||
-      Math.round(Number(rows[0]?.total) * 100) !== props.totalCents) return null;
+  if (
+    !props.quantity ||
+    rows.length !== props.quantity ||
+    Math.round(Number(rows[0]?.total) * 100) !== props.totalCents
+  )
+    return null;
   if (rows.some((row) => row.barcode === props.barcode && row.article !== props.article)) return null;
   const matches = rows.filter((row) => row.article === props.article);
   const exact = matches.filter((row) => row.barcode === props.barcode);
@@ -38,10 +42,18 @@ export function productionCost(rows: CostRow[], props: Omit<Props, "model">) {
 
 export function SackProductionCost({ model, ...props }: Props) {
   const factories = model.companies?.filter((company) => canUseSackFactory(company)) ?? [];
-  if (!model.companyId || factories.length !== 1 || !props.reference || !props.article || !props.quantity)
+  if (
+    !model.companyId ||
+    factories.length !== 1 ||
+    !factories[0] ||
+    !factories[0] ||
+    !props.reference ||
+    !props.article ||
+    !props.quantity
+  )
     return <>—</>;
   const params = new URLSearchParams({
-    factoryCompanyId: String(factories[0]!.id),
+    factoryCompanyId: String(factories[0].id),
     reference: props.reference,
     date: props.date,
   });
@@ -61,17 +73,26 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
   if (!value) return <>—</>;
   const charges = Math.round(Number(result.data?.[0]?.charges) * 100);
   const index = Number(props.index) - 1;
-  if (!Number.isSafeInteger(charges) || Math.abs(charges) > 1e12 || !Number.isInteger(index) ||
-      index < 0 || index >= (props.quantity ?? 0) || Number(props.quantity) > 250) return <>—</>;
-  const share = Math.sign(charges) *
-    allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index]!;
+  if (
+    !Number.isSafeInteger(charges) ||
+    Math.abs(charges) > 1e12 ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= (props.quantity ?? 0) ||
+    Number(props.quantity) > 250
+  )
+    return <>—</>;
+  const portion = allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index];
+  if (portion === undefined) return <>—</>;
+  const share = Math.sign(charges) * portion;
   const landed = Math.round(value.cost * 100) + share;
   if (landed < 0) return <>—</>;
   return (
     <div>
       USD {(landed / 100).toFixed(2)}
       <small className="block text-muted-foreground">
-        {value.cost.toFixed(2)}{value.fallback && " (catalogue*)"} {share < 0 ? "−" : "+"} {(Math.abs(share) / 100).toFixed(2)}
+        {value.cost.toFixed(2)}
+        {value.fallback && " (catalogue*)"} {share < 0 ? "−" : "+"} {(Math.abs(share) / 100).toFixed(2)}
       </small>
     </div>
   );

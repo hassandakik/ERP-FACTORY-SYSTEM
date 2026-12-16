@@ -163,9 +163,7 @@ function BalanceOnTableCard({
           <>
             <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
               <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
-              {!costsHidden && (
-                <BalanceOnTableCostRows balance={data?.balanceOnTable} running={data?.runningTableBalance} />
-              )}
+              {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
             </div>
             <FilteredTableBalance costsHidden={costsHidden} data={data} />
           </>

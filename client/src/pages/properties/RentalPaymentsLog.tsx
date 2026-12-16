@@ -73,7 +73,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     cardTableProps,
     setDeleteTarget,
     deleteTarget,
-    reconciliation,
+
     setReconciliation,
     isPropertiesPayments,
     isHassanProperties,
@@ -95,11 +95,10 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     tenantOptions,
     deleteMutation,
     isFullHistory,
-    reconciliationReady,
+
     total,
     clipboardIsUsd,
-    fullHistoryIsUsd,
-    displayedFigure,
+
     SectionIcon,
     header,
   } = state;
