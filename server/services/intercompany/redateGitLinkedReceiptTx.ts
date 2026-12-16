@@ -33,13 +33,7 @@ export async function redateGitLinkedReceiptTx(tx: DbTransaction, x: Request, cu
     deny("Only an active, unchanged offload can use this date-only correction. Refresh before trying again.");
   }
   const target = new Date(x.postingDate + "T00:00:00Z");
-  if (
-    !Number.isFinite(target.getTime()) ||
-    target.toISOString().slice(0, 10) !== x.postingDate ||
-    x.postingDate === x.expectedPostingDate ||
-    x.postingDate > x.businessDay ||
-    x.postingDate.slice(0, 7) !== x.expectedPostingDate.slice(0, 7)
-  ) {
+  if (isInvalidReceiptDate(target, x)) {
     deny("Select a different date in the same open accounting month that is not in the future.");
   }
   const [eligible] = (
@@ -97,4 +91,14 @@ export async function redateGitLinkedReceiptTx(tx: DbTransaction, x: Request, cu
   await tx.execute(sql`SELECT set_config('app.linked_receipt_date_event_id','',true)`);
   if (updated.rows.length !== 1) throw new Error("The linked journal date was not updated atomically");
   return transition;
+}
+
+function isInvalidReceiptDate(target: Date, x: Request) {
+  return (
+    !Number.isFinite(target.getTime()) ||
+    target.toISOString().slice(0, 10) !== x.postingDate ||
+    x.postingDate === x.expectedPostingDate ||
+    x.postingDate > x.businessDay ||
+    x.postingDate.slice(0, 7) !== x.expectedPostingDate.slice(0, 7)
+  );
 }

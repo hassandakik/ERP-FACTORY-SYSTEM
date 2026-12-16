@@ -1,16 +1,13 @@
 import type { MhdPerformance } from "@shared/mhdInventory";
 import { pool } from "../../db";
-import {
-  createTenantDatabaseScope,
-  runWithDatabaseScopeRuntimeContext,
-} from "../../services/security/databaseScopeRuntimeContext";
-import { matchMhdItems, type MhdIdentity } from "../../services/reports/mhdItemMatching";
-import { mhdIdentitySql } from "../../services/reports/mhdIdentityQuery";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
+import { matchMhdItems, type MhdIdentity } from "../reports/mhdItemMatching";
+import { mhdIdentitySql } from "../reports/mhdIdentityQuery";
 import {
   reportLocations,
   type ItemMarketAnalysisContext,
   type ItemMarketCompany,
-} from "./itemMarketAnalysisCompanySections";
+} from "../../routes/stats/itemMarketAnalysisCompanySections";
 
 export function readMhdMatches(context: ItemMarketAnalysisContext, companies: ItemMarketCompany[]) {
   const { activeCompanyId, companyIds, filters } = context;

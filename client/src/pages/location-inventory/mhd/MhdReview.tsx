@@ -1,3 +1,5 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +17,7 @@ const field = "h-8 rounded border bg-background px-2";
 function useReviewData(scope: string, editor: Editor) {
   const { draft } = editor;
   const products = useQuery<Product[]>({
-    queryKey: erpCompanyDataKey("/api/factory/bale-products?profile=picker", scope, "mhd-review"),
+    queryKey: erpCompanyDataKey(erpEndpoints.balePicker, scope, "mhd-review"),
     retry: false,
     staleTime: 0,
     refetchOnWindowFocus: false,
@@ -40,7 +42,7 @@ function ReviewRow({ item, editor }: { item: ReturnType<typeof review>[number]; 
           onChange={(e) => patch({ article: e.target.value })}
         />
         {issue && (
-          <div className="text-amber-700">
+          <div className="text-warning-soft-foreground">
             {issue} · {line.stockItemCode}
           </div>
         )}
@@ -131,7 +133,7 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
           <span role="status">{message}</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
+          <MobileCardsTable mobileLayout="scroll" className="w-full text-start [&_td]:p-2 [&_th]:p-2 [&_th]:text-start">
             <thead>
               <tr>
                 {["Item code", "Item name", "Qty"].map((h) => (
@@ -144,7 +146,7 @@ export function MhdReview({ editor, scope }: { editor: Editor; scope: string }) 
                 <ReviewRow key={item.line.stockItemId} item={item} editor={editor} />
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </fieldset>
     </div>

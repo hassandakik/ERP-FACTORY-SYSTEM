@@ -46,8 +46,7 @@ export function useFactoryInvoiceDetailState() {
   const [showProformaDialog, setShowProformaDialog] = useState(false);
   const [selectedProformaId, setSelectedProformaId] = useState<string>("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const fromAnalytics =
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") === "analytics";
+  const fromAnalytics = buildFromAnalytics();
   useEscapeToParent(fromAnalytics ? "/factory/analytics" : "/factory/invoicing?tab=invoices");
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
@@ -66,12 +65,7 @@ export function useFactoryInvoiceDetailState() {
     enabled: !!orderId && Boolean(selectedCompany?.id),
   });
 
-  const { data: ledgerAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: companyQueryKey("/api/ledger-accounts?includeHidden=true", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const { data: ledgerAccounts = [] } = useInvoiceDetails(selectedCompany);
 
   const invalidateChargeQueries = () => {
     void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
@@ -265,4 +259,17 @@ export function useFactoryInvoiceDetailState() {
     updateChargeAmountMutation,
     updateChargeLedgerMutation,
   };
+}
+
+function useInvoiceDetails(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]) {
+  return useQuery<{ id: number; name: string; code: string }[]>({
+    queryKey: companyQueryKey("/api/ledger-accounts?includeHidden=true", selectedCompany?.id),
+    enabled: Boolean(selectedCompany?.id),
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+function buildFromAnalytics() {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") === "analytics";
 }

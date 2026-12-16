@@ -26,60 +26,24 @@ export function FactoryDispatchBatchDetailBody({
 }) {
   const { selectedCompany } = useCompany();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, bd.me?.role, batchId, view.batch.status]);
-  const progress = useToolbarColumnRules(view.progress, batchProgressColumns, scope, "dispatch-batch-progress", "Proforma progress column filters");
+  const progress = useToolbarColumnRules(
+    view.progress,
+    batchProgressColumns,
+    scope,
+    "dispatch-batch-progress",
+    "Proforma progress column filters"
+  );
   // Active scan/reopen candidates stay visible. Only a closed read-only batch may filter truck rides.
-  const rides = useToolbarColumnRules(view.isReadOnly ? view.rides : [], closedBatchRideColumns, scope, "dispatch-batch-rides", "Truck ride column filters");
+  const rides = useToolbarColumnRules(
+    view.isReadOnly ? view.rides : [],
+    closedBatchRideColumns,
+    scope,
+    "dispatch-batch-rides",
+    "Truck ride column filters"
+  );
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Truck className="w-4 h-4" />
-              <span className="text-xs">Rides</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-rides">
-              {view.rides.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {view.rides.filter((r) => r.status === "DISPATCHED").length} dispatched
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Package className="w-4 h-4" />
-              <span className="text-xs">Bales</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-bales">
-              {fmt(view.totalBales, 0)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Scale className="w-4 h-4" />
-              <span className="text-xs">Weight (kg)</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-weight">
-              {fmt(view.totalWeight)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <DollarSign className="w-4 h-4" />
-              <span className="text-xs">Total Value</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-value">
-              {view.batch.currency} {fmt(view.totalValue)}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      {renderDispatchTotals(view)}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-1 space-y-3">
@@ -120,7 +84,9 @@ export function FactoryDispatchBatchDetailBody({
                       header: "Scanned",
                       numeric: true,
                       cell: (p) => (
-                        <span className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}>
+                        <span
+                          className={p.scannedQty > p.proformaQty ? "text-warning-soft-foreground font-medium" : ""}
+                        >
                           {p.scannedQty}
                         </span>
                       ),
@@ -131,7 +97,13 @@ export function FactoryDispatchBatchDetailBody({
                       numeric: true,
                       cell: (p) => (
                         <span
-                          className={p.remaining < 0 ? "text-warning-soft-foreground" : p.remaining === 0 ? "text-success-soft-foreground" : ""}
+                          className={
+                            p.remaining < 0
+                              ? "text-warning-soft-foreground"
+                              : p.remaining === 0
+                                ? "text-success-soft-foreground"
+                                : ""
+                          }
                         >
                           {p.remaining}
                         </span>
@@ -251,6 +223,66 @@ export function FactoryDispatchBatchDetailBody({
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+function renderTotalRides(view: FactoryDispatchBatchDetailView) {
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <div className="flex items-center gap-2 text-muted-foreground mb-1">
+          <Truck className="w-4 h-4" />
+          <span className="text-xs">Rides</span>
+        </div>
+        <p className="text-2xl font-bold" data-testid="text-total-rides">
+          {view.rides.length}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {view.rides.filter((r) => r.status === "DISPATCHED").length} dispatched
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {renderTotalRides(view)}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Package className="w-4 h-4" />
+            <span className="text-xs">Bales</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-bales">
+            {fmt(view.totalBales, 0)}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Scale className="w-4 h-4" />
+            <span className="text-xs">Weight (kg)</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-weight">
+            {fmt(view.totalWeight)}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <DollarSign className="w-4 h-4" />
+            <span className="text-xs">Total Value</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-value">
+            {view.batch.currency} {fmt(view.totalValue)}
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

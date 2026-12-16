@@ -1,7 +1,6 @@
-import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
+import { CheckCircle2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -15,6 +14,7 @@ import { RetailLedgerPanel } from "./RetailLedgerPanel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { type ReconciliationRow, RetailReconciliationProblems } from "./RetailReconciliationProblems";
 
 interface AccountOption {
   id: number;
@@ -44,18 +44,6 @@ interface RetailAccountingSettings {
   discountsLedgerAccountId: number;
   taxPayableLedgerAccountId: number;
   storeCreditLedgerAccountId: number;
-}
-
-interface ReconciliationRow {
-  sale_id: number;
-  status: string;
-  totalAmount: number;
-  payments: number;
-  refunds: number;
-  accounting_voucher_id: number | null;
-  paymentMismatch: boolean;
-  accountingMissing: boolean;
-  created_at: string;
 }
 
 interface Reconciliation {
@@ -288,35 +276,6 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
       {accounts ? (
         <RetailLedgerPanel companyKey={companyKey} ledgers={accounts.ledgers} banks={accounts.banks} />
       ) : null}
-    </div>
-  );
-}
-
-function RetailReconciliationProblems({ problems }: { problems: ReconciliationRow[] }) {
-  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
-  const { tNode } = useModuleTranslation(retailCatalog);
-  return (
-    <div className="max-h-64 space-y-2 overflow-y-auto">
-      {problems.slice(0, 50).map((row) => (
-        <div key={row.sale_id} className="rounded-md border border-destructive/30 p-2 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <strong className="flex items-center gap-1">
-              <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
-              {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
-            </strong>
-            <span>{new Date(row.created_at).toLocaleString()}</span>
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {tNode("retail.retailFinancialPanel.salePaidRefunds", {
-              totalAmount: formatDisplayUsd(row.totalAmount, 2),
-              payments: formatDisplayUsd(row.payments, 2),
-              refunds: formatDisplayUsd(row.refunds, 2),
-            })}
-            {row.accountingMissing ? " · accounting missing" : ""}
-            {row.paymentMismatch ? " · payment mismatch" : ""}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

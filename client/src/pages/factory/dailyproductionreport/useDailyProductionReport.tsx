@@ -1,6 +1,7 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { buildPresets } from "./buildPresets";
+import { useState,useMemo,useCallback,useEffect } from "react";
 import { useSearch } from "wouter";
-import { addDays, format } from "date-fns";
+import { addDays,format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -8,17 +9,17 @@ import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 
-import type { Preset, ProductionValuationMode, ReportData } from "./types";
+import type { Preset,ProductionValuationMode,ReportData } from "./types";
 import {
-  computeWorkerExpectedSalary,
-  lastMonthRange,
-  monthEnd,
-  monthStart,
-  todayStr,
-  weekEnd,
-  weekStart,
-  yearStart,
-  yesterdayStr,
+computeWorkerExpectedSalary,
+lastMonthRange,
+monthEnd,
+monthStart,
+todayStr,
+weekEnd,
+weekStart,
+yearStart,
+yesterdayStr,
 } from "./utils";
 import { API } from "@/lib/api/endpoints";
 
@@ -92,23 +93,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     [from, to]
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-      if (isBack) {
-        e.preventDefault();
-        stepDates(-1);
-      } else if (isForward) {
-        e.preventDefault();
-        stepDates(1);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stepDates]);
+  useDateShortcuts(stepDates);
 
   const { data, isLoading } = useQuery<ReportData>({
     queryKey: companyQueryKey(
@@ -226,16 +211,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     return { totalExpected, totalPaid, totalRemaining: totalExpected - totalPaid, perWorker };
   }, [attendanceData]);
 
-  const presets: { key: Preset; label: string }[] = [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "week", label: "This Week" },
-    { key: "month", label: "This Month" },
-    { key: "lastmonth", label: "Last Month" },
-    { key: "year", label: "This Year" },
-    { key: "alltime", label: "All Time" },
-    { key: "custom", label: "Custom" },
-  ];
+  const presets: { key: Preset; label: string }[] = buildPresets();
 
   const statusValue = data?.summary.statusValue ?? 0;
   const statusPositive = statusValue >= 0;
@@ -271,3 +247,22 @@ export function useDailyProductionReport(loadProductionData = true) {
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
+function useDateShortcuts(stepDates: (direction: 1 | -1) => void) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const isBack = e.key === "-" || e.code === "Minus";
+      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
+      if (isBack) {
+        e.preventDefault();
+        stepDates(-1);
+      } else if (isForward) {
+        e.preventDefault();
+        stepDates(1);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stepDates]);
+}

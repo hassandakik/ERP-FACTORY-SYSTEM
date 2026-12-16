@@ -38,8 +38,13 @@ export interface PersonAttendancePanelProps {
 }
 
 const attendanceColumns = defineLoadedTableColumns(
-  ["date", "status"] as const, { date: "Date", status: "Status" }, { date: "date", status: "text" },
-  { date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null, status: (r: PersonAttendanceRecord) => r.status }
+  ["date", "status"] as const,
+  { date: "Date", status: "Status" },
+  { date: "date", status: "text" },
+  {
+    date: (r: PersonAttendanceRecord) => r.attendanceDate?.slice(0, 10) || null,
+    status: (r: PersonAttendanceRecord) => r.status,
+  }
 );
 
 export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }: PersonAttendancePanelProps) {
@@ -63,8 +68,13 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     },
   });
   const records = data ?? [];
-  const rules = useToolbarColumnRules(ready && !isLoading && !isError ? records : [], attendanceColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]), "person-attendance", "Attendance column filters");
+  const rules = useToolbarColumnRules(
+    ready && !isLoading && !isError ? records : [],
+    attendanceColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, endpoint, from, to]),
+    "person-attendance",
+    "Attendance column filters"
+  );
   const counts = STATUS_OPTIONS.map((status) => ({
     status,
     count: records.filter((record) => record.status === status).length,
@@ -125,21 +135,14 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
         </div>
       </div>
 
-      {ready && records.length > 0 && (
-        <div className="flex flex-wrap gap-2" data-testid="person-attendance-counts">
-          {counts.map(({ status, count }) => (
-            <Badge key={status} variant="outline" className={`gap-1 ${STATUS_COLORS[status] ?? ""}`}>
-              {status}
-              <span className="font-semibold tabular-nums">{count}</span>
-            </Badge>
-          ))}
-        </div>
-      )}
+      {ready && records.length > 0 && renderAttendanceCounts(counts)}
 
       <Card>
         <CardContent className="p-0">
           <div className="px-3">{rules.controls}</div>
-          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>}
+          {rules.noMatches && (
+            <p className="p-3 text-sm text-muted-foreground">No attendance rows match the column filters.</p>
+          )}
           {!ready ? (
             <EmptyState title="Choose a start and end date" className="border-0" />
           ) : isLoading ? (
@@ -150,13 +153,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
             <EmptyState title="No attendance recorded for this period" className="border-0" />
           ) : (
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Notes</TableHead>
-                </TableRow>
-              </TableHeader>
+              {renderTableHeader()}
               <TableBody>
                 {rules.filteredRows.map((record) => (
                   <TableRow key={record.id} data-testid={`row-person-attendance-${record.id}`}>
@@ -174,6 +171,31 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Date</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Notes</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function renderAttendanceCounts(counts: readonly { status: (typeof STATUS_OPTIONS)[number]; count: number }[]) {
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="person-attendance-counts">
+      {counts.map(({ status, count }) => (
+        <Badge key={status} variant="outline" className={`gap-1 ${STATUS_COLORS[status] ?? ""}`}>
+          {status}
+          <span className="font-semibold tabular-nums">{count}</span>
+        </Badge>
+      ))}
     </div>
   );
 }

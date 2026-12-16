@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { renderWithTestUsdCurrency as render } from "../../testCurrencyProvider";
 import { ProductionExperimentalRate } from "@/pages/factory/dailyproductionreport/components/ProductionExperimentalRate";
-import { REPORT, openOverview } from "./productionOverviewFixtures";
+import { REPORT,openOverview } from "./productionOverviewFixtures";
 
 describe("Production experimental rate", () => {
   it("keeps the experimental rate off the selling overview", async () => {

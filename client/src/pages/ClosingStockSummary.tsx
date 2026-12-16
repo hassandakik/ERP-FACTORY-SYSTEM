@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Package, ChevronRight, RefreshCw, Calendar } from "lucide-react";
+import { Package, RefreshCw, Calendar } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -25,26 +25,13 @@ import { useDateJump } from "@/hooks/use-date-jump";
 import { ErpPage, formatErpFixedQuantity } from "@/erp-core";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
-import { EmptyState, LoadingRows } from "@/components/ui/display-state";
-import { ErrorState } from "@/components/ui/page-state";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
 
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { closingGroupColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
 import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
-
-interface StockGroupSummary {
-  id: number;
-  code: string;
-  name: string;
-  closing: {
-    quantity: number;
-    rate: number;
-    value: number;
-  };
-  itemCount: number;
-}
+import { type StockGroupSummary, ClosingStockGroupRows } from "./ClosingStockGroupRows";
 
 interface ClosingStockData {
   stockGroups: StockGroupSummary[];
@@ -57,11 +44,6 @@ interface ClosingStockData {
 
 interface MutationError extends Error {
   _handledGlobally?: boolean;
-}
-
-function formatQty(value: number): string {
-  if (value === 0) return "";
-  return `${formatErpFixedQuantity(value)} BL`;
 }
 
 export default function ClosingStockSummary() {
@@ -91,28 +73,7 @@ export default function ClosingStockSummary() {
   const [showCarryForwardDialog, setShowCarryForwardDialog] = useState(false);
   const [asOfDate, setAsOfDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
 
-  const carryForwardMutation = useMutation({
-    mutationFn: async (date: string) => {
-      const response = await apiRequest("POST", "/api/reports/carryforward-closing-stock", { asOfDate: date });
-      return response.json();
-    },
-    onSuccess: (result) => {
-      toast({ title: "Saved", description: result.message });
-      setShowCarryForwardDialog(false);
-      void invalidateErpDataFamilies(queryClient, [
-        "/api/reports/closing-stock-summary",
-        "/api/reports/opening-stock-summary",
-      ]);
-    },
-    onError: (error: MutationError) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Failed",
-        description: error.message || "Failed to carry forward closing stock",
-        variant: "destructive",
-      });
-    },
-  });
+  const carryForwardMutation = useCarryForwardMutation(toast, setShowCarryForwardDialog);
 
   const allGroups = data?.stockGroups ?? [];
   const groups = useLoadedTableColumnMenus(
@@ -235,23 +196,7 @@ export default function ClosingStockSummary() {
         />
       )}
       <Card className="overflow-hidden">
-        <div className="bg-primary text-primary-foreground">
-          <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
-            <div>Particulars</div>
-            <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
-              Closing Balance
-            </div>
-            <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">
-              Quantity
-            </div>
-          </div>
-          <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
-            <div />
-            <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
-            <div className="hidden text-end sm:block">Rate</div>
-            <div className="hidden text-end sm:block">Value</div>
-          </div>
-        </div>
+        {renderClosingStockSummaryDiv()}
 
         <ClosingStockGroupRows
           isLoading={isLoading}
@@ -282,60 +227,50 @@ export default function ClosingStockSummary() {
   );
 }
 
-function ClosingStockGroupRows({
-  isLoading,
-  isError,
-  onRetry,
-  groups,
-  formatAmount,
-  onOpenGroup,
-  filteredOut,
-}: {
-  isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
-  groups: StockGroupSummary[] | undefined;
-  formatAmount: (amount: number) => string;
-  onOpenGroup: (groupId: number, groupName: string) => void;
-  filteredOut: boolean;
-}) {
+function useCarryForwardMutation(
+  toast: ReturnType<typeof useToast>["toast"],
+  setShowCarryForwardDialog: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return useMutation({
+    mutationFn: async (date: string) => {
+      const response = await apiRequest("POST", "/api/reports/carryforward-closing-stock", { asOfDate: date });
+      return response.json();
+    },
+    onSuccess: (result) => {
+      toast({ title: "Saved", description: result.message });
+      setShowCarryForwardDialog(false);
+      void invalidateErpDataFamilies(queryClient, [
+        "/api/reports/closing-stock-summary",
+        "/api/reports/opening-stock-summary",
+      ]);
+    },
+    onError: (error: MutationError) => {
+      if (error._handledGlobally) return;
+      toast({
+        title: "Failed",
+        description: error.message || "Failed to carry forward closing stock",
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+function renderClosingStockSummaryDiv() {
   return (
-    <div className="divide-y">
-      {isLoading ? (
-        <LoadingRows />
-      ) : isError && !groups ? (
-        <ErrorState onAction={onRetry} actionLabel="Try again" className="m-4" />
-      ) : filteredOut ? (
-        <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
-      ) : groups?.length ? (
-        groups.map((group) => (
-          <button
-            type="button"
-            key={group.id}
-            className="grid w-full grid-cols-2 p-2 text-start hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3"
-            onClick={() => onOpenGroup(group.id, group.name)}
-            data-testid={`row-stock-group-${group.id}`}
-          >
-            <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
-              <span className="truncate">{group.name}</span>
-            </span>
-            <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.closing.quantity)}</span>
-            <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-              {group.closing.rate > 0 ? formatAmount(group.closing.rate) : ""}
-            </span>
-            <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-              {group.closing.value > 0 ? formatAmount(group.closing.value) : ""}
-            </span>
-          </button>
-        ))
-      ) : (
-        <EmptyState
-          title="No closing stock data"
-          description="Closing stock balances will appear here for the selected period once inventory values are available."
-          icon={<Package className="h-5 w-5" />}
-        />
-      )}
+    <div className="bg-primary text-primary-foreground">
+      <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
+        <div>Particulars</div>
+        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+          Closing Balance
+        </div>
+        <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">Quantity</div>
+      </div>
+      <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
+        <div />
+        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
+        <div className="hidden text-end sm:block">Rate</div>
+        <div className="hidden text-end sm:block">Value</div>
+      </div>
     </div>
   );
 }

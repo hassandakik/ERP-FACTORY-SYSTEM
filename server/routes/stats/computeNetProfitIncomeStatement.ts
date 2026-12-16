@@ -13,35 +13,11 @@ import type { Request, Response } from "express";
 export async function computeNetProfitIncomeStatement(req: Request, res: Response) {
   const snp1 = await statsNetProfitRoutesStep({ req, res });
   if (snp1.done) return { done: true as const, value: snp1.value };
-  const {
-    companyAccounts,
-    profitAndLossBalances,
-    categoryTotals,
-    incomeAccounts,
-    excludedFromExpenses,
-    expensesAccounts,
-    ledgerStock,
-    forUsAccounts,
-    companyId,
-    toDate,
-    round2,
-    onUsAccounts,
-    parties,
-    companyRecord,
-    currentCfaRate,
-    businessToday,
-    equityIncludedInNetPosition,
-    equity,
-    companySettings,
-    accountBalances,
-    netPositionCurrency,
-    _cacheKey,
-  } = snp1;
 
-  for (const acc of companyAccounts) {
+  for (const acc of snp1.companyAccounts) {
     // The P&L pass leaves the fiscal closing journals out (wave 17 A), so a
     // closed year's income and expenses are still reported here.
-    const netBalance = getAccountNetBalance(acc, profitAndLossBalances);
+    const netBalance = getAccountNetBalance(acc, snp1.profitAndLossBalances);
     // Expense accounts are stored in two legacy-compatible forms:
     //   accountType = "Indirect Expense" / "Direct Expense"
     //   accountType = "Expense" + subType = "Indirect Expense" / "Direct Expense"
@@ -51,12 +27,12 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
     if (isIncomeAccount) {
       const indirect = isIndirectIncome(acc.accountType, acc.subType);
-      const incomeKey = indirect ? "income_Indirect Income" : "income_Sales/Revenue";
+      const incomeKey = buildIncomeKey(indirect);
       const incomeCategory = indirect ? "Indirect Income" : "Income";
       if (netBalance < 0) {
         snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
-        categoryTotals[incomeKey] = plusMoney(categoryTotals[incomeKey] || 0, Math.abs(netBalance));
-        incomeAccounts.push({
+        snp1.categoryTotals[incomeKey] = plusMoney(snp1.categoryTotals[incomeKey] || 0, Math.abs(netBalance));
+        snp1.incomeAccounts.push({
           id: acc.id,
           name: acc.name,
           code: acc.code || "",
@@ -65,8 +41,8 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
         });
       } else if (netBalance > 0) {
         snp1.incomeTotal = minusMoney(snp1.incomeTotal, netBalance);
-        categoryTotals[incomeKey] = minusMoney(categoryTotals[incomeKey] || 0, netBalance);
-        incomeAccounts.push({
+        snp1.categoryTotals[incomeKey] = minusMoney(snp1.categoryTotals[incomeKey] || 0, netBalance);
+        snp1.incomeAccounts.push({
           id: acc.id,
           name: acc.name,
           code: acc.code || "",
@@ -74,17 +50,17 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
           category: `${incomeCategory} (Refund)`,
         });
       }
-    } else if (normalizedExpenseType && !excludedFromExpenses.has(acc.id)) {
+    } else if (normalizedExpenseType && !snp1.excludedFromExpenses.has(acc.id)) {
       const category = normalizedExpenseType;
       if (netBalance > 0) {
         snp1.expensesTotal = plusMoney(snp1.expensesTotal, netBalance);
-        categoryTotals[`exp_${category}`] = plusMoney(categoryTotals[`exp_${category}`] || 0, netBalance);
-        expensesAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: netBalance, category });
+        snp1.categoryTotals[`exp_${category}`] = plusMoney(snp1.categoryTotals[`exp_${category}`] || 0, netBalance);
+        snp1.expensesAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: netBalance, category });
       } else if (netBalance < 0) {
         const credit = Math.abs(netBalance);
         snp1.expensesTotal = minusMoney(snp1.expensesTotal, credit);
-        categoryTotals[`exp_${category}`] = minusMoney(categoryTotals[`exp_${category}`] || 0, credit);
-        expensesAccounts.push({
+        snp1.categoryTotals[`exp_${category}`] = minusMoney(snp1.categoryTotals[`exp_${category}`] || 0, credit);
+        snp1.expensesAccounts.push({
           id: acc.id,
           name: acc.name,
           code: acc.code || "",
@@ -107,17 +83,17 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
   // /api/factory/net-position — this endpoint is ERP-only.
   const factoryLedgerCodesToStrip = new Set(["FACTORY_RAW_MATERIAL_STOCK", "FACTORY_STOCK_IN_HAND"]);
   const factoryLedgerNamesToStrip = ["factory raw material stock", "factory stock in hand"];
-  if (!ledgerStock) {
-    let i = forUsAccounts.length - 1;
+  if (!snp1.ledgerStock) {
+    let i = snp1.forUsAccounts.length - 1;
     while (i >= 0) {
-      const acc = forUsAccounts[i];
+      const acc: NetPositionAccount = snp1.forUsAccounts[i];
       const code = (acc.code || "").toUpperCase();
       const nameLower = (acc.name || "").toLowerCase();
       if (factoryLedgerCodesToStrip.has(code) || factoryLedgerNamesToStrip.some((p) => nameLower.includes(p))) {
         snp1.forUsTotal = minusMoney(snp1.forUsTotal, acc.value);
         const catKey = `asset_${acc.category || acc.name}`;
-        if (categoryTotals[catKey] !== undefined) delete categoryTotals[catKey];
-        forUsAccounts.splice(i, 1);
+        if (snp1.categoryTotals[catKey] !== undefined) delete snp1.categoryTotals[catKey];
+        snp1.forUsAccounts.splice(i, 1);
       }
       i--;
     }
@@ -125,11 +101,17 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
   // ERP Stock In Hand - location inventory at weighted-average cost,
   // computed in ./netProfitStockSection.
-  const { value: stockOnFloor, excludedAnomalyValue: inventoryExcludedAnomalyValue } = await resolveErpNetPositionStock(companyId, toDate, ledgerStock, snp1.retailStock, companyRecord?.companyType === "erp");
-  if (snp1.retailStock || companyRecord?.companyType === "erp" ? stockOnFloor !== 0 : stockOnFloor > 0) {
+  const { value: stockOnFloor, excludedAnomalyValue: inventoryExcludedAnomalyValue } = await resolveErpNetPositionStock(
+    snp1.companyId,
+    snp1.toDate,
+    snp1.ledgerStock,
+    snp1.retailStock,
+    snp1.companyRecord?.companyType === "erp"
+  );
+  if (snp1.retailStock || snp1.companyRecord?.companyType === "erp" ? stockOnFloor !== 0 : stockOnFloor > 0) {
     snp1.forUsTotal = plusMoney(snp1.forUsTotal, stockOnFloor);
-    categoryTotals["asset_Stock In Hand"] = stockOnFloor;
-    forUsAccounts.push({
+    snp1.categoryTotals["asset_Stock In Hand"] = stockOnFloor;
+    snp1.forUsAccounts.push({
       name: "Stock In Hand (Inventory)",
       code: "COMPUTED",
       value: stockOnFloor,
@@ -142,13 +124,9 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
   // while employeeType=Worker is paid directly and uses the salary-advance workflow.
   // A generic Payroll Payable ledger can be legacy/duplicate, so strip it from the
   // classifier and inject the authoritative employee-subledger result exactly once.
-  const isPayrollPayableAccount = (acc: { name?: string | null; code?: string | null }) => {
-    const name = (acc.name || "").trim().toLowerCase().replace(/\s+/g, " ");
-    const code = (acc.code || "").trim().toUpperCase();
-    return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
-  };
+  const isPayrollPayableAccount = buildIsPayrollPayableAccount();
 
-  const payrollLedgerAccounts = companyAccounts.filter(isPayrollPayableAccount);
+  const payrollLedgerAccounts = snp1.companyAccounts.filter(isPayrollPayableAccount);
   const payrollLedgerIds = new Set(payrollLedgerAccounts.map((acc) => acc.id));
 
   const stripPayrollEntries = (accounts: NetPositionAccount[], side: "asset" | "liability") => {
@@ -156,46 +134,58 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
       const acc = accounts[i];
       if ((acc.id && payrollLedgerIds.has(acc.id)) || isPayrollPayableAccount(acc)) {
         const value = Number(acc.value || 0);
-        if (side === "asset") snp1.forUsTotal = round2(minusMoney(snp1.forUsTotal, value));
-        else snp1.onUsTotal = round2(minusMoney(snp1.onUsTotal, value));
+        if (side === "asset") snp1.forUsTotal = snp1.round2(minusMoney(snp1.forUsTotal, value));
+        else snp1.onUsTotal = snp1.round2(minusMoney(snp1.onUsTotal, value));
         const catKey = `${side}_${acc.category || acc.name}`;
-        if (categoryTotals[catKey] !== undefined) {
-          categoryTotals[catKey] = round2(minusMoney(categoryTotals[catKey], value));
-          if (Math.abs(categoryTotals[catKey]) < 0.01) delete categoryTotals[catKey];
+        if (snp1.categoryTotals[catKey] !== undefined) {
+          snp1.categoryTotals[catKey] = snp1.round2(minusMoney(snp1.categoryTotals[catKey], value));
+          if (Math.abs(snp1.categoryTotals[catKey]) < 0.01) delete snp1.categoryTotals[catKey];
         }
         accounts.splice(i, 1);
       }
     }
   };
-  stripPayrollEntries(forUsAccounts, "asset");
-  stripPayrollEntries(onUsAccounts, "liability");
+  stripPayrollEntries(snp1.forUsAccounts, "asset");
+  stripPayrollEntries(snp1.onUsAccounts, "liability");
   return {
     done: false as const,
     snp1,
-    companyAccounts,
-    categoryTotals,
-    incomeAccounts,
-    expensesAccounts,
-    ledgerStock,
-    forUsAccounts,
-    companyId,
-    toDate,
-    round2,
-    onUsAccounts,
-    parties,
-    companyRecord,
-    currentCfaRate,
-    businessToday,
-    equityIncludedInNetPosition,
-    equity,
-    companySettings,
-    accountBalances,
-    netPositionCurrency,
-    _cacheKey,
+    companyAccounts: snp1.companyAccounts,
+    categoryTotals: snp1.categoryTotals,
+    incomeAccounts: snp1.incomeAccounts,
+    expensesAccounts: snp1.expensesAccounts,
+    ledgerStock: snp1.ledgerStock,
+    forUsAccounts: snp1.forUsAccounts,
+    companyId: snp1.companyId,
+    toDate: snp1.toDate,
+    round2: snp1.round2,
+    onUsAccounts: snp1.onUsAccounts,
+    parties: snp1.parties,
+    companyRecord: snp1.companyRecord,
+    currentCfaRate: snp1.currentCfaRate,
+    businessToday: snp1.businessToday,
+    equityIncludedInNetPosition: snp1.equityIncludedInNetPosition,
+    equity: snp1.equity,
+    companySettings: snp1.companySettings,
+    accountBalances: snp1.accountBalances,
+    netPositionCurrency: snp1.netPositionCurrency,
+    _cacheKey: snp1._cacheKey,
     forUsBreakdown,
     onUsBreakdown,
     expensesBreakdown,
     incomeBreakdown,
     inventoryExcludedAnomalyValue,
+  };
+}
+
+function buildIncomeKey(indirect: boolean) {
+  return indirect ? "income_Indirect Income" : "income_Sales/Revenue";
+}
+
+function buildIsPayrollPayableAccount() {
+  return (acc: { name?: string | null; code?: string | null }) => {
+    const name = (acc.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const code = (acc.code || "").trim().toUpperCase();
+    return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
   };
 }

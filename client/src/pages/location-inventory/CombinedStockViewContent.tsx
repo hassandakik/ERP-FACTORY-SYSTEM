@@ -34,34 +34,7 @@ export function CombinedStockViewContent({
   const mhd = useContext(MhdSales);
   return (
     <MobileCardsTable {...mobileCards.tableProps} className="w-full text-sm border-collapse">
-      <thead className="sticky top-0 z-30 bg-muted">
-        <tr className="bg-muted/60 border-b">
-          <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap sticky start-0 bg-muted/60 z-10">
-            {renderColumnHeader("name")}
-          </th>
-          {uniqueCategories.length > 0 && (
-            <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-              {renderColumnHeader("category")}
-            </th>
-          )}
-          {visibleLocations.map((loc) => (
-            <th key={loc.name} className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-              {renderColumnHeader(`location:${loc.id}`)}
-            </th>
-          ))}
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-s">
-            {renderColumnHeader("totalQty")}
-          </th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-            {renderColumnHeader("avgCost")}
-          </th>
-          <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
-            {renderColumnHeader("totalValue")}
-          </th>
-          <SoldHeader />
-          <DraftHeader />
-        </tr>
-      </thead>
+      <CombinedStockHeadings {...{ renderColumnHeader, uniqueCategories, visibleLocations }} />
       <tbody className="divide-y divide-border">
         {(() => {
           const rows = [];
@@ -139,5 +112,45 @@ export function CombinedStockViewContent({
         </tr>
       </tfoot>
     </MobileCardsTable>
+  );
+}
+
+function CombinedStockHeadings({
+  renderColumnHeader,
+  uniqueCategories,
+  visibleLocations,
+}: Pick<
+  Parameters<typeof CombinedStockViewContent>[0],
+  "renderColumnHeader" | "uniqueCategories" | "visibleLocations"
+>) {
+  return (
+    <thead className="sticky top-0 z-30 bg-muted">
+      <tr className="bg-muted/60 border-b">
+        <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap sticky start-0 bg-muted/60 z-10">
+          {renderColumnHeader("name")}
+        </th>
+        {uniqueCategories.length > 0 && (
+          <th className="text-start px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+            {renderColumnHeader("category")}
+          </th>
+        )}
+        {visibleLocations.map((loc) => (
+          <th key={loc.name} className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+            {renderColumnHeader(`location:${loc.id}`)}
+          </th>
+        ))}
+        <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap border-s">
+          {renderColumnHeader("totalQty")}
+        </th>
+        <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+          {renderColumnHeader("avgCost")}
+        </th>
+        <th className="text-end px-4 py-2.5 font-medium text-muted-foreground whitespace-nowrap">
+          {renderColumnHeader("totalValue")}
+        </th>
+        <SoldHeader />
+        <DraftHeader />
+      </tr>
+    </thead>
   );
 }

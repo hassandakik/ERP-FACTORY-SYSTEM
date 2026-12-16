@@ -3,8 +3,8 @@
  * weight still to load, loaded prices (per bale and per kg), the status
  * filters, and what each status and role can do.
  */
-import { screen, within } from "@testing-library/react";
-import { openVerify, orderDetail, verification, verifyAction } from "./pendingVerifyPage";
+import { screen,within } from "@testing-library/react";
+import { openVerify,orderDetail,verification,verifyAction } from "./pendingVerifyPage";
 
 const cells = (testId: string) =>
   within(screen.getByTestId(testId))

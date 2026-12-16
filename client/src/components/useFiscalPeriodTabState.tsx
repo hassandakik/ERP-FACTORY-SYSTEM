@@ -19,25 +19,7 @@ import type { FiscalPeriodClosure, LedgerAccount } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
-
-const fiscalCloseSchema = z
-  .object({
-    periodStartDate: z.string().min(1, "Start date is required"),
-    periodEndDate: z.string().min(1, "End date is required"),
-    retainedEarningsAccountId: z.string().min(1, "Retained earnings account is required"),
-    notes: z.string().optional(),
-  })
-  .refine(
-    (data) => {
-      const start = new Date(data.periodStartDate);
-      const end = new Date(data.periodEndDate);
-      return start <= end;
-    },
-    {
-      message: "Start date must be before or equal to end date",
-      path: ["periodEndDate"],
-    }
-  );
+import { fiscalCloseSchema } from "./fiscalCloseSchema";
 
 type FiscalCloseFormData = z.infer<typeof fiscalCloseSchema>;
 

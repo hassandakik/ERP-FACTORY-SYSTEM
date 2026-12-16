@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { REPORT, openOverview } from "./productionOverviewFixtures";
+import { screen,within } from "@testing-library/react";
+import { REPORT,openOverview } from "./productionOverviewFixtures";
 
 describe("Production grade cumulative value", () => {
   it("keeps all three chart cards in one shared grid with aligned legend fields", async () => {

@@ -1,4 +1,6 @@
-import { format, parseISO, subDays } from "date-fns";
+import { formatDatePattern as format } from "@/lib/format/dates";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { parseISO, subDays } from "date-fns";
 
 export function mhdQuery(ids: number[], period: string, from: string, to: string, today: string) {
   if (!ids.length || ids.length > 20) return null;
@@ -11,5 +13,5 @@ export function mhdQuery(ids: number[], period: string, from: string, to: string
     params.set("startDate", format(subDays(parseISO(today), Number(period) - 1), "yyyy-MM-dd"));
     params.set("endDate", today);
   }
-  return "/api/reports/item-market-analysis?" + params.toString();
+  return erpEndpoints.marketAnalysis + params.toString();
 }

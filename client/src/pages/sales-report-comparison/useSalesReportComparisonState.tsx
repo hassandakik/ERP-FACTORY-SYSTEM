@@ -170,23 +170,7 @@ export function useSalesReportComparisonModel() {
 
   const fmtQty = (n: number) => (n % 1 === 0 ? n.toFixed(0) : n.toFixed(2));
 
-  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
-    if (!totalQty) return "—";
-    return fmt(totalSales / totalQty);
-  };
-
-  const profitCell = (profit: number) => {
-    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
-    const sign = profit > 0 ? "+" : "";
-    return (
-      <span
-        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-      >
-        {sign}
-        {fmt(profit)}
-      </span>
-    );
-  };
+  const { fmtAvgPrice, profitCell } = buildProfitCell(fmt);
 
   const aiResultCell = (row: ItemRow) => {
     const verdict = getAiResult(row, displayCompanies);
@@ -200,13 +184,11 @@ export function useSalesReportComparisonModel() {
     );
   };
 
+  const dateRange = { startDate, setStartDate, endDate, setEndDate };
   return {
     navigate,
     allCompanies,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
+    ...dateRange,
     selectedCodes,
     stockGroupFilter,
     setStockGroupFilter,
@@ -236,3 +218,24 @@ export function useSalesReportComparisonModel() {
 }
 
 export type SalesReportComparisonModel = ReturnType<typeof useSalesReportComparisonModel>;
+
+function buildProfitCell(fmt: (n: number) => string) {
+  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
+    if (!totalQty) return "—";
+    return fmt(totalSales / totalQty);
+  };
+
+  const profitCell = (profit: number) => {
+    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
+    const sign = profit > 0 ? "+" : "";
+    return (
+      <span
+        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
+      >
+        {sign}
+        {fmt(profit)}
+      </span>
+    );
+  };
+  return { fmtAvgPrice, profitCell };
+}

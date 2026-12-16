@@ -71,13 +71,7 @@ export async function serveCompleteHistory<T>(
   const offset = integer(req.query.historyOffset, 0, COMPLETE_HISTORY_ROW_LIMIT);
   const limit = integer(req.query.historyLimit, 500, 1000);
   const token = req.query.historyToken;
-  if (
-    offset === null ||
-    limit === null ||
-    limit < 1 ||
-    (token !== undefined && (typeof token !== "string" || token.length > 2048)) ||
-    (token === undefined && offset !== 0)
-  )
+  if (offset === null || limit === null || invalidHistoryPage(offset, limit, token))
     return res.status(400).json({ message: "Invalid history page request." });
   const scope = continuousCursorScope("complete-history", {
     userId: context.userId,
@@ -140,6 +134,14 @@ export async function serveCompleteHistory<T>(
     nextOffset: nextOffset < entry.items.length ? nextOffset : null,
     metadata: offset === 0 ? entry.metadata : null,
   });
+}
+
+function invalidHistoryPage(offset: number, limit: number, token: unknown) {
+  return (
+    limit < 1 ||
+    (token !== undefined && (typeof token !== "string" || token.length > 2048)) ||
+    (token === undefined && offset !== 0)
+  );
 }
 
 export function sendHistoryCapacityError(res: Response, error: unknown): boolean {

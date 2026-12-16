@@ -13,17 +13,17 @@
  *     company-keyed bale-product-history read) for both
  *     FactoryBaleProductAllMonths and FactoryBaleProductMonthDetail.
  */
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { FactoryBaleProductAllMonths, FactoryBaleProductMonthDetail } from "@/pages/factory/FactoryBaleProductHistory";
+import { act,cleanup,screen,waitFor } from "@testing-library/react";
+import { afterEach,describe,expect,it } from "vitest";
+import { FactoryBaleProductAllMonths,FactoryBaleProductMonthDetail } from "@/pages/factory/FactoryBaleProductHistory";
 import type { BaleItem } from "@/pages/factory/bale-product-history/types";
 import {
-  COMPANY_A,
-  COMPANY_B,
-  fullAccessFor,
-  perCompany,
-  renderWithCompanySwitch,
-  type CompanySwitchOptions,
+COMPANY_A,
+COMPANY_B,
+fullAccessFor,
+perCompany,
+renderWithCompanySwitch,
+type CompanySwitchOptions,
 } from "./companySwitchHarness";
 
 const BASE = "/factory/bale-product-history/7/9/2026";

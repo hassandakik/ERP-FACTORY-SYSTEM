@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["client/**/*", "shared/**/*", "client/**/*.d.ts", "server/**/*.d.ts"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/typescript/check-client.tsbuildinfo"
+  }
+}

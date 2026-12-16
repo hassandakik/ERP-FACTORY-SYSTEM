@@ -1,34 +1,7 @@
-/**
- * The arithmetic behind the ERP Net Position sales-profit comparison: how
- * Sales Report cost profit, Analytics indirect expenses and the company's
- * identified adjustments bridge to the Net Position balance or movement.
- * Pure functions over the two reports, so the card only fetches and renders.
- */
-import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import type { selectExpensePeriodReport } from "../analyticslegacy/useAnalyticsLegacyWithExpenseParents";
-
-export type SalesProfitReconciliation = {
-  whatWeHave: number;
-  whatWeOwe: number;
-  opening?: number;
-  closing?: number;
-  historicalStockDifference?: number;
-  kinshasa?: {
-    basis?: ErpNetPositionReconciliation["kinshasaBasis"];
-    accessCash: number;
-    salesReturns: number;
-    postedSales: number;
-    exactCost?: number;
-  };
-  jnahIncome?: { accessMoney: number; salesReturns: number };
-  mali?: { ledgerBasis?: number };
-  zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
-  assets?: ReadonlyArray<{ name: string; value: number }>;
-  liabilities?: ReadonlyArray<{ name: string; value: number }>;
-  beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
-  auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
-};
+import { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
+export { type SalesProfitReconciliation } from "./SalesProfitReconciliation";
 
 type SalesTotals = { totalSales: number; totalCost: number; costProfit: number };
 type IndirectExpenses = ReturnType<typeof selectExpensePeriodReport>;

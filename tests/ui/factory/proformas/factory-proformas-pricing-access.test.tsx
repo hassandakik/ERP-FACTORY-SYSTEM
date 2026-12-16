@@ -2,9 +2,9 @@
  * Re-pricing an expanded proforma (agreed, selling prices only), its
  * export errors, and what View Only and Create Only users may still do.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen,waitFor } from "@testing-library/react";
 import { respond } from "../../pageHarness";
-import { SUMMER, WINTER, expand, openProformas } from "./factoryProformasPage";
+import { SUMMER,WINTER,expand,openProformas } from "./factoryProformasPage";
 
 const APPLY = "/api/factory/customer-proformas/11";
 

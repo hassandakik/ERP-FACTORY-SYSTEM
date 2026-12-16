@@ -233,7 +233,7 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
     topics = ["factory"];
   } else if (startsWithAny(path, ["/api/containers", "/api/import", "/api/sp"])) {
     topics = ["containers", "inventory", "accounting"];
-  } else if (path === "/api/user-presence" || path.startsWith("/api/user-presence/")) {
+  } else if (matchesPath(path)) {
     topics = ["presence"];
   } else if (
     startsWithAny(path, [
@@ -256,4 +256,8 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
     ...(topics ? { topics } : {}),
     ...(locationIds ? { locationIds } : {}),
   };
+}
+
+function matchesPath(path: string) {
+  return path === "/api/user-presence" || path.startsWith("/api/user-presence/");
 }

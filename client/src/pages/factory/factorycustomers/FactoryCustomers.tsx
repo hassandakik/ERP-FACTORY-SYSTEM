@@ -200,14 +200,7 @@ export default function FactoryCustomers() {
           ) : (
             <div className="table-responsive">
               <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30">
-                  <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-                      Name
-                    </TableHead>
-                    <TableHead className="w-[80px] py-2"></TableHead>
-                  </TableRow>
-                </TableHeader>
+                {renderTableHeader()}
                 <TableBody>
                   {deletedCustomers.map((customer) => (
                     <TableRow key={customer.id} data-testid={`row-deleted-customer-${customer.id}`}>
@@ -274,5 +267,16 @@ export default function FactoryCustomers() {
         }
       />
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted border-b-2 border-border/60 hover:bg-muted">
+        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">Name</TableHead>
+        <TableHead className="w-[80px] py-2"></TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

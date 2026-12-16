@@ -1,8 +1,8 @@
 import { defined } from "@shared/defined";
 import type { PropsWithChildren } from "react";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act,cleanup,renderHook,waitFor } from "@testing-library/react";
+import { focusManager,QueryClient,QueryClientProvider } from "@tanstack/react-query";
+import { afterEach,beforeEach,expect,it,vi } from "vitest";
 import { useFactoryNetPositionReport } from "@/pages/factory/factorynetposition/useFactoryNetPositionReport";
 import { useFactoryNetPositionDetailsState } from "@/pages/factory/factorynetposition/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";

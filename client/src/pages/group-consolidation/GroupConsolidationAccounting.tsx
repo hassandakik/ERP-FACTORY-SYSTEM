@@ -10,6 +10,7 @@ import {
 import { GroupConsolidationMemberTrialBalanceCard } from "./GroupConsolidationMemberTrialBalanceCard";
 import { GroupConsolidationAccountingHeader } from "./GroupConsolidationAccountingHeader";
 import { GroupConsolidationScopeCard } from "./GroupConsolidationScopeCard";
+import { ConsolidatedLedgerCard } from "./ConsolidatedLedgerCard";
 
 /** Company selection and period of the report; a change starts the trial balance with no column rules. */
 function trialScope(chosen: number[], from: string, asOf: string) {
@@ -88,67 +89,7 @@ export default function GroupConsolidationAccounting() {
       )}
       {!report.isError && ready && report.data && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Consolidated ledger — provisional USD</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {(
-                  [
-                    ["Total assets", report.data.totals.assetsUsd],
-                    ["Total liabilities", report.data.totals.liabilitiesUsd],
-                    ["Total equity", report.data.totals.equityUsd],
-                    ["Period income", report.data.totals.periodIncomeUsd],
-                    ["Period cost of sales", report.data.totals.periodCostOfSalesUsd],
-                    ["Period operating expenses", report.data.totals.periodOperatingExpensesUsd],
-                    [
-                      "Period result (pre internal-sale elimination)",
-                      report.data.totals.periodResultBeforeInternalSalesEliminationUsd,
-                    ],
-                    ["Unmatched intercompany balances", report.data.totals.unmatchedIntercompanyUsd],
-                  ] as Array<[string, string]>
-                ).map(([title, value]) => (
-                  <div key={title}>
-                    <p className="text-xs text-muted-foreground">{title}</p>
-                    <p className="font-semibold text-lg tabular-nums">{value}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Original debits</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.grossDebitUsd}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Original credits</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.grossCreditUsd}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Presentation-only elimination</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.eliminationDebitUsd} per side</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Adjusted debits</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.adjustedDebitUsd}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Adjusted credits</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.adjustedCreditUsd}</p>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Unbalanced difference</span>
-                  <p className="font-medium tabular-nums">{report.data.totals.adjustedUnbalancedUsd}</p>
-                </div>
-              </div>
-              <p className="text-sm font-semibold">This is not a certified consolidated financial statement.</p>
-              {report.data.certification.blockers.map((w, i) => (
-                <p className="text-xs text-muted-foreground" key={i}>
-                  • {w}
-                </p>
-              ))}
-            </CardContent>
-          </Card>
+          <ConsolidatedLedgerCard report={{ data: report.data }} />
           <TabsList aria-label="Consolidation views">
             {(["pairs", "trial", "transfers", "workpaper"] as const).map((t) => (
               <TabsTrigger key={t} value={t}>

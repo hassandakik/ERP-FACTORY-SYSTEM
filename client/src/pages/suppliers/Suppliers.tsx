@@ -161,18 +161,7 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
       {/* Supplier list */}
       {!isLoading && supplierRules.controls}
       {isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="rounded-xl border bg-card p-4 flex items-center gap-4">
-              <Skeleton className="w-10 h-10 rounded-lg shrink-0" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-40 rounded-sm" />
-                <Skeleton className="h-3 w-24 rounded-sm" />
-              </div>
-              <Skeleton className="h-6 w-28 rounded-md" />
-            </div>
-          ))}
-        </div>
+        renderSuppliersDiv()
       ) : isError && suppliers.length === 0 ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
       ) : suppliers.length === 0 ? (
@@ -255,6 +244,23 @@ export default function Suppliers({ embedded = false }: { embedded?: boolean } =
           await deleteMutation.mutateAsync(supplierToDelete.id);
         }}
       />
+    </div>
+  );
+}
+
+function renderSuppliersDiv() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="rounded-xl border bg-card p-4 flex items-center gap-4">
+          <Skeleton className="w-10 h-10 rounded-lg shrink-0" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-40 rounded-sm" />
+            <Skeleton className="h-3 w-24 rounded-sm" />
+          </div>
+          <Skeleton className="h-6 w-28 rounded-md" />
+        </div>
+      ))}
     </div>
   );
 }

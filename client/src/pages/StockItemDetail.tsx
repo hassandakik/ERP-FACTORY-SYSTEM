@@ -171,33 +171,7 @@ export default function StockItemDetail() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2" data-testid="button-location-filter">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span>{selectedLocation === "all" ? "All Locations" : selectedLocation}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-52">
-              <DropdownMenuItem
-                onClick={() => setSelectedLocation("all")}
-                className={selectedLocation === "all" ? "bg-accent" : ""}
-              >
-                All Locations
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {locationOptions.map((location) => (
-                <DropdownMenuItem
-                  key={location}
-                  onClick={() => setSelectedLocation(location)}
-                  className={selectedLocation === location ? "bg-accent" : ""}
-                >
-                  {location}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {renderButtonLocationFilter(selectedLocation, setSelectedLocation, locationOptions)}
 
           {preset === "custom" && (
             <>
@@ -275,5 +249,41 @@ export default function StockItemDetail() {
         />
       )}
     </div>
+  );
+}
+
+function renderButtonLocationFilter(
+  selectedLocation: string,
+  setSelectedLocation: React.Dispatch<React.SetStateAction<string>>,
+  locationOptions: string[]
+) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2" data-testid="button-location-filter">
+          <MapPin className="h-4 w-4 text-muted-foreground" />
+          <span>{selectedLocation === "all" ? "All Locations" : selectedLocation}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52">
+        <DropdownMenuItem
+          onClick={() => setSelectedLocation("all")}
+          className={selectedLocation === "all" ? "bg-accent" : ""}
+        >
+          All Locations
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {locationOptions.map((location) => (
+          <DropdownMenuItem
+            key={location}
+            onClick={() => setSelectedLocation(location)}
+            className={selectedLocation === location ? "bg-accent" : ""}
+          >
+            {location}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

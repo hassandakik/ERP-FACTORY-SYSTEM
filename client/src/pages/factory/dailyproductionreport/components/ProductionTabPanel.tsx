@@ -1,24 +1,10 @@
-import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import "./production-overview-premium-skin.css";
 import "./production-overview-premium-kpis.css";
-import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { productionOverviewExport } from "./productionOverviewExport";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
-import { ChevronRight, ChevronLeft, CalendarDays, Tag } from "lucide-react";
-import type { Preset } from "../types";
-import { labelled } from "../../shared/factoryA11yProps";
-import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
-
-// Same grade grouping, but Wipers & Garbage is dropped so the remaining grades
-// add up to 100% of saleable production.
-const classifyByGradeExclWipers = (name: string): string => {
-  const group = classifyByGrade(name);
-  return group === "Wipers & Garbage" ? "__skip__" : group;
-};
+import { Tag } from "lucide-react";
+import { GRADE_COLORS,GRADE_ORDER,classifyByGrade } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
@@ -26,36 +12,37 @@ import { MiniPieChart } from "./MiniPieChart";
 import { ProductionGradeCumulativeValue } from "./ProductionGradeCumulativeValue";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { SalaryOverviewSection } from "./SalaryOverviewSection";
-import { ProductionTabPanelSection, useProductionTabPanelState } from "./ProductionTabPanelSection";
+import { ProductionTabPanelSection,useProductionTabPanelState } from "./ProductionTabPanelSection";
 import {
-  ProductionTabPanelCardSummaryBar,
-  ProductionTabPanelExpandableCardSection,
+ProductionTabPanelCardSummaryBar,
+ProductionTabPanelExpandableCardSection,
 } from "./ProductionTabPanelCardSummaryBar";
+import { ProductionControls } from "./ProductionControls";
+
+// Same grade grouping, but Wipers & Garbage is dropped so the remaining grades
+// add up to 100% of saleable production.
+const classifyByGradeExclWipers = (name: string): string => {
+  const group = classifyByGrade(name);
+  return group === "Wipers & Garbage" ? "__skip__" : group;
+};
 
 export function ProductionTabPanel(props: { report: DailyProductionReportState }) {
+  const panelState = useProductionTabPanelState(props);
   const {
     costsHidden,
-    customFrom,
-    customTo,
     data,
     isLoading,
     isOwner,
-    preset,
-    presets,
     productionProfitMarginPct,
     productionProfitValue,
     report,
     selectedMixBatch,
     selectedMixBatchError,
     selectedMixBatchId,
-    setCustomFrom,
-    setCustomTo,
-    setPreset,
     setSelectedMixBatchId,
     showMoneySummary,
-    stepDates,
     valuationMode,
-  } = useProductionTabPanelState(props);
+  } = panelState;
   return (
     <>
       {/* ── Production tab ── */}
@@ -63,71 +50,8 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         value="production"
         className="factory-production-premium flex-1 overflow-y-auto p-4 gap-3 flex flex-col mt-0 data-[state=inactive]:hidden"
       >
-        <div className="production-premium-topbar">
-          <div className="production-premium-heading">
-            <h2>
-              Production <span>Overview</span>
-            </h2>
-            <p>Monitor production, batches, costs and profitability</p>
-          </div>
-          <div className="production-premium-controls">
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={() => stepDates(-1)}
-              data-testid="button-date-prev"
-              title="Previous day"
-            >
-              <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
-            </Button>
-
-            <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
-              <SelectTrigger className="w-40" aria-label="Report period" data-testid="select-preset">
-                <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {presets.map((p) => (
-                  <SelectItem key={p.key} value={p.key} data-testid={`option-preset-${p.key}`}>
-                    {p.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {preset === "custom" && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <input
-                  type="date"
-                  value={customFrom}
-                  onChange={(e) => setCustomFrom(e.target.value)}
-                  className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-                  {...labelled("From", "input-custom-from")}
-                />
-                <span className="text-muted-foreground text-sm">to</span>
-                <input
-                  type="date"
-                  value={customTo}
-                  onChange={(e) => setCustomTo(e.target.value)}
-                  className="border rounded-md px-2 py-1 text-sm bg-background text-foreground"
-                  {...labelled("To", "input-custom-to")}
-                />
-              </div>
-            )}
-
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={() => stepDates(1)}
-              data-testid="button-date-next"
-              title="Next day"
-            >
-              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-            </Button>
-
-            <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />
-          </div>
-        </div>
+        {/* Presentation-only controls: existing date and valuation handlers are unchanged. */}
+        <ProductionControls state={panelState} />
 
         {/* Production charts — derived from exactly the same report data as before. */}
         {!isLoading &&
@@ -276,26 +200,5 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         errorMessage={selectedMixBatchError ? "Unable to load this mix batch's details. Please try again." : null}
       />
     </>
-  );
-}
-
-function ProductionOverviewExportMenu({
-  data,
-  costsHidden,
-  valuationMode,
-}: Pick<ReturnType<typeof useProductionTabPanelState>, "data" | "costsHidden" | "valuationMode">) {
-  const projection = useUsdReportProjection();
-  const overviewExport = productionOverviewExport(data, costsHidden, valuationMode, projection);
-  return (
-    <RowsExportMenu
-      title="Production Overview"
-      sheetName="Products"
-      rows={overviewExport.products}
-      columns={overviewExport.productColumns}
-      extraSheets={[{ name: "Mix Batches", rows: overviewExport.batches, columns: overviewExport.batchColumns }]}
-      period={{ from: data?.from ?? null, to: data?.to ?? null }}
-      currencyCode={projection.currencyCode}
-      resource="factory.production"
-    />
   );
 }

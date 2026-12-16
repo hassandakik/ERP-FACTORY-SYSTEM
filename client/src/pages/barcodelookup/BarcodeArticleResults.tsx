@@ -108,25 +108,7 @@ export function BarcodeArticleResults({
       {referenceRules.controls && <div className="px-4 pt-3">{referenceRules.controls}</div>}
       {articleResult.labelPrints.length > 0 ? (
         <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-muted dark:border-blue-500/20">
-            <TableRow>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Reference No.
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Approx. Weight (KG)
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Printed At
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Status
-              </TableHead>
-              <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Scanned
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+          {renderTableHeader()}
           <TableBody>
             {referenceRules.noMatches && (
               <TableRow>
@@ -190,5 +172,25 @@ export function BarcodeArticleResults({
         </div>
       )}
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 border-b-2 border-blue-200 bg-muted dark:border-blue-500/20">
+      <TableRow>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          Reference No.
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          Approx. Weight (KG)
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          Printed At
+        </TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</TableHead>
+        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Scanned</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

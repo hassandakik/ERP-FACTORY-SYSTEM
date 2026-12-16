@@ -86,7 +86,7 @@ export function applyCurrentBalanceSheetFxOverlay(
       continue;
     }
     const { side, line } = matches[0];
-    const signedBook = new Decimal(line.balance).mul(side === "assets" ? 1 : -1);
+    const signedBook = buildSignedBook(line, side);
     if (!reportRowMatchesBook(signedBook, val)) {
       skipped.push({ key: val.accountKey, reason: "historical_usd_mismatch" });
       continue;
@@ -149,4 +149,8 @@ export function applyCurrentBalanceSheetFxOverlay(
     skipped,
     translationDifferenceUsd: difference.toDecimalPlaces(6).toFixed(6),
   };
+}
+
+function buildSignedBook(line: MonetaryBalanceSheetLine, side: "assets" | "liabilities") {
+  return new Decimal(line.balance).mul(side === "assets" ? 1 : -1);
 }

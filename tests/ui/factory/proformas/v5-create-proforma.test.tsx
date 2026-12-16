@@ -2,10 +2,10 @@
  * Full-page V5 Create Proforma: loads the whole allocation snapshot, totals the
  * quantities typed per product, refuses an incomplete proforma, and posts the exact one.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { chooseOption } from "./factoryProformasPage";
-import { ALLOCATION_URL, openCreate, snapshot, tile, typeQty } from "./v5ProformaPage";
+import { ALLOCATION_URL,openCreate,snapshot,tile,typeQty } from "./v5ProformaPage";
 
 const CREATE_URL = "/api/factory/v5/proforma-with-loading";
 

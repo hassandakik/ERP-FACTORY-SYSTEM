@@ -1,3 +1,4 @@
+import { renderTableBody } from "./renderTableBody";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
@@ -18,7 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { fmt } from "./FactoryEmployeeWithdrawalsTabHelpers";
@@ -30,7 +31,10 @@ const employeeColumns = defineLoadedTableColumns(
   ["employee", "code"] as const,
   { employee: "Employee", code: "Code" },
   { employee: "text", code: "text" },
-  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code }
+  {
+    employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
+    code: (r: EmployeeRow) => r.code,
+  }
 );
 
 export default function FactoryEmployeeWithdrawalsTab() {
@@ -61,9 +65,14 @@ export default function FactoryEmployeeWithdrawalsTab() {
   } = useFactoryEmployeeWithdrawalsTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !singleOpen && !bulkOpen;
-  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-balances", "Employee column filters");
+  const rules = useToolbarColumnRules(
+    ready ? employees : [],
+    employeeColumns,
+    JSON.stringify([company?.id, company?.role, ready]),
+    "employee-balances",
+    "Employee column filters"
+  );
   const shown = ready ? rules.filteredRows : employees;
-
 
   return (
     <div className="space-y-4">
@@ -83,8 +92,16 @@ export default function FactoryEmployeeWithdrawalsTab() {
         )}
       </div>
 
-      {listComplete ? rules.controls : employeesData && <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
-      {ready && rules.active && !shown.length && <p className="text-sm text-muted-foreground">No matching employees.</p>}
+      {listComplete
+        ? rules.controls
+        : employeesData && (
+            <p className="text-xs text-muted-foreground">
+              The complete employee directory is not confirmed. Column filters are unavailable.
+            </p>
+          )}
+      {ready && rules.active && !shown.length && (
+        <p className="text-sm text-muted-foreground">No matching employees.</p>
+      )}
       {isError && !employeesData ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       ) : employees.length === 0 ? (
@@ -108,39 +125,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                     <TableHead />
                   </TableRow>
                 </TableHeader>
-                <TableBody>
-                  {shown.map((emp) => {
-                    const bal = parseFloat(emp.currentBalance || "0");
-                    return (
-                      <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
-                        <TableCell className="font-medium">
-                          {emp.firstName} {emp.lastName}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{emp.code || "—"}</TableCell>
-                        <TableCell
-                          className={`text-end font-mono ${bal < 0 ? "text-destructive-soft-foreground" : ""}`}
-                        >
-                          {fmt(emp.currentBalance)}
-                        </TableCell>
-                        <TableCell>
-                          {recordChanges.allowed && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setSingleForm((f) => ({ ...f, employeeId: String(emp.id) }));
-                                setSingleOpen(true);
-                              }}
-                              data-testid={`button-withdraw-${emp.id}`}
-                            >
-                              <ArrowDownCircle className="h-3 w-3 me-1" /> Withdraw
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
+                {renderTableBody(shown, recordChanges, setSingleForm, setSingleOpen)}
               </Table>
             </div>
             <div className="sm:hidden space-y-2 p-3">

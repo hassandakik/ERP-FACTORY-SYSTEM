@@ -56,24 +56,12 @@ export function useItemMarketAnalysisData() {
 
   const multiCompany = selectedCompanyIds.length > 1;
 
-  const toggleCompany = (companyId: number) => {
-    setSelectedCompanyIds((current) => {
-      if (current.includes(companyId)) {
-        return current.length === 1 ? current : current.filter((id) => id !== companyId);
-      }
-      return [...current, companyId];
-    });
-    setExpandedItemCode(null);
-    setExpandedSalePriceKey(null);
-  };
-
-  const toggleStockGroup = (groupName: string) => {
-    setSelectedStockGroupNames((current) =>
-      current.includes(groupName) ? current.filter((name) => name !== groupName) : [...current, groupName]
-    );
-    setExpandedItemCode(null);
-    setExpandedSalePriceKey(null);
-  };
+  const { toggleCompany, toggleStockGroup } = buildToggleStockGroup(
+    setSelectedCompanyIds,
+    setExpandedItemCode,
+    setExpandedSalePriceKey,
+    setSelectedStockGroupNames
+  );
 
   const queryUrl = useMemo(() => {
     const params = new URLSearchParams();
@@ -168,6 +156,7 @@ export function useItemMarketAnalysisData() {
   );
   const rows = isLoading ? toolbarRows : columnRules.filteredRows;
 
+  const reportFilters = { period, setPeriod, search, setSearch, debouncedSearch };
   return {
     columnRules,
     selectedCompany,
@@ -175,11 +164,7 @@ export function useItemMarketAnalysisData() {
     toast,
     isExporting,
     setIsExporting,
-    period,
-    setPeriod,
-    search,
-    setSearch,
-    debouncedSearch,
+    ...reportFilters,
     selectedStockGroupNames,
     setSelectedStockGroupNames,
     stockGroupPopoverOpen,
@@ -212,4 +197,31 @@ export function useItemMarketAnalysisData() {
     stockGroups,
     rows,
   };
+}
+
+function buildToggleStockGroup(
+  setSelectedCompanyIds: React.Dispatch<React.SetStateAction<number[]>>,
+  setExpandedItemCode: React.Dispatch<React.SetStateAction<string | null>>,
+  setExpandedSalePriceKey: React.Dispatch<React.SetStateAction<string | null>>,
+  setSelectedStockGroupNames: React.Dispatch<React.SetStateAction<string[]>>
+) {
+  const toggleCompany = (companyId: number) => {
+    setSelectedCompanyIds((current) => {
+      if (current.includes(companyId)) {
+        return current.length === 1 ? current : current.filter((id) => id !== companyId);
+      }
+      return [...current, companyId];
+    });
+    setExpandedItemCode(null);
+    setExpandedSalePriceKey(null);
+  };
+
+  const toggleStockGroup = (groupName: string) => {
+    setSelectedStockGroupNames((current) =>
+      current.includes(groupName) ? current.filter((name) => name !== groupName) : [...current, groupName]
+    );
+    setExpandedItemCode(null);
+    setExpandedSalePriceKey(null);
+  };
+  return { toggleCompany, toggleStockGroup };
 }

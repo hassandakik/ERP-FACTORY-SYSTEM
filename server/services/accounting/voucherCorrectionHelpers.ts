@@ -1,23 +1,11 @@
-import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 // Extracted from ./voucherCorrection.ts
 import { sql } from "drizzle-orm";
 import type { Response } from "express";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { HttpError } from "../../lib/httpError";
 import { logger } from "../../lib/logger";
 import { STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, readVoucherEditVersion } from "./voucher/voucherEditVersion";
-import {
-  isIntercompanyPairedVoucher,
-  INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
-  isRetailSackVoucher,
-  RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
-} from "../../lib/migratedVoucherGuard";
-import {
-  hasClosedPosCorrectionHistoryTx,
-  isClosedPosCorrectionVoucher,
-  CLOSED_POS_CORRECTION_IMMUTABLE,
-} from "./closedPosCorrectionProtection";
+import { hasClosedPosCorrectionHistoryTx, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
 import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
@@ -30,12 +18,8 @@ import {
 import { type AuditChanges } from "../audit";
 import { getDatabaseScopeRuntimeContext } from "../security/databaseScopeRuntimeContext";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { isDispatchFinancialVoucherTx } from "../factory/dispatchTripFinancialGuards";
-import {
-  isFxAgentSettlementVoucherTx,
-  FX_AGENT_VOUCHER_LOCKED,
-  FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "./shared/fxAgentVoucherLock";
+import { VoucherCorrectionError, requireExternallyEditableVoucher } from "./requireExternallyEditableVoucher";
+export { VoucherCorrectionError } from "./requireExternallyEditableVoucher";
 
 export const VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD = "VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD";
 
@@ -53,23 +37,6 @@ export const VOUCHER_CORRECTION_MESSAGES = {
   reversalDateClosed: "The reversal date is in a closed period. Choose a date in an open period.",
   reversalDateInvalid: "The reversal date must be a YYYY-MM-DD date.",
 } as const;
-
-/** A refusal of the correction policy, with a stable code for the UI. */
-export class VoucherCorrectionError extends HttpError {
-  constructor(
-    statusCode: number,
-    readonly code: string,
-    message: string,
-    readonly details: Record<string, unknown> = {}
-  ) {
-    super(statusCode, message);
-    this.name = "VoucherCorrectionError";
-  }
-
-  body(): Record<string, unknown> {
-    return { code: this.code, message: this.message, ...this.details };
-  }
-}
 
 /** The latest closed date of the company's books (inclusive), or null when nothing is closed. */
 export async function companyClosedThroughTx(
@@ -159,40 +126,6 @@ export interface VoucherEditContext {
   /** Header and lines before the edit, for recordVoucherEditAuditTx. */
   before: VoucherAuditState;
   closedThrough: string | null;
-}
-
-async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
-  if (voucher.sourceModule === "ERP_MANAGEMENT_REVERSAL")
-    throw new VoucherCorrectionError(
-      409,
-      "MANAGEMENT_REVERSAL_IMMUTABLE",
-      "Edit the linked replacement voucher instead."
-    );
-  if (isClosedPosCorrectionVoucher(voucher))
-    throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, {
-      voucherId,
-    });
-  if (isRetailSackVoucher(voucher) || (await isTrackedRetailPosVoucherTx(tx, voucher.companyId, voucher))) {
-    throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, {
-      voucherId,
-    });
-  }
-  if (isIntercompanyPairedVoucher(voucher)) {
-    throw new VoucherCorrectionError(409, "IC_VOUCHER_IMMUTABLE", INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE, {
-      voucherId,
-    });
-  }
-  if (await isDispatchFinancialVoucherTx(tx, voucher.companyId, voucherId)) {
-    throw new VoucherCorrectionError(
-      409,
-      "DISPATCH_TRIP_VOUCHER_LOCKED",
-      "This voucher belongs to a finalized Factory truck. Correct it through the Dispatch Management financial reversal workflow.",
-      { voucherId }
-    );
-  }
-  if (await isFxAgentSettlementVoucherTx(tx, voucher.companyId, [voucherId])) {
-    throw new VoucherCorrectionError(409, FX_AGENT_VOUCHER_LOCKED, FX_AGENT_VOUCHER_LOCKED_MESSAGE, { voucherId });
-  }
 }
 
 export const PROPERTIES_CUTOVER_VOUCHER_LOCK_MESSAGE =

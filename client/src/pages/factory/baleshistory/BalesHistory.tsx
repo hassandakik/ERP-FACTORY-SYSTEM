@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { Package, Lock } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -21,13 +21,13 @@ import { BalesHistoryDialog4 } from "./components/BalesHistoryDialog4";
 import { BalesHistoryDialog5 } from "./components/BalesHistoryDialog5";
 import { useBalesHistoryState, type EmbeddablePageProps } from "./useBalesHistoryState";
 import { BalesHistorySection, BalesHistoryRemovalAuthFields } from "./BalesHistorySection";
-import { EmptyState } from "@/components/ui/page-state";
 import { BalesHistoryBulkActions } from "./BalesHistoryBulkActions";
 import { BalesHistoryTable } from "./BalesHistoryTable";
 import { BalesHistoryColumnFilters } from "./BalesHistoryColumnFilters";
 import { BalesHistoryPagination } from "./BalesHistoryPagination";
 import type { BaleRow } from "./useBalesHistoryModelTypes";
 import { API } from "@/lib/api/endpoints";
+import { BaleResults } from "./BaleResults";
 
 function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
   return useMemo(() => {
@@ -35,36 +35,6 @@ function useSelectedInStockIds(rows: BaleRow[] | null, selected: Set<number>) {
     const inStock = new Set(rows.filter(({ bale }) => bale.status === "IN_STOCK").map(({ bale }) => bale.id));
     return Array.from(selected).filter((id) => inStock.has(id));
   }, [rows, selected]);
-}
-
-function BaleResults({
-  isLoading,
-  isEmpty,
-  searchTerm,
-  children,
-}: {
-  isLoading: boolean;
-  isEmpty: boolean;
-  searchTerm: string;
-  children: ReactNode;
-}) {
-  if (isLoading) {
-    return (
-      <div role="status" aria-label="Loading bales">
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-  if (isEmpty) {
-    return (
-      <EmptyState
-        icon={Package}
-        title="No bales found"
-        description={searchTerm ? "Try a different search term" : undefined}
-      />
-    );
-  }
-  return children;
 }
 
 /** `embedded`: rendered as the Bales hub "History" tab, whose PageHeader already titles the page. */

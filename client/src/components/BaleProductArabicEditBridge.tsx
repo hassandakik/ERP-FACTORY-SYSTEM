@@ -100,9 +100,7 @@ export function BaleProductArabicEditBridge() {
       if (!target) {
         target = document.createElement("div");
         target.dataset.bilingualPencilFields = "true";
-        const footer = Array.from(nextDialog.querySelectorAll<HTMLElement>("div")).find(
-          (element) => element.className.includes("justify-end") && element.querySelector("button")
-        );
+        const footer = findDialogFooter(nextDialog);
         if (footer?.parentElement) footer.parentElement.insertBefore(target, footer);
         else nextDialog.appendChild(target);
       }
@@ -228,5 +226,11 @@ export function BaleProductArabicEditBridge() {
       </div>
     </div>,
     mountNode
+  );
+}
+
+function findDialogFooter(nextDialog: HTMLElement) {
+  return Array.from(nextDialog.querySelectorAll<HTMLElement>("div")).find(
+    (element) => element.className.includes("justify-end") && element.querySelector("button")
   );
 }

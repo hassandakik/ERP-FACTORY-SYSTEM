@@ -249,6 +249,7 @@ export function useRentalPaymentsLogState({
       onCopy={() => void (isFullHistory ? copyFullHistory() : copyHistory())}
     />
   );
+  const paymentFilters = { search, setSearch, period, setPeriod };
   return {
     selectedCompany,
     recordChanges,
@@ -265,10 +266,7 @@ export function useRentalPaymentsLogState({
     filtered,
     columnRuleControls: columnRules.controls,
     columnRulesActive: columnRules.active,
-    search,
-    setSearch,
-    period,
-    setPeriod,
+    ...paymentFilters,
     selectedUnit,
     setSelectedUnit,
     selectedTenant,

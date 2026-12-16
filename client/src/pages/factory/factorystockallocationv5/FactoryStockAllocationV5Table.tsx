@@ -70,27 +70,7 @@ export function FactoryStockAllocationV5Table({
                   <col style={{ width: "19%" }} />
                   <col style={{ width: "6%" }} />
                 </colgroup>
-                <thead>
-                  <tr className="sticky top-0 z-30 bg-muted text-foreground">
-                    <th className="sticky start-0 z-20 border-b border-e bg-muted px-4 py-3 text-start text-xs font-semibold">
-                      Product
-                    </th>
-                    <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-success-soft-foreground">
-                      Stock Available
-                    </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-warning-soft-foreground">
-                      Expected to Load
-                    </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-blue-600 dark:text-blue-400">
-                      Total Loaded
-                    </th>
-                    <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap">
-                      Available Balance
-                    </th>
-                    <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Action</th>
-                  </tr>
-                </thead>
+                {renderThead()}
                 {/* A focused-proforma link scrolls to its row, so every row stays mounted then. */}
                 <PrintAllRowsProvider value={model.focusProformaId != null}>
                   <DirectoryChunks
@@ -148,5 +128,31 @@ export function FactoryStockAllocationV5Table({
         </>
       )}
     </>
+  );
+}
+
+function renderThead() {
+  return (
+    <thead>
+      <tr className="sticky top-0 z-30 bg-muted text-foreground">
+        <th className="sticky start-0 z-20 border-b border-e bg-muted px-4 py-3 text-start text-xs font-semibold">
+          Product
+        </th>
+        <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-success-soft-foreground">
+          Stock Available
+        </th>
+        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-warning-soft-foreground">
+          Expected to Load
+        </th>
+        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap text-blue-600 dark:text-blue-400">
+          Total Loaded
+        </th>
+        <th className="px-2 py-3 text-center text-xs font-semibold border-b border-e whitespace-nowrap">
+          Available Balance
+        </th>
+        <th className="border-b px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">Action</th>
+      </tr>
+    </thead>
   );
 }

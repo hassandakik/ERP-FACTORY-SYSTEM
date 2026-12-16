@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { Minus, Percent, Plus, ScanLine, ShoppingCart, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { retailUnitsRemaining } from "./useRetailCartState";
 import type { RetailPricedLinePreview } from "./retailTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { RetailPosItemRows } from "./RetailPosItemRows";
 
 interface RetailErpPosSaleGridProps {
   cart: CartLine[];
@@ -271,70 +272,3 @@ export function RetailErpPosItemPicker({
     </Card>
   );
 }
-
-const RetailPosItemRows = memo(function RetailPosItemRows({
-  items,
-  cart,
-  onPick,
-}: {
-  items: RetailPosItem[];
-  cart: CartLine[];
-  onPick: (item: RetailPosItem) => void;
-}) {
-  const { t } = useModuleTranslation(posCatalog);
-
-  const availableItems = useMemo(() => items.filter((item) => item.quantity > 0), [items]);
-  const cartById = useMemo(() => new Map(cart.map((line) => [line.variantId, line])), [cart]);
-  return (
-    <>
-      {availableItems.map((item) => {
-        const cartLine = cartById.get(item.variantId);
-        const remaining = retailUnitsRemaining(
-          { quantity: Math.min(item.quantity, cartLine?.quantity ?? item.quantity) },
-          cartLine?.cartQuantity ?? 0
-        );
-        return (
-          <div
-            key={item.variantId}
-            className="flex min-h-[68px] items-center gap-2 border-b px-3 py-2 hover:bg-muted/30"
-          >
-            <RetailPhotoGallery
-              images={item.imageUrls ?? []}
-              title={`${retailItemBrandCategory(item)} · ${item.color} / ${item.size}`}
-              imageClassName="h-12 w-12 rounded-md border"
-            />
-            <button
-              type="button"
-              onClick={() => onPick(item)}
-              disabled={remaining === 0}
-              className="min-w-0 flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-              aria-label={t("pos.retailErpPosWorkspace.addSizeToSale", {
-                name: String(item.name),
-                color: String(item.color),
-                size: String(item.size),
-              })}
-            >
-              <div className="truncate text-sm font-semibold" data-no-translate>
-                {retailItemBrandCategory(item)}
-              </div>
-              <div className="truncate text-xs text-muted-foreground" data-no-translate>
-                {item.color} / {item.size}
-              </div>
-              <div className="truncate font-mono text-[10px] text-muted-foreground" data-no-translate>
-                {item.barcode}
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold" data-no-translate>
-                  {item.promotion ? money(item.promotion.promotionPrice) : money(item.price)}
-                </span>
-                <span className={remaining > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}>
-                  {remaining > 0 ? `Available ${remaining}` : "All in cart"}
-                </span>
-              </div>
-            </button>
-          </div>
-        );
-      })}
-    </>
-  );
-});

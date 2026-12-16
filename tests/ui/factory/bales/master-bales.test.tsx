@@ -156,6 +156,9 @@ describe("Master bales", () => {
 
   it("edits only the date and notes of an existing master bale", async () => {
     const page = open({ api: (api) => api.patch(`${LIST}/:id`, { referenceNumber: "MB-0001" }) });
+    await page.user.type(screen.getByRole("searchbox", { name: "Search" }), "MB-0001");
+    await waitFor(() => expect(listQueries(page).at(-1)?.search).toBe("MB-0001"));
+    const beforeSave = listQueries(page).length;
     const first = defined(
       (await screen.findByText("MB-0001")).closest("tr"),
       "....findByText('MB-0001')).closest('tr')"
@@ -177,6 +180,8 @@ describe("Master bales", () => {
       ])
     );
     expect(await screen.findByText("Updated MB-0001")).toBeInTheDocument();
+    await waitFor(() => expect(listQueries(page).length).toBeGreaterThan(beforeSave));
+    expect(listQueries(page).at(-1)).toMatchObject({ search: "MB-0001", page: "1" });
   });
 
   it("shows the server's refusal when a save fails", async () => {

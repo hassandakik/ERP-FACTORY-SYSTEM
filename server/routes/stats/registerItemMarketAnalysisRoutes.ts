@@ -1,5 +1,5 @@
 // Extracted from ./itemMarketAnalysisRoutes.ts to keep that module under the source-size cap.
-import { readMhdMatches } from "./readMhdMatches";
+import { readMhdMatches } from "../../services/stats/readMhdMatches";
 import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";

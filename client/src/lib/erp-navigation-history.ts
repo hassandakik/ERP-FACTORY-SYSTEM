@@ -2,7 +2,6 @@ import { listenForSystemBack } from "./system-back";
 import { clearViewFields, pruneForward } from "./workspace-memory";
 import { backInterruption, createBackTraversal } from "./workspace-back";
 import { isRecord } from "@shared/typeGuards";
-import type { ScrollRegionSnapshot } from "./workspace-scroll-snapshot";
 import {
   captureRegions,
   currentRelativeUrl,
@@ -15,6 +14,8 @@ import {
   type WorkspaceMode,
   withMeta,
 } from "./erp-navigation-history-meta";
+import { setPendingRegions } from "./consumeWorkspaceScrollRegions";
+export { consumeWorkspaceScrollRegions } from "./consumeWorkspaceScrollRegions";
 
 const traversal = createBackTraversal();
 let installCount = 0;
@@ -26,7 +27,6 @@ let departingEntry: string | null = null;
 let originalPushState: History["pushState"] | null = null;
 let originalReplaceState: History["replaceState"] | null = null;
 let pendingScrollRestore: number | null = null;
-let pendingRegions: ScrollRegionSnapshot[] | null = null;
 let popstateHandler: ((event: PopStateEvent) => void) | null = null;
 let legacyBackClickHandler: ((event: MouseEvent) => void) | null = null;
 
@@ -93,7 +93,7 @@ function markCurrentEntry(capture = false): void {
 }
 
 function trackedPushState(data: unknown, unused: string, url?: string | URL | null): void {
-  pendingRegions = null;
+  setPendingRegions(null);
   pendingScrollRestore = null;
   const origin = currentRelativeUrl();
   const originMeta = readMeta();
@@ -148,7 +148,7 @@ function handleTrackedPopState(event: PopStateEvent): void {
   departingEntry = null;
   pendingScrollRestore =
     meta && meta.mode === currentMode() && isTrackedMode(meta.mode) ? Math.max(0, meta.scrollTop) : null;
-  pendingRegions = pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null;
+  setPendingRegions(pendingScrollRestore !== null && Array.isArray(meta?.regions) ? meta.regions : null);
 }
 
 function unmodifiedClick(event: MouseEvent) {
@@ -231,7 +231,7 @@ export function installErpNavigationHistory(scope?: string): () => void {
     originalPushState = null;
     originalReplaceState = null;
     pendingScrollRestore = null;
-    pendingRegions = null;
+    setPendingRegions(null);
     departingEntry = null;
     stopBack();
     window.removeEventListener("hashchange", traversal.guardHash, true);
@@ -284,13 +284,6 @@ export function getWorkspaceHistoryEntryKey(): string | null {
   const meta = readMeta();
   if (!meta?.entryId || meta.entryUrl !== currentRelativeUrl()) return null;
   return `${workspaceScope}:${meta.entryId}`;
-}
-
-/** One-shot nested scroll snapshot for the destination history entry. */
-export function consumeWorkspaceScrollRegions(): ScrollRegionSnapshot[] | null {
-  const value = pendingRegions;
-  pendingRegions = null;
-  return value;
 }
 
 /** Shared app controls and Android Back stop at the signed-in workspace boundary. */
