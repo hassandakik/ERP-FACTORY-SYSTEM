@@ -24,8 +24,8 @@ describe("Production Comparison", () => {
     const page = mountComparison();
     await chooseNovemberVsOctober(page);
     const queries = reportQueries(page);
-    expect(queries).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison`);
-    expect(queries).toContain(`from=${B_FROM}&to=${B_TO}&view=production-comparison`);
+    expect(queries).toContain(`from=${A_FROM}&to=${A_TO}&view=production-comparison&valuationMode=selling`);
+    expect(queries).toContain(`from=${B_FROM}&to=${B_TO}&view=production-comparison&valuationMode=selling`);
     expect(page.writes()).toEqual([]);
   });
 
@@ -149,7 +149,7 @@ describe("Production Comparison", () => {
     await page.user.click(within(presets).getByRole("button", { name: "This Year vs Last Year" }));
     const year = new Date().getFullYear();
     await waitFor(() =>
-      expect(reportQueries(page)).toContain(`from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison`)
+      expect(reportQueries(page)).toContain(`from=${year - 1}-01-01&to=${year - 1}-12-31&view=production-comparison&valuationMode=selling`)
     );
     expect(await screen.findByRole("heading", { name: "Last Year" })).toBeInTheDocument();
     await page.user.click(within(presets).getByRole("button", { name: "Today vs Yesterday" }));

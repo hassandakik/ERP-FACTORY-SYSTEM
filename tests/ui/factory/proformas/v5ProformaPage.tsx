@@ -73,7 +73,7 @@ export function openCreate(options: V5Options = {}): RenderedPage {
     appMode: "factory",
     company: { companyType: "factory" },
     ...rest,
-    api: withV5Api(rest, rows),
+    api: withV5Api(rest, rows.map((item) => ({ ...item, currentStock: item.currentStock ?? item.stockAvailable }))),
   });
 }
 

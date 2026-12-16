@@ -110,7 +110,7 @@ describe("Product Comparison", () => {
 
     await waitFor(() => expect(stat("Selected total")).toBe("16Nov 20, 2026"));
     expect(queries(page)).toEqual(
-      expect.arrayContaining(["from=2026-11-20&to=2026-11-20", "from=2026-11-19&to=2026-11-19"])
+      expect.arrayContaining(["from=2026-11-20&to=2026-11-20&valuationMode=selling", "from=2026-11-19&to=2026-11-19&valuationMode=selling"])
     );
     expect(stat("Selected products")).toBe("2");
     expect(stat("Comparison total")).toBe("8Nov 19, 2026");
@@ -140,15 +140,15 @@ describe("Product Comparison", () => {
     await compareDay(page, "2026-11-20");
     await pickProducts(page, "Cream Shirts");
     await page.user.click(screen.getByTestId("product-comparison-direction-next"));
-    await waitFor(() => expect(queries(page)).toContain("from=2026-11-21&to=2026-11-21"));
+    await waitFor(() => expect(queries(page)).toContain("from=2026-11-21&to=2026-11-21&valuationMode=selling"));
     await waitFor(() => expect(stat("Difference")).toBe("00.0%"));
     expect(stat("Comparison total")).toBe("12Nov 21, 2026");
 
     await page.user.click(screen.getByTestId("product-comparison-direction-previous"));
     await page.user.click(screen.getByTestId("product-comparison-period-month"));
     fireEvent.change(screen.getByTestId("product-comparison-anchor-month"), { target: { value: "2026-02" } });
-    await waitFor(() => expect(queries(page)).toContain("from=2026-01-01&to=2026-01-31"));
-    expect(queries(page)).toContain("from=2026-02-01&to=2026-02-28");
+    await waitFor(() => expect(queries(page)).toContain("from=2026-01-01&to=2026-01-31&valuationMode=selling"));
+    expect(queries(page)).toContain("from=2026-02-01&to=2026-02-28&valuationMode=selling");
     expect(
       defined(screen.getByText("Selected period").nextElementSibling, "...'Selected period').nextElementSibling")
         .textContent
@@ -160,7 +160,7 @@ describe("Product Comparison", () => {
 
     await page.user.click(screen.getByTestId("product-comparison-period-year"));
     fireEvent.change(screen.getByTestId("product-comparison-anchor-year"), { target: { value: "2024" } });
-    await waitFor(() => expect(queries(page)).toContain("from=2023-01-01&to=2023-12-31"));
+    await waitFor(() => expect(queries(page)).toContain("from=2023-01-01&to=2023-12-31&valuationMode=selling"));
     // Nothing was produced in either year.
     expect(await screen.findByText("No production in either period")).toBeInTheDocument();
     expect(stat("Selected total")).toBe("02024");
@@ -175,14 +175,14 @@ describe("Product Comparison", () => {
     fireEvent.change(within(periodA).getByLabelText("From"), { target: { value: "2026-11-25" } });
     fireEvent.change(within(periodA).getByLabelText("To"), { target: { value: "2026-11-20" } });
     expect(await screen.findByText("The From date must be on or before the To date.")).toBeInTheDocument();
-    expect(queries(page)).not.toContain("from=2026-11-25&to=2026-11-20");
+    expect(queries(page)).not.toContain("from=2026-11-25&to=2026-11-20&valuationMode=selling");
 
     fireEvent.change(within(periodA).getByLabelText("To"), { target: { value: "2026-11-25" } });
     const periodB = screen.getByText("Period B").parentElement as HTMLElement;
     fireEvent.change(within(periodB).getByLabelText("To"), { target: { value: "2026-11-21" } });
     fireEvent.change(within(periodB).getByLabelText("From"), { target: { value: "2026-11-19" } });
-    await waitFor(() => expect(queries(page)).toContain("from=2026-11-25&to=2026-11-25"));
-    expect(queries(page)).toContain("from=2026-11-19&to=2026-11-21");
+    await waitFor(() => expect(queries(page)).toContain("from=2026-11-25&to=2026-11-25&valuationMode=selling"));
+    expect(queries(page)).toContain("from=2026-11-19&to=2026-11-21&valuationMode=selling");
     expect(screen.queryByText("The From date must be on or before the To date.")).not.toBeInTheDocument();
   });
 
