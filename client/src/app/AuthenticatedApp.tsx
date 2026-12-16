@@ -15,13 +15,25 @@ import { AppLoadingState } from "./AppLoadingState";
 import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
-import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
 const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
 const ErpShell = lazy(() => import("./ErpShell").then((module) => ({ default: module.ErpShell })));
+
+const WorkspaceOverlays = lazy(() =>
+  import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
+);
+
+// Keep route checks and the leave dialog immediately available while optional overlays load.
+function AuthenticatedAppOverlays() {
+  return (
+    <Suspense fallback={null}>
+      <WorkspaceOverlays />
+    </Suspense>
+  );
+}
 
 interface AuthenticatedAppProps {
   user: AuthenticatedUser;
@@ -63,8 +75,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   if (routeState.decision.kind === "loading") return <AppLoadingState message="Loading Factory access" />;
   if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
-  if (routeState.decision.kind === "redirect")
-    return <AppWorkspaceRedirect to={routeState.decision.to} />;
+  if (routeState.decision.kind === "redirect") return <AppWorkspaceRedirect to={routeState.decision.to} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />

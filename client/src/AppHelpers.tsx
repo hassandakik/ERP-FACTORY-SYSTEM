@@ -6,15 +6,12 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { CursorNavProvider } from "@/contexts/CursorNavContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useUserPreferences } from "@/hooks/use-user-preferences";
+import { AuthenticatedApp } from "@/app/AuthenticatedApp";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 import { AppLoadingState } from "@/app/AppLoadingState";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { LegacyQueueRecoveryPanel } from "@/components/LegacyQueueRecoveryPanel";
-
-const AuthenticatedApp = lazy(() =>
-  import("@/app/AuthenticatedApp").then((module) => ({ default: module.AuthenticatedApp }))
-);
 
 const ChatWidget = lazy(() => import("@/components/ChatWidget").then((module) => ({ default: module.ChatWidget })));
 
@@ -141,9 +138,7 @@ export function CompanyWorkspaceBoundary({
           <CurrencyProvider>
             <CursorNavProvider>
               <LegacyQueueRecoveryPanel />
-              <Suspense fallback={<AppLoadingState />}>
-                <AuthenticatedApp user={user} handleLogout={handleLogout} />
-              </Suspense>
+              <AuthenticatedApp user={user} handleLogout={handleLogout} />
               <DeferredAuthenticatedUtilities />
             </CursorNavProvider>
           </CurrencyProvider>

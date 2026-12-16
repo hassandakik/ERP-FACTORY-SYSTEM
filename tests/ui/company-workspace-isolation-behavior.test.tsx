@@ -126,7 +126,7 @@ describe("company workspace boundary", () => {
   const user = { id: "u1", username: "owner", role: "Admin" } as never;
   const boundary = () => <CompanyWorkspaceBoundary user={user} handleLogout={vi.fn()} />;
 
-  it("hides the workspace while a switch loads and covers it while the session is re-checked", async () => {
+  it("hides the workspace while a switch loads and covers it while the session is re-checked", () => {
     h.company = { selectedCompany: companies[0], isLoading: true, isCheckingCompanySession: false };
     const { rerender } = render(boundary());
     expect(screen.queryByTestId("workspace")).not.toBeInTheDocument();
@@ -134,14 +134,10 @@ describe("company workspace boundary", () => {
 
     h.company = { selectedCompany: companies[0], isLoading: true, isCheckingCompanySession: true };
     rerender(boundary());
-    const cover = screen.getByTestId("company-session-verification-cover");
-    expect(cover).toHaveFocus();
-    // Session verification must cover the workspace even while AuthenticatedApp loads.
-    await act(async () => {
-      await vi.dynamicImportSettled();
-    });
     expect(screen.getByTestId("workspace")).toBeInTheDocument();
-    expect(screen.getByTestId("company-session-verification-cover")).toBe(cover);
+    const cover = screen.getByTestId("company-session-verification-cover");
+    expect(cover).toBeInTheDocument();
+    expect(cover).toHaveFocus();
   });
 
   it("remounts company-specific providers for a new company only", () => {
