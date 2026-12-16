@@ -52,7 +52,6 @@ export default function IntercompanyLinks() {
       <PageHeader
         title="Intercompany Account Links"
         subtitle="Define which source ledger accounts trigger payment notifications in other companies"
-        onBack={() => window.history.back()}
       >
         <Button onClick={openCreate} data-testid="button-create-link">
           <Plus className="h-4 w-4 me-1.5" />

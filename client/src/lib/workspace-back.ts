@@ -1,0 +1,90 @@
+import { hasAnyOpenDialog } from "./escape-overlays";
+import { hasUnsavedEdits, REQUEST_LEAVE } from "./escape-guards";
+import type { ErpHistoryMeta } from "./erp-navigation-history-meta";
+
+type Action = () => void;
+const layers = new Set<Action>();
+
+export function registerBackLayer(close: Action) {
+  layers.add(close);
+  return () => {
+    layers.delete(close);
+  };
+}
+
+export function topBackLayer() {
+  return Array.from(layers).at(-1);
+}
+
+// Radix and custom controls own their own cancellation rules. Synthetic
+// Escape has no native default action, so request native dismissal separately.
+function dismissOverlay() {
+  const target = document.activeElement ?? document.body;
+  const dialog = target.closest("dialog[open]");
+  const event = new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true });
+  if (!target.dispatchEvent(event)) return;
+  if (dialog instanceof HTMLDialogElement && dialog.open) {
+    if (typeof dialog.requestClose === "function") dialog.requestClose();
+    else if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+  } else if (typeof CSS !== "undefined" && CSS.supports?.("selector(:popover-open)")) {
+    target.closest<HTMLElement>(":popover-open")?.hidePopover?.();
+  }
+}
+
+export function backInterruption(canLeave: boolean): Action | undefined {
+  if (hasAnyOpenDialog()) return dismissOverlay;
+  const layer = topBackLayer();
+  if (layer) return layer;
+  if (canLeave && hasUnsavedEdits()) return () => window.dispatchEvent(new Event(REQUEST_LEAVE));
+}
+
+function validDistance(distance: number) {
+  return Number.isSafeInteger(distance) && distance !== 0 && Math.abs(distance) < window.history.length;
+}
+
+function traversalAction(destination: ErpHistoryMeta | null, distance: number) {
+  // An entry from a previous company in this document is never a destination.
+  if (!destination) return backInterruption(false) ?? (() => undefined);
+  return distance > 0 ? backInterruption(true) : undefined;
+}
+
+// popstate arrives after the browser has moved the cursor. Keep the current
+// React tree mounted while returning to its exact entry, then perform only
+// the dismissal or prompt. No synthetic history entries are added.
+export function createBackTraversal() {
+  let current: ErpHistoryMeta | null = null;
+  let returning: Action | undefined;
+
+  function remember(meta: ErpHistoryMeta | null) {
+    current = meta;
+    returning = undefined;
+  }
+
+  function resume(event: PopStateEvent, destination: ErpHistoryMeta) {
+    const action = returning;
+    returning = undefined;
+    if (destination.entryId !== current?.entryId) return false;
+    event.stopImmediatePropagation();
+    action?.();
+    return true;
+  }
+
+  function intercept(event: PopStateEvent, destination: ErpHistoryMeta | null, approved: boolean, depth?: number) {
+    if (!current?.scope || depth === undefined || approved) return false;
+    if (returning && destination) return resume(event, destination);
+    const distance = (current.depth ?? 0) - depth;
+    if (!validDistance(distance)) return false;
+    const action = traversalAction(destination, distance);
+    if (!action) return false;
+    event.stopImmediatePropagation();
+    returning = action;
+    window.history.go(distance);
+    return true;
+  }
+
+  function guardHash(event: HashChangeEvent) {
+    if (returning) event.stopImmediatePropagation();
+  }
+
+  return { remember, intercept, guardHash, pending: () => Boolean(returning) };
+}

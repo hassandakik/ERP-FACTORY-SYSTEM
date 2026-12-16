@@ -4,6 +4,18 @@ import type { useJournalFormModel } from "./useJournalFormModel";
 
 export type Model = ReturnType<typeof useJournalFormModel>;
 
+// A focused picker shows search text, but the saved value is the selected account.
+export function journalAccountInput(
+  entry: Model["journalEntries"][number] | undefined,
+  active: boolean,
+  search: string
+) {
+  return {
+    "data-voucher-account": `${entry?.accountType ?? ""}:${entry?.accountId ?? 0}`,
+    value: active ? search : entry?.accountName || "",
+  };
+}
+
 export function focusInput(selector: string, select = false, delay = 50) {
   setTimeout(() => {
     if (typeof document === "undefined") return;

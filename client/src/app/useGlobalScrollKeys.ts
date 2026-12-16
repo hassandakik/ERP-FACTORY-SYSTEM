@@ -1,11 +1,9 @@
+import { hasAnyOpenDialog, ignoredEscape } from "@/lib/escape-overlays";
 import { useEffect } from "react";
 import { hasActiveEscapeHandler } from "@/hooks/use-escape-back";
 import { getBestScrollTarget, isEditableTarget } from "./scrollKeyTargets";
 
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"];
-
-const OPEN_OVERLAY_SELECTOR =
-  '[data-state="open"][role="dialog"], [data-state="open"][role="alertdialog"], [data-state="open"][data-radix-popper-content-wrapper], [data-state="open"][role="listbox"], [data-state="open"][role="menu"]';
 
 const FORWARD_SCROLL_KEYS = ["ArrowDown", "ArrowRight", "PageDown", "End"];
 
@@ -57,12 +55,12 @@ function handleScrollKey(e: KeyboardEvent, target: HTMLElement): void {
   }
 }
 
-// ── Escape handling (preserved exactly) ──────────────────────────────
+// Escape fallback for surfaces without a registered handler.
 function handleEscapeKey(e: KeyboardEvent, target: HTMLElement, handleGoBack: () => void): void {
   // If a page registered its own Esc handler (useEscapeBack), defer to it
   // entirely — including its own input/overlay guards — so we don't
   // accidentally blur an input or navigate before the page hook runs.
-  if (hasActiveEscapeHandler()) return;
+  if (hasActiveEscapeHandler() || ignoredEscape(e) || e.repeat || hasAnyOpenDialog()) return;
 
   const isInput =
     target.tagName === "INPUT" ||
@@ -74,9 +72,6 @@ function handleEscapeKey(e: KeyboardEvent, target: HTMLElement, handleGoBack: ()
     (target as HTMLInputElement).blur();
     return;
   }
-
-  const hasOpenOverlay = document.querySelector(OPEN_OVERLAY_SELECTOR);
-  if (hasOpenOverlay) return;
 
   e.preventDefault();
   handleGoBack();

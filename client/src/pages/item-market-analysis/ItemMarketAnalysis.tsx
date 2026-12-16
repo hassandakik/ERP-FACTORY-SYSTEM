@@ -19,7 +19,7 @@ export default function ItemMarketAnalysis() {
   if (m.selectedCompany && m.selectedCompany.companyType !== "erp") {
     return (
       <div className="container mx-auto p-4 sm:p-6">
-        <PageHeader title="Market Price Analysis" onBack={() => window.history.back()} />
+        <PageHeader title="Market Price Analysis" />
         <div className="mt-6 rounded-xl border p-6 text-sm text-muted-foreground">
           Item Market Analysis is available for ERP companies only.
         </div>
@@ -36,7 +36,6 @@ export default function ItemMarketAnalysis() {
     <div className="container mx-auto space-y-5 p-0 sm:p-6">
       <PageHeader
         title="Market Price Analysis"
-        onBack={() => window.history.back()}
         meta={
           <span>
             Imports, sales and modeled profit at the selected purchase cost

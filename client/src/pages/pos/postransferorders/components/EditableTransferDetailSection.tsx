@@ -1,3 +1,5 @@
+import { useEscapeBack } from "@/hooks/use-escape-back";
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./EditableTransferDetail.tsx to keep that module under the source-size cap.
 import type { KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
@@ -19,6 +21,32 @@ function gridCellKeyDown(move: (step: 1 | -1) => void) {
     move(forward ? 1 : -1);
   };
 }
+
+type TransferDetailProps = Pick<
+  ReturnType<typeof useEditableTransferDetailState>,
+  | "addExtraItem"
+  | "deltaRefs"
+  | "deltas"
+  | "extraItems"
+  | "focusRelative"
+  | "getDeltaNum"
+  | "hasChanges"
+  | "myItems"
+  | "normalizeDelta"
+  | "openPanel"
+  | "panelActiveIdx"
+  | "panelMatches"
+  | "panelOpen"
+  | "panelSearch"
+  | "removeExtra"
+  | "searchBarRef"
+  | "setDeltaVal"
+  | "setPanelActiveIdx"
+  | "setPanelOpen"
+  | "setPanelSearch"
+  | "totalItems"
+  | "updateExtraQty"
+>;
 
 export function EditableTransferDetailSection({
   addExtraItem,
@@ -43,32 +71,10 @@ export function EditableTransferDetailSection({
   setPanelSearch,
   totalItems,
   updateExtraQty,
-}: Pick<
-  ReturnType<typeof useEditableTransferDetailState>,
-  | "addExtraItem"
-  | "deltaRefs"
-  | "deltas"
-  | "extraItems"
-  | "focusRelative"
-  | "getDeltaNum"
-  | "hasChanges"
-  | "myItems"
-  | "normalizeDelta"
-  | "openPanel"
-  | "panelActiveIdx"
-  | "panelMatches"
-  | "panelOpen"
-  | "panelSearch"
-  | "removeExtra"
-  | "searchBarRef"
-  | "setDeltaVal"
-  | "setPanelActiveIdx"
-  | "setPanelOpen"
-  | "setPanelSearch"
-  | "totalItems"
-  | "updateExtraQty"
->) {
+}: TransferDetailProps) {
   const { t } = useModuleTranslation(posCatalog);
+  useUnsavedEdits(hasChanges);
+  useEscapeBack(panelOpen ? () => setPanelOpen(false) : null, { priority: "layer" });
 
   return (
     <div className="border rounded-md overflow-hidden">

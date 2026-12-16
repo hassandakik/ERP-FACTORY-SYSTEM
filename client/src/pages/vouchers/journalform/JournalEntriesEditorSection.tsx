@@ -5,7 +5,7 @@ import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/f
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { cn } from "@/lib/utils";
-import { focusInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
+import { focusInput, journalAccountInput, useJournalEntriesEditorState } from "./useJournalEntriesEditorState";
 import { JournalEntryRowInputs } from "./JournalEntryRowInputs";
 import { JournalEntriesTableHead } from "./JournalEntriesTableHead";
 
@@ -94,7 +94,7 @@ export function JournalEntriesEditorSection({
                         <FormControl>
                           <div className="space-y-1">
                             <Input
-                              value={activeJournalRow === index ? journalAccountSearchTerm : entry?.accountName || ""}
+                              {...journalAccountInput(entry, activeJournalRow === index, journalAccountSearchTerm)}
                               onChange={(event) => {
                                 setJournalAccountSearchTerm(event.target.value);
                                 setJournalAccountHighlightedIndex(0);
