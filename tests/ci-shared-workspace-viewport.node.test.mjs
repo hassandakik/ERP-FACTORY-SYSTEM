@@ -19,9 +19,15 @@ test("shared viewport uses one dynamic height and accounts for mobile safe areas
   const css = source("client/src/styles/mobile/mobile-viewport.css");
   assert.match(css, /--app-viewport-height: 100vh/);
   assert.match(css, /@supports \(height: 100dvh\)/);
-  assert.match(css, /--app-workspace-height: calc\(var\(--app-viewport-height\) - var\(--safe-area-top\) - var\(--safe-area-bottom\)\)/);
+  assert.match(
+    css,
+    /--app-workspace-height: calc\(var\(--app-viewport-height\) - var\(--safe-area-top\) - var\(--safe-area-bottom\)\)/
+  );
   assert.match(css, /\[data-slot="sidebar-wrapper"\]\s*\{\s*height: var\(--app-workspace-height\)/);
-  assert.match(source("client/src/styles/foundation/index-mobile-responsive.css"), /height: var\(--app-viewport-height, 100vh\)/);
+  assert.match(
+    source("client/src/styles/foundation/index-mobile-responsive.css"),
+    /height: var\(--app-viewport-height, 100vh\)/
+  );
   const boundary = source("client/src/components/ui/workspace-route-boundary.tsx");
   assert.match(boundary, /"w-full min-w-0 max-w-full"/);
   assert.doesNotMatch(boundary, /min-\[1800px\]:max-w-\[1600px\]/);
@@ -36,7 +42,10 @@ test("browser audit detects capped content and clipped shell on wide and scaled 
     availableWidth: 2289,
   };
   assert.deepEqual(assertLayout(fixture, "workspace", "wide"), []);
-  assert.match(assertLayout({ ...fixture, workspace: { width: 1600 } }, "workspace", "capped").join(), /shared workspace width/);
+  assert.match(
+    assertLayout({ ...fixture, workspace: { width: 1600 } }, "workspace", "capped").join(),
+    /shared workspace width/
+  );
   const scaled = {
     ...fixture,
     viewport: { width: 911, height: 425 },
@@ -46,6 +55,9 @@ test("browser audit detects capped content and clipped shell on wide and scaled 
     availableWidth: 848,
   };
   assert.deepEqual(assertLayout(scaled, "workspace", "scaled"), []);
-  assert.match(assertLayout({ ...scaled, main: { y: 64, height: 450 } }, "workspace", "clipped").join(), /extends below/);
+  assert.match(
+    assertLayout({ ...scaled, main: { y: 64, height: 450 } }, "workspace", "clipped").join(),
+    /extends below/
+  );
   assert.match(assertLayout({ ...scaled, shell: { y: 0, height: 500 } }, "workspace", "tall").join(), /does not fill/);
 });
