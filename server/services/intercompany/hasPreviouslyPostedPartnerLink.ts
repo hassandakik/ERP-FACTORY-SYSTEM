@@ -1,3 +1,4 @@
+import { isJnahTradingPair, matchesTradingSupplierIdentity } from "./trading-provisioning/tradingProvisioningPlan";
 // Extracted from ./resolveIntercompanyImportLines.ts
 import { sql } from "drizzle-orm";
 import { intercompanyRelationshipPolicies } from "@shared/schema";
@@ -130,4 +131,15 @@ export function assertSheetSupplierCodes(
       );
     }
   }
+}
+
+export async function verifiesDestinationPartner(
+  tx: DbTransaction,
+  policy: Policy,
+  partner: typeof companyScopedSuppliers.$inferSelect,
+  sourceName: string
+): Promise<boolean> {
+  if (matchesTradingSupplierIdentity(partner, sourceName, policy)) return true;
+  if (isJnahTradingPair(sourceName, policy)) return false;
+  return hasVerifiedPartnerLink(tx, policy, partner.id);
 }

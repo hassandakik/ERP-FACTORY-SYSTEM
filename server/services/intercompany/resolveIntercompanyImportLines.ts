@@ -17,12 +17,12 @@ import { planDestinationStockMapping } from "./destinationStockMapping";
 import { kinshasaEurogulfStockGroupId } from "./payment-core/kinshasaEurogulfCatalog";
 import { loadKinshasaHistoricalStockProofs } from "./payment-core/kinshasaHistoricalStockProof";
 import { logAudit } from "../../routes/helpers/_helpers";
-import { assert, normalizedName, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
+import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { defined } from "@shared/defined";
 import {
   type Policy,
   type IntercompanyImportTxContext,
-  hasVerifiedPartnerLink,
+  verifiesDestinationPartner,
   assertPoliciesUnchanged,
   assertSheetSupplierCodes,
 } from "./hasPreviouslyPostedPartnerLink";
@@ -142,9 +142,7 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
       (s) => s.id === p.destinationSupplierId && s.companyId === p.destinationCompanyId && s.active && !s.deletedAt
     );
     assert(
-      partner &&
-        (normalizedName(partner.legalName) === normalizedName(source.name) ||
-          (await hasVerifiedPartnerLink(tx, p, partner.id))),
+      partner && (await verifiesDestinationPartner(tx, p, partner, source.name)),
       "Destination supplier must be the source Properties company"
     );
   }
