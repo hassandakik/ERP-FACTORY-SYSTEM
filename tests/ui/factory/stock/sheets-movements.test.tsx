@@ -140,7 +140,11 @@ describe("Sheets and sacks movement log", () => {
 
   it("warns when the item list for the filter cannot load", async () => {
     openSheets({ tab: "movements", api: (api) => api.get(SHEETS_URL, respond(500, { message: "Items offline" })) });
-    expect(await screen.findByText("Could not load sheets and sacks for the item filter")).toBeInTheDocument();
-    expect(screen.getByText("Items offline")).toBeInTheDocument();
+    const title = await screen.findByText("Could not load sheets and sacks for the item filter");
+    // The warning itself carries the server's message. Under load the app-wide query error toast can
+    // also show it, so the check is scoped to the warning rather than the whole page.
+    const warning = title.closest<HTMLElement>('[role="alert"]');
+    expect(warning).not.toBeNull();
+    expect(within(warning!).getByText("Items offline")).toBeInTheDocument();
   });
 });

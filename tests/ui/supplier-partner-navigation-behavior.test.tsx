@@ -12,7 +12,6 @@ const setLocation = vi.hoisted(() => vi.fn());
 vi.mock("wouter", () => ({ useLocation: () => [window.location.pathname, setLocation] }));
 vi.mock("@/hooks/use-escape-back", () => ({ useEscapeBack: () => undefined }));
 vi.mock("@/app/useGlobalScrollKeys", () => ({ useGlobalScrollKeys: () => undefined }));
-vi.mock("@/lib/erp-navigation-history", () => ({ goBackToPreviousErpLocation: () => false }));
 
 import { useAppNavigation } from "@/app/useAppNavigation";
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";

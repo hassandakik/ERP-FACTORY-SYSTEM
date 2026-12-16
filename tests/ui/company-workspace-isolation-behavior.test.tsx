@@ -135,7 +135,9 @@ describe("company workspace boundary", () => {
     h.company = { selectedCompany: companies[0], isLoading: true, isCheckingCompanySession: true };
     rerender(boundary());
     expect(screen.getByTestId("workspace")).toBeInTheDocument();
-    expect(screen.getByTestId("company-session-verification-cover")).toBeInTheDocument();
+    const cover = screen.getByTestId("company-session-verification-cover");
+    expect(cover).toBeInTheDocument();
+    expect(cover).toHaveFocus();
   });
 
   it("remounts company-specific providers for a new company only", () => {

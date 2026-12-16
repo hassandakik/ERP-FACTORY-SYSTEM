@@ -49,6 +49,8 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/voucher",
     "/api/ledger",
     API.daybook.root.path,
+    API.reports.ledgerMonthlySummary.path,
+    API.reports.ledgerVouchers.path,
     API.factory.daybook.path,
     "/api/fiscal-transfers",
     "/api/global-transactions",

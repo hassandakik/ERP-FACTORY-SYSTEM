@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -122,7 +123,7 @@ export function useFactoryStatusBuilderData() {
 
   const activeSheet = localSheets[activeIdx] ?? null;
   const hiddenColIds = activeSheet ? (hiddenColumnsBySheet[activeSheet.stableId] ?? []) : [];
-  const isDirty = localSheets.some((s) => s.dirty);
+  const isDirty = useUnsavedEdits(localSheets.some((s) => s.dirty));
 
   // ── History log ────────────────────────────────────────────────────────────
   const { data: historyLog, isLoading: historyLoading } = useQuery<

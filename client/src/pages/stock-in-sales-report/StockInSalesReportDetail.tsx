@@ -5,7 +5,7 @@ import {
 } from "../stock-ledger/stockReportColumnMenus";
 import { completeStockFlowRows } from "./stockFlowColumnScope";
 import type { StockAdjustmentRow } from "./StockInSalesReportDetailModel";
-import { useLocation } from "wouter";
+import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { PackagePlus, RefreshCw, TrendingDown } from "lucide-react";
 
 import { PageHeader } from "@/components/PageHeader";
@@ -69,8 +69,35 @@ function FigureCard({ label, value }: { label: string; value: string }) {
   );
 }
 
+function StockFlowSummary({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  return (
+    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {m.isError ? null : m.isLoading ? (
+        Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-[98px] rounded-xl" />)
+      ) : (
+        <>
+          <QtyValueCard
+            label="Opening Stock"
+            qty={formatNumber(m.summary.openingStockQty, 0)}
+            value={m.roundedMoney(m.summary.openingStockValue)}
+          />
+          <FigureCard label="Stock In Qty" value={formatNumber(m.summary.stockInQty, 0)} />
+          <FigureCard label="Stock Out" value={formatNumber(m.summary.stockOutQty, 0)} />
+          <QtyValueCard
+            label="Closing / In Hand"
+            qty={formatNumber(m.summary.closingStockQty, 0)}
+            value={m.roundedMoney(m.summary.closingStockValue)}
+          />
+          <FigureCard label="Gross Profit" value={m.roundedMoney(m.summary.costProfit)} />
+          <FigureCard label="Avg Profit / Bale" value={m.roundedMoney(m.summary.avgProfitPerBale)} />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function StockInSalesReportDetail() {
-  const [, navigate] = useLocation();
+  const back = useBackToParent("/stock-in-sales-report");
   const m = useStockInSalesReportDetailModel();
   const adjustmentsComplete = completeStockFlowRows(m.data?.adjustments) && !m.isLoading && !m.isFetching && !m.isError;
   const adjustmentMenus = useStockReportColumnMenus(
@@ -86,7 +113,7 @@ export default function StockInSalesReportDetail() {
       <div className="container mx-auto p-0 sm:p-6">
         <PageHeader title="Stock Flow Details" />
         <p className="mt-3 text-sm text-muted-foreground">A valid report period is required.</p>
-        <Button className="mt-4" variant="outline" onClick={() => navigate("/stock-in-sales-report")}>
+        <Button className="mt-4" variant="outline" onClick={back}>
           Back to report
         </Button>
       </div>
@@ -97,7 +124,6 @@ export default function StockInSalesReportDetail() {
     <div className="container mx-auto space-y-6 p-0 sm:p-6">
       <PageHeader
         title="Stock Flow Details"
-        onBack={() => window.history.back()}
         meta={
           <span>
             {m.periodLabel}
@@ -117,28 +143,7 @@ export default function StockInSalesReportDetail() {
         />
       </PageHeader>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {m.isError ? null : m.isLoading ? (
-          Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-[98px] rounded-xl" />)
-        ) : (
-          <>
-            <QtyValueCard
-              label="Opening Stock"
-              qty={formatNumber(m.summary.openingStockQty, 0)}
-              value={m.roundedMoney(m.summary.openingStockValue)}
-            />
-            <FigureCard label="Stock In Qty" value={formatNumber(m.summary.stockInQty, 0)} />
-            <FigureCard label="Stock Out" value={formatNumber(m.summary.stockOutQty, 0)} />
-            <QtyValueCard
-              label="Closing / In Hand"
-              qty={formatNumber(m.summary.closingStockQty, 0)}
-              value={m.roundedMoney(m.summary.closingStockValue)}
-            />
-            <FigureCard label="Gross Profit" value={m.roundedMoney(m.summary.costProfit)} />
-            <FigureCard label="Avg Profit / Bale" value={m.roundedMoney(m.summary.avgProfitPerBale)} />
-          </>
-        )}
-      </div>
+      <StockFlowSummary m={m} />
 
       {m.isFetching && !m.isLoading && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground print:hidden">

@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./useFactorySettingsModel.ts to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo } from "react";
@@ -10,6 +11,31 @@ import { type FactoryCompanyUiSettings, factoryRenameDefaults } from "@shared/fa
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactorySettingsMaintenanceTools } from "./useFactorySettingsMaintenanceTools";
 import { API } from "@/lib/api/endpoints";
+
+type PersistenceOptions = Pick<
+  Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
+  | "attendanceWaPickerOpen"
+  | "attendanceWaSearch"
+  | "prodWaPickerOpen"
+  | "prodWaSearch"
+  | "selectedCompany"
+  | "setAttendanceWaGroupId"
+  | "setAttendanceWaPickerOpen"
+  | "setAttendanceWaSearch"
+  | "setCodePrefix"
+  | "setFindStr"
+  | "setProdWaGroupId"
+  | "setProdWaPickerOpen"
+  | "setRenamePreview"
+  | "setReplaceStr"
+  | "setSettings"
+  | "setWeeklyWaGroupId"
+  | "setWeeklyWaPickerOpen"
+  | "settings"
+  | "toast"
+  | "weeklyWaPickerOpen"
+  | "weeklyWaSearch"
+>;
 
 export function useFactorySettingsPersistence({
   attendanceWaPickerOpen,
@@ -33,30 +59,7 @@ export function useFactorySettingsPersistence({
   toast,
   weeklyWaPickerOpen,
   weeklyWaSearch,
-}: Pick<
-  Awaited<ReturnType<typeof useFactorySettingsMaintenanceTools>>,
-  | "attendanceWaPickerOpen"
-  | "attendanceWaSearch"
-  | "prodWaPickerOpen"
-  | "prodWaSearch"
-  | "selectedCompany"
-  | "setAttendanceWaGroupId"
-  | "setAttendanceWaPickerOpen"
-  | "setAttendanceWaSearch"
-  | "setCodePrefix"
-  | "setFindStr"
-  | "setProdWaGroupId"
-  | "setProdWaPickerOpen"
-  | "setRenamePreview"
-  | "setReplaceStr"
-  | "setSettings"
-  | "setWeeklyWaGroupId"
-  | "setWeeklyWaPickerOpen"
-  | "settings"
-  | "toast"
-  | "weeklyWaPickerOpen"
-  | "weeklyWaSearch"
->) {
+}: PersistenceOptions) {
   const { data: locations } = useQuery<Location[]>({
     queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
@@ -267,7 +270,10 @@ export function useFactorySettingsPersistence({
   };
 
   const handleSave = () => mutation.mutate(settings);
-  const isDirty = Boolean(data) && JSON.stringify(settings) !== JSON.stringify(savedSettings);
+  const isDirty = useUnsavedEdits(
+    Boolean(data) && JSON.stringify(settings) !== JSON.stringify(savedSettings),
+    mutation.isPending
+  );
   const handleReset = () => setSettings(savedSettings);
   return {
     attendanceWaChats,

@@ -1,15 +1,6 @@
 import { useCallback, useLayoutEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { getWorkspaceHistoryEntryKey } from "@/lib/erp-navigation-history";
-
-// Deliberately memory-only: no form drafts, transaction records or credentials.
-// Bounded by entry/field count so abandoned forward history cannot grow forever.
-const snapshots = new Map<string, unknown>();
-const MAX_FIELDS = 2000;
-
-function read<T>(key: string | null, initial: T | (() => T)): T {
-  if (key && snapshots.has(key)) return snapshots.get(key) as T;
-  return typeof initial === "function" ? (initial as () => T)() : initial;
-}
+import { useVisitKey } from "@/lib/workspace-visit";
+import { readViewField, saveViewField } from "@/lib/workspace-memory";
 
 /**
  * Opt-in browsing state for a single history visit, not a route-wide preference.
@@ -17,27 +8,20 @@ function read<T>(key: string | null, initial: T | (() => T)): T {
  * sets). The captured key prevents late effects writing to another visit.
  */
 export function useHistoryViewState<T>(field: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
-  const entry = getWorkspaceHistoryEntryKey();
+  const entry = useVisitKey();
   const key = entry ? `${entry}:${field}` : null;
-  const [stored, setStored] = useState(() => ({ key, value: read(key, initial) }));
+  const [stored, setStored] = useState(() => ({ key, value: readViewField(key, initial) }));
 
   // A route may reuse the same component on a different history entry.
   if (stored.key !== key) {
-    const next = { key, value: read(key, initial) };
+    const next = { key, value: readViewField(key, initial) };
     setStored(next);
   }
 
-  const value = stored.key === key ? stored.value : read(key, initial);
+  const value = stored.key === key ? stored.value : readViewField(key, initial);
   useLayoutEffect(() => {
-    if (!key) return;
-    snapshots.delete(key);
-    snapshots.set(key, value);
-    while (snapshots.size > MAX_FIELDS) {
-      const oldest = snapshots.keys().next().value;
-      if (oldest === undefined) break;
-      snapshots.delete(oldest);
-    }
-  }, [key, value]);
+    if (entry && key) saveViewField(entry, key, value);
+  }, [entry, key, value]);
 
   const setValue: Dispatch<SetStateAction<T>> = useCallback(
     (next: SetStateAction<T>) => {

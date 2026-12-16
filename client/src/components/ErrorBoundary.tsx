@@ -1,3 +1,4 @@
+import { requestSystemBack } from "@/lib/system-back";
 import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
@@ -51,6 +52,10 @@ function isChunkLoadError(error: unknown): boolean {
 // Hard navigation — forces the browser to re-fetch HTML + new chunk URLs.
 function hardNavigate(path: string) {
   window.location.href = path + (path.includes("?") ? "&" : "?") + "_r=" + Date.now();
+}
+
+function goBack() {
+  if (!requestSystemBack()) window.history.back();
 }
 
 function clearRetries(path: string) {
@@ -143,7 +148,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   download all pages.
                 </p>
               </div>
-              <Button variant="outline" onClick={() => window.history.back()} data-testid="button-go-back-offline">
+              <Button variant="outline" onClick={goBack} data-testid="button-go-back-offline">
                 Go back
               </Button>
             </div>
@@ -183,7 +188,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <Button variant="outline" onClick={this.handleReset} data-testid="button-try-again">
               Try again
             </Button>
-            <Button variant="ghost" onClick={() => window.history.back()} data-testid="button-go-back">
+            <Button variant="ghost" onClick={goBack} data-testid="button-go-back">
               Go back
             </Button>
           </div>

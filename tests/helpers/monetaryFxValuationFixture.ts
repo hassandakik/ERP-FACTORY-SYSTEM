@@ -3,6 +3,7 @@ import express, { type Request, type Response } from "express";
 import { describe } from "vitest";
 import Decimal from "decimal.js";
 import { pool } from "../../server/db";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "../../shared/gcLshiMovement";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -354,6 +355,14 @@ export const ids: Record<string, number> = {};
 /** Seeds the four FX companies, their rates, ledgers, parties and vouchers, and registers the routes under test. */
 export async function seedMonetaryFxValuationFixture() {
   await cleanup();
+  // Company 1 is GC's management company, which the net-position report treats specially. On a fresh
+  // database the first company would get that id, so skip it as stock-value-readers.test.ts does.
+  const sequence = await pool.query<{ last_value: string; is_called: boolean }>(
+    "SELECT last_value, is_called FROM companies_id_seq"
+  );
+  if (Number(sequence.rows[0].last_value) === GC_LSHI_MOVEMENT_COMPANY_ID && !sequence.rows[0].is_called) {
+    await pool.query("SELECT nextval(pg_get_serial_sequence('companies', 'id'))");
+  }
   mali = await company("MALI", "CFA");
   zambia = await company("ZAMBIA", "ZMW", "Africa/Lusaka");
   usdOnly = await company("USDONLY", null, "UTC");

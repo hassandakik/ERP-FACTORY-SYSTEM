@@ -736,6 +736,50 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  hmd-connector-contract:
+    name: HMD connector compatibility
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'ci'))
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout ERP contract evidence
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/hmd-connector-compatibility.json
+            config/route-manifest.json
+            config/route-access-manifest.json
+            config/ratchets.json
+            scripts/hmd-connector-contract-check.mjs
+            scripts/lib/hmd-connector-contract.mjs
+            tests/hmd-connector-contract.node.test.mjs
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+      - name: Validate immutable connector reference
+        id: connector
+        run: |
+          node -e 'const p=require("./.github/hmd-connector-compatibility.json");if(p.repository!=="hassandakik/hmd-system-connector"||!/^[a-f0-9]{40}$/.test(p.connectorCommit))process.exit(1);console.log("sha="+p.connectorCommit)' >> "$GITHUB_OUTPUT"
+      - name: Checkout connector audit data only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: hassandakik/hmd-system-connector
+          ref: ${{ steps.connector.outputs.sha }}
+          persist-credentials: false
+          path: connector-audit
+          sparse-checkout: audit
+      - name: Verify connector contract and regression tests
+        run: |
+          node --test tests/hmd-connector-contract.node.test.mjs
+          node scripts/hmd-connector-contract-check.mjs . connector-audit
+
   ci-gate:
     name: Check / Build / Lint / Test
     if: |-
@@ -749,6 +793,7 @@ jobs:
     needs:
       - changes
       - repo-audits
+      - hmd-connector-contract
       - typecheck
       - lint-format
       - build
@@ -786,6 +831,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.2"
+      - name: Require HMD connector compatibility
+        if: always()
+        env:
+          HMD_CONTRACT_RESULT: ${{ needs.hmd-connector-contract.result }}
+        run: test "$HMD_CONTRACT_RESULT" = success
       - name: Evaluate applicable CI jobs
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
