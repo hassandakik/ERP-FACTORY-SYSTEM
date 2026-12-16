@@ -83,14 +83,14 @@ function releaseThumbnailSlot() {
   else activeJobs--;
 }
 
-export async function retailMediaThumbnail(bytes: Buffer, type: string): Promise<{
+export async function retailMediaThumbnail(bytes: Buffer, type: string, edge = THUMB_EDGE): Promise<{
   bytes: Buffer; type: string; cacheable: boolean;
 }> {
   const original = { bytes, type, cacheable: true };
   if (bytes.length > MAX_INPUT_BYTES) return original;
   const size = rasterSize(bytes, type);
   if (!size || size[0] <= 0 || size[1] <= 0 || size[0] * size[1] > MAX_PIXELS ||
-    Math.max(...size) <= THUMB_EDGE) return original;
+    Math.max(...size) <= edge) return original;
   // Cap queued native jobs; overload falls back to the original without caching
   // that fallback as a permanent thumbnail.
   if (waiters.length >= 64) return { ...original, cacheable: false };
@@ -99,7 +99,7 @@ export async function retailMediaThumbnail(bytes: Buffer, type: string): Promise
     const { createCanvas, loadImage } = await import("@napi-rs/canvas");
     const image = await loadImage(bytes);
     if (!image.width || !image.height || image.width * image.height > MAX_PIXELS) return original;
-    const scale = Math.min(1, THUMB_EDGE / Math.max(image.width, image.height));
+    const scale = Math.min(1, edge / Math.max(image.width, image.height));
     const canvas = createCanvas(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
     canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
     const thumbnail = await canvas.encode("webp", 80);

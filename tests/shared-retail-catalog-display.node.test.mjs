@@ -60,7 +60,7 @@ test("shared catalog always hides sold-out variants, including after search and 
     AbortSignal,
     fetch: async () => {
       requests++;
-      return { ok: true, json: async () => data };
+      return { ok: true, headers: new Headers(), json: async () => data };
     },
     setInterval(fn) {
       refresh = fn;
@@ -70,7 +70,9 @@ test("shared catalog always hides sold-out variants, including after search and 
       return undefined;
     },
   });
-  vm.runInContext(script, context);
+  // Isolate the grid from the checkout and photo dialog modules.
+  context.createCheckout = () => ({ isEnabled: () => false, update() {} });
+  vm.runInContext(script.replace(/^import .*;$/gm, ""), context);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(elements.count.textContent, "1 options");
   assert.equal(elements.grid.children.length, 1);
@@ -88,10 +90,10 @@ test("shared catalog always hides sold-out variants, including after search and 
   assert.equal(elements.grid.children.length, 1);
   assert.equal(elements.grid.children[0].children[1].children[1].textContent, "Restocked jacket");
 
-  data = Array.from({ length: 21 }, (_, i) => item("Jacket " + i, true)).concat(item("Hidden", false));
+  data = Array.from({ length: 51 }, (_, i) => item("Jacket " + i, true)).concat(item("Hidden", false));
   await refresh();
-  assert.equal(elements.count.textContent, "21 options");
-  assert.equal(elements.grid.children.length, 20);
+  assert.equal(elements.count.textContent, "51 options");
+  assert.equal(elements.grid.children.length, 50);
   elements.next.onclick();
   assert.equal(elements.grid.children.length, 1);
   assert.equal(elements.next.disabled, true);

@@ -1,8 +1,10 @@
 import { createCheckout } from "./catalog-checkout.mjs?v=4";
 
+import { openPhoto } from "./catalog-photo.mjs?v=1";
+
 const find = id => document.getElementById(id);
 const key = location.hash.slice(1);
-const pageSize = 20;
+const pageSize = 50;
 let products = [];
 let page = 1;
 let loading = false;
@@ -33,7 +35,15 @@ async function showPhoto(figure, variant, signal) {
     image.alt = "";
     image.onload = () => {
       URL.revokeObjectURL(image.src);
-      if (!signal.aborted) figure.replaceChildren(image);
+      if (signal.aborted) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "photo-open";
+      button.setAttribute("aria-label", "Enlarge " + figure.dataset.label);
+      button.onclick = () => openPhoto(blob, figure.dataset.label, cancel =>
+        request("?photo=" + variant + "&view=detail", cancel));
+      button.append(image);
+      figure.replaceChildren(button);
     };
     image.onerror = () => URL.revokeObjectURL(image.src);
     image.src = URL.createObjectURL(blob);
@@ -47,6 +57,7 @@ function card(item) {
   const figure = element("figure", item.name.slice(0, 2).toUpperCase());
   if (item.hasPhoto) {
     figure.dataset.variant = item.variant;
+    figure.dataset.label = [item.name, item.color, item.size].filter(Boolean).join(" · ");
     observer.observe(figure);
   }
   const details = document.createElement("div");
@@ -101,6 +112,7 @@ async function refresh() {
     const response = await request("", AbortSignal.timeout(20000));
     if (response.status === 403) {
       clearInterval(timer);
+      find("viewer").close();
       products = [];
       checkout.update(products, false);
       render();

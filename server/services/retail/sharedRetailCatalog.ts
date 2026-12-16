@@ -49,8 +49,8 @@ export async function readSharedRetailCatalog(companyId: number) {
   }));
 }
 
-/** The thumbnail of a listed variant's first local image, or null when it has none. */
-export async function readSharedRetailCatalogPhoto(companyId: number, variant: number) {
+/** A thumbnail or zoom preview of a listed variant's first local image, or null when it has none. */
+export async function readSharedRetailCatalogPhoto(companyId: number, variant: number, detail = false) {
   const [row] = await readCatalog(companyId, variant);
   const id = catalogPhotoId(row?.photo);
   if (!id) return null;
@@ -60,5 +60,5 @@ export async function readSharedRetailCatalogPhoto(companyId: number, variant: n
     .where(and(eq(storedFiles.companyId, companyId), eq(storedFiles.id, id)))
     .limit(1);
   if (!file?.type || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) return null;
-  return retailMediaThumbnail(Buffer.from(file.data, "base64"), file.type);
+  return retailMediaThumbnail(Buffer.from(file.data, "base64"), file.type, detail ? 1600 : undefined);
 }

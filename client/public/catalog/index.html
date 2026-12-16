@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Product catalog</title>
-  <link rel="stylesheet" href="catalog.css?v=4">
-  <script type="module" src="catalog.js?v=4"></script>
+  <link rel="stylesheet" href="catalog.css?v=5">
+  <script type="module" src="catalog.js?v=5"></script>
 </head>
 <body>
   <main>
@@ -48,5 +48,14 @@
       <div id="receipt" hidden tabindex="-1"></div>
     </dialog>
   </main>
+  <dialog id="viewer" aria-label="Product photo">
+    <div id="photo-stage"><img id="photo-detail" alt="" draggable="false"></div>
+    <div class="photo-tools">
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-reset" type="button" aria-label="Reset zoom">100%</button>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button id="photo-close" type="button" autofocus>Close</button>
+    </div>
+  </dialog>
 </body>
 </html>

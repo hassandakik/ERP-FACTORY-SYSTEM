@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.14.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
+    ]
+  },
+  {
     "version": "3.13.1",
     "date": "2026-12-16",
     "changes": [
