@@ -2,7 +2,7 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
@@ -74,7 +74,7 @@ export function useBalesHistoryRowActions({
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] });
       void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       setReturnToStockBale(null);

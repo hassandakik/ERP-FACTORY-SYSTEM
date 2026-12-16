@@ -354,6 +354,15 @@ describe("queryClient request helpers", () => {
     const matches = client.keyStartsWith("/api/factory/customer-orders");
 
     expect(matches({ queryKey: ["/api/factory/customer-orders?status=LOADING"] })).toBe(true);
+    const invoiceKeys = [
+      ["/api/factory/customer-orders?includeTripExtras=1", 7, "all", false],
+      ["/api/factory/customer-orders?includeTripExtras=1&customerId=3", 7, "3", false],
+    ];
+    const unrelatedKey = ["/api/factory/customers", 7];
+    for (const key of [...invoiceKeys, unrelatedKey]) client.queryClient.setQueryData(key, []);
+    await client.queryClient.invalidateQueries({ predicate: matches });
+    for (const key of invoiceKeys) expect(client.queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(client.queryClient.getQueryState(unrelatedKey)?.isInvalidated).toBe(false);
     expect(matches({ queryKey: ["/api/factory/customers"] })).toBe(false);
     expect(matches({ queryKey: [42] })).toBe(false);
   });

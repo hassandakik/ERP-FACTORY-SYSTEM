@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
+    ]
+  },
+  {
     "version": "3.10.4",
     "date": "2026-12-16",
     "changes": [
