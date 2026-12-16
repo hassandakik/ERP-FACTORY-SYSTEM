@@ -5,7 +5,8 @@
     "changes": [
       "Stop the dispatch batch scan screen from setting its scan highlight after the screen is closed.",
       "Keep the FX valuation test companies off GC's reserved company, so the net position check passes on a fresh database.",
-      "Move the frozen architecture regression baseline to release 3.8.0, so the route list and report snapshot match current main."
+      "Move the frozen architecture regression baseline to release 3.8.0, so the route list and report snapshot match current main.",
+      "Keep the Sheets & Sacks item filter warning test stable when the error toast also appears under load."
     ]
   },
   {
