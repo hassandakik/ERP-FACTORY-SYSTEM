@@ -1,8 +1,11 @@
-import { AddTransporterDialog } from "./AddTransporterDialog";
-import { useState, useEffect, useMemo } from "react";
+import { useTransporterDirectory } from "./useTransporterDirectory";
+import { useCreateTransporter } from "./useCreateTransporter";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useState, useEffect } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
-import { companyQueryKey } from "@/lib/companyQueryScope";
-import { useQuery } from "@tanstack/react-query";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { Button } from "@/components/ui/button";
@@ -14,24 +17,13 @@ import { Plus, TruckIcon } from "lucide-react";
 import { API, fmtUsd } from "./FactoryTransportersPaymentDialog";
 import { TransporterStatement } from "./FactoryTransportersTransporterStatement";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { FactoryTransportersFilterTable } from "./FactoryTransportersFilterTable";
 import {
-  readFactoryTransporterDirectory,
   transporterFields,
   transporterKinds,
   transporterLabels,
-  transporterValues,
   type TransporterDirectoryRow,
 } from "./factoryTransporterFilterModel";
-
-const tableColumns = defineLoadedTableColumns(
-  transporterFields,
-  transporterLabels,
-  transporterKinds,
-  transporterValues
-);
-const noRows: TransporterDirectoryRow[] = [];
 
 // ─────────────────────────────────────────────────────────────
 // MAIN PAGE — list
@@ -46,29 +38,8 @@ export default function FactoryTransporters() {
     setSelectedId(null);
     setAddOpen(false);
   }, [selectedCompany?.id]);
-  const {
-    data: directoryResponse,
-    isLoading,
-    isError: transportersError,
-    refetch: refetchTransporters,
-  } = useQuery<unknown>({
-    queryKey: companyQueryKey(API, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-
-  const scopedRows = useMemo(
-    () => readFactoryTransporterDirectory(directoryResponse, selectedCompany?.id),
-    [directoryResponse, selectedCompany?.id]
-  );
-  const scopeError = directoryResponse !== undefined && scopedRows === null;
-  const transporters = scopedRows ?? noRows;
-  const headers = useLoadedTableColumnMenus(
-    transporters,
-    tableColumns,
-    String(selectedCompany?.id),
-    "factory-transporter-header"
-  );
-
+  const { isLoading, transportersError, refetchTransporters, scopeError, transporters, headers } =
+    useTransporterDirectory();
   if (selectedId !== null && transporters.some((row) => row.id === selectedId)) {
     return (
       <div className="p-4 sm:p-6">
@@ -192,5 +163,69 @@ export default function FactoryTransporters() {
       <AddTransporterDialog open={addOpen} onClose={() => setAddOpen(false)} />
       {AdminDialog}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// ADD TRANSPORTER DIALOG
+// ─────────────────────────────────────────────────────────────
+function AddTransporterDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { wrapAdminAction, AdminDialog } = useAdminOverride();
+  const { name, setName, phone, setPhone, notes, setNotes, create } = useCreateTransporter(onClose);
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Transporter</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Name *</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Transporter name"
+                data-testid="input-transporter-name"
+              />
+            </div>
+            <div>
+              <Label>Phone</Label>
+              <Input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+961 xx xxx xxx"
+                data-testid="input-transporter-phone"
+              />
+            </div>
+            <div>
+              <Label>Notes</Label>
+              <Textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                data-testid="input-transporter-notes"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              A "Transporter Agent" ledger account will be created automatically.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => wrapAdminAction(() => create.mutate(), "Create Transporter")}
+              disabled={!name || create.isPending}
+              data-testid="button-create-transporter"
+            >
+              {create.isPending ? "Creating…" : "Create"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {AdminDialog}
+    </>
   );
 }
