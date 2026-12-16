@@ -56,22 +56,24 @@ export function CreateProformaV5DrawerSection({
         <colgroup>
           {sendToLoading && n > 0 ? (
             <>
-              <col style={{ width: "25%" }} />
+              <col style={{ width: "20%" }} />
+              <col style={{ width: "9%" }} />
               <col style={{ width: "10%" }} />
-              <col style={{ width: "14%" }} />
-              <col style={{ width: "12%" }} />
+              <col style={{ width: "13%" }} />
               <col style={{ width: "11%" }} />
+              <col style={{ width: "9%" }} />
               <col style={{ width: "12%" }} />
               <col style={{ width: "16%" }} />
             </>
           ) : (
             <>
-              <col style={{ width: "27%" }} />
+              <col style={{ width: "22%" }} />
               <col style={{ width: "10%" }} />
-              <col style={{ width: "16%" }} />
+              <col style={{ width: "11%" }} />
               <col style={{ width: "14%" }} />
               <col style={{ width: "13%" }} />
-              <col style={{ width: "20%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "19%" }} />
             </>
           )}
         </colgroup>
@@ -81,6 +83,9 @@ export function CreateProformaV5DrawerSection({
               Product
             </th>
             <th className="border-b border-e px-3 py-3 text-start text-xs font-semibold">Code</th>
+            <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
+              Current Stock
+            </th>
             <th className="border-b border-e px-2 py-3 text-center text-xs font-semibold whitespace-nowrap">
               Available Balance
             </th>
@@ -122,6 +127,9 @@ export function CreateProformaV5DrawerSection({
               <span className="ms-1.5 font-normal text-muted-foreground">({visibleRows.length} products)</span>
             </td>
             <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
+            <td className="border-e px-2 py-3 text-center font-mono tabular-nums">
+              {visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0).toLocaleString()}
+            </td>
             <td
               className={cn(
                 "border-e px-2 py-3 text-center font-mono tabular-nums",

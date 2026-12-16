@@ -12,6 +12,8 @@ export interface V5AllocationRow {
   productName: string;
   categoryName?: string;
   stockAvailable: number;
+  /** Physical stock excluding every current customer order. Requested by Create Proforma. */
+  currentStock?: number;
   totalLoaded: number;
   expectedToLoad: number;
   freeToPromise: number;

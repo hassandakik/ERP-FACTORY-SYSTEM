@@ -42,11 +42,11 @@ export function CreateProformaV5DetailsForm({
   setSendToLoading,
   setShowGarbageWipers,
   setShowNegativeOnly,
-  setShowZeroItems,
   showGarbageWipers,
-  showNegativeOnly,
   showZeroItems,
+  setShowZeroItems,
   zeroItemCount,
+  showNegativeOnly,
 }: Pick<
   ReturnType<typeof useCreateProformaV5DrawerState>,
   | "appliedPrice"
@@ -80,11 +80,11 @@ export function CreateProformaV5DetailsForm({
   | "setSendToLoading"
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
-  | "setShowZeroItems"
   | "showGarbageWipers"
-  | "showNegativeOnly"
   | "showZeroItems"
+  | "setShowZeroItems"
   | "zeroItemCount"
+  | "showNegativeOnly"
 >) {
   return (
     <div className="mx-3 flex flex-col gap-3 rounded-t-xl border bg-card/70 p-3.5 shadow-sm sm:mx-5 sm:p-4">
@@ -233,11 +233,11 @@ export function CreateProformaV5DetailsForm({
           setSellingPrices={setSellingPrices}
           setShowGarbageWipers={setShowGarbageWipers}
           setShowNegativeOnly={setShowNegativeOnly}
-          setShowZeroItems={setShowZeroItems}
           showGarbageWipers={showGarbageWipers}
-          showNegativeOnly={showNegativeOnly}
           showZeroItems={showZeroItems}
+          setShowZeroItems={setShowZeroItems}
           zeroItemCount={zeroItemCount}
+          showNegativeOnly={showNegativeOnly}
         />
       )}
     </div>

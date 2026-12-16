@@ -68,7 +68,7 @@ export function CreateProformaV5DrawerSectionContent({
         const parsed = parseInt(rawVal);
         const qty = isNaN(parsed) ? 0 : parsed;
         const request = sendToLoading && n > 0 ? qty * n : qty;
-        const balance = row.stockAvailable - row.totalLoaded - request;
+        const balance = (row.currentStock ?? 0) - request;
         const shortage = request > 0 && balance < 0;
         const shortBy = Math.abs(balance);
         const hasError = !!errors[`qty_${row.articleCode}`];
@@ -95,6 +95,9 @@ export function CreateProformaV5DrawerSectionContent({
               {row.articleCode}
             </td>
 
+            <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
+              {(row.currentStock ?? 0).toLocaleString()}
+            </td>
             <td
               className={cn(
                 "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",

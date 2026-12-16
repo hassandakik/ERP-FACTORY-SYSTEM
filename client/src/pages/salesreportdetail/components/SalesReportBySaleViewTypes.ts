@@ -12,6 +12,7 @@ type ItemColumnId =
   | "hassanProfitTotal";
 
 export interface SalesReportBySaleViewProps {
+  allCompanies?: boolean;
   voucherGroups: VoucherGroup[];
   stockQueryHref: (item: SalesReportItem) => string | undefined;
   expandedVouchers: Set<number>;

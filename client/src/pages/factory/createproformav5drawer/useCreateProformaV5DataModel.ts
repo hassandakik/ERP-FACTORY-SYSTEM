@@ -51,10 +51,10 @@ export function useCreateProformaV5DataModel({
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,
@@ -98,8 +98,8 @@ export function useCreateProformaV5DataModel({
     setContainerNames(["Container 1"]);
     setAppliedPrice(null);
     setErrors({});
-    setShowZeroItems(true);
     setHideNonPositive(false);
+    setShowZeroItems(false);
     setShowNegativeOnly(false);
     setShowGarbageWipers(false);
   }
@@ -176,10 +176,10 @@ export function useCreateProformaV5DataModel({
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
+    showZeroItems,
+    setShowZeroItems,
     showNegativeOnly,
     setShowNegativeOnly,
     showGarbageWipers,

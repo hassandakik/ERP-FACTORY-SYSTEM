@@ -1,5 +1,48 @@
 [
   {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
+      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
+  },
+  {
     "version": "3.10.6",
     "date": "2026-12-16",
     "changes": [

@@ -24,11 +24,11 @@ export function CreateProformaV5StockToolbar({
   setSellingPrices,
   setShowGarbageWipers,
   setShowNegativeOnly,
-  setShowZeroItems,
   showGarbageWipers,
-  showNegativeOnly,
   showZeroItems,
+  setShowZeroItems,
   zeroItemCount,
+  showNegativeOnly,
 }: Pick<
   Pick<
     ReturnType<typeof useCreateProformaV5DrawerState>,
@@ -63,11 +63,11 @@ export function CreateProformaV5StockToolbar({
     | "setSendToLoading"
     | "setShowGarbageWipers"
     | "setShowNegativeOnly"
-    | "setShowZeroItems"
     | "showGarbageWipers"
-    | "showNegativeOnly"
     | "showZeroItems"
+    | "setShowZeroItems"
     | "zeroItemCount"
+    | "showNegativeOnly"
   >,
   | "appliedPrice"
   | "applyCatalogProductionPrice"
@@ -87,11 +87,11 @@ export function CreateProformaV5StockToolbar({
   | "setSellingPrices"
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
-  | "setShowZeroItems"
   | "showGarbageWipers"
-  | "showNegativeOnly"
   | "showZeroItems"
+  | "setShowZeroItems"
   | "zeroItemCount"
+  | "showNegativeOnly"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
@@ -101,7 +101,8 @@ export function CreateProformaV5StockToolbar({
         <Button
           size="sm"
           variant={showZeroItems ? "secondary" : "outline"}
-          onClick={() => setShowZeroItems((v) => !v)}
+          onClick={() => setShowZeroItems((value) => !value)}
+          aria-pressed={showZeroItems}
           data-testid="button-v5-toggle-zero"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
@@ -120,7 +121,7 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all (${nonPositiveCount} hidden)` : `Hide 0 & neg (${nonPositiveCount})`}
+          {hideNonPositive ? `Show all balances (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 
