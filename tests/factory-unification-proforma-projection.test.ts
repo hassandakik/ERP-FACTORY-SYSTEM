@@ -15,6 +15,7 @@ describe("Factory Phase 6 V5 proforma read-only projection", () => {
         productName: "Zulu",
         categoryName: "Raw",
         stockAvailable: 3.000001,
+        currentStock: 1,
         totalLoaded: 2,
         expectedToLoad: 0.000001,
         freeToPromise: 1.0,
@@ -36,6 +37,7 @@ describe("Factory Phase 6 V5 proforma read-only projection", () => {
     const projected = toFactoryProformaAllocationArticles(source);
     expect(projected.map((row) => row.articleCode)).toEqual(["A", "B"]);
     expect(projected[1].stockAvailable).toBe(3.000001);
+    expect(projected[1].currentStock).toBe(1);
     expect(projected[1].expectedToLoad).toBe(0.000001);
     expect(projected[1].freeToPromise).toBe(1);
     expect(JSON.stringify(source)).toBe(before);

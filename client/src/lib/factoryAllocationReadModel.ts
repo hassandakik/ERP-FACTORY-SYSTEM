@@ -9,7 +9,7 @@ import type { V5AllocationRow } from "./v5AllocationPaginationClient";
 export type FactoryProformaAllocationArticle = Pick<
   V5AllocationRow,
   "articleCode" | "productName" | "categoryName" |
-  "stockAvailable" | "totalLoaded" | "expectedToLoad" | "freeToPromise"
+  "stockAvailable" | "currentStock" | "totalLoaded" | "expectedToLoad" | "freeToPromise"
 >;
 
 export function toFactoryProformaAllocationArticles(
@@ -21,6 +21,7 @@ export function toFactoryProformaAllocationArticles(
       productName: row.productName,
       categoryName: row.categoryName,
       stockAvailable: row.stockAvailable,
+      ...(row.currentStock !== undefined ? { currentStock: row.currentStock } : {}),
       totalLoaded: row.totalLoaded,
       expectedToLoad: row.expectedToLoad,
       freeToPromise: row.freeToPromise,

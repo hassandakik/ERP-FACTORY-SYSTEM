@@ -71,6 +71,9 @@ export default function CreateProformaV5Drawer(props: Props) {
     setShowGarbageWipers,
     setShowNegativeOnly,
     showGarbageWipers,
+    showZeroItems,
+    setShowZeroItems,
+    zeroItemCount,
     showNegativeOnly,
     totalExpected,
     totalKg,
@@ -126,6 +129,9 @@ export default function CreateProformaV5Drawer(props: Props) {
         setShowGarbageWipers={setShowGarbageWipers}
         setShowNegativeOnly={setShowNegativeOnly}
         showGarbageWipers={showGarbageWipers}
+        showZeroItems={showZeroItems}
+        setShowZeroItems={setShowZeroItems}
+        zeroItemCount={zeroItemCount}
         showNegativeOnly={showNegativeOnly}
       />
 
@@ -217,7 +223,7 @@ export default function CreateProformaV5Drawer(props: Props) {
         onModeChange={(code, value) => setPricingModes((previous) => ({ ...previous, [code]: value }))}
         weightPerBale={(code) => Number(map.get(code)?.weightPerBaleKg || 0)}
         shortageCount={(row, qty) =>
-          Math.max(0, qty * (sendToLoading && n > 0 ? n : 1) - (row.stockAvailable - row.totalLoaded))
+          Math.max(0, qty * (sendToLoading && n > 0 ? n : 1) - (row.currentStock ?? 0))
         }
         multiplier={sendToLoading && n > 0 ? n : 1}
         errors={errors}

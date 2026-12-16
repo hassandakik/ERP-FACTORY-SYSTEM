@@ -1,11 +1,26 @@
 [
   {
-    "version": "3.10.10",
+    "version": "3.10.12",
     "date": "2026-12-16",
     "changes": [
       "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
       "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
-      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged."
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
     ]
   },
   {
