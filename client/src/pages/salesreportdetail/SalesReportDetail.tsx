@@ -146,6 +146,7 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
           {/* By-Sale table */}
           {viewMode === "bySale" && (
             <SalesReportBySaleView
+              allCompanies={allCompanies}
               voucherGroups={voucherGroups}
               stockQueryHref={stockQueryHref}
               expandedVouchers={expandedVouchers}
