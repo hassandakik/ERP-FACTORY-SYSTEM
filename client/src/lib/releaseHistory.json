@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.14.4",
+    "date": "2026-12-17",
+    "changes": ["Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."]
+  },
+  {
     "version": "3.14.3",
     "date": "2026-12-17",
     "changes": [
