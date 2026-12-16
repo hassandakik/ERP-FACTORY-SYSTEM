@@ -58,7 +58,12 @@ export function ProductionTabPanelCardSummaryBar({
                 />
               )}
 
-              {/* Missing-price diagnostics are intentionally not shown in the Production Overview UI. */}
+              {showMoneySummary && data && data.summary.missingSellingPriceBales > 0 && (
+                <p role="status" className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                  Missing selling prices for {data.summary.missingSellingPriceBales}{" "}
+                  {data.summary.missingSellingPriceBales === 1 ? "bale" : "bales"}. Selling value may be incomplete.
+                </p>
+              )}
 
               {/* Row 2 — weight breakdown */}
               <ProductionWeightSummary data={data} showMoneySummary={showMoneySummary} formulas={formulas} />
@@ -84,7 +89,7 @@ function ProductionMoneySummary({
 }) {
   return (
     <div className="production-premium-metrics">
-      {(!isOwner || valuationMode === "cost") && (
+      {!isOwner && (
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {valuationMode === "selling" ? "Selling Value" : "Cost Value"}

@@ -8,6 +8,13 @@
     ]
   },
   {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
+    ]
+  },
+  {
     "version": "3.11.7",
     "date": "2026-12-16",
     "changes": [

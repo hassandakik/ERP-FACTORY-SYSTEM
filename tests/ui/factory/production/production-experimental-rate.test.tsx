@@ -1,57 +1,56 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "../../testCurrencyProvider";
+import { ProductionExperimentalRate } from "@/pages/factory/dailyproductionreport/components/ProductionExperimentalRate";
 import { REPORT, openOverview } from "./productionOverviewFixtures";
 
 describe("Production experimental rate", () => {
-  it("switches valuation without exposing the experimental rate", async () => {
-    const page = openOverview({
-      report: (query) => {
-        const selling = query.get("valuationMode") === "selling";
-        return {
+  it("keeps the experimental rate off the selling overview", async () => {
+    openOverview();
+    await screen.findByTestId("card-bales-produced");
+    expect(screen.queryByTestId("text-production-experimental-rate")).toBeNull();
+  });
+
+  it("preserves both internal calculations independently of the overview", () => {
+    const { rerender } = render(<ProductionExperimentalRate data={{ ...REPORT, valuationMode: "cost" }} />);
+    const rate = screen.getByTestId("text-production-experimental-rate");
+    expect(rate).toHaveTextContent("$1.3964");
+    expect(rate).toHaveAccessibleName(/Cost Value.*3,900/);
+    rerender(
+      <ProductionExperimentalRate data={{ ...REPORT, production: { ...REPORT.production, totalValue: 6000 } }} />
+    );
+    expect(rate).toHaveTextContent("$2.1205");
+    expect(rate).toHaveAccessibleName(/Selling Value.*6,000/);
+  });
+
+  it("adds waste value at full cumulative-rate precision for the reported example", async () => {
+    render(
+      <ProductionExperimentalRate
+        data={{
           ...REPORT,
-          valuationMode: selling ? "selling" : "cost",
-          summary: { ...REPORT.summary, productionValue: selling ? 6000 : 3900 },
-          production: { ...REPORT.production, totalValue: selling ? 6000 : 3900 },
-          filteredBalanceOnTable: { ...REPORT.filteredBalanceOnTable, costPerKg: 1.5 },
-          runningTableBalance: { weightKg: 400, costPerKg: 2, value: 800 },
-        };
-      },
-    });
-    const id = "text-production-experimental-rate";
-    expect(await screen.findByTestId("text-production-value")).toHaveTextContent("$3,900");
-    expect(screen.queryByTestId(id)).toBeNull();
-    await page.user.click(screen.getByTestId("button-valuation-selling"));
-    await waitFor(() => expect(screen.getByTestId("text-production-value")).toHaveTextContent("$6,000"));
-    expect(screen.queryByTestId(id)).toBeNull();
-    await page.user.click(screen.getByTestId("button-valuation-cost"));
-    await waitFor(() => expect(screen.getByTestId("text-production-value")).toHaveTextContent("$3,900"));
-    expect(screen.queryByTestId(id)).toBeNull();
+          production: { ...REPORT.production, totalWeightKg: 8474, totalValue: 11297 },
+          wipersGarbage: { ...REPORT.wipersGarbage, totalWeightKg: 6484 },
+          balanceOnTable: { ...REPORT.balanceOnTable, costPerKg: 0.6409624198 },
+        }}
+      />
+    );
+    const rate = await screen.findByTestId("text-production-experimental-rate");
+    expect(rate).toHaveTextContent("$1.0331");
+    expect(rate).toHaveAccessibleName(/11,297.*\+.*6,484 kg.*0\.6409624198\/kg.*8,474 kg.*1\.0331/);
   });
 
-  it("keeps the experimental rate hidden for mixed waste and bale output", async () => {
-    openOverview({
-      report: {
-        ...REPORT,
-        production: { ...REPORT.production, totalWeightKg: 8474, totalValue: 11297 },
-        wipersGarbage: { ...REPORT.wipersGarbage, totalWeightKg: 6484 },
-        balanceOnTable: { ...REPORT.balanceOnTable, costPerKg: 0.6409624198 },
-      },
-    });
-    await screen.findByTestId("text-production-value");
-    expect(screen.queryByTestId("text-production-experimental-rate")).toBeNull();
-    expect(screen.queryByText(/Experimental Rate/i)).toBeNull();
-  });
-
-  it("hides the experimental rate for zero combined output weight", async () => {
-    openOverview({
-      report: {
-        ...REPORT,
-        production: { ...REPORT.production, totalWeightKg: 0, totalValue: 0 },
-        wipersGarbage: { ...REPORT.wipersGarbage, totalWeightKg: 0 },
-      },
-    });
-    await screen.findByTestId("text-production-value");
-    expect(screen.queryByTestId("text-production-experimental-rate")).toBeNull();
-    expect(screen.queryByText(/Experimental Rate/i)).toBeNull();
+  it("shows an unavailable result for zero combined output weight", async () => {
+    render(
+      <ProductionExperimentalRate
+        data={{
+          ...REPORT,
+          production: { ...REPORT.production, totalWeightKg: 0, totalValue: 0 },
+          wipersGarbage: { ...REPORT.wipersGarbage, totalWeightKg: 0 },
+        }}
+      />
+    );
+    const rate = await screen.findByTestId("text-production-experimental-rate");
+    expect(rate).toHaveTextContent("—");
+    expect(rate).toHaveAccessibleName(/Calculation unavailable/);
   });
 
   it("does not reveal the calculation when costs are hidden", async () => {

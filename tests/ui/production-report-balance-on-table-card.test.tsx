@@ -17,7 +17,7 @@ const data: ReportData = {
   from: "2026-01-05",
   to: "2026-01-06",
   costsHidden: false,
-  valuationMode: "cost",
+  valuationMode: "selling",
   production: { totalBales: 10, totalWeightKg: 500, totalValue: 0, byProduct: [], byCategory: [] },
   wipersGarbage: {
     totalWipersQty: 0,
@@ -63,7 +63,7 @@ function mount(costsHidden: boolean, extra: Partial<ReportData> = {}) {
       data={{ ...data, ...extra }}
       isLoading={false}
       isOwner
-      valuationMode="cost"
+      valuationMode="selling"
     />
   );
 }
@@ -96,13 +96,13 @@ describe("Balance on Table KPI", () => {
     expect(within(card).getByTestId("card-filtered-balance-on-table")).toHaveTextContent(/Weight\s*300/);
   });
 
-  it("keeps Running Rate hidden for missing, populated and null balances", () => {
+  it("omits the display-only Running Rate for all server responses", () => {
     mount(false);
     expect(screen.queryByTestId("running-balance-on-table")).not.toBeInTheDocument();
     cleanup();
 
     mount(false, { runningTableBalance: { weightKg: 400, costPerKg: 0.5222222222, value: 208.89 } });
-    expect(screen.queryByTestId("running-balance-on-table")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
     expect(screen.queryByText(/Running Rate/)).not.toBeInTheDocument();
     // The published Cumulative Rate and Value are unchanged.
     const overall = screen.getByTestId("section-overall-balance-on-table");
@@ -110,6 +110,6 @@ describe("Balance on Table KPI", () => {
     cleanup();
 
     mount(false, { runningTableBalance: null });
-    expect(screen.queryByTestId("running-balance-on-table")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("running-balance-on-table")).toBeNull();
   });
 });

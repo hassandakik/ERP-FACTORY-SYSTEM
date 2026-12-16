@@ -89,8 +89,6 @@ export function createFactoryLocationProductMetrics(inventory: FactoryLocationIn
     (col("avg_kg") ? 1 : 0) +
     (!hideSellingPrice && col("sell_price") ? 1 : 0) +
     (!hideSellingPrice && col("sell_value") ? 1 : 0) +
-    (!hideSellingPrice && col("cost_price") ? 1 : 0) +
-    (!hideSellingPrice && col("cost_value") ? 1 : 0) +
     (col("total_kg") ? 1 : 0) +
     (!proformaMode && col("actions") ? 1 : 0);
 

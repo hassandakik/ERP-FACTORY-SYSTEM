@@ -82,8 +82,6 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
 
     // An empty price input represents zero, not a null value or an instruction
     // to rewrite another field. Include prices only when their value changes.
-    const cost = editForm.productionPrice.trim();
-    if (Number(cost || 0) !== Number(editingProduct.productionPrice ?? 0)) payload.productionPrice = cost || "0";
     const selling = editForm.sellingPrice.trim();
     if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
 

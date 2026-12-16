@@ -52,7 +52,6 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
     setCustomTo,
     setPreset,
     setSelectedMixBatchId,
-    setValuationMode,
     showMoneySummary,
     stepDates,
     valuationMode,
@@ -64,7 +63,6 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
         value="production"
         className="factory-production-premium flex-1 overflow-y-auto p-4 gap-3 flex flex-col mt-0 data-[state=inactive]:hidden"
       >
-        {/* Presentation-only controls: existing date and valuation handlers are unchanged. */}
         <div className="production-premium-topbar">
           <div className="production-premium-heading">
             <h2>
@@ -128,34 +126,6 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
             </Button>
 
             <ProductionOverviewExportMenu {...{ data, costsHidden, valuationMode }} />
-
-            {data && !costsHidden && (
-              <div
-                className="inline-flex items-center rounded-md border bg-muted/40 p-0.5"
-                data-testid="production-valuation-toggle"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={valuationMode === "selling" ? "default" : "ghost"}
-                  className="h-8 px-3"
-                  onClick={() => setValuationMode("selling")}
-                  data-testid="button-valuation-selling"
-                >
-                  Selling Price
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={valuationMode === "cost" ? "default" : "ghost"}
-                  className="h-8 px-3"
-                  onClick={() => setValuationMode("cost")}
-                  data-testid="button-valuation-cost"
-                >
-                  Cost Price
-                </Button>
-              </div>
-            )}
           </div>
         </div>
 
@@ -302,7 +272,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
           if (!open) setSelectedMixBatchId(null);
         }}
         readOnly
-        hideCosts={costsHidden || (isOwner && valuationMode !== "cost")}
+        hideCosts={costsHidden || isOwner}
         errorMessage={selectedMixBatchError ? "Unable to load this mix batch's details. Please try again." : null}
       />
     </>

@@ -46,18 +46,14 @@ describe("Factory invoice detail actions", () => {
     expect(page.writes()).toEqual([]);
   });
 
-  it("applies selling and production prices", async () => {
+  it("applies selling prices", async () => {
     const page = openDetail({
       api: (api) => api.post(`${ORDER}/reprice`, { repriced: 0 }).post(`${ORDER}/reprice-production`, { repriced: 4 }),
     });
     await chooseAction(page, "button-apply-prices");
     expect(await screen.findByText("Prices already current")).toBeInTheDocument();
-    await chooseAction(page, "button-apply-production-prices");
-    expect(await screen.findByText("Updated 4 bale(s) to production prices.")).toBeInTheDocument();
-    expect(page.writes()).toEqual([
-      { method: "POST", path: `${ORDER}/reprice`, body: undefined },
-      { method: "POST", path: `${ORDER}/reprice-production`, body: undefined },
-    ]);
+    expect(screen.queryByTestId("button-apply-production-prices")).toBeNull();
+    expect(page.writes()).toEqual([{ method: "POST", path: `${ORDER}/reprice`, body: undefined }]);
   });
 
   it("opens the dispatch workflow when already-posted trips block selling-price updates", async () => {

@@ -135,14 +135,7 @@ export function createFactoryLocationProductRowRenderer(
             {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * parseFloat(prod.sellingPrice || "0"))}
           </td>
         )}
-        {!hideSellingPrice && col("cost_price") && (
-          <td className="text-end px-3 font-mono">{formatAmount(prod.productionPrice)}</td>
-        )}
-        {!hideSellingPrice && col("cost_value") && (
-          <td className="text-end px-3 font-mono">
-            {formatAmount((prod.baleCount - (prod.loadingCount ?? 0)) * prod.productionPrice)}
-          </td>
-        )}
+
         {col("total_kg") && <td className="text-end px-3 font-mono">{fmt(prod.totalWeight)}</td>}
         {!proformaMode && col("actions") && (
           <ProductRowActions

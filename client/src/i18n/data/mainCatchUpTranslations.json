@@ -9298,5 +9298,30 @@
     "en": "Equal discount exceeds a sack's cost",
     "ar": "الخصم الموزّع بالتساوي يتجاوز تكلفة أحد الأكياس.",
     "fr": "La remise répartie à parts égales dépasse le coût d’un sac."
+  },
+  {
+    "en": "Remove the Production Price / Cost Price column before importing. Only selling prices can be imported here.",
+    "ar": "أزل عمود سعر الإنتاج / سعر التكلفة قبل الاستيراد. يمكن استيراد أسعار البيع فقط هنا.",
+    "fr": "Supprimez la colonne Prix de production / Prix de revient avant l’importation. Seuls les prix de vente peuvent être importés ici."
+  },
+  {
+    "en": "${result.updated || 0} updated, ${result.created || 0} created. Column detected: ${detectedInfo}. No price columns found — add \"Selling Price\" columns to your file.",
+    "ar": "تم تحديث {{0}} وإنشاء {{1}}. العمود المكتشف: {{2}}. لم يتم العثور على أعمدة الأسعار — أضف عمود \"Selling Price\" إلى ملفك.",
+    "fr": "{{0}} mis à jour, {{1}} créés. Colonne détectée : {{2}}. Aucune colonne de prix trouvée — ajoutez la colonne « Selling Price » à votre fichier."
+  },
+  {
+    "en": "Posted Amount",
+    "ar": "المبلغ المرحّل",
+    "fr": "Montant comptabilisé"
+  },
+  {
+    "en": "Upload selling-price spreadsheet",
+    "ar": "تحميل جدول أسعار البيع",
+    "fr": "Téléverser le fichier des prix de vente"
+  },
+  {
+    "en": "Filter by category",
+    "ar": "تصفية حسب الفئة",
+    "fr": "Filtrer par catégorie"
   }
 ]

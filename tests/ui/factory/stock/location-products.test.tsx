@@ -32,8 +32,8 @@ describe("Location inventory products", () => {
   it("shows the bales on the ground with weights, values and totals", async () => {
     await openMain();
     // 10 bales less 2 already on a loading.
-    expect(productRow(7)).toEqual(["ShirtsSH-1", "Tops", "8", "45", "$ 12", "$ 96", "$ 8", "$ 64", "450", ""]);
-    expect(productRow(8)).toEqual(["PantsPT-1", "Bottoms", "4", "50", "$ 15", "$ 60", "$ 9", "$ 36", "200", ""]);
+    expect(productRow(7)).toEqual(["ShirtsSH-1", "Tops", "8", "45", "$ 12", "$ 96", "450", ""]);
+    expect(productRow(8)).toEqual(["PantsPT-1", "Bottoms", "4", "50", "$ 15", "$ 60", "200", ""]);
     expect(productRow("sp-30")).toEqual([
       "Cotton WipersWP-1",
       "Wipers",
@@ -41,20 +41,18 @@ describe("Location inventory products", () => {
       "50.17",
       "$ 4.50",
       "$ 13.50",
-      "$ 2",
-      "$ 6",
       "150.50",
       "",
     ]);
     const feet = Array.from(document.querySelectorAll("tfoot")).map((foot) => foot.textContent);
-    expect(feet).toEqual(["Total (2 products)12$ 156$ 100650", "Total (1 products)3$ 13.50$ 6150.50"]);
+    expect(feet).toEqual(["Total (2 products)12$ 156650", "Total (1 products)3$ 13.50150.50"]);
     expect(screen.getByTestId("stat-total-bales")).toHaveTextContent(
       "Total Bales15Regular Bales12Wipers & Garbage Bales3"
     );
     expect(screen.getByTestId("stat-total-kg")).toHaveTextContent(
       "Total KG800.50Regular KG650Wipers & Garbage KG150.50"
     );
-    expect(screen.getByText("production price basis").parentElement).toHaveTextContent("Cost Value$ 106");
+    expect(screen.queryByText("production price basis")).toBeNull();
     expect(screen.getByText("at current selling price").parentElement).toHaveTextContent("Sell Value$ 169.50");
     expect(screen.getByText("Showing 3 of 3 products")).toBeInTheDocument();
   });
@@ -92,7 +90,7 @@ describe("Location inventory products", () => {
 
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(await screen.findByTestId("row-product-9")).toBeInTheDocument();
-    expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "$ 11", "$ 0", "0", ""]);
+    expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "0", ""]);
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(screen.queryByTestId("row-product-9")).not.toBeInTheDocument();
   });
@@ -122,10 +120,10 @@ describe("Location inventory products", () => {
     const page = await openMain();
     await page.user.click(screen.getByTestId("button-columns"));
     await page.user.click(await screen.findByTestId("checkbox-col-category"));
-    await page.user.click(screen.getByTestId("checkbox-col-cost_price"));
+    expect(screen.queryByTestId("checkbox-col-cost_price")).toBeNull();
     await page.user.keyboard("{Escape}");
-    expect(productRow(8)).toEqual(["PantsPT-1", "4", "50", "$ 15", "$ 60", "$ 36", "200", ""]);
-    expect(screen.getByTestId("button-columns")).toHaveTextContent("Columns2");
+    expect(productRow(8)).toEqual(["PantsPT-1", "4", "50", "$ 15", "$ 60", "200", ""]);
+    expect(screen.getByTestId("button-columns")).toHaveTextContent("Columns1");
   });
 
   it("exports the location to Excel and opens a product's history", async () => {
@@ -133,7 +131,7 @@ describe("Location inventory products", () => {
     const page = await openMain();
     await page.user.click(screen.getByTestId("button-export-location-excel"));
     // Exports read the book view, which includes lost bales.
-    expect(open).toHaveBeenCalledWith(INV_URL + "/export/excel?view=book", "_blank");
+    expect(open).toHaveBeenCalledWith(INV_URL + "/export/excel?view=book&includeCost=0", "_blank");
     await page.user.click(screen.getByTestId("link-product-8"));
     expect(page.path()).toBe("/factory/bale-product-history/8/11");
   });
@@ -158,7 +156,7 @@ describe("Location list", () => {
 
     await page.user.click(screen.getByTestId("button-export-all-locations"));
     await waitFor(() => expect(downloadFromUrl).toHaveBeenCalledTimes(1));
-    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all?view=book");
+    expect(downloadFromUrl.mock.calls[0][0]).toBe("/api/factory/location-inventory/export/all?view=book&includeCost=0");
     expect(downloadFromUrl.mock.calls[0][1].fileName).toMatch(/location.inventory.all.*\.xlsx$/);
   });
 

@@ -33218,9 +33218,9 @@
     },
     {
       "findingId": "RSQL-1514",
-      "id": "cfec9490926ababb1aed",
+      "id": "1b1a192601ff08d9911a",
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
-      "line": 87,
+      "line": 88,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "<module>",
@@ -33247,7 +33247,7 @@
     },
     {
       "findingId": "RSQL-1515",
-      "id": "f82455fa3728118037b1",
+      "id": "ce9b32de9c976480419b",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 27,
       "category": "assembled-sql-text",
@@ -33276,7 +33276,7 @@
     },
     {
       "findingId": "RSQL-1516",
-      "id": "df130713fa0adbdb4ddb",
+      "id": "257dcb03757f647aeb3a",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "line": 28,
       "category": "assembled-sql-text",

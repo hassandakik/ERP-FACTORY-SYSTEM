@@ -40,7 +40,11 @@ export function useProductComparisonReports({
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const params = new URLSearchParams({ from: ranges.selected.from, to: ranges.selected.to });
+      const params = new URLSearchParams({
+        from: ranges.selected.from,
+        to: ranges.selected.to,
+        valuationMode: "selling",
+      });
       const response = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message ?? copy.requestFailed);
       return response.json();
@@ -59,7 +63,11 @@ export function useProductComparisonReports({
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const params = new URLSearchParams({ from: ranges.comparison.from, to: ranges.comparison.to });
+      const params = new URLSearchParams({
+        from: ranges.comparison.from,
+        to: ranges.comparison.to,
+        valuationMode: "selling",
+      });
       const response = await fetch(`/api/factory/production-value-report?${params}`, { credentials: "include" });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).message ?? copy.requestFailed);
       return response.json();
