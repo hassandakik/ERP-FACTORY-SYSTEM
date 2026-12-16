@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
+  },
+  {
     "version": "3.10.6",
     "date": "2026-12-16",
     "changes": [

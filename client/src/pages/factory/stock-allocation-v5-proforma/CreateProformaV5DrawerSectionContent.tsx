@@ -95,6 +95,9 @@ export function CreateProformaV5DrawerSectionContent({
               {row.articleCode}
             </td>
 
+            <td className="border-e px-2 py-2.5 text-center font-mono text-xs font-semibold tabular-nums">
+              {row.stockAvailable.toLocaleString()}
+            </td>
             <td
               className={cn(
                 "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
