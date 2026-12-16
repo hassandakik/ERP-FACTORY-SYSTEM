@@ -247,17 +247,17 @@ export async function resolveIntercompanyImportLines(tx: DbTransaction, ctx: Int
   }
 
   const scopeIds = [sourceCompanyId, ...destinations];
-  const [stock, aliases, priorPos] = await Promise.all([
-    tx.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)),
-    tx.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds)),
-    tx
-      .select({
-        companyId: purchaseOrders.companyId,
-        poNumber: purchaseOrders.poNumber,
-      })
-      .from(purchaseOrders)
-      .where(inArray(purchaseOrders.companyId, scopeIds)),
-  ]);
+  // A DbTransaction is backed by one pg client. Keep these reads ordered:
+  // pg 9 rejects overlapping client.query calls instead of merely warning.
+  const stock = await tx.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds));
+  const aliases = await tx.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds));
+  const priorPos = await tx
+    .select({
+      companyId: purchaseOrders.companyId,
+      poNumber: purchaseOrders.poNumber,
+    })
+    .from(purchaseOrders)
+    .where(inArray(purchaseOrders.companyId, scopeIds));
   // PHASE 4 — Resolve every source line against verified Properties stock,
   // then check destination code/aliases/name and UOM. A missing destination
   // item is safe to create only when every batch row has passed this

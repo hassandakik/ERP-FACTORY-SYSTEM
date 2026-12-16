@@ -208,14 +208,10 @@ async function runtimePlan(
     .for("share")
     .limit(1);
   if (!policy?.destinationSupplierId) return null;
-  const [source, destination] = await Promise.all([
-    database.select().from(companies).where(eq(companies.id, sourceCompanyId)).for("share").then((rows) => rows[0]),
-    database.select().from(companies).where(eq(companies.id, request.destinationCompanyId)).for("share").then((rows) => rows[0]),
-  ]);
-  const [external, destinationSupplier] = await Promise.all([
-    database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, request.externalSupplierId),eq(companyScopedSuppliers.companyId, sourceCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share").then((rows) => rows[0]),
-    database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, policy.destinationSupplierId!),eq(companyScopedSuppliers.companyId, request.destinationCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share").then((rows) => rows[0]),
-  ]);
+  const [source] = await database.select().from(companies).where(eq(companies.id, sourceCompanyId)).for("share");
+  const [destination] = await database.select().from(companies).where(eq(companies.id, request.destinationCompanyId)).for("share");
+  const [external] = await database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, request.externalSupplierId),eq(companyScopedSuppliers.companyId, sourceCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share");
+  const [destinationSupplier] = await database.select().from(companyScopedSuppliers).where(and(eq(companyScopedSuppliers.id, policy.destinationSupplierId!),eq(companyScopedSuppliers.companyId, request.destinationCompanyId),eq(companyScopedSuppliers.active, true),isNull(companyScopedSuppliers.deletedAt))).for("share");
   if (!source || !destination || !external || !destinationSupplier || normalizedName(external.code) !== normalizedName(document.supplierCode) || normalizedName(destinationSupplier.legalName) !== normalizedName(source.name)) return null;
   const accounts = validatedAccounts(policy, await database.select().from(ledgerAccounts).where(and(inArray(ledgerAccounts.companyId,[sourceCompanyId, request.destinationCompanyId]),isNull(ledgerAccounts.deletedAt))).for("share"));
   if (accounts.purchase === accounts.cogs) return null;
@@ -223,10 +219,8 @@ async function runtimePlan(
   const input: IntercompanyImportInput = {externalSupplierId: request.externalSupplierId,importDate: request.importDate,selections: [{containerNumber: request.containerNumber,relationshipId: policy.id,chargesConfirmed: new Decimal(document.chargesTotal).isPositive(),chargeEvidenceReference: `HMD synthetic workbook SHA-256 ${preview.sha256}`}]};
   const importPlans = validateWorkbookSelections(preview, input);
   const scopeIds = [sourceCompanyId, request.destinationCompanyId];
-  const [items, aliases] = await Promise.all([
-    database.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)).for("share"),
-    database.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds)).for("share"),
-  ]);
+  const items = await database.select().from(stockItems).where(inArray(stockItems.companyId, scopeIds)).for("share");
+  const aliases = await database.select().from(stockItemCodeAliases).where(inArray(stockItemCodeAliases.companyId, scopeIds)).for("share");
   const stockPlan = planDestinationStockMapping({sourceCompanyId,items,aliases,allowedDestinationIds:[request.destinationCompanyId],lines:importPlans[0].lines.map((line) => ({containerNumber: request.containerNumber,destinationCompanyId: request.destinationCompanyId,rowNum: line.rowNum,barcode: line.barcode,itemName: line.itemName}))});
   if (stockPlan.sourceCreations.length || stockPlan.creations.length || stockPlan.assignments.some((row) => !row.destinationItemId || row.sourceItemId <= 0)) return null;
   const [duplicateBatch] = await database.select({id: intercompanyImportBatches.id}).from(intercompanyImportBatches).where(and(eq(intercompanyImportBatches.sourceCompanyId, sourceCompanyId),eq(intercompanyImportBatches.fileSha256, preview.sha256))).limit(1);
