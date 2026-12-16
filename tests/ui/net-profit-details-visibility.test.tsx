@@ -300,14 +300,8 @@ describe("Net Position details visibility", () => {
       expect(other).not.toContainElement(view);
       const total = screen.getByText(side === "asset" ? "Total Assets" : "Total Liabilities");
       expect(view.nextElementSibling).toBe(total.parentElement);
-      if (side === "liability") {
-        const gc = screen.getByTestId("gc-lshi-movement");
-        expect(panel).toContainElement(gc);
-        expect(view.previousElementSibling).toBe(gc);
-        expect(gc.previousElementSibling).toHaveTextContent("Customers");
-      } else {
-        expect(view.previousElementSibling).toHaveTextContent("Customers");
-      }
+      expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+      expect(view.previousElementSibling).toHaveTextContent("Customers");
     }
     expect(view).not.toHaveAttribute("open");
     if (amount) {
@@ -338,34 +332,17 @@ describe("GC–LSHI movement in Net Position", () => {
     state.stockAdjustmentNet = -8.97;
     state.gcPayable = 300;
     state.toDate = "2026-12-10";
-    const fetch = vi.fn(async (request: string) => {
-      const url = new URL(request, "https://erp.test");
-      if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
-      expect(url.searchParams.get("asOf")).toBe("2026-12-10");
-      expect(url.searchParams.get("expectedCompany")).toBe("1");
-      return Response.json({
-        companyId: 1,
-        startDate: "2026-12-09",
-        asOf: "2026-12-10",
-        netPayableUsd: 300,
-        count: 1,
-        vouchers: [
-          { id: 123, number: "GC-CASH-123", date: "2026-12-09", description: "Cash received", movementUsd: 300 },
-        ],
-      });
-    });
+    const fetch = vi.fn(async (_request: string) => Response.json({}));
     vi.stubGlobal("fetch", fetch);
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
-    const row = await screen.findByTestId("gc-lshi-movement");
-    await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
-    expect(row).toHaveTextContent("Included in Net Position totals");
     const panel = within(screen.getByTestId("card-liabilities"));
     expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
     expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
-    expect(screen.getByTestId("card-liabilities")).toContainElement(row);
-    expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
-    expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
+    fireEvent.click(panel.getByTestId("button-category-intercompany"));
+    expect(await panel.findAllByText("GC–LSHI Movement")).toHaveLength(1);
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
   });
 
   it("does not request the Lubumbashi movement in another company", async () => {

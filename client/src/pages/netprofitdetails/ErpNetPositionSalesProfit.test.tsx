@@ -251,9 +251,9 @@ it("reports the outstanding Kinshasa difference after identified adjustments", a
 });
 
 it.each([
-  [undefined, 130, 20, 10],
-  ["2026-01-02", 110, 0, 10],
-  [undefined, 131, 20, 11],
+  [undefined, 130, 20, 16],
+  ["2026-01-02", 110, 0, 16],
+  [undefined, 131, 20, 17],
 ] as const)(
   "keeps Kinshasa openings independent of the reported position (%s, %s)",
   async (fromDate, position, stock, residual) => {
@@ -283,6 +283,8 @@ it.each([
       </ReportTestProviders>
     );
     expect((await screen.findByText("Remaining difference")).nextElementSibling).toHaveTextContent(`${residual}.00`);
+    // Management expenses include 20 operating plus 6 mixing. The bridge restores the 6 once.
+    expect(screen.getByText("Profit after indirect expenses").nextElementSibling).toHaveTextContent("94.00");
     expect(screen.getByText("Stock mixing already reflected in inventory").nextElementSibling).toHaveTextContent(
       "6.00"
     );
