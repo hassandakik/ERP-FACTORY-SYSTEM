@@ -176,10 +176,12 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
           >
             {selected ? "Back to inventory" : "Selected only"}
           </Button>
-          <label>
-            <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
-          </label>
-          {(offers || review) && (
+          {!review && (
+            <label>
+              <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} /> Suggestions
+            </label>
+          )}
+          {!review && offers && (
             <label>
               Target days{" "}
               <input
@@ -203,16 +205,17 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
             {review ? "Close review" : "Review proforma"}
           </Button>
         </div>
-        {review && <MhdReview editor={editor} scope={scope} target={target} />}
+        {review && <MhdReview editor={editor} scope={scope} />}
         <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
           {children}
         </div>
         {selected && <SelectedLines />}
         <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
           <strong>
-            {totals.items} items · {totals.bales.toLocaleString()} bales · {totals.kg.toLocaleString()} kg
+            {totals.items} items · {totals.bales.toLocaleString()} bales
+            {!review && ` · ${totals.kg.toLocaleString()} kg`}
           </strong>
-          {!!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
+          {!review && !!totals.unknown && <span>Weight unknown for {totals.unknown} bales</span>}
           <span role="status" className="ms-auto">
             {status}
           </span>
