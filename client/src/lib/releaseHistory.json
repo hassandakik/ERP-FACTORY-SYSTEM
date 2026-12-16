@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+    ]
+  },
+  {
     "version": "3.11.4",
     "date": "2026-12-16",
     "changes": [
