@@ -1,5 +1,5 @@
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
-import { readLubumbashiBasis } from "./readLubumbashiBasis";
+import { readLubumbashiBasis } from "../../services/stats/readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";

@@ -14,7 +14,7 @@ const exec = async (sql) => {
     throw new Error([e.message, e.where, e.detail].filter(Boolean).join(" "));
   }
 };
-const scalar = async (sql) => Object.values((await db.query(sql)).rows[0])[0];
+const scalar = async (sql, params = []) => Object.values((await db.query(sql, params)).rows[0])[0];
 const tables =
   "intercompany_trades intercompany_import_batch_containers intercompany_import_batches intercompany_trade_revisions intercompany_relationship_policies intercompany_destination_receipts intercompany_audit_events vouchers voucher_entries containers purchase_orders erp_management_period_events gl_inventory_cutovers properties_supplier_aliases account_statement_handovers ledger_accounts intercompany_trade_source_pos po_line_items container_charges intercompany_trade_line_links stock_items".split(
     " ",
@@ -27,17 +27,16 @@ const catalog = read("migrations/manifest/schema.tsv")
   .trimEnd()
   .split("\n")
   .map((line) => line.split("\t"));
-const columns = tables.map(
-  (table) =>
-    "CREATE TABLE " +
-    table +
-    " (" +
-    catalog
-      .filter(([k, n]) => k === "column" && n.startsWith("public." + table + "."))
-      .map(([, n, v]) => n.split(".")[2] + " " + JSON.parse(v).type)
-      .join(",") +
-    ");",
-);
+// Only the checked-in manifest supplies SQL types and function bodies.
+const columns = [];
+for (const table of tables) {
+  const fields = catalog.filter(([k,n])=> k==="column" && n.startsWith("public."+table+"."))
+    .map(([,n,v])=>[n.split(".")[2],JSON.parse(v).type]);
+  assert.ok(fields.length);
+  columns.push(await scalar(`select format('CREATE TABLE %I (%s);', $1::text,
+    string_agg(format('%I %s', field->>0, field->>1), ',' order by ord))
+    from jsonb_array_elements($2::jsonb) with ordinality as cols(field,ord)`,[table,JSON.stringify(fields)]));
+}
 const definitions = functions.map(
   (name) => JSON.parse(catalog.find(([k, n]) => k === "function" && n.startsWith("public." + name + "("))[2]).def + ";",
 );
@@ -55,7 +54,7 @@ for (const [kind, name, details] of catalog) {
     ].includes(name)
   ) {
     const definition = await scalar(
-      `select pg_get_triggerdef(oid,false) from pg_trigger where tgname='${name.split(".")[2]}'`,
+      `select pg_get_triggerdef(oid,false) from pg_trigger where tgname=$1`, [name.split(".")[2]],
     );
     assert.equal(definition, JSON.parse(details).def);
   }
@@ -138,15 +137,15 @@ async function post(version, old, amount, scenario = "ok") {
     costAdjustment: adj,
   };
   if (scenario === "mismatch") adj.after.freight++;
-  await exec(`begin;
- insert into intercompany_trade_revisions(id,trade_id,initiating_company_id,revision_number,state,kind,amount_before,amount_after,evidence,posting_date)
- values(${id},1,13,${version},'posting','line_edit',${100 + old},${100 + amount},'${JSON.stringify(evidence)}','${day}');
- select set_config('erp.ic_edit_revision','${id}',true);
- update purchase_orders set freight=${amount} where id=21;
- update purchase_orders set freight=${amount}${scenario === "goods" ? ",items_total=101" : ""} where id=22;
- update containers set charges_total=${amount},grand_total=${100 + amount} where id=20;
- update intercompany_import_batch_containers set confirmed_landed_cost=${100 + amount};
- `);
+  await exec("begin");
+  await db.query(`insert into intercompany_trade_revisions(id,trade_id,initiating_company_id,revision_number,state,kind,amount_before,amount_after,evidence,posting_date)
+ values($1,1,13,$2,'posting','line_edit',$3,$4,$5,$6)`,[id,version,100+old,100+amount,JSON.stringify(evidence),day]);
+  await db.query("select set_config('erp.ic_edit_revision',$1,true)",[String(id)]);
+  await db.query("update purchase_orders set freight=$1 where id=21",[amount]);
+  if(scenario==="goods") await db.query("update purchase_orders set freight=$1,items_total=101 where id=22",[amount]);
+  else await db.query("update purchase_orders set freight=$1 where id=22",[amount]);
+  await db.query("update containers set charges_total=$1,grand_total=$2 where id=20",[amount,100+amount]);
+  await db.query("update intercompany_import_batch_containers set confirmed_landed_cost=$1",[100+amount]);
   if (scenario === "unfinished") return exec("commit");
   const ids = [id + 1, id + 2, id + 3, id + 4];
   for (const [index, pairs] of [
@@ -160,25 +159,23 @@ async function post(version, old, amount, scenario = "ok") {
   ].entries()) {
     const vid = ids[index],
       company = index === 3 ? 1 : 13;
-    await exec(
-      `insert into vouchers(id,company_id,voucher_type,voucher_date,currency,optional,total_amount) values(${vid},${company},'Journal','${day}','USD',false,${a * pairs.length});`,
+    await db.query("insert into vouchers(id,company_id,voucher_type,voucher_date,currency,optional,total_amount) values($1,$2,'Journal',$3,'USD',false,$4)",[vid,company,day,a*pairs.length],
     );
     for (const pair of pairs) {
       if (delta < 0) pair.reverse();
       for (const [side, target] of pair.entries()) {
         if (scenario === "missing leg" && index === 3 && side === 1) continue;
-        await exec(
-          `insert into voucher_entries(voucher_id,company_id,ledger_account_id,supplier_id,debit_amount,credit_amount) values(${vid},${company},${target > 0 ? target : "null"},${target < 0 ? -target : "null"},${side ? 0 : a},${side ? a : 0});`,
+        await db.query("insert into voucher_entries(voucher_id,company_id,ledger_account_id,supplier_id,debit_amount,credit_amount) values($1,$2,$3,$4,$5,$6)",[vid,company,target>0?target:null,target<0?-target:null,side?0:a,side?a:0],
         );
       }
     }
   }
-  await exec(`update intercompany_trades set version=${version};
- update intercompany_trade_revisions set state='completed',posted_voucher_ids=array[${ids}] where id=${id};
- select set_config('erp.ic_edit_revision','',true);
- insert into intercompany_audit_events(id,event_key,event_type,source_company_id,payload) values
- (${id},'ic-trade-revision:${id}','linked-intercompany-cost-revision',13,'${JSON.stringify({ ...evidence, voucherIds: ids })}');
- commit;`);
+  await db.query("update intercompany_trades set version=$1",[version]);
+ await db.query("update intercompany_trade_revisions set state='completed',posted_voucher_ids=$1 where id=$2",[ids,id]);
+ await exec("select set_config('erp.ic_edit_revision','',true)");
+ await db.query(`insert into intercompany_audit_events(id,event_key,event_type,source_company_id,payload) values
+ ($1,$2,'linked-intercompany-cost-revision',13,$3)`,[id,"ic-trade-revision:"+id,JSON.stringify({...evidence,voucherIds:ids})]);
+ await exec("commit");
 }
 for (const [scenario, pattern] of [
   ["backdate", /matching open-period/],
@@ -199,16 +196,16 @@ for (const [version, old, amount] of [
   [3, 15, 8],
 ]) {
   await post(version, old, amount);
-  assert.equal(await scalar("select properties_historical_cost_chain_ok(1,null," + (100 + amount) + ")"), true);
+  assert.equal(await scalar("select properties_historical_cost_chain_ok(1,null,$1)",[100+amount]), true);
   for (const [day, expected] of [
     ["2026-12-08", 110],
     ["2026-12-09", 100 + amount],
   ]) {
     const otw = await scalar(
-      `select (110+coalesce(sum(amount_after-amount_before),0))::int from intercompany_trade_revisions where state='completed' and posting_date<='${day}'`,
+      `select (110+coalesce(sum(amount_after-amount_before),0))::int from intercompany_trade_revisions where state='completed' and posting_date<=$1`, [day],
     );
     const supplier = await scalar(
-      `select sum(e.credit_amount-e.debit_amount)::int from voucher_entries e join vouchers v on e.voucher_id=v.id where e.supplier_id=36 and v.voucher_date<='${day}'`,
+      `select sum(e.credit_amount-e.debit_amount)::int from voucher_entries e join vouchers v on e.voucher_id=v.id where e.supplier_id=36 and v.voucher_date<=$1`, [day],
     );
     assert.equal(otw, expected);
     assert.equal(supplier, expected);

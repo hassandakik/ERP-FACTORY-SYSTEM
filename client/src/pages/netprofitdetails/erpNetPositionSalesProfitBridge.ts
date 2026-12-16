@@ -382,8 +382,7 @@ function managementDetails(
   fromDate?: string
 ): Array<readonly [string, number]> {
   return [
-    [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
-    [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+    ...positionTotals(reconciliation, fromDate),
     ...(!fromDate ? [["Opening stock", b.stock] as const, ["Opening accounts", b.accounts] as const] : []),
     ["Stock movement including goods in transit", differencePositionMoney(stockValue(reconciliation), b.stock)],
     ["Purchases, transit and direct costs", b.landed],

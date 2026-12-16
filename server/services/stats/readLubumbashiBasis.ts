@@ -2,8 +2,8 @@ import { GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
 import type { LubumbashiBasis } from "@shared/erpNetPositionReconciliation";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { signedMasterOpening, type OpeningSideKind } from "../../services/accounting/balances/openingSide";
-import { customerLinksCte } from "../../services/accounting/balances/ledgerBalanceEngineLiveVouchersOf";
+import { signedMasterOpening, type OpeningSideKind } from "../accounting/balances/openingSide";
+import { customerLinksCte } from "../accounting/balances/ledgerBalanceEngineLiveVouchersOf";
 import { roundCents, toMoney } from "../../lib/money";
 
 // Snapshot of source amounts only. GC after the cutoff stays in Intercompany.

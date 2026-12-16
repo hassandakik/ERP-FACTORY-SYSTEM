@@ -8,8 +8,17 @@ it("permits only freight-only evidence after the Lubumbashi cutoff", async () =>
   const migration = readFileSync("migrations/0085_lubumbashi_locked_freight.sql", "utf8");
   const predicate = migration.match(/AND (r\.kind='line_edit'[\s\S]*?)\s+AND CASE WHEN TG_WHEN=/)?.[1];
   if (!predicate || predicate.includes(";")) throw new Error("Missing freight evidence predicate");
-  const { rows } = await pool.query(`
-    SELECT scenario, coalesce((${predicate}),false) AS allowed
+  const query = `
+    SELECT scenario, coalesce((r.kind='line_edit' AND r.posting_date>cutoff
+        AND r.evidence->>'historicalAdjustment'='true'
+        AND NOT (r.evidence ? 'articleCorrections')
+        AND r.evidence#>>'{costAdjustment,version}' IN ('2','3')
+        AND (r.evidence#>>'{costAdjustment,goodsDelta}')::numeric=0
+        AND (r.evidence#>>'{costAdjustment,before,freight}')::numeric=OLD.freight
+        AND (r.evidence#>>'{costAdjustment,after,freight}')::numeric=NEW.freight
+        AND (r.evidence#>'{costAdjustment,before}')-'freight' =
+            (r.evidence#>'{costAdjustment,after}')-'freight'
+        AND r.amount_after-r.amount_before=NEW.freight-OLD.freight),false) AS allowed
     FROM (VALUES (100::numeric,500::numeric)) old(freight,confirmed_landed_cost)
     CROSS JOIN (VALUES ('up'),('down'),('backdated'),('goods'),('other_charge'),
         ('wrong_amount'),('article'),('wrong_freight'),('no_evidence')) cases(scenario)
@@ -28,7 +37,9 @@ it("permits only freight-only evidence after the Lubumbashi cutoff", async () =>
               'discount',CASE WHEN scenario='other_charge' THEN 1 ELSE 0 END)))
         || CASE WHEN scenario='article' THEN '{"articleCorrections":[]}'::jsonb ELSE '{}'::jsonb END evidence
     ) r ORDER BY scenario
-  `);
+  `;
+  expect(query).toContain(`coalesce((${predicate}),false)`);
+  const { rows } = await pool.query(query);
   expect(rows).toHaveLength(9);
   expect(rows.filter((row) => row.allowed).map((row) => row.scenario)).toEqual(["down", "up"]);
 });

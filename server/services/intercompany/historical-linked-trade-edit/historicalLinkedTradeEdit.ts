@@ -75,13 +75,12 @@ async function prepareRevision(
   input: HistoricalLineAdjustmentInput,
   identity: EditIdentity,
   trade: TradeData["trade"],
-  reference: string,
   freightOnly: boolean
 ) {
   const data = await loadTradeTx(tx, input.tradeId, true, true);
   requireUnreceived(data);
   assertUnchangedHistoricalTrade(data, input.expectedVersion, trade);
-  await assertHistoricalAdjustmentOpenTx(tx, data, input.postingDate, reference);
+  await assertHistoricalAdjustmentOpenTx(tx, data, input.postingDate, input.supplierAdjustmentReference.trim());
   assertEachLinkOnce(input.lines, data.links);
   const { changed, articleCorrections, updates } = await buildHistoricalLineUpdatesTx(tx, data, identity, input.lines);
   const goods = sumMoney(updates.map((l) => cents(l.lineTotal))),
@@ -128,7 +127,6 @@ export async function rehearseHistoricalLinkedTradeEditTx(
     input,
     identity,
     trade,
-    reference,
     freightOnly
   );
   const revision = await beginRevisionTx(tx, data, {

@@ -1,9 +1,15 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LubumbashiManagementOpening } from "@/pages/netprofitdetails/LubumbashiManagementOpening";
 
-vi.mock("@/pages/netprofitdetails/NetProfitDetailsTypes", () => ({ todayStr: () => "2026-12-16" }));
-afterEach(cleanup);
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const props = {
   company: { id: 1, companyType: "erp" },

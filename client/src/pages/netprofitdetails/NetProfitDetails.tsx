@@ -405,7 +405,6 @@ function CurrencySummary({ data }: { data: NetProfitData }) {
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
   return (
     <>
-      {" "}
       {data?.currency?.totalsProvisional && (
         <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
           <CardContent className="p-4 space-y-2">

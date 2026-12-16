@@ -31,55 +31,8 @@ export async function withCommittedHistoricalLifecycleTx<T>(
   operation: Operation,
   work: () => Promise<T>
 ): Promise<T> {
-  if (
-    active.has(tx) ||
-    !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
-    ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
-    (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId)
-  )
-    throw new Error("Verified linked historical lifecycle authority required");
-  const scope = getDatabaseScopeRuntimeContext();
-  const pair = [trade.sourceCompanyId, trade.destinationCompanyId];
-  if (
-    scope?.kind !== "tenant" ||
-    scope.scopeMode !== "authorized-companies" ||
-    scope.companyId !== identity.initiatingCompanyId ||
-    pair.some((id) => id !== scope.companyId && !scope.authorizedCompanyIds.includes(id))
-  )
-    throw new Error("Verified historical lifecycle company pair required");
-  // Verify the primary database identity recorded by the original cutover.
-  const freight = operation === "locked-freight";
-  if (freight && (!productionOtwTarget() || trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
-    throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
-  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight;
-  const production =
-    productionOperation && productionOtwTarget()
-      ? productionOtwDatabase(
-          (
-            await tx.execute<ProductionDatabaseIdentity>(sql`
-        SELECT current_database() AS db, system_identifier::text AS cluster,
-          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
-        FROM pg_control_system(), pg_roles WHERE rolname=current_user
-      `)
-          ).rows[0]
-        )
-      : null;
-  if (productionOperation && productionOtwTarget() && !production)
-    throw new Error("Verified primary production database required");
-  const database =
-    production?.database ??
-    assertTestCutoverDatabase(
-      (await tx.execute<{ db: string }>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? ""
-    );
-  const eventType = production
-    ? "properties-production-otw-cutover-committed"
-    : "properties-isolated-test-cutover-committed";
-  const committedEvidence = production
-    ? sql`a.payload->>'version'='properties-production-otw-v1'
-        AND a.payload->>'systemIdentifier'=${production.systemIdentifier}
-        AND a.event_key='properties-production-otw-cutover:v1:'||a.source_reference
-        AND a.payload#>>'{independentConsolidation,passed}'='true'`
-    : sql`a.payload->>'productionActivationAuthorized'='false'`;
+  const pair = verifyLifecycleAccess(tx, trade, identity, operation);
+  const { database, eventType, committedEvidence } = await conversionEvidence(tx, trade, operation);
   await tx.execute(
     sql`SELECT set_config('app.authorized_company_ids',${pair
       .slice()
@@ -117,8 +70,72 @@ export async function withCommittedHistoricalLifecycleTx<T>(
   ) AS ok`);
   if (recorded.rows[0]?.ok !== true)
     throw new Error("No verified committed conversion evidence for this historical trade on the current database");
-  if (freight) {
-    const eligible = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS(
+  if (operation === "locked-freight") await verifyLockedOrder(tx, trade);
+  active.set(tx, { tradeId: trade.id, operation });
+  try {
+    return await work();
+  } finally {
+    active.delete(tx);
+  }
+}
+
+function verifyLifecycleAccess(tx: DbTransaction, trade: Trade, identity: EditIdentity, operation: Operation) {
+  if (
+    active.has(tx) ||
+    !["Admin", "Owner", "Developer"].includes(identity.actorRole) ||
+    ![trade.sourceCompanyId, trade.destinationCompanyId].includes(identity.initiatingCompanyId) ||
+    (operation === "receipt-correction" && identity.initiatingCompanyId !== trade.destinationCompanyId)
+  )
+    throw new Error("Verified linked historical lifecycle authority required");
+  const scope = getDatabaseScopeRuntimeContext();
+  const pair = [trade.sourceCompanyId, trade.destinationCompanyId];
+  if (
+    scope?.kind !== "tenant" ||
+    scope.scopeMode !== "authorized-companies" ||
+    scope.companyId !== identity.initiatingCompanyId ||
+    pair.some((id) => id !== scope.companyId && !scope.authorizedCompanyIds.includes(id))
+  )
+    throw new Error("Verified historical lifecycle company pair required");
+  return pair;
+}
+async function conversionEvidence(tx: DbTransaction, trade: Trade, operation: Operation) {
+  // Verify the primary database identity recorded by the original cutover.
+  const freight = operation === "locked-freight";
+  if (freight && (!productionOtwTarget() || trade.sourceCompanyId !== 13 || trade.destinationCompanyId !== 1))
+    throw new Error("Locked freight requires the original Properties to Lubumbashi trade");
+  const productionOperation = operation === "receipt" || operation === "receipt-correction" || freight;
+  const production =
+    productionOperation && productionOtwTarget()
+      ? productionOtwDatabase(
+          (
+            await tx.execute<ProductionDatabaseIdentity>(sql`
+        SELECT current_database() AS db, system_identifier::text AS cluster,
+          NOT pg_is_in_recovery() AS "primary", NOT (rolsuper OR rolbypassrls) AS "rlsRole"
+        FROM pg_control_system(), pg_roles WHERE rolname=current_user
+      `)
+          ).rows[0]
+        )
+      : null;
+  if (productionOperation && productionOtwTarget() && !production)
+    throw new Error("Verified primary production database required");
+  const database =
+    production?.database ??
+    assertTestCutoverDatabase(
+      (await tx.execute<{ db: string }>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? ""
+    );
+  const eventType = production
+    ? "properties-production-otw-cutover-committed"
+    : "properties-isolated-test-cutover-committed";
+  const committedEvidence = production
+    ? sql`a.payload->>'version'='properties-production-otw-v1'
+        AND a.payload->>'systemIdentifier'=${production.systemIdentifier}
+        AND a.event_key='properties-production-otw-cutover:v1:'||a.source_reference
+        AND a.payload#>>'{independentConsolidation,passed}'='true'`
+    : sql`a.payload->>'productionActivationAuthorized'='false'`;
+  return { database, eventType, committedEvidence };
+}
+async function verifyLockedOrder(tx: DbTransaction, trade: Trade) {
+  const eligible = await tx.execute<{ ok: boolean }>(sql`SELECT EXISTS(
       SELECT 1 FROM public.intercompany_trades t
       JOIN public.purchase_orders p ON p.id=t.destination_po_id AND p.company_id=t.destination_company_id
       JOIN public.vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
@@ -127,12 +144,5 @@ export async function withCommittedHistoricalLifecycleTx<T>(
         AND least(v.voucher_date,v.effective_date)<=public.erp_management_locked_through(p.company_id)
         AND NOT EXISTS (SELECT 1 FROM public.intercompany_destination_receipts r WHERE r.trade_id=t.id)
     ) AS ok`);
-    if (eligible.rows[0]?.ok !== true) throw new Error("An unreceived PO with a locked original voucher is required");
-  }
-  active.set(tx, { tradeId: trade.id, operation });
-  try {
-    return await work();
-  } finally {
-    active.delete(tx);
-  }
+  if (eligible.rows[0]?.ok !== true) throw new Error("An unreceived PO with a locked original voucher is required");
 }

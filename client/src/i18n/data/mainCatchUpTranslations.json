@@ -9113,5 +9113,160 @@
     "en": "Column filters need a paged request",
     "ar": "تتطلب عوامل تصفية الأعمدة طلبًا مقسّمًا إلى صفحات",
     "fr": "Les filtres de colonne nécessitent une requête paginée"
+  },
+  {
+    "en": "Lubumbashi management position",
+    "ar": "صافي المركز الإداري للوبومباشي",
+    "fr": "Position de gestion de Lubumbashi"
+  },
+  {
+    "en": "Management from Dec 9, 2026",
+    "ar": "الإدارة من 9 ديسمبر 2026",
+    "fr": "Gestion depuis le 9 décembre 2026"
+  },
+  {
+    "en": "Management opening on Dec 9, 2026",
+    "ar": "الرصيد الإداري الافتتاحي في 9 ديسمبر 2026",
+    "fr": "Solde initial de gestion au 9 décembre 2026"
+  },
+  {
+    "en": "Management balance through",
+    "ar": "الرصيد الإداري حتى",
+    "fr": "Solde de gestion au"
+  },
+  {
+    "en": "Management balance",
+    "ar": "الرصيد الإداري",
+    "fr": "Solde de gestion"
+  },
+  {
+    "en": "Accounting balance at Dec 8 close",
+    "ar": "الرصيد المحاسبي عند إقفال 8 ديسمبر",
+    "fr": "Solde comptable à la clôture du 8 décembre"
+  },
+  {
+    "en": "Accounting Net Position at the end",
+    "ar": "صافي المركز المحاسبي في نهاية الفترة",
+    "fr": "Position nette comptable en fin de période"
+  },
+  {
+    "en": "Opening Balance Net Position",
+    "ar": "الرصيد الافتتاحي لصافي المركز",
+    "fr": "Solde initial de la position nette"
+  },
+  {
+    "en": "Posted income compared with sales",
+    "ar": "الإيرادات المسجّلة مقارنة بالمبيعات",
+    "fr": "Produits comptabilisés par rapport aux ventes"
+  },
+  {
+    "en": "Stock adjustment",
+    "ar": "تسوية المخزون",
+    "fr": "Ajustement de stock"
+  },
+  {
+    "en": "Worker advances compared with postings",
+    "ar": "سلف العمال مقارنة بالقيود",
+    "fr": "Avances aux ouvriers par rapport aux écritures"
+  },
+  {
+    "en": "Rent balances compared with postings",
+    "ar": "أرصدة الإيجار مقارنة بالقيود",
+    "fr": "Soldes des loyers par rapport aux écritures"
+  },
+  {
+    "en": "Capital movements",
+    "ar": "حركات رأس المال",
+    "fr": "Mouvements de capitaux"
+  },
+  {
+    "en": "Account migration clearing",
+    "ar": "تسوية ترحيل الحسابات",
+    "fr": "Compensation des comptes transférés"
+  },
+  {
+    "en": "GC movement excluded before Dec 9",
+    "ar": "حركة GC المستبعدة قبل 9 ديسمبر",
+    "fr": "Mouvement GC exclu avant le 9 décembre"
+  },
+  {
+    "en": "Entries without a matching company ledger",
+    "ar": "قيود بلا حساب مطابق في دفتر الشركة",
+    "fr": "Écritures sans compte correspondant dans la société"
+  },
+  {
+    "en": "Unassigned entries",
+    "ar": "قيود غير مخصصة",
+    "fr": "Écritures non affectées"
+  },
+  {
+    "en": "Inventory controls and voucher imbalance",
+    "ar": "حسابات مراقبة المخزون وفروق توازن السندات",
+    "fr": "Contrôle des stocks et déséquilibre des pièces"
+  },
+  {
+    "en": "Missing Lubumbashi balance sources",
+    "ar": "مصادر أرصدة لوبومباشي غير متوفرة",
+    "fr": "Sources des soldes de Lubumbashi manquantes"
+  },
+  {
+    "en": "Historical PO edit requires an authorized trade operation",
+    "ar": "يتطلب تعديل أمر شراء سابق عملية تجارية مصرّحاً بها",
+    "fr": "La modification d’une ancienne commande exige une opération commerciale autorisée"
+  },
+  {
+    "en": "Only a freight amount change on the current open business day is allowed",
+    "ar": "يُسمح فقط بتعديل مبلغ الشحن في يوم العمل الحالي المفتوح",
+    "fr": "Seule la modification du montant du fret pour la journée ouvrée en cours est autorisée"
+  },
+  {
+    "en": "Locked freight requires the original Properties to Lubumbashi trade",
+    "ar": "يتطلب تعديل الشحن المقفل العملية الأصلية من Properties إلى لوبومباشي",
+    "fr": "Le fret verrouillé exige la transaction initiale de Properties vers Lubumbashi"
+  },
+  {
+    "en": "Verified primary production database required",
+    "ar": "يجب التحقق من قاعدة بيانات الإنتاج الرئيسية",
+    "fr": "La base de production principale doit être vérifiée"
+  },
+  {
+    "en": "An unreceived PO with a locked original voucher is required",
+    "ar": "يلزم أمر شراء لم يُستلم بعد وسنده الأصلي مقفل",
+    "fr": "Une commande non réceptionnée avec une pièce initiale verrouillée est requise"
+  },
+  {
+    "en": "Locked freight cannot replace articles or reassign a creditor",
+    "ar": "لا يمكن استبدال الأصناف أو تغيير الدائن عند تعديل الشحن المقفل",
+    "fr": "Le fret verrouillé ne permet ni de remplacer des articles ni de changer de créancier"
+  },
+  {
+    "en": "Opening accounts",
+    "ar": "أرصدة الحسابات الافتتاحية",
+    "fr": "Soldes initiaux des comptes"
+  },
+  {
+    "en": "Stock movement including goods in transit",
+    "ar": "حركة المخزون بما فيها البضائع قيد النقل",
+    "fr": "Variation du stock incluant les marchandises en transit"
+  },
+  {
+    "en": "Purchases, transit and direct costs",
+    "ar": "المشتريات والنقل والتكاليف المباشرة",
+    "fr": "Achats, transit et coûts directs"
+  },
+  {
+    "en": "Posted income",
+    "ar": "الإيرادات المسجّلة",
+    "fr": "Produits comptabilisés"
+  },
+  {
+    "en": "Source balances are unavailable. The difference is unresolved.",
+    "ar": "أرصدة المصدر غير متاحة. لا يزال الفرق غير مفسّر.",
+    "fr": "Les soldes sources sont indisponibles. L’écart reste inexpliqué."
+  },
+  {
+    "en": "Stock adjustment equals stock movement plus cost of sales minus purchases, transit and direct costs. GC from December 9 is already included under Intercompany.",
+    "ar": "تسوية المخزون تساوي حركة المخزون مضافاً إليها تكلفة المبيعات ومطروحاً منها المشتريات والنقل والتكاليف المباشرة. حركة GC من 9 ديسمبر مدرجة ضمن الحسابات بين الشركات.",
+    "fr": "L’ajustement correspond à la variation du stock majorée du coût des ventes, moins les achats, le transit et les coûts directs. Les mouvements GC depuis le 9 décembre sont inclus dans les opérations intersociétés."
   }
 ]
