@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
     "version": "3.10.7",
     "date": "2026-12-16",
     "changes": [
