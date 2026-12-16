@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
@@ -22,16 +22,19 @@ const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => 
 const FactoryShell = lazy(() => import("./FactoryShell").then((module) => ({ default: module.FactoryShell })));
 const ErpShell = lazy(() => import("./ErpShell").then((module) => ({ default: module.ErpShell })));
 
-const WorkspaceOverlays = lazy(() =>
+const AuthenticatedAppOverlays = lazy(() =>
   import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
 );
 
-// Keep route checks and the leave dialog immediately available while optional overlays load.
-function AuthenticatedAppOverlays() {
+// Loading optional overlays must never suspend the workspace or its leave dialog.
+function WorkspaceFrame({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
-      <WorkspaceOverlays />
-    </Suspense>
+    <>
+      <Suspense fallback={<AppLoadingState />}>{children}</Suspense>
+      <Suspense fallback={null}>
+        <AuthenticatedAppOverlays />
+      </Suspense>
+    </>
   );
 }
 
@@ -89,73 +92,46 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   // cache before committing this ID, so the remounted page fetches fresh data
   // for the new company without requiring a browser refresh.
   const companySessionKey = selectedCompany.id;
+  const shellProps = { user, handleLogout, leaveConfirmDialog };
 
   if (isPOS) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <PosShell
-            key={companySessionKey}
-            user={user}
-            posImportEnabled={posImportEnabled}
-            chatUnread={chatUnread}
-            handleGoBack={handleGoBack}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <PosShell
+          key={companySessionKey}
+          {...shellProps}
+          posImportEnabled={posImportEnabled}
+          chatUnread={chatUnread}
+          handleGoBack={handleGoBack}
+        />
+      </WorkspaceFrame>
     );
   }
 
   if (routeState.isPropertiesCompany && routeState.isPropertiesRoute) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <PropertiesShell
-            key={companySessionKey}
-            user={user}
-            currentLocation={currentLocation}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <PropertiesShell key={companySessionKey} {...shellProps} currentLocation={currentLocation} />
+      </WorkspaceFrame>
     );
   }
 
   if (routeState.isFactoryRoute || routeState.isFactoryCompany) {
     return (
-      <>
-        <Suspense fallback={<AppLoadingState />}>
-          <FactoryShell
-            key={companySessionKey}
-            user={user}
-            myAccess={access.myAccess}
-            factoryDefaultPage={routeState.factoryDefaultPage}
-            handleLogout={handleLogout}
-            leaveConfirmDialog={leaveConfirmDialog}
-          />
-        </Suspense>
-        <AuthenticatedAppOverlays />
-      </>
+      <WorkspaceFrame>
+        <FactoryShell
+          key={companySessionKey}
+          {...shellProps}
+          myAccess={access.myAccess}
+          factoryDefaultPage={routeState.factoryDefaultPage}
+        />
+      </WorkspaceFrame>
     );
   }
 
   return (
-    <>
-      <Suspense fallback={<AppLoadingState />}>
-        <ErpShell
-          key={companySessionKey}
-          user={user}
-          hasErpAccess={routeState.hasErpAccess}
-          handleLogout={handleLogout}
-          leaveConfirmDialog={leaveConfirmDialog}
-        />
-      </Suspense>
-      <AuthenticatedAppOverlays />
-    </>
+    <WorkspaceFrame>
+      <ErpShell key={companySessionKey} {...shellProps} hasErpAccess={routeState.hasErpAccess} />
+    </WorkspaceFrame>
   );
 }
