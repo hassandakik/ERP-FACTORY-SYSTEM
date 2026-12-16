@@ -36,6 +36,16 @@ export function useFactoryPosFormState() {
   })();
 
   const saleHeader = useSaleHeader();
+  const {
+    setCashAccountId,
+    setCurrencyCode,
+    setCustomerName,
+    setLocationId,
+    setNotes,
+    setPaymentType,
+    setSelectedCustomerId,
+    setTxDate,
+  } = saleHeader;
   const [rows, setRows] = useState<CartRow[]>([emptyRow("1")]);
   const [expenseRows, setExpenseRows] = useState<ExpenseRow[]>([]);
   const [search, setSearch] = useState("");
@@ -80,23 +90,17 @@ export function useFactoryPosFormState() {
   // Company changes invalidate every local draft selection, not just the cash account.
   // Never allow a previous company's unsaved POS rows or edit hydration to survive.
   useEffect(() => {
-    saleHeader.setCashAccountId("");
-    saleHeader.setLocationId("");
-    saleHeader.setSelectedCustomerId("");
-    saleHeader.setCustomerName("");
+    setCashAccountId("");
+    setLocationId("");
+    setSelectedCustomerId("");
+    setCustomerName("");
     setRows([emptyRow("1")]);
     setExpenseRows([]);
     setSavedSale(null);
     setVoidId(null);
     setEditLoaded(false);
     setShowPrintDialog(false);
-  }, [
-    selectedCompany?.id,
-    saleHeader.setCashAccountId,
-    saleHeader.setCustomerName,
-    saleHeader.setLocationId,
-    saleHeader.setSelectedCustomerId,
-  ]);
+  }, [selectedCompany?.id, setCashAccountId, setCustomerName, setLocationId, setSelectedCustomerId]);
   const { data: salesHistory, isLoading: salesLoading } = useQuery<FactoryPosSalesHistory>({
     queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id, "history"),
     queryFn: ({ signal }) => loadFactoryPosSalesHistory(signal),
@@ -124,14 +128,14 @@ export function useFactoryPosFormState() {
   // Populate form when edit data loads
   useEffect(() => {
     if (!editSaleData || editLoaded) return;
-    saleHeader.setLocationId(editSaleData.locationId ? String(editSaleData.locationId) : "");
-    saleHeader.setCustomerName(editSaleData.customerName || "");
-    saleHeader.setPaymentType((editSaleData.paymentType as "CASH" | "CREDIT") || "CASH");
-    saleHeader.setSelectedCustomerId(editSaleData.customerId ? String(editSaleData.customerId) : "");
-    saleHeader.setNotes(editSaleData.notes || "");
-    saleHeader.setTxDate(editSaleData.txDate || getAppDate());
-    saleHeader.setCurrencyCode(editSaleData.currencyCode || "USD");
-    saleHeader.setCashAccountId(editSaleData.cashAccountId ? String(editSaleData.cashAccountId) : "");
+    setLocationId(editSaleData.locationId ? String(editSaleData.locationId) : "");
+    setCustomerName(editSaleData.customerName || "");
+    setPaymentType((editSaleData.paymentType as "CASH" | "CREDIT") || "CASH");
+    setSelectedCustomerId(editSaleData.customerId ? String(editSaleData.customerId) : "");
+    setNotes(editSaleData.notes || "");
+    setTxDate(editSaleData.txDate || getAppDate());
+    setCurrencyCode(editSaleData.currencyCode || "USD");
+    setCashAccountId(editSaleData.cashAccountId ? String(editSaleData.cashAccountId) : "");
     if (editSaleData.items && editSaleData.items.length > 0) {
       setRows(
         editSaleData.items.map((it: EditSaleItem) => ({
@@ -166,21 +170,15 @@ export function useFactoryPosFormState() {
     editSaleData,
     editLoaded,
     selectedCompany?.id,
-    saleHeader.setCashAccountId,
-    saleHeader.setCurrencyCode,
-    saleHeader.setCustomerName,
-    saleHeader.setLocationId,
-    saleHeader.setNotes,
-    saleHeader.setPaymentType,
-    saleHeader.setSelectedCustomerId,
-    saleHeader.setTxDate,
+    setCashAccountId,
+    setCurrencyCode,
+    setCustomerName,
+    setLocationId,
+    setNotes,
+    setPaymentType,
+    setSelectedCustomerId,
+    setTxDate,
   ]);
-  const saleCustomer = {
-    customerName: saleHeader.customerName,
-    setCustomerName: saleHeader.setCustomerName,
-    selectedCustomerId: saleHeader.selectedCustomerId,
-    setSelectedCustomerId: saleHeader.setSelectedCustomerId,
-  };
   return {
     selectedCompany,
     toast,
@@ -188,19 +186,7 @@ export function useFactoryPosFormState() {
     printRef,
     inputRefs,
     editSaleId,
-    locationId: saleHeader.locationId,
-    setLocationId: saleHeader.setLocationId,
-    ...saleCustomer,
-    paymentType: saleHeader.paymentType,
-    setPaymentType: saleHeader.setPaymentType,
-    notes: saleHeader.notes,
-    setNotes: saleHeader.setNotes,
-    txDate: saleHeader.txDate,
-    setTxDate: saleHeader.setTxDate,
-    currencyCode: saleHeader.currencyCode,
-    setCurrencyCode: saleHeader.setCurrencyCode,
-    cashAccountId: saleHeader.cashAccountId,
-    setCashAccountId: saleHeader.setCashAccountId,
+    ...saleHeader,
     rows,
     setRows,
     expenseRows,

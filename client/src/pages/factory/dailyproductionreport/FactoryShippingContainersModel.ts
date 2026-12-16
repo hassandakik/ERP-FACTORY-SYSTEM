@@ -13,7 +13,7 @@ import { useFactoryShippingContainersData } from "./useFactoryShippingContainers
 export function useFactoryShippingContainersModel() {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const filters = useFactoryShippingContainersFilters();
-
+  const { setPage } = filters;
   const data = useFactoryShippingContainersData({
     donePage: filters.donePage,
     doneExpanded: filters.doneExpanded,
@@ -96,7 +96,7 @@ export function useFactoryShippingContainersModel() {
 
   // Reset the paginator when the selected record set changes.
   useEffect(
-    () => filters.setPage(1),
+    () => setPage(1),
     [
       filters.search,
       filters.destinationFilter,
@@ -107,7 +107,7 @@ export function useFactoryShippingContainersModel() {
       filters.filterDocs,
       filters.quickMode,
       filters.pageSize,
-      filters.setPage,
+      setPage,
     ]
   );
   const columns = shippingColumns((field) => data.colVis[field]);
@@ -130,7 +130,7 @@ export function useFactoryShippingContainersModel() {
     ]),
     "shipping-active",
     "Shipping column filters",
-    () => filters.setPage(1)
+    () => setPage(1)
   );
   const tableRows = data.activeComplete ? columnRules.filteredRows : filtered;
   const tableRowCount = tableRows.length;
@@ -181,7 +181,7 @@ export function useFactoryShippingContainersModel() {
     ...shipmentFilters,
     quickMode: filters.quickMode,
     setQuickMode: filters.setQuickMode,
-    setPage: filters.setPage,
+    setPage,
     pageSize: filters.pageSize,
     setPageSize: filters.setPageSize,
     showFilters: filters.showFilters,
