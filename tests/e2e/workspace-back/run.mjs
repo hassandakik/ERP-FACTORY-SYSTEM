@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import puppeteer from "puppeteer";
+import { printLine } from "../cliOutput.mjs";
 
 const { outputFiles } = await build({
   entryPoints: ["tests/e2e/workspace-back/fixture.tsx"],
@@ -125,7 +126,7 @@ try {
     for (const path of paths) await run(page, path, false);
     await run(page, "/stock", true);
     assert.deepEqual(errors, []);
-    console.log(mobile ? "Mobile" : "Desktop", "passed all offline returns and eviction recovery");
+    printLine(mobile ? "Mobile" : "Desktop", "passed all offline returns and eviction recovery");
     await page.close();
   }
 } finally {

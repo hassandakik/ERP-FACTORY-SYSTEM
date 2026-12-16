@@ -9,6 +9,7 @@ import { readViewField } from "@/lib/workspace-memory";
 import { useAppNavigation } from "./useAppNavigation";
 import { useHistoryViewState } from "@/hooks/use-history-view-state";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+import { defined } from "@shared/defined";
 
 const load = vi.fn(async () => "Loaded inventory");
 const keys = vi.fn();
@@ -95,7 +96,7 @@ describe("retained workspace visits", () => {
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "cotton" } });
     fireEvent.click(screen.getByText("Page 1"));
     fireEvent.click(screen.getByLabelText("Select row"));
-    grid.querySelector("details")!.open = true;
+    defined(grid.querySelector("details"), "details").open = true;
     main.scrollTop = 742;
     main.scrollLeft = 31;
     grid.scrollTop = 88;
@@ -114,8 +115,8 @@ describe("retained workspace visits", () => {
     expect([main.scrollTop, main.scrollLeft, grid.scrollTop, grid.scrollLeft]).toEqual([742, 31, 88, 602]);
     expect(screen.getByDisplayValue("cotton")).toBeTruthy();
     expect(screen.getByText("Page 2")).toBeTruthy();
-    expect(grid.querySelector("details")!.open).toBe(true);
-    expect(grid.querySelector("input")!.checked).toBe(true);
+    expect(defined(grid.querySelector("details"), "details").open).toBe(true);
+    expect(defined(grid.querySelector("input"), "input").checked).toBe(true);
     expect(screen.getByText("Loaded inventory")).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(1);
   });
@@ -175,7 +176,7 @@ describe("retained workspace visits", () => {
     await traverse(true);
     expect(screen.getByTestId("grid")).not.toBe(grid);
     expect(screen.queryByDisplayValue("discarded")).toBeNull();
-    expect(screen.getByTestId("grid").querySelector("input")!.checked).toBe(false);
+    expect(defined(screen.getByTestId("grid").querySelector("input"), "input").checked).toBe(false);
   });
 
   it("rebuilds an evicted page using the saved history fields", async () => {
@@ -213,7 +214,7 @@ describe("retained workspace visits", () => {
     fireEvent.click(screen.getByLabelText("Select row"));
     act(() => window.dispatchEvent(new Event("memorypressure")));
     expect(screen.getByTestId("grid")).toBe(active);
-    expect(active.querySelector("input")!.checked).toBe(true);
+    expect(defined(active.querySelector("input"), "input").checked).toBe(true);
     await traverse();
     expect(screen.getByTestId("grid")).not.toBe(old);
     expect(screen.getByDisplayValue("retained")).toBeTruthy();

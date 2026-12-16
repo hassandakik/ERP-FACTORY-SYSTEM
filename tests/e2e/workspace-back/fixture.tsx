@@ -10,6 +10,7 @@ import { Table } from "@/components/ui/table";
 import { PageHeader } from "@/components/PageHeader";
 import { useHistoryViewState } from "@/hooks/use-history-view-state";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
+import { defined } from "@shared/defined";
 
 const client = new QueryClient({
   defaultOptions: { queries: { refetchOnMount: false, refetchOnReconnect: false, retry: false, staleTime: Infinity } },
@@ -83,7 +84,7 @@ function Workspace() {
   );
 }
 
-createRoot(document.getElementById("app")!).render(
+createRoot(defined(document.getElementById("app"), "app root")).render(
   <QueryClientProvider client={client}>
     <Workspace />
   </QueryClientProvider>

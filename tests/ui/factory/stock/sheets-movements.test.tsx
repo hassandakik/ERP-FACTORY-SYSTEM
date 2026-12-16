@@ -145,6 +145,6 @@ describe("Sheets and sacks movement log", () => {
     // also show it, so the check is scoped to the warning rather than the whole page.
     const warning = title.closest<HTMLElement>('[role="alert"]');
     expect(warning).not.toBeNull();
-    expect(within(warning!).getByText("Items offline")).toBeInTheDocument();
+    expect(within(defined(warning, "warning")).getByText("Items offline")).toBeInTheDocument();
   });
 });
