@@ -15,9 +15,10 @@ export async function readLayout(page) {
     const shell = document.querySelector('[data-slot="sidebar-wrapper"]');
     const workspace = main?.querySelector('[data-ux-consistency-boundary="true"]');
     const mainStyle = main ? window.getComputedStyle(main) : null;
-    const availableWidth = main && mainStyle
-      ? main.clientWidth - parseFloat(mainStyle.paddingLeft) - parseFloat(mainStyle.paddingRight)
-      : null;
+    const availableWidth =
+      main && mainStyle
+        ? main.clientWidth - parseFloat(mainStyle.paddingLeft) - parseFloat(mainStyle.paddingRight)
+        : null;
     const loginButton = document.querySelector('[data-testid="button-login"]');
     const username = document.querySelector('[data-testid="input-username"]');
     const password = document.querySelector('[data-testid="input-password"]');
@@ -61,9 +62,13 @@ export function assertLayout(layout, mode, label) {
   } else {
     if (!layout.main) failures.push(`${label}: #main-content is missing or invisible`);
     if (!layout.shell) failures.push(`${label}: responsive app shell is missing or invisible`);
-    if (layout.workspace && layout.availableWidth !== null && Math.abs(layout.workspace.width - layout.availableWidth) > 2) {
+    if (
+      layout.workspace &&
+      layout.availableWidth !== null &&
+      Math.abs(layout.workspace.width - layout.availableWidth) > 2
+    ) {
       failures.push(
-        `${label}: shared workspace width ${Math.round(layout.workspace.width)}px does not match available ${Math.round(layout.availableWidth)}px`,
+        `${label}: shared workspace width ${Math.round(layout.workspace.width)}px does not match available ${Math.round(layout.availableWidth)}px`
       );
     }
     if (layout.main && layout.shell && layout.main.y + layout.main.height > layout.shell.y + layout.shell.height + 2) {
@@ -71,11 +76,10 @@ export function assertLayout(layout, mode, label) {
     }
     if (layout.shell && Math.abs(layout.shell.height - layout.viewport.height) > 8) {
       failures.push(
-        `${label}: app shell height ${Math.round(layout.shell.height)}px does not fill ${layout.viewport.height}px viewport`,
+        `${label}: app shell height ${Math.round(layout.shell.height)}px does not fill ${layout.viewport.height}px viewport`
       );
     }
   }
 
   return failures;
 }
-
