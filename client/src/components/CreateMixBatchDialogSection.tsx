@@ -36,6 +36,7 @@ export function CreateMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const stockedSuppliers = availableSuppliers?.filter(hasSupplierId).filter((stock) => parseFloat(stock.remainingKg) > 0) ?? [];
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Add Sources</h3>
@@ -78,14 +79,14 @@ export function CreateMixBatchDialogSection({
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
-              {availableSuppliers?.filter(hasSupplierId).map((stock) => (
+              {stockedSuppliers.map((stock) => (
                 <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
                   <ViewUsd value={getSupplierRate(stock)} precision={4} />
                   /kg)
                 </SelectItem>
               ))}
-              {(!availableSuppliers || availableSuppliers.length === 0) && (
+              {stockedSuppliers.length === 0 && (
                 <SelectItem value="__none__" disabled>
                   No supplier stock available
                 </SelectItem>
