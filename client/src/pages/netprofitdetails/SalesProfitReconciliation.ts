@@ -7,6 +7,7 @@ export type SalesProfitReconciliation = {
   opening?: number;
   closing?: number;
   historicalStockDifference?: number;
+  lubumbashi?: { basis?: ErpNetPositionReconciliation["lubumbashiBasis"] };
   kinshasa?: {
     basis?: ErpNetPositionReconciliation["kinshasaBasis"];
     accessCash: number;

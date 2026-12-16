@@ -1,3 +1,4 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
@@ -5,6 +6,10 @@ import { beiraStockEvidence } from "./beiraStockEvidence";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 type ReportCompany = Parameters<typeof showsErpPositionComparison>[0];
+export function isLubumbashiErp(company: ReportCompany) {
+  return company?.id === GC_LSHI_MOVEMENT_COMPANY_ID && company.companyType === "erp";
+}
+
 /** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
 function zambiaReconciliation(report: NetProfitData) {
   return {
@@ -36,7 +41,9 @@ export function buildPositionSummary(data: NetProfitData, selectedCompany: Repor
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const showPositionComparison =
-    showsErpPositionComparison(selectedCompany) || (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+    isLubumbashiErp(selectedCompany) ||
+    showsErpPositionComparison(selectedCompany) ||
+    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
 
   return { adjustedReport, forUsTotal, onUsTotal, isPositive, netPos, assetPct, showPositionComparison };
 }
@@ -87,6 +94,7 @@ export function buildProfitReconciliation(
     whatWeOwe: onUsTotal,
     zambiaAdjustments,
     ...companyIncome(data, selectedCompany),
+    lubumbashi: isLubumbashiErp(selectedCompany) ? { basis: data.erpReconciliation?.lubumbashiBasis } : undefined,
     historicalStockDifference,
     auditedStockDifferences: beiraAllTimeEvidence,
     assets: adjustedReport.forUs.breakdown,

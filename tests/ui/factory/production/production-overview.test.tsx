@@ -140,6 +140,7 @@ describe("Production overview figures", () => {
     });
     await screen.findByTestId("section-overall-balance-on-table");
     expect(screen.queryByTestId("text-running-rate")).toBeNull();
+    expect(screen.queryByTestId("text-running-rate-formula")).toBeNull();
   });
 
   it("warns when the report lacks selling prices", async () => {
