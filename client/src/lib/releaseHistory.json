@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.12.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Online Retail supports 24-hour stock holds for pending orders and releases unapproved items automatically."
+    ]
+  },
+  {
     "version": "3.11.7",
     "date": "2026-12-16",
     "changes": [

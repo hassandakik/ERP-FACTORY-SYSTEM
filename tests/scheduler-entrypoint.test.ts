@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   schedules: [] as Array<{ expression: string; tick: () => Promise<void>; options?: unknown }>,
   core: vi.fn(),
+  expire: vi.fn(),
   locationStock: vi.fn(),
   customMessages: vi.fn(),
   propertiesStatements: vi.fn(),
@@ -12,6 +13,9 @@ const h = vi.hoisted(() => ({
   manual: vi.fn(),
 }));
 
+vi.mock("../server/services/retail/onlineOrders", () => ({
+  expireOnlineOrders: () => h.expire(),
+}));
 vi.mock("node-cron", () => ({
   default: {
     schedule: (expression: string, tick: () => Promise<void>, options?: unknown) => {
@@ -51,6 +55,7 @@ beforeEach(() => {
   h.schedules = [];
   for (const fn of [
     h.core,
+    h.expire,
     h.locationStock,
     h.customMessages,
     h.propertiesStatements,
@@ -97,13 +102,14 @@ describe("scheduler entrypoint", () => {
     });
   });
 
-  it("registers the core jobs and six lazy ticks once", async () => {
+  it("registers the core jobs and seven lazy ticks once", async () => {
     delete process.env.ENABLE_SCHEDULERS;
     const { startScheduler } = await load();
     startScheduler();
     startScheduler();
     expect(h.core).toHaveBeenCalledTimes(2);
     expect(h.schedules.map((s) => [s.expression, s.options])).toEqual([
+      ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
       ["* * * * *", undefined],
@@ -122,6 +128,7 @@ describe("scheduler entrypoint", () => {
     expect(h.locationStock).toHaveBeenCalledTimes(1);
     expect(h.customMessages).toHaveBeenCalledTimes(1);
     expect(h.propertiesStatements).toHaveBeenCalledTimes(1);
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).toHaveBeenCalledTimes(1);
   });
@@ -137,10 +144,12 @@ describe("scheduler entrypoint", () => {
       "* * * * *",
       "* * * * *",
       "* * * * *",
+      "* * * * *",
       "45 23 * * *",
       REAPER,
     ]);
     for (const schedule of h.schedules.filter((s) => s.expression !== REAPER)) await schedule.tick();
+    expect(h.expire).toHaveBeenCalledTimes(1);
     expect(h.factoryStock).toHaveBeenCalledTimes(1);
     expect(h.mixIntegrity).not.toHaveBeenCalled();
   });

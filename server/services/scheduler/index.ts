@@ -83,6 +83,17 @@ export function startScheduler(): void {
   if (locationStockCronStarted) return;
   locationStockCronStarted = true;
 
+  const expiryTick = createSchedulerTick(
+    "retailOnlineOrderExpiry",
+    async () => {
+      const { pool } = await import("../../db");
+      const { expireOnlineOrders } = await import("../retail/onlineOrders");
+      await expireOnlineOrders(pool);
+    },
+    { quiet: true }
+  );
+  cron.schedule("* * * * *", expiryTick);
+
   const locationStockTick = createSchedulerTick(
     "locationStockWhatsApp",
     async () => {
@@ -157,6 +168,7 @@ export function startScheduler(): void {
     module: "scheduler",
     action: "start",
     jobs: [
+      "retailOnlineOrderExpiry(every minute)",
       "locationStockWhatsApp(every minute; per-location timezone/time/day rules)",
       "scheduledWhatsAppCustomMessages(every minute; per-message timezone and weekday times)",
       "propertiesAccountStatementWhatsApp(every minute; only enabled Properties account schedules)",
