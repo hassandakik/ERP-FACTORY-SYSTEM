@@ -53,3 +53,45 @@ it.each([281, -281])("restores independent horizontal regions at %i after remoun
   expect(restoreWorkspaceScroll(main, saved)).toBe(true);
   expect(replacement.scrollLeft).toBe(left);
 });
+
+it("reacquires a replaced row by key after a refresh without following a different record", async () => {
+  const main = document.createElement("main");
+  document.body.append(main);
+  main.scrollTop = 300;
+  main.scrollLeft = 73;
+  vi.spyOn(main, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 50, 390, 200));
+
+  function row(id: string, top: number) {
+    const node = document.createElement("div");
+    node.dataset.rowId = id;
+    Object.defineProperties(node, { clientHeight: { value: 30 }, clientWidth: { value: 150 } });
+    vi.spyOn(node, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    vi.spyOn(node, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 50 + top - main.scrollTop, 150, 30)
+    );
+    return node;
+  }
+
+  main.append(row("42", 292));
+  const saved = captureWorkspaceScroll(main);
+  expect(saved[0].anchor).toEqual({ key: "42", offset: -8 });
+  main.scrollTop = 320;
+  expect(followRestoredRows(main, saved)).toBeUndefined();
+  expect(main.scrollTop).toBe(320);
+  main.scrollTop = 300;
+  const stop = followRestoredRows(main, saved);
+  try {
+    main.replaceChildren(row("41", 322));
+    await Promise.resolve();
+    expect(main.scrollTop).toBe(300);
+
+    const replacement = row("42", 352);
+    main.append(replacement);
+    await Promise.resolve();
+    expect(main.scrollTop).toBe(360);
+    expect(replacement.getBoundingClientRect().top - main.getBoundingClientRect().top).toBe(-8);
+    expect(main.scrollLeft).toBe(73);
+  } finally {
+    stop?.();
+  }
+});
