@@ -9268,5 +9268,35 @@
     "en": "Stock adjustment equals stock movement plus cost of sales minus purchases, transit and direct costs. GC from December 9 is already included under Intercompany.",
     "ar": "تسوية المخزون تساوي حركة المخزون مضافاً إليها تكلفة المبيعات ومطروحاً منها المشتريات والنقل والتكاليف المباشرة. حركة GC من 9 ديسمبر مدرجة ضمن الحسابات بين الشركات.",
     "fr": "L’ajustement correspond à la variation du stock majorée du coût des ventes, moins les achats, le transit et les coûts directs. Les mouvements GC depuis le 9 décembre sont inclus dans les opérations intersociétés."
+  },
+  {
+    "en": "Offload accounting journal",
+    "ar": "قيد التفريغ المحاسبي",
+    "fr": "Écriture comptable de déchargement"
+  },
+  {
+    "en": "Loading journal…",
+    "ar": "جارٍ تحميل القيد…",
+    "fr": "Chargement de l’écriture…"
+  },
+  {
+    "en": "The journal is not available in this view.",
+    "ar": "القيد غير متاح في هذا العرض.",
+    "fr": "Cette écriture n’est pas disponible dans cette vue."
+  },
+  {
+    "en": "You do not have access to this company’s loading.",
+    "ar": "ليس لديك صلاحية الوصول إلى عملية التحميل الخاصة بهذه الشركة.",
+    "fr": "Vous n’avez pas accès au chargement de cette société."
+  },
+  {
+    "en": "Hassan Trading to Jnah requires exactly one active JNAH GOODS CREDIT supplier (JNAHGO)",
+    "ar": "يتطلب التحويل من Hassan Trading إلى جناح وجود مورّد نشط واحد فقط باسم JNAH GOODS CREDIT ‏(JNAHGO)",
+    "fr": "Le transfert de Hassan Trading vers Jnah nécessite un seul fournisseur actif JNAH GOODS CREDIT (JNAHGO)."
+  },
+  {
+    "en": "Equal discount exceeds a sack's cost",
+    "ar": "الخصم الموزّع بالتساوي يتجاوز تكلفة أحد الأكياس.",
+    "fr": "La remise répartie à parts égales dépasse le coût d’un sac."
   }
 ]

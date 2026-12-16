@@ -83,7 +83,10 @@ export function V5ProformaMobileLines({
         return (
           <article
             key={row.articleCode}
-            className={cn("min-w-0 rounded-xl border bg-background p-3 shadow-sm", quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]")}
+            className={cn(
+              "min-w-0 rounded-xl border bg-background p-3 shadow-sm",
+              quantity > 0 && "border-violet-500/40 bg-violet-500/[0.04]"
+            )}
             data-testid={`v5-${variant}-mobile-line-${row.articleCode}`}
           >
             <div className="flex min-w-0 items-start justify-between gap-2">
@@ -106,30 +109,14 @@ export function V5ProformaMobileLines({
                 </Button>
               ) : null}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
-              {variant === "create" && (
-                <div>
-                  <span className="block text-muted-foreground">{tx("currentStock")}</span>
-                  <strong className="tabular-nums">{formatNumber(row.currentStock ?? 0)}</strong>
-                </div>
-              )}
-              <div>
-                <span className="block text-muted-foreground">{tx("availableBalance")}</span>
-                <strong className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}>
-                  {row.freeToPromise > 0 ? "+" : ""}{row.freeToPromise.toLocaleString()}
-                </strong>
-              </div>
-              <div>
-                <span className="block text-muted-foreground">{tx("totalWeight")}</span>
-                <strong className="tabular-nums">{totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}</strong>
-              </div>
-              {multiplier > 1 ? (
-                <div className="col-span-2">
-                  <span className="block text-muted-foreground">{tx("expectedAcrossContainers")} · {multiplier}</span>
-                  <strong className="tabular-nums">{requested.toLocaleString()} {tx("bales")}</strong>
-                </div>
-              ) : null}
-            </div>
+            <MobileStockSummary
+              row={row}
+              variant={variant}
+              multiplier={multiplier}
+              requested={requested}
+              totalWeight={totalWeight}
+              tx={tx}
+            />
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
@@ -150,7 +137,12 @@ export function V5ProformaMobileLines({
                 <div className="mt-1 flex min-w-0 items-center gap-2">
                   <ToggleGroup className="shrink-0" aria-label={`${tx("price")}: ${row.productName}`}>
                     {(["per_bale", "per_kg"] as const).map((nextMode) => (
-                      <ToggleGroupItem pressed={mode === nextMode} key={nextMode} onClick={() => onModeChange(row.articleCode, nextMode)} data-testid={`v5-${variant}-mobile-mode-${nextMode}-${row.articleCode}`}>
+                      <ToggleGroupItem
+                        pressed={mode === nextMode}
+                        key={nextMode}
+                        onClick={() => onModeChange(row.articleCode, nextMode)}
+                        data-testid={`v5-${variant}-mobile-mode-${nextMode}-${row.articleCode}`}
+                      >
                         {tx(nextMode === "per_kg" ? "perKg" : "perBale")}
                       </ToggleGroupItem>
                     ))}
@@ -159,10 +151,12 @@ export function V5ProformaMobileLines({
                     inputMode="decimal"
                     min={0}
                     step={mode === "per_kg" ? "0.001" : "0.01"}
-                    value={mode === "per_kg" ? kgPrices[row.articleCode] ?? "" : prices[row.articleCode] ?? ""}
-                    onChange={(event) => mode === "per_kg"
-                      ? onKgPriceChange(row.articleCode, event.target.value)
-                      : onPriceChange(row.articleCode, event.target.value)}
+                    value={mode === "per_kg" ? (kgPrices[row.articleCode] ?? "") : (prices[row.articleCode] ?? "")}
+                    onChange={(event) =>
+                      mode === "per_kg"
+                        ? onKgPriceChange(row.articleCode, event.target.value)
+                        : onPriceChange(row.articleCode, event.target.value)
+                    }
                     onFocus={(event) => event.target.select()}
                     aria-label={`${tx("price")} ${tx(mode === "per_kg" ? "perKg" : "perBale")}: ${row.productName}`}
                     className="h-11 min-w-0 flex-1 text-base tabular-nums"
@@ -171,11 +165,15 @@ export function V5ProformaMobileLines({
                 </div>
               </div>
             </div>
-            {error ? <p className="mt-2 text-xs text-destructive" role="alert">{error}</p> : null}
+            {error ? (
+              <p className="mt-2 text-xs text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
             {short > 0 ? (
               <p className="mt-2 flex items-center gap-1 text-xs text-warning-soft-foreground">
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                {variant === "create" ? `${tx("shortBales")} ${short.toLocaleString()} ${tx("bales")}` : tx("lowStock")}
+                {variant === "create" ? `${tx("shortBales")} ${formatNumber(short)} ${tx("bales")}` : tx("lowStock")}
               </p>
             ) : null}
           </article>
@@ -183,5 +181,57 @@ export function V5ProformaMobileLines({
       })}
       {!rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{tx("noMatchingItems")}</p> : null}
     </section>
+  );
+}
+
+function MobileStockSummary({
+  row,
+  variant,
+  multiplier,
+  requested,
+  totalWeight,
+  tx,
+}: {
+  row: MobileProformaRow;
+  variant: Props["variant"];
+  multiplier: number;
+  requested: number;
+  totalWeight: number;
+  tx: (key: Parameters<typeof duoMobileText>[0]) => string;
+}) {
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
+      {variant === "create" && (
+        <div>
+          <span className="block text-muted-foreground">{tx("currentStock")}</span>
+          <strong className="tabular-nums">{formatNumber(row.currentStock ?? 0)}</strong>
+        </div>
+      )}
+      <div>
+        <span className="block text-muted-foreground">{tx("availableBalance")}</span>
+        <strong
+          className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}
+        >
+          {row.freeToPromise > 0 ? "+" : ""}
+          {formatNumber(row.freeToPromise)}
+        </strong>
+      </div>
+      <div>
+        <span className="block text-muted-foreground">{tx("totalWeight")}</span>
+        <strong className="tabular-nums">
+          {totalWeight ? `${formatNumber(totalWeight, { maximumFractionDigits: 1 })} kg` : "—"}
+        </strong>
+      </div>
+      {multiplier > 1 ? (
+        <div className="col-span-2">
+          <span className="block text-muted-foreground">
+            {tx("expectedAcrossContainers")} · {multiplier}
+          </span>
+          <strong className="tabular-nums">
+            {formatNumber(requested)} {tx("bales")}
+          </strong>
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { API } from "@/lib/api/endpoints";
+import { formatUsd } from "@/lib/moneyDisplay";
 
 type JournalEntry = {
   id: number;
@@ -11,15 +13,17 @@ type JournalEntry = {
   creditAmount: string | null;
 };
 
-const bookedUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
 /** Read the existing journal with the same company-scoped endpoint as Daybook. */
 export function OffloadReceiptJournal({ companyId, journalId }: { companyId: number; journalId: number }) {
   const { selectedCompany } = useCompany();
   const [open, setOpen] = useState(false);
   const sameCompany = companyId === selectedCompany?.id;
   const { data, isPending, isError } = useQuery<JournalEntry[]>({
-    queryKey: companyDataKey(`/api/vouchers/${journalId}/view-entries`, companyId, "offload-receipt-journal"),
+    queryKey: companyDataKey(
+      `${API.vouchers.root.path}/${journalId}/view-entries`,
+      companyId,
+      "offload-receipt-journal"
+    ),
     enabled: sameCompany && open,
     ...frontendQueryPolicies.live,
   });
@@ -32,24 +36,17 @@ export function OffloadReceiptJournal({ companyId, journalId }: { companyId: num
       {open && isPending && <p role="status">Loading journal…</p>}
       {open && isError && <p role="status">The journal is not available in this view.</p>}
       {open && data && (
-        <Table aria-label="Offload accounting journal">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Account</TableHead>
-              <TableHead className="text-end">Debit</TableHead>
-              <TableHead className="text-end">Credit</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.map((entry) => (
-              <TableRow key={entry.id}>
-                <TableCell>{entry.accountName ?? "Account entry"}</TableCell>
-                <TableCell className="text-end">{bookedUsd.format(Number(entry.debitAmount ?? 0))}</TableCell>
-                <TableCell className="text-end">{bookedUsd.format(Number(entry.creditAmount ?? 0))}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          aria-label="Offload accounting journal"
+          rows={data}
+          rowKey={(entry) => entry.id}
+          mobileLayout="scroll"
+          columns={[
+            { id: "account", header: "Account", cell: (entry) => entry.accountName ?? "Account entry" },
+            { id: "debit", header: "Debit", numeric: true, cell: (entry) => formatUsd(entry.debitAmount ?? 0) },
+            { id: "credit", header: "Credit", numeric: true, cell: (entry) => formatUsd(entry.creditAmount ?? 0) },
+          ]}
+        />
       )}
     </details>
   );

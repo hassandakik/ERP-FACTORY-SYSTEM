@@ -65,12 +65,7 @@ export function CreateProformaV5DrawerSectionContent({
     <tbody>
       {visibleRows.map((row, idx) => {
         const rawVal = quantities[row.articleCode] ?? "";
-        const parsed = parseInt(rawVal);
-        const qty = isNaN(parsed) ? 0 : parsed;
-        const request = sendToLoading && n > 0 ? qty * n : qty;
-        const balance = (row.currentStock ?? 0) - request;
-        const shortage = request > 0 && balance < 0;
-        const shortBy = Math.abs(balance);
+        const { qty, request, shortage, shortBy } = stockRequest(rawVal, row.currentStock, sendToLoading, n);
         const hasError = !!errors[`qty_${row.articleCode}`];
 
         return (
@@ -85,7 +80,9 @@ export function CreateProformaV5DrawerSectionContent({
           >
             <td className="sticky start-0 z-10 border-e bg-inherit px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                {row.freeToPromise < 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />}
+                {row.freeToPromise < 0 && (
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive-soft-foreground" />
+                )}
                 <span className="block truncate text-xs font-semibold sm:text-sm" title={row.productName}>
                   {row.productName}
                 </span>
@@ -247,4 +244,15 @@ export function CreateProformaV5DrawerSectionContent({
       })}
     </tbody>
   );
+}
+
+function stockRequest(rawVal: string, currentStock: number | undefined, sendToLoading: boolean, n: number) {
+  const parsed = parseInt(rawVal);
+  const qty = isNaN(parsed) ? 0 : parsed;
+  const request = sendToLoading && n > 0 ? qty * n : qty;
+  const balance = (currentStock ?? 0) - request;
+  const shortage = request > 0 && balance < 0;
+  const shortBy = Math.abs(balance);
+
+  return { qty, request, shortage, shortBy };
 }

@@ -147,9 +147,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {totalKg > 0 ? (
-                <span className="text-foreground">
-                  {formatNumber(totalKg, { maximumFractionDigits: 1 })} kg
-                </span>
+                <span className="text-foreground">{formatNumber(totalKg, { maximumFractionDigits: 1 })} kg</span>
               ) : (
                 <span className="text-muted-foreground/40">—</span>
               )}
