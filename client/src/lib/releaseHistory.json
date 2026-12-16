@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.14.3",
+    "version": "3.14.4",
     "date": "2026-12-17",
     "changes": [
       "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.14.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
     ]
   },
   {
