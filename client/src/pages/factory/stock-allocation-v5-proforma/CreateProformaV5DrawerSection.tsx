@@ -128,7 +128,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-3 py-3 text-xs text-muted-foreground">Total</td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums">
-              {visibleRows.reduce((sum, row) => sum + row.stockAvailable, 0).toLocaleString()}
+              {visibleRows.reduce((sum, row) => sum + (row.currentStock ?? 0), 0).toLocaleString()}
             </td>
             <td
               className={cn(

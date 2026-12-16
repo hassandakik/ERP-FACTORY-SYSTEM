@@ -9,6 +9,7 @@ export interface ArticleRow {
   productName: string;
   categoryName?: string;
   stockAvailable: number;
+  currentStock?: number;
   totalLoaded: number;
   expectedToLoad: number;
   freeToPromise: number;
