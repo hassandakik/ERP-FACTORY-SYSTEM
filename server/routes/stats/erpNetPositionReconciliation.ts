@@ -169,6 +169,7 @@ export async function readErpNetPositionReconciliation(
     isLive && periodicInventory ? await readJnahPendingSupplierOpening(companyId) : null;
   return {
     ...costBasis,
+    ...(companyId === 8 ? { kinshasaBasis: await readKinshasaBasis(companyId, asOf) } : {}),
     unpostedSupplierOpeningDifference,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
@@ -184,5 +185,50 @@ export async function readErpNetPositionReconciliation(
     legacyMixingLineCount: Number(row.legacy_count),
     missingMixingDocumentCount: Number(row.missing_count),
     offloadedUnpostedPurchaseCount: coverage ? Number(coverage.rows[0]?.missing ?? 0) : null,
+  };
+}
+
+// Kinshasa keeps inventory outside the ledger. Use master openings once per
+// party, excluding their ledger mirrors. Transit clearing offsets Stock OTW.
+// Keep out-of-balance postings separate from stock and from opening balances.
+async function readKinshasaBasis(companyId: number, asOf: string) {
+  const result = await db.execute<{
+    stock: string;
+    accounts: string;
+    landed: string;
+    controls: string;
+    imbalance: string;
+  }>(sql`
+  WITH posted AS (
+    SELECT id, voucher_type FROM vouchers WHERE company_id = ${companyId}
+      AND NOT optional AND deleted_at IS NULL AND COALESCE(effective_date, voucher_date) <= ${asOf}::date
+  ), entries AS (
+    SELECT l.code, l.account_type, COALESCE(e.base_debit_amount,e.debit_amount,0)
+      - COALESCE(e.base_credit_amount,e.credit_amount,0) AS net
+    FROM posted v JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=${companyId}
+    LEFT JOIN ledger_accounts l ON l.id=e.ledger_account_id AND l.company_id=e.company_id
+  ), openings AS (
+    SELECT opening_balance, opening_balance_side FROM ledger_accounts
+    WHERE company_id=${companyId} AND deleted_at IS NULL AND account_type IN ('Cash','Bank','Asset','Liability','Loans')
+      AND code NOT LIKE 'CUST-%' AND code NOT LIKE 'SUP-%' AND code NOT LIKE 'EMP-%'
+    UNION ALL SELECT opening_balance, opening_balance_side FROM customers WHERE company_id=${companyId} AND deleted_at IS NULL
+    UNION ALL SELECT opening_balance, opening_balance_side FROM suppliers WHERE company_id=${companyId} AND deleted_at IS NULL
+    UNION ALL SELECT opening_balance, opening_balance_side FROM employees WHERE company_id=${companyId} AND deleted_at IS NULL
+  )
+  SELECT COALESCE((SELECT SUM(opening_value) FROM stock_items WHERE company_id=${companyId} AND deleted_at IS NULL),0) AS stock,
+    COALESCE((SELECT SUM(CASE WHEN opening_balance_side='Cr' THEN -opening_balance ELSE opening_balance END) FROM openings),0) AS accounts,
+    COALESCE(SUM(net) FILTER (WHERE account_type='Direct Expense' OR code IN ('SUP-CUTOVER-13','PCT-GIT-13')),0) AS landed,
+    COALESCE(SUM(net) FILTER (WHERE code IN ('INVENTORY','PRODUCTION_ADJUSTMENT','CONSUMPTION_EXPENSE','STOCK_ADJUSTMENT')),0) AS controls,
+    COALESCE(SUM(net),0) AS imbalance
+  FROM entries
+  `);
+  const row = result.rows[0];
+  if (!row) throw new Error("Missing Kinshasa balance sources");
+  return {
+    stock: roundCents(row.stock),
+    accounts: roundCents(row.accounts),
+    landed: roundCents(row.landed),
+    controls: roundCents(row.controls),
+    imbalance: roundCents(row.imbalance),
   };
 }
