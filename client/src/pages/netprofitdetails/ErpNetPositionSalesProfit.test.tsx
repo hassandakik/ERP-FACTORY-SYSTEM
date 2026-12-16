@@ -300,3 +300,21 @@ it.each([
     }
   }
 );
+
+it("requests today's sales separately when the card has no balance comparison", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 16, 12));
+  try {
+    render(
+      <ReportTestProviders>
+        <ErpNetPositionSalesProfit companyId={1} />
+      </ReportTestProviders>
+    );
+    const card = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(card).toHaveTextContent("Today’s Sales Cost Profit");
+    expect(card).toHaveTextContent("Net Position shows balance-sheet balances");
+    expect(getReport).toHaveBeenCalledWith(expect.stringContaining("summary?startDate=2026-12-16&endDate=2026-12-16"));
+  } finally {
+    vi.useRealTimers();
+  }
+});

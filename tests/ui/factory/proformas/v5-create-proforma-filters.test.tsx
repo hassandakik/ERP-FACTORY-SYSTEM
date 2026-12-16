@@ -26,7 +26,7 @@ describe("V5 Create Proforma stock view", () => {
     expect(shownRows()).toEqual(["A1", "B2"]);
     await page.user.click(screen.getByRole("button", { name: "Show 0-stock (1)" }));
 
-    await page.user.click(screen.getByRole("button", { name: "Positive Balance Only (1)" }));
+    await page.user.click(screen.getByRole("button", { name: "Positive Balance Only (1 hidden)" }));
     expect(shownRows()).toEqual(["A1", "B2"]);
     await page.user.click(screen.getByRole("button", { name: "Show all balances (1 hidden)" }));
 
