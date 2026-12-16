@@ -28,6 +28,9 @@ import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries"
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
+import { reclassifyExistingIntercompanyReceipt } from "./reclassifyExistingIntercompanyReceipt";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { voucherPreviewInput } from "./voucherPreviewInput";
 
 const cash = z.object({ type: z.enum(["bank", "cash"]), id: z.number().int().positive() }).strict();
@@ -248,6 +251,9 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       }
       const { match } = await inspect(req);
       if (match) {
+        if (match.role === "source-receipt" && !isPhase9LanPrimary()) {
+          return res.json(await reclassifyExistingIntercompanyReceipt(req, voucherId, match));
+        }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_EDIT",
           "A linked company voucher cannot be edited as a single-company payment",
@@ -257,6 +263,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
       return next();
     } catch (error) {
+      if (sendVoucherCorrectionRefusal(res, error) || sendPropertiesCutoverRefusal(res, error)) return;
       return fail(res, error);
     }
   });

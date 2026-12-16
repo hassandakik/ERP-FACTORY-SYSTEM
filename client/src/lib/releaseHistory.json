@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.14.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
+    ]
+  },
+  {
     "version": "3.14.2",
     "date": "2026-12-17",
     "changes": [
