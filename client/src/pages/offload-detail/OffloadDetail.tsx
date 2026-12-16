@@ -12,6 +12,7 @@ import { OffloadDetailSuspendToggle } from "./OffloadDetailSuspendToggle";
 import { useOffloadDetailData } from "./useOffloadDetailData";
 import { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
+import { OffloadReceiptJournal } from "./OffloadReceiptJournal";
 import { OffloadDetailReceiptNotes } from "./OffloadDetailReceiptNotes";
 
 export default function OffloadDetail() {
@@ -71,6 +72,13 @@ export default function OffloadDetail() {
       ) : offload ? (
         <>
           <OffloadDetailReceiptNotes offload={offload} />
+          {offload.linkedReceipt && offload.receiptJournalId != null && (
+            <OffloadReceiptJournal
+              key={offload.receiptJournalId}
+              journalId={offload.receiptJournalId}
+              companyId={offload.companyId}
+            />
+          )}
           <OffloadDetailItemsAndCharges
             offload={offload}
             copy={copy}

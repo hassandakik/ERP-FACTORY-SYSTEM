@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8926,
+    "scannedFiles": 8927,
     "perRoot": {
-      "server": 4759,
+      "server": 4760,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -8328,7 +8328,7 @@
     },
     {
       "findingId": "RSQL-0364",
-      "id": "72c222fe942f5a056d97",
+      "id": "13e95be524f25bf58b10",
       "path": "server/routes/global/allDaybookCte.ts",
       "line": 19,
       "category": "assembled-sql-text",
@@ -8363,13 +8363,13 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. Non-linked rows expose a typed NULL journal ID. No new dynamic values are used."
     },
     {
       "findingId": "RSQL-0365",
-      "id": "b4f2dbe25c2547703b0e",
+      "id": "b5c328bda71eda99d107",
       "path": "server/routes/global/allDaybookCte.ts",
-      "line": 77,
+      "line": 79,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "linkedOffloadUnion",
@@ -8397,11 +8397,11 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
+      "reason": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. The receipt journal ID comes from the fixed r.receipt_voucher_id column."
     },
     {
       "findingId": "RSQL-0366",
-      "id": "059a90fab294284464fc",
+      "id": "0071d304cbed71fb2ce6",
       "path": "server/routes/global/globalDaybookFeed.ts",
       "line": 93,
       "category": "assembled-sql-text",
@@ -8426,13 +8426,13 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters."
+      "reason": "The filtered CTE wraps the code-owned combined CTE with a WHERE built by columnHeaderWhere from contract-validated header rules, whose values are bound parameters. The fixed anti-join matches receipt journal and company IDs before header filtering."
     },
     {
       "findingId": "RSQL-0367",
       "id": "166da37ea630d051edf3",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 106,
+      "line": 121,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "runJournalQueries",
@@ -8471,7 +8471,7 @@
       "findingId": "RSQL-0368",
       "id": "6a7c38fc2adddbdea68b",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 107,
+      "line": 122,
       "category": "query-text",
       "sink": "pool.query",
       "context": "runJournalQueries",
@@ -8495,7 +8495,7 @@
       "findingId": "RSQL-0369",
       "id": "411c1e2a6764dbfd0cdb",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 108,
+      "line": 123,
       "category": "query-text",
       "sink": "pool.query",
       "context": "runJournalQueries",
@@ -8519,7 +8519,7 @@
       "findingId": "RSQL-0370",
       "id": "c8d5ae95c88ad8d1e554",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 177,
+      "line": 192,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8537,7 +8537,7 @@
       "findingId": "RSQL-0371",
       "id": "676d7b73f31bdf0a941c",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 178,
+      "line": 193,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8555,7 +8555,7 @@
       "findingId": "RSQL-0372",
       "id": "6f7216d779e96a555398",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 183,
+      "line": 198,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8573,7 +8573,7 @@
       "findingId": "RSQL-0373",
       "id": "06006fc9f7982cded230",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 197,
+      "line": 212,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8591,7 +8591,7 @@
       "findingId": "RSQL-0374",
       "id": "580fddd8c507df9bc56e",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 202,
+      "line": 217,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8609,7 +8609,7 @@
       "findingId": "RSQL-0375",
       "id": "82f44a5dea9f38706899",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 217,
+      "line": 232,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8627,7 +8627,7 @@
       "findingId": "RSQL-0376",
       "id": "e6decd56cc1f4900247a",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 233,
+      "line": 248,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8645,7 +8645,7 @@
       "findingId": "RSQL-0377",
       "id": "dbb1e0f06e96a77e7bda",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 244,
+      "line": 259,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -11094,9 +11094,9 @@
     },
     {
       "findingId": "RSQL-0488",
-      "id": "e0880eb6bd3d51c791f1",
+      "id": "20544a16ec36c53ebdbc",
       "path": "server/routes/voucher/daybookPaginationRoutes.ts",
-      "line": 93,
+      "line": 94,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "handleDaybook",
@@ -11119,11 +11119,11 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "The filtered CTE combines reviewed code-owned CTEs with a parameterized predicate built only from an explicit field allowlist."
+      "reason": "The filtered CTE combines reviewed code-owned CTEs with a parameterized predicate built only from an explicit field allowlist. The display source is limited to the literal CTE names display_rows and combined."
     },
     {
       "findingId": "RSQL-0489",
-      "id": "5fdafd867af45fcdd0b0",
+      "id": "f20fd4fa183c8a764a67",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "line": 17,
       "category": "assembled-sql-text",
@@ -11159,20 +11159,25 @@
           "expression": "linkedOffloadDaybookCte",
           "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
           "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
+        },
+        {
+          "expression": "groupedLinkedOffloadDaybookRows",
+          "source": "server/routes/voucher/linkedOffloadDaybookSql.ts groupedLinkedOffloadDaybookRows",
+          "validation": "Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs."
         }
       ],
       "userControlled": "indirect-validated",
-      "validation": "a `$n` placeholder / search, amounts, types and locations are bound values / fixed SQL with fixed placeholders / code-owned CTE text reviewed in its own entry; values are bound / code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound / Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders.",
+      "validation": "a `$n` placeholder / search, amounts, types and locations are bound values / fixed SQL with fixed placeholders / code-owned CTE text reviewed in its own entry; values are bound / code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound / Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders. / Fixed SELECT over combined and linked_offload_rows with constant JSON keys, no interpolated input and matching company and receipt journal IDs.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input. Linked receipts use a static same-company anti-join."
     },
     {
       "findingId": "RSQL-0490",
-      "id": "3730ae4b742303252ce0",
+      "id": "4ebaa618b9e6823a9306",
       "path": "server/routes/voucher/linkedOffloadDaybookSql.ts",
       "line": 8,
       "category": "assembled-sql-text",
@@ -11192,7 +11197,7 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:trusted-sql-fragment",
-      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE."
+      "reason": "Reuses the one linked-receipt lifecycle projection (effective state, posting and held dates) inside a correlated LATERAL join of a module-level CTE. The two new JSON fields select fixed destination company and receipt voucher columns."
     },
     {
       "findingId": "RSQL-0491",
