@@ -52,7 +52,10 @@ export function useDailyProductionReport(loadProductionData = true) {
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });
-  const scopedAccess = selectedCompany?.id && myAccess?.companyId === selectedCompany.id && myAccess.hasFactoryAccess === true ? myAccess : undefined;
+  const scopedAccess =
+    selectedCompany?.id && myAccess?.companyId === selectedCompany.id && myAccess.hasFactoryAccess === true
+      ? myAccess
+      : undefined;
   const canReadWorkerAttendanceReport = canUseFactorySurface(scopedAccess, "factory/payroll-hub", [
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_report",
@@ -61,33 +64,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_payroll",
   ]);
-  const [valuationMode, setValuationModeState] = useState<ProductionValuationMode>("cost");
-  const [valuationLoadedKey, setValuationLoadedKey] = useState<string | null>(null);
-
-  const valuationStorageKey = useMemo(() => {
-    if (!authenticatedUser?.id || !selectedCompany?.id) return null;
-    return `factory:production-overview:valuation:${String(authenticatedUser.id)}:${selectedCompany.id}`;
-  }, [authenticatedUser?.id, selectedCompany?.id]);
-
-  useEffect(() => {
-    if (!valuationStorageKey) {
-      setValuationLoadedKey(null);
-      return;
-    }
-    const saved = window.localStorage.getItem(valuationStorageKey);
-    setValuationModeState(saved === "selling" ? "selling" : "cost");
-    setValuationLoadedKey(valuationStorageKey);
-  }, [valuationStorageKey]);
-
-  const setValuationMode = useCallback(
-    (mode: ProductionValuationMode) => {
-      setValuationModeState(mode);
-      if (valuationStorageKey) window.localStorage.setItem(valuationStorageKey, mode);
-    },
-    [valuationStorageKey]
-  );
-
-  const valuationReady = valuationStorageKey !== null && valuationLoadedKey === valuationStorageKey;
+  const valuationMode: ProductionValuationMode = "selling";
 
   const { from, to } = useMemo(() => {
     if (preset === "today") return { from: todayStr(), to: todayStr() };
@@ -134,7 +111,15 @@ export function useDailyProductionReport(loadProductionData = true) {
   }, [stepDates]);
 
   const { data, isLoading } = useQuery<ReportData>({
-    queryKey: companyQueryKey("/api/factory/production-value-report", selectedCompany?.id, from, to, "production", valuationMode, selectedCompany?.role),
+    queryKey: companyQueryKey(
+      "/api/factory/production-value-report",
+      selectedCompany?.id,
+      from,
+      to,
+      "production",
+      valuationMode,
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ view: "production", valuationMode });
@@ -145,7 +130,11 @@ export function useDailyProductionReport(loadProductionData = true) {
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
-    enabled: loadProductionData && Boolean(selectedCompany?.id) && valuationReady && (preset === "alltime" || (!!from && !!to)),
+    enabled:
+      loadProductionData &&
+      Boolean(selectedCompany?.id) &&
+      Boolean(authenticatedUser?.id) &&
+      (preset === "alltime" || (!!from && !!to)),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -197,7 +186,12 @@ export function useDailyProductionReport(loadProductionData = true) {
     }[];
     employeeBreakdown: { id: number; name: string; monthlySalary: number; expected: number; balance: number }[];
   }>({
-    queryKey: companyQueryKey("/api/factory/monthly-salary-summary", selectedCompany?.id, payrollDateParam, payrollStartParam),
+    queryKey: companyQueryKey(
+      "/api/factory/monthly-salary-summary",
+      selectedCompany?.id,
+      payrollDateParam,
+      payrollStartParam
+    ),
     queryFn: async () => {
       const params = new URLSearchParams({ date: payrollDateParam, includeBreakdown: "true" });
       if (payrollStartParam) params.set("startDate", payrollStartParam);
@@ -273,7 +267,6 @@ export function useDailyProductionReport(loadProductionData = true) {
     statusPositive,
     profitValue,
     valuationMode,
-    setValuationMode,
   };
 }
 

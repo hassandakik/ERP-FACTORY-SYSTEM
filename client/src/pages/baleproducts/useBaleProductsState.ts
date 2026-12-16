@@ -36,7 +36,6 @@ async function fetchLanguageCatalog<T>(
 }
 
 type FactorySettingsFlags = { hideAvgCost?: boolean; hideSellingPrice?: boolean };
-const AVG_RATE_COST_FIELDS = ["inventory_avg_rate", "inventory_total_value", "hide_export_cost_price"] as const;
 const SELLING_PRICE_COST_FIELDS = [
   "inventory_sell_price",
   "inventory_sell_value",
@@ -66,7 +65,7 @@ function useBaleProductCostVisibility(companyId: number | undefined) {
   const hiddenFields = accessReady ? (myAccess?.hiddenCostFields ?? []) : [];
   const withheld = !accessReady || myAccess?.hideAllCosts === true;
   const hides = (fields: readonly string[]) => fields.some((field) => hiddenFields.includes(field));
-  const hideAvgRate = withheld || hides(AVG_RATE_COST_FIELDS) || Boolean(factorySettingsData?.hideAvgCost);
+  const hideAvgRate: boolean = true;
   const hideSellingPriceBP =
     withheld || hides(SELLING_PRICE_COST_FIELDS) || Boolean(factorySettingsData?.hideSellingPrice);
   return { accessReady, hideAvgRate, hideSellingPriceBP };

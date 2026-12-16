@@ -70,7 +70,7 @@ export function CategoryProductBreakdown({
   totalValue,
   periodScope = "",
   hideCosts = false,
-  valuationMode = "cost",
+  valuationMode = "selling",
 }: {
   categories: { categoryName: string; qty: number; totalWeightKg: number; totalValue: number }[];
   products: {

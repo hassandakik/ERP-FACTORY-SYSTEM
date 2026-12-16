@@ -50,7 +50,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
             .select({
               id: factoryBaleProducts.id,
               categoryId: factoryBaleProducts.categoryId,
-              productionPrice: factoryBaleProducts.productionPrice,
+              sellingPrice: factoryBaleProducts.sellingPrice,
             })
             .from(factoryBaleProducts)
             .where(eq(factoryBaleProducts.companyId, companyId)),
@@ -105,7 +105,7 @@ export function registerBaleLedgerDetailsRoute(app: Express) {
       }
       function getSellingPrice(bale: WasteLedgerBaleRow): number {
         const p = bale.productId ? productMap.get(bale.productId) : null;
-        return toMoney(p?.productionPrice).toNumber();
+        return toMoney(p?.sellingPrice).toNumber();
       }
 
       function classify(bale: WasteLedgerBaleRow): string {

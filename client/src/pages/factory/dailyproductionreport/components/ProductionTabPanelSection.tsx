@@ -123,7 +123,7 @@ function BalesProducedCard({
               <span className="text-sm font-bold">{data?.production.totalBales ?? 0}</span>
             </div>
             <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
-            {!costsHidden && (!isOwner || valuationMode === "cost") && (
+            {!costsHidden && !isOwner && (
               <>
                 <StatRow
                   label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
@@ -237,9 +237,7 @@ function BalanceOnTableCard({
           <>
             <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
               <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
-              {!costsHidden && (
-                <BalanceOnTableCostRows balance={data?.balanceOnTable} />
-              )}
+              {!costsHidden && <BalanceOnTableCostRows balance={data?.balanceOnTable} />}
             </div>
             <FilteredTableBalance costsHidden={costsHidden} data={data} />
           </>

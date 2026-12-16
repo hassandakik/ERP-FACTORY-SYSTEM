@@ -219,7 +219,9 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
                 }`}
                 data-testid="button-proforma-autosave-toggle"
               >
-                <Zap className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-green-500 text-success-soft-foreground" : ""}`} />
+                <Zap
+                  className={`h-3.5 w-3.5 ${inventory.proformaAutoSave ? "fill-green-500 text-success-soft-foreground" : ""}`}
+                />
                 Autosave
                 <span
                   className={`w-7 h-3.5 rounded-full relative transition-colors ${inventory.proformaAutoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}
@@ -246,14 +248,6 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
                 data-testid="button-apply-selling-price"
               >
                 Apply Sell Price
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={inventory.applyProductionPrices}
-                data-testid="button-apply-production-price"
-              >
-                Apply Prod Price
               </Button>
             </>
           )}

@@ -3,7 +3,14 @@
     "version": "3.12.0",
     "date": "2026-12-16",
     "changes": [
-      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically."
+      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review."
+    ]
+  },
+  {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
     ]
   },
   {

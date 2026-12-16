@@ -4928,6 +4928,18 @@ column	public.retail_online_orders.phone	{"type":"text","notNull":true,"default"
 column	public.retail_online_orders.request_hash	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_orders.request_id	{"type":"uuid","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_online_orders.status	{"type":"text","notNull":true,"default":"'pending'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.attempts	{"type":"integer","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.chat_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.finished_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.instance_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.message	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.next_attempt_at	{"type":"timestamp with time zone","notNull":true,"default":"statement_timestamp()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.order_id	{"type":"uuid","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.provider_message_id	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.result_code	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.started_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.retail_online_whatsapp_outbox.state	{"type":"text","notNull":true,"default":"'queued'::text","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_pos_payments.amount	{"type":"numeric(20,6)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_pos_payments.bank_account_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.retail_pos_payments.change_amount	{"type":"numeric(20,6)","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
@@ -8035,6 +8047,13 @@ constraint	public.retail_online_orders.retail_online_orders_decided_by_fkey	{"ty
 constraint	public.retail_online_orders.retail_online_orders_fulfillment_check	{"type":"c","def":"CHECK (fulfillment = ANY (ARRAY['delivery'::text, 'pickup'::text]))","validated":true}
 constraint	public.retail_online_orders.retail_online_orders_pkey	{"type":"p","def":"PRIMARY KEY (company_id, id)","validated":true}
 constraint	public.retail_online_orders.retail_online_orders_status_check	{"type":"c","def":"CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text, 'expired'::text, 'completed'::text]))","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_attempts_check	{"type":"c","def":"CHECK (attempts >= 0 AND attempts <= 3)","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_check	{"type":"c","def":"CHECK ((chat_id IS NULL) = (instance_id IS NULL))","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_check1	{"type":"c","def":"CHECK (state <> 'accepted'::text OR provider_message_id IS NOT NULL)","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_company_id_order_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id, order_id) REFERENCES retail_online_orders(company_id, id)","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_message_check	{"type":"c","def":"CHECK (length(message) >= 1 AND length(message) <= 19000)","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_pkey	{"type":"p","def":"PRIMARY KEY (company_id, order_id)","validated":true}
+constraint	public.retail_online_whatsapp_outbox.retail_online_whatsapp_outbox_state_check	{"type":"c","def":"CHECK (state = ANY (ARRAY['queued'::text, 'sending'::text, 'accepted'::text, 'failed'::text, 'uncertain'::text, 'skipped'::text]))","validated":true}
 constraint	public.retail_pos_payments.retail_pos_payments_bank_account_id_fkey	{"type":"f","def":"FOREIGN KEY (bank_account_id) REFERENCES bank_accounts(id) ON DELETE RESTRICT","validated":true}
 constraint	public.retail_pos_payments.retail_pos_payments_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE","validated":true}
 constraint	public.retail_pos_payments.retail_pos_payments_created_by_fkey	{"type":"f","def":"FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT","validated":true}
@@ -9953,6 +9972,9 @@ index	public.retail_online_inventory	{"table":"public.retail_online_allocations"
 index	public.retail_online_orders_company_id_request_id_key	{"table":"public.retail_online_orders","def":"CREATE UNIQUE INDEX retail_online_orders_company_id_request_id_key ON public.retail_online_orders USING btree (company_id, request_id)","valid":true,"constraint":true}
 index	public.retail_online_orders_pkey	{"table":"public.retail_online_orders","def":"CREATE UNIQUE INDEX retail_online_orders_pkey ON public.retail_online_orders USING btree (company_id, id)","valid":true,"constraint":true}
 index	public.retail_online_phone	{"table":"public.retail_online_orders","def":"CREATE INDEX retail_online_phone ON public.retail_online_orders USING btree (company_id, phone) WHERE (status = 'pending'::text)","valid":true,"constraint":false}
+index	public.retail_online_whatsapp_due	{"table":"public.retail_online_whatsapp_outbox","def":"CREATE INDEX retail_online_whatsapp_due ON public.retail_online_whatsapp_outbox USING btree (company_id, next_attempt_at) WHERE (state = 'queued'::text)","valid":true,"constraint":false}
+index	public.retail_online_whatsapp_outbox_pkey	{"table":"public.retail_online_whatsapp_outbox","def":"CREATE UNIQUE INDEX retail_online_whatsapp_outbox_pkey ON public.retail_online_whatsapp_outbox USING btree (company_id, order_id)","valid":true,"constraint":true}
+index	public.retail_online_whatsapp_stale	{"table":"public.retail_online_whatsapp_outbox","def":"CREATE INDEX retail_online_whatsapp_stale ON public.retail_online_whatsapp_outbox USING btree (started_at) WHERE (state = 'sending'::text)","valid":true,"constraint":false}
 index	public.retail_pos_payments_company_idempotency_unique	{"table":"public.retail_pos_payments","def":"CREATE UNIQUE INDEX retail_pos_payments_company_idempotency_unique ON public.retail_pos_payments USING btree (company_id, idempotency_key)","valid":true,"constraint":false}
 index	public.retail_pos_payments_company_idx	{"table":"public.retail_pos_payments","def":"CREATE INDEX retail_pos_payments_company_idx ON public.retail_pos_payments USING btree (company_id)","valid":true,"constraint":false}
 index	public.retail_pos_payments_pkey	{"table":"public.retail_pos_payments","def":"CREATE UNIQUE INDEX retail_pos_payments_pkey ON public.retail_pos_payments USING btree (id)","valid":true,"constraint":true}
@@ -10643,6 +10665,7 @@ policy	public.retail_inventory_openings.retail_inventory_openings_company_scope_
 policy	public.retail_label_print_events.retail_label_print_events_company_scope_policy	{"table":"public.retail_label_print_events","name":"retail_label_print_events_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_allocations.retail_allocation_scope	{"table":"public.retail_online_allocations","name":"retail_allocation_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_online_orders.retail_order_scope	{"table":"public.retail_online_orders","name":"retail_order_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.retail_online_whatsapp_outbox.retail_online_whatsapp_scope	{"table":"public.retail_online_whatsapp_outbox","name":"retail_online_whatsapp_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_pos_payments.retail_pos_payments_company_scope_policy	{"table":"public.retail_pos_payments","name":"retail_pos_payments_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_pos_return_items.retail_pos_return_items_company_scope_policy	{"table":"public.retail_pos_return_items","name":"retail_pos_return_items_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.retail_pos_returns.retail_pos_returns_company_scope_policy	{"table":"public.retail_pos_returns","name":"retail_pos_returns_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -11612,6 +11635,7 @@ table	public.retail_inventory_openings	{"kind":"r","unlogged":false,"rls":true,"
 table	public.retail_label_print_events	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_allocations	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_online_orders	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.retail_online_whatsapp_outbox	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_pos_payments	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_pos_return_items	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.retail_pos_returns	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

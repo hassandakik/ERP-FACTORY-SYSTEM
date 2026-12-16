@@ -9,12 +9,8 @@ import type { NetPositionData } from "./types";
 const reportEndpoint = "/api/factory/net-position";
 const readReport = getQueryFn<NetPositionData>({ on401: "throw" });
 
-function reportOptions(
-  companyId: number | undefined,
-  asOf: string,
-  valuationMode: "selling" | "cost",
-  pollToday: boolean
-) {
+function reportOptions(companyId: number | undefined, asOf: string, pollToday: boolean) {
+  const valuationMode = "selling";
   const poll = !asOf && pollToday;
   return queryOptions({
     queryKey: companyQueryKey(reportEndpoint, companyId, asOf || "company-today", valuationMode),
@@ -33,13 +29,12 @@ function reportOptions(
 
 export function useFactoryNetPositionReport(asOf: string, pollToday: boolean) {
   const { selectedCompany } = useCompany();
-  const { prefs, isLoading: loadingPreferences, updatePref, isPending: isSavingValuationMode } = useUserPreferences();
-  const valuationMode = prefs?.factoryNetPositionValuationMode === "selling" ? "selling" : "cost";
+  const { isLoading: loadingPreferences } = useUserPreferences();
   const isToday = !asOf;
   const ready = selectedCompany?.id != null && !loadingPreferences;
 
   const query = useQuery({
-    ...reportOptions(selectedCompany?.id, asOf, valuationMode, pollToday),
+    ...reportOptions(selectedCompany?.id, asOf, pollToday),
     enabled: ready,
   });
 
@@ -53,8 +48,5 @@ export function useFactoryNetPositionReport(asOf: string, pollToday: boolean) {
     displayAsOf: asOf || data?.asOf || getAppDate(),
     companyToday: data?.businessToday || getAppDate(),
     isToday,
-    valuationMode,
-    updatePref,
-    isSavingValuationMode,
   };
 }

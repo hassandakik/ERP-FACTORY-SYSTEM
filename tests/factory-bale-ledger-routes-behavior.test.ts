@@ -58,7 +58,7 @@ vi.mock("@shared/schema", () => ({
     name: "products.name",
     articleCode: "products.articleCode",
     categoryId: "products.categoryId",
-    productionPrice: "products.productionPrice",
+    sellingPrice: "products.sellingPrice",
     companyId: "products.companyId",
   },
   factoryBales: { id: "bales.id" },
@@ -175,8 +175,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "10" },
-        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "5" },
+        { id: 1, name: "Shirts", articleCode: "SH-1", categoryId: 10, productionPrice: "999", sellingPrice: "10" },
+        { id: 2, name: "Wipers", articleCode: "WP-1", categoryId: 20, productionPrice: "999", sellingPrice: "5" },
       ],
       [
         { id: 10, name: "Clothing" },
@@ -251,8 +251,8 @@ describe("factory bale ledger route behavior", () => {
     );
     harness.selectResults.push(
       [
-        { id: 1, categoryId: 10, productionPrice: "12.50" },
-        { id: 2, categoryId: 20, productionPrice: "4.25" },
+        { id: 1, categoryId: 10, productionPrice: "999", sellingPrice: "12.50" },
+        { id: 2, categoryId: 20, productionPrice: "999", sellingPrice: "4.25" },
       ],
       [
         { id: 10, name: "Clothing" },

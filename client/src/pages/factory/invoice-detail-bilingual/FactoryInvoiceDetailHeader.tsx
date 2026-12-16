@@ -9,7 +9,6 @@ import {
   CheckCircle,
   RefreshCw,
   RotateCcw,
-  Hammer,
   ChevronDown,
   GitCompare,
   DollarSign,
@@ -147,16 +146,6 @@ export function FactoryInvoiceDetailHeader({
             {m.isAdmin && m.canChange && (
               <>
                 <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Pricing</DropdownMenuLabel>
-                {order.status !== "CANCELLED" && (
-                  <DropdownMenuItem
-                    onClick={() => m.repriceProductionMutation.mutate()}
-                    disabled={m.repriceProductionMutation.isPending}
-                    data-testid="button-apply-production-prices"
-                  >
-                    <Hammer className={`h-4 w-4 ${m.repriceProductionMutation.isPending ? "animate-spin" : ""}`} />
-                    Apply Production Prices
-                  </DropdownMenuItem>
-                )}
                 {(v.isVerifiedStatus || v.isFinalized) && (
                   <DropdownMenuItem
                     onClick={() => m.repriceMutation.mutate()}

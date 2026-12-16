@@ -141,7 +141,7 @@ describe("Bale stock production-price currency", () => {
     expect(groupBaleStockUsd(bales, "")[1][1].totalAmount).toBeNull();
   });
 
-  it("projects catalogue production prices while preserving the original posted amount", async () => {
+  it("hides catalogue production prices while preserving the original posted amount", async () => {
     const page = renderPage(
       <Dialog defaultOpen>
         <DialogContent>
@@ -168,11 +168,12 @@ describe("Bale stock production-price currency", () => {
       }
     );
     const popup = await screen.findByRole("dialog");
-    expect(within(popup).getByText("$10.00")).toBeInTheDocument();
-    expect(within(popup).getByText("$15.00")).toBeInTheDocument();
+    expect(within(popup).queryByText("$10.00")).not.toBeInTheDocument();
+    expect(within(popup).queryByText("$15.00")).not.toBeInTheDocument();
     await page.user.click(within(popup).getByTestId("button-currency-toggle"));
-    await waitFor(() => expect(within(popup).getByText("K200.00")).toBeInTheDocument());
-    expect(within(popup).getByText("K300.00")).toBeInTheDocument();
+    await waitFor(() => expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent("K500.00"));
+    expect(within(popup).queryByText("K200.00")).not.toBeInTheDocument();
+    expect(within(popup).queryByText("K300.00")).not.toBeInTheDocument();
     expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent("K500.00");
   });
 });

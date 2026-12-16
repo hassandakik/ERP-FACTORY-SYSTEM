@@ -340,6 +340,10 @@
     {
       "id": "0085_retail_order_reservations",
       "checksum": "75d62068f66d920f951c185007ea2ef8fb95ce8ade434e8924eede1f9101a745"
+    },
+    {
+      "id": "0086_retail_order_whatsapp_outbox",
+      "checksum": "1da693c216fcab5c2553965526377c07c29fe2e45b8379b6acd865d35a1f05f0"
     }
   ]
 }

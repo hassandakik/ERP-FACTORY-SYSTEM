@@ -10754,7 +10754,7 @@
       "reason": "Every identifier is read from pg_catalog and double-quoted via quoteIdent, and the nested predicate is recursively built from the same quoted identifiers plus `$1`; deleteCompany validates id with Number.isSafeInteger (:487) and binds it."
     },
     {
-      "id": "cfec9490926ababb1aed",
+      "id": "1b1a192601ff08d9911a",
       "path": "tests/ui/factory/targets/production-comparison-filters.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",
@@ -11548,7 +11548,7 @@
       "userControlled": "no"
     },
     {
-      "id": "df130713fa0adbdb4ddb",
+      "id": "257dcb03757f647aeb3a",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",
@@ -12839,7 +12839,7 @@
       "reason": "SHA is a module constant of hex characters inside a quoted literal. Test-only drill against scratch databases. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
-      "id": "f82455fa3728118037b1",
+      "id": "ce9b32de9c976480419b",
       "path": "tests/ui/factory/targets/production-comparison.test.tsx",
       "kind": "assembled-sql-text",
       "context": "<module>",

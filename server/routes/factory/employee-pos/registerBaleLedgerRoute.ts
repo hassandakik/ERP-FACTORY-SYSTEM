@@ -72,7 +72,7 @@ export function registerBaleLedgerRoute(app: Express) {
                 name: factoryBaleProducts.name,
                 articleCode: factoryBaleProducts.articleCode,
                 categoryId: factoryBaleProducts.categoryId,
-                productionPrice: factoryBaleProducts.productionPrice,
+                sellingPrice: factoryBaleProducts.sellingPrice,
               })
               .from(factoryBaleProducts)
               .where(eq(factoryBaleProducts.companyId, companyId)),
@@ -149,10 +149,10 @@ export function registerBaleLedgerRoute(app: Express) {
           };
         }
 
-        // Use production (cost) price per bale from product
+        // Use catalogue selling price per bale from product
         function getSellingPrice(bale: WasteLedgerBaleRow): number {
           const p = bale.productId ? productMap.get(bale.productId) : null;
-          return toMoney(p?.productionPrice).toNumber();
+          return toMoney(p?.sellingPrice).toNumber();
         }
 
         // Group bales into buckets

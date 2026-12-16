@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
+import { enqueueOrderNotification } from "./onlineOrderNotificationMessage";
 
 const id = z.number().int().positive().max(2147483647);
 export const checkout = z
@@ -121,6 +122,7 @@ export async function reserveOnlineOrder(pool: Pool, company: number, input: unk
     );
     const receipt = created.rows[0];
     await allocate(client, company, receipt.id, o.items, locked);
+    await enqueueOrderNotification(client, company, receipt.id);
     return receipt;
   });
 }

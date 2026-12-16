@@ -203,18 +203,7 @@ export function FactoryBaleProductMonthDetail() {
                     </div>
                     <div className="font-mono">{formatNumber(Number(bale.weightKg))} KG</div>
                   </div>
-                  {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost/KG</div>
-                      <div className="font-mono">{formatAmount(bale.costPerKg)}</div>
-                    </div>
-                  )}
-                  {!hiddenCost.includes("bale_history_total_cost") && (
-                    <div>
-                      <div className="text-muted-foreground">Cost Price</div>
-                      <div className="font-mono">{formatAmount(bale.totalCost)}</div>
-                    </div>
-                  )}
+
                   {!hiddenCost.includes("bale_history_total_cost") && (
                     <div>
                       <div className="text-muted-foreground">Sell Price</div>

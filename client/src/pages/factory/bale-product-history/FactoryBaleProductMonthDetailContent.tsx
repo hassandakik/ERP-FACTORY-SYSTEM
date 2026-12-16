@@ -35,8 +35,7 @@ export function FactoryBaleProductMonthDetailContent({
             <TableHead>Bale Code</TableHead>
             <TableHead>Reference</TableHead>
             <TableHead className="text-end">Weight (KG)</TableHead>
-            {!hiddenCost.includes("bale_history_cost_per_kg") && <TableHead className="text-end">Cost/KG</TableHead>}
-            {!hiddenCost.includes("bale_history_total_cost") && <TableHead className="text-end">Cost Price</TableHead>}
+
             {!hiddenCost.includes("bale_history_total_cost") && <TableHead className="text-end">Sell Price</TableHead>}
             <TableHead>Status</TableHead>
             <TableHead>Date/Time</TableHead>
@@ -77,16 +76,7 @@ export function FactoryBaleProductMonthDetailContent({
                     </button>
                   </span>
                 </TableCell>
-                {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                  <TableCell className="text-end font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
-                    {formatAmount(bale.costPerKg)}
-                  </TableCell>
-                )}
-                {!hiddenCost.includes("bale_history_total_cost") && (
-                  <TableCell className="text-end font-mono" data-testid={`text-total-cost-${bale.id}`}>
-                    {formatAmount(bale.totalCost)}
-                  </TableCell>
-                )}
+
                 {!hiddenCost.includes("bale_history_total_cost") && (
                   <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
                     {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}

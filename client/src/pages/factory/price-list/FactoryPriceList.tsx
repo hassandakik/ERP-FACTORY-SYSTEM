@@ -51,6 +51,7 @@ export default function FactoryPriceList() {
         accept=".xlsx,.xls"
         className="hidden"
         onChange={voidAsync(handleUpload)}
+        aria-label="Upload selling-price spreadsheet"
         data-testid="input-price-upload-file"
       />
 
@@ -98,7 +99,11 @@ export default function FactoryPriceList() {
           data-testid="input-search"
         />
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[150px] sm:w-[180px]" data-testid="select-category-filter">
+          <SelectTrigger
+            className="w-[150px] sm:w-[180px]"
+            data-testid="select-category-filter"
+            aria-label="Filter by category"
+          >
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
@@ -179,7 +184,6 @@ export default function FactoryPriceList() {
           Selling prices set here are the catalog prices used across proformas when you click "Apply Catalog Prices."
         </p>
         <p>On each proforma line you can lock the price — locked lines are skipped when applying catalog prices.</p>
-        <p>Production cost is used for profitability reports and is not shown to customers.</p>
       </div>
     </div>
   );

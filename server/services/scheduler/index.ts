@@ -94,6 +94,20 @@ export function startScheduler(): void {
   );
   cron.schedule("* * * * *", expiryTick);
 
+  if (process.env.RETAIL_ONLINE_WHATSAPP_ENABLED === "true") {
+    const notificationTick = createSchedulerTick(
+      "retailOnlineOrderWhatsApp",
+      async () => {
+        if (!schedulersEnabled()) return;
+        const { pool } = await import("../../db");
+        const { runOrderNotificationTick } = await import("../retail/onlineOrderWhatsAppWorker");
+        await runOrderNotificationTick(pool);
+      },
+      { quiet: true }
+    );
+    cron.schedule("* * * * *", notificationTick);
+  }
+
   const locationStockTick = createSchedulerTick(
     "locationStockWhatsApp",
     async () => {
@@ -155,7 +169,8 @@ export function startScheduler(): void {
   // ENABLE_SCHEDULERS=false and the optional feature flag disable this.
   if (process.env.FACTORY_MIX_INTEGRITY_MONITOR_ENABLED !== "false") {
     const mixIntegrityTick = createSchedulerTick("factoryMixIntegrityMonitor", async () => {
-      const { runScheduledFactoryMixIntegrityMonitoring } = await import("../factory/mix-integrity-monitor/mixIntegrityMonitor");
+      const { runScheduledFactoryMixIntegrityMonitoring } =
+        await import("../factory/mix-integrity-monitor/mixIntegrityMonitor");
       const result = await runScheduledFactoryMixIntegrityMonitoring();
       if (result.failed > 0) {
         throw new Error("Factory mix integrity scan failed for " + result.failed + " company(s)");
