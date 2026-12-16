@@ -57,6 +57,7 @@ const saleItemSchema = z.strictObject({
 export const saleSchema = z.strictObject({
   locationId: z.coerce.number().int().positive(),
   idempotencyKey: idempotencyKeySchema,
+  onlineOrderId: z.string().uuid().optional(),
   notes: z.string().trim().max(2000).optional(),
   shiftId: z.coerce.number().int().positive().optional(),
   payments: z.array(paymentSchema).min(1).max(8).optional(),
