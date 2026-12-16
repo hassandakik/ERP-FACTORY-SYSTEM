@@ -171,11 +171,11 @@ export function useCreateProformaV5Handlers(
 
     const n = hs.containerNames.length;
     // Warning: check shortages using corrected formula
-    // balance = stockAvailable - totalLoaded - newRequest; negative = shortage
+    // Current stock already excludes bales scanned into current orders.
     const shortages = lines.flatMap((l) => {
       const row = articleRows.find((r) => r.articleCode === l.articleCode);
       if (!row) return [];
-      const balance = row.stockAvailable - row.totalLoaded - l.quantity * n;
+      const balance = (row.currentStock ?? 0) - l.quantity * n;
       return balance < 0 ? [{ line: l, balance }] : [];
     });
     if (shortages.length > 0 && hs.sendToLoading) {

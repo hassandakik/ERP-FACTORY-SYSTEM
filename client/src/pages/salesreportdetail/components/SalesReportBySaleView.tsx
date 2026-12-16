@@ -6,6 +6,7 @@
  * presentational — grouping and P/L filtering live in useSalesReportDetailModel.
  */
 
+import { useSaleStock } from "../useSaleStock";
 import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,6 +34,7 @@ function StockQueryItemName({ href, name }: { href: string | null | undefined; n
 
 export function SalesReportBySaleView({
   voucherGroups,
+  allCompanies = false,
   stockQueryHref,
   expandedVouchers,
   toggleVoucher,
@@ -40,6 +42,7 @@ export function SalesReportBySaleView({
   plFilter,
   formatAmount,
 }: SalesReportBySaleViewProps) {
+  const stockFor = useSaleStock(voucherGroups, expandedVouchers, allCompanies);
   return (
     <Card>
       <CardContent className="p-0">
@@ -48,6 +51,7 @@ export function SalesReportBySaleView({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <ExpandHeadCell />
+                <TableHead className="text-end whitespace-nowrap">Qty in Stock</TableHead>
                 <TableHead>Location</TableHead>
                 {col("qty") && <TableHead className="text-end">Qty</TableHead>}
                 {col("costPrice") && <TableHead className="text-end">Cost Price</TableHead>}
@@ -80,6 +84,7 @@ export function SalesReportBySaleView({
                           <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         )}
                       </TableCell>
+                      <TableCell />
                       <TableCell className="py-2 text-sm text-muted-foreground">{vg.locationName}</TableCell>
                       {col("qty") && (
                         <TableCell className="text-end font-mono py-2">{formatNumber(vg.totalQty)}</TableCell>
@@ -128,6 +133,7 @@ export function SalesReportBySaleView({
                         return (
                           <TableRow key={item.id} data-testid={`row-vitem-${item.id}`} className="text-xs bg-muted/10">
                             <TableCell className="py-1 w-6"></TableCell>
+                            <TableCell className="text-end font-mono py-1">{stockFor(item)}</TableCell>
                             <TableCell className="py-1 ps-6 text-muted-foreground">
                               <StockQueryItemName href={href} name={item.stockItemName} />
                             </TableCell>
@@ -177,6 +183,7 @@ export function SalesReportBySaleView({
             <TableFooter className="sticky bottom-0 bg-background border-t">
               <TableRow className="font-semibold">
                 <TableCell></TableCell>
+                <TableCell />
                 <TableCell>
                   Total ({voucherGroups.length} sale{voucherGroups.length !== 1 ? "s" : ""}
                   {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
@@ -275,6 +282,10 @@ export function SalesReportBySaleView({
                             <StockQueryItemName href={href} name={item.stockItemName} />
                           </div>
                           <div className="grid grid-cols-2 gap-1 mt-1">
+                            <div>
+                              <span className="text-muted-foreground">Qty in Stock </span>
+                              <span className="font-mono">{stockFor(item)}</span>
+                            </div>
                             <div>
                               <span className="text-muted-foreground">Qty: </span>
                               <span className="font-mono">{formatNumericValue(item.quantity)}</span>

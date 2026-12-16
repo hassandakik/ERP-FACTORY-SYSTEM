@@ -14,6 +14,7 @@ export type MobileProformaRow = {
   categoryName?: string;
   freeToPromise: number;
   stockAvailable: number;
+  currentStock?: number;
   totalLoaded: number;
 };
 
@@ -106,6 +107,12 @@ export function V5ProformaMobileLines({
               ) : null}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2 text-xs">
+              {variant === "create" && (
+                <div>
+                  <span className="block text-muted-foreground">{tx("currentStock")}</span>
+                  <strong className="tabular-nums">{(row.currentStock ?? 0).toLocaleString()}</strong>
+                </div>
+              )}
               <div>
                 <span className="block text-muted-foreground">{tx("availableBalance")}</span>
                 <strong className={cn("tabular-nums", row.freeToPromise < 0 ? "text-destructive" : "text-success-soft-foreground")}>
