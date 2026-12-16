@@ -67,8 +67,11 @@ export function useFactoryStatusBuilderSheetEditing({
         )
       );
     },
-    onSuccess: () => {
-      setLocalSheets((prev) => prev.map((s) => ({ ...s, dirty: false })));
+    onSuccess: (_, submitted) => {
+      // Edits made during the request replace the sheet object and still need saving.
+      setLocalSheets((prev) =>
+        prev.map((s) => (s.dirty && s.id !== null && submitted.includes(s) ? { ...s, dirty: false } : s))
+      );
       queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
       setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       if (!silentSaveRef.current) toast({ title: "Saved", description: "All pages saved." });
@@ -82,7 +85,7 @@ export function useFactoryStatusBuilderSheetEditing({
 
   useEffect(() => {
     const hasSaveable = localSheets.some((s) => s.dirty && s.id !== null);
-    if (!hasSaveable || !canEdit) return;
+    if (!hasSaveable || !canEdit || saveMutation.isPending) return;
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     autosaveTimerRef.current = setTimeout(() => {
       silentSaveRef.current = true;

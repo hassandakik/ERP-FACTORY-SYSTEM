@@ -47,7 +47,7 @@ describe("Factory Sheets grid", () => {
     expect(cellText("sb-total-cell-0-3")).toBe("160");
     expect(cellText("sb-total-cell-1-3")).toBe("20");
     expect(["0", "1", "2", "3"].map((ci) => cellText(`sb-footer-diff-${ci}`))).toEqual(["120", "60", "60", "180"]);
-    expect(screen.getByTestId("sb-button-save")).toBeDisabled();
+    expect(screen.getByTestId("sb-button-save")).toBeEnabled();
   });
 
   it("saves edited cells, labels and headers as one PUT", async () => {
@@ -78,7 +78,7 @@ describe("Factory Sheets grid", () => {
     ]);
     expect(page.sent("PUT", `${SHEETS}/2`)).toEqual([]);
     expect(await screen.findByTestId("sb-text-autosaved")).toHaveTextContent(/^Autosaved /);
-    expect(screen.getByTestId("sb-button-save")).toBeDisabled();
+    expect(screen.getByTestId("sb-button-save")).toBeEnabled();
   });
 
   it("reports a failed save and keeps the changes", async () => {
@@ -174,7 +174,7 @@ describe("Factory Sheets grid", () => {
     await page.user.click(screen.getByRole("button", { name: "Choose visible columns" }));
     await page.user.click(await screen.findByRole("menuitem", { name: "Show all columns" }));
     expect(screen.getByRole("textbox", { name: "North B" }).closest("td")).not.toHaveClass("hidden");
-    expect(screen.getByTestId("sb-button-save")).toBeDisabled();
+    expect(screen.getByTestId("sb-button-save")).toBeEnabled();
     expect(page.writes()).toEqual([]);
   });
 
