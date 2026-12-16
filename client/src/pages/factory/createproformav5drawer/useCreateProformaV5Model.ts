@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import type { ArticleRow, Props } from "./types";
 import { useCreateProformaV5Handlers } from "./useCreateProformaV5Handlers";
 
-export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess }: Props) {
+export function useCreateProformaV5Model({ open, onClose, articleRows: allArticleRows, onSuccess }: Props) {
+  const articleRows = useMemo(() => allArticleRows.filter((row) => row.stockAvailable > 0), [allArticleRows]);
   const createProformaV5Handlers = useCreateProformaV5Handlers(open, onClose, articleRows, onSuccess);
   const {
     hs,
@@ -50,7 +52,6 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     return r.stockAvailable - r.totalLoaded - request < 0;
   }).length;
 
-  const zeroItemCount = articleRows.filter((r) => r.stockAvailable === 0).length;
   const nonPositiveCount = articleRows.filter((r) => r.freeToPromise <= 0).length;
 
   const totalValue = articleRows.reduce((s, r) => {
@@ -80,7 +81,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
         base = base.filter((r) => (r.categoryName?.trim() || "__uncategorized__") === hs.catalogFilter);
       return base;
     }
-    let base = hs.showZeroItems ? articleRows : articleRows.filter((r) => r.stockAvailable > 0 || r.expectedToLoad > 0);
+    let base = articleRows;
     if (hs.hideNonPositive) base = base.filter((r) => r.freeToPromise > 0);
     if (!hs.showGarbageWipers)
       base = base.filter(
@@ -98,6 +99,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
   const visibleTotalBalance = visibleRows.reduce((s, r) => s + r.freeToPromise, 0);
 
   return {
+    articleRows,
     customerId: hs.customerId,
     setCustomerId: hs.setCustomerId,
     proformaName: hs.proformaName,
@@ -124,8 +126,6 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     setAppliedPrice: hs.setAppliedPrice,
     errors: hs.errors,
     setErrors: hs.setErrors,
-    showZeroItems: hs.showZeroItems,
-    setShowZeroItems: hs.setShowZeroItems,
     hideNonPositive: hs.hideNonPositive,
     setHideNonPositive: hs.setHideNonPositive,
     showNegativeOnly: hs.showNegativeOnly,
@@ -158,7 +158,6 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     totalKg,
     filledLines,
     warningCount,
-    zeroItemCount,
     nonPositiveCount,
     totalValue,
     negativeCount,

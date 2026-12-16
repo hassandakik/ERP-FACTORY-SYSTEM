@@ -70,10 +70,8 @@ export default function CreateProformaV5Drawer(props: Props) {
     setSendToLoading,
     setShowGarbageWipers,
     setShowNegativeOnly,
-    setShowZeroItems,
     showGarbageWipers,
     showNegativeOnly,
-    showZeroItems,
     totalExpected,
     totalKg,
     totalQty,
@@ -82,7 +80,6 @@ export default function CreateProformaV5Drawer(props: Props) {
     visibleRows,
     visibleTotalBalance,
     warningCount,
-    zeroItemCount,
   } = useCreateProformaV5DrawerState(props);
 
   return (
@@ -128,11 +125,8 @@ export default function CreateProformaV5Drawer(props: Props) {
         setSendToLoading={setSendToLoading}
         setShowGarbageWipers={setShowGarbageWipers}
         setShowNegativeOnly={setShowNegativeOnly}
-        setShowZeroItems={setShowZeroItems}
         showGarbageWipers={showGarbageWipers}
         showNegativeOnly={showNegativeOnly}
-        showZeroItems={showZeroItems}
-        zeroItemCount={zeroItemCount}
       />
 
       {/* Container names panel */}

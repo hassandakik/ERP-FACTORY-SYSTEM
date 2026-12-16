@@ -39,7 +39,6 @@ export function useCreateProformaV5FormState(
   const [draftStatus, setDraftStatus] = useState<"idle" | "saved">("idle");
   const [appliedPrice, setAppliedPrice] = useState<"sell" | "prod" | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showZeroItems, setShowZeroItems] = useState(true);
   const [hideNonPositive, setHideNonPositive] = useState(false);
   const [showNegativeOnly, setShowNegativeOnly] = useState(false);
   const [showGarbageWipers, setShowGarbageWipers] = useState(false);
@@ -71,7 +70,6 @@ export function useCreateProformaV5FormState(
       setContainerNames(["Container 1"]);
       setAppliedPrice(null);
       setErrors({});
-      setShowZeroItems(true);
       setHideNonPositive(false);
       setShowNegativeOnly(false);
       setShowGarbageWipers(false);
@@ -196,8 +194,6 @@ export function useCreateProformaV5FormState(
     setAppliedPrice,
     errors,
     setErrors,
-    showZeroItems,
-    setShowZeroItems,
     hideNonPositive,
     setHideNonPositive,
     showNegativeOnly,

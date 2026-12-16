@@ -1,11 +1,18 @@
 [
   {
-    "version": "3.10.9",
+    "version": "3.10.10",
     "date": "2026-12-16",
     "changes": [
       "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
       "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
       "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
     ]
   },
   {
