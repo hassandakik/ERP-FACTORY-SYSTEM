@@ -24,6 +24,7 @@ export function createHmdReportHistoryBinding(input: { erpCommit: string; princi
     description: "Authorized canonical ERP report history",
     resource: "reports.builder",
     reviewId: `erp-report-history-${input.erpCommit.slice(0, 12)}`,
+    formats: ["json"] as const,
     querySchema: {
       type: "object",
       additionalProperties: false,

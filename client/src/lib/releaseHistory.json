@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.12.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Add a development-only HMD connector binding for one reviewed USD ledger-account period report.",
+      "Run the canonical Report Builder source, published template, snapshot, quality gate, encrypted artifact store and authorized XLSX download services end to end.",
+      "Recheck current company membership and reports.builder.use permission for row authorization, generation, download and connector-private file access.",
+      "Keep other account kinds, currencies, dynamic templates, consolidated companies, scheduled or external delivery and production reporting unavailable."
+    ]
+  },
+  {
     "version": "3.11.0",
     "date": "2026-12-17",
     "changes": [

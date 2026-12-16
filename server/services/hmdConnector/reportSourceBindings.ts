@@ -106,6 +106,7 @@ export function createHmdCurrentStateSourceBindings(input: {
       description: `Authorized canonical ERP ${descriptor.label}`,
       resource: RESOURCE_BY_SOURCE[source],
       reviewId: `erp-source-${source}-${input.erpCommit.slice(0, 12)}`,
+      formats: ["json"] as const,
       querySchema: {
         type: "object",
         additionalProperties: false,
