@@ -18,6 +18,7 @@ import {
   type FactoryVoucherLine,
 } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { z } from "zod";
+import { incrementEmployeePayrollTotalsTx } from "../../../../services/factory/employeeAdvanceRepayment";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
 
 const numeric = z.union([z.number(), z.string()]);
@@ -249,22 +250,13 @@ export function registerFactoryEmployeeBulkPayrollRoutes(app: Express) {
               }
             }
 
-            // Update employee balance: net = salary - deduction (can go negative).
-            // Increment in place instead of writing back a value read earlier, so
-            // a second line for the same employee in this payload, or a posting
-            // committed by another request meanwhile, is never overwritten.
-            await tx
-              .update(employees)
-              .set({
-                currentBalance: sql`COALESCE(${employees.currentBalance}, 0) + CAST(${dep.amount.minus(dep.deduction).toFixed(2)} AS numeric)`,
-                totalDeposits: sql`COALESCE(${employees.totalDeposits}, 0) + CAST(${dep.amount.toFixed(2)} AS numeric)`,
-                ...(dep.deduction.gt(0)
-                  ? {
-                      totalWithdrawals: sql`COALESCE(${employees.totalWithdrawals}, 0) + CAST(${dep.deduction.toFixed(2)} AS numeric)`,
-                    }
-                  : {}),
-              })
-              .where(and(eq(employees.id, empId), eq(employees.companyId, companyId)));
+            // Update employee balance: net = salary - deduction (can go negative), in place.
+            await incrementEmployeePayrollTotalsTx(tx, {
+              companyId,
+              employeeId: empId,
+              deposit: dep.amount,
+              deduction: dep.deduction,
+            });
 
             results.push({ employeeId: empId, amount, deduction, net, name: `${emp.firstName} ${emp.lastName}` });
           }

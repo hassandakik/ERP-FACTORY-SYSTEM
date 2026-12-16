@@ -55,7 +55,9 @@ afterAll(async () => {
   await pool.query(`DELETE FROM employee_advance_repayments WHERE company_id = ANY($1::int[])`, [
     [ctx.companyId, foreignCompanyId],
   ]);
-  await pool.query(`DELETE FROM employee_advances WHERE company_id = ANY($1::int[])`, [[ctx.companyId, foreignCompanyId]]);
+  await pool.query(`DELETE FROM employee_advances WHERE company_id = ANY($1::int[])`, [
+    [ctx.companyId, foreignCompanyId],
+  ]);
   await pool.query(`DELETE FROM employees WHERE id = $1`, [foreignEmployeeId]);
   await pool.query(`DELETE FROM companies WHERE id = $1`, [foreignCompanyId]);
   await cleanupTestData(TEST_PREFIX);
@@ -103,7 +105,9 @@ describe("POST /api/factory/employee-advances/:id/repay", () => {
 
     const responses = await Promise.all(
       Array.from({ length: 4 }, () =>
-        agent.post(`/api/factory/employee-advances/${advanceId}/repay`).send({ repaymentDate: "2026-09-05", amount: "20" })
+        agent
+          .post(`/api/factory/employee-advances/${advanceId}/repay`)
+          .send({ repaymentDate: "2026-09-05", amount: "20" })
       )
     );
     for (const response of responses) expect(response.status, response.text).toBe(200);

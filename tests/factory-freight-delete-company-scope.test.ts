@@ -1,99 +1,106 @@
-import express from "express";
-import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getTableName } from "drizzle-orm";
+/**
+ * DELETE /api/factory/containers/:containerId/freight/:freightId against
+ * PostgreSQL, one rolled-back transaction per test. A freight id that belongs
+ * to another company must delete nothing, including that company's freight
+ * payments; a real delete removes the charge, its payments and writes the
+ * daybook entry together.
+ */
+import { describe, expect, it } from "vitest";
 
-const state = vi.hoisted(() => ({
-  deletedTables: [] as string[],
-  freightRow: null as null | Record<string, unknown>,
-  ownsContainer: true,
-  daybook: [] as unknown[],
-  committed: false,
-}));
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-vi.mock("../server/db", () => {
-  const tx = {
-    delete: (table: unknown) => ({
-      where: () => {
-        const name = getTableName(table as never);
-        state.deletedTables.push(name);
-        const rows = name === "container_freight" && state.freightRow ? [state.freightRow] : [];
-        return Object.assign(Promise.resolve(rows), { returning: async () => rows });
-      },
-    }),
-  };
-  return {
-    db: {
-      transaction: async (fn: (t: typeof tx) => Promise<unknown>) => {
-        const result = await fn(tx);
-        state.committed = true;
-        return result;
-      },
-      delete: () => {
-        throw new Error("freight delete must run inside a transaction");
-      },
-    },
-  };
-});
+let seq = 0;
 
-vi.mock("../server/auth", () => ({
-  requireAuth: (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
-}));
-
-vi.mock("../server/routes/factory/docs-users/_helpers", () => ({
-  verifyContainerOwnership: async () => state.ownsContainer,
-  getFreightContainerId: async () => null,
-}));
-
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({
-  writeDaybookEntry: async (_tx: unknown, entry: unknown) => {
-    state.daybook.push(entry);
-  },
-}));
-
-import { registerFactoryFreightRoutes } from "../server/routes/factory/docs-users/freightRoutes";
-
-function buildApp() {
-  const app = express();
-  app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { userId: 1, currentCompanyId: 7, factoryCompanyId: 7 } as unknown as typeof req.session;
-    next();
-  });
-  registerFactoryFreightRoutes(app);
-  return app;
+async function containerFor(w: FactoryWorld, companyId: number) {
+  const code = `${w.tag}F${++seq}`;
+  const supplierId = await w.one(
+    `INSERT INTO suppliers (company_id, code, legal_name, email)
+     VALUES ($1, $2::text, $2::text, 'supplier@example.invalid') RETURNING id`,
+    [companyId, code]
+  );
+  return w.one(
+    `INSERT INTO containers (company_id, container_number, import_date, supplier_id)
+     VALUES ($1, $2::text, '2026-01-01', $3) RETURNING id`,
+    [companyId, code, supplierId]
+  );
 }
 
+async function freightWithPayment(w: FactoryWorld, companyId: number, containerId: number) {
+  const freightId = await w.one(
+    `INSERT INTO container_freight (company_id, container_id, freight_amount, currency)
+     VALUES ($1, $2, '150.00', 'USD') RETURNING id`,
+    [companyId, containerId]
+  );
+  await w.q(
+    `INSERT INTO container_freight_payments (company_id, container_freight_id, container_id, payment_date, amount)
+     VALUES ($1, $2, $3, '2026-01-05', '50.00')`,
+    [companyId, freightId, containerId]
+  );
+  return freightId;
+}
+
+const count = async (w: FactoryWorld, sql: string, params: unknown[]) =>
+  Number((await w.q<{ n: string }>(sql, params))[0].n);
+
 describe("DELETE /api/factory/containers/:containerId/freight/:freightId", () => {
-  beforeEach(() => {
-    state.deletedTables = [];
-    state.freightRow = null;
-    state.ownsContainer = true;
-    state.daybook = [];
-    state.committed = false;
+  it("deletes nothing when the freight id belongs to another company", async () => {
+    await withFactoryWorld(async (w) => {
+      const ownContainer = await containerFor(w, w.companyId);
+      const otherCompany = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}OTHER`]
+      );
+      const otherContainer = await containerFor(w, otherCompany);
+      const otherFreight = await freightWithPayment(w, otherCompany, otherContainer);
+
+      const response = await w.agent.delete(`/api/factory/containers/${ownContainer}/freight/${otherFreight}`);
+      expect(response.status).toBe(404);
+
+      expect(await count(w, `SELECT count(*) AS n FROM container_freight WHERE id = $1`, [otherFreight])).toBe(1);
+      expect(
+        await count(w, `SELECT count(*) AS n FROM container_freight_payments WHERE container_freight_id = $1`, [
+          otherFreight,
+        ])
+      ).toBe(1);
+    });
   });
 
-  it("deletes no payments when the freight id belongs to another company", async () => {
-    state.freightRow = null; // the company-scoped freight delete matches nothing
-    const response = await request(buildApp()).delete("/api/factory/containers/3/freight/99");
-    expect(response.status).toBe(404);
-    expect(state.deletedTables).toEqual(["container_freight"]);
-    expect(state.daybook).toHaveLength(0);
+  it("refuses a container of another company", async () => {
+    await withFactoryWorld(async (w) => {
+      const otherCompany = await w.one(
+        `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+        [`${w.tag}OTHER`]
+      );
+      const otherContainer = await containerFor(w, otherCompany);
+      const otherFreight = await freightWithPayment(w, otherCompany, otherContainer);
+
+      const response = await w.agent.delete(`/api/factory/containers/${otherContainer}/freight/${otherFreight}`);
+      expect(response.status).toBe(403);
+      expect(await count(w, `SELECT count(*) AS n FROM container_freight WHERE id = $1`, [otherFreight])).toBe(1);
+    });
   });
 
-  it("refuses a container the company does not own", async () => {
-    state.ownsContainer = false;
-    const response = await request(buildApp()).delete("/api/factory/containers/3/freight/99");
-    expect(response.status).toBe(403);
-    expect(state.deletedTables).toEqual([]);
-  });
+  it("deletes the charge with its payments and records it in the daybook", async () => {
+    await withFactoryWorld(async (w) => {
+      const containerId = await containerFor(w, w.companyId);
+      const freightId = await freightWithPayment(w, w.companyId, containerId);
 
-  it("deletes the freight, its payments and writes the daybook in one transaction", async () => {
-    state.freightRow = { id: 99, companyId: 7, containerId: 3, currency: "USD", freightAmount: "150.00" };
-    const response = await request(buildApp()).delete("/api/factory/containers/3/freight/99");
-    expect(response.status).toBe(200);
-    expect(state.deletedTables).toEqual(["container_freight", "container_freight_payments"]);
-    expect(state.daybook).toHaveLength(1);
-    expect(state.committed).toBe(true);
+      const response = await w.agent.delete(`/api/factory/containers/${containerId}/freight/${freightId}`);
+      expect(response.status, response.text).toBe(200);
+
+      expect(await count(w, `SELECT count(*) AS n FROM container_freight WHERE id = $1`, [freightId])).toBe(0);
+      expect(
+        await count(w, `SELECT count(*) AS n FROM container_freight_payments WHERE container_freight_id = $1`, [
+          freightId,
+        ])
+      ).toBe(0);
+      expect(
+        await count(
+          w,
+          `SELECT count(*) AS n FROM factory_daybook_entries WHERE company_id = $1 AND tx_type = 'FREIGHT_DELETE' AND reference_id = $2`,
+          [w.companyId, containerId]
+        )
+      ).toBe(1);
+    });
   });
 });

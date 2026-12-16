@@ -1,185 +1,135 @@
-import express from "express";
-import request from "supertest";
-import { z } from "zod";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+/**
+ * Multipart uploads and the company scope, against PostgreSQL in one
+ * rolled-back transaction per test.
+ *
+ * The request-level company guard runs before a route's multer middleware has
+ * parsed the form, so it never sees a companyId sent as a form field.
+ * validateRequest (mounted after multer) re-checks that field, and the worker
+ * and bale photo uploads use only the session company. A bale photo also needs
+ * a bale of that company.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const { memoryUpload } = await vi.hoisted(async () => {
-  const { default: multerModule } = await import("multer");
-  return { memoryUpload: multerModule({ storage: multerModule.memoryStorage() }) };
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+
+const UPLOAD_DIRS = ["workers", "bale-photos"].map((dir) => path.join(process.cwd(), "uploads", dir));
+const before = new Map<string, Set<string>>();
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+
+const listing = (dir: string) => new Set(fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+
+beforeAll(() => {
+  for (const dir of UPLOAD_DIRS) before.set(dir, listing(dir));
 });
 
-vi.mock("../server/routes/factory-intelligence/_helpers", async (importActual) => ({
-  ...(await importActual<typeof import("../server/routes/factory-intelligence/_helpers")>()),
-  balePhotoUpload: memoryUpload,
-}));
+// The uploads are written to disk by multer; remove the ones these tests made.
+afterAll(() => {
+  for (const dir of UPLOAD_DIRS) {
+    const existing = before.get(dir) ?? new Set<string>();
+    for (const name of listing(dir)) if (!existing.has(name)) fs.rmSync(path.join(dir, name), { force: true });
+  }
+});
 
-vi.mock("../server/routes/factory-workers/_helpers", async (importActual) => ({
-  ...(await importActual<typeof import("../server/routes/factory-workers/_helpers")>()),
-  workerUpload: memoryUpload,
-  writeDaybookEntry: vi.fn(async () => undefined),
-}));
-
-import { emptyQuery, validateRequest } from "../server/lib/validateRequest";
-import { workerPhotoInput } from "../server/routes/factory-workers/factoryWorkerWriteSchemas";
-import { registerFactoryWorkerPhotoRoutes } from "../server/routes/factory-workers/photos";
-import { registerFactoryBaleTracePhotoRoutes } from "../server/routes/factory-intelligence/bale-trace-photos";
-
-type SessionShape = { userId: number; username: string; currentRole: string; currentCompanyId: number; factoryCompanyId?: number };
-
-function appWithSession(session: SessionShape) {
-  const app = express();
-  app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { ...session } as unknown as typeof req.session;
-    next();
-  });
-  return app;
+async function otherCompany(w: FactoryWorld) {
+  return w.one(
+    `INSERT INTO companies (code, name, company_type, base_currency) VALUES ($1::varchar, $1::text, 'factory', 'USD') RETURNING id`,
+    [`${w.tag}OTHER`]
+  );
 }
 
-const companySeven: SessionShape = { userId: 1, username: "u", currentRole: "User", currentCompanyId: 7, factoryCompanyId: 7 };
-const passThrough = (_req: express.Request, _res: express.Response, next: express.NextFunction) => next();
+const worker = (w: FactoryWorld, companyId: number) =>
+  w.one(`INSERT INTO factory_workers (company_id, full_name) VALUES ($1, 'Photo Worker') RETURNING id`, [companyId]);
 
-describe("validateRequest re-checks companyId on multipart forms", () => {
-  const schemas = {
-    query: emptyQuery,
-    body: z.strictObject({ companyId: z.string().optional(), note: z.string().optional() }),
-  };
+const bale = (w: FactoryWorld, companyId: number) =>
+  w.one(
+    `INSERT INTO factory_bales (company_id, bale_code, reference_number, weight_kg, status)
+     VALUES ($1, $2, $2, '20', 'IN_STOCK') RETURNING id`,
+    [companyId, `${w.tag}B${companyId}`]
+  );
 
-  function buildApp(session: SessionShape) {
-    const app = appWithSession(session);
-    app.post("/upload", memoryUpload.single("file"), validateRequest(schemas), (req, res) => {
-      res.json({ ok: true, body: req.body });
+describe("worker photo upload", () => {
+  it("refuses another company's id sent as a form field and changes nothing", async () => {
+    await withFactoryWorld(async (w) => {
+      const other = await otherCompany(w);
+      const foreignWorker = await worker(w, other);
+
+      const response = await w.agent
+        .post(`/api/factory/workers/${foreignWorker}/photo`)
+        .field("companyId", String(other))
+        .attach("photo", PNG, "a.png");
+      expect(response.status).toBe(403);
+
+      const [row] = await w.q<{ photo_url: string | null }>(`SELECT photo_url FROM factory_workers WHERE id = $1`, [
+        foreignWorker,
+      ]);
+      expect(row.photo_url).toBeNull();
     });
-    return app;
-  }
-
-  it("refuses a companyId form field for another company", async () => {
-    const response = await request(buildApp(companySeven))
-      .post("/upload")
-      .field("companyId", "8")
-      .attach("file", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(403);
-    expect(response.body.ok).toBeUndefined();
   });
 
-  it("accepts the session company and forms without companyId", async () => {
-    const same = await request(buildApp(companySeven))
-      .post("/upload")
-      .field("companyId", "7")
-      .attach("file", Buffer.from("x"), "a.png");
-    expect(same.status).toBe(200);
-
-    const none = await request(buildApp(companySeven))
-      .post("/upload")
-      .field("note", "hello")
-      .attach("file", Buffer.from("x"), "a.png");
-    expect(none.status).toBe(200);
+  it("does not accept a companyId form field even for the session company", async () => {
+    await withFactoryWorld(async (w) => {
+      const own = await worker(w, w.companyId);
+      const response = await w.agent
+        .post(`/api/factory/workers/${own}/photo`)
+        .field("companyId", String(w.companyId))
+        .attach("photo", PNG, "a.png");
+      expect(response.status).toBe(400);
+    });
   });
 
-  it("rejects an invalid companyId form field", async () => {
-    const response = await request(buildApp(companySeven))
-      .post("/upload")
-      .field("companyId", "abc")
-      .attach("file", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(400);
-    expect(response.body.code).toBe("COMPANY_ID_INVALID");
+  it("cannot reach another company's worker without the form field either", async () => {
+    await withFactoryWorld(async (w) => {
+      const foreignWorker = await worker(w, await otherCompany(w));
+      const response = await w.agent.post(`/api/factory/workers/${foreignWorker}/photo`).attach("photo", PNG, "a.png");
+      expect(response.status).toBe(404);
+    });
   });
 
-  it("leaves JSON requests to the request-level guard", async () => {
-    const response = await request(buildApp(companySeven)).post("/upload").send({ companyId: "8" });
-    expect(response.status).toBe(200);
+  it("updates a worker of the session company", async () => {
+    await withFactoryWorld(async (w) => {
+      const own = await worker(w, w.companyId);
+      const response = await w.agent.post(`/api/factory/workers/${own}/photo`).attach("photo", PNG, "a.png");
+      expect(response.status, response.text).toBe(200);
+      expect(response.body.photoUrl).toMatch(/^\/api\/factory\/uploads\/workers\//);
+    });
   });
 });
 
-describe("worker photo upload uses only the session company", () => {
-  it("does not accept companyId in the multipart body", () => {
-    expect(workerPhotoInput.body.safeParse({ companyId: "7" }).success).toBe(false);
-    expect(workerPhotoInput.body.safeParse({}).success).toBe(true);
+describe("bale photo upload", () => {
+  it("refuses another company's id sent as a form field and stores nothing", async () => {
+    await withFactoryWorld(async (w) => {
+      const other = await otherCompany(w);
+      const foreignBale = await bale(w, other);
+
+      const response = await w.agent
+        .post(`/api/factory/bales/${foreignBale}/photos`)
+        .field("companyId", String(other))
+        .attach("photo", PNG, "a.png");
+      expect(response.status).toBe(403);
+      expect(await w.q(`SELECT 1 FROM factory_bale_photos WHERE bale_id = $1`, [foreignBale])).toHaveLength(0);
+    });
   });
 
-  const update = vi.fn();
-  const returning = vi.fn();
-  const db = {
-    update: update.mockImplementation(() => ({
-      set: () => ({ where: () => ({ returning }) }),
-    })),
-  };
-
-  beforeEach(() => {
-    update.mockClear();
-    returning.mockReset();
+  it("refuses a bale of another company", async () => {
+    await withFactoryWorld(async (w) => {
+      const foreignBale = await bale(w, await otherCompany(w));
+      const response = await w.agent.post(`/api/factory/bales/${foreignBale}/photos`).attach("photo", PNG, "a.png");
+      expect(response.status).toBe(404);
+      expect(await w.q(`SELECT 1 FROM factory_bale_photos WHERE bale_id = $1`, [foreignBale])).toHaveLength(0);
+    });
   });
 
-  function buildApp() {
-    const app = appWithSession(companySeven);
-    registerFactoryWorkerPhotoRoutes(app, passThrough, db as never);
-    return app;
-  }
-
-  it("refuses another company's id sent as a form field before touching the database", async () => {
-    const response = await request(buildApp())
-      .post("/api/factory/workers/5/photo")
-      .field("companyId", "8")
-      .attach("photo", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(403);
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("updates the worker in the session company", async () => {
-    returning.mockResolvedValue([{ id: 5, fullName: "W" }]);
-    const response = await request(buildApp())
-      .post("/api/factory/workers/5/photo")
-      .attach("photo", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(200);
-    expect(update).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("bale photo upload checks the bale belongs to the session company", () => {
-  const selectWhere = vi.fn();
-  const insert = vi.fn();
-  const db = {
-    select: () => ({ from: () => ({ where: selectWhere }) }),
-    insert: insert.mockImplementation(() => ({
-      values: () => ({ returning: async () => [{ id: 1 }] }),
-    })),
-  };
-
-  beforeEach(() => {
-    selectWhere.mockReset();
-    insert.mockClear();
-  });
-
-  function buildApp() {
-    const app = appWithSession(companySeven);
-    registerFactoryBaleTracePhotoRoutes(app, passThrough, db as never);
-    return app;
-  }
-
-  it("refuses another company's id sent as a form field", async () => {
-    const response = await request(buildApp())
-      .post("/api/factory/bales/9/photos")
-      .field("companyId", "8")
-      .attach("photo", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(403);
-    expect(insert).not.toHaveBeenCalled();
-  });
-
-  it("returns 404 for a bale outside the session company", async () => {
-    selectWhere.mockResolvedValue([]);
-    const response = await request(buildApp())
-      .post("/api/factory/bales/9/photos")
-      .attach("photo", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(404);
-    expect(insert).not.toHaveBeenCalled();
-  });
-
-  it("stores the photo when the bale belongs to the session company", async () => {
-    selectWhere.mockResolvedValue([{ id: 9 }]);
-    const response = await request(buildApp())
-      .post("/api/factory/bales/9/photos")
-      .attach("photo", Buffer.from("x"), "a.png");
-    expect(response.status).toBe(200);
-    expect(insert).toHaveBeenCalledTimes(1);
+  it("stores a photo for a bale of the session company", async () => {
+    await withFactoryWorld(async (w) => {
+      const own = await bale(w, w.companyId);
+      const response = await w.agent.post(`/api/factory/bales/${own}/photos`).attach("photo", PNG, "a.png");
+      expect(response.status, response.text).toBe(200);
+      const rows = await w.q<{ company_id: number }>(`SELECT company_id FROM factory_bale_photos WHERE bale_id = $1`, [
+        own,
+      ]);
+      expect(rows).toEqual([{ company_id: w.companyId }]);
+    });
   });
 });

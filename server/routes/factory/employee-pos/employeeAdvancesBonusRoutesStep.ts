@@ -5,7 +5,8 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { employees } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { MoneyDecimal, moneyString, parseMoneyInput, toMoney } from "../../../lib/money";
+import { moneyString, parseMoneyInput } from "../../../lib/money";
+import { recordEmployeeAdvanceRepayment } from "../../../services/factory/employeeAdvanceRepayment";
 import { z } from "zod";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 
@@ -116,31 +117,13 @@ export function employeeAdvancesBonusRoutesStep({ app }: { app: Express }) {
         const amt = parseMoneyInput(amount);
         if (!amt || amt.lessThanOrEqualTo(0)) return res.status(400).json({ message: "Invalid amount" });
 
-        // Lock the advance row for the whole read-modify-write, so concurrent
-        // repayments queue behind each other instead of both reading the same
-        // remaining balance. The repayment row and the balance change commit
-        // together or not at all.
-        const outcome = await db.transaction(async (tx) => {
-          const advResult = await tx.execute(
-            sql`SELECT remaining_balance, employee_id FROM employee_advances
-                WHERE id = ${advId} AND company_id = ${companyId}
-                FOR UPDATE`
-          );
-          const adv = advResult.rows[0] as { remaining_balance: string; employee_id: number } | undefined;
-          if (!adv) return null;
-
-          const remaining = MoneyDecimal.max(0, toMoney(adv.remaining_balance).minus(moneyString(amt)));
-          const fullyPaid = remaining.lessThanOrEqualTo(0);
-
-          await tx.execute(sql`
-          INSERT INTO employee_advance_repayments (company_id, advance_id, employee_id, repayment_date, amount, cash_account_id, notes)
-          VALUES (${companyId}, ${advId}, ${adv.employee_id}, ${repaymentDate}, ${moneyString(amt)}, ${cashAccountId ? parseInt(cashAccountId) : null}, ${notes || null})
-        `);
-          await tx.execute(sql`
-          UPDATE employee_advances SET remaining_balance = ${moneyString(remaining)}, fully_paid = ${fullyPaid}
-          WHERE id = ${advId} AND company_id = ${companyId}
-        `);
-          return moneyString(remaining);
+        const outcome = await recordEmployeeAdvanceRepayment({
+          companyId,
+          advanceId: advId,
+          amount: amt,
+          repaymentDate,
+          cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
+          notes: notes || null,
         });
         if (outcome === null) return res.status(404).json({ message: "Advance not found" });
         res.json({ message: "Repayment recorded", remaining: outcome });
