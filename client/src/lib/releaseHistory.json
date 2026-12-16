@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
     "version": "3.11.5",
     "date": "2026-12-16",
     "changes": [
