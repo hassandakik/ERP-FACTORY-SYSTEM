@@ -115,14 +115,7 @@ export function buildSuppliersWithBalances({
         // For USD balances on a linked supplier, subtract auto-settled freight so the broker
         // card doesn't show it as an open exposure (it's already in the broker pool).
         const effectiveBal = cb.currencyCode === "USD" ? cb.balance.minus(cs.autoSettledFreightUsd) : cb.balance;
-        if (effectiveBal.gt(0)) {
-          addTo(exposureCurrencyMap, cb.currencyCode, effectiveBal);
-          if (cb.currencyCode !== "USD" && cb.fxRateToUsd.gt(0)) {
-            const fxEntry = (exposureFxMap[cb.currencyCode] ??= { wSum: ZERO, vSum: ZERO });
-            fxEntry.wSum = fxEntry.wSum.plus(effectiveBal.times(cb.fxRateToUsd));
-            fxEntry.vSum = fxEntry.vSum.plus(effectiveBal);
-          }
-        }
+        addCurrencyExposure(effectiveBal, exposureCurrencyMap, cb, exposureFxMap);
       }
     }
     const exposureCurrencyBalances = Object.entries(exposureCurrencyMap)
@@ -230,4 +223,20 @@ export function buildSuppliersWithBalances({
     };
   });
   return { suppliersWithBalances };
+}
+
+function addCurrencyExposure(
+  effectiveBal: Decimal,
+  exposureCurrencyMap: MoneyBucket,
+  cb: { currencyCode: string; balance: Decimal; fxRateToUsd: Decimal },
+  exposureFxMap: Record<string, { wSum: Decimal; vSum: Decimal }>
+) {
+  if (effectiveBal.gt(0)) {
+    addTo(exposureCurrencyMap, cb.currencyCode, effectiveBal);
+    if (cb.currencyCode !== "USD" && cb.fxRateToUsd.gt(0)) {
+      const fxEntry = (exposureFxMap[cb.currencyCode] ??= { wSum: ZERO, vSum: ZERO });
+      fxEntry.wSum = fxEntry.wSum.plus(effectiveBal.times(cb.fxRateToUsd));
+      fxEntry.vSum = fxEntry.vSum.plus(effectiveBal);
+    }
+  }
 }

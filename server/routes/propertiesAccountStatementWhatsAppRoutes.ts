@@ -118,7 +118,7 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
     try {
       const account = await scopedAccount(req, res);
       if (!account) return;
-      const input = req.body && typeof req.body === "object" ? req.body : {};
+      const input = getInput(req);
       if (typeof input.enabled !== "boolean") {
         return res.status(400).json({ message: "Enable automatic delivery: true or false" });
       }
@@ -135,16 +135,8 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       }
       const dayOfWeek = Number(input.dayOfWeek);
       const dayOfMonth = Number(input.dayOfMonth);
-      if (
-        !Number.isInteger(dayOfWeek) ||
-        dayOfWeek < 0 ||
-        dayOfWeek > 6 ||
-        !Number.isInteger(dayOfMonth) ||
-        dayOfMonth < 1 ||
-        dayOfMonth > 28
-      ) {
-        return res.status(400).json({ message: "Choose a valid schedule day" });
-      }
+      const resolveScheduleDayResult = resolveScheduleDay(dayOfWeek, dayOfMonth, res);
+      if (resolveScheduleDayResult !== undefined) return resolveScheduleDayResult;
       const timezone = String(input.timezone ?? "Asia/Beirut");
       if (timezone.length > 80) return res.status(400).json({ message: "Invalid timezone" });
       try {
@@ -262,4 +254,21 @@ export function registerPropertiesAccountStatementWhatsAppRoutes(app: Express): 
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function resolveScheduleDay(dayOfWeek: number, dayOfMonth: number, res: Response) {
+  if (
+    !Number.isInteger(dayOfWeek) ||
+    dayOfWeek < 0 ||
+    dayOfWeek > 6 ||
+    !Number.isInteger(dayOfMonth) ||
+    dayOfMonth < 1 ||
+    dayOfMonth > 28
+  ) {
+    return res.status(400).json({ message: "Choose a valid schedule day" });
+  }
+}
+
+function getInput(req: Request) {
+  return req.body && typeof req.body === "object" ? req.body : {};
 }

@@ -172,14 +172,7 @@ export function StockReportSection() {
             </div>
 
             {/* Preview label */}
-            {rCompanyId && rRecipientId && (
-              <p className="text-xs text-muted-foreground">
-                {rFrequency === "daily" && `Sends every day at ${formatHour(rSendHour)} EST`}
-                {rFrequency === "weekly" &&
-                  `Sends every ${DAYS.find((d) => d.value === String(rSendDayOfWeek))?.label ?? "Monday"} at ${formatHour(rSendHour)} EST`}
-                {rFrequency === "monthly" && `Sends on the 1st of each month at ${formatHour(rSendHour)} EST`}
-              </p>
-            )}
+            {renderRecipientCompany(rCompanyId, rRecipientId, rFrequency, rSendHour, rSendDayOfWeek)}
           </div>
 
           <Separator />
@@ -260,5 +253,25 @@ export function StockReportSection() {
         </div>
       )}
     </div>
+  );
+}
+
+function renderRecipientCompany(
+  rCompanyId: number | null,
+  rRecipientId: number | null,
+  rFrequency: string,
+  rSendHour: number,
+  rSendDayOfWeek: number
+) {
+  return (
+    rCompanyId &&
+    rRecipientId && (
+      <p className="text-xs text-muted-foreground">
+        {rFrequency === "daily" && `Sends every day at ${formatHour(rSendHour)} EST`}
+        {rFrequency === "weekly" &&
+          `Sends every ${DAYS.find((d) => d.value === String(rSendDayOfWeek))?.label ?? "Monday"} at ${formatHour(rSendHour)} EST`}
+        {rFrequency === "monthly" && `Sends on the 1st of each month at ${formatHour(rSendHour)} EST`}
+      </p>
+    )
   );
 }

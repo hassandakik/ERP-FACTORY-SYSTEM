@@ -71,7 +71,7 @@ export async function createStockAdjustmentTx(
       const quantity = toInventoryDecimal(item.quantity);
       const absoluteQuantity = quantity.abs();
       const rate = toInventoryDecimal(item.rate);
-      const isProduction = adjustmentType === "Production" || (adjustmentType === "Mixed" && quantity.isPositive());
+      const isProduction = isProductionAdjustment(adjustmentType, quantity);
       let actualRate = rate;
       let actualTotalAmount = multiplyInventoryValues(absoluteQuantity, rate);
 
@@ -82,7 +82,7 @@ export async function createStockAdjustmentTx(
         // row holds no value and keeps a negative layer, and the line records
         // the exact value it moved.
         const currentInventory = await lockInventoryRow(tx, locationId, item.stockItemId);
-        let incomingRate: number | undefined = isProduction ? rate.toNumber() : undefined;
+        let incomingRate: number | undefined = getIncomingRate(isProduction, rate);
         if (!isProduction) {
           ({ rate: actualRate, incomingRate } = await adjustmentIssueCost(tx, item.stockItemId, currentInventory));
           actualTotalAmount = multiplyInventoryValues(absoluteQuantity, actualRate);
@@ -148,7 +148,7 @@ export async function createStockAdjustmentTx(
           quantity: inventoryQuantity(quantity),
           rate: inventoryUnitCost(actualRate),
           totalAmount: inventoryMoney(actualTotalAmount),
-          valueMoved: valueMoved === null ? null : inventoryMoney(valueMoved),
+          valueMoved: getValueMoved(valueMoved),
         })
         .returning();
       adjustmentItems.push(adjustmentItem);
@@ -164,15 +164,7 @@ export async function createStockAdjustmentTx(
     }
 
     const headerTotal = stockAdjustmentHeaderTotal(adjustmentType, adjustmentItems);
-    const [updatedVoucher] = await tx
-      .update(schema.vouchers)
-      .set({
-        totalAmount: headerTotal,
-        locationId,
-        ...(voucherHeader?.currency ? { currency: voucherHeader.currency } : {}),
-        ...(voucherHeader?.description !== undefined ? { description: voucherHeader.description } : {}),
-        ...(voucherHeader?.voucherDate !== undefined ? { voucherDate: voucherHeader.voucherDate } : {}),
-      })
+    const [updatedVoucher] = await getUpdateSchema(tx, headerTotal, locationId, voucherHeader)
       .where(eq(schema.vouchers.id, voucherId))
       .returning();
 
@@ -183,4 +175,31 @@ export async function createStockAdjustmentTx(
 
     return { adjustment, items: adjustmentItems, voucher: updatedVoucher };
   }
+}
+
+function isProductionAdjustment(adjustmentType: StockAdjustmentType, quantity: Decimal) {
+  return adjustmentType === "Production" || (adjustmentType === "Mixed" && quantity.isPositive());
+}
+
+function getUpdateSchema(
+  tx: DbTransaction,
+  headerTotal: string,
+  locationId: number,
+  voucherHeader: { currency?: string; voucherDate?: string; description?: string } | undefined
+) {
+  return tx.update(schema.vouchers).set({
+    totalAmount: headerTotal,
+    locationId,
+    ...(voucherHeader?.currency ? { currency: voucherHeader.currency } : {}),
+    ...(voucherHeader?.description !== undefined ? { description: voucherHeader.description } : {}),
+    ...(voucherHeader?.voucherDate !== undefined ? { voucherDate: voucherHeader.voucherDate } : {}),
+  });
+}
+
+function getIncomingRate(isProduction: boolean, rate: Decimal) {
+  return isProduction ? rate.toNumber() : undefined;
+}
+
+function getValueMoved(valueMoved: Decimal | null) {
+  return valueMoved === null ? null : inventoryMoney(valueMoved);
 }

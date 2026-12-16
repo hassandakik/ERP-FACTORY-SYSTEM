@@ -88,20 +88,7 @@ export function toDateStr(v: unknown): string {
     if (!isNaN(d2.getTime())) return `${yyyy}-${mm}-${dd}`;
   }
   // Excel serial number (e.g. 46043 → 2026-02-07)
-  const n = Number(s);
-  if (!isNaN(n) && Number.isInteger(n) && n > 1000 && n < 200000) {
-    try {
-      const parsed = excelSerialDateParts(n);
-      if (parsed && parsed.y > 1900 && parsed.y < 2100) {
-        const mm = String(parsed.m).padStart(2, "0");
-        const dd = String(parsed.d).padStart(2, "0");
-        return `${parsed.y}-${mm}-${dd}`;
-      }
-    } catch {
-      /* fall through */
-    }
-  }
-  return s;
+  return parseIntegerValue(s);
 }
 
 // Normalise column header → internal key
@@ -174,3 +161,20 @@ for (const s of [
   STATUS_CANONICAL[s.toLowerCase()] = s;
 }
 export const VALID_FREIGHT = new Set(["Yes", "No", "Pending"]);
+
+function parseIntegerValue(s: string) {
+  const n = Number(s);
+  if (!isNaN(n) && Number.isInteger(n) && n > 1000 && n < 200000) {
+    try {
+      const parsed = excelSerialDateParts(n);
+      if (parsed && parsed.y > 1900 && parsed.y < 2100) {
+        const mm = String(parsed.m).padStart(2, "0");
+        const dd = String(parsed.d).padStart(2, "0");
+        return `${parsed.y}-${mm}-${dd}`;
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+  return s;
+}

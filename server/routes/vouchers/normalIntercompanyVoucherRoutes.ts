@@ -135,13 +135,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
         if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
         return next();
       }
-      if (isPhase9LanPrimary()) {
-        throw new NormalVoucherMirrorError(
-          "IC_VOUCHER_OFFLINE",
-          "A two-company cash transfer needs both company ledgers online. Do not queue a standalone voucher.",
-          409
-        );
-      }
+      assertNormalVoucherMode();
       if (req.body.optional === true) {
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_DRAFT",
@@ -287,4 +281,14 @@ function registerTradePaymentPreview(app: Express) {
       }
     }
   );
+}
+
+function assertNormalVoucherMode() {
+  if (isPhase9LanPrimary()) {
+    throw new NormalVoucherMirrorError(
+      "IC_VOUCHER_OFFLINE",
+      "A two-company cash transfer needs both company ledgers online. Do not queue a standalone voucher.",
+      409
+    );
+  }
 }

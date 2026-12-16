@@ -98,37 +98,10 @@ function renderDataSheet(
   const cols = resolveColumns(sheet, allowed);
   const design = spec.mode === "report" ? resolveUniversalExcelAppearance(spec.appearance) : undefined;
   const headerRow = sheet.headerRow ?? (spec.mode === "import-template" ? 1 : 5);
-  if (!Number.isSafeInteger(headerRow) || headerRow < (spec.mode === "report" ? 5 : 1)) {
-    throw new Error("Invalid header position for " + sheet.name);
-  }
-  if (spec.mode === "report" && sheet.prefaceRows?.length) {
-    throw new Error("Preface rows are reserved for import templates");
-  }
-  if ((sheet.prefaceRows?.length ?? 0) >= headerRow) {
-    throw new Error("Preface rows overlap the import header in " + sheet.name);
-  }
+  validateHeaderRow(headerRow, spec, sheet);
   const ws = workbook.addWorksheet(sheet.name);
-  if (design) {
-    styleMetadata(ws, spec, cols.length, design);
-    // PNG/JPEG logos are rendered only in the fixed report metadata area.
-    // Import templates and the actual table header/data are never shifted.
-    if (design.showBranding && design.logoDataUrl && cols.length >= 5) {
-      const extension = design.logoDataUrl.startsWith("data:image/png;") ? "png" : "jpeg";
-      const imageId = workbook.addImage({ base64: design.logoDataUrl, extension });
-      ws.addImage(imageId, {
-        tl: { col: cols.length - 1.5, row: 1.15 },
-        ext: { width: 68, height: 34 },
-        editAs: "oneCell",
-      });
-    }
-  }
-  for (const [i, preface] of (sheet.prefaceRows ?? []).entries()) {
-    if (preface.length > cols.length) throw new Error("Preface width exceeds column count");
-    for (let j = 0; j < preface.length; j += 1) {
-      ws.getRow(i + 1).getCell(j + 1).value = safeText(preface[j]);
-    }
-  }
-  configureReportColumns(ws, cols, spec, design);
+  applyMetadataStyle(design, ws, spec, cols, workbook);
+  writePrefaceRows(sheet, cols, ws, spec, design);
   styleHeader(ws, headerRow, cols, design);
   let next = headerRow + 1;
   let count = 0;
@@ -138,7 +111,7 @@ function renderDataSheet(
     sheet.kind === "table" ? sheet.rows.length : sheet.groups.reduce((total, group) => total + group.rows.length, 0);
   // Uniformly skip zebra fills on large reports; no partial styling and no
   // millions of unnecessary per-cell style allocations.
-  const useAlternating = design !== undefined && design.alternateRows && detailCount <= design.maxAlternatingRows;
+  const useAlternating = shouldAlternateRows(design, detailCount);
   const put = (record: UniversalExcelRecord, validateRequired = true, isDetail = true) => {
     if (next > MAX_EXCEL_ROWS) throw new Error("Excel worksheet row limit exceeded: " + sheet.name);
     writeRow(ws, next, cols, record, { validateRequired, reportMode: !!design });
@@ -182,7 +155,7 @@ function renderDataSheet(
     }
   }
   if (sheet.footer) footer(sheet.footer, "grand-total");
-  const enableFilter = sheet.autoFilter ?? (spec.mode === "report" && sheet.kind === "table");
+  const enableFilter = shouldEnableFilter(sheet, spec);
   if (enableFilter) {
     ws.autoFilter = {
       from: { row: headerRow, column: 1 },
@@ -239,4 +212,70 @@ export function buildUniversalExcelWorkbook(spec: UniversalExcelWorkbookSpec): {
     results.push(renderDataSheet(workbook, spec, sheet, allowed));
   }
   return { workbook, results };
+}
+
+function validateHeaderRow(
+  headerRow: number,
+  spec: UniversalExcelWorkbookSpec,
+  sheet: UniversalExcelTableSheet | UniversalExcelGroupedSheet
+) {
+  if (!Number.isSafeInteger(headerRow) || headerRow < (spec.mode === "report" ? 5 : 1)) {
+    throw new Error("Invalid header position for " + sheet.name);
+  }
+  if (spec.mode === "report" && sheet.prefaceRows?.length) {
+    throw new Error("Preface rows are reserved for import templates");
+  }
+  if ((sheet.prefaceRows?.length ?? 0) >= headerRow) {
+    throw new Error("Preface rows overlap the import header in " + sheet.name);
+  }
+}
+
+function applyMetadataStyle(
+  design: ResolvedUniversalExcelAppearance | undefined,
+  ws: ExcelJS.Worksheet,
+  spec: UniversalExcelWorkbookSpec,
+  cols: UniversalExcelColumn[],
+  workbook: ExcelJS.Workbook
+) {
+  if (design) {
+    styleMetadata(ws, spec, cols.length, design);
+    // PNG/JPEG logos are rendered only in the fixed report metadata area.
+    // Import templates and the actual table header/data are never shifted.
+    if (design.showBranding && design.logoDataUrl && cols.length >= 5) {
+      const extension = design.logoDataUrl.startsWith("data:image/png;") ? "png" : "jpeg";
+      const imageId = workbook.addImage({ base64: design.logoDataUrl, extension });
+      ws.addImage(imageId, {
+        tl: { col: cols.length - 1.5, row: 1.15 },
+        ext: { width: 68, height: 34 },
+        editAs: "oneCell",
+      });
+    }
+  }
+}
+
+function writePrefaceRows(
+  sheet: UniversalExcelTableSheet | UniversalExcelGroupedSheet,
+  cols: UniversalExcelColumn[],
+  ws: ExcelJS.Worksheet,
+  spec: UniversalExcelWorkbookSpec,
+  design: ResolvedUniversalExcelAppearance | undefined
+) {
+  for (const [i, preface] of (sheet.prefaceRows ?? []).entries()) {
+    if (preface.length > cols.length) throw new Error("Preface width exceeds column count");
+    for (let j = 0; j < preface.length; j += 1) {
+      ws.getRow(i + 1).getCell(j + 1).value = safeText(preface[j]);
+    }
+  }
+  configureReportColumns(ws, cols, spec, design);
+}
+
+function shouldAlternateRows(design: ResolvedUniversalExcelAppearance | undefined, detailCount: number) {
+  return design !== undefined && design.alternateRows && detailCount <= design.maxAlternatingRows;
+}
+
+function shouldEnableFilter(
+  sheet: UniversalExcelTableSheet | UniversalExcelGroupedSheet,
+  spec: UniversalExcelWorkbookSpec
+) {
+  return sheet.autoFilter ?? (spec.mode === "report" && sheet.kind === "table");
 }

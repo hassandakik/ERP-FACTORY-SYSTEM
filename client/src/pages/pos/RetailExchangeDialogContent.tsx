@@ -255,7 +255,7 @@ export function RetailExchangeDialogContent({
                 <span>{money(onAccount)}</span>
               </div>
             )}
-            {receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId && (
+            {getReversedReceivable(receivableReversed, newItems, onAccount, sale) && (
               <div className="text-xs text-warning-soft-foreground">
                 {t("pos.retailExchangeDialogContent.theReturnReducedTheCustomerS")}
               </div>
@@ -287,4 +287,13 @@ export function RetailExchangeDialogContent({
       </DialogContent>
     </Dialog>
   );
+}
+
+function getReversedReceivable(
+  receivableReversed: number,
+  newItems: (RetailPosItem & { exchangeQuantity: number })[],
+  onAccount: number,
+  sale: RetailSale
+) {
+  return receivableReversed > 0.005 && newItems.length > 0 && onAccount <= 0.005 && sale.customerId;
 }

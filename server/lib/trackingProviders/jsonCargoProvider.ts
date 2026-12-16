@@ -40,11 +40,7 @@ const CARRIER_ALIASES: Record<string, JsonCargoCarrier> = {
 /** Normalize free-text carrier/shipping-line hints into a JSONCargo carrier code. Returns null if unsupported/unrecognized. */
 export function normalizeJsonCargoCarrier(hint: string | null | undefined): JsonCargoCarrier | null {
   if (!hint) return null;
-  const key = hint
-    .trim()
-    .toLowerCase()
-    .replace(/[_]+/g, " ")
-    .replace(/\s+/g, " ");
+  const key = hint.trim().toLowerCase().replace(/[_]+/g, " ").replace(/\s+/g, " ");
   if (!key) return null;
   if (CARRIER_ALIASES[key]) return CARRIER_ALIASES[key];
   // Fall back to substring match (e.g. "CMA CGM (France)")
@@ -171,25 +167,7 @@ export async function track(containerNumber: string, carrier: JsonCargoCarrier):
       } catch {
         return emptyResult("unexpected_response", "JSONCargo returned malformed JSON");
       }
-      if (!body || typeof body !== "object" || Array.isArray(body)) {
-        return emptyResult(
-          "unexpected_response",
-          "JSONCargo returned an unexpected response shape"
-        );
-      }
-      const data = (body as { data?: unknown }).data;
-      if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return emptyResult(
-          "unexpected_response",
-          "JSONCargo returned an unexpected response shape"
-        );
-      }
-
-      const rawEta =
-        (data as { eta_final_destination?: unknown }).eta_final_destination ?? null;
-      const eta = extractEtaDate(rawEta);
-
-      return { success: true, eta, errorCategory: null, errorMessage: null };
+      return validateRequestBody(body);
     } catch (err: unknown) {
       const isTimeout =
         (err as { name?: string }).name === "TimeoutError" || (err as { name?: string }).name === "AbortError";
@@ -205,4 +183,19 @@ export async function track(containerNumber: string, carrier: JsonCargoCarrier):
   }
 
   return lastError;
+}
+
+function validateRequestBody(body: unknown) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return emptyResult("unexpected_response", "JSONCargo returned an unexpected response shape");
+  }
+  const data = (body as { data?: unknown }).data;
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return emptyResult("unexpected_response", "JSONCargo returned an unexpected response shape");
+  }
+
+  const rawEta = (data as { eta_final_destination?: unknown }).eta_final_destination ?? null;
+  const eta = extractEtaDate(rawEta);
+
+  return { success: true, eta, errorCategory: null, errorMessage: null };
 }

@@ -49,9 +49,7 @@ const WASTE_TYPE_LABEL: Record<string, string> = {
 
 function fmt(n: number | string, decimals = 0) {
   const v = typeof n === "string" ? parseFloat(n) : n;
-  return isNaN(v)
-    ? "0"
-    : formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return isNaN(v) ? "0" : formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function CollapsiblePane({ open, children }: { open: boolean; children: React.ReactNode }) {
@@ -88,9 +86,7 @@ export default function FactoryDashboard() {
     enabled: Boolean(selectedCompany?.id),
   });
 
-  const containersOtw = (containers || [])
-    .filter((c) => STATUS_ACTIVE.has(c.status))
-    .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+  const containersOtw = getContainersOtw(containers);
 
   const wasteHint = (data?.waste?.breakdown ?? [])
     .map((b) => `${WASTE_TYPE_LABEL[b.wasteType] ?? b.wasteType}: ${fmt(b.kg, 1)} kg`)
@@ -267,4 +263,10 @@ export default function FactoryDashboard() {
       )}
     </div>
   );
+}
+
+function getContainersOtw(containers: Container[] | undefined) {
+  return (containers || [])
+    .filter((c) => STATUS_ACTIVE.has(c.status))
+    .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
 }

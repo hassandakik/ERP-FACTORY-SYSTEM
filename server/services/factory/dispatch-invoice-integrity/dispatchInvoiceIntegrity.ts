@@ -182,17 +182,7 @@ export async function auditFactoryDispatchInvoiceTx(
         AND v.voucher_number=${"FDINV-"+companyId+"-"+orderId+"-COGS"}
         AND v.deleted_at IS NULL AND COALESCE(v.optional,FALSE)=FALSE
     `);
-    const expectsCost=details.perpetualCOGSPosted===true &&
-      amount(details.inventoryCost).gt(0);
-    pass("INVENTORY_COGS_JOURNAL","Only the active perpetual-inventory cutover can post a one-time cost journal",
-      expectsCost
-        ? num(costVoucher?.voucherCount)===1 &&
-          amount(costVoucher?.costDebit).eq(amount(details.inventoryCost)) &&
-          amount(costVoucher?.inventoryCredit).eq(amount(details.inventoryCost)) &&
-          amount(costVoucher?.customerImpact).isZero()
-        : num(costVoucher?.voucherCount)===0,
-      expectsCost?"One cost journal for "+fixed(details.inventoryCost):"No cost journal",
-      num(costVoucher?.voucherCount)+" journal(s), "+fixed(costVoucher?.costDebit)+" COGS debit");
+    checkCostDetails(details, pass, costVoucher);
     const [orderChargeEvidence]=await query(tx,sql`
       SELECT
         COUNT(*)::integer AS "chargeCount",
@@ -236,4 +226,18 @@ export async function auditFactoryDispatchInvoiceTx(
     originalTruckReceivable:receivable,checks,
     verifiedAt:new Date().toISOString(),
   };
+}
+
+function checkCostDetails(details: Record<string, unknown>, pass: (code: string, message: string, ok: boolean, expected?: unknown, observed?: unknown) => void, costVoucher: Record<string, unknown>){
+const expectsCost=details.perpetualCOGSPosted===true &&
+      amount(details.inventoryCost).gt(0);
+    pass("INVENTORY_COGS_JOURNAL","Only the active perpetual-inventory cutover can post a one-time cost journal",
+      expectsCost
+        ? num(costVoucher?.voucherCount)===1 &&
+          amount(costVoucher?.costDebit).eq(amount(details.inventoryCost)) &&
+          amount(costVoucher?.inventoryCredit).eq(amount(details.inventoryCost)) &&
+          amount(costVoucher?.customerImpact).isZero()
+        : num(costVoucher?.voucherCount)===0,
+      expectsCost?"One cost journal for "+fixed(details.inventoryCost):"No cost journal",
+      num(costVoucher?.voucherCount)+" journal(s), "+fixed(costVoucher?.costDebit)+" COGS debit");
 }

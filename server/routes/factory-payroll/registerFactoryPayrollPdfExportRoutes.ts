@@ -163,7 +163,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
             doc.addPage();
             y = 30;
           }
-          const daysLabel = totalDays > 0 ? `${present % 1 === 0 ? present.toFixed(0) : present}/${totalDays}` : "—";
+          const daysLabel = getDaysLabel(totalDays, present);
           const absentLabel = totalDays > 0 ? (absent % 1 === 0 ? absent.toFixed(0) : String(absent)) : "—";
           const values = [
             row.workerCode || "-",
@@ -220,4 +220,8 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
       }
     }
   );
+}
+
+function getDaysLabel(totalDays: number, present: number) {
+  return totalDays > 0 ? `${present % 1 === 0 ? present.toFixed(0) : present}/${totalDays}` : "—";
 }

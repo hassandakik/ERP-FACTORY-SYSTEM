@@ -79,20 +79,7 @@ export function writeSpSalesFormEntryAndSummarySheets({
   // Fix: iterate column-by-column with row.getCell(c), which FORCES
   // materialisation of every column in the date region regardless of whether
   // the underlying XML had a <c> element for it.
-  const entryLastCol = entryWs.columnCount;
-  for (let r = E_DATA_START; r <= E_DATA_END; r++) {
-    const row = entryWs.getRow(r);
-    let rowChanged = false;
-    for (let c = E_DATE_START; c <= entryLastCol; c++) {
-      const cell = row.getCell(c);
-      const v = cell.value;
-      if (v && typeof v === "object" && "sharedFormula" in v) {
-        cell.value = null;
-        rowChanged = true;
-      }
-    }
-    if (rowChanged) row.commit();
-  }
+  formatLastColumn(entryWs, E_DATA_END);
 
   // 3a. Date row (row 3)
   //
@@ -111,26 +98,7 @@ export function writeSpSalesFormEntryAndSummarySheets({
   //   formula cells (since d>0 cells are formulas), leaving July 7, 8, 9…
   //   visible in the exported workbook.
   //   Fix: always null the cell regardless of formula status for d >= dayCount.
-  const eDateRow = entryWs.getRow(E_DATE_ROW);
-  for (let d = 0; d < effectiveDayCount; d++) {
-    const dateVal = addDays(startDate, d);
-    const baseCol = E_DATE_START + d * 3;
-    for (let c = baseCol; c < baseCol + 3; c++) {
-      const cell = eDateRow.getCell(c);
-      if (!isFormula(cell)) cell.value = dateVal;
-    }
-  }
-  // Clear date cells beyond the export range — stop at E_TEMPLATE_MAX_DAYS.
-  // IMPORTANT: do NOT go past E_TEMPLATE_MAX_DAYS (18 days, ending at col 60).
-  // The fixed Closing Stock columns (BJ=62, BK=63) immediately follow the
-  // date section; the old `dayCount + 40` loop reached col 61-63 and wiped them.
-  for (let d = effectiveDayCount; d < E_TEMPLATE_MAX_DAYS; d++) {
-    const baseCol = E_DATE_START + d * 3;
-    for (let c = baseCol; c < baseCol + 3; c++) {
-      eDateRow.getCell(c).value = null;
-    }
-  }
-  eDateRow.commit();
+  writeEntryDate(entryWs, effectiveDayCount, startDate);
 
   // 3b. Item data rows
   //
@@ -249,4 +217,44 @@ export function writeSpSalesFormEntryAndSummarySheets({
   if (salesWs) salesWs.state = "hidden";
   if (summaryIWs) summaryIWs.state = "hidden";
   return {};
+}
+
+function formatLastColumn(entryWs: ExcelJS.Worksheet, E_DATA_END: number) {
+  const entryLastCol = entryWs.columnCount;
+  for (let r = E_DATA_START; r <= E_DATA_END; r++) {
+    const row = entryWs.getRow(r);
+    let rowChanged = false;
+    for (let c = E_DATE_START; c <= entryLastCol; c++) {
+      const cell = row.getCell(c);
+      const v = cell.value;
+      if (v && typeof v === "object" && "sharedFormula" in v) {
+        cell.value = null;
+        rowChanged = true;
+      }
+    }
+    if (rowChanged) row.commit();
+  }
+}
+
+function writeEntryDate(entryWs: ExcelJS.Worksheet, effectiveDayCount: number, startDate: Date) {
+  const eDateRow = entryWs.getRow(E_DATE_ROW);
+  for (let d = 0; d < effectiveDayCount; d++) {
+    const dateVal = addDays(startDate, d);
+    const baseCol = E_DATE_START + d * 3;
+    for (let c = baseCol; c < baseCol + 3; c++) {
+      const cell = eDateRow.getCell(c);
+      if (!isFormula(cell)) cell.value = dateVal;
+    }
+  }
+  // Clear date cells beyond the export range — stop at E_TEMPLATE_MAX_DAYS.
+  // IMPORTANT: do NOT go past E_TEMPLATE_MAX_DAYS (18 days, ending at col 60).
+  // The fixed Closing Stock columns (BJ=62, BK=63) immediately follow the
+  // date section; the old `dayCount + 40` loop reached col 61-63 and wiped them.
+  for (let d = effectiveDayCount; d < E_TEMPLATE_MAX_DAYS; d++) {
+    const baseCol = E_DATE_START + d * 3;
+    for (let c = baseCol; c < baseCol + 3; c++) {
+      eDateRow.getCell(c).value = null;
+    }
+  }
+  eDateRow.commit();
 }

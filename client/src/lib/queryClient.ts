@@ -120,17 +120,15 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
     }
 
     const pathname = requestPathname(input);
-    const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const method = requestMethod(init, input);
     // Capture at the original user action, before any asynchronous CSRF work.
     // A retry must carry the same scope, not silently adopt the next company.
-    const writeScope =
-      originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
+    const writeScope = resolveWriteScope(originalWriteScope, method, pathname);
     assertCompanyMutationSnapshot(writeScope);
     // The authenticated server session, not the URL, owns company-specific
     // responses. Reject GETs started before or during a company transition.
     // Session/auth/health probes remain available to complete the switch.
-    const readScope =
-      method === "GET" && pathname && isCompanyOwnedApiRead(pathname) ? captureCompanyReadSnapshot() : null;
+    const readScope = captureReadScope(method, pathname);
     if (readScope) assertCompanyReadSnapshot(readScope);
 
     // Once /api/auth/me has confirmed expiry, stop protected traffic at the
@@ -146,7 +144,7 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
 
     let effectiveInit = init;
     if (writeScope) {
-      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      const headers = requestHeaders(init, input);
       addCompanyMutationHeaders(headers, writeScope);
       effectiveInit = { ...init, headers, credentials: init?.credentials ?? "include" };
     }
@@ -186,8 +184,8 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
 
     let attemptedMutationWrite = false;
     try {
-      const isStateChanging = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
-      const isApi = !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
+      const isStateChanging = isStateChangingMethod(method);
+      const isApi = isApiPathname(pathname);
 
       if (isStateChanging && isApi) {
         const newInit = await prepareCsrfWrite(input, effectiveInit);
@@ -269,4 +267,32 @@ async function prepareCsrfWrite(input: RequestInfo | URL, effectiveInit: Request
   const newInit: RequestInit = { ...effectiveInit, headers: existingHeaders };
   if (newInit.credentials === undefined) newInit.credentials = "include";
   return newInit;
+}
+
+function captureReadScope(method: string, pathname: string | null) {
+  return method === "GET" && pathname && isCompanyOwnedApiRead(pathname) ? captureCompanyReadSnapshot() : null;
+}
+
+function isApiPathname(pathname: string | null) {
+  return !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
+}
+
+function isStateChangingMethod(method: string) {
+  return method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
+}
+
+function requestHeaders(init: RequestInit | undefined, input: RequestInfo | URL) {
+  return new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+}
+
+function requestMethod(init: RequestInit | undefined, input: RequestInfo | URL) {
+  return (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+}
+
+function resolveWriteScope(
+  originalWriteScope: CompanyMutationSnapshot | null | undefined,
+  method: string,
+  pathname: string | null
+) {
+  return originalWriteScope === undefined ? captureCompanyMutationSnapshot(method, pathname ?? "") : originalWriteScope;
 }

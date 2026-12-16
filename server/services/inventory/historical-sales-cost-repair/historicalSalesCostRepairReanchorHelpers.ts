@@ -82,14 +82,7 @@ export function proveForwardCostMemoryResets({
       const delta = repairQuantity(anchor.quantityDelta);
       const beforeQty = quantityBefore[anchorIndex];
       const afterQty = repairQuantity(beforeQty.plus(delta));
-      if (
-        !delta.gt(0) ||
-        anchor.unitCost === null ||
-        anchor.unitCost === undefined ||
-        posJournalCostIsNotInventoryRate(anchor) ||
-        beforeQty.gt(0) ||
-        !afterQty.gt(0)
-      ) {
+      if (getDeltaAnchor(delta, anchor, beforeQty, afterQty)) {
         continue;
       }
 
@@ -142,4 +135,15 @@ export function proveForwardCostMemoryResets({
     });
   }
   return { forwardResetProvenSaleIds, movementsByTargetKey };
+}
+
+function getDeltaAnchor(delta: Decimal, anchor: HistoricalSalesRepairMovement, beforeQty: Decimal, afterQty: Decimal) {
+  return (
+    !delta.gt(0) ||
+    anchor.unitCost === null ||
+    anchor.unitCost === undefined ||
+    posJournalCostIsNotInventoryRate(anchor) ||
+    beforeQty.gt(0) ||
+    !afterQty.gt(0)
+  );
 }

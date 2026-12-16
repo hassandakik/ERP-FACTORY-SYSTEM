@@ -237,13 +237,17 @@ export async function recalculateOrderTotalsForScannedArticle(
             pricingMode: String(row.line_pricing_mode || "per_bale"),
             pricePerKg: row.line_price_per_kg == null ? null : String(row.line_price_per_kg),
           },
-    totals: {
-      subtotalBales: String(row.subtotal_bales ?? "0"),
-      freightAmount: String(row.freight_amount ?? "0"),
-      otherChargesTotal: String(row.other_charges_total ?? "0"),
-      grandTotal: String(row.grand_total ?? "0"),
-      totalQtyBales: Number(row.total_qty_bales || 0),
-      updatedAt: row.updated_at ?? null,
-    },
+    totals: getTotals(row),
+  };
+}
+
+function getTotals(row: OrderTotalsRow) {
+  return {
+    subtotalBales: String(row.subtotal_bales ?? "0"),
+    freightAmount: String(row.freight_amount ?? "0"),
+    otherChargesTotal: String(row.other_charges_total ?? "0"),
+    grandTotal: String(row.grand_total ?? "0"),
+    totalQtyBales: Number(row.total_qty_bales || 0),
+    updatedAt: row.updated_at ?? null,
   };
 }

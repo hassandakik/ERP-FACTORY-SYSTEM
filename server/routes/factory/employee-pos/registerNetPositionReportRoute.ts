@@ -269,20 +269,25 @@ export function registerNetPositionReportRoute(app: Express) {
         })
       );
     } catch (error: unknown) {
-      if (error instanceof FactoryNetPositionDateError) {
-        return res.status(error.status).json({ code: error.code, message: error.message });
-      }
-      logger.error("Factory net-position error:", { error: error });
-      if (historicalRequest || (error instanceof Error && error.message.startsWith("HISTORICAL_"))) {
-        const fxMissing = error instanceof Error && error.message.startsWith("Missing confirmed USD exchange rate");
-        return res.status(503).json({
-          code: "HISTORICAL_NET_POSITION_UNAVAILABLE",
-          message:
-            "The historical snapshot could not be constructed. No current-day balance was substituted." +
-            (fxMissing ? ` ${(error as Error).message} known by the selected date.` : ""),
-        });
-      }
-      res.status(500).json({ message: getErrorMessage(error) });
+      const handleDateErrorResult = handleDateError(error, res, historicalRequest);
+      if (handleDateErrorResult !== undefined) return handleDateErrorResult;
     }
   });
+}
+
+function handleDateError(error: unknown, res: Response, historicalRequest: boolean) {
+  if (error instanceof FactoryNetPositionDateError) {
+    return res.status(error.status).json({ code: error.code, message: error.message });
+  }
+  logger.error("Factory net-position error:", { error: error });
+  if (historicalRequest || (error instanceof Error && error.message.startsWith("HISTORICAL_"))) {
+    const fxMissing = error instanceof Error && error.message.startsWith("Missing confirmed USD exchange rate");
+    return res.status(503).json({
+      code: "HISTORICAL_NET_POSITION_UNAVAILABLE",
+      message:
+        "The historical snapshot could not be constructed. No current-day balance was substituted." +
+        (fxMissing ? ` ${(error as Error).message} known by the selected date.` : ""),
+    });
+  }
+  res.status(500).json({ message: getErrorMessage(error) });
 }

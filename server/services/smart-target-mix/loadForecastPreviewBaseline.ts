@@ -140,32 +140,10 @@ export async function loadForecastPreviewBaseline(
   }
 
   const sourceSalesMap = new Map<string, number>();
-  for (const row of sourceSalesRows) {
-    if (!row.locationId) continue;
-    const key = `${row.stockItemId}:${row.locationId}`;
-    sourceSalesMap.set(key, (sourceSalesMap.get(key) ?? 0) + parseQuantity(row.quantity));
-  }
+  indexSourceSales(sourceSalesRows, sourceSalesMap);
 
   const sourceStocksByItem = new Map<number, SmartTransferSourceStock[]>();
-  for (const row of sourceInventoryRows) {
-    const currentStock = wholeNonNegative(parseQuantity(row.quantity));
-    if (currentStock <= 0) continue;
-    const sourceSalesQty = sourceSalesMap.get(`${row.stockItemId}:${row.locationId}`) ?? 0;
-    const sourceDailyRate = sourceSalesQty / 30;
-    const reserveQty = sourceDailyRate > 0.1 ? Math.ceil(sourceDailyRate * Math.min(targetCoverageDays, 14)) : 0;
-    const availableQty = Math.max(0, currentStock - reserveQty);
-    if (availableQty <= 0) continue;
-    const list = sourceStocksByItem.get(row.stockItemId) ?? [];
-    list.push({
-      sourceLocationId: row.locationId,
-      sourceLocationName: sourceNameById.get(row.locationId) ?? `Location #${row.locationId}`,
-      currentStock,
-      reserveQty,
-      availableQty,
-      averageRate: roundNumber(parseQuantity(row.averageRate), 2),
-    });
-    sourceStocksByItem.set(row.stockItemId, list);
-  }
+  indexSourceInventory(sourceInventoryRows, sourceSalesMap, targetCoverageDays, sourceStocksByItem, sourceNameById);
 
   const preliminary: Array<{
     representative: SmartTransferPreviewLine;
@@ -235,4 +213,43 @@ export async function loadForecastPreviewBaseline(
     });
   }
   return { done: false as const, autoTarget, base, targetCoverageDays, preliminary };
+}
+
+function indexSourceInventory(
+  sourceInventoryRows: { stockItemId: number; locationId: number; quantity: string; averageRate: string }[],
+  sourceSalesMap: Map<string, number>,
+  targetCoverageDays: number,
+  sourceStocksByItem: Map<number, SmartTransferSourceStock[]>,
+  sourceNameById: Map<number, string>
+) {
+  for (const row of sourceInventoryRows) {
+    const currentStock = wholeNonNegative(parseQuantity(row.quantity));
+    if (currentStock <= 0) continue;
+    const sourceSalesQty = sourceSalesMap.get(`${row.stockItemId}:${row.locationId}`) ?? 0;
+    const sourceDailyRate = sourceSalesQty / 30;
+    const reserveQty = sourceDailyRate > 0.1 ? Math.ceil(sourceDailyRate * Math.min(targetCoverageDays, 14)) : 0;
+    const availableQty = Math.max(0, currentStock - reserveQty);
+    if (availableQty <= 0) continue;
+    const list = sourceStocksByItem.get(row.stockItemId) ?? [];
+    list.push({
+      sourceLocationId: row.locationId,
+      sourceLocationName: sourceNameById.get(row.locationId) ?? `Location #${row.locationId}`,
+      currentStock,
+      reserveQty,
+      availableQty,
+      averageRate: roundNumber(parseQuantity(row.averageRate), 2),
+    });
+    sourceStocksByItem.set(row.stockItemId, list);
+  }
+}
+
+function indexSourceSales(
+  sourceSalesRows: { stockItemId: number; locationId: number | null; quantity: string }[],
+  sourceSalesMap: Map<string, number>
+) {
+  for (const row of sourceSalesRows) {
+    if (!row.locationId) continue;
+    const key = `${row.stockItemId}:${row.locationId}`;
+    sourceSalesMap.set(key, (sourceSalesMap.get(key) ?? 0) + parseQuantity(row.quantity));
+  }
 }

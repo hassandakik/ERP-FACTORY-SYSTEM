@@ -138,9 +138,9 @@ export function useRentalReconciliation({
   );
   // Each ledger total is independent of payment-history reconciliation.
   // A missing or failed statement must never become a fabricated zero.
-  const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
-  const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
-  const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
+  const withdrawalAmount = getWithdrawalAmount(withdrawal, withdrawalError, withdrawalStatement);
+  const depositAmount = getDepositAmount(deposits, depositsError, depositsStatement);
+  const aliAmount = getAliAmount(ali, aliError, aliStatement);
   const isCashboxUnavailable = () =>
     accountsError || !accounts || cashboxAmbiguous || cashboxError
       ? null
@@ -236,4 +236,24 @@ function useReconciliationAccounts(companyId: number | undefined) {
       return response.json();
     },
   });
+}
+
+function getWithdrawalAmount(
+  withdrawal: LedgerAccount | undefined,
+  withdrawalError: boolean,
+  withdrawalStatement: LedgerStatement | undefined
+) {
+  return withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
+}
+
+function getDepositAmount(
+  deposits: LedgerAccount | undefined,
+  depositsError: boolean,
+  depositsStatement: LedgerStatement | undefined
+) {
+  return deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
+}
+
+function getAliAmount(ali: LedgerAccount | undefined, aliError: boolean, aliStatement: LedgerStatement | undefined) {
+  return ali && !aliError ? postedMovement(aliStatement, "debit") : null;
 }

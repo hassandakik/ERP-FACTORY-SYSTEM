@@ -63,16 +63,7 @@ export function AccountEntryRows({
                 className="text-end font-mono"
                 data-mobile-cell={parseFloat(entry.debitAmount) > 0 ? undefined : "hidden"}
               >
-                {parseFloat(entry.debitAmount) > 0 ? (
-                  <div>
-                    {formatAmount(entry.debitAmount)}
-                    {txCurrencyLabel(entry) && parseFloat(entry.transactionDebitAmount || "0") > 0 && (
-                      <div className="text-xs text-muted-foreground mt-0.5">{txCurrencyLabel(entry)}</div>
-                    )}
-                  </div>
-                ) : (
-                  "-"
-                )}
+                {getEntryDebitAmount(entry, formatAmount)}
               </TableCell>
               <TableCell
                 className="text-end font-mono"
@@ -105,5 +96,21 @@ export function AccountEntryRows({
         </TableRow>
       ))}
     </>
+  );
+}
+
+function getEntryDebitAmount(
+  entry: ViewVoucherEntry,
+  formatAmount: (amt: number | string | null | undefined) => string
+) {
+  return parseFloat(entry.debitAmount) > 0 ? (
+    <div>
+      {formatAmount(entry.debitAmount)}
+      {txCurrencyLabel(entry) && parseFloat(entry.transactionDebitAmount || "0") > 0 && (
+        <div className="text-xs text-muted-foreground mt-0.5">{txCurrencyLabel(entry)}</div>
+      )}
+    </div>
+  ) : (
+    "-"
   );
 }

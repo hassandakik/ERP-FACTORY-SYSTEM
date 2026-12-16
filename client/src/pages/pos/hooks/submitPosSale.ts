@@ -176,18 +176,7 @@ export async function submitPosSale(
         throw new Error("Golden Coast POS requires a stable client sale id.");
       }
 
-      const phase6Body = {
-        locationId: saleData.locationId,
-        saleDate: saleData.voucherDate,
-        customerName: (saleData.notes || "").trim() || "Walk-in Customer",
-        clientRequestId: String(saleData.clientSaleId),
-        notes: saleData.notes || undefined,
-        lines: (saleData.items as PosSaleItemPayload[]).map((item) => ({
-          stockItemId: item.stockItemId,
-          qty: String(item.quantity),
-          unitPriceUsd: Number(item.rate).toFixed(2),
-        })),
-      };
+      const phase6Body = getRequestPhase(saleData);
       const res = await apiRequest(
         "POST",
         `${GOLDEN_COAST_PHASE6_SALE}?targetCompanyId=${encodeURIComponent(String(hadiCompanyId))}`,
@@ -266,4 +255,19 @@ export async function submitPosSale(
     items: saleData.items.map(omitUndefined),
   });
   return res.json();
+}
+
+function getRequestPhase(saleData: PosSalePayload) {
+  return {
+    locationId: saleData.locationId,
+    saleDate: saleData.voucherDate,
+    customerName: (saleData.notes || "").trim() || "Walk-in Customer",
+    clientRequestId: String(saleData.clientSaleId),
+    notes: saleData.notes || undefined,
+    lines: (saleData.items as PosSaleItemPayload[]).map((item) => ({
+      stockItemId: item.stockItemId,
+      qty: String(item.quantity),
+      unitPriceUsd: Number(item.rate).toFixed(2),
+    })),
+  };
 }

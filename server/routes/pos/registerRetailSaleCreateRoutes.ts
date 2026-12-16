@@ -18,7 +18,10 @@ import {
   RetailApprovalReuseError,
   verifyRetailApprovalToken,
 } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import {
+  effectiveManualDiscountPercent,
+  hasManualAdjustment,
+} from "../../services/retail/retail-pricing/retailPricing";
 import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
@@ -68,7 +71,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
             Number(line.discountValue ?? 0) > 0) &&
           !line.discountReason?.trim()
       );
-      if (missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim())) {
+      if (missingDiscountReason(missingReason, orderDiscount)) {
         return res.status(400).json({
           code: "DISCOUNT_REASON_REQUIRED",
           message: "A reason is required for every discount or price override",
@@ -112,15 +115,13 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         } catch (error) {
           const expired = error instanceof ExpiredRetailApprovalTokenError;
           return res.status(428).json({
-            code: expired ? "DISCOUNT_APPROVAL_EXPIRED" : "DISCOUNT_APPROVAL_INVALID",
+            code: expiredApproval(expired),
             message: getErrorMessage(error),
           });
         }
         const fingerprint = retailApprovalFingerprint(requestedLines, orderDiscount);
         const covers =
-          payload.companyId === companyId &&
-          payload.cashierUserId === userId &&
-          payload.fingerprint === fingerprint &&
+          payloadCompanyId(payload, companyId, userId, fingerprint) &&
           approvalCoversRequest(payload, {
             companyId,
             cashierUserId: userId,
@@ -185,7 +186,7 @@ export function registerRetailSaleCreateRoutes(app: Express) {
         return res.status(409).json({ code: "DISCOUNT_APPROVAL_ALREADY_USED", message: getErrorMessage(error) });
       }
       const message = getErrorMessage(error);
-      res.status(message.includes("Insufficient stock") ? 409 : 400).json({ message });
+      res.status(insufficientStock(message)).json({ message });
     }
   });
 }
@@ -208,4 +209,28 @@ function requestedSaleLines(body: z.infer<typeof saleInput.body>) {
       }))
     : aggregateRetailCartItems(body.items).map((item) => ({ variantId: item.variantId, quantity: item.quantity }));
   return { hasAdjustments, requestedLines };
+}
+
+function missingDiscountReason(
+  missingReason: boolean,
+  orderDiscount: { type: "fixed" | "none" | "percent"; value: number; reason: string | null }
+) {
+  return missingReason || (orderDiscount.type !== "none" && !orderDiscount.reason?.trim());
+}
+
+function payloadCompanyId(
+  payload: ReturnType<typeof verifyRetailApprovalToken>,
+  companyId: number | null,
+  userId: string,
+  fingerprint: string
+) {
+  return payload.companyId === companyId && payload.cashierUserId === userId && payload.fingerprint === fingerprint;
+}
+
+function expiredApproval(expired: boolean) {
+  return expired ? "DISCOUNT_APPROVAL_EXPIRED" : "DISCOUNT_APPROVAL_INVALID";
+}
+
+function insufficientStock(message: string) {
+  return message.includes("Insufficient stock") ? 409 : 400;
 }

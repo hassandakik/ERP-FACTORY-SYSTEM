@@ -190,24 +190,7 @@ export async function monetaryAccountValuationTx(
   const result: FxAccountBucket[] = [];
   for (const [code, entry] of [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const rate = code === "UNRESOLVED" ? null : await datedMonetaryRateTx(tx, input.companyId, code, date);
-    const issues = [...entry.issues];
-    if (!rate && code !== "UNRESOLVED") issues.push(`No company rate for USD/${code} on or before ${date}`);
-    if (code === "UNRESOLVED" && !issues.length) issues.push("Original monetary currency cannot be established");
-    const verified = !!rate && issues.length === 0;
-    // Preserve the exact stored USD->foreign rate: never multiply by a
-    // presentation-rounded reciprocal for large CFA/CDF balances.
-    const translated = verified && rate ? dec(translateMonetaryAmount(entry.native.toFixed(), rate)) : null;
-    result.push({
-      currency: code,
-      nativeBalance: fmt(entry.native),
-      historicalUsdBasis: fmt(entry.historical),
-      rate,
-      translatedUsd: translated === null ? null : fmt(translated),
-      unrealizedDifferenceUsd: translated === null ? null : fmt(translated.minus(entry.historical)),
-      verified,
-      issues,
-      journalTreatment: "REPORT_ONLY_NO_AUTO_REVALUATION",
-    });
+    collectEntryIssues(entry, rate, code, date, result);
   }
   const historical = result.reduce((sum, b) => sum.plus(b.historicalUsdBasis), new Decimal(0));
   const allVerified = result.every((b) => b.verified);
@@ -228,4 +211,31 @@ export async function monetaryAccountValuationTx(
       posting: "REPORT_ONLY",
     },
   };
+}
+
+function collectEntryIssues(
+  entry: { native: Decimal; historical: Decimal; issues: string[] },
+  rate: MonetaryRate | null,
+  code: string,
+  date: string,
+  result: FxAccountBucket[]
+) {
+  const issues = [...entry.issues];
+  if (!rate && code !== "UNRESOLVED") issues.push(`No company rate for USD/${code} on or before ${date}`);
+  if (code === "UNRESOLVED" && !issues.length) issues.push("Original monetary currency cannot be established");
+  const verified = !!rate && issues.length === 0;
+  // Preserve the exact stored USD->foreign rate: never multiply by a
+  // presentation-rounded reciprocal for large CFA/CDF balances.
+  const translated = verified && rate ? dec(translateMonetaryAmount(entry.native.toFixed(), rate)) : null;
+  result.push({
+    currency: code,
+    nativeBalance: fmt(entry.native),
+    historicalUsdBasis: fmt(entry.historical),
+    rate,
+    translatedUsd: translated === null ? null : fmt(translated),
+    unrealizedDifferenceUsd: translated === null ? null : fmt(translated.minus(entry.historical)),
+    verified,
+    issues,
+    journalTreatment: "REPORT_ONLY_NO_AUTO_REVALUATION",
+  });
 }

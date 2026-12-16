@@ -209,19 +209,28 @@ export async function factorySupplierMemoLines(executor: Executor, query: MemoQu
     const containerRate = confirmedRate(ccy, row.fx_rate_to_usd, row.fx_rate_confirmed);
     if (!row.goods_posted && !row.opening_already_in_supplier_master)
       push(row, "factoryContainerGoods", toMoney(row.goods), ccy, containerRate);
-    if (!row.freight_posted && supplierPaidFreight(row)) {
-      const fccy = (row.freight_currency_code || ccy).toUpperCase();
-      const rate =
-        fccy === ccy ? containerRate : confirmedRate(fccy, row.freight_fx_rate_to_usd, row.freight_fx_rate_confirmed);
-      push(row, "factoryContainerFreight", toMoney(row.freight), fccy, rate);
-    }
-    if (!row.commission_posted) {
-      const cccy = (row.commission_currency_code || ccy).toUpperCase();
-      const rate =
-        confirmedRate(cccy, row.commission_fx_rate_to_usd, row.commission_fx_rate_confirmed) ??
-        (cccy === ccy ? containerRate : null);
-      push(row, "factoryContainerCommission", toMoney(row.commission_amount), cccy, rate);
-    }
+    recordUnpostedFreight(row, ccy, containerRate, push);
   }
   return out;
+}
+
+function recordUnpostedFreight(
+  row: ContainerMemoRow,
+  ccy: string,
+  containerRate: Decimal | null,
+  push: (row: ContainerMemoRow, source: MemoSource, native: Decimal, currency: string, rate: Decimal | null) => void
+) {
+  if (!row.freight_posted && supplierPaidFreight(row)) {
+    const fccy = (row.freight_currency_code || ccy).toUpperCase();
+    const rate =
+      fccy === ccy ? containerRate : confirmedRate(fccy, row.freight_fx_rate_to_usd, row.freight_fx_rate_confirmed);
+    push(row, "factoryContainerFreight", toMoney(row.freight), fccy, rate);
+  }
+  if (!row.commission_posted) {
+    const cccy = (row.commission_currency_code || ccy).toUpperCase();
+    const rate =
+      confirmedRate(cccy, row.commission_fx_rate_to_usd, row.commission_fx_rate_confirmed) ??
+      (cccy === ccy ? containerRate : null);
+    push(row, "factoryContainerCommission", toMoney(row.commission_amount), cccy, rate);
+  }
 }

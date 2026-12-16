@@ -121,7 +121,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
           });
         }
 
-        const message = `Updated ${updated} price(s)${notFound > 0 ? `. ${notFound} barcode(s) not found.` : "."}`;
+        const message = getMessage(updated, notFound);
         res.json({ message, updated, notFound });
       } catch (error: unknown) {
         res.status(500).json({ message: getErrorMessage(error) });
@@ -259,4 +259,8 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
       }
     }
   );
+}
+
+function getMessage(updated: number, notFound: number) {
+  return `Updated ${updated} price(s)${notFound > 0 ? `. ${notFound} barcode(s) not found.` : "."}`;
 }

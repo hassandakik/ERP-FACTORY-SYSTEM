@@ -188,12 +188,8 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
         const usesNative = parsedPayments.some((p) => p.useNativeSalary);
         const salaryRate =
           fxRate ?? (usesNative ? (await getExchangeRateForDate(companyId, "USD", "ZMW", date))?.rate : null);
-        if (
-          usesNative &&
-          (!salaryRate || !new MoneyDecimal(salaryRate).isFinite() || new MoneyDecimal(salaryRate).lte(0))
-        )
-          throw new ZambiaVoucherRateError("Approved salary exchange rate unavailable for payment date.");
-        const nativeInput = !!fxRate && usesNative;
+        validateSalaryRate(usesNative, salaryRate);
+        const nativeInput = usesNativeInput(fxRate, usesNative);
         applyPaymentCurrency({ parsedPayments, ownEmployees, nativeInput, salaryRate, fxRate });
 
         // The credited cash or bank account must belong to this company.
@@ -219,17 +215,12 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
           .innerJoin(employeeGroups, eq(employeeGroupMembers.employeeGroupId, employeeGroups.id))
           .where(and(eq(employeeGroups.companyId, companyId), eq(employeeGroups.active, true)));
         const bulkPayEmpGroupMap = new Map<number, string>();
-        for (const row of bulkPayGroupMemberships) {
-          if (!bulkPayEmpGroupMap.has(row.employeeId)) bulkPayEmpGroupMap.set(row.employeeId, row.groupName);
-        }
+        collectPayGroups(bulkPayGroupMemberships, bulkPayEmpGroupMap);
 
         // One debit per employee group; the credit is their exact sum, so the
         // voucher balances to the cent (float sums rounded separately could not).
         const bulkPayByGroup = new Map<string, Decimal>();
-        for (const p of parsedPayments) {
-          const grp = (bulkPayEmpGroupMap.get(p.employeeId) || "").trim() || "__default__";
-          bulkPayByGroup.set(grp, (bulkPayByGroup.get(grp) ?? new MoneyDecimal(0)).plus(p.amount));
-        }
+        groupPayments(parsedPayments, bulkPayEmpGroupMap, bulkPayByGroup);
         const totalAmount = sumMoney([...bulkPayByGroup.values()]);
 
         const requestSourceId = erpRequestSourceId(req);
@@ -274,4 +265,33 @@ export function registerPayrollWorkerPaymentRoutes(app: Express) {
       }
     }
   );
+}
+
+function validateSalaryRate(usesNative: boolean, salaryRate: string | null | undefined) {
+  if (usesNative && (!salaryRate || !new MoneyDecimal(salaryRate).isFinite() || new MoneyDecimal(salaryRate).lte(0)))
+    throw new ZambiaVoucherRateError("Approved salary exchange rate unavailable for payment date.");
+}
+
+function groupPayments(
+  parsedPayments: { employeeId: number; amount: Decimal; useNativeSalary: boolean }[],
+  bulkPayEmpGroupMap: Map<number, string>,
+  bulkPayByGroup: Map<string, Decimal>
+) {
+  for (const p of parsedPayments) {
+    const grp = (bulkPayEmpGroupMap.get(p.employeeId) || "").trim() || "__default__";
+    bulkPayByGroup.set(grp, (bulkPayByGroup.get(grp) ?? new MoneyDecimal(0)).plus(p.amount));
+  }
+}
+
+function usesNativeInput(fxRate: string | null, usesNative: boolean) {
+  return !!fxRate && usesNative;
+}
+
+function collectPayGroups(
+  bulkPayGroupMemberships: { employeeId: number; groupName: string }[],
+  bulkPayEmpGroupMap: Map<number, string>
+) {
+  for (const row of bulkPayGroupMemberships) {
+    if (!bulkPayEmpGroupMap.has(row.employeeId)) bulkPayEmpGroupMap.set(row.employeeId, row.groupName);
+  }
 }

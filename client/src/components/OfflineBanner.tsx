@@ -94,11 +94,7 @@ function OfflineBannerInner() {
   const laptopPending = Math.max(0, pendingCount - pending);
   const laptopReview = Math.max(0, failedCount - review - legacy);
   const visible =
-    !isOnline ||
-    pending > 0 ||
-    review > 0 ||
-    legacy > 0 ||
-    laptopPending > 0 ||
+    needsSyncAttention(isOnline, pending, review, legacy, laptopPending) ||
     laptopReview > 0 ||
     drawerOpen ||
     acknowledged > 0;
@@ -179,7 +175,7 @@ function OfflineBannerInner() {
             <Button
               variant="outline"
               onClick={() => void retry()}
-              disabled={!isOnline || busy || isSyncing || !snapshot.scoped || pending === 0}
+              disabled={isSyncDisabled(isOnline, busy, isSyncing, snapshot, pending)}
               data-testid="offline-safe-retry"
             >
               <RefreshCw className="h-4 w-4 me-2" />
@@ -221,4 +217,12 @@ function useRefresh(
       if (current === revision.current) setSnapshot(EMPTY);
     }
   }, [revision, setSnapshot]);
+}
+
+function needsSyncAttention(isOnline: boolean, pending: number, review: number, legacy: number, laptopPending: number) {
+  return !isOnline || pending > 0 || review > 0 || legacy > 0 || laptopPending > 0;
+}
+
+function isSyncDisabled(isOnline: boolean, busy: boolean, isSyncing: boolean, snapshot: VisibleQueue, pending: number) {
+  return !isOnline || busy || isSyncing || !snapshot.scoped || pending === 0;
 }

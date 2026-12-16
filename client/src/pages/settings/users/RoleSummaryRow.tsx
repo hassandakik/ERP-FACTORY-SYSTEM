@@ -95,12 +95,7 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
 
           {(isPOS || role.daybookEditDays > 0 || role.canSellNegativeStock) && (
             <div className="flex items-center gap-3 flex-wrap">
-              {isPOS && locationNames.length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3 shrink-0" />
-                  {locationNames.length === 1 ? locationNames[0] : `${locationNames.length} locations`}
-                </span>
-              )}
+              {renderPosLocations(isPOS, locationNames)}
               {isPOS && role.posStation && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Monitor className="h-3 w-3 shrink-0" />
@@ -188,5 +183,17 @@ export function RoleSummaryRow({ role, companyName, locationNames, isEditing, on
         </div>
       )}
     </div>
+  );
+}
+
+function renderPosLocations(isPOS: boolean, locationNames: string[]) {
+  return (
+    isPOS &&
+    locationNames.length > 0 && (
+      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <MapPin className="h-3 w-3 shrink-0" />
+        {locationNames.length === 1 ? locationNames[0] : `${locationNames.length} locations`}
+      </span>
+    )
   );
 }

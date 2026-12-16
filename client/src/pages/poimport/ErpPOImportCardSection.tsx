@@ -202,17 +202,7 @@ export function ErpPOImportCardSection({
                   </p>
                 </div>
               )}
-              {isNativeZmw && (
-                <div className="space-y-2">
-                  <Label>Historical USD/ZMW rate (ZMW per USD)</Label>
-                  <Input readOnly value={rateLoading ? "Loading approved rate..." : lockedRate || "No approved rate"} />
-                  <p className="text-xs text-muted-foreground">
-                    Original invoice prices remain ZMW; inventory, freight, goods-in-transit and parent postings use the
-                    locked USD base.
-                    {!lockedRate && !rateLoading ? " An approved company rate for the import date is required." : ""}
-                  </p>
-                </div>
-              )}
+              {renderZmwOptions(isNativeZmw, rateLoading, lockedRate)}
             </div>
 
             {Number(selectedContainer?.charges?.freight || 0) > 0 && parentFreightAccounts.length > 0 && (
@@ -262,5 +252,21 @@ export function ErpPOImportCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderZmwOptions(isNativeZmw: boolean, rateLoading: boolean, lockedRate: string | undefined) {
+  return (
+    isNativeZmw && (
+      <div className="space-y-2">
+        <Label>Historical USD/ZMW rate (ZMW per USD)</Label>
+        <Input readOnly value={rateLoading ? "Loading approved rate..." : lockedRate || "No approved rate"} />
+        <p className="text-xs text-muted-foreground">
+          Original invoice prices remain ZMW; inventory, freight, goods-in-transit and parent postings use the locked
+          USD base.
+          {!lockedRate && !rateLoading ? " An approved company rate for the import date is required." : ""}
+        </p>
+      </div>
+    )
   );
 }

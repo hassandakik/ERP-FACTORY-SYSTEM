@@ -58,16 +58,7 @@ export function validatePayment(input: MirroredPaymentInput) {
   if (!validCutoverDate(input.paymentDate)) rejectEdit("Invalid payment calendar date");
   validateRequestKey(input.requestKey);
   if (
-    !Number.isSafeInteger(input.relationshipId) ||
-    input.relationshipId < 1 ||
-    !input.confirmedSourceReceipt ||
-    !input.confirmedDestinationPayment ||
-    !input.transferReference ||
-    input.transferReference.trim().length < 5 ||
-    input.transferReference.length > 180 ||
-    !input.confirmationEvidence ||
-    input.confirmationEvidence.trim().length < 8 ||
-    input.confirmationEvidence.length > 2000 ||
+    hasInvalidRelationship(input) ||
     !input.reason?.trim() ||
     input.reason.trim().length < 3 ||
     input.reason.length > 1000 ||
@@ -95,22 +86,7 @@ export function validatePayment(input: MirroredPaymentInput) {
   } catch (error) {
     rejectEdit(error instanceof Error ? error.message : "Invalid monetary amount", "IC_PAYMENT_MONEY", 422);
   }
-  const unique = new Set(input.allocations.map((x) => x.tradeId));
-  if (unique.size !== input.allocations.length)
-    rejectEdit("Each chosen PO may appear only once", "IC_PAYMENT_DUPLICATE_PO", 422);
-  for (const item of input.allocations) {
-    if (
-      !Number.isSafeInteger(item.tradeId) ||
-      item.tradeId < 1 ||
-      !Number.isSafeInteger(item.expectedVersion) ||
-      item.expectedVersion < 1 ||
-      typeof item.amount !== "string" ||
-      !/^\d+(?:\.\d{1,2})?$/.test(item.amount) ||
-      !cents(item.amount).gt(0)
-    ) {
-      rejectEdit("PO allocation must be positive, cent-exact and versioned", "IC_PAYMENT_ALLOCATION", 422);
-    }
-  }
+  collectUniqueIds(input);
   exactManualAllocation(
     base,
     input.allocations.map((a) => cents(a.amount)),
@@ -283,4 +259,38 @@ export async function checkChosenPos(
     available.push(due);
   }
   exactManualAllocation(cents(base), amounts, available);
+}
+
+function collectUniqueIds(input: MirroredPaymentInput) {
+  const unique = new Set(input.allocations.map((x) => x.tradeId));
+  if (unique.size !== input.allocations.length)
+    rejectEdit("Each chosen PO may appear only once", "IC_PAYMENT_DUPLICATE_PO", 422);
+  for (const item of input.allocations) {
+    if (
+      !Number.isSafeInteger(item.tradeId) ||
+      item.tradeId < 1 ||
+      !Number.isSafeInteger(item.expectedVersion) ||
+      item.expectedVersion < 1 ||
+      typeof item.amount !== "string" ||
+      !/^\d+(?:\.\d{1,2})?$/.test(item.amount) ||
+      !cents(item.amount).gt(0)
+    ) {
+      rejectEdit("PO allocation must be positive, cent-exact and versioned", "IC_PAYMENT_ALLOCATION", 422);
+    }
+  }
+}
+
+function hasInvalidRelationship(input: MirroredPaymentInput) {
+  return (
+    !Number.isSafeInteger(input.relationshipId) ||
+    input.relationshipId < 1 ||
+    !input.confirmedSourceReceipt ||
+    !input.confirmedDestinationPayment ||
+    !input.transferReference ||
+    input.transferReference.trim().length < 5 ||
+    input.transferReference.length > 180 ||
+    !input.confirmationEvidence ||
+    input.confirmationEvidence.trim().length < 8 ||
+    input.confirmationEvidence.length > 2000
+  );
 }

@@ -124,8 +124,7 @@ async function guardContainerOffload(req: Request, res: Response, next: NextFunc
       [companyId]
     );
     const explicitParentCompanyId = Number(parentResult.rows[0]?.parent_company_id);
-    const parentCompanyId =
-      Number.isInteger(explicitParentCompanyId) && explicitParentCompanyId > 0 ? explicitParentCompanyId : null;
+    const parentCompanyId = getParentCompanyId(explicitParentCompanyId);
 
     const parentAgentIds = collectContainerOffloadParentAgentIds(req.body ?? {});
     if (parentAgentIds.length > 0 && parentCompanyId) {
@@ -204,4 +203,8 @@ export function registerContainerOffloadLifecycleGuard(app: Express): void {
   app.patch("/api/containers/:id/offload", requireAuth, requireRole("Admin"), (req, res, next) => {
     void guardContainerOffload(req, res, next);
   });
+}
+
+function getParentCompanyId(explicitParentCompanyId: number) {
+  return Number.isInteger(explicitParentCompanyId) && explicitParentCompanyId > 0 ? explicitParentCompanyId : null;
 }

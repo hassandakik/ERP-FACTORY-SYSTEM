@@ -161,8 +161,7 @@ export async function updatePurchaseVoucherTx(
     totalAmount:
       finalEntries.length > 0 ? sumMoney(finalEntries.map((e) => e.debitAmount)).toFixed(2) : totalAmount.toFixed(2),
   };
-  if (voucherDate !== undefined) voucherUpdates.voucherDate = voucherDate;
-  if (description !== undefined) voucherUpdates.description = description;
+  setVoucherDate(voucherDate, voucherUpdates, description);
   const updatedRows = await tx.update(vouchers).set(voucherUpdates).where(eq(vouchers.id, id)).returning();
   // Perpetual inventory (wave 8.2): goods in transit follows the edited PO voucher.
   await syncPurchaseOrderGitTx(tx, existingVoucher.companyId, po.id);
@@ -199,4 +198,13 @@ export async function updatePurchaseVoucherTx(
     extra: { ..._purChanges, ..._itemDiff },
   });
   return updatedRows;
+}
+
+function setVoucherDate(
+  voucherDate: string | undefined,
+  voucherUpdates: VoucherUpdate,
+  description: string | undefined
+) {
+  if (voucherDate !== undefined) voucherUpdates.voucherDate = voucherDate;
+  if (description !== undefined) voucherUpdates.description = description;
 }

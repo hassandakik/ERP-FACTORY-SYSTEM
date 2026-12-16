@@ -77,13 +77,7 @@ export function assertStrictSchema(schema: z.ZodType, where: string, seen = new 
 
   switch (def.type) {
     case "object": {
-      const catchall = def.catchall as { _zod?: { def?: { type?: string } } } | undefined;
-      if (catchall?._zod?.def?.type !== "never") {
-        throw new Error(
-          `validateRequest: ${where} is a non-strict object schema. Use z.strictObject(...) or .strict() so unknown fields are rejected.`
-        );
-      }
-      for (const [key, child] of Object.entries(def.shape as Record<string, unknown>)) recurse(child, `.${key}`);
+      validateCatchallDef(def, where, recurse);
       return;
     }
     case "array":
@@ -284,3 +278,17 @@ export const clientRequestId = z.string().optional();
 
 /** For protected writes that take no body: none, `{}`, or the fetch guard's `{ clientRequestId }`. */
 export const identityOnlyBody = z.union([z.undefined(), z.strictObject({ clientRequestId })]);
+
+function validateCatchallDef(
+  def: Record<string, unknown> & { type: string },
+  where: string,
+  recurse: (child: unknown, suffix: string) => void
+) {
+  const catchall = def.catchall as { _zod?: { def?: { type?: string } } } | undefined;
+  if (catchall?._zod?.def?.type !== "never") {
+    throw new Error(
+      `validateRequest: ${where} is a non-strict object schema. Use z.strictObject(...) or .strict() so unknown fields are rejected.`
+    );
+  }
+  for (const [key, child] of Object.entries(def.shape as Record<string, unknown>)) recurse(child, `.${key}`);
+}

@@ -81,14 +81,13 @@ export function AdjustmentItemCell({
         onKeyDown={(e) => {
           if (e.key === "ArrowUp" && !e.shiftKey) {
             e.preventDefault();
-            if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
-              setAdjustmentHighlightedIndex(Math.max(0, adjustmentHighlightedIndex - 1));
-            else if (index > 0) {
-              const prev = document.querySelector(
-                `[data-testid="input-adjustment-item-${index - 1}"]`
-              ) as HTMLInputElement;
-              if (prev) prev.focus();
-            }
+            applySidebarAdjustment(
+              showAdjustmentSidebar,
+              filteredAdjustmentItems,
+              setAdjustmentHighlightedIndex,
+              adjustmentHighlightedIndex,
+              index
+            );
           } else if (e.key === "ArrowDown" && !e.shiftKey) {
             e.preventDefault();
             if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
@@ -135,4 +134,25 @@ export function AdjustmentItemCell({
       />
     </div>
   );
+}
+
+function applySidebarAdjustment(
+  showAdjustmentSidebar: boolean,
+  filteredAdjustmentItems: {
+    stockItemId: number;
+    stockItemCode: string;
+    stockItemName: string;
+    quantity: string;
+    averageRate: string;
+  }[],
+  setAdjustmentHighlightedIndex: Dispatch<SetStateAction<number>>,
+  adjustmentHighlightedIndex: number,
+  index: number
+) {
+  if (showAdjustmentSidebar && filteredAdjustmentItems.length > 0)
+    setAdjustmentHighlightedIndex(Math.max(0, adjustmentHighlightedIndex - 1));
+  else if (index > 0) {
+    const prev = document.querySelector(`[data-testid="input-adjustment-item-${index - 1}"]`) as HTMLInputElement;
+    if (prev) prev.focus();
+  }
 }

@@ -153,14 +153,13 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       // 401/403 → invalidate cached token so next attempt re-fetches
-      if (res.status === 401 || res.status === 403) _token = null;
-      throw new Error(`Maersk API HTTP ${res.status}: ${body.slice(0, 200)}`);
+      validateTokenResponse(res, body);
     }
 
     const raw: unknown = await res.json();
 
     // Response is usually an array; normalise to the first entry.
-    const entry = Array.isArray(raw) ? raw[0] : raw;
+    const entry = getEntry(raw);
     if (!entry) throw new Error("Maersk returned empty response");
 
     // Events may be on entry.events or entry.containers[0].events
@@ -205,22 +204,35 @@ export async function track(containerNumber: string): Promise<CarrierTrackResult
       raw,
     };
   } catch (err: unknown) {
-    if (getErrorMessage(err)?.includes("401") || getErrorMessage(err)?.includes("403")) {
-      _token = null;
-    }
-    return {
-      success: false,
-      provider: "maersk",
-      carrier: "MAERSK",
-      containerNumber,
-      latestStatus: null,
-      latestLocation: null,
-      latestEventDate: null,
-      latestDescription: null,
-      eta: null,
-      events: [],
-      raw: null,
-      error: getErrorMessage(err) ?? "maersk_api_error",
-    };
+    return handleTokenFailure(err, containerNumber);
   }
+}
+
+function handleTokenFailure(err: unknown, containerNumber: string) {
+  if (getErrorMessage(err)?.includes("401") || getErrorMessage(err)?.includes("403")) {
+    _token = null;
+  }
+  return {
+    success: false,
+    provider: "maersk",
+    carrier: "MAERSK",
+    containerNumber,
+    latestStatus: null,
+    latestLocation: null,
+    latestEventDate: null,
+    latestDescription: null,
+    eta: null,
+    events: [],
+    raw: null,
+    error: getErrorMessage(err) ?? "maersk_api_error",
+  };
+}
+
+function validateTokenResponse(res: Response, body: string) {
+  if (res.status === 401 || res.status === 403) _token = null;
+  throw new Error(`Maersk API HTTP ${res.status}: ${body.slice(0, 200)}`);
+}
+
+function getEntry(raw: unknown) {
+  return Array.isArray(raw) ? raw[0] : raw;
 }

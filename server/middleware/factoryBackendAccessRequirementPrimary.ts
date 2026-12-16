@@ -20,15 +20,32 @@ import {
   attendanceRequirement,
 } from "./factoryBackendAccessRequirementHelpers";
 
+import { walletAndLayoutAccess, costCenterAccess, accountingAccess } from "./factoryFinanceAccess";
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
+  return (
+    attendanceAccess(req, path) ??
+    dispatchMessageAccess(req, path) ??
+    operationalAccess(path) ??
+    importAndRepairAccess(path) ??
+    payrollAccess(path) ??
+    workerAndShippingAccess(req, path) ??
+    financeAndSettingsAccess(req, path)
+  );
+}
+function financeAndSettingsAccess(req: Request, path: string) {
+  return (
+    walletAndLayoutAccess(req, path) ??
+    settingsAccess(req, path) ??
+    productAccess(req, path) ??
+    productionReportAccess(req, path) ??
+    costCenterAccess(req, path) ??
+    accountingAccess(path)
+  );
+}
+function attendanceAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Attendance is an active-company exception in factoryRoutes.ts. Keep its
   // authorization tied to the Attendance tabs rather than the admin Settings page.
-  if (
-    hasPrefix(path, "/attendance") ||
-    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
-      String(req.query.page || req.body?.page || "") === "attendance") ||
-    (hasPrefix(path, "/settings") && String(req.query.scope || "") === "attendance")
-  ) {
+  if (isAttendanceRequest(req, path)) {
     // The monthly Workers Report offers an attendance editor. Permit its
     // existing report-tab permission as an alternative for the same bulk save.
     // Existing-record and historical-date Admin approval rules still apply.
@@ -37,7 +54,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     }
     return attendanceRequirement();
   }
-
+  return null;
+}
+function dispatchMessageAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   if (path === "/send-weekly-report-whatsapp") {
     return requirement("factory/production-report");
   }
@@ -50,7 +69,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     }
     return requirement("factory/raw-materials");
   }
-
+  return null;
+}
+function operationalAccess(path: string): FactoryApiAccessRequirement | null {
   if (hasPrefix(path, "/master-bales")) {
     return requirement("factory/bales-hub");
   }
@@ -76,6 +97,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
       requirement("factory/intelligence/production-hub", ["hide_tab_production_intel_container_tracking"])
     );
   }
+  return null;
+}
+function importAndRepairAccess(path: string): FactoryApiAccessRequirement | null {
   if (
     hasPrefix(path, "/bale-products/arabic-import") ||
     hasPrefix(path, "/french-catalog/import") ||
@@ -101,7 +125,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/suppliers/fx-diagnostic")) {
     return requirement("factory/parties", ["hide_tab_parties_suppliers"]);
   }
-
+  return null;
+}
+function payrollAccess(path: string): FactoryApiAccessRequirement | null {
   // Employee sub-tabs are separate API families rather than /employees children.
   if (hasPrefix(path, "/employee-payroll-preview")) {
     return requirement("factory/payroll-hub", [PAYROLL_EMPLOYEES, EMPLOYEES_PAYROLL]);
@@ -118,7 +144,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/worker-bonuses")) {
     return requirement("factory/payroll-hub", [PAYROLL_WORKERS, "hide_tab_workers_bonuses"]);
   }
-
+  return null;
+}
+function workerAndShippingAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Worker categories/pickers are intentionally shared by Stock Entry,
   // Production Targets and Worker management. Requiring only one parent page
   // would incorrectly break the other two permitted surfaces.
@@ -143,58 +171,37 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   ) {
     return requirement("factory/production-report", ["hide_tab_overview_shipping"]);
   }
-
-  // FX activation, conversion and reversal belong to Accounts. Reading the
-  // wallet for Pay From and posting a USD-beneficiary settlement are also
-  // available to users permitted on Vouchers > Payment, not every FX write.
-  if (hasPrefix(path, "/fx-agent-wallets")) {
-    if (
-      (req.method === "GET" && path === "/fx-agent-wallets") ||
-      (req.method === "POST" && /^\/fx-agent-wallets\/\d+\/settle$/.test(path))
-    ) {
-      return anyOf(requirement("factory/accounts"), requirement("factory/vouchers", ["hide_tab_vouchers_payment"]));
-    }
-    return requirement("factory/accounts");
-  }
-  if (hasPrefix(path, "/net-position")) {
-    return requirement("factory/net-position-details");
-  }
-  // The presentation-only account layout is edited on Account Groups (Display
-  // Account Groups). The Accounts list and Net Position Details only read it
-  // to order their rows; saving it needs the Account Groups page.
-  if (path === "/account-display-layout") {
-    if (isWrite(req)) return requirement("factory/account-groups");
-    return anyOf(
-      requirement("factory/account-groups"),
-      requirement("factory/accounts", ["hide_tab_accounts_view"]),
-      requirement("factory/net-position-details")
-    );
-  }
-
+  return null;
+}
+function settingsAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Admin/configuration mutation surfaces. Operational reads of label assets,
   // customer logos and common Factory settings remain available to the pages
   // that render/print them; changing configuration requires Settings access.
   if (
+    [
+      "/admin-verify",
+      "/import-company-data",
+      "/export-company-data",
+      "/bilingual-snapshots/backfill",
+      "/bilingual-snapshots/diagnose",
+    ].includes(path) ||
     hasPrefix(path, "/users") ||
     hasPrefix(path, "/admin") ||
-    path === "/admin-verify" ||
-    path === "/import-company-data" ||
-    path === "/export-company-data" ||
     // The reviewed bale/mix re-cost (preview and Owner apply, wave 11) is a cost
     // repair like /repair-perkg-prices; the retired /bales/backfill-costs (410)
     // now falls to the Bales parent below.
     hasPrefix(path, "/bale-cost") ||
-    path === "/bilingual-snapshots/backfill" ||
-    path === "/bilingual-snapshots/diagnose" ||
-    (hasPrefix(path, "/settings") && isWrite(req)) ||
-    (hasPrefix(path, "/label-design-colors") && isWrite(req)) ||
-    (hasPrefix(path, "/label-banners") && isWrite(req)) ||
-    (hasPrefix(path, "/customer-logos") && isWrite(req)) ||
+    (["/settings", "/label-design-colors", "/label-banners", "/customer-logos"].some((prefix) =>
+      hasPrefix(path, prefix)
+    ) &&
+      isWrite(req)) ||
     (/^\/customers\/\d+\/logos(?:\/|$)/.test(path) && isWrite(req))
   ) {
     return requirement("factory/settings");
   }
-
+  return null;
+}
+function productAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // MHD product aliases are display-only; reads are available only to Factory
   // users authorized on at least one product-bearing page. Writes require Settings.
   if (path === "/mhd-view") {
@@ -219,7 +226,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/monthly-production-matrix")) {
     return requirement("factory/monthly-production-matrix");
   }
-
+  return null;
+}
+function productionReportAccess(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Production report detail APIs, including the legacy fallback behind the
   // pre-router SQL accelerator. The shared production-value endpoint is used by
   // multiple Overview surfaces, so bind explicit view requests to their owning
@@ -240,60 +249,13 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
   if (hasPrefix(path, "/bale-ledger") || hasPrefix(path, "/daily-report") || hasPrefix(path, "/weekly-report")) {
     return requirement("factory/production-report");
   }
-
-  // Cost Centers has three distinct data owners. A Voucher-only user may
-  // inspect voucher-backed allocations but NOT independent Factory Daybook
-  // expenses; Daybook-only access cannot inspect arbitrary voucher sources.
-  // The Finance workspace (Cost Centers or Accounts) can inspect both.
-  const costCenterPath = path.toLowerCase();
-  if (hasPrefix(costCenterPath, "/cost-centers")) {
-    const finance = anyOf(requirement("factory/cost-centers"), requirement("factory/accounts"));
-    // hasPrefix() appends the separator itself; these prefixes must not end in "/".
-    const isVoucherSource =
-      hasPrefix(costCenterPath, "/cost-centers/voucher") ||
-      hasPrefix(costCenterPath, "/cost-centers/allocations/voucher_entry");
-    if (isVoucherSource) {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/vouchers")
-      );
-    }
-    if (hasPrefix(costCenterPath, "/cost-centers/allocations/factory_daybook")) {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/daybook")
-      );
-    }
-    // Cost-center names are used by the authorized Voucher and Daybook
-    // pickers. A catalog GET contains no per-source expense amounts.
-    if (req.method.toUpperCase() === "GET" && costCenterPath === "/cost-centers") {
-      return anyOf(
-        requirement("factory/cost-centers"),
-        requirement("factory/accounts"),
-        requirement("factory/vouchers"),
-        requirement("factory/daybook")
-      );
-    }
-    // Historical previews/applications, expense reports, automation and
-    // center management require Finance page access, not a voucher/daybook
-    // page alone.
-    return finance;
-  }
-
-  // Accounting pages and their Factory-owned detail/actions.
-  if (hasPrefix(path, "/accounts") || hasPrefix(path, "/ledger-monthly") || hasPrefix(path, "/ledger-vouchers")) {
-    return requirement("factory/accounts");
-  }
-  if (hasPrefix(path, "/voucher-detail") || hasPrefix(path, "/factory-vouchers")) {
-    return requirement("factory/vouchers");
-  }
-  if (hasPrefix(path, "/daybook")) {
-    if (/\/edits(?:\/|$)/.test(path)) {
-      return requirement("factory/daybook", ["hide_tab_daybook_activity"]);
-    }
-    return requirement("factory/daybook", ["hide_tab_daybook_transactions"]);
-  }
   return null;
+}
+function isAttendanceRequest(req: Request, path: string) {
+  return (
+    hasPrefix(path, "/attendance") ||
+    ((path === "/staff-tracking" || path === "/staff-tracking/bulk") &&
+      String(req.query.page || req.body?.page || "") === "attendance") ||
+    (hasPrefix(path, "/settings") && String(req.query.scope || "") === "attendance")
+  );
 }

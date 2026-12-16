@@ -131,26 +131,13 @@ export async function buildCodeEditPrompt(
       );
       logger.info(`[ChatService] code_edit — read ${fp} (${totalLines} lines${truncated ? ", truncated" : ""})`);
     } catch {
-      contentBlocks.push(`File \`${fp}\` does not exist yet — you will be creating it.`);
-      if (!codeReadFiles.includes(fp)) codeReadFiles.push(fp);
+      appendFileContext(contentBlocks, fp, codeReadFiles);
     }
   }
 
   // Pathless edit: infer candidate file by grepping message keywords
   if (resolvedPaths.length === 0) {
-    const keywords = [
-      ...new Set(
-        (
-          (userMessage.match(
-            /\b[A-Z][a-zA-Z]{3,}\b|\b[a-z]{4,}(?:Form|Page|Component|Hook|Route|Schema|Type|Service|Helper|Utils?)\b/g
-          ) ?? []) as string[]
-        ).concat(
-          (userMessage.match(
-            /\b(?:voucher|invoice|payment|receipt|stock|pos|purchase|sale|customer|supplier|company|user|auth|chat)\b/gi
-          ) ?? []) as string[]
-        )
-      ),
-    ].slice(0, 4);
+    const keywords = getKeywords(userMessage);
 
     let grepResults = "";
     for (const kw of keywords) {
@@ -190,7 +177,7 @@ export async function buildCodeEditPrompt(
     }
   }
 
-  const contentSection = contentBlocks.length > 0 ? "\n\n" + contentBlocks.join("\n\n") : "";
+  const contentSection = getContentSection(contentBlocks);
 
   const systemPrompt = `You are a senior TypeScript engineer on this ERP/POS project (React 18 + Express + Drizzle ORM + shadcn/ui). You MUST respond with ONLY a valid JSON object — no markdown, no explanation, ONLY raw JSON.
 
@@ -272,4 +259,29 @@ export function parseCodeEditResponse(
   }
 
   return { filePatchDrafts, finalResponse };
+}
+
+function getKeywords(userMessage: string) {
+  return [
+    ...new Set(
+      (
+        (userMessage.match(
+          /\b[A-Z][a-zA-Z]{3,}\b|\b[a-z]{4,}(?:Form|Page|Component|Hook|Route|Schema|Type|Service|Helper|Utils?)\b/g
+        ) ?? []) as string[]
+      ).concat(
+        (userMessage.match(
+          /\b(?:voucher|invoice|payment|receipt|stock|pos|purchase|sale|customer|supplier|company|user|auth|chat)\b/gi
+        ) ?? []) as string[]
+      )
+    ),
+  ].slice(0, 4);
+}
+
+function getContentSection(contentBlocks: string[]) {
+  return contentBlocks.length > 0 ? "\n\n" + contentBlocks.join("\n\n") : "";
+}
+
+function appendFileContext(contentBlocks: string[], fp: string, codeReadFiles: string[]) {
+  contentBlocks.push(`File \`${fp}\` does not exist yet — you will be creating it.`);
+  if (!codeReadFiles.includes(fp)) codeReadFiles.push(fp);
 }

@@ -92,7 +92,9 @@ export async function verifySupervisorPassword(password: string, hash: string): 
 }
 
 export async function recalculateOrderTotals(
-  dbConn: DatabaseOrTransaction, orderId: number, postedPrices?: ReadonlyMap<number, string>
+  dbConn: DatabaseOrTransaction,
+  orderId: number,
+  postedPrices?: ReadonlyMap<number, string>
 ) {
   const bales = await dbConn.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
 
@@ -111,14 +113,7 @@ export async function recalculateOrderTotals(
       })
       .from(customerProformaLines)
       .where(eq(customerProformaLines.proformaId, order.proformaIdUsed));
-    for (const pl of pLines) {
-      if (pl.articleCode) {
-        proformaPricing.set(pl.articleCode.toLowerCase(), {
-          pricingMode: pl.pricingMode ?? "per_bale",
-          pricePerKg: pl.pricePerKg ?? null,
-        });
-      }
-    }
+    indexProformaLines(pLines, proformaPricing);
     // Supplements are scoped to this order, and override per-kg pricing
     // only here. The master proforma stays untouched for sibling loadings.
     const extras = resultRows<{ article_code: string }>(
@@ -139,8 +134,13 @@ export async function recalculateOrderTotals(
   const grouped: Record<
     string,
     {
-      articleCode: string; baleName: string; qty: number; totalWeight: Decimal; totalPrice: Decimal;
-      postedWeight: Decimal; postedPrice: Decimal;
+      articleCode: string;
+      baleName: string;
+      qty: number;
+      totalWeight: Decimal;
+      totalPrice: Decimal;
+      postedWeight: Decimal;
+      postedPrice: Decimal;
     }
   > = {};
   for (const b of bales) {
@@ -281,4 +281,18 @@ export function checkFactoryAdmin(req: import("express").Request, res: import("e
     requiresAdminOverride: true,
   });
   return false;
+}
+
+function indexProformaLines(
+  pLines: { articleCode: string; pricingMode: string; pricePerKg: string | null }[],
+  proformaPricing: Map<string, { pricingMode: string; pricePerKg: string | null }>
+) {
+  for (const pl of pLines) {
+    if (pl.articleCode) {
+      proformaPricing.set(pl.articleCode.toLowerCase(), {
+        pricingMode: pl.pricingMode ?? "per_bale",
+        pricePerKg: pl.pricePerKg ?? null,
+      });
+    }
+  }
 }

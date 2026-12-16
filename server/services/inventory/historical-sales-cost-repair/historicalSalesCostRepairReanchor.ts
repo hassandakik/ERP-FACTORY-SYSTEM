@@ -66,7 +66,7 @@ export function resolveRewindBranchesAndReanchor({
   // V45: a legacy sale rewound on the primary path is priced only when every
   // surviving branch reached the same cost for it.
   for (const [key, primaryHistory] of primaryHistoryByKey) {
-    const alternates = [...(rewindAlternates.get(key) ?? []), ...(finishedAlternates.get(key) ?? [])];
+    const alternates = getAlternates(rewindAlternates, key, finishedAlternates);
     const overflow = branchOverflowKeys.has(key);
     if (alternates.length === 0 && !overflow) continue;
     const [, locationIdText, stockItemIdText] = key.split(":");
@@ -86,7 +86,7 @@ export function resolveRewindBranchesAndReanchor({
         code: "CHECKPOINT_REWIND_COST_NOT_UNIQUE",
         status: "block",
         expected: proposal.proposedCostPrice,
-        actual: overflow ? "branch limit" : (disagreeing?.history.get(salesItemId)?.proposedCostPrice ?? "unreached"),
+        actual: getActual(overflow, disagreeing, salesItemId),
         detail: `Sales item ${salesItemId} has a different cost on another exact rewind branch`,
       });
     }
@@ -229,4 +229,16 @@ export function resolveRewindBranchesAndReanchor({
       }`,
     });
   }
+}
+
+function getAlternates(
+  rewindAlternates: Map<string, RewindAlternate[]>,
+  key: string,
+  finishedAlternates: Map<string, RewindAlternate[]>
+) {
+  return [...(rewindAlternates.get(key) ?? []), ...(finishedAlternates.get(key) ?? [])];
+}
+
+function getActual(overflow: boolean, disagreeing: RewindAlternate | undefined, salesItemId: number) {
+  return overflow ? "branch limit" : (disagreeing?.history.get(salesItemId)?.proposedCostPrice ?? "unreached");
 }

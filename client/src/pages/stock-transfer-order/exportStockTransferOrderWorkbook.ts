@@ -131,64 +131,14 @@ export async function exportStockTransferOrderWorkbook({
   const row3 = worksheet.addRow(["", "DATE :", exportDate, ...(includeCost ? ["", ""] : [])]);
   row3.height = 22;
   if (numCols === 3) row3.getCell(1).border = thinBorder;
-  const row3Cell2 = row3.getCell(2);
-  row3Cell2.font = { bold: true, size: 12 };
-  row3Cell2.alignment = { horizontal: "right", vertical: "middle" };
-  row3Cell2.border = thinBorder;
-  const row3Cell3 = row3.getCell(3);
-  row3Cell3.font = { bold: true, size: 12 };
-  row3Cell3.alignment = { horizontal: "center", vertical: "middle" };
-  row3Cell3.border = thinBorder;
-  if (includeCost) {
-    row3.getCell(4).border = thinBorder;
-    row3.getCell(5).border = thinBorder;
-  }
-  if (numCols === 3) worksheet.mergeCells("A2:A3");
+  styleSubheading(row3, thinBorder, includeCost, numCols, worksheet);
 
   const columnHeaders = ["ITEM  NAME", "LOCATION", "Quantity", ...(includeCost ? ["Rate", "Amount"] : [])];
   const row4 = worksheet.addRow(columnHeaders);
-  row4.height = 22;
-  for (let column = 1; column <= numCols; column += 1) {
-    const cell = row4.getCell(column);
-    cell.fill = {
-      type: "pattern",
-      pattern: "solid",
-      fgColor: { argb: COL_HDR_BG },
-    };
-    cell.font = { bold: true, size: 12, color: { argb: BLACK } };
-    cell.alignment = {
-      horizontal: column === 1 ? "left" : "center",
-      vertical: "middle",
-    };
-    cell.border = thinBorder;
-  }
+  styleColumnHeaders(row4, numCols, COL_HDR_BG, BLACK, thinBorder);
 
   for (const group of locationGroups) {
-    for (const item of group.items) {
-      const values: (string | number)[] = [
-        item.stockItemName,
-        item.sourceLocationName,
-        item.quantity,
-        ...(includeCost ? [item.rate, item.quantity * item.rate] : []),
-      ];
-      const dataRow = worksheet.addRow(values);
-      dataRow.height = 22;
-      dataRow.getCell(1).font = { size: 12 };
-      dataRow.getCell(1).alignment = { horizontal: "left", vertical: "middle" };
-      dataRow.getCell(2).font = { size: 12 };
-      dataRow.getCell(2).alignment = { horizontal: "center", vertical: "middle" };
-      dataRow.getCell(3).font = { size: 12 };
-      dataRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
-      if (includeCost) {
-        dataRow.getCell(4).font = { size: 12 };
-        dataRow.getCell(4).numFmt = "#,##0.00";
-        dataRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
-        dataRow.getCell(5).font = { size: 12 };
-        dataRow.getCell(5).numFmt = "#,##0.00";
-        dataRow.getCell(5).alignment = { horizontal: "right", vertical: "middle" };
-      }
-      applyBorder(dataRow, numCols);
-    }
+    writeGroupRows(group, includeCost, worksheet, applyBorder, numCols);
 
     const groupQuantity = group.items.reduce((sum, item) => sum + item.quantity, 0);
     const groupAmount = group.items.reduce((sum, item) => sum + item.quantity * item.rate, 0);
@@ -259,4 +209,84 @@ export async function exportStockTransferOrderWorkbook({
   await writeFile(workbook, fileName);
 
   return { fileName, itemCount: orderItems.length };
+}
+
+function writeGroupRows(
+  group: { locationName: string; items: OrderItem[]; locationId: number },
+  includeCost: boolean,
+  worksheet: ExcelJS.Worksheet,
+  applyBorder: (row: ExcelJS.Row, columns: number) => void,
+  numCols: 3 | 5
+) {
+  for (const item of group.items) {
+    const values: (string | number)[] = [
+      item.stockItemName,
+      item.sourceLocationName,
+      item.quantity,
+      ...(includeCost ? [item.rate, item.quantity * item.rate] : []),
+    ];
+    const dataRow = worksheet.addRow(values);
+    dataRow.height = 22;
+    dataRow.getCell(1).font = { size: 12 };
+    dataRow.getCell(1).alignment = { horizontal: "left", vertical: "middle" };
+    dataRow.getCell(2).font = { size: 12 };
+    dataRow.getCell(2).alignment = { horizontal: "center", vertical: "middle" };
+    dataRow.getCell(3).font = { size: 12 };
+    dataRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
+    if (includeCost) {
+      dataRow.getCell(4).font = { size: 12 };
+      dataRow.getCell(4).numFmt = "#,##0.00";
+      dataRow.getCell(4).alignment = { horizontal: "right", vertical: "middle" };
+      dataRow.getCell(5).font = { size: 12 };
+      dataRow.getCell(5).numFmt = "#,##0.00";
+      dataRow.getCell(5).alignment = { horizontal: "right", vertical: "middle" };
+    }
+    applyBorder(dataRow, numCols);
+  }
+}
+
+function styleSubheading(
+  row3: ExcelJS.Row,
+  thinBorder: Partial<ExcelJS.Borders>,
+  includeCost: boolean,
+  numCols: 3 | 5,
+  worksheet: ExcelJS.Worksheet
+) {
+  const row3Cell2 = row3.getCell(2);
+  row3Cell2.font = { bold: true, size: 12 };
+  row3Cell2.alignment = { horizontal: "right", vertical: "middle" };
+  row3Cell2.border = thinBorder;
+  const row3Cell3 = row3.getCell(3);
+  row3Cell3.font = { bold: true, size: 12 };
+  row3Cell3.alignment = { horizontal: "center", vertical: "middle" };
+  row3Cell3.border = thinBorder;
+  if (includeCost) {
+    row3.getCell(4).border = thinBorder;
+    row3.getCell(5).border = thinBorder;
+  }
+  if (numCols === 3) worksheet.mergeCells("A2:A3");
+}
+
+function styleColumnHeaders(
+  row4: ExcelJS.Row,
+  numCols: 3 | 5,
+  COL_HDR_BG: "FFD4E89E",
+  BLACK: "FF000000",
+  thinBorder: Partial<ExcelJS.Borders>
+) {
+  row4.height = 22;
+  for (let column = 1; column <= numCols; column += 1) {
+    const cell = row4.getCell(column);
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: COL_HDR_BG },
+    };
+    cell.font = { bold: true, size: 12, color: { argb: BLACK } };
+    cell.alignment = {
+      horizontal: column === 1 ? "left" : "center",
+      vertical: "middle",
+    };
+    cell.border = thinBorder;
+  }
 }

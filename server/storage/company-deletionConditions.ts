@@ -48,29 +48,7 @@ export function buildDeletionConditions(
 
   // Also honor direct company foreign keys whose column happens not to use the
   // conventional *_company_id naming pattern.
-  for (const foreignKey of foreignKeys) {
-    if (
-      foreignKey.parentTable !== "companies" ||
-      foreignKey.parentColumns.length !== 1 ||
-      foreignKey.parentColumns[0] !== "id" ||
-      foreignKey.childColumns.length !== 1
-    ) {
-      continue;
-    }
-
-    const childColumn = foreignKey.childColumns[0];
-    if (childColumn === "company_id") continue;
-    const metadata = columnsByTable.get(foreignKey.childTable)?.get(childColumn);
-    if (!metadata) continue;
-
-    if (metadata.notNull) {
-      addCondition(conditions, queue, foreignKey.childTable, `${quoteIdent(childColumn)} = $1`, [
-        foreignKey.childTable,
-      ]);
-    } else {
-      rememberNullableReference(foreignKey.childTable, childColumn);
-    }
-  }
+  collectForeignKeys(foreignKeys, columnsByTable, conditions, queue, rememberNullableReference);
 
   const childrenByParent = new Map<string, ForeignKey[]>();
   for (const foreignKey of foreignKeys) {
@@ -102,4 +80,36 @@ export function buildDeletionConditions(
   }
 
   return { conditions, nullableReferences: [...nullableReferences.values()] };
+}
+
+function collectForeignKeys(
+  foreignKeys: ForeignKey[],
+  columnsByTable: Map<string, Map<string, { notNull: boolean }>>,
+  conditions: Map<string, Map<string, string[]>>,
+  queue: PendingCondition[],
+  rememberNullableReference: (table: string, column: string) => void
+) {
+  for (const foreignKey of foreignKeys) {
+    if (
+      foreignKey.parentTable !== "companies" ||
+      foreignKey.parentColumns.length !== 1 ||
+      foreignKey.parentColumns[0] !== "id" ||
+      foreignKey.childColumns.length !== 1
+    ) {
+      continue;
+    }
+
+    const childColumn = foreignKey.childColumns[0];
+    if (childColumn === "company_id") continue;
+    const metadata = columnsByTable.get(foreignKey.childTable)?.get(childColumn);
+    if (!metadata) continue;
+
+    if (metadata.notNull) {
+      addCondition(conditions, queue, foreignKey.childTable, `${quoteIdent(childColumn)} = $1`, [
+        foreignKey.childTable,
+      ]);
+    } else {
+      rememberNullableReference(foreignKey.childTable, childColumn);
+    }
+  }
 }

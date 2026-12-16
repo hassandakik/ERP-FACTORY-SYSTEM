@@ -129,10 +129,7 @@ export function buildCanonicalSalesReplay(
       const correctionRate = correctionDelta.lt(0)
         ? evidence.latestNegativeRate
         : (evidence.latestPositiveRate ?? evidence.latestNegativeRate);
-      const anchorMovement =
-        evidence.latestNegativeMovements[evidence.latestNegativeMovements.length - 1] ??
-        evidence.latestPositiveMovements[evidence.latestPositiveMovements.length - 1] ??
-        evidence.movements[evidence.movements.length - 1];
+      const anchorMovement = getAnchorMovement(evidence);
 
       if (!correctionRate || evidence.anchorCanonicalId <= 0 || !anchorMovement) {
         checks.push({
@@ -190,4 +187,12 @@ export function buildCanonicalSalesReplay(
     (movement) => movement.sourceType !== "pos-sale"
   );
   return { directCanonicalProposals, saleQuantityByEvidenceKey, canonicalForReplay, normalizedCanonicalPosReplay };
+}
+
+function getAnchorMovement(evidence: CanonicalSaleEvidence) {
+  return (
+    evidence.latestNegativeMovements[evidence.latestNegativeMovements.length - 1] ??
+    evidence.latestPositiveMovements[evidence.latestPositiveMovements.length - 1] ??
+    evidence.movements[evidence.movements.length - 1]
+  );
 }

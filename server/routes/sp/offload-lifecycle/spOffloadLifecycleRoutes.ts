@@ -96,13 +96,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             FOR UPDATE
           `)
           ).rows;
-          if (!container || container.status !== "offloaded") {
-            throw new SpLifecycleError(
-              "Only the currently offloaded container can be reversed.",
-              "SP_LIFECYCLE_CONFLICT",
-              409
-            );
-          }
+          validateOffloadedContainer(container);
 
           const movements = await loadSpOffloadMovementsForReversal(tx, { companyId, offloadId, offload });
 
@@ -206,13 +200,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               .where(and(eq(spStockMovements.id, movement.id), eq(spStockMovements.companyId, companyId)));
           }
 
-          const notes = appendSpLifecycleNote({
-            existingNotes: container.notes,
-            action: "OFFLOAD REVERSED",
-            reason,
-            username: req.user?.username ?? req.session?.username,
-            date: reversalDate,
-          });
+          const notes = getNotes(container, reason, req, reversalDate);
           await tx
             .update(spContainers)
             .set({ status: "open", notes })
@@ -287,5 +275,21 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
+  });
+}
+
+function validateOffloadedContainer(container: RawQueryRow<SpContainerRow>) {
+  if (!container || container.status !== "offloaded") {
+    throw new SpLifecycleError("Only the currently offloaded container can be reversed.", "SP_LIFECYCLE_CONFLICT", 409);
+  }
+}
+
+function getNotes(container: RawQueryRow<SpContainerRow>, reason: string, req: Request, reversalDate: string) {
+  return appendSpLifecycleNote({
+    existingNotes: container.notes,
+    action: "OFFLOAD REVERSED",
+    reason,
+    username: req.user?.username ?? req.session?.username,
+    date: reversalDate,
   });
 }

@@ -79,9 +79,7 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
         const parsedManualRates: Record<number, number> = {};
         if (manualRates && typeof manualRates === "object") {
           for (const [key, value] of Object.entries(manualRates)) {
-            const id = parseInt(key);
-            const rate = parseMoneyInput(value as string)?.toNumber() ?? NaN;
-            if (!isNaN(id) && !isNaN(rate) && rate > 0) parsedManualRates[id] = rate;
+            applySourceRate(key, value, parsedManualRates);
           }
         }
 
@@ -164,4 +162,10 @@ export function registerRawStockZeroCostSourceRoutes(app: Express) {
       }
     }
   );
+}
+
+function applySourceRate(key: string, value: unknown, parsedManualRates: Record<number, number>) {
+  const id = parseInt(key);
+  const rate = parseMoneyInput(value as string)?.toNumber() ?? NaN;
+  if (!isNaN(id) && !isNaN(rate) && rate > 0) parsedManualRates[id] = rate;
 }

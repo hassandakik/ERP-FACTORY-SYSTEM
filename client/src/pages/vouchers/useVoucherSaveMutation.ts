@@ -117,9 +117,7 @@ export function useVoucherSaveMutation({
         }
         const eur = new Decimal(fxWalletDraft.eurBalance);
         const bookUsd = new Decimal(fxWalletDraft.bookUsd);
-        if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
-          throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
-        }
+        validateEuroAmount(eur, bookUsd);
         draftRate = eur.div(bookUsd).toDecimalPlaces(10).toFixed(10);
       }
       const voucherType = activeTab === "payment" ? "Payment" : "Receipt";
@@ -259,4 +257,10 @@ export function useVoucherSaveMutation({
       });
     },
   });
+}
+
+function validateEuroAmount(eur: Decimal, bookUsd: Decimal) {
+  if (!eur.isFinite() || !bookUsd.isFinite() || eur.lte(0) || bookUsd.lte(0)) {
+    throw new Error("FX agent wallet book basis is unavailable for the Optional draft");
+  }
 }

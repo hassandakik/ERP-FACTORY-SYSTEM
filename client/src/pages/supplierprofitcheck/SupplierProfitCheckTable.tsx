@@ -107,15 +107,7 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
   const rowClass = [
     row.unresolved
       ? "border-s-2 border-s-warning bg-warning-soft"
-      : isLosing
-        ? "border-s-2 border-s-destructive bg-destructive-soft"
-        : isNoGroupPrice
-          ? "border-s-2 border-s-warning bg-warning-soft"
-          : isNoData
-            ? "bg-warning-soft"
-            : index % 2 === 1
-              ? "bg-muted/20"
-              : "",
+      : lossBorderClass(isLosing, isNoGroupPrice, isNoData, index),
     "hover:bg-muted/40 transition-colors",
   ].join(" ");
 
@@ -235,4 +227,16 @@ function SupplierProfitTailCells({ row, model }: { row: ComputedRow; model: Prof
       )}
     </>
   );
+}
+
+function lossBorderClass(isLosing: boolean, isNoGroupPrice: boolean, isNoData: boolean, index: number) {
+  return isLosing
+    ? "border-s-2 border-s-destructive bg-destructive-soft"
+    : isNoGroupPrice
+      ? "border-s-2 border-s-warning bg-warning-soft"
+      : isNoData
+        ? "bg-warning-soft"
+        : index % 2 === 1
+          ? "bg-muted/20"
+          : "";
 }

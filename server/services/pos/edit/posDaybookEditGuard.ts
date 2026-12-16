@@ -28,10 +28,7 @@ export async function validateLockedPosDaybookEdit(
       assignedLocationId: userCompanyRoles.assignedLocationId,
     })
     .from(userCompanyRoles)
-    .where(and(
-      eq(userCompanyRoles.companyId, params.currentCompanyId),
-      eq(userCompanyRoles.userId, params.userId)
-    ))
+    .where(and(eq(userCompanyRoles.companyId, params.currentCompanyId), eq(userCompanyRoles.userId, params.userId)))
     .limit(1);
   if (!role || !hasRolePermission(role.role, "pos.terminal") || role.viewOnly) {
     return {
@@ -43,11 +40,13 @@ export async function validateLockedPosDaybookEdit(
   const [location] = await tx
     .select({ id: userLocations.id })
     .from(userLocations)
-    .where(and(
-      eq(userLocations.userId, params.userId),
-      eq(userLocations.companyId, params.currentCompanyId),
-      eq(userLocations.locationId, Number(voucher.locationId))
-    ))
+    .where(
+      and(
+        eq(userLocations.userId, params.userId),
+        eq(userLocations.companyId, params.currentCompanyId),
+        eq(userLocations.locationId, Number(voucher.locationId))
+      )
+    )
     .limit(1);
   if (!voucher.locationId || (!location && role.assignedLocationId !== voucher.locationId)) {
     return {
@@ -72,6 +71,10 @@ export async function validateLockedPosDaybookEdit(
     };
   }
 
+  return checkOptionalVoucher(voucher, params);
+}
+
+function checkOptionalVoucher(voucher: VoucherRow, params: UpdatePosSaleParams) {
   if (voucher.optional) {
     return { status: 403, body: { code: "POS_SALE_OPTIONAL", message: posDaybookEditMessages.optionalSale } };
   }
@@ -85,10 +88,16 @@ export async function validateLockedPosDaybookEdit(
     body.paymentAccountType != null ||
     body.paymentAccountId != null
   ) {
-    return { status: 403, body: { code: "POS_SALE_EDIT_PAYMENT_LOCKED", message: posDaybookEditMessages.noPaymentChange } };
+    return {
+      status: 403,
+      body: { code: "POS_SALE_EDIT_PAYMENT_LOCKED", message: posDaybookEditMessages.noPaymentChange },
+    };
   }
   if (body.locationId != null && Number(body.locationId) !== voucher.locationId) {
-    return { status: 403, body: { code: "POS_SALE_EDIT_LOCATION_LOCKED", message: posDaybookEditMessages.locationLocked } };
+    return {
+      status: 403,
+      body: { code: "POS_SALE_EDIT_LOCATION_LOCKED", message: posDaybookEditMessages.locationLocked },
+    };
   }
   return null;
 }

@@ -14,7 +14,10 @@ import { writeDaybookEntry, getOrCreateLedgerAccount } from "../helpers/_helpers
 import { FactoryFxRateRequiredError } from "../../../services/factory/factoryDocumentFxRate";
 import { factorySuppliers, factoryContainers, insertFactoryContainerSchema } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  type FactoryVoucherLine,
+} from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { containerFreightFxRateToUsd } from "../../../services/factory/factoryVoucherEntryAmounts";
 import { syncContainerCommissionJournalTx } from "../../../services/factory/containerCommissionJournal";
@@ -63,7 +66,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
               .select({ name: factorySuppliers.name })
               .from(factorySuppliers)
               .where(eq(factorySuppliers.id, container.supplierId));
-            supplierNameForDesc = sup?.name || "";
+            supplierNameForDesc = getSupName(sup);
           }
           const kgForDesc = toMoney(container.totalKg).toNumber();
           const rateForDesc = toMoney(container.ratePerKg).toNumber();
@@ -71,7 +74,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
           const descParts = [
             container.containerNumber,
             supplierNameForDesc,
-            kgForDesc > 0 ? `${kgForDesc.toLocaleString()} kg` : null,
+            formatWeight(kgForDesc),
             rateForDesc > 0 ? `${rateForDesc} ${ccyForDesc}/kg` : null,
           ].filter(Boolean);
 
@@ -160,7 +163,7 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
             }
             await postFactoryVoucherTx(tx, {
               companyId,
-              voucherType: freightPaidBy === "own" ? "Payment" : "Journal",
+              voucherType: getVoucherType(freightPaidBy),
               voucherNumber: `FACTORY-FREIGHT-${container.id}`,
               voucherDate: container.arrivalDate || today,
               description: `Freight on container ${container.containerNumber}`,
@@ -213,4 +216,16 @@ export function registerFactoryContainerCreateRoutes(app: Express) {
       }
     }
   );
+}
+
+function getVoucherType(freightPaidBy: string) {
+  return freightPaidBy === "own" ? "Payment" : "Journal";
+}
+
+function formatWeight(kgForDesc: number) {
+  return kgForDesc > 0 ? `${kgForDesc.toLocaleString()} kg` : null;
+}
+
+function getSupName(sup: { name: string }) {
+  return sup?.name || "";
 }

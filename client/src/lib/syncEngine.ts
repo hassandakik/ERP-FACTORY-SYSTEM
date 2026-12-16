@@ -193,7 +193,7 @@ export async function runSync(): Promise<void> {
       `Sync done: ${successCount} ok, ${failCount} failed${conflictDetected ? ", conflicts detected" : ""}`
     );
   } catch (err) {
-    const msg = getErrorDetails(err).optionalMessage || "Sync error";
+    const msg = getMsg(err);
     await upsertGlobalSyncState({ status: "error", errorMessage: msg });
     emitSyncEvent({ syncing: false, error: msg });
     await appendSyncLog("error", `Sync error: ${msg}`);
@@ -214,4 +214,8 @@ async function loadResult() {
   return OFFLINE_MODE_ENABLED
     ? await (await import("./offline/durableOutbox")).deliverOfflineOperations()
     : { conflicts: 0 };
+}
+
+function getMsg(err: unknown) {
+  return getErrorDetails(err).optionalMessage || "Sync error";
 }

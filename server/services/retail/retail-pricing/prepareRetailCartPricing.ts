@@ -137,8 +137,7 @@ export function prepareRetailCartPricing(
       throw new Error("A price override cannot be combined with a line discount");
     }
     const promotion = normalizePromotion(line.promotion);
-    const untouched =
-      priceOverride === null && discount.type === "none" && promotion === null && !tax.enabled && !orderRequested;
+    const untouched = getUntouched(priceOverride, discount, promotion, tax, orderRequested);
 
     const base = priceOverride ?? listUnitPrice;
     const promotionAmountPerUnit = priceOverride === null ? promotionPerUnit(base, promotion) : 0;
@@ -230,4 +229,14 @@ export function prepareRetailCartPricing(
     });
   }
   return { taxRate, taxDivisor, working, orderDiscountCents };
+}
+
+function getUntouched(
+  priceOverride: number | null,
+  discount: { type: RetailLineDiscountInputType; value: number },
+  promotion: RetailPromotionMatch | null,
+  tax: RetailTaxInput,
+  orderRequested: boolean
+) {
+  return priceOverride === null && discount.type === "none" && promotion === null && !tax.enabled && !orderRequested;
 }

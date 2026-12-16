@@ -126,45 +126,7 @@ export async function serveCompactLocationSummaryProfile(
       .groupBy(inventory.locationId, stockGroups.id, stockGroups.code, stockGroups.name)
       .orderBy(sql`CASE WHEN ${stockGroups.id} IS NULL THEN 1 ELSE 0 END`, stockGroups.name);
 
-    const groups = new Map<number, CompactGroup>();
-    const grandTotals: Record<number, LocationCell> = {};
-
-    for (const row of rows) {
-      const locationId = Number(row.locationId);
-      const quantity = numeric(row.quantity);
-      const value = numeric(row.value);
-      const groupId = Number(row.groupId);
-
-      let group = groups.get(groupId);
-      if (!group) {
-        group = {
-          id: groupId,
-          code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
-          name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
-          locationData: {},
-          items: [],
-        };
-        groups.set(groupId, group);
-      }
-
-      group.locationData[locationId] = finalizeCell({ quantity, value, rate: 0 });
-
-      const grand = grandTotals[locationId] ?? emptyCell();
-      addCell(grand, quantity, value);
-      grandTotals[locationId] = grand;
-    }
-
-    for (const locationId of Object.keys(grandTotals)) {
-      const id = Number(locationId);
-      grandTotals[id] = finalizeCell(grandTotals[id]);
-    }
-
-    res.setHeader("X-ERP-Payload-Profile", "location-summary-groups");
-    res.json({
-      stockGroups: Array.from(groups.values()),
-      grandTotals,
-      asOfDate: responseAsOfDate(req),
-    });
+    groupRows(rows, res, req);
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
 
@@ -248,4 +210,57 @@ export async function serveCompactLocationSummaryProfile(
     return { done: true as const, value: true satisfies Awaited<Promise<boolean>> };
   }
   return { done: false as const, companyId, locationIds };
+}
+
+function groupRows(
+  rows: {
+    locationId: number;
+    groupId: number;
+    groupCode: string;
+    groupName: string;
+    quantity: string;
+    value: string;
+  }[],
+  res: Response,
+  req: Request
+) {
+  const groups = new Map<number, CompactGroup>();
+  const grandTotals: Record<number, LocationCell> = {};
+
+  for (const row of rows) {
+    const locationId = Number(row.locationId);
+    const quantity = numeric(row.quantity);
+    const value = numeric(row.value);
+    const groupId = Number(row.groupId);
+
+    let group = groups.get(groupId);
+    if (!group) {
+      group = {
+        id: groupId,
+        code: row.groupCode || (groupId === 0 ? "UNGROUPED" : ""),
+        name: row.groupName || (groupId === 0 ? "Ungrouped Items" : ""),
+        locationData: {},
+        items: [],
+      };
+      groups.set(groupId, group);
+    }
+
+    group.locationData[locationId] = finalizeCell({ quantity, value, rate: 0 });
+
+    const grand = grandTotals[locationId] ?? emptyCell();
+    addCell(grand, quantity, value);
+    grandTotals[locationId] = grand;
+  }
+
+  for (const locationId of Object.keys(grandTotals)) {
+    const id = Number(locationId);
+    grandTotals[id] = finalizeCell(grandTotals[id]);
+  }
+
+  res.setHeader("X-ERP-Payload-Profile", "location-summary-groups");
+  res.json({
+    stockGroups: Array.from(groups.values()),
+    grandTotals,
+    asOfDate: responseAsOfDate(req),
+  });
 }

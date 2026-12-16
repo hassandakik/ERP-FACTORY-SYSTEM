@@ -248,7 +248,7 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
         });
         // Supplier and employee opening balances retain their established credit
         // orientation; ledger/bank/customer sides may be explicitly reviewed.
-        const side = entityType === "supplier" || entityType === "employee" ? "Cr" : req.body.side || "Dr";
+        const side = openingBalanceSide(entityType, req.body);
         if (side !== "Dr" && side !== "Cr") {
           return res.status(400).json({ message: "Side must be Dr or Cr" });
         }
@@ -293,4 +293,8 @@ export function registerOpeningBalanceResolutionRoutes(app: Express) {
       }
     }
   );
+}
+
+function openingBalanceSide(entityType: string, body: { side?: unknown }) {
+  return entityType === "supplier" || entityType === "employee" ? "Cr" : body.side || "Dr";
 }

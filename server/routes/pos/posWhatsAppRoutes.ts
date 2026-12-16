@@ -95,9 +95,7 @@ export function registerPosWhatsAppRoutes(app: Express): void {
           stockLines.push(`\n*${group}*`);
           lastGroup = group;
         }
-        const flag = qty < 0 ? " ⚠️" : "";
-        const unitLabel = row.unit ? ` ${row.unit}` : "";
-        stockLines.push(`  • ${row.name}: ${qty.toLocaleString()}${unitLabel}${flag}`);
+        applyQuantityFlag(qty, row, stockLines);
       }
 
       const stockSection = stockLines.length ? stockLines.join("\n") : "  No stock data available";
@@ -135,4 +133,14 @@ export function registerPosWhatsAppRoutes(app: Express): void {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function applyQuantityFlag(
+  qty: number,
+  row: { name: string; unit: string; quantity: string; groupName: string | null },
+  stockLines: string[]
+) {
+  const flag = qty < 0 ? " ⚠️" : "";
+  const unitLabel = row.unit ? ` ${row.unit}` : "";
+  stockLines.push(`  • ${row.name}: ${qty.toLocaleString()}${unitLabel}${flag}`);
 }

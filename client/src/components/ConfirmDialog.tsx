@@ -141,12 +141,12 @@ export function ConfirmDialog({
     setOpen(false);
   };
 
-  const ResolvedIcon = Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
+  const ResolvedIcon = renderResolvedIcon(Icon, tone);
   const second = stage === 2 ? doubleConfirm : undefined;
   const showSecond = !!second;
   const headerTitle = second ? second.title : title;
   const headerDescription = second ? second.description : description;
-  const primaryLabel = second ? (second.confirmText ?? confirmText) : confirmText;
+  const primaryLabel = getPrimaryLabel(second, confirmText);
 
   const primaryClassName = primaryButtonClassName(tone, showSecond);
 
@@ -171,18 +171,7 @@ export function ConfirmDialog({
         <div className="overflow-y-auto p-5 sm:p-6">
           <AlertDialogHeader>
             <div className="flex min-w-0 items-start gap-3">
-              {ResolvedIcon && (
-                <div
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-                    tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
-                    tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
-                    tone === "default" && "bg-primary/10 text-primary"
-                  )}
-                >
-                  <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
-                </div>
-              )}
+              {renderIconContainer(ResolvedIcon, tone)}
               <div className="min-w-0 flex-1 text-start">
                 <AlertDialogTitle ref={titleRef} tabIndex={-1} className="wrap-break-word focus-visible:outline-hidden">
                   {headerTitle}
@@ -258,4 +247,32 @@ export function ConfirmDialog({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function renderResolvedIcon(Icon: LucideIcon | undefined, tone: ConfirmDialogTone) {
+  return Icon ?? (tone === "destructive" || tone === "warning" ? AlertTriangle : null);
+}
+
+function renderIconContainer(ResolvedIcon: LucideIcon | null, tone: ConfirmDialogTone) {
+  return (
+    ResolvedIcon && (
+      <div
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+          tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
+          tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
+          tone === "default" && "bg-primary/10 text-primary"
+        )}
+      >
+        <ResolvedIcon className="h-5 w-5" aria-hidden="true" />
+      </div>
+    )
+  );
+}
+
+function getPrimaryLabel(
+  second: { title: string; description?: React.ReactNode; confirmText?: string } | undefined,
+  confirmText: string
+) {
+  return second ? (second.confirmText ?? confirmText) : confirmText;
 }

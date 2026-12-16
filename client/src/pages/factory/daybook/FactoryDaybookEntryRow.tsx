@@ -42,7 +42,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
   const { isAdminOrOwner, showAmounts, navigate } = model;
   const isBaleTransfer = entry.txType === "BALE_TRANSFER";
   const isVoucherBacked = entry.referenceTable === "vouchers" && !!entry.referenceId;
-  const canEdit = !!VOUCHER_TX_TYPES[entry.txType] && !!entry.referenceId && entry.txType !== "BALE_STOCK_ENTRY";
+  const canEdit = getCanEdit(entry);
   const pencilTarget = resolvePencilTarget(entry);
   const showPencil = pencilTarget && isAdminOrOwner;
   const comparisonOrderId = showAmounts ? daybookComparisonOrderId(entry) : null;
@@ -144,38 +144,48 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
           )}
           {/* Source-backed bonus rows use the reversal transaction, never hard delete.
           All other non-voucher rows retain their existing admin delete flow. */}
-          {showAmounts &&
-            isAdminOrOwner &&
-            entry.id > 0 &&
-            entry.txType !== "SUPPLIER_FX_TRANSFER" &&
-            entry.txType !== "PRODUCTION_TARGET_BONUS_REVERSAL" &&
-            entry.txType !== "PRODUCTION_TARGET_WEEKLY_BONUS_REVERSAL" &&
-            !(isVoucherBacked && VOIDABLE_TX_TYPES.includes(entry.txType)) && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-6 w-6"
-                title={
-                  entry.txType.startsWith("PRODUCTION_TARGET_")
-                    ? "Remove bonus payment and reverse accounting"
-                    : "Delete entry"
-                }
-                aria-label={
-                  entry.txType.startsWith("PRODUCTION_TARGET_")
-                    ? "Remove bonus payment and reverse accounting"
-                    : "Delete entry"
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  model.setDeleteEntry(entry);
-                }}
-                data-testid={`button-delete-${entry.id}`}
-              >
-                <Trash2 className="h-3 w-3 text-destructive/70" />
-              </Button>
-            )}
+          {canShowAmounts(showAmounts, isAdminOrOwner, entry, isVoucherBacked) && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              title={
+                entry.txType.startsWith("PRODUCTION_TARGET_")
+                  ? "Remove bonus payment and reverse accounting"
+                  : "Delete entry"
+              }
+              aria-label={
+                entry.txType.startsWith("PRODUCTION_TARGET_")
+                  ? "Remove bonus payment and reverse accounting"
+                  : "Delete entry"
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                model.setDeleteEntry(entry);
+              }}
+              data-testid={`button-delete-${entry.id}`}
+            >
+              <Trash2 className="h-3 w-3 text-destructive/70" />
+            </Button>
+          )}
         </div>
       </TableCell>
     </TableRow>
   );
+}
+
+function canShowAmounts(showAmounts: boolean, isAdminOrOwner: boolean, entry: DaybookEntry, isVoucherBacked: boolean) {
+  return (
+    showAmounts &&
+    isAdminOrOwner &&
+    entry.id > 0 &&
+    entry.txType !== "SUPPLIER_FX_TRANSFER" &&
+    entry.txType !== "PRODUCTION_TARGET_BONUS_REVERSAL" &&
+    entry.txType !== "PRODUCTION_TARGET_WEEKLY_BONUS_REVERSAL" &&
+    !(isVoucherBacked && VOIDABLE_TX_TYPES.includes(entry.txType))
+  );
+}
+
+function getCanEdit(entry: DaybookEntry) {
+  return !!VOUCHER_TX_TYPES[entry.txType] && !!entry.referenceId && entry.txType !== "BALE_STOCK_ENTRY";
 }

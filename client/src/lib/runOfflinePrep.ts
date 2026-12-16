@@ -119,7 +119,7 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   emit("verifying", "Verifying offline package…");
   const completed = results.filter((r) => r.success).length;
   const failed = results.filter((r) => !r.success).length;
-  const status: OfflineMeta["status"] = failed === 0 ? "ready" : completed > 0 ? "partial" : "not_ready";
+  const status: OfflineMeta["status"] = getStatus(failed, completed);
 
   // Build pack summary
   const packSummary: Record<string, { label: string; count: number; completedAt: number }> = {};
@@ -162,4 +162,8 @@ export async function runOfflinePrep(companyId: number, onProgress: (p: PrepProg
   _inProgress.delete(companyId);
   _lastPreparedAt.set(companyId, Date.now());
   return finalProgress;
+}
+
+function getStatus(failed: number, completed: number) {
+  return failed === 0 ? "ready" : completed > 0 ? "partial" : "not_ready";
 }

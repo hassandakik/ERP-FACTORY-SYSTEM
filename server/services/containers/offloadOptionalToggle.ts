@@ -92,7 +92,7 @@ export async function applyOffloadOptionalToggleTx(
   // date while it is active, the offload's own date while it is suspended.
   const offloadOwnDate =
     lockedOffload.offloadedAt instanceof Date ? lockedOffload.offloadedAt.toISOString().slice(0, 10) : null;
-  const bookedOffloadDate = (targetOptional ? lockedContainer.offloadDate : null) ?? offloadOwnDate;
+  const bookedOffloadDate = resolveBookedOffloadDate(targetOptional, lockedContainer, offloadOwnDate);
   let subLedgerDelta: Decimal = new MoneyDecimal(0);
 
   for (const item of offloadItems) {
@@ -165,11 +165,7 @@ export async function applyOffloadOptionalToggleTx(
           sourceId: String(offloadId),
           idempotencyKey: `offload-optional:${companyId}:${offloadId}:${operationId}:${item.id}`,
         },
-        actor: {
-          userId: input.actorUserId ?? undefined,
-          username: input.actorUsername ?? undefined,
-          reason: targetOptional ? "Suspend container offload" : "Restore container offload",
-        },
+        actor: auditActor(input, targetOptional),
         allowNegativeStock: true,
       },
       canonicalStockMovementAdapter
@@ -203,7 +199,7 @@ export async function applyOffloadOptionalToggleTx(
         companyId,
         voucherIds,
         reason: targetOptional ? "container-offload-suspended" : "container-offload-restored",
-        actor: { userId: input.actorUserId ?? null, username: input.actorUsername ?? null },
+        actor: ledgerActor(input),
       },
       () => tx.update(vouchers).set({ optional: targetOptional }).where(inArray(vouchers.id, voucherIds))
     );
@@ -229,10 +225,7 @@ export async function applyOffloadOptionalToggleTx(
     }
   } else {
     // Unsuspending: the container is offloaded again, dated from this offload.
-    const restoredDate =
-      lockedOffload.offloadedAt instanceof Date
-        ? lockedOffload.offloadedAt.toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0];
+    const restoredDate = resolveRestoredDate(lockedOffload);
     await tx
       .update(containers)
       .set({ status: "OFFLOADED", offloadDate: restoredDate })
@@ -250,9 +243,9 @@ export async function applyOffloadOptionalToggleTx(
     offloadDate: bookedOffloadDate,
     locationId: lockedOffload.locationId,
     valueDelta: subLedgerDelta,
-    mode: targetOptional ? (backInTransit ? "toTransit" : "inPlace") : "fromTransit",
+    mode: toggleMode(targetOptional, backInTransit),
     reason: targetOptional ? "Offload suspended" : "Offload restored",
-    actor: input.actorUserId ? { userId: String(input.actorUserId), username: input.actorUsername ?? "unknown" } : null,
+    actor: requestActor(input),
   });
 
   return {
@@ -260,4 +253,38 @@ export async function applyOffloadOptionalToggleTx(
     replayed: false,
     message: targetOptional ? suspendMessage() : restoreMessage(),
   };
+}
+
+function auditActor(input: OffloadOptionalToggleInput, targetOptional: boolean) {
+  return {
+    userId: input.actorUserId ?? undefined,
+    username: input.actorUsername ?? undefined,
+    reason: targetOptional ? "Suspend container offload" : "Restore container offload",
+  };
+}
+
+function resolveBookedOffloadDate(
+  targetOptional: boolean,
+  lockedContainer: { id: number; containerNumber: string; status: string; offloadDate: string | null },
+  offloadOwnDate: string | null
+) {
+  return (targetOptional ? lockedContainer.offloadDate : null) ?? offloadOwnDate;
+}
+
+function requestActor(input: OffloadOptionalToggleInput) {
+  return input.actorUserId ? { userId: String(input.actorUserId), username: input.actorUsername ?? "unknown" } : null;
+}
+
+function ledgerActor(input: OffloadOptionalToggleInput) {
+  return { userId: input.actorUserId ?? null, username: input.actorUsername ?? null };
+}
+
+function toggleMode(targetOptional: boolean, backInTransit: boolean) {
+  return targetOptional ? (backInTransit ? "toTransit" : "inPlace") : "fromTransit";
+}
+
+function resolveRestoredDate(lockedOffload: { id: number; locationId: number; optional: boolean; offloadedAt: Date }) {
+  return lockedOffload.offloadedAt instanceof Date
+    ? lockedOffload.offloadedAt.toISOString().split("T")[0]
+    : new Date().toISOString().split("T")[0];
 }

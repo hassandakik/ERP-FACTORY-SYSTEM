@@ -77,7 +77,7 @@ export function registerProductionBaleBatchRoutes(app: Express) {
         const numBales = parseInt(quantity);
         const weight = parseMoneyInput(weightPerBale);
 
-        if (isNaN(numBales) || numBales < 1 || numBales > 1000) {
+        if (isInvalidBaleCount(numBales)) {
           return res.status(400).json({ message: "Quantity must be between 1 and 1000" });
         }
 
@@ -204,4 +204,8 @@ export function registerProductionBaleBatchRoutes(app: Express) {
       }
     }
   );
+}
+
+function isInvalidBaleCount(numBales: number) {
+  return isNaN(numBales) || numBales < 1 || numBales > 1000;
 }

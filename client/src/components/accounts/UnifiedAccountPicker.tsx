@@ -74,12 +74,7 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
   );
   const selectedSet = new Set(values);
   const placeholder = props.placeholder ?? "Select account...";
-  const label =
-    props.mode === "multiple"
-      ? values.length
-        ? `${values.length} account${values.length === 1 ? "" : "s"} selected`
-        : placeholder
-      : selected?.name || props.selectedFallbackName || placeholder;
+  const label = getLabel(props, values, placeholder, selected);
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -174,4 +169,17 @@ export function UnifiedAccountPicker(props: UnifiedAccountPickerProps) {
       </PopoverContent>
     </Popover>
   );
+}
+
+function getLabel(
+  props: UnifiedAccountPickerProps,
+  values: readonly string[],
+  placeholder: string,
+  selected: AccountPickerChoice | null | undefined
+) {
+  return props.mode === "multiple"
+    ? values.length
+      ? `${values.length} account${values.length === 1 ? "" : "s"} selected`
+      : placeholder
+    : selected?.name || props.selectedFallbackName || placeholder;
 }

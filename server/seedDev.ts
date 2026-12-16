@@ -23,7 +23,7 @@ export async function runDevSeed() {
     throw new Error("Need at least 1 user in DB");
   }
   const userId1 = userRows[0].id;
-  const userId2 = userRows.length > 1 ? userRows[1].id : userRows[0].id;
+  const userId2 = getUserId(userRows);
   const userIds = [userId1, userId2];
 
   const productDefs = [
@@ -133,7 +133,7 @@ export async function runDevSeed() {
   let labelIdx = 0;
 
   for (const bale of createdBales) {
-    const numPrints = labelIdx < 10 ? 2 : 1;
+    const numPrints = getNumPrints(labelIdx);
     for (let p = 0; p < numPrints; p++) {
       const refNum = String(100000000 + Math.floor(Math.random() * 899999999));
       const printUser = userIds[labelIdx % 2];
@@ -160,10 +160,7 @@ export async function runDevSeed() {
           .returning();
         createdLabels.push(lp);
 
-        if (sampleRefs.length < 5) sampleRefs.push(refNum);
-        if (sampleArticles.length < 5 && !sampleArticles.includes(articleCode)) {
-          sampleArticles.push(articleCode);
-        }
+        collectSampleReference(sampleRefs, refNum, sampleArticles, articleCode);
       } catch (e: unknown) {
         if (getErrorMessage(e)?.includes("duplicate")) continue;
         throw e;
@@ -181,4 +178,29 @@ export async function runDevSeed() {
     sampleArticleCodes: sampleArticles,
     sampleReferenceNumbers: sampleRefs,
   };
+}
+
+function collectSampleReference(sampleRefs: string[], refNum: string, sampleArticles: string[], articleCode: string) {
+  if (sampleRefs.length < 5) sampleRefs.push(refNum);
+  if (sampleArticles.length < 5 && !sampleArticles.includes(articleCode)) {
+    sampleArticles.push(articleCode);
+  }
+}
+
+function getUserId(
+  userRows: {
+    id: string;
+    username: string;
+    password: string;
+    active: boolean;
+    chatbotEnabled: boolean;
+    hiddenErpCostFields: string[];
+    createdAt: Date;
+  }[]
+) {
+  return userRows.length > 1 ? userRows[1].id : userRows[0].id;
+}
+
+function getNumPrints(labelIdx: number) {
+  return labelIdx < 10 ? 2 : 1;
 }

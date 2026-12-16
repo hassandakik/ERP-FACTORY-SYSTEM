@@ -193,7 +193,7 @@ export function useFactoryPosSaleActions({
     if (validRows.length === 0) return toast({ title: "No items in sale", variant: "destructive" });
     const refRows = validRows.filter((row) => row.refSacReference);
     if (refRows.length) {
-      if (editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive()) {
+      if (saleCurrency(editSaleId, currencyCode)) {
         return toast({ title: "REF SACs require a new online USD sale.", variant: "destructive" });
       }
       if (
@@ -217,13 +217,13 @@ export function useFactoryPosSaleActions({
       ...(refRows.length ? { expectedCompanyId: selectedCompany?.id } : {}),
       locationId: parseInt(locationId),
       customerName: customerName || null,
-      customerId: paymentType === "CREDIT" && selectedCustomerId ? parseInt(selectedCustomerId) : null,
+      customerId: getCustomerId(paymentType, selectedCustomerId),
       paymentType,
       depositAmount: "0",
       notes: notes || null,
       txDate,
       currencyCode,
-      cashAccountId: cashAccountId ? parseInt(cashAccountId) : null,
+      cashAccountId: getCashAccountId(cashAccountId),
       items: validRows.map((r) => ({
         productId: r.productId,
         productName: r.productName,
@@ -272,4 +272,16 @@ export function useFactoryPosSaleActions({
     validRows,
     voidMutation,
   };
+}
+
+function getCustomerId(paymentType: "CASH" | "CREDIT", selectedCustomerId: string) {
+  return paymentType === "CREDIT" && selectedCustomerId ? parseInt(selectedCustomerId) : null;
+}
+
+function saleCurrency(editSaleId: number | null, currencyCode: string) {
+  return editSaleId || currencyCode !== "USD" || isKnownOffline() || coldStartReadOnlyActive();
+}
+
+function getCashAccountId(cashAccountId: string) {
+  return cashAccountId ? parseInt(cashAccountId) : null;
 }

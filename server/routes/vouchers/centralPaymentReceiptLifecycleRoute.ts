@@ -122,7 +122,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       return;
     }
 
-    if (!body.voucherDate || !body.paymentAccountId || !Array.isArray(body.entries) || body.entries.length === 0) {
+    if (paymentEntryDate(body)) {
       res.status(400).json({ message: "Missing required fields" });
       return;
     }
@@ -245,4 +245,8 @@ export function registerCentralPaymentReceiptLifecycleRoutes(app: Express): void
     requireNonPOS,
     (req, res, next) => void updateActivePaymentReceipt(req, res, next)
   );
+}
+
+function paymentEntryDate(body: CentralPaymentReceiptBody) {
+  return !body.voucherDate || !body.paymentAccountId || !Array.isArray(body.entries) || body.entries.length === 0;
 }

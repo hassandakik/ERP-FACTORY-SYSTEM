@@ -94,17 +94,7 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
               containerId: sr.containerId || null,
               supplierId: sr.supplierId || null,
               sourceBatchId: sr.sourceBatchId || null,
-              sourceType: sr.supplierAdvance
-                ? "SUPPLIER_ADVANCE"
-                : sr.adjustmentBacked
-                  ? "SUPPLIER_ADJUSTMENT_BACKED"
-                  : sr.sourceBatchId
-                    ? "BATCH"
-                    : sr.supplierId
-                      ? sr.containerId
-                        ? "SUPPLIER_FIFO"
-                        : "SUPPLIER"
-                      : "CONTAINER_DIRECT",
+              sourceType: sr.supplierAdvance ? "SUPPLIER_ADVANCE" : isAdjustmentBacked(sr),
               sourceId: sr.supplierId || sr.containerId || sr.sourceBatchId || null,
               weightKg: sr.weightKg,
               quantityKg: sr.weightKg,
@@ -178,4 +168,16 @@ export function registerFactoryMixBatchTopUpRoutes(app: Express) {
       }
     }
   );
+}
+
+function isAdjustmentBacked(sr: TopUpSourceRecord) {
+  return sr.adjustmentBacked
+    ? "SUPPLIER_ADJUSTMENT_BACKED"
+    : sr.sourceBatchId
+      ? "BATCH"
+      : sr.supplierId
+        ? sr.containerId
+          ? "SUPPLIER_FIFO"
+          : "SUPPLIER"
+        : "CONTAINER_DIRECT";
 }

@@ -157,19 +157,14 @@ export async function applyPaymentReceiptEditTx(
     const narration = notes || null;
 
     // Determine account field for entry account
-    const entryAccountField = isVoucherAccountType(entry.accountType)
-      ? voucherEntryAccountLink(entry.accountType, entry.accountId)
-      : {};
+    const entryAccountField = getEntryAccountField(entry);
 
     // Determine account field for payment account
     const paymentAccountField = isVoucherAccountType(paymentAccountType)
       ? voucherEntryAccountLink(paymentAccountType, paymentAccountId)
       : {};
 
-    const isLiabilityPaymentAccount =
-      paymentAccountType === "supplier" ||
-      paymentAccountType === "factorySupplier" ||
-      paymentAccountType === "employee";
+    const isLiabilityPaymentAccount = resolveIsLiabilityPaymentAccount(paymentAccountType);
 
     // Normalize once; debit/credit fields determined by voucher type below
     const normDR = normalizeVoucherEntryAmounts({
@@ -276,4 +271,14 @@ export async function applyPaymentReceiptEditTx(
     existingVoucher,
     wasOptional: existingVoucher.optional,
   };
+}
+
+function resolveIsLiabilityPaymentAccount(paymentAccountType: string) {
+  return (
+    paymentAccountType === "supplier" || paymentAccountType === "factorySupplier" || paymentAccountType === "employee"
+  );
+}
+
+function getEntryAccountField(entry: { accountType: string; accountId: number; amount: string }) {
+  return isVoucherAccountType(entry.accountType) ? voucherEntryAccountLink(entry.accountType, entry.accountId) : {};
 }

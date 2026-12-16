@@ -15,7 +15,10 @@ import { eq, and, isNull, sql, type SQL } from "drizzle-orm";
 import { factoryPayrolls, factoryWorkerAdvances, factoryAdvanceRepayments, vouchers } from "@shared/schema";
 
 import { getFactoryCompanyId } from "./_helpers";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
 
 // The client sends {}; the handler also reads an optional body companyId.
@@ -182,7 +185,7 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
               /\((\d{4}-\d{2}-\d{2})\s*[–-]\s*(\d{4}-\d{2}-\d{2})\)/
             );
             const periodStart = v.voucherDate as string;
-            const periodEnd = periodMatch ? periodMatch[2] : null;
+            const periodEnd = getPeriodEnd(periodMatch);
 
             const whereConditions = [
               eq(factoryPayrolls.companyId, companyId),
@@ -224,4 +227,8 @@ export function registerOrphanedVoucherRepairRoutes(app: Express) {
       }
     }
   );
+}
+
+function getPeriodEnd(periodMatch: RegExpMatchArray | null | undefined) {
+  return periodMatch ? periodMatch[2] : null;
 }

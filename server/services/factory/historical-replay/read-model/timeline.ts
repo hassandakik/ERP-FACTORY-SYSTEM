@@ -103,9 +103,7 @@ export async function replaySupplierTimeline(
   const endingRate = rate.toDecimalPlaces(8).toNumber();
   const quantityMismatch = Math.abs(replayRemainingKg - authoritativeRemainingKg) > 0.001;
   const reasons: string[] = [];
-  if (quantityMismatch) reasons.push("TIMELINE_QUANTITY_MISMATCH");
-  if (missingDates > 0) reasons.push("MISSING_EVENT_DATES");
-  if (ambiguous) reasons.push("TIMELINE_ORDER_AMBIGUOUS");
+  addQuantityMismatch(quantityMismatch, reasons, missingDates, ambiguous);
 
   return {
     supplierId,
@@ -139,4 +137,10 @@ function addAdjustment(event: SupplierEvent, remaining: Decimal, rate: Decimal) 
     remaining: remaining.plus(quantity),
     rate: denominator.gt(0) ? oldPositiveRemaining.times(rate).plus(quantity.times(adjRate)).div(denominator) : adjRate,
   };
+}
+
+function addQuantityMismatch(quantityMismatch: boolean, reasons: string[], missingDates: number, ambiguous: boolean) {
+  if (quantityMismatch) reasons.push("TIMELINE_QUANTITY_MISMATCH");
+  if (missingDates > 0) reasons.push("MISSING_EVENT_DATES");
+  if (ambiguous) reasons.push("TIMELINE_ORDER_AMBIGUOUS");
 }

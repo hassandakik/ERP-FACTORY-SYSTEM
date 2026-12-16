@@ -124,23 +124,7 @@ export function renderAccountTableParent(
       </TableCell>
       {!hideBalances && (
         <TableCell className="py-2.5 pe-5 text-end max-sm:w-28 max-sm:pe-3">
-          {account.fxWallet ? (
-            <FxAgentNativeBalance wallet={account.fxWallet} compact />
-          ) : hasKids && account.type !== "displayGroup" ? (
-            <span className="text-muted-foreground text-xs">
-              {kids.length} {kids.length === 1 ? "account" : "accounts"}
-            </span>
-          ) : (
-            <span
-              className={cn(
-                "font-mono tabular-nums text-sm font-medium",
-                balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
-              )}
-            >
-              {fmtBalance(Math.abs(account.balance), account.type)}
-              <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
-            </span>
-          )}
+          {getAccountFxWallet(account, hasKids, kids, balanceSide, fmtBalance)}
         </TableCell>
       )}
     </TableRow>
@@ -242,5 +226,31 @@ export function renderAccountTableChild(
         </TableCell>
       )}
     </TableRow>
+  );
+}
+
+function getAccountFxWallet(
+  account: Account,
+  hasKids: boolean,
+  kids: Account[],
+  balanceSide: string,
+  fmtBalance: (amount: number, type: string) => string
+) {
+  return account.fxWallet ? (
+    <FxAgentNativeBalance wallet={account.fxWallet} compact />
+  ) : hasKids && account.type !== "displayGroup" ? (
+    <span className="text-muted-foreground text-xs">
+      {kids.length} {kids.length === 1 ? "account" : "accounts"}
+    </span>
+  ) : (
+    <span
+      className={cn(
+        "font-mono tabular-nums text-sm font-medium",
+        balanceSide === "Dr" ? "text-success-soft-foreground" : "text-warning-soft-foreground"
+      )}
+    >
+      {fmtBalance(Math.abs(account.balance), account.type)}
+      <span className="ms-1 text-[11px] opacity-60">{balanceSide}</span>
+    </span>
   );
 }

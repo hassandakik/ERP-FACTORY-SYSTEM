@@ -75,8 +75,8 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
       if (entries.length > 1000) return res.status(400).json({ message: "Too many supplier allocations" });
       const allocations: Record<string, number> = {};
       for (const [key, value] of entries) {
-        const supplierKey = /^[1-9][0-9]*$/.test(key) && Number.isSafeInteger(Number(key));
-        const categoryKey = /^cat:[1-9][0-9]*$/.test(key) && Number.isSafeInteger(Number(key.slice(4)));
+        const supplierKey = getSupplierKey(key);
+        const categoryKey = getCategoryKey(key);
         const uncategorizedKey = key === "cat:uncategorized";
         if (
           !(supplierKey || categoryKey || uncategorizedKey) ||
@@ -109,7 +109,7 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
         ) {
           return res.status(400).json({ message: "One or more suppliers do not belong to this company" });
         }
-        const actor = String(req.session.userId || req.user?.id || "unknown");
+        const actor = getActor(req);
         // Atomic compare-and-set: concurrent editors cannot overwrite a saved/locked plan.
         const result = await pool.query<PlannerRow>(
           `INSERT INTO factory_fixed_production_plans
@@ -165,4 +165,16 @@ export function registerFixedProductionPlannerRoutes(app: Express) {
       }
     }
   );
+}
+
+function getActor(req: Request) {
+  return String(req.session.userId || req.user?.id || "unknown");
+}
+
+function getCategoryKey(key: string) {
+  return /^cat:[1-9][0-9]*$/.test(key) && Number.isSafeInteger(Number(key.slice(4)));
+}
+
+function getSupplierKey(key: string) {
+  return /^[1-9][0-9]*$/.test(key) && Number.isSafeInteger(Number(key));
 }

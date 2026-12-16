@@ -162,8 +162,7 @@ async function derivePlan(
   const blockers: DeferredRentReclassBlocker[] = [];
   if (!isProperties) blockers.push("NOT_PROPERTIES_COMPANY");
   if (deferredAccount && !closing.isZero() && !incomeAccount) blockers.push("INCOME_ACCOUNT_MISSING");
-  if (journal && periodClosed) blockers.push("PERIOD_CLOSED");
-  if (!journal && !hideAccount && prepaidFlagRowIds.length === 0) blockers.push("NOTHING_TO_APPLY");
+  checkClosedPeriod(journal, periodClosed, blockers, hideAccount, prepaidFlagRowIds);
 
   const body = {
     companyId,
@@ -281,4 +280,15 @@ export async function applyDeferredRentReclassification(
     );
     return { ...plan, voucherId };
   });
+}
+
+function checkClosedPeriod(
+  journal: DeferredRentReclassPlan["journal"],
+  periodClosed: boolean,
+  blockers: DeferredRentReclassBlocker[],
+  hideAccount: { before: { active: boolean; isHidden: boolean }; after: { active: false; isHidden: true } } | null,
+  prepaidFlagRowIds: number[]
+) {
+  if (journal && periodClosed) blockers.push("PERIOD_CLOSED");
+  if (!journal && !hideAccount && prepaidFlagRowIds.length === 0) blockers.push("NOTHING_TO_APPLY");
 }

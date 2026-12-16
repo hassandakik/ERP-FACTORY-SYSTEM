@@ -145,8 +145,7 @@ export async function runScopedOfflinePrep(
         // The response must have the expected business wrapper. The offline
         // GET path replays this exact response, not legacy CachedEntity tables.
         const parsed: unknown = JSON.parse(body);
-        const record =
-          parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+        const record = getRecord(parsed);
         const count = Array.isArray(parsed) ? parsed.length : Array.isArray(record?.data) ? record.data.length : 1;
         generation.push({ url, body });
         const pack = packSummary[dataset.packId] ?? { label: dataset.packId, count: 0, completedAt: Date.now() };
@@ -196,4 +195,8 @@ export async function runScopedOfflinePrep(
   } finally {
     activePreparations.delete(companyId);
   }
+}
+
+function getRecord(parsed: unknown) {
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
 }

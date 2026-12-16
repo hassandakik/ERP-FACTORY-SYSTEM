@@ -189,9 +189,7 @@ export function DailyExportTab({
                 </Button>
               )}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {fromDate || toDate ? `Selected range: ${fromDate || "—"} to ${toDate || "—"}` : "Full history selected"}
-            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{formatDateRange(fromDate, toDate)}</p>
           </div>
         </CardContent>
       </Card>
@@ -255,4 +253,8 @@ export function DailyExportTab({
       </Card>
     </div>
   );
+}
+
+function formatDateRange(fromDate: string, toDate: string) {
+  return fromDate || toDate ? `Selected range: ${fromDate || "—"} to ${toDate || "—"}` : "Full history selected";
 }

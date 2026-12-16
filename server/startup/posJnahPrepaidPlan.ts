@@ -32,24 +32,39 @@ export function verifyPosJnahPrepaidMonths(
   for (let i = 0; i < 12; i++) {
     const m = rows[i];
     const year = i < 5 ? 2026 : 2027;
-    const month = (7 + i) % 12 + 1;
-    const expectedVoucher = i === 1 ? 13142 : i === 2 ? 15041 :
-      state === "after" && i === 0 ? 13141 :
-      state === "after" && i === 3 ? 15040 : null;
+    const month = ((7 + i) % 12) + 1;
+    const expectedVoucher =
+      i === 1
+        ? 13142
+        : i === 2
+          ? 15041
+          : state === "after" && i === 0
+            ? 13141
+            : state === "after" && i === 3
+              ? 15040
+              : null;
     const prepaid = state === "after" || i === 1 || i === 2 || i >= 4;
     requireMatch(
-      m.id === 701216 + i &&
-      m.contract_id === 36 &&
-      m.unit_id === 59 &&
-      m.year === year &&
-      m.month === month &&
-      Number(m.expected_amount) === 2500 &&
-      Number(m.paid_amount) === 2500 &&
-      m.used_advance_account === false &&
-      m.used_prepaid_account === prepaid &&
-      m.accrual_voucher_id === expectedVoucher,
+      contractOrUnitId(m, i, year, month, prepaid) && m.accrual_voucher_id === expectedVoucher,
       "MONTH_DRIFT_" + i
     );
   }
-  return [{ id: 701216, voucherId: 13141 }, { id: 701219, voucherId: 15040 }];
+  return [
+    { id: 701216, voucherId: 13141 },
+    { id: 701219, voucherId: 15040 },
+  ];
+}
+
+function contractOrUnitId(m: PosJnahMonth, i: number, year: 2026 | 2027, month: number, prepaid: boolean) {
+  return (
+    m.id === 701216 + i &&
+    m.contract_id === 36 &&
+    m.unit_id === 59 &&
+    m.year === year &&
+    m.month === month &&
+    Number(m.expected_amount) === 2500 &&
+    Number(m.paid_amount) === 2500 &&
+    m.used_advance_account === false &&
+    m.used_prepaid_account === prepaid
+  );
 }

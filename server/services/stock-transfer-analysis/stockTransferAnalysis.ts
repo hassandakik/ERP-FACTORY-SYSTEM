@@ -128,12 +128,7 @@ export async function buildStockTransferByTargetQuantityContext(
   // ── Stock groups already present (qty > 0) at the destination ─────────
   const destGroupIds = new Set<number>();
   const destQtyByItem = new Map<number, number>();
-  for (const r of invRows) {
-    if (r.locationId !== destinationLocationId) continue;
-    const qty = toMoney(r.quantity).toNumber();
-    if (qty > 0 && r.stockGroupId) destGroupIds.add(r.stockGroupId);
-    destQtyByItem.set(r.stockItemId, (destQtyByItem.get(r.stockItemId) || 0) + qty);
-  }
+  collectInventoryLocations(invRows, destinationLocationId, destGroupIds, destQtyByItem);
 
   // ── Per-source eligible items, sorted by lowest destination stock first
   //    (i.e. items the destination needs most get filled first) ─────────
@@ -204,4 +199,25 @@ export async function buildStockTransferByTargetQuantityContext(
     eligibleStockGroupCount: destGroupIds.size,
     drafts,
   };
+}
+
+function collectInventoryLocations(
+  invRows: {
+    stockItemId: number;
+    locationId: number;
+    quantity: string;
+    stockItemName: string;
+    stockItemCode: string;
+    stockGroupId: number | null;
+  }[],
+  destinationLocationId: number,
+  destGroupIds: Set<number>,
+  destQtyByItem: Map<number, number>
+) {
+  for (const r of invRows) {
+    if (r.locationId !== destinationLocationId) continue;
+    const qty = toMoney(r.quantity).toNumber();
+    if (qty > 0 && r.stockGroupId) destGroupIds.add(r.stockGroupId);
+    destQtyByItem.set(r.stockItemId, (destQtyByItem.get(r.stockItemId) || 0) + qty);
+  }
 }

@@ -140,7 +140,7 @@ export function RetailStockCountSessionCard({
                 {t("retail.retailStockCountSessionCard.sendToReview")}
               </Button>
             )}
-            {canChangeCounts && (session.status === "review" || session.status === "counting") && (
+            {canReviewCounts(canChangeCounts, session) && (
               <Button
                 size="sm"
                 variant="outline"
@@ -151,7 +151,7 @@ export function RetailStockCountSessionCard({
                 <RotateCcw className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.recountFlagged")}
               </Button>
             )}
-            {canChangeCounts && session.status !== "finalized" && session.status !== "canceled" && (
+            {canChangeSession(canChangeCounts, session) && (
               <>
                 <Button size="sm" onClick={() => setFinalizeOpen(true)} data-testid="stock-count-finalize-open">
                   <Lock className="me-1 h-3.5 w-3.5" /> {t("retail.retailStockCountSessionCard.finalize")}
@@ -180,7 +180,7 @@ export function RetailStockCountSessionCard({
             <div className="text-muted-foreground">{t("retail.retailStockCountSessionCard.counted")}</div>
             <strong>
               {session.countedLineCount}
-              {session.uncountedLineCount > 0 ? ` · ${session.uncountedLineCount} uncounted` : ""}
+              {getUncountedLines(session)}
             </strong>
           </div>
           <div className="rounded-sm border p-2">
@@ -231,17 +231,13 @@ export function RetailStockCountSessionCard({
           columns={countLineColumns({
             header: (field) => (readOnly ? lineHeaders.render(field, "desktop") : readOnlyLineColumns.labels[field]),
             canCount,
-            canChangeRecount: canChangeCounts && session.status !== "finalized" && session.status !== "canceled",
+            canChangeRecount: canRecount(canChangeCounts, session),
             lineMutation,
           })}
           rows={displayedLines}
           rowKey={(line) => line.id}
           rowProps={() => ({ "data-testid": "stock-count-line" })}
-          emptyMessage={
-            readOnly
-              ? "No finalized count lines match these column rules."
-              : "No lines yet — send the draft into counting to snapshot expected quantities."
-          }
+          emptyMessage={isReadOnly(readOnly)}
         />
         {readOnly && !lines.length && (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -261,4 +257,26 @@ export function RetailStockCountSessionCard({
       </CardContent>
     </Card>
   );
+}
+
+function canRecount(canChangeCounts: boolean, session: RetailStockCountSession) {
+  return canChangeCounts && session.status !== "finalized" && session.status !== "canceled";
+}
+
+function canChangeSession(canChangeCounts: boolean, session: RetailStockCountSession) {
+  return canChangeCounts && session.status !== "finalized" && session.status !== "canceled";
+}
+
+function canReviewCounts(canChangeCounts: boolean, session: RetailStockCountSession) {
+  return canChangeCounts && (session.status === "review" || session.status === "counting");
+}
+
+function isReadOnly(readOnly: boolean) {
+  return readOnly
+    ? "No finalized count lines match these column rules."
+    : "No lines yet — send the draft into counting to snapshot expected quantities.";
+}
+
+function getUncountedLines(session: RetailStockCountSession) {
+  return session.uncountedLineCount > 0 ? ` · ${session.uncountedLineCount} uncounted` : "";
 }

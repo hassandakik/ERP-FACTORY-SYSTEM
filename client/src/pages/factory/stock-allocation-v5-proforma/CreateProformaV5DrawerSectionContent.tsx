@@ -146,27 +146,7 @@ export function CreateProformaV5DrawerSectionContent({
               return renderTd(rowKg);
             })()}
 
-            {sendToLoading && n > 0 && (
-              <td
-                className={cn(
-                  "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
-                  shortage
-                    ? "text-destructive"
-                    : request > 0
-                      ? "text-warning-soft-foreground"
-                      : "text-muted-foreground/40"
-                )}
-              >
-                {request > 0 ? (
-                  <span className="flex items-center justify-end gap-1">
-                    {shortage && <AlertTriangle className="h-3 w-3" />}
-                    {request}
-                  </span>
-                ) : (
-                  "—"
-                )}
-              </td>
-            )}
+            {sendToLoadingClass(sendToLoading, n, shortage, request)}
 
             <td className="px-2 py-2.5">
               {(() => {
@@ -287,5 +267,28 @@ function renderTd(rowKg: number | null) {
         <span className="text-muted-foreground/40">—</span>
       )}
     </td>
+  );
+}
+
+function sendToLoadingClass(sendToLoading: boolean, n: number, shortage: boolean, request: number) {
+  return (
+    sendToLoading &&
+    n > 0 && (
+      <td
+        className={cn(
+          "border-e px-2 py-2.5 text-center font-mono tabular-nums text-xs font-semibold",
+          shortage ? "text-destructive" : request > 0 ? "text-warning-soft-foreground" : "text-muted-foreground/40"
+        )}
+      >
+        {request > 0 ? (
+          <span className="flex items-center justify-end gap-1">
+            {shortage && <AlertTriangle className="h-3 w-3" />}
+            {request}
+          </span>
+        ) : (
+          "—"
+        )}
+      </td>
+    )
   );
 }

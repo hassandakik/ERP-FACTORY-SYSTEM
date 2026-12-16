@@ -97,14 +97,7 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
       }
     }
     const excludedByContainer = new Map<number, { weight: number; count: number }>();
-    for (const row of excludedSums) {
-      if (row.containerId != null) {
-        excludedByContainer.set(row.containerId, {
-          weight: toMoney(row.excludedWeight).toNumber(),
-          count: parseInt(row.excludedCount || "0"),
-        });
-      }
-    }
+    excludeContainerAmounts(excludedSums, excludedByContainer);
 
     // 4. Build the change list with full per-row detail.
     type RecalcChange = {
@@ -237,5 +230,19 @@ export async function recalculateOpeningBalanceUsedKg(req: Request, res: Respons
   } catch (error: unknown) {
     logger.error("Error recalculating raw stock used:", { error: error });
     res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
+function excludeContainerAmounts(
+  excludedSums: { containerId: number | null; excludedWeight: string; excludedCount: string }[],
+  excludedByContainer: Map<number, { weight: number; count: number }>
+) {
+  for (const row of excludedSums) {
+    if (row.containerId != null) {
+      excludedByContainer.set(row.containerId, {
+        weight: toMoney(row.excludedWeight).toNumber(),
+        count: parseInt(row.excludedCount || "0"),
+      });
+    }
   }
 }

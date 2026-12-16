@@ -157,20 +157,7 @@ export function registerFactoryDailyReportRoutes(app: Express) {
         res.setHeader("Content-Disposition", `attachment; filename="raw-production-report-${filenameDate}.pdf"`);
         doc.pipe(res);
 
-        const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-        if (fs.existsSync(logoPath)) {
-          try {
-            doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
-            doc.moveDown(0.4);
-          } catch {
-            // Failure here is non-fatal and the surrounding flow continues deliberately.
-          }
-        }
-        doc
-          .fontSize(16)
-          .font("Helvetica-Bold")
-          .text(allTime ? "Raw Production Report — All Time" : "Raw Production Report", { align: "center" });
-        if (!allTime) doc.fontSize(11).font("Helvetica").text(`Date: ${dateParam}`, { align: "center" });
+        addCompanyLogo(doc, allTime, dateParam);
         doc.moveDown();
 
         const columnX = [40, 120, 230, 380, 470, 545, 620];
@@ -220,4 +207,21 @@ export function registerFactoryDailyReportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function addCompanyLogo(doc: PDFKit.PDFDocument, allTime: boolean, dateParam: string | undefined) {
+  const logoPath = path.join(process.cwd(), "server", "hmd-logo.png");
+  if (fs.existsSync(logoPath)) {
+    try {
+      doc.image(logoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
+      doc.moveDown(0.4);
+    } catch {
+      // Failure here is non-fatal and the surrounding flow continues deliberately.
+    }
+  }
+  doc
+    .fontSize(16)
+    .font("Helvetica-Bold")
+    .text(allTime ? "Raw Production Report — All Time" : "Raw Production Report", { align: "center" });
+  if (!allTime) doc.fontSize(11).font("Helvetica").text(`Date: ${dateParam}`, { align: "center" });
 }

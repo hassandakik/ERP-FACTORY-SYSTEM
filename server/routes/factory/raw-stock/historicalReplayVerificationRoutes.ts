@@ -232,7 +232,7 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
       } catch (error: unknown) {
         await client.query("ROLLBACK");
         const code = (error as { code?: string }).code;
-        const mismatch = ["HISTORICAL_REPLAY_UNDO_STALE", "HISTORICAL_REPLAY_INVARIANT_VIOLATION"].includes(code ?? "");
+        const mismatch = getMismatch(code);
         return res.status(mismatch ? 409 : 500).json({
           verified: false,
           readOnly: true,
@@ -244,4 +244,8 @@ export function registerHistoricalReplayPhase8VerificationRoutes(app: Express): 
       }
     }
   );
+}
+
+function getMismatch(code: string | undefined) {
+  return ["HISTORICAL_REPLAY_UNDO_STALE", "HISTORICAL_REPLAY_INVARIANT_VIOLATION"].includes(code ?? "");
 }

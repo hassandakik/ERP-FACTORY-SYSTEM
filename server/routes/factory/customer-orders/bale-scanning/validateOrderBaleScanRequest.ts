@@ -22,7 +22,7 @@ export type PickResult =
   | { ok: false; httpStatus: number; body: Record<string, unknown> };
 
 export async function validateOrderBaleScanRequest(req: Request, res: Response) {
-  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  const companyId = getCompanyId(req);
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
   const orderId = parseId(req.params.id);
@@ -53,7 +53,7 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   }
 
   const parsedLocationId = Number.parseInt(String(locationId), 10);
-  if (!Number.isInteger(parsedLocationId) || parsedLocationId <= 0) {
+  if (isInvalidLocation(parsedLocationId)) {
     return { done: true as const, value: res.status(400).json({ message: "scanCode and locationId are required" }) };
   }
 
@@ -90,7 +90,7 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     };
   }
 
-  if (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true) {
+  if (canBypassProforma(req)) {
     const userId = req.session.userId;
     if (!userId || !(await canIgnoreProforma({ companyId, orderId, userId }))) {
       return {
@@ -156,4 +156,16 @@ function buildUniqueIdentifierCondition(scanTrimmed: string, scanLower: string) 
 
 function buildScannerName(req: import("express").Request): string | null {
   return req.session?.username || req.session?.name || req.session?.email || null;
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function canBypassProforma(req: Request) {
+  return req.body.allowBypassProforma === true || req.body.allowBypassOverload === true;
+}
+
+function isInvalidLocation(parsedLocationId: number) {
+  return !Number.isInteger(parsedLocationId) || parsedLocationId <= 0;
 }

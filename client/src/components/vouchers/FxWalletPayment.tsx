@@ -32,9 +32,7 @@ export function FxWalletSourceCard({
         </Button>
       </div>
       <p className="font-mono text-sm">
-        EUR{" "}
-        {formatNumber(Number(eurAvailable), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
-        available
+        EUR {formatNumber(Number(eurAvailable), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} available
       </p>
     </div>
   );
@@ -145,8 +143,7 @@ export function FxWalletPaymentSection({
           <div>
             <p className="text-xs text-muted-foreground">Agent EUR deduction</p>
             <p className="font-mono font-semibold">
-              EUR{" "}
-              {formatNumber(fxEurRequired, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
+              EUR {formatNumber(fxEurRequired, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
             </p>
           </div>
         </div>
@@ -157,20 +154,32 @@ export function FxWalletPaymentSection({
       {fxEurRequired > Number(fxWallet.state.eur) && (
         <p className="text-sm text-destructive">Insufficient EUR held by this agent.</p>
       )}
-      {directEurPayment && fxSupplierEurBalance !== null && total > fxSupplierEurBalance && (
-        fxSupplierEurBasis === "native-ledger" ? (
-          <p className="text-sm text-warning-soft-foreground" role="status">
-            EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
-          </p>
-        ) : (
-          <p className="text-sm text-destructive">Amount exceeds supplier EUR balance.</p>
-        )
-      )}
+      {directEuroPayment(directEurPayment, fxSupplierEurBalance, total, fxSupplierEurBasis)}
       {fxUnsupportedEntries && (
         <p className="text-sm text-destructive">
           Use one factory supplier or USD ledger recipient (not the FX agent itself) per payment.
         </p>
       )}
     </section>
+  );
+}
+
+function directEuroPayment(
+  directEurPayment: boolean,
+  fxSupplierEurBalance: number | null,
+  total: number,
+  fxSupplierEurBasis: "broker-statement" | "native-ledger" | null | undefined
+) {
+  return (
+    directEurPayment &&
+    fxSupplierEurBalance !== null &&
+    total > fxSupplierEurBalance &&
+    (fxSupplierEurBasis === "native-ledger" ? (
+      <p className="text-sm text-warning-soft-foreground" role="status">
+        EUR {(total - fxSupplierEurBalance).toFixed(2)} will remain as a supplier advance.
+      </p>
+    ) : (
+      <p className="text-sm text-destructive">Amount exceeds supplier EUR balance.</p>
+    ))
   );
 }

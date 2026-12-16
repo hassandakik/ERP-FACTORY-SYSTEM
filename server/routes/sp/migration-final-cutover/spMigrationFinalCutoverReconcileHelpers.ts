@@ -1,7 +1,13 @@
 // Extracted from ./spMigrationFinalCutoverReconcile.ts
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { loadStockItemMap, loadTargetAccounts, pn, resolveSupplier, trackRow } from "../migration-rehearsal/spMigrationRehearsalCommon";
+import {
+  loadStockItemMap,
+  loadTargetAccounts,
+  pn,
+  resolveSupplier,
+  trackRow,
+} from "../migration-rehearsal/spMigrationRehearsalCommon";
 import { getSourceContainerLines } from "../migration-rehearsal/spMigrationRehearsalCharges";
 import { resultRows, firstRow } from "../../../lib/queryResult";
 
@@ -101,10 +107,10 @@ export async function reconcileMigrationOwnedContainers(params: {
     if (!supplier.supplierId) {
       blockers.push(`Container ${sourceContainer.container_number}: supplier remains unresolved.`);
     }
-    const status = ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase()) ? "open" : "offloaded";
+    const status = getStatus(sourceContainer);
     const invoiceTotal = pn(po?.items_total ?? sourceContainer.items_total);
     const freight = pn(po?.freight);
-    const invoiceNumber = String(po?.po_number ?? sourceContainer.container_number ?? `GC-${sourceContainerId}`);
+    const invoiceNumber = getInvoiceNumber(po, sourceContainer, sourceContainerId);
     const migrationNote = `Migrated from ${sourceCompanyName} ERP container #${sourceContainer.container_number}; supplier match: ${supplier.method}.`;
 
     await db.execute(sql`
@@ -161,14 +167,14 @@ export async function reconcileMigrationOwnedContainers(params: {
       }
       for (const sourceLine of sourceLines.rows) {
         const sourceStockItemId = sourceLine.stock_item_id ? pn(sourceLine.stock_item_id) : null;
-        const targetStockItemId = sourceStockItemId ? (stockMap.get(sourceStockItemId) ?? null) : null;
+        const targetStockItemId = getTargetStockItemId(sourceStockItemId, stockMap);
         if (sourceStockItemId && !targetStockItemId) {
           blockers.push(
             `Container ${sourceContainer.container_number}: line item ${sourceStockItemId} has no target mapping.`
           );
           continue;
         }
-        const articleCode = String(sourceLine.article_code ?? sourceLine.description ?? `MIG-${sourceContainerId}`);
+        const articleCode = getArticleCode(sourceLine, sourceContainerId);
         const inserted = await db.execute(sql`
           INSERT INTO sp_container_lines
             (container_id, company_id, article_code, description, qty, unit_rate_usd, stock_item_id)
@@ -232,4 +238,24 @@ export async function reconcileMigrationOwnedContainers(params: {
   }
 
   return { headersUpdated, linesRebuilt, otwVouchersRetired, otwVouchersReactivated, blockers };
+}
+
+function getStatus(sourceContainer: Record<string, unknown>) {
+  return ["otw", "open"].includes(String(sourceContainer.status ?? "").toLowerCase()) ? "open" : "offloaded";
+}
+
+function getArticleCode(sourceLine: Record<string, unknown>, sourceContainerId: number) {
+  return String(sourceLine.article_code ?? sourceLine.description ?? `MIG-${sourceContainerId}`);
+}
+
+function getTargetStockItemId(sourceStockItemId: number | null, stockMap: Map<number, number>) {
+  return sourceStockItemId ? (stockMap.get(sourceStockItemId) ?? null) : null;
+}
+
+function getInvoiceNumber(
+  po: Record<string, unknown> | null,
+  sourceContainer: Record<string, unknown>,
+  sourceContainerId: number
+) {
+  return String(po?.po_number ?? sourceContainer.container_number ?? `GC-${sourceContainerId}`);
 }

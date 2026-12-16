@@ -64,17 +64,7 @@ export function prepareBrowserOperation(
   request: BrowserOperationRequest,
   { allowEnvelope = false, allowPcOnly = allowEnvelope }: { allowEnvelope?: boolean; allowPcOnly?: boolean } = {}
 ): PreparedOperation {
-  if (
-    typeof request.deviceId !== "string" ||
-    !UUID.test(request.deviceId) ||
-    typeof request.operationId !== "string" ||
-    !UUID.test(request.operationId) ||
-    !Number.isSafeInteger(request.localRef) ||
-    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
-    request.localRef > BROWSER_LOCAL_REF_MAX ||
-    typeof request.capturedAt !== "string" ||
-    !INSTANT.test(request.capturedAt)
-  ) {
+  if (getRequestDeviceId(request)) {
     throw new BrowserOperationRefusal("OFFLINE_BROWSER_REQUEST_INVALID");
   }
   const captured = Date.parse(request.capturedAt);
@@ -119,4 +109,18 @@ export function prepareBrowserOperation(
     throw refusalFrom(error);
   }
   return { stream: kind.stream, event };
+}
+
+function getRequestDeviceId(request: BrowserOperationRequest) {
+  return (
+    typeof request.deviceId !== "string" ||
+    !UUID.test(request.deviceId) ||
+    typeof request.operationId !== "string" ||
+    !UUID.test(request.operationId) ||
+    !Number.isSafeInteger(request.localRef) ||
+    (request.envelope === undefined && request.localRef < BROWSER_LOCAL_REF_BASE) ||
+    request.localRef > BROWSER_LOCAL_REF_MAX ||
+    typeof request.capturedAt !== "string" ||
+    !INSTANT.test(request.capturedAt)
+  );
 }

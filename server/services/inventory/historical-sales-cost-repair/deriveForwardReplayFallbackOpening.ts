@@ -8,11 +8,22 @@ import {
   repairQuantity,
   type HistoricalInventoryState,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import { MONEY_TOLERANCE, QTY_TOLERANCE, d } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import {
+  MONEY_TOLERANCE,
+  QTY_TOLERANCE,
+  d,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { compareMovementMutationAscending } from "./historicalSalesCostRepairEvidence";
 import { stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
-import type { HistoricalSalesRepairMovement, HistoricalSalesRepairProposal } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import type { RepairCheck, StockItemRow, ValuationCheckpoint } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import type {
+  HistoricalSalesRepairMovement,
+  HistoricalSalesRepairProposal,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import type {
+  RepairCheck,
+  StockItemRow,
+  ValuationCheckpoint,
+} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import type { historicalSalesCostRepairForwardReplayStep } from "./historicalSalesCostRepairForwardReplayStep";
 
 export function deriveForwardReplayFallbackOpening({
@@ -88,23 +99,9 @@ export function deriveForwardReplayFallbackOpening({
   ]);
 
   const rawFallbackDeltaByLocation = new Map<number, Decimal>();
-  for (const movement of fallbackRawMovements) {
-    rawFallbackDeltaByLocation.set(
-      movement.locationId,
-      repairQuantity(
-        (rawFallbackDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
-      )
-    );
-  }
+  accumulateRawFallbacks(fallbackRawMovements, rawFallbackDeltaByLocation);
   const normalizedFallbackDeltaByLocation = new Map<number, Decimal>();
-  for (const movement of fallbackNormalizedMovements) {
-    normalizedFallbackDeltaByLocation.set(
-      movement.locationId,
-      repairQuantity(
-        (normalizedFallbackDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
-      )
-    );
-  }
+  accumulateNormalizedFallbacks(fallbackNormalizedMovements, normalizedFallbackDeltaByLocation);
   const fallbackNormalizedQuantityCompatible = [...fallbackLocationIds].every((locationId) =>
     (normalizedFallbackDeltaByLocation.get(locationId) ?? new Decimal(0)).eq(
       rawFallbackDeltaByLocation.get(locationId) ?? new Decimal(0)
@@ -116,9 +113,7 @@ export function deriveForwardReplayFallbackOpening({
   let fallbackHasNegativeOpening = false;
   for (const locationId of fallbackLocationIds) {
     const checkpointState = checkpointStates.get(historicalInventoryKey(companyId, locationId, stockItemId));
-    let inferred = repairQuantity(
-      (checkpointState?.quantity ?? new Decimal(0)).minus(rawFallbackDeltaByLocation.get(locationId) ?? new Decimal(0))
-    );
+    let inferred = getInferred(checkpointState, rawFallbackDeltaByLocation, locationId);
     if (inferred.abs().lte(QTY_TOLERANCE)) inferred = new Decimal(0);
     if (inferred.lt(0)) fallbackHasNegativeOpening = true;
     fallbackOpeningQtyByLocation.set(locationId, inferred);
@@ -196,4 +191,42 @@ export function deriveForwardReplayFallbackOpening({
     fallbackOpeningProofBasis,
     fallbackOpeningStates,
   };
+}
+
+function getInferred(
+  checkpointState: HistoricalInventoryState | undefined,
+  rawFallbackDeltaByLocation: Map<number, Decimal>,
+  locationId: number
+) {
+  return repairQuantity(
+    (checkpointState?.quantity ?? new Decimal(0)).minus(rawFallbackDeltaByLocation.get(locationId) ?? new Decimal(0))
+  );
+}
+
+function accumulateNormalizedFallbacks(
+  fallbackNormalizedMovements: HistoricalSalesRepairMovement[],
+  normalizedFallbackDeltaByLocation: Map<number, Decimal>
+) {
+  for (const movement of fallbackNormalizedMovements) {
+    normalizedFallbackDeltaByLocation.set(
+      movement.locationId,
+      repairQuantity(
+        (normalizedFallbackDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
+      )
+    );
+  }
+}
+
+function accumulateRawFallbacks(
+  fallbackRawMovements: HistoricalSalesRepairMovement[],
+  rawFallbackDeltaByLocation: Map<number, Decimal>
+) {
+  for (const movement of fallbackRawMovements) {
+    rawFallbackDeltaByLocation.set(
+      movement.locationId,
+      repairQuantity(
+        (rawFallbackDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
+      )
+    );
+  }
 }

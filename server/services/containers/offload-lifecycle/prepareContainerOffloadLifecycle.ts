@@ -216,9 +216,7 @@ export async function prepareContainerOffloadLifecycle(
   // Revaluation by an INV-MOVE journal once the offload record exists.
   const validCorrectionIds = new Set(itemMap.keys());
   const correctionLines: InventoryMovementLine[] = [];
-  const requestsCorrection = (input.inventoryCostCorrections ?? []).some(
-    (correction) => correction.correctRate > 0 && validCorrectionIds.has(correction.stockItemId)
-  );
+  const requestsCorrection = getRequestsCorrection(input, validCorrectionIds);
   return {
     additionalCostPerBale,
     container,
@@ -271,4 +269,13 @@ function buildLineItems(
         ? toMoney(row.lineTotal).div(toMoney(row.quantity)).toFixed(18)
         : row.rate,
   }));
+}
+
+function getRequestsCorrection(
+  input: ContainerOffloadLifecycleInput & OffloadCostCorrectionApprover,
+  validCorrectionIds: Set<number>
+) {
+  return (input.inventoryCostCorrections ?? []).some(
+    (correction) => correction.correctRate > 0 && validCorrectionIds.has(correction.stockItemId)
+  );
 }

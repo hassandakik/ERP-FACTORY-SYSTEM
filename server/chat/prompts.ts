@@ -145,7 +145,7 @@ function buildToolSystemPrompt(
             )
             .join("\n") + "\n";
       }
-      if (supplierBalances && supplierBalances.length > 0) {
+      if (getSupplierBalances(supplierBalances)) {
         prompt += `\n## SUPPLIER BALANCES (${supplierBalances.length} with non-zero balance):\n`;
         prompt +=
           supplierBalances
@@ -235,3 +235,16 @@ export {
   ACTION_INTENTS,
   TOOL_INTENTS,
 };
+
+function getSupplierBalances(
+  supplierBalances: {
+    supplierId: number;
+    supplierCode: string;
+    supplierName: string;
+    openingBalance: string;
+    balance: string;
+    status: string;
+  }[]
+) {
+  return supplierBalances && supplierBalances.length > 0;
+}

@@ -87,10 +87,7 @@ export async function pcPosSaleEditRefusal(
   const newDate = edit.voucherDate ? String(edit.voucherDate).slice(0, 10) : saleDate;
 
   if (!hasRolePermission(role, "pos.terminal")) {
-    if (hasRolePermission(role, "system.admin")) return null;
-    const age = daysBetween(newDate, businessDate);
-    if (newDate === businessDate || (editDays > 0 && age >= 0 && age <= editDays)) return null;
-    return refuse("date", { role, saleDate: newDate, businessDate, editDays });
+    return checkEditPermission(role, newDate, businessDate, editDays);
   }
 
   if (who.pos_view_only === true) return refuse("view-only");
@@ -119,4 +116,11 @@ export async function pcPosSaleEditRefusal(
   }
   if (edit.locationId != null && Number(edit.locationId) !== locationId) return refuse("location-locked");
   return null;
+}
+
+function checkEditPermission(role: string, newDate: string, businessDate: string, editDays: number) {
+  if (hasRolePermission(role, "system.admin")) return null;
+  const age = daysBetween(newDate, businessDate);
+  if (newDate === businessDate || (editDays > 0 && age >= 0 && age <= editDays)) return null;
+  return refuse("date", { role, saleDate: newDate, businessDate, editDays });
 }

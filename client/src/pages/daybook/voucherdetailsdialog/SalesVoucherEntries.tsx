@@ -65,20 +65,7 @@ export function SalesVoucherEntries({
   return (
     <div>
       {/* Payment account card */}
-      {paymentEntry && (
-        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/20">
-          <p className="font-semibold text-sm">{paymentEntry.accountName}</p>
-          {!isPOSUser && (
-            <div className="text-sm text-end">
-              <span className="text-xs text-muted-foreground me-1">Balance</span>
-              <span className="font-mono font-semibold">
-                ${" "}
-                {formatNumber(parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      {renderPaymentEntry(paymentEntry, isPOSUser, cashAccountBalance, entryBalances)}
       {/* Keyboard hint */}
       {!isPOSUser && (
         <p className="text-xs text-muted-foreground text-end px-4 py-1.5 border-b">
@@ -138,9 +125,7 @@ export function SalesVoucherEntries({
                   </TableCell>
                 )}
                 {!isPOSUser && (
-                  <TableCell className={`text-end font-mono font-semibold ${pColor}`}>
-                    {formatAmount(profit)}
-                  </TableCell>
+                  <TableCell className={`text-end font-mono font-semibold ${pColor}`}>{formatAmount(profit)}</TableCell>
                 )}
                 {hasHassans && (
                   <TableCell className="text-end font-mono text-muted-foreground">
@@ -190,5 +175,32 @@ export function SalesVoucherEntries({
         )}
       </Table>
     </div>
+  );
+}
+
+function renderPaymentEntry(
+  paymentEntry: ViewVoucherEntry,
+  isPOSUser: boolean,
+  cashAccountBalance: string,
+  entryBalances: Record<number, string>
+) {
+  return (
+    paymentEntry && (
+      <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/20">
+        <p className="font-semibold text-sm">{paymentEntry.accountName}</p>
+        {!isPOSUser && (
+          <div className="text-sm text-end">
+            <span className="text-xs text-muted-foreground me-1">Balance</span>
+            <span className="font-mono font-semibold">
+              ${" "}
+              {formatNumber(parseFloat(cashAccountBalance || entryBalances[paymentEntry.id] || "0"), {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}
+            </span>
+          </div>
+        )}
+      </div>
+    )
   );
 }

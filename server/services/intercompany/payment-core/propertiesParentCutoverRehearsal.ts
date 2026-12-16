@@ -87,7 +87,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(
   checks: CutoverChecks = {}
 ) {
   cutoverWriterIsRehearsal(tx, input);
-  const strictReportScope = isProductionCutoverWriter(tx) || checks.verifyProductionPoReferences === true;
+  const strictReportScope = getStrictReportScope(tx, checks);
   await tx.execute(
     sql`SELECT pg_advisory_xact_lock(hashtext(${"properties-supplier-centralization:" + input.erpCompanyId}))`
   );
@@ -129,8 +129,7 @@ export async function applyPropertiesCutoverWithProvisioningTx(
         return sum.plus(exactAmount(container.grandTotal ?? "0"));
       }, exactAmount("0"))
       .toFixed(2);
-    if (selected.length !== input.expectedContainerCount || total !== input.expectedLandedTotal)
-      throw new Error("Reviewed test container count or landed total changed");
+    validateContainerCount(selected, input, total);
   }
   const reportCompanyIds = [input.propertiesCompanyId, ...parentBefore.data.topology.enrolledCompanyIds].sort(
     (a, b) => a - b
@@ -251,4 +250,13 @@ export async function rehearsePropertiesParentCutoverWithProvisioning(
     );
     return { ...result, rolledBack: true as const, productionActivationAuthorized: false as const };
   });
+}
+
+function getStrictReportScope(tx: DbTransaction, checks: CutoverChecks) {
+  return isProductionCutoverWriter(tx) || checks.verifyProductionPoReferences === true;
+}
+
+function validateContainerCount(selected: number[], input: ProvisionedCutoverInput, total: string) {
+  if (selected.length !== input.expectedContainerCount || total !== input.expectedLandedTotal)
+    throw new Error("Reviewed test container count or landed total changed");
 }

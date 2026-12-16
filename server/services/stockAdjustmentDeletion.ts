@@ -128,14 +128,7 @@ export async function deleteStockAdjustmentVoucher(
         // Wave 11: the exact value the line moved (legacy lines: their total).
         const storedValue = lineValueMoved({ valueMoved: item.valueMoved, total: item.totalAmount ?? 0 }).toNumber();
         const storedRate = quantity > 0 ? storedValue / quantity : Number(item.rate ?? 0);
-        if (
-          !Number.isFinite(signedQuantity) ||
-          quantity <= 0 ||
-          !Number.isFinite(storedValue) ||
-          storedValue < 0 ||
-          !Number.isFinite(storedRate) ||
-          storedRate < 0
-        ) {
+        if (isInvalidQuantity(signedQuantity, quantity, storedValue, storedRate)) {
           throw new StockAdjustmentDeletionError(
             "STOCK_ADJUSTMENT_ITEM_INVALID",
             `Stock adjustment item ${item.id} has invalid quantity or value`,
@@ -207,4 +200,15 @@ export async function deleteStockAdjustmentVoucher(
     });
   };
   return existingTx ? work(existingTx) : db.transaction(work);
+}
+
+function isInvalidQuantity(signedQuantity: number, quantity: number, storedValue: number, storedRate: number) {
+  return (
+    !Number.isFinite(signedQuantity) ||
+    quantity <= 0 ||
+    !Number.isFinite(storedValue) ||
+    storedValue < 0 ||
+    !Number.isFinite(storedRate) ||
+    storedRate < 0
+  );
 }

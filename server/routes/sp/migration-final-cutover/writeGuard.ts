@@ -72,10 +72,7 @@ async function phase4WriteGuard(req: Request, res: Response, next: NextFunction)
     }
 
     if (req.path.startsWith("/api/sp/migration/")) {
-      const allowedMigrationWrite =
-        req.path.startsWith("/api/sp/migration/cutover") ||
-        req.path.startsWith("/api/sp/migration/gc-suspense-review/") ||
-        req.path.startsWith("/api/sp/migration/gc-container-charge-review/");
+      const allowedMigrationWrite = getAllowedMigrationWrite(req);
       if (allowedMigrationWrite) return next();
 
       const migrationCompanyIds = collectCompanyIds(req);
@@ -236,4 +233,12 @@ export async function invokeMigrationHandler(handler: MigrationHandler, req: Req
     throw new Error(message ?? `Migration handler failed with status ${statusCode}`);
   }
   return payload;
+}
+
+function getAllowedMigrationWrite(req: Request) {
+  return (
+    req.path.startsWith("/api/sp/migration/cutover") ||
+    req.path.startsWith("/api/sp/migration/gc-suspense-review/") ||
+    req.path.startsWith("/api/sp/migration/gc-container-charge-review/")
+  );
 }

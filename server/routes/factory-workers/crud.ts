@@ -79,7 +79,7 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
     validateRequest(createFactoryWorkerInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.body.companyId || getFactoryCompanyId(req);
+        const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const rawData = { ...req.body, companyId };
@@ -182,4 +182,8 @@ export function registerFactoryWorkerCrudRoutes(app: Express, requireAuth: Reque
   );
 
   registerFactoryWorkerLifecycleRoutes(app, requireAuth, db);
+}
+
+function getCompanyId(req: Request) {
+  return req.body.companyId || getFactoryCompanyId(req);
 }

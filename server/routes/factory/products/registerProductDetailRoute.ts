@@ -41,14 +41,7 @@ export function registerProductDetailRoute(app: Express) {
       const allBales = await loadAllBales(companyId, productId);
 
       const pressedMap = new Map<string, { date: string; qty: number; totalWeight: number; totalCost: number }>();
-      for (const bale of allBales) {
-        const dateKey = ((bale.pressedAt || bale.createdAt) as Date).toISOString().split("T")[0];
-        const existing = pressedMap.get(dateKey) || { date: dateKey, qty: 0, totalWeight: 0, totalCost: 0 };
-        existing.qty += 1;
-        existing.totalWeight = plusMoney(existing.totalWeight, bale.weightKg);
-        existing.totalCost = plusMoney(existing.totalCost, bale.totalCost);
-        pressedMap.set(dateKey, existing);
-      }
+      groupBalesByDate(allBales, pressedMap);
       const pressed = Array.from(pressedMap.values()).sort((a, b) => b.date.localeCompare(a.date));
 
       // 2. Sales: finalized orders for this article code
@@ -221,4 +214,18 @@ function buildEntry(
     total: total.toFixed(2),
     status: order.status,
   };
+}
+
+function groupBalesByDate(
+  allBales: { createdAt: Date; pressedAt: Date | null; weightKg: string; totalCost: string; status: string }[],
+  pressedMap: Map<string, { date: string; qty: number; totalWeight: number; totalCost: number }>
+) {
+  for (const bale of allBales) {
+    const dateKey = ((bale.pressedAt || bale.createdAt) as Date).toISOString().split("T")[0];
+    const existing = pressedMap.get(dateKey) || { date: dateKey, qty: 0, totalWeight: 0, totalCost: 0 };
+    existing.qty += 1;
+    existing.totalWeight = plusMoney(existing.totalWeight, bale.weightKg);
+    existing.totalCost = plusMoney(existing.totalCost, bale.totalCost);
+    pressedMap.set(dateKey, existing);
+  }
 }

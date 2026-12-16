@@ -138,31 +138,7 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
             }
 
             // Date fields
-            for (const f of [
-              "dateOfBirth",
-              "dateJoined",
-              "contractStartDate",
-              "visaExpiry",
-              "workPermitExpiry",
-              "residentialPermitExpiry",
-            ]) {
-              if (mapped[f] !== undefined) mapped[f] = parseDate(mapped[f]);
-            }
-            // Numeric fields
-            for (const f of [
-              "baseSalary",
-              "perBaleRate",
-              "perKgRate",
-              "hourlyRate",
-              "weeklySalary",
-              "biWeeklySalary",
-            ]) {
-              if (mapped[f] === undefined) continue;
-              // A blank cell must not reach a numeric column as "": drop it, so
-              // an update keeps the stored value and an insert takes the default.
-              if (mapped[f] === null || String(mapped[f]).trim() === "") delete mapped[f];
-              else mapped[f] = String(toMoney(String(mapped[f])).toNumber());
-            }
+            normalizeEmployeeDates(mapped, parseDate);
 
             // Find existing worker
             const existing =
@@ -215,4 +191,25 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
       }
     }
   );
+}
+
+function normalizeEmployeeDates(mapped: Record<string, unknown>, parseDate: (v: unknown) => string | null) {
+  for (const f of [
+    "dateOfBirth",
+    "dateJoined",
+    "contractStartDate",
+    "visaExpiry",
+    "workPermitExpiry",
+    "residentialPermitExpiry",
+  ]) {
+    if (mapped[f] !== undefined) mapped[f] = parseDate(mapped[f]);
+  }
+  // Numeric fields
+  for (const f of ["baseSalary", "perBaleRate", "perKgRate", "hourlyRate", "weeklySalary", "biWeeklySalary"]) {
+    if (mapped[f] === undefined) continue;
+    // A blank cell must not reach a numeric column as "": drop it, so
+    // an update keeps the stored value and an insert takes the default.
+    if (mapped[f] === null || String(mapped[f]).trim() === "") delete mapped[f];
+    else mapped[f] = String(toMoney(String(mapped[f])).toNumber());
+  }
 }

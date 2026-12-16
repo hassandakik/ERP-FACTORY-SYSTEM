@@ -108,12 +108,8 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
           baleIds: req.body?.baleIds,
           baleCodes: req.body?.baleCodes,
         });
-        if (!auto && baleIds.length === 0 && baleCodes.length === 0) {
-          return res.status(400).json({ message: "Scan or select at least one bale" });
-        }
-        if (baleIds.length + baleCodes.length > MAX_BALE_ASSIGNMENT_BATCH) {
-          return res.status(400).json({ message: `Assign at most ${MAX_BALE_ASSIGNMENT_BATCH} bales in one request` });
-        }
+        const resolveBaleSelectionResult = resolveBaleSelection(auto, baleIds, baleCodes, res);
+        if (resolveBaleSelectionResult !== undefined) return resolveBaleSelectionResult;
 
         const locationPolicy = await factoryOperationalLocationPolicy(req);
         if (locationPolicy.restricted && locationPolicy.allowedLocationId === null)
@@ -259,4 +255,13 @@ export function registerV5ContainerPlanBaleRoutes(app: Express): void {
   );
 
   return registerV5ContainerBaleRemovalRoutes(app);
+}
+
+function resolveBaleSelection(auto: boolean, baleIds: number[], baleCodes: string[], res: Response) {
+  if (!auto && baleIds.length === 0 && baleCodes.length === 0) {
+    return res.status(400).json({ message: "Scan or select at least one bale" });
+  }
+  if (baleIds.length + baleCodes.length > MAX_BALE_ASSIGNMENT_BATCH) {
+    return res.status(400).json({ message: `Assign at most ${MAX_BALE_ASSIGNMENT_BATCH} bales in one request` });
+  }
 }

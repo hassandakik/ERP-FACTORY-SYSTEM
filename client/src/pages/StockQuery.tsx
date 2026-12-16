@@ -230,13 +230,7 @@ export default function StockQuery() {
       )}
 
       {/* ── Result count ── */}
-      {!isLoading && (items.length > 0 || hasSearch) && (
-        <p className="text-sm text-muted-foreground">
-          {hasSearch
-            ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
-            : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
-        </p>
-      )}
+      {shouldShowItems(isLoading, items, hasSearch, totalResults, debouncedSearch)}
 
       {/* ── Table ── */}
       {renderQueryResults()}
@@ -282,5 +276,24 @@ function emptyQuery(hasSearch: boolean) {
       description={hasSearch ? "Try a different name or code" : undefined}
       className="py-20"
     />
+  );
+}
+
+function shouldShowItems(
+  isLoading: boolean,
+  items: { id: number; code: string; name: string; active: boolean }[],
+  hasSearch: boolean,
+  totalResults: number,
+  debouncedSearch: string
+) {
+  return (
+    !isLoading &&
+    (items.length > 0 || hasSearch) && (
+      <p className="text-sm text-muted-foreground">
+        {hasSearch
+          ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
+          : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
+      </p>
+    )
   );
 }

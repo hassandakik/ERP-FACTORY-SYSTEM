@@ -221,10 +221,12 @@ export function registerAiAgentTaskRoutes(app: Express) {
 
         res.json({ status: newStatus, plan, approvalId });
       } catch (err: unknown) {
-        res
-          .status((err as { status?: number }).status ?? 500)
-          .json({ message: (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error" });
+        res.status((err as { status?: number }).status ?? 500).json({ message: getMessage(err) });
       }
     }
   );
+}
+
+function getMessage(err: unknown) {
+  return (err as { status?: number }).status ? getErrorMessage(err) : "Internal server error";
 }

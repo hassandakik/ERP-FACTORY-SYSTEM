@@ -78,7 +78,7 @@ export async function trackViaParcelsAppApi(
     };
   }
 
-  const hintCarrier = detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : undefined;
+  const hintCarrier = getHintCarrier(detectedCarrier);
   const effectiveDestination = destinationCountry || "United States";
   ep(containerId, "ParcelsApp API", "running");
   logger.info(
@@ -170,3 +170,7 @@ export async function trackViaParcelsAppApi(
  * recent event we have stored in containerTrackingEvents.  Never overwrites
  * an ETA that already exists.
  */
+
+function getHintCarrier(detectedCarrier: string | null) {
+  return detectedCarrier && detectedCarrier !== "OTHER" ? detectedCarrier : undefined;
+}

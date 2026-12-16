@@ -170,12 +170,7 @@ export function RetailReturnDialog({
         notes: reason.trim() || undefined,
       });
       const data = (await response.json()) as { replayed: boolean; refundAmount: number; sale: RetailSale };
-      const outcome =
-        destination === "customer_credit"
-          ? "Credited to customer account"
-          : destination === "account"
-            ? "Refunded through selected account"
-            : "Reversed / refunded against original tenders";
+      const outcome = getOutcome(destination);
       toast({
         title: data.replayed ? "Return already recorded" : "Return completed",
         description: `${outcome}: ${money(data.refundAmount)}`,
@@ -232,4 +227,12 @@ export function RetailReturnDialog({
       />
     </Dialog>
   );
+}
+
+function getOutcome(destination: Destination) {
+  return destination === "customer_credit"
+    ? "Credited to customer account"
+    : destination === "account"
+      ? "Refunded through selected account"
+      : "Reversed / refunded against original tenders";
 }

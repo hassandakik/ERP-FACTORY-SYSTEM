@@ -69,26 +69,8 @@ export function classifyChatIntent(
   userMessage: string,
   _pageContext?: { currentRoute?: string; entityType?: string; entityId?: number; entityName?: string }
 ): ChatIntent {
-  const hasFileRef = RE_PROJECT_FILE.test(userMessage);
-  const isFinancialTx = RE_FINANCIAL_TX.test(userMessage);
-
-  // ── Code agent intents — evaluated FIRST when there is a file reference.
-  //    File references are unambiguous: "edit chatService.ts" can only be code.
-  if (hasFileRef && RE_CODE_EDIT.test(userMessage)) return "code_edit";
-  if (hasFileRef && RE_CODE_READ.test(userMessage)) return "code_read";
-  // Read-only with explicit developer verbs (grep/list-files) — only when the message
-  // also has code-specific context so "search for supplier" doesn't route here.
-  const hasCodeContext =
-    hasFileRef ||
-    /\b(?:server|client|shared|scripts)\/|\b[\w-]+\.(?:ts|tsx|js|jsx)\b|\b(?:function|component|hook|middleware|handler|schema|interface|endpoint)\b/i.test(
-      userMessage
-    );
-  if (hasCodeContext && /\b(?:find where|grep for|list files|ls\b|where does)\b/i.test(userMessage)) return "code_read";
-
-  // ── Code edit without file path — "add a discount field to the voucher form".
-  //    Only fires when the message lacks financial-transaction markers so that
-  //    "pay $500 to supplier" doesn't accidentally match code_edit.
-  if (!isFinancialTx && RE_CODE_EDIT_PATHLESS.test(userMessage)) return "code_edit";
+  const projectFileIntentResult = projectFileIntent(userMessage);
+  if (projectFileIntentResult !== undefined) return projectFileIntentResult;
 
   // ── ERP action intents — checked after code intents ──────────────────────
   if (RE_STOCK_ADJ.test(userMessage)) return "create_stock_adjustment";
@@ -117,29 +99,7 @@ export function classifyChatIntent(
     )
   )
     return "business_summary";
-  if (/\b(sales|revenue|sold|profit|margin|top.{0,10}sell|best.{0,10}sell)\b/i.test(userMessage)) return "sales_query";
-  if (
-    /\b(inventory|stock|item|quantity|qty|warehouse|location.{0,20}stock|in stock|how much stock)\b/i.test(userMessage)
-  )
-    return "inventory_query";
-  if (/\b(supplier|vendor|purchase order|po\b|container.{0,20}(arriv|transit|offload))\b/i.test(userMessage))
-    return "supplier_query";
-  if (/\b(customer|client|receivable|owed by|owes|outstanding)\b/i.test(userMessage)) return "customer_query";
-
-  // General knowledge — only fire when message has NO ERP-specific context words
-  const hasERPTerms =
-    /\b(our|my company|erp|stock item|supplier|purchase order|warehouse|voucher|ledger|invoice|inventory|selling price|location|container|shipment|bale|factory|payroll|worker|proforma)\b/i.test(
-      userMessage
-    );
-  if (!hasERPTerms) {
-    if (/^(hi|hello|hey|yo|sup|hiya|howdy|good (morning|evening|afternoon|night))\b/i.test(userMessage.trim()))
-      return "general_knowledge";
-    if (RE_CODE_GEN.test(userMessage)) return "general_knowledge";
-    if (RE_NEWS_QUERY.test(userMessage)) return "general_knowledge";
-    if (RE_GENERAL_KNOWLEDGE.test(userMessage)) return "general_knowledge";
-  }
-
-  return "general";
+  return salesIntent(userMessage);
 }
 
 // Intents that skip getERPContext — only load the minimum data needed
@@ -223,3 +183,52 @@ export const TOOL_INTENTS = new Set<ChatIntent>([
   "sales_query",
   "business_summary",
 ]);
+
+function salesIntent(userMessage: string) {
+  if (/\b(sales|revenue|sold|profit|margin|top.{0,10}sell|best.{0,10}sell)\b/i.test(userMessage)) return "sales_query";
+  if (
+    /\b(inventory|stock|item|quantity|qty|warehouse|location.{0,20}stock|in stock|how much stock)\b/i.test(userMessage)
+  )
+    return "inventory_query";
+  if (/\b(supplier|vendor|purchase order|po\b|container.{0,20}(arriv|transit|offload))\b/i.test(userMessage))
+    return "supplier_query";
+  if (/\b(customer|client|receivable|owed by|owes|outstanding)\b/i.test(userMessage)) return "customer_query";
+
+  // General knowledge — only fire when message has NO ERP-specific context words
+  const hasERPTerms =
+    /\b(our|my company|erp|stock item|supplier|purchase order|warehouse|voucher|ledger|invoice|inventory|selling price|location|container|shipment|bale|factory|payroll|worker|proforma)\b/i.test(
+      userMessage
+    );
+  if (!hasERPTerms) {
+    if (/^(hi|hello|hey|yo|sup|hiya|howdy|good (morning|evening|afternoon|night))\b/i.test(userMessage.trim()))
+      return "general_knowledge";
+    if (RE_CODE_GEN.test(userMessage)) return "general_knowledge";
+    if (RE_NEWS_QUERY.test(userMessage)) return "general_knowledge";
+    if (RE_GENERAL_KNOWLEDGE.test(userMessage)) return "general_knowledge";
+  }
+
+  return "general";
+}
+
+function projectFileIntent(userMessage: string) {
+  const hasFileRef = RE_PROJECT_FILE.test(userMessage);
+  const isFinancialTx = RE_FINANCIAL_TX.test(userMessage);
+
+  // ── Code agent intents — evaluated FIRST when there is a file reference.
+  //    File references are unambiguous: "edit chatService.ts" can only be code.
+  if (hasFileRef && RE_CODE_EDIT.test(userMessage)) return "code_edit";
+  if (hasFileRef && RE_CODE_READ.test(userMessage)) return "code_read";
+  // Read-only with explicit developer verbs (grep/list-files) — only when the message
+  // also has code-specific context so "search for supplier" doesn't route here.
+  const hasCodeContext =
+    hasFileRef ||
+    /\b(?:server|client|shared|scripts)\/|\b[\w-]+\.(?:ts|tsx|js|jsx)\b|\b(?:function|component|hook|middleware|handler|schema|interface|endpoint)\b/i.test(
+      userMessage
+    );
+  if (hasCodeContext && /\b(?:find where|grep for|list files|ls\b|where does)\b/i.test(userMessage)) return "code_read";
+
+  // ── Code edit without file path — "add a discount field to the voucher form".
+  //    Only fires when the message lacks financial-transaction markers so that
+  //    "pay $500 to supplier" doesn't accidentally match code_edit.
+  if (!isFinancialTx && RE_CODE_EDIT_PATHLESS.test(userMessage)) return "code_edit";
+}

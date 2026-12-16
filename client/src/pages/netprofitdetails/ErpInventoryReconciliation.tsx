@@ -30,13 +30,8 @@ export function ErpInventoryReconciliation({
   const result = !isError && data?.companyId === companyId ? data : undefined;
   const value = result?.status === "available" && result.netEffectUsd != null ? Number(result.netEffectUsd) : NaN;
   const net = Number.isFinite(value) ? value : null;
-  const side = net === null || net === 0 ? "neutral" : net < 0 ? "liability" : "asset";
-  const tint =
-    side === "asset"
-      ? "bg-emerald-50/60 dark:bg-emerald-950/30"
-      : side === "liability"
-        ? "bg-rose-50/60 dark:bg-rose-950/30"
-        : "";
+  const side = getSide(net);
+  const tint = getTint(side);
   const note = (
     <details
       className={`group overflow-hidden ${side === "neutral" ? "" : "rounded-md border border-border/60"}`}
@@ -56,14 +51,7 @@ export function ErpInventoryReconciliation({
           ) : null}
           <span className="text-xs font-normal text-muted-foreground">Not included in either total</span>
         </span>
-        {net !== null && (
-          <span
-            className={`ms-auto font-mono font-bold tabular-nums ${side === "liability" ? "text-destructive-soft-foreground" : side === "asset" ? "text-success-soft-foreground" : ""}`}
-          >
-            {net > 0 ? "+" : ""}
-            {usd.format(net)}
-          </span>
-        )}
+        {getNetSpan(net, side)}
       </summary>
       <div className="space-y-2 border-t border-border/50 px-3 py-2 text-sm">
         {result && <p className="text-xs text-muted-foreground">{result.day}</p>}
@@ -112,4 +100,29 @@ export function ErpInventoryReconciliation({
       {side === "neutral" && <div className="xl:col-span-2">{note}</div>}
     </div>
   );
+}
+
+function getSide(net: number | null) {
+  return net === null || net === 0 ? "neutral" : net < 0 ? "liability" : "asset";
+}
+
+function getNetSpan(net: number | null, side: "neutral" | "liability" | "asset") {
+  return (
+    net !== null && (
+      <span
+        className={`ms-auto font-mono font-bold tabular-nums ${side === "liability" ? "text-destructive-soft-foreground" : side === "asset" ? "text-success-soft-foreground" : ""}`}
+      >
+        {net > 0 ? "+" : ""}
+        {usd.format(net)}
+      </span>
+    )
+  );
+}
+
+function getTint(side: "neutral" | "liability" | "asset") {
+  return side === "asset"
+    ? "bg-emerald-50/60 dark:bg-emerald-950/30"
+    : side === "liability"
+      ? "bg-rose-50/60 dark:bg-rose-950/30"
+      : "";
 }

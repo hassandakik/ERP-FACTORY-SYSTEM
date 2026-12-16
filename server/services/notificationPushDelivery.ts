@@ -171,7 +171,7 @@ export async function processPendingWebPush(): Promise<void> {
           .set({
             status: attempts >= 5 ? "failed" : "retry",
             nextAttemptAt: new Date(Date.now() + Math.min(3600, 30 * 2 ** attempts) * 1000),
-            lastError: error instanceof Error ? error.message.slice(0, 200) : "Delivery error",
+            lastError: getLastError(error),
           })
           .where(ownedAttempt);
       }
@@ -192,4 +192,8 @@ export function startWebPushRetryWorker(): void {
   const tick = clusterSingletonTick("webPushRetry", processPendingWebPush);
   retryTimer = setInterval(() => void tick(), 60_000);
   retryTimer.unref?.();
+}
+
+function getLastError(error: unknown) {
+  return error instanceof Error ? error.message.slice(0, 200) : "Delivery error";
 }

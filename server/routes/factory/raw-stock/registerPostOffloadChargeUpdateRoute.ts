@@ -31,7 +31,7 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
     validateRequest(editPostOffloadChargeInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const { id: containerId, chargeId } = validatedInput(req, editPostOffloadChargeInput).params;
 
@@ -98,7 +98,7 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
             .select({ companyId: ledgerAccounts.companyId })
             .from(ledgerAccounts)
             .where(eq(ledgerAccounts.id, lid));
-          const voucherCompanyId = acctRow?.companyId ?? companyId;
+          const voucherCompanyId = getVoucherCompanyId(acctRow, companyId);
           const cpAcctId = await getOrCreateLedgerAccount(
             voucherCompanyId,
             "FACTORY_CHARGES_PAYABLE",
@@ -114,7 +114,7 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
           acctCtx = { voucherCompanyId: companyId, chargesPayableAcctId: cpAcctId };
         }
 
-        const userId = String(req.session.userId || req.user?.id || "system");
+        const userId = getUserId(req);
         // The transaction returns its callback's value, so the result is a plain
         // definitely-assigned local rather than the `any` it used to be.
         let mutResult: PostOffloadMutationResult;
@@ -163,7 +163,7 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
             oldCostPerKg: b.oldCostPerKg,
             newCostPerKg: b.newCostPerKg,
           })),
-          affectedBalesCount: mutResult.cascadeResult?.affectedBales?.length ?? 0,
+          affectedBalesCount: getAffectedBalesCount(mutResult),
           rawStockRowsUpdated: mutResult.cascadeResult?.rawStockRowsUpdated ?? 0,
         });
       } catch (error: unknown) {
@@ -174,4 +174,20 @@ export function registerPostOffloadChargeUpdateRoute(app: Express) {
   );
 
   registerPostOffloadChargeMaintenanceRoutes(app);
+}
+
+function getUserId(req: Request) {
+  return String(req.session.userId || req.user?.id || "system");
+}
+
+function getCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function getVoucherCompanyId(acctRow: { companyId: number }, companyId: number | undefined) {
+  return acctRow?.companyId ?? companyId;
+}
+
+function getAffectedBalesCount(mutResult: PostOffloadMutationResult) {
+  return mutResult.cascadeResult?.affectedBales?.length ?? 0;
 }

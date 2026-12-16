@@ -83,24 +83,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
 
       const conditions: (SQL | undefined)[] = buildConditions(companyId, startDate, endDate, req);
 
-      const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
-      if (voucherType && voucherType !== "all") {
-        conditions.push(eq(vouchers.voucherType, voucherType));
-      }
-
-      const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
-      if (statusFilter === "active") conditions.push(eq(vouchers.optional, false));
-      else if (statusFilter === "optional") conditions.push(eq(vouchers.optional, true));
-
-      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-      if (search) {
-        conditions.push(
-          or(
-            punctuationInsensitiveSearch(vouchers.voucherNumber, search),
-            punctuationInsensitiveSearch(vouchers.description, search)
-          )
-        );
-      }
+      filterVoucherType(req, conditions);
 
       // Filter in SQL before counting/pagination, never filter one client page.
       const ccRaw = req.query.costCenterId;
@@ -130,14 +113,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       const isPos = hasRolePermission(liveContext.role, "pos.terminal");
       // Transfer values are hidden from POS: numeric filters must use the same
       // zero amount, or a cashier could infer costs by varying min/max ranges.
-      const amountForFilter = isPos
-        ? sql`CASE WHEN ${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')
-              THEN 0 ELSE ${vouchers.totalAmount}::numeric END`
-        : sql`${vouchers.totalAmount}::numeric`;
-      const minAmount = parseMoneyInput(String(req.query.minAmount ?? ""))?.toNumber() ?? NaN;
-      const maxAmount = parseMoneyInput(String(req.query.maxAmount ?? ""))?.toNumber() ?? NaN;
-      if (Number.isFinite(minAmount)) conditions.push(sql`${amountForFilter} >= ${minAmount}`);
-      if (Number.isFinite(maxAmount)) conditions.push(sql`${amountForFilter} <= ${maxAmount}`);
+      applyAmountFilter(isPos, req, conditions);
       if (isPos) {
         const allowed = [...(await getPosDaybookLocations(liveContext)).keys()];
         if (!allowed.length) {
@@ -234,4 +210,36 @@ function buildConditions(
     // in accounting statements, audit history and supplier statements.
     sql.raw(operationalHistoricalSupplierExclusionSql(companyId, "vouchers")),
   ];
+}
+
+function filterVoucherType(req: Request, conditions: (SQL | undefined)[]) {
+  const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
+  if (voucherType && voucherType !== "all") {
+    conditions.push(eq(vouchers.voucherType, voucherType));
+  }
+
+  const statusFilter = typeof req.query.statusFilter === "string" ? req.query.statusFilter : "all";
+  if (statusFilter === "active") conditions.push(eq(vouchers.optional, false));
+  else if (statusFilter === "optional") conditions.push(eq(vouchers.optional, true));
+
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search) {
+    conditions.push(
+      or(
+        punctuationInsensitiveSearch(vouchers.voucherNumber, search),
+        punctuationInsensitiveSearch(vouchers.description, search)
+      )
+    );
+  }
+}
+
+function applyAmountFilter(isPos: boolean, req: Request, conditions: (SQL | undefined)[]) {
+  const amountForFilter = isPos
+    ? sql`CASE WHEN ${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')
+              THEN 0 ELSE ${vouchers.totalAmount}::numeric END`
+    : sql`${vouchers.totalAmount}::numeric`;
+  const minAmount = parseMoneyInput(String(req.query.minAmount ?? ""))?.toNumber() ?? NaN;
+  const maxAmount = parseMoneyInput(String(req.query.maxAmount ?? ""))?.toNumber() ?? NaN;
+  if (Number.isFinite(minAmount)) conditions.push(sql`${amountForFilter} >= ${minAmount}`);
+  if (Number.isFinite(maxAmount)) conditions.push(sql`${amountForFilter} <= ${maxAmount}`);
 }

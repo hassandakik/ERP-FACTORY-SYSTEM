@@ -127,12 +127,7 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
           return res.status(400).json({ code: "INVALID_TOKEN", message: getErrorMessage(err) });
         }
 
-        if (
-          tokenPayload.companyId !== companyId ||
-          tokenPayload.userId !== req.session.userId ||
-          (tokenPayload.includeHistoricalContainers ?? false) !== wantsHistorical ||
-          (tokenPayload.includeCompletedBatches ?? false) !== wantsCompletedBatches
-        ) {
+        if (getTokenPayloadCompanyId(tokenPayload, companyId, req, wantsHistorical, wantsCompletedBatches)) {
           return res
             .status(400)
             .json({ code: "INVALID_TOKEN", message: "Token does not match this request — re-run the dry-run." });
@@ -203,5 +198,20 @@ export function registerRawStockRecalcApplyAllRoutes(app: Express) {
         res.status(500).json({ message: getErrorMessage(err) || "Failed to apply all safe repairs" });
       }
     }
+  );
+}
+
+function getTokenPayloadCompanyId(
+  tokenPayload: ApplyAllSafeTokenPayload,
+  companyId: number | undefined,
+  req: Request,
+  wantsHistorical: boolean,
+  wantsCompletedBatches: boolean
+) {
+  return (
+    tokenPayload.companyId !== companyId ||
+    tokenPayload.userId !== req.session.userId ||
+    (tokenPayload.includeHistoricalContainers ?? false) !== wantsHistorical ||
+    (tokenPayload.includeCompletedBatches ?? false) !== wantsCompletedBatches
   );
 }

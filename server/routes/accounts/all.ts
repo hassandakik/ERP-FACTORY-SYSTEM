@@ -31,8 +31,7 @@ export async function serveAccountListForCompany(
     // A Factory-pinned secondary tenant is a separate authorized scope, so
     // this overlay runs only when it matches the active session company.
     let currentUsdAccounts = accounts;
-    const liveFxOverlayEligible =
-      !balStartDate && !effectiveEndDate && Number(req.session?.currentCompanyId) === companyId;
+    const liveFxOverlayEligible = getLiveFxOverlayEligible(balStartDate, effectiveEndDate, req, companyId);
     if (!bookBalanceRequested && liveFxOverlayEligible) {
       try {
         const valuation = await getMonetaryFxValuation(companyId);
@@ -122,4 +121,13 @@ export function registerAccountListRoutes(app: Express) {
 
     return serveAccountListForCompany(req, res, companyId);
   });
+}
+
+function getLiveFxOverlayEligible(
+  balStartDate: string | undefined,
+  effectiveEndDate: string | undefined,
+  req: Request,
+  companyId: number
+) {
+  return !balStartDate && !effectiveEndDate && Number(req.session?.currentCompanyId) === companyId;
 }

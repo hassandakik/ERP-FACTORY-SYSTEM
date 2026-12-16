@@ -144,25 +144,19 @@ export function previewArabicTranslationImport(
       descriptionAr: clean(sourceRow.descriptionAr),
     };
     const reasons: string[] = [];
-    const matches = row.articleCode ? (catalogByCode.get(row.articleCode) ?? []) : [];
-    const duplicateInFile = Boolean(row.articleCode) && (codeCounts.get(row.articleCode) ?? 0) > 1;
+    const matches = findProducts(row, catalogByCode);
+    const duplicateInFile = isDuplicateArticle(row, codeCounts);
 
-    if (!row.articleCode) reasons.push("Missing article code");
-    if (duplicateInFile) reasons.push("Duplicate article code in workbook");
-    if (row.articleCode && matches.length === 0) reasons.push("Unknown article code");
+    collectRowErrors(row, reasons, duplicateInFile, matches);
     if (matches.length > 1) reasons.push("Article code matches multiple products in this company");
 
-    const product = matches.length === 1 ? matches[0] : undefined;
-    if (product?.categoryId && conflictingCategoryIds.has(product.categoryId)) {
-      reasons.push("Conflicting Arabic category translations");
-    }
-    if (!row.productNameAr && !row.categoryNameAr && !row.descriptionAr) reasons.push("No Arabic translation supplied");
-    validateTranslation(row.productNameAr, "Arabic product name", reasons);
+    const product = singleProduct(matches);
+    checkCategoryConflict(product, conflictingCategoryIds, reasons, row);
     validateTranslation(row.categoryNameAr, "Arabic category name", reasons);
     validateTranslation(row.descriptionAr, "Arabic description", reasons);
 
     const currentProductNameAr = clean(product?.nameAr) || null;
-    const currentCategoryNameAr = clean(product?.categoryNameAr) || null;
+    const currentCategoryNameAr = currentArabicCategory(product);
     const currentDescriptionAr = clean(product?.descriptionAr) || null;
     const targetProductNameAr = product ? selectedValue(product.nameAr, row.productNameAr, mode) : null;
     const targetCategoryNameAr = product ? selectedValue(product.categoryNameAr, row.categoryNameAr, mode) : null;
@@ -256,4 +250,44 @@ export async function createArabicTranslationErrorWorkbook(preview: TranslationP
     }
   }
   return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+function checkCategoryConflict(
+  product: TranslationCatalogProduct | undefined,
+  conflictingCategoryIds: Set<number>,
+  reasons: string[],
+  row: TranslationWorkbookRow
+) {
+  if (product?.categoryId && conflictingCategoryIds.has(product.categoryId)) {
+    reasons.push("Conflicting Arabic category translations");
+  }
+  if (!row.productNameAr && !row.categoryNameAr && !row.descriptionAr) reasons.push("No Arabic translation supplied");
+  validateTranslation(row.productNameAr, "Arabic product name", reasons);
+}
+
+function collectRowErrors(
+  row: TranslationWorkbookRow,
+  reasons: string[],
+  duplicateInFile: boolean,
+  matches: TranslationCatalogProduct[]
+) {
+  if (!row.articleCode) reasons.push("Missing article code");
+  if (duplicateInFile) reasons.push("Duplicate article code in workbook");
+  if (row.articleCode && matches.length === 0) reasons.push("Unknown article code");
+}
+
+function isDuplicateArticle(row: TranslationWorkbookRow, codeCounts: Map<string, number>) {
+  return Boolean(row.articleCode) && (codeCounts.get(row.articleCode) ?? 0) > 1;
+}
+
+function findProducts(row: TranslationWorkbookRow, catalogByCode: Map<string, TranslationCatalogProduct[]>) {
+  return row.articleCode ? (catalogByCode.get(row.articleCode) ?? []) : [];
+}
+
+function singleProduct(matches: TranslationCatalogProduct[]) {
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function currentArabicCategory(product: TranslationCatalogProduct | undefined) {
+  return clean(product?.categoryNameAr) || null;
 }

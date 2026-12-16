@@ -58,12 +58,7 @@ export async function buildOrderVerificationProformaPlan(
 
     const originalsById = new Map(proformaLines.map((line) => [Number(line.id), line]));
     const originalsByCode = new Map<string, RawProformaLineRow>();
-    for (const line of proformaLines) {
-      const code = String(line.article_code ?? line.articleCode ?? "")
-        .trim()
-        .toLowerCase();
-      if (code && !originalsByCode.has(code)) originalsByCode.set(code, line);
-    }
+    collectProformaLines(proformaLines, originalsByCode);
     const savedPlanLines: RawProformaLineRow[] = expectedPlan.map((line) => {
       const source =
         originalsById.get(Number(line.proforma_line_id)) || originalsByCode.get(line.article_code.trim().toLowerCase());
@@ -99,20 +94,15 @@ export async function buildOrderVerificationProformaPlan(
         `);
     const extraPlanLines = resultRows<RawProformaLineRow>(extraPlanResult);
     for (const pl of [...planLines, ...extraPlanLines]) {
-      const articleCode = String(pl.article_code ?? pl.articleCode ?? "").trim();
+      const articleCode = articleCodeForLine(pl);
       if (!articleCode) continue;
-      const pMode = pl.pricing_mode ?? pl.pricingMode ?? "per_bale";
+      const pMode = resolvePricingMode(pl);
       const pkgRate = toMoney(pl.price_per_kg ?? pl.pricePerKg).toNumber();
       const previous = proformaByArticle[articleCode];
       if (previous) {
         // The supplemental quantity adds to the master request, but this
         // container uses its captured agreed price for the whole article.
-        previous.expectedQty += Number(pl.quantity ?? 0);
-        if (extraPlanLines.includes(pl)) {
-          previous.pricePerBale = pl.price_per_bale ?? pl.pricePerBale ?? "0";
-          previous.pricingMode = pMode;
-          previous.pricePerKg = pkgRate;
-        }
+        addExpectedQuantity(previous, pl, extraPlanLines, pMode, pkgRate);
       } else {
         proformaByArticle[articleCode] = {
           articleCode,
@@ -159,4 +149,43 @@ export async function buildOrderVerificationProformaPlan(
     entry.productName = resolveName(code, entry.productName);
   }
   return { proformaByArticle, allCodes, proformaLines };
+}
+
+function collectProformaLines(proformaLines: RawProformaLineRow[], originalsByCode: Map<string, RawProformaLineRow>) {
+  for (const line of proformaLines) {
+    const code = String(line.article_code ?? line.articleCode ?? "")
+      .trim()
+      .toLowerCase();
+    if (code && !originalsByCode.has(code)) originalsByCode.set(code, line);
+  }
+}
+
+function addExpectedQuantity(
+  previous: {
+    articleCode: string;
+    productName: string;
+    expectedQty: number;
+    pricePerBale: string;
+    pricingMode: string;
+    pricePerKg: number;
+  },
+  pl: RawProformaLineRow,
+  extraPlanLines: RawProformaLineRow[],
+  pMode: string,
+  pkgRate: number
+) {
+  previous.expectedQty += Number(pl.quantity ?? 0);
+  if (extraPlanLines.includes(pl)) {
+    previous.pricePerBale = pl.price_per_bale ?? pl.pricePerBale ?? "0";
+    previous.pricingMode = pMode;
+    previous.pricePerKg = pkgRate;
+  }
+}
+
+function articleCodeForLine(pl: RawProformaLineRow) {
+  return String(pl.article_code ?? pl.articleCode ?? "").trim();
+}
+
+function resolvePricingMode(pl: RawProformaLineRow) {
+  return pl.pricing_mode ?? pl.pricingMode ?? "per_bale";
 }

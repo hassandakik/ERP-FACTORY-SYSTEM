@@ -97,8 +97,7 @@ export async function prepareHistoricalCostAdjustment(
   postingDate: string,
   payerChange?: HistoricalFreightPayerChange
 ) {
-  if (data.originKind !== "historical-po" || data.source.length !== 1 || !data.historicalReceiptBasis)
-    throw new Error("Historical single-PO cost evidence required");
+  validateHistoricalOrigin(data);
   const source = data.source[0].po,
     destination = data.destination.po;
   if (
@@ -261,4 +260,9 @@ export async function applyHistoricalCostAdjustmentTx(
     })
     .where(eq(intercompanyImportBatchContainers.id, data.imported.id));
   return { amountAfter: plan.landed, vouchers };
+}
+
+function validateHistoricalOrigin(data: TradeData) {
+  if (data.originKind !== "historical-po" || data.source.length !== 1 || !data.historicalReceiptBasis)
+    throw new Error("Historical single-PO cost evidence required");
 }

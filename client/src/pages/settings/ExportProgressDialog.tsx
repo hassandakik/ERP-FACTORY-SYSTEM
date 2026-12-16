@@ -109,12 +109,7 @@ export function ExportProgressDialog({
               </span>
             </div>
           ))}
-          {isRunning && job && job.steps.length > 0 && (
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin shrink-0" />
-              <span>Working...</span>
-            </div>
-          )}
+          {renderJobSteps(isRunning, job)}
         </div>
         {isDone && mode === "download" && (
           <Alert className="border-success-soft-border bg-success-soft">
@@ -150,5 +145,18 @@ export function ExportProgressDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderJobSteps(isRunning: boolean, job: JobStatus | null) {
+  return (
+    isRunning &&
+    job &&
+    job.steps.length > 0 && (
+      <div className="flex items-center gap-1.5 text-muted-foreground">
+        <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+        <span>Working...</span>
+      </div>
+    )
   );
 }

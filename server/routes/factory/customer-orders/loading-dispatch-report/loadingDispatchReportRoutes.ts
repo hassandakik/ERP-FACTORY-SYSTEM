@@ -61,15 +61,7 @@ async function sendReport(req: Request, res: Response, scope: "overall" | "trip"
     await writeWorkbookToResponse(workbook, res, name);
     return;
   } catch (error) {
-    if (res.headersSent || res.writableEnded || res.destroyed) {
-      logger.error("Dispatch report failed after response started", { error });
-      return;
-    }
-    if (error instanceof DispatchReportError) {
-      return res.status(error.httpStatus).json({ code: error.code, message: error.message });
-    }
-    logger.error("Factory dispatch reporting failed", { error });
-    return res.status(500).json({ message: "Unable to generate dispatch report" });
+    return handleSentResponse(res, error);
   }
 }
 
@@ -88,4 +80,16 @@ export function registerFactoryLoadingDispatchReportRoutes(app: Express) {
   app.get(prefix + "/:dispatchId/reports/manifest.xlsx", requireAuth, access, (req, res) => {
     void sendReport(req, res, "trip", true);
   });
+}
+
+function handleSentResponse(res: Response, error: unknown) {
+  if (res.headersSent || res.writableEnded || res.destroyed) {
+    logger.error("Dispatch report failed after response started", { error });
+    return;
+  }
+  if (error instanceof DispatchReportError) {
+    return res.status(error.httpStatus).json({ code: error.code, message: error.message });
+  }
+  logger.error("Factory dispatch reporting failed", { error });
+  return res.status(500).json({ message: "Unable to generate dispatch report" });
 }

@@ -138,7 +138,7 @@ export async function postFxRevaluation(input: {
         ([currency, native]) => currency !== "USD" && !new Decimal(native).isZero()
       );
       if (row.provisional || row.translationDifferenceUsd === null) {
-        if (holdsForeign || row.unresolvedOpening || row.unresolvedEntryCount > 0) unresolvedAccounts.push(row.name);
+        checkOpeningBalances(holdsForeign, row, unresolvedAccounts);
         continue;
       }
       // Reports display the posted book in cents. The six-decimal historic
@@ -280,4 +280,8 @@ export async function postFxRevaluation(input: {
     };
   }
   throw new Error("FX revaluation is being posted by another request. Try again.");
+}
+
+function checkOpeningBalances(holdsForeign: boolean, row: MonetaryFxValuationRow, unresolvedAccounts: string[]) {
+  if (holdsForeign || row.unresolvedOpening || row.unresolvedEntryCount > 0) unresolvedAccounts.push(row.name);
 }

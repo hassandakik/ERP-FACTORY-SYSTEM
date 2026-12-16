@@ -13,6 +13,41 @@ export function resolveCanonicalPageRequirement(
   req: Request,
   path: string
 ): FactoryApiAccessRequirement | null | undefined {
+  const resolveAdvancesAccessResult = resolveAdvancesAccess(path);
+  if (resolveAdvancesAccessResult !== undefined) return resolveAdvancesAccessResult;
+  const resolveProfitabilityAccessResult = resolveProfitabilityAccess(path);
+  if (resolveProfitabilityAccessResult !== undefined) return resolveProfitabilityAccessResult;
+  if (hasPrefix(path, "/location-inventory/ref-sacs")) return requirement("factory/location-inventory");
+  if (hasPrefix(path, "/location-inventory")) {
+    if (isWrite(req)) return requirement("factory/location-inventory");
+    // Factory POS reads the selling location's stock to build its product picker.
+    return anyOf(requirement("factory/location-inventory"), requirement("factory/pos"));
+  }
+  const resolveBaleStockListAccessResult = resolveBaleStockListAccess(path);
+  if (resolveBaleStockListAccessResult !== undefined) return resolveBaleStockListAccessResult;
+  const resolveBalePhotosAccessResult = resolveBalePhotosAccess(path, req);
+  if (resolveBalePhotosAccessResult !== undefined) return resolveBalePhotosAccessResult;
+
+  if (
+    /^\/containers\/\d+\/(?:reverse-offload|post-offload-charges|confirm-duty)(?:\/|$)/.test(path) ||
+    hasPrefix(path, "/container-commissions")
+  ) {
+    return requirement("factory/raw-materials");
+  }
+  if (hasPrefix(path, "/containers") || hasPrefix(path, "/container-doc-types") || hasPrefix(path, "/freight")) {
+    if (isWrite(req)) return requirement("factory/containers-hub");
+    return anyOf(
+      requirement("factory/containers-hub"),
+      requirement("factory/raw-materials"),
+      requirement("factory/production-report"),
+      requirement("factory/intelligence/dashboard"),
+      requirement("factory/intelligence/financial-hub")
+    );
+  }
+  return undefined;
+}
+
+function resolveAdvancesAccess(path: string) {
   if (
     hasPrefix(path, "/advances") ||
     hasPrefix(path, "/advance-repayments") ||
@@ -39,6 +74,9 @@ export function resolveCanonicalPageRequirement(
   if (hasPrefix(path, "/kpis")) {
     return requirement("factory/intelligence/kpis");
   }
+}
+
+function resolveProfitabilityAccess(path: string) {
   if (hasPrefix(path, "/profitability") || hasPrefix(path, "/cashflow")) {
     return requirement("factory/intelligence/financial-hub");
   }
@@ -58,12 +96,9 @@ export function resolveCanonicalPageRequirement(
   if (hasPrefix(path, "/stock-query-report")) {
     return requirement("factory/stock-query");
   }
-  if (hasPrefix(path, "/location-inventory/ref-sacs")) return requirement("factory/location-inventory");
-  if (hasPrefix(path, "/location-inventory")) {
-    if (isWrite(req)) return requirement("factory/location-inventory");
-    // Factory POS reads the selling location's stock to build its product picker.
-    return anyOf(requirement("factory/location-inventory"), requirement("factory/pos"));
-  }
+}
+
+function resolveBaleStockListAccess(path: string) {
   if (hasPrefix(path, "/bale-stock-list")) {
     return requirement("factory/stock-bale-list");
   }
@@ -101,6 +136,9 @@ export function resolveCanonicalPageRequirement(
       requirement("factory/invoicing", ["hide_invoicing_loadings_tab"])
     );
   }
+}
+
+function resolveBalePhotosAccess(path: string, req: Request) {
   if (hasPrefix(path, "/bale-photos")) {
     return requirement("factory/bales-hub", ["hide_tab_bales_history"]);
   }
@@ -140,22 +178,4 @@ export function resolveCanonicalPageRequirement(
       requirement("factory/production-comparison")
     );
   }
-
-  if (
-    /^\/containers\/\d+\/(?:reverse-offload|post-offload-charges|confirm-duty)(?:\/|$)/.test(path) ||
-    hasPrefix(path, "/container-commissions")
-  ) {
-    return requirement("factory/raw-materials");
-  }
-  if (hasPrefix(path, "/containers") || hasPrefix(path, "/container-doc-types") || hasPrefix(path, "/freight")) {
-    if (isWrite(req)) return requirement("factory/containers-hub");
-    return anyOf(
-      requirement("factory/containers-hub"),
-      requirement("factory/raw-materials"),
-      requirement("factory/production-report"),
-      requirement("factory/intelligence/dashboard"),
-      requirement("factory/intelligence/financial-hub")
-    );
-  }
-  return undefined;
 }

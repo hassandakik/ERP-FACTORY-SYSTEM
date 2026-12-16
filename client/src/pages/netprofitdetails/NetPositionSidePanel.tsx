@@ -102,18 +102,10 @@ export function SidePanel({
     : isEquity
       ? "text-violet-600 dark:text-violet-400"
       : "text-destructive-soft-foreground";
-  const iconBg = isAsset
-    ? "bg-success-soft text-success-soft-foreground"
-    : isEquity
-      ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
-      : "bg-destructive-soft text-destructive-soft-foreground";
-  const footerBg = isAsset
-    ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
-    : isEquity
-      ? "bg-violet-50/50 dark:bg-violet-950/30 border-violet-200/60 dark:border-violet-800/40"
-      : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/60 dark:border-rose-800/40";
+  const iconBg = getIconBg(isAsset, isEquity);
+  const footerBg = getFooterBg(isAsset, isEquity);
   const displayTotal = isEquity ? Math.abs(total) : total;
-  const totalSide = isEquity && total !== 0 ? (total > 0 ? "Dr" : "Cr") : null;
+  const totalSide = getTotalSide(isEquity, total);
 
   return (
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
@@ -195,4 +187,24 @@ export function SidePanel({
       )}
     </Card>
   );
+}
+
+function getTotalSide(isEquity: boolean, total: number) {
+  return isEquity && total !== 0 ? (total > 0 ? "Dr" : "Cr") : null;
+}
+
+function getFooterBg(isAsset: boolean, isEquity: boolean) {
+  return isAsset
+    ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
+    : isEquity
+      ? "bg-violet-50/50 dark:bg-violet-950/30 border-violet-200/60 dark:border-violet-800/40"
+      : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/60 dark:border-rose-800/40";
+}
+
+function getIconBg(isAsset: boolean, isEquity: boolean) {
+  return isAsset
+    ? "bg-success-soft text-success-soft-foreground"
+    : isEquity
+      ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
+      : "bg-destructive-soft text-destructive-soft-foreground";
 }

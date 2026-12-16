@@ -39,12 +39,12 @@ export function PurchaseVoucherEntries({
     .filter((e) => e.isPurchaseItem)
     .sort((a, b) => compareItemNamesAZ(a.stockItemName || a.accountName, b.stockItemName || b.accountName));
   const showPosting = showAccountingEntries && !isPOSUser;
-  const supplierBalanceInPosting =
-    showPosting &&
-    !!purchaseOrderData?.supplierId &&
-    purchaseAccountingEntries(viewVoucherEntries).some(
-      (entry) => entry.supplierId === purchaseOrderData.supplierId && entryBalances[entry.id] !== undefined
-    );
+  const supplierBalanceInPosting = getSupplierBalanceInPosting(
+    showPosting,
+    purchaseOrderData,
+    viewVoucherEntries,
+    entryBalances
+  );
   const totalQty = purchaseItems.reduce((sum: number, e) => sum + parseFloat(e.quantity || "0"), 0);
   const charges = purchaseOrderData
     ? [
@@ -58,7 +58,7 @@ export function PurchaseVoucherEntries({
       ].filter((c) => c.value != null && parseFloat(String(c.value)) !== 0)
     : [];
   const links = purchaseOrderData ? purchaseOrderLinks(purchaseOrderData, window.location.pathname) : null;
-  const showCharges = !isPOSUser && purchaseOrderData && !(charges.length === 0 && totalQty === 0);
+  const showCharges = getShowCharges(isPOSUser, purchaseOrderData, charges, totalQty);
 
   return (
     <div>
@@ -168,5 +168,29 @@ export function PurchaseVoucherEntries({
         </div>
       )}
     </div>
+  );
+}
+
+function getShowCharges(
+  isPOSUser: boolean,
+  purchaseOrderData: PurchaseOrderDialogData | null,
+  charges: { label: string; value: string | number | null | undefined }[],
+  totalQty: number
+) {
+  return !isPOSUser && purchaseOrderData && !(charges.length === 0 && totalQty === 0);
+}
+
+function getSupplierBalanceInPosting(
+  showPosting: boolean,
+  purchaseOrderData: PurchaseOrderDialogData | null,
+  viewVoucherEntries: ViewVoucherEntry[],
+  entryBalances: Record<number, string>
+) {
+  return (
+    showPosting &&
+    !!purchaseOrderData?.supplierId &&
+    purchaseAccountingEntries(viewVoucherEntries).some(
+      (entry) => entry.supplierId === purchaseOrderData.supplierId && entryBalances[entry.id] !== undefined
+    )
   );
 }

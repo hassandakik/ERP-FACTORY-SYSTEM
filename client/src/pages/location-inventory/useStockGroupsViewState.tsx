@@ -98,12 +98,7 @@ export function useStockGroupsViewState({
     if (open) actions.openDeleteDialog();
   };
   const canManageLocation = !posUser && canChangeExistingRecords;
-  const whatsappTitle =
-    selectedLocationLocal.whatsappGroupChatId && selectedLocationLocal.whatsappStockReportsEnabled
-      ? `WhatsApp stock reports enabled${selectedLocationLocal.whatsappGroupName ? `: ${selectedLocationLocal.whatsappGroupName}` : ""}`
-      : selectedLocationLocal.whatsappGroupChatId
-        ? `WhatsApp group linked but stock reports disabled${selectedLocationLocal.whatsappGroupName ? `: ${selectedLocationLocal.whatsappGroupName}` : ""}`
-        : "Link WhatsApp group for stock reports";
+  const whatsappTitle = getWhatsappTitle(selectedLocationLocal);
   const isPhone = useErpPhoneLayout();
   const showHeaderMenus = !showMovement && !activeInventoryLoading;
   const scope = JSON.stringify([selectedLocationLocal.id, showMovement]);
@@ -236,4 +231,12 @@ export function useStockGroupsViewState({
     totalValue,
     whatsappTitle,
   };
+}
+
+function getWhatsappTitle(selectedLocationLocal: Location) {
+  return selectedLocationLocal.whatsappGroupChatId && selectedLocationLocal.whatsappStockReportsEnabled
+    ? `WhatsApp stock reports enabled${selectedLocationLocal.whatsappGroupName ? `: ${selectedLocationLocal.whatsappGroupName}` : ""}`
+    : selectedLocationLocal.whatsappGroupChatId
+      ? `WhatsApp group linked but stock reports disabled${selectedLocationLocal.whatsappGroupName ? `: ${selectedLocationLocal.whatsappGroupName}` : ""}`
+      : "Link WhatsApp group for stock reports";
 }

@@ -55,9 +55,7 @@ export async function getManualFxCorrectionPreflight(
   companyId: number,
   voucherId: number
 ): Promise<ManualFxCorrectionPreflight> {
-  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0) {
-    throw new RangeError("FX_CORRECTION_INVALID_ID");
-  }
+  validateCompany(companyId, voucherId);
   const snapshot = await db.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`);
     await assertTransactionCompanyScope(tx, companyId);
@@ -230,15 +228,25 @@ export async function getManualFxCorrectionPreflight(
     blockers: classified.blockers,
     manualFxCounterDebitUsd: originalCounter.toFixed(2),
     manualCashMovementUsd: cashMovement.toFixed(2),
-    fxCounterAccount: fxCounter?.ledger_account_id
-      ? {
-          id: fxCounter.ledger_account_id,
-          code: fxCounter.account_code ?? "",
-          type: fxCounter.account_type ?? "",
-        }
-      : null,
+    fxCounterAccount: getFxCounterAccount(fxCounter),
     candidates,
     candidateNetAdjustmentUsd: netAdjustment.toFixed(2),
     readOnly: true,
   };
+}
+
+function validateCompany(companyId: number, voucherId: number) {
+  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0) {
+    throw new RangeError("FX_CORRECTION_INVALID_ID");
+  }
+}
+
+function getFxCounterAccount(fxCounter: VoucherLine | undefined) {
+  return fxCounter?.ledger_account_id
+    ? {
+        id: fxCounter.ledger_account_id,
+        code: fxCounter.account_code ?? "",
+        type: fxCounter.account_type ?? "",
+      }
+    : null;
 }

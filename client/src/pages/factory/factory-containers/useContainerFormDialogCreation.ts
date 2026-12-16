@@ -70,10 +70,7 @@ export function useContainerFormDialogCreation(
           freightAmt > 0 && freightPaidBy === "own" && data.freightOwnAccountId
             ? parseInt(data.freightOwnAccountId)
             : null,
-        freightSupplierId:
-          freightAmt > 0 && freightPaidBy === "supplier" && data.freightSupplierId
-            ? parseInt(data.freightSupplierId)
-            : null,
+        freightSupplierId: getFreightSupplierId(freightAmt, freightPaidBy, data),
         otherCharges: "0",
         otherChargesAccountId: null,
       };
@@ -113,4 +110,10 @@ export function useContainerFormDialogCreation(
     },
   });
   return { activeSuppliers, filteredSupplierList, selectedSupplier, brokerMismatch, createMutation };
+}
+
+function getFreightSupplierId(freightAmt: number, freightPaidBy: "supplier" | "own", data: FormData) {
+  return freightAmt > 0 && freightPaidBy === "supplier" && data.freightSupplierId
+    ? parseInt(data.freightSupplierId)
+    : null;
 }

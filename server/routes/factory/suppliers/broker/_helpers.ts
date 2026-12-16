@@ -129,13 +129,7 @@ export async function buildBrokerStatement(
   }
 
   // Sort rows by date within each section
-  for (const cc of Object.keys(ledgerByCurrency)) {
-    ledgerByCurrency[cc].sort((a, b) => {
-      const da = a.date ? new Date(a.date).getTime() : 0;
-      const db2 = b.date ? new Date(b.date).getTime() : 0;
-      return da - db2;
-    });
-  }
+  applyCurrencyLedgers(ledgerByCurrency);
 
   // Build ledgers with running balance
   const currencyLedgers = Object.entries(ledgerByCurrency)
@@ -185,4 +179,14 @@ export async function buildBrokerStatement(
     );
 
   return { supplier: broker, linkedSuppliers: linkedRaw, currencyLedgers };
+}
+
+function applyCurrencyLedgers(ledgerByCurrency: Record<string, LedgerRow[]>) {
+  for (const cc of Object.keys(ledgerByCurrency)) {
+    ledgerByCurrency[cc].sort((a, b) => {
+      const da = a.date ? new Date(a.date).getTime() : 0;
+      const db2 = b.date ? new Date(b.date).getTime() : 0;
+      return da - db2;
+    });
+  }
 }

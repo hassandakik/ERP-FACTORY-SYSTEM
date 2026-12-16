@@ -143,10 +143,7 @@ function drillDownHandler(
     try {
       // Factory Analytics must stay on its pinned factory company even when
       // another tab changes the shared ERP currentCompanyId.
-      const companyId =
-        context === "factory"
-          ? req.session.factoryCompanyId || req.session.currentCompanyId
-          : req.session.currentCompanyId;
+      const companyId = getCompanyId(context, req);
       if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
@@ -173,15 +170,17 @@ function drillDownHandler(
                 readErpInventoryCostBasis(companyId, getCompanyBusinessDate("Asia/Beirut")),
                 readJnahPendingSupplierOpening(companyId),
               ])
-            : [null, null] as const;
+            : ([null, null] as const);
           return res.json({
             accounts,
             total,
             stockMixing,
-            ...(costBasis ? {
-              inventoryCostBasisExpense: costBasis.inventoryCostBasisDifference == null
-                ? null : -costBasis.inventoryCostBasisDifference,
-            } : {}),
+            ...(costBasis
+              ? {
+                  inventoryCostBasisExpense:
+                    costBasis.inventoryCostBasisDifference == null ? null : -costBasis.inventoryCostBasisDifference,
+                }
+              : {}),
             ...(pendingSupplier != null ? { pendingSupplierSettlementExpense: -pendingSupplier } : {}),
           });
         }
@@ -242,4 +241,10 @@ export function registerReportsNetProfitStatementRoutes(app: Express) {
     requireNonPOS,
     drillDownHandler("indirect-expenses", "indirectExpense", "debit", "factory")
   );
+}
+
+function getCompanyId(context: "erp" | "factory", req: Request) {
+  return context === "factory"
+    ? req.session.factoryCompanyId || req.session.currentCompanyId
+    : req.session.currentCompanyId;
 }

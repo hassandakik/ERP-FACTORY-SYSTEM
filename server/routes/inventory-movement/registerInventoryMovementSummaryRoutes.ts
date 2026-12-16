@@ -173,27 +173,13 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
       const endY = Number.parseInt(endYearPart, 10),
         endM = Number.parseInt(endMonthPart, 10);
       const months: { year: number; month: number; monthName: string }[] = [];
-      let y = startY,
-        m = startM;
-      while (y < endY || (y === endY && m <= endM)) {
-        months.push({ year: y, month: m, monthName: MONTH_NAMES_INV[m - 1] });
-        m++;
-        if (m > 12) {
-          m = 1;
-          y++;
-        }
-      }
+      initializePeriods(startY, startM, endY, endM, months);
 
       const endBalance = await getInventoryMovementBalanceAsOf(companyId, stockItemId, locationId, ed, today);
       let runQty = endBalance.quantity;
       let runValue = endBalance.totalValue;
       const byMonth = new Map<string, StockMovementTx[]>();
-      for (const movement of periodMovements) {
-        const month = movement.date.slice(0, 7);
-        const bucket = byMonth.get(month) ?? [];
-        bucket.push(movement);
-        byMonth.set(month, bucket);
-      }
+      accumulatePeriodMovements(periodMovements, byMonth);
 
       const monthlySummary = [...months]
         .reverse()
@@ -250,4 +236,32 @@ export function registerInventoryMovementSummaryRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function initializePeriods(
+  startY: number,
+  startM: number,
+  endY: number,
+  endM: number,
+  months: { year: number; month: number; monthName: string }[]
+) {
+  let y = startY,
+    m = startM;
+  while (y < endY || (y === endY && m <= endM)) {
+    months.push({ year: y, month: m, monthName: MONTH_NAMES_INV[m - 1] });
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+}
+
+function accumulatePeriodMovements(periodMovements: StockMovementTx[], byMonth: Map<string, StockMovementTx[]>) {
+  for (const movement of periodMovements) {
+    const month = movement.date.slice(0, 7);
+    const bucket = byMonth.get(month) ?? [];
+    bucket.push(movement);
+    byMonth.set(month, bucket);
+  }
 }

@@ -60,7 +60,7 @@ export function V5ProformaMobileLines(props: Props) {
         const quantity = Math.max(0, Number.parseInt(raw, 10) || 0);
         const short = quantity > 0 ? props.shortageCount(row, quantity) : 0;
         const weight = props.weightPerBale(row.articleCode);
-        const totalWeight = quantity > 0 && weight > 0 ? quantity * weight : 0;
+        const totalWeight = getTotalWeight(quantity, weight);
         const requested = quantity * multiplier;
         const mode = props.pricingModes[row.articleCode] ?? "per_bale";
         const error = props.errors?.[`qty_${row.articleCode}`];
@@ -139,11 +139,7 @@ export function V5ProformaMobileLines(props: Props) {
                     inputMode="decimal"
                     min={0}
                     step={mode === "per_kg" ? "0.001" : "0.01"}
-                    value={
-                      mode === "per_kg"
-                        ? (props.kgPrices[row.articleCode] ?? "")
-                        : (props.prices[row.articleCode] ?? "")
-                    }
+                    value={isPerKg(mode, props, row)}
                     onChange={(event) =>
                       mode === "per_kg"
                         ? props.onKgPriceChange(row.articleCode, event.target.value)
@@ -245,4 +241,12 @@ function renderClearLine(
       <Trash2 className="h-4 w-4" />
     </Button>
   );
+}
+
+function getTotalWeight(quantity: number, weight: number) {
+  return quantity > 0 && weight > 0 ? quantity * weight : 0;
+}
+
+function isPerKg(mode: PricingMode, props: Props, row: MobileProformaRow) {
+  return mode === "per_kg" ? (props.kgPrices[row.articleCode] ?? "") : (props.prices[row.articleCode] ?? "");
 }

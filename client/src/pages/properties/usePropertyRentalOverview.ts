@@ -115,13 +115,13 @@ export function usePropertyRentalOverview(
   });
   // The live warehouse KPI is separate from the fixed historical reconciliation.
   // Dedicated ledger movements plus other posted rental receipts, net of transfers.
-  const summaryPaid = showHistoricalPaid
-    ? currentRentAndCashBalance !== null
-      ? currentRentAndCashBalance / 100
-      : 0
-    : usesRentExpensePaidBasis
-      ? (postedRentExpensePaid ?? 0)
-      : totals.totalPaid;
+  const summaryPaid = getSummaryPaid(
+    showHistoricalPaid,
+    currentRentAndCashBalance,
+    usesRentExpensePaidBasis,
+    postedRentExpensePaid,
+    totals
+  );
   const summaryGuarantee = showHistoricalPaid
     ? guaranteeBalance !== null
       ? guaranteeBalance / 100
@@ -190,4 +190,26 @@ function useRentalBalance(
     refetchIntervalInBackground: false,
   });
   return { currentBalance, scopedSnapshot, contractTotalsAreUsd };
+}
+
+function getSummaryPaid(
+  showHistoricalPaid: boolean,
+  currentRentAndCashBalance: number | null,
+  usesRentExpensePaidBasis: boolean,
+  postedRentExpensePaid: number | null,
+  totals: {
+    totalGuarantee: number;
+    totalOwed: number;
+    totalCredit: number;
+    totalPaid: number;
+    totalMonthlyRent: number;
+  }
+) {
+  return showHistoricalPaid
+    ? currentRentAndCashBalance !== null
+      ? currentRentAndCashBalance / 100
+      : 0
+    : usesRentExpensePaidBasis
+      ? (postedRentExpensePaid ?? 0)
+      : totals.totalPaid;
 }

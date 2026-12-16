@@ -13,6 +13,16 @@ import {
   parseContainerManualFxRate,
 } from "../../../services/factory/containerManualFxRate";
 import type { Request, Response } from "express";
+import { dec, int, readContainerPatch, type ContainerPatch } from "./containerPatchFields";
+type ExistingContainer = typeof factoryContainers.$inferSelect;
+type ContainerEdit = {
+  req: Request;
+  res: Response;
+  companyId: number;
+  existing: ExistingContainer;
+  updateData: ContainerPatch;
+  b: Record<string, unknown>;
+};
 
 export async function prepareFactoryContainerUpdate({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -23,66 +33,9 @@ export async function prepareFactoryContainerUpdate({ req, res }: { req: Request
 
   // Keep a mutable copy: the edit dialog submits unchanged goods fields.
   // Those fields must not be mistaken for a new accounting event.
-  const b: Record<string, unknown> = { ...(req.body || {}) };
+  const b: Record<string, unknown> = { ...req.body };
 
-  // Helper: coerce empty-string / undefined to null for numeric/integer columns
-  const dec = (v: unknown) => (v === "" || v === undefined || v === null ? null : String(v));
-  const int = (v: unknown) => {
-    if (v === "" || v === undefined || v === null) return null;
-    const n = parseInt(String(v), 10);
-    return isNaN(n) ? null : n;
-  };
-  const str = (v: unknown) => (v === "" || v === undefined || v === null ? null : String(v));
-
-  // Build a strict whitelist — only valid factoryContainers columns
-  const updateData: Partial<typeof factoryContainers.$inferInsert> & { updatedAt: Date } = {
-    updatedAt: new Date(),
-  };
-
-  if (b.containerNumber !== undefined) updateData.containerNumber = String(b.containerNumber || "");
-  if (b.supplierId !== undefined) updateData.supplierId = int(b.supplierId);
-  if (b.origin !== undefined) updateData.origin = str(b.origin);
-  if (b.totalKg !== undefined) updateData.totalKg = dec(b.totalKg);
-  if (b.ratePerKg !== undefined) updateData.ratePerKg = dec(b.ratePerKg);
-  if (b.arrivalDate !== undefined) updateData.arrivalDate = str(b.arrivalDate);
-  if (b.destination !== undefined) updateData.destination = str(b.destination);
-  if (b.notes !== undefined) updateData.notes = str(b.notes);
-  if (b.status !== undefined) updateData.status = String(b.status || "PENDING");
-  if (b.currencyCode !== undefined) updateData.currencyCode = String(b.currencyCode || "USD");
-  if (b.fxRateSource !== undefined) updateData.fxRateSource = String(b.fxRateSource || "auto");
-  if (b.fxRateToUsd !== undefined) {
-    const fx = dec(b.fxRateToUsd);
-    // fx_rate_to_usd is NOT NULL — a blank payload cannot be stored
-    if (fx !== null) updateData.fxRateToUsd = fx;
-  }
-  // Freight
-  if (b.freight !== undefined) updateData.freight = dec(b.freight) ?? "0";
-  if (b.freightCurrencyCode !== undefined) updateData.freightCurrencyCode = str(b.freightCurrencyCode);
-  if (b.freightAccountId !== undefined) updateData.freightAccountId = int(b.freightAccountId);
-  if (b.freightSupplierId !== undefined) updateData.freightSupplierId = int(b.freightSupplierId);
-  if (b.freightPaidBy !== undefined) updateData.freightPaidBy = String(b.freightPaidBy || "supplier");
-  if (b.freightOwnAccountId !== undefined)
-    updateData.freightOwnAccountId = b.freightOwnAccountId === null ? null : int(b.freightOwnAccountId);
-  // Other charges
-  if (b.otherCharges !== undefined) updateData.otherCharges = dec(b.otherCharges) ?? "0";
-  if (b.otherChargesCurrencyCode !== undefined) updateData.otherChargesCurrencyCode = str(b.otherChargesCurrencyCode);
-  if (b.otherChargesAccountId !== undefined) updateData.otherChargesAccountId = int(b.otherChargesAccountId);
-  if (b.otherChargesSupplierId !== undefined) updateData.otherChargesSupplierId = int(b.otherChargesSupplierId);
-  // Commission
-  if (b.commissionAmount !== undefined) updateData.commissionAmount = dec(b.commissionAmount) ?? "0";
-  if (b.commissionCurrencyCode !== undefined) updateData.commissionCurrencyCode = str(b.commissionCurrencyCode);
-  if (b.commissionAccountId !== undefined) updateData.commissionAccountId = int(b.commissionAccountId);
-  if (b.commissionSupplierId !== undefined) updateData.commissionSupplierId = int(b.commissionSupplierId);
-  if (b.commissionNotes !== undefined) updateData.commissionNotes = str(b.commissionNotes);
-  // Duty
-  if (b.dutyAmount !== undefined) updateData.dutyAmount = dec(b.dutyAmount);
-  if (b.dutyAccountId !== undefined) updateData.dutyAccountId = int(b.dutyAccountId);
-  if (b.dutyStatus !== undefined) updateData.dutyStatus = String(b.dutyStatus || "NONE");
-  if (b.dutyNotes !== undefined) updateData.dutyNotes = str(b.dutyNotes);
-  // OTW shared state (visible to all users)
-  if (b.otwNote !== undefined) updateData.otwNote = str(b.otwNote);
-  if (b.otwDocsReceived !== undefined) updateData.otwDocsReceived = Boolean(b.otwDocsReceived);
-
+  const updateData = readContainerPatch(b);
   // Always load the existing container — needed for both FX calc and the
   // freight canonicalization below (a partial PATCH may omit freight fields,
   // but we must never clear them based on missing-field defaults).
@@ -92,15 +45,35 @@ export async function prepareFactoryContainerUpdate({ req, res }: { req: Request
     .where(and(eq(factoryContainers.id, id), eq(factoryContainers.companyId, companyId)));
   if (!existing) return { done: true as const, value: res.status(404).json({ message: "Container not found" }) };
 
+  const edit = { req, res, b, companyId, updateData, existing };
+  omitUnchangedGoods(edit);
+  omitUnchangedCharges(edit);
+  if (b.commissionAmount !== undefined || b.commissionCurrencyCode !== undefined) {
+    const failure = await updateCommissionFx(edit);
+    if (failure) return failure;
+  }
+  if (needsGoodsFx(updateData, existing)) {
+    const failure = await updateGoodsFx(edit);
+    if (failure) return failure;
+  }
+  return { done: false as const, companyId, id, b, dec, int, updateData, existing };
+}
+
+function changedFxMode({ b, existing }: ContainerEdit) {
+  return (
+    (b.fxRateSource !== undefined &&
+      String(b.fxRateSource || "auto").toLowerCase() !== String(existing.fxRateSource || "auto").toLowerCase()) ||
+    (b.currencyCode !== undefined &&
+      String(b.currencyCode || "USD").toUpperCase() !== String(existing.currencyCode || "USD").toUpperCase())
+  );
+}
+function omitUnchangedGoods(edit: ContainerEdit) {
+  const { b, existing, updateData } = edit;
   // The edit dialog sends the entire goods section on each Save, including
   // when the user only changed an ETA, note, duty or freight. Preserve
   // historical goods, supplier and FX fields if their values are unchanged.
   // No-op fields must not trigger an import-journal backfill or revaluation.
-  const goodsFxModeChanged =
-    (b.fxRateSource !== undefined &&
-      String(b.fxRateSource || "auto").toLowerCase() !== String(existing.fxRateSource || "auto").toLowerCase()) ||
-    (b.currencyCode !== undefined &&
-      String(b.currencyCode || "USD").toUpperCase() !== String(existing.currencyCode || "USD").toUpperCase());
+  const goodsFxModeChanged = changedFxMode(edit);
   const unchangedGoodsFields = {
     supplierId: updateData.supplierId === existing.supplierId,
     totalKg: toMoney(updateData.totalKg).eq(toMoney(existing.totalKg)),
@@ -119,7 +92,8 @@ export async function prepareFactoryContainerUpdate({ req, res }: { req: Request
       delete updateData[field];
     }
   }
-
+}
+function omitUnchangedCharges({ b, existing, updateData }: ContainerEdit) {
   // Do the same for freight/commission: otherwise a full-form notes edit
   // can create a missing legacy freight or commission journal, or silently
   // reprice an existing one. Only a genuine charge edit should sync it.
@@ -146,111 +120,114 @@ export async function prepareFactoryContainerUpdate({ req, res }: { req: Request
       delete updateData[field];
     }
   }
-
-  // Resolve commission FX when commission amount or currency changed.
-  // A partial PATCH that touches an unrelated field must preserve existing commission FX.
-  const commissionChanged = b.commissionAmount !== undefined || b.commissionCurrencyCode !== undefined;
-  if (commissionChanged) {
-    const effCommAmt = toMoney(
-      updateData.commissionAmount !== undefined ? updateData.commissionAmount : existing.commissionAmount
-    );
-    const effCommCcy = (
-      updateData.commissionCurrencyCode !== undefined
-        ? updateData.commissionCurrencyCode || "USD"
-        : existing.commissionCurrencyCode || "USD"
-    ).toUpperCase();
-    const effContainerCcy = (updateData.currencyCode || existing.currencyCode || "USD").toUpperCase();
-    const effDate = updateData.arrivalDate || existing.arrivalDate || getClientDate(req);
-    if (effCommAmt.greaterThan(0)) {
-      let commFxResolved: Decimal;
-      if (effCommCcy === "USD") {
-        commFxResolved = toMoney(1);
-      } else if (effCommCcy === effContainerCcy) {
-        // Same currency as container: use the (possibly just-updated) container FX
-        const containerFxNum = toMoney(
-          updateData.fxRateToUsd !== undefined ? updateData.fxRateToUsd : existing.fxRateToUsd
-        );
-        if (containerFxNum.lessThanOrEqualTo(0)) {
-          return {
-            done: true as const,
-            value: res.status(400).json({
-              message: `Cannot resolve commission FX for ${effCommCcy}: container FX rate is not confirmed.`,
-            }),
-          };
-        }
-        commFxResolved = containerFxNum;
-      } else {
-        // Phase 19 C (M2): the recorded factory rate on or before the date, or 409.
-        commFxResolved = toMoney((await factoryDocumentRate(db, companyId, effCommCcy, effDate)).rate);
+}
+function commissionTerms({ existing, updateData, req }: ContainerEdit) {
+  const effCommAmt = toMoney(
+    updateData.commissionAmount !== undefined ? updateData.commissionAmount : existing.commissionAmount
+  );
+  const effCommCcy = (
+    updateData.commissionCurrencyCode !== undefined
+      ? updateData.commissionCurrencyCode || "USD"
+      : existing.commissionCurrencyCode || "USD"
+  ).toUpperCase();
+  const effContainerCcy = (updateData.currencyCode || existing.currencyCode || "USD").toUpperCase();
+  const effDate = updateData.arrivalDate || existing.arrivalDate || getClientDate(req);
+  return { effCommAmt, effCommCcy, effContainerCcy, effDate };
+}
+async function updateCommissionFx(edit: ContainerEdit) {
+  const { companyId, res, existing, updateData } = edit;
+  const { effCommAmt, effCommCcy, effContainerCcy, effDate } = commissionTerms(edit);
+  if (effCommAmt.greaterThan(0)) {
+    let commFxResolved: Decimal;
+    if (effCommCcy === "USD") {
+      commFxResolved = toMoney(1);
+    } else if (effCommCcy === effContainerCcy) {
+      // Same currency as container: use the (possibly just-updated) container FX
+      const containerFxNum = toMoney(
+        updateData.fxRateToUsd !== undefined ? updateData.fxRateToUsd : existing.fxRateToUsd
+      );
+      if (containerFxNum.lessThanOrEqualTo(0)) {
+        return {
+          done: true as const,
+          value: res.status(400).json({
+            message: `Cannot resolve commission FX for ${effCommCcy}: container FX rate is not confirmed.`,
+          }),
+        };
       }
-      updateData.commissionFxRateToUsd = commFxResolved.toFixed();
-      updateData.commissionFxRateConfirmed = true;
-      updateData.commissionFxRateDate = effDate;
+      commFxResolved = containerFxNum;
     } else {
-      // Commission zeroed out — clear commission FX fields
-      updateData.commissionFxRateToUsd = null;
-      updateData.commissionFxRateConfirmed = false;
-      updateData.commissionFxRateDate = null;
+      // Phase 19 C (M2): the recorded factory rate on or before the date, or 409.
+      commFxResolved = toMoney((await factoryDocumentRate(db, companyId, effCommCcy, effDate)).rate);
     }
+    updateData.commissionFxRateToUsd = commFxResolved.toFixed();
+    updateData.commissionFxRateConfirmed = true;
+    updateData.commissionFxRateDate = effDate;
+  } else {
+    // Commission zeroed out — clear commission FX fields
+    updateData.commissionFxRateToUsd = null;
+    updateData.commissionFxRateConfirmed = false;
+    updateData.commissionFxRateDate = null;
   }
+}
 
-  // FX rate computation (same logic as before)
-  const needsFxCalc =
+function needsGoodsFx(updateData: ContainerPatch, existing: ExistingContainer) {
+  return (
     updateData.currencyCode ||
     updateData.ratePerKg ||
     updateData.fxRateSource ||
-    (updateData.fxRateToUsd !== undefined && (updateData.fxRateSource || existing.fxRateSource || "auto") === "manual");
-  if (needsFxCalc) {
-    const currencyCode = updateData.currencyCode || existing.currencyCode || "USD";
-    const fxRateSource = updateData.fxRateSource || existing.fxRateSource || "auto";
-    const importDate = updateData.arrivalDate || existing.arrivalDate || getClientDate(req);
+    (updateData.fxRateToUsd !== undefined && (updateData.fxRateSource || existing.fxRateSource || "auto") === "manual")
+  );
+}
+async function updateGoodsFx(edit: ContainerEdit) {
+  const { req, existing, updateData, companyId } = edit;
+  const currencyCode = updateData.currencyCode || existing.currencyCode || "USD";
+  const fxRateSource = updateData.fxRateSource || existing.fxRateSource || "auto";
+  const importDate = updateData.arrivalDate || existing.arrivalDate || getClientDate(req);
 
-    if (fxRateSource === "auto") {
-      // Phase 19 C (M2): the recorded factory rate on or before the date (manual,
-      // else recorded auto), or 409 FACTORY_FX_RATE_REQUIRED. It used to fetch an
-      // external rate, never record it, and mark it confirmed.
-      const fxRate = (await factoryDocumentRate(db, companyId, currencyCode, importDate)).rate;
-      updateData.fxRateToUsd = fxRate;
-      updateData.fxRateToUsdImport = fxRate;
-      updateData.fxRateDateImport = importDate;
-      updateData.fxRateSource = "auto";
-      updateData.fxRateConfirmed = true; // a recorded dated rate
-      const ratePerKg = toMoney(updateData.ratePerKg || existing.ratePerKg);
-      updateData.ratePerKgUsd = (currencyCode === "USD" ? ratePerKg : ratePerKg.times(toMoney(fxRate))).toFixed();
-    } else {
-      // Manual: trust an fxRateToUsd explicitly provided in THIS request regardless of
-      // value; otherwise fall back to the existing stored rate, but only if it's actually
-      // confirmed already (or, absent the flag on this row, looks like a real explicit
-      // rate under the legacy heuristic).
-      const explicitRate = b.fxRateToUsd !== undefined ? parseContainerManualFxRate(b.fxRateToUsd, currencyCode) : null;
-      if (b.fxRateToUsd !== undefined && !explicitRate) {
-        return { done: true as const, value: res.status(400).json({ message: CONTAINER_MANUAL_FX_INVALID }) };
-      }
-      let fxRateNum: Decimal;
-      if (explicitRate) {
-        // The operator's manual rate is a confirmed rate for this container,
-        // not an instruction to create or change a dated company-wide FX rate.
-        fxRateNum = explicitRate;
-        updateData.fxRateConfirmed = true; // explicitly supplied in this PATCH
-      } else {
-        const { fxRate, looksSet } = resolveStoredFxRate(currencyCode, existing.fxRateToUsd, existing.fxRateConfirmed);
-        if (!looksSet) {
-          return {
-            done: true as const,
-            value: res.status(400).json({ message: new UnresolvedExchangeRateError(currencyCode).message }),
-          };
-        }
-        fxRateNum = toMoney(fxRate);
-        // Carries forward an already-confirmed rate; leave fxRateConfirmed untouched.
-      }
-      const ratePerKg = toMoney(updateData.ratePerKg || existing.ratePerKg);
-      updateData.fxRateToUsd = fxRateNum.toFixed();
-      updateData.fxRateToUsdImport = fxRateNum.toFixed();
-      updateData.fxRateDateImport = importDate;
-      updateData.fxRateSource = "manual";
-      updateData.ratePerKgUsd = (currencyCode === "USD" ? ratePerKg : ratePerKg.times(fxRateNum)).toFixed();
-    }
+  if (fxRateSource === "auto") {
+    // Phase 19 C (M2): the recorded factory rate on or before the date (manual,
+    // else recorded auto), or 409 FACTORY_FX_RATE_REQUIRED. It used to fetch an
+    // external rate, never record it, and mark it confirmed.
+    const fxRate = (await factoryDocumentRate(db, companyId, currencyCode, importDate)).rate;
+    updateData.fxRateToUsd = fxRate;
+    updateData.fxRateToUsdImport = fxRate;
+    updateData.fxRateDateImport = importDate;
+    updateData.fxRateSource = "auto";
+    updateData.fxRateConfirmed = true; // a recorded dated rate
+    const ratePerKg = toMoney(updateData.ratePerKg || existing.ratePerKg);
+    updateData.ratePerKgUsd = (currencyCode === "USD" ? ratePerKg : ratePerKg.times(toMoney(fxRate))).toFixed();
+  } else return applyManualRate(edit, currencyCode, importDate);
+}
+function applyManualRate({ res, b, existing, updateData }: ContainerEdit, currencyCode: string, importDate: string) {
+  // Manual: trust an fxRateToUsd explicitly provided in THIS request regardless of
+  // value; otherwise fall back to the existing stored rate, but only if it's actually
+  // confirmed already (or, absent the flag on this row, looks like a real explicit
+  // rate under the legacy heuristic).
+  const explicitRate = b.fxRateToUsd !== undefined ? parseContainerManualFxRate(b.fxRateToUsd, currencyCode) : null;
+  if (b.fxRateToUsd !== undefined && !explicitRate) {
+    return { done: true as const, value: res.status(400).json({ message: CONTAINER_MANUAL_FX_INVALID }) };
   }
-
-  return { done: false as const, companyId, id, b, dec, int, updateData, existing };
+  let fxRateNum: Decimal;
+  if (explicitRate) {
+    // The operator's manual rate is a confirmed rate for this container,
+    // not an instruction to create or change a dated company-wide FX rate.
+    fxRateNum = explicitRate;
+    updateData.fxRateConfirmed = true; // explicitly supplied in this PATCH
+  } else {
+    const { fxRate, looksSet } = resolveStoredFxRate(currencyCode, existing.fxRateToUsd, existing.fxRateConfirmed);
+    if (!looksSet) {
+      return {
+        done: true as const,
+        value: res.status(400).json({ message: new UnresolvedExchangeRateError(currencyCode).message }),
+      };
+    }
+    fxRateNum = toMoney(fxRate);
+    // Carries forward an already-confirmed rate; leave fxRateConfirmed untouched.
+  }
+  const ratePerKg = toMoney(updateData.ratePerKg || existing.ratePerKg);
+  updateData.fxRateToUsd = fxRateNum.toFixed();
+  updateData.fxRateToUsdImport = fxRateNum.toFixed();
+  updateData.fxRateDateImport = importDate;
+  updateData.fxRateSource = "manual";
+  updateData.ratePerKgUsd = (currencyCode === "USD" ? ratePerKg : ratePerKg.times(fxRateNum)).toFixed();
 }

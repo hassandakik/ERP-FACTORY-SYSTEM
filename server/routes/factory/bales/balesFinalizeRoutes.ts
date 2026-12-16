@@ -93,7 +93,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
               if (cat) {
                 const catName = cat.name as string;
                 const catId = cat.id as number;
-                const cacheKey = String(catId || catName);
+                const cacheKey = getCacheKey(catId, catName);
                 const cached = stockGroupCache.get(cacheKey);
                 if (cached) {
                   stockGroupId = cached;
@@ -150,7 +150,7 @@ export function registerBalesFinalizeRoutes(app: Express) {
                     name: factoryProduct.name as string,
                     uom: "BALE",
                     active: true,
-                    ...(stockGroupId ? { stockGroupId } : {}),
+                    ...getStockGroupId(stockGroupId),
                   })
                   .returning({ id: stockItems.id });
                 erpStockItemId = created.id;
@@ -249,4 +249,12 @@ export function registerBalesFinalizeRoutes(app: Express) {
       res.status(410).json({ code: "FACTORY_BALE_RECOST_MOVED", message: FACTORY_BALE_RECOST_MOVED_MESSAGE });
     }
   );
+}
+
+function getCacheKey(catId: number, catName: string) {
+  return String(catId || catName);
+}
+
+function getStockGroupId(stockGroupId: number | null) {
+  return stockGroupId ? { stockGroupId } : {};
 }

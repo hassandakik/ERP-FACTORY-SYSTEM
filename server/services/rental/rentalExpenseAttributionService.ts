@@ -101,12 +101,7 @@ export async function linkRentalExpenseTx(
   if (!RENTAL_EXPENSE_CATEGORIES.includes(input.category))
     throw new RentalAccountingError("RENTAL_CATEGORY_INVALID", "Invalid property expense category", 400);
   const amount = money(input.amountUsd);
-  if (!amount.isFinite() || !amount.gt(0) || amount.decimalPlaces() > 6 || amount.abs().gte("100000000000000"))
-    throw new RentalAccountingError(
-      "RENTAL_AMOUNT_INVALID",
-      "Enter a positive USD base allocation with up to 6 decimals",
-      400
-    );
+  validatePositiveAmount(amount);
   if ((input.note ?? "").length > 1000)
     throw new RentalAccountingError("RENTAL_NOTE_TOO_LONG", "Note maximum is 1,000 characters", 400);
   const contract = await verifyContract(tx, input);
@@ -161,12 +156,7 @@ export async function linkRentalExpenseTx(
     AND optional=false LIMIT 1
  `)
   )[0];
-  if (reversal)
-    throw new RentalAccountingError(
-      "RENTAL_VOUCHER_REVERSED",
-      "A reversed expense voucher cannot receive new property expense allocations",
-      409
-    );
+  rejectReversal(reversal);
   const effective = fxDay(voucher.effective_on);
   const today = await companyBusinessDate(input.companyId, tx);
   if (effective > today)
@@ -223,4 +213,22 @@ export async function linkRentalExpenseTx(
     tx
   );
   return { id: Number(inserted.id), amountUsd: fmt(amount), replayed: false };
+}
+
+function validatePositiveAmount(amount: Decimal) {
+  if (!amount.isFinite() || !amount.gt(0) || amount.decimalPlaces() > 6 || amount.abs().gte("100000000000000"))
+    throw new RentalAccountingError(
+      "RENTAL_AMOUNT_INVALID",
+      "Enter a positive USD base allocation with up to 6 decimals",
+      400
+    );
+}
+
+function rejectReversal(reversal: { id: number } & Record<string, unknown>) {
+  if (reversal)
+    throw new RentalAccountingError(
+      "RENTAL_VOUCHER_REVERSED",
+      "A reversed expense voucher cannot receive new property expense allocations",
+      409
+    );
 }

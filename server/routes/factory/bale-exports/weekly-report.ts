@@ -52,16 +52,7 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
 
         // Show "no data" page when the selected period has no weeks
         if (displayWeekKeys.length === 0) {
-          const hasLogo = fs.existsSync(wpLogoPath);
-          if (hasLogo) {
-            try {
-              doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
-            } catch {
-              // Failure here is non-fatal and the surrounding flow continues deliberately.
-            }
-            if (doc.y < 130) doc.y = 130;
-            doc.moveDown(0.5);
-          }
+          addReportLogo(wpLogoPath, doc);
           doc
             .fontSize(13)
             .font("Helvetica-Bold")
@@ -213,4 +204,17 @@ export function registerFactoryWeeklyReportExportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function addReportLogo(wpLogoPath: string, doc: PDFKit.PDFDocument) {
+  const hasLogo = fs.existsSync(wpLogoPath);
+  if (hasLogo) {
+    try {
+      doc.image(wpLogoPath, (doc.page.width - 220) / 2, 10, { width: 220 });
+    } catch {
+      // Failure here is non-fatal and the surrounding flow continues deliberately.
+    }
+    if (doc.y < 130) doc.y = 130;
+    doc.moveDown(0.5);
+  }
 }

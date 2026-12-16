@@ -188,7 +188,7 @@ export async function applyRawStockRecalc(
       const receivedKg = toMoney(container.actualReceivedKg).toNumber();
       const usedKg = rawStockRow ? toMoney(rawStockRow.usedKg).toNumber() : receivedKg;
       const remainingKg = Math.max(0, receivedKg - usedKg);
-      const fullyUsed = receivedKg > 0 && remainingKg === 0;
+      const fullyUsed = getFullyUsed(receivedKg, remainingKg);
 
       // Update container snapshot
       await tx
@@ -219,11 +219,7 @@ export async function applyRawStockRecalc(
         if (rsAfter) {
           const receivedBefore = new Decimal(rawStockRow.receivedKg || "0").toDecimalPlaces(3);
           const usedBefore = new Decimal(rawStockRow.usedKg || "0").toDecimalPlaces(3);
-          const receivedAfter = new Decimal(rsAfter.receivedKg || "0").toDecimalPlaces(3);
-          const usedAfter = new Decimal(rsAfter.usedKg || "0").toDecimalPlaces(3);
-          if (!receivedBefore.equals(receivedAfter) || !usedBefore.equals(usedAfter)) {
-            throw new Error("Cost recalculation attempted to change raw-stock quantities. Operation rolled back.");
-          }
+          validateReceiptBalance(rsAfter, receivedBefore, usedBefore);
         }
       }
 
@@ -255,3 +251,19 @@ export async function applyRawStockRecalc(
 // ─────────────────────────────────────────────────────────────────────────────
 // getMixBatchSourceCostMismatchPreview — full scan (replaces zero-cost-only)
 // ─────────────────────────────────────────────────────────────────────────────
+
+function validateReceiptBalance(
+  rsAfter: { receivedKg: string; usedKg: string },
+  receivedBefore: Decimal,
+  usedBefore: Decimal
+) {
+  const receivedAfter = new Decimal(rsAfter.receivedKg || "0").toDecimalPlaces(3);
+  const usedAfter = new Decimal(rsAfter.usedKg || "0").toDecimalPlaces(3);
+  if (!receivedBefore.equals(receivedAfter) || !usedBefore.equals(usedAfter)) {
+    throw new Error("Cost recalculation attempted to change raw-stock quantities. Operation rolled back.");
+  }
+}
+
+function getFullyUsed(receivedKg: number, remainingKg: number) {
+  return receivedKg > 0 && remainingKg === 0;
+}

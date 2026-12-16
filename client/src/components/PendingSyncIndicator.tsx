@@ -66,17 +66,26 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
         </Badge>
       )}
 
-      {isOnline && !isSyncing && pendingCount > 0 && failedCount === 0 && (
-        <Badge
-          variant="outline"
-          className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
-          data-testid="pending-sync-indicator"
-          title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} pending sync`}
-        >
-          <RefreshCw className="h-3 w-3" />
-          {pendingCount} pending
-        </Badge>
-      )}
+      {canSyncPending(isOnline, isSyncing, pendingCount, failedCount)}
     </div>
+  );
+}
+
+function canSyncPending(isOnline: boolean, isSyncing: boolean, pendingCount: number, failedCount: number) {
+  return (
+    isOnline &&
+    !isSyncing &&
+    pendingCount > 0 &&
+    failedCount === 0 && (
+      <Badge
+        variant="outline"
+        className="gap-1 border-warning-soft-border bg-warning-soft text-warning-soft-foreground text-[11px]"
+        data-testid="pending-sync-indicator"
+        title={`${pendingCount} action${pendingCount !== 1 ? "s" : ""} pending sync`}
+      >
+        <RefreshCw className="h-3 w-3" />
+        {pendingCount} pending
+      </Badge>
+    )
   );
 }

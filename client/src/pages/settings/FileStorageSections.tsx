@@ -112,24 +112,8 @@ export function PreviewModal({
               <p>Could not load preview.</p>
             </div>
           )}
-          {!loading && !error && type === "pdf" && blobUrl && (
-            <iframe
-              src={blobUrl}
-              title="PDF Preview"
-              className="w-full h-[65vh] rounded-sm border-0"
-              data-testid="preview-pdf"
-            />
-          )}
-          {!loading && !error && type === "image" && blobUrl && (
-            <div className="flex items-center justify-center">
-              <img
-                src={blobUrl}
-                alt={visibleName(file)}
-                className="max-w-full max-h-[65vh] rounded-sm object-contain"
-                data-testid="preview-image"
-              />
-            </div>
-          )}
+          {renderPdfPreview(loading, error, type, blobUrl)}
+          {renderImagePreview(loading, error, type, blobUrl, file)}
           {!loading && !error && (type === "csv" || type === "excel") && rows && rows.length > 0 && (
             <div className="overflow-auto max-h-[65vh] max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
@@ -156,14 +140,7 @@ export function PreviewModal({
           {!loading && !error && (type === "csv" || type === "excel") && (!rows || rows.length === 0) && (
             <p className="text-muted-foreground text-sm">No data to preview.</p>
           )}
-          {!loading && !error && type === "text" && text !== undefined && (
-            <pre
-              className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
-              data-testid="preview-text"
-            >
-              {text}
-            </pre>
-          )}
+          {renderTextPreview(loading, error, type, text)}
           {!loading && !error && type === "unsupported" && (
             <div className="flex flex-col items-center justify-center h-40 gap-3 text-muted-foreground">
               <FileIcon fileType={file.fileType} fileName={file.fileName} className="h-12 w-12" />
@@ -181,3 +158,64 @@ export function PreviewModal({
 }
 
 export { FileIcon, formatSize, visibleName, getPreviewType };
+
+function renderTextPreview(loading: boolean, error: boolean | undefined, type: PreviewType, text: string | undefined) {
+  return (
+    !loading &&
+    !error &&
+    type === "text" &&
+    text !== undefined && (
+      <pre
+        className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+        data-testid="preview-text"
+      >
+        {text}
+      </pre>
+    )
+  );
+}
+
+function renderPdfPreview(
+  loading: boolean,
+  error: boolean | undefined,
+  type: PreviewType,
+  blobUrl: string | undefined
+) {
+  return (
+    !loading &&
+    !error &&
+    type === "pdf" &&
+    blobUrl && (
+      <iframe
+        src={blobUrl}
+        title="PDF Preview"
+        className="w-full h-[65vh] rounded-sm border-0"
+        data-testid="preview-pdf"
+      />
+    )
+  );
+}
+
+function renderImagePreview(
+  loading: boolean,
+  error: boolean | undefined,
+  type: PreviewType,
+  blobUrl: string | undefined,
+  file: StoredFile
+) {
+  return (
+    !loading &&
+    !error &&
+    type === "image" &&
+    blobUrl && (
+      <div className="flex items-center justify-center">
+        <img
+          src={blobUrl}
+          alt={visibleName(file)}
+          className="max-w-full max-h-[65vh] rounded-sm object-contain"
+          data-testid="preview-image"
+        />
+      </div>
+    )
+  );
+}

@@ -176,20 +176,9 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
   >();
 
   for (const row of input.rows) {
-    if (positiveInteger(row.companyId, "movement.companyId") !== companyId) {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_COMPANY_MISMATCH",
-        `Canonical transfer ${row.sourceId} crossed the requested company boundary`
-      );
-    }
-    if (row.sourceType !== "stock-transfer") {
-      throw new ConvergenceReconciliationError(
-        "CONVERGENCE_UNEXPECTED_STOCK_EVIDENCE",
-        `Unexpected canonical movement source type ${row.sourceType}`
-      );
-    }
-    const sourceId = String(row.sourceId ?? "").trim();
-    const key = String(row.idempotencyKey ?? "").trim();
+    validateCompanyIdentity(row, companyId);
+    const sourceId = getSourceId(row);
+    const key = getKey(row);
     if (!sourceId || !key) {
       throw new ConvergenceReconciliationError(
         "CONVERGENCE_IDENTITY_INVALID",
@@ -269,4 +258,27 @@ export function summarizeCanonicalStockTransferNetEvidence(input: {
     movementQuantity: totals.quantity.toFixed(),
     movementValue: totals.value.toFixed(),
   }));
+}
+
+function validateCompanyIdentity(row: CanonicalStockTransferNetMovementRow, companyId: number) {
+  if (positiveInteger(row.companyId, "movement.companyId") !== companyId) {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_COMPANY_MISMATCH",
+      `Canonical transfer ${row.sourceId} crossed the requested company boundary`
+    );
+  }
+  if (row.sourceType !== "stock-transfer") {
+    throw new ConvergenceReconciliationError(
+      "CONVERGENCE_UNEXPECTED_STOCK_EVIDENCE",
+      `Unexpected canonical movement source type ${row.sourceType}`
+    );
+  }
+}
+
+function getKey(row: CanonicalStockTransferNetMovementRow) {
+  return String(row.idempotencyKey ?? "").trim();
+}
+
+function getSourceId(row: CanonicalStockTransferNetMovementRow) {
+  return String(row.sourceId ?? "").trim();
 }

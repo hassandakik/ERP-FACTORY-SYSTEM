@@ -78,16 +78,7 @@ export async function writeVoucherAuditTx(
     summary = {};
   }
 
-  const snapshot: AuditChanges = {
-    voucher: {
-      ...(before ? { old: before.voucher } : {}),
-      ...(after ? { new: after.voucher } : {}),
-    },
-    entryRows: {
-      ...(before ? { old: before.entries } : {}),
-      ...(after ? { new: after.entries } : {}),
-    },
-  };
+  const snapshot: AuditChanges = getSnapshot(before, after);
 
   const voucher = after?.voucher ?? before?.voucher ?? null;
   await writeAuditEvent(
@@ -104,4 +95,17 @@ export async function writeVoucherAuditTx(
     },
     tx
   );
+}
+
+function getSnapshot(before: VoucherAuditState | null, after: VoucherAuditState | null) {
+  return {
+    voucher: {
+      ...(before ? { old: before.voucher } : {}),
+      ...(after ? { new: after.voucher } : {}),
+    },
+    entryRows: {
+      ...(before ? { old: before.entries } : {}),
+      ...(after ? { new: after.entries } : {}),
+    },
+  };
 }

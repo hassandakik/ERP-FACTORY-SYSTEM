@@ -76,9 +76,8 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
       const item = line.candidate;
       const qty = line.valid ? new Decimal(line.quantity) : new Decimal(0);
       const requestedQty = new Decimal(line.requestedQuantity ?? line.quantity);
-      const estInventory =
-        item?.averageCost != null && line.valid ? qty.mul(item.averageCost).toDecimalPlaces(2) : null;
-      const estCredit = item && line.valid ? qty.mul(item.unitPurchaseCost).toDecimalPlaces(2) : null;
+      const estInventory = getEstInventory(item, line, qty);
+      const estCredit = getEstCredit(item, line, qty);
       sheet.addRow({
         // ERP tracks bulk article quantities rather than unique physical bale references.
         // Use the real offload record identifier as the reference, never invent a bale number.
@@ -199,4 +198,12 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
   const sumQty = ordered.reduce((amount, row) => amount.add(row.qty), new Decimal(0));
   const sumCredit = ordered.reduce((amount, row) => amount.add(row.credit), new Decimal(0));
   summary.addRow(["TOTAL", "", "", sumQty.toNumber(), sumCredit.toDecimalPlaces(2).toNumber()]).font = { bold: true };
+}
+
+function getEstInventory(item: ReturnMatchCandidate | undefined, line: ReturnMatchEntry, qty: Decimal) {
+  return item?.averageCost != null && line.valid ? qty.mul(item.averageCost).toDecimalPlaces(2) : null;
+}
+
+function getEstCredit(item: ReturnMatchCandidate | undefined, line: ReturnMatchEntry, qty: Decimal) {
+  return item && line.valid ? qty.mul(item.unitPurchaseCost).toDecimalPlaces(2) : null;
 }

@@ -25,7 +25,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
     requireRole("Developer"),
     async (req: Request, res: Response) => {
       try {
-        const sourceId = parseInt(String(req.query.sourceCompanyId ?? ""), 10);
+        const sourceId = getSourceId(req);
         const targetId = parseInt(String(req.query.targetCompanyId ?? ""), 10);
         if (!sourceId || !targetId)
           return res.status(400).json({ message: "sourceCompanyId and targetCompanyId are required" });
@@ -131,8 +131,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
           ORDER BY v.voucher_number LIMIT 50
         `)
         ).rows;
-        const salesStatus =
-          unmigratedSales.length > 0 ? "WARN" : migratedVouchersWithoutItems.length > 0 ? "WARN" : "PASS";
+        const salesStatus = getSalesStatus(unmigratedSales, migratedVouchersWithoutItems);
         areas.push({
           area: "Historical sales",
           status: salesStatus,
@@ -240,11 +239,7 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
           mismatches: profitOpening.map((r) => `${r.voucher_number} — ${pn(r.total_amount).toFixed(2)}`),
         });
 
-        const overall = areas.some((a) => a.status === "FAIL")
-          ? "FAIL"
-          : areas.some((a) => a.status === "WARN")
-            ? "WARN"
-            : "PASS";
+        const overall = getOverall(areas);
 
         // Detect the specific partial-run scenario: stock master done, stock-in-hand empty on
         // target, but later steps (historical sales / containers) already ran. Surface a clear
@@ -281,4 +276,21 @@ export function registerSpMigrationReconciliationRoutes(app: Express) {
       });
     }
   );
+}
+
+function getOverall(
+  areas: Array<{ area: string; status: "PASS" | "FAIL" | "WARN"; detail: string; mismatches?: string[] }>
+) {
+  return areas.some((a) => a.status === "FAIL") ? "FAIL" : areas.some((a) => a.status === "WARN") ? "WARN" : "PASS";
+}
+
+function getSalesStatus(
+  unmigratedSales: Record<string, unknown>[],
+  migratedVouchersWithoutItems: Record<string, unknown>[]
+) {
+  return unmigratedSales.length > 0 ? "WARN" : migratedVouchersWithoutItems.length > 0 ? "WARN" : "PASS";
+}
+
+function getSourceId(req: Request) {
+  return parseInt(String(req.query.sourceCompanyId ?? ""), 10);
 }

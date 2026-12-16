@@ -90,7 +90,7 @@ export default function Settings() {
 
         <div className="flex-1 sm:overflow-y-auto py-3 sm:p-6">
           {activeSection === "companies" && <CompaniesTab />}
-          {activeSection === "appearance-seasonal" && isDeveloperMode && <ChristmasModeSettingsCard />}
+          {renderAppearance(activeSection, isDeveloperMode)}
           {activeSection === "floating-widgets" && (
             <div className="space-y-5 max-w-2xl">
               <div>
@@ -106,14 +106,10 @@ export default function Settings() {
             </div>
           )}
           {activeSection === "users-permissions" && <UsersPermissionsHub userRole={effectiveRole} appMode={appMode} />}
-          {activeSection === "sessions-hub" && isDeveloperMode && (
-            <SessionsHub isAdmin={true} isDev={isDeveloperMode} />
-          )}
-          {activeSection === "supplier-tracking-defaults" && isDeveloperMode && showSupplierTrackingDefaults && (
-            <SupplierTrackingDefaultsTab canManage={true} />
-          )}
+          {renderSessions(activeSection, isDeveloperMode)}
+          {renderSupplierTracking(activeSection, isDeveloperMode, showSupplierTrackingDefaults)}
           {activeSection === "recurring-journals" && isDeveloperMode && <RecurringJournalsTab />}
-          {activeSection === "scheduled-whatsapp-messages" && isDeveloperMode && <ScheduledWhatsAppMessagesTab />}
+          {renderScheduledMessages(activeSection, isDeveloperMode)}
           {activeSection === "edit-log" && <EditLogTab selectedCompany={selectedCompany} />}
           {activeSection === "data-tools" && isDeveloperMode && <DataToolsTab />}
           {activeSection === "pos-setup" && isDeveloperMode && <PosSetupHub userRole={effectiveRole} />}
@@ -136,4 +132,28 @@ export default function Settings() {
       </div>
     </div>
   );
+}
+
+function renderSupplierTracking(
+  activeSection: string,
+  isDeveloperMode: boolean,
+  showSupplierTrackingDefaults: boolean
+) {
+  return (
+    activeSection === "supplier-tracking-defaults" &&
+    isDeveloperMode &&
+    showSupplierTrackingDefaults && <SupplierTrackingDefaultsTab canManage={true} />
+  );
+}
+
+function renderSessions(activeSection: string, isDeveloperMode: boolean) {
+  return activeSection === "sessions-hub" && isDeveloperMode && <SessionsHub isAdmin={true} isDev={isDeveloperMode} />;
+}
+
+function renderScheduledMessages(activeSection: string, isDeveloperMode: boolean) {
+  return activeSection === "scheduled-whatsapp-messages" && isDeveloperMode && <ScheduledWhatsAppMessagesTab />;
+}
+
+function renderAppearance(activeSection: string, isDeveloperMode: boolean) {
+  return activeSection === "appearance-seasonal" && isDeveloperMode && <ChristmasModeSettingsCard />;
 }

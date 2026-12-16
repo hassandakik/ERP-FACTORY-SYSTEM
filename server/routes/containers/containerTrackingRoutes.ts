@@ -78,18 +78,9 @@ export function registerContainerTrackingRoutes(app: Express) {
         if (eta !== undefined) updateData.eta = eta || null;
         if (etaSource !== undefined) updateData.etaSource = etaSource;
         if (transporter !== undefined) updateData.transporter = transporter;
-        if (transportFee !== undefined) updateData.transportFee = transportFee || null;
-        if (numberPlate !== undefined) updateData.numberPlate = numberPlate;
-        if (trackingLocation !== undefined) updateData.trackingLocation = trackingLocation;
-        if (borderDate !== undefined) updateData.borderDate = borderDate || null;
-        if (offloadDate !== undefined) applyOffloadDate(updateData, offloadDate);
-        if (agent !== undefined) updateData.agent = agent;
-        if (dutyFee !== undefined) updateData.dutyFee = dutyFee || null;
-        if (docReceived !== undefined) updateData.docReceived = docReceived;
-        if (trackingDescription !== undefined) updateData.trackingDescription = trackingDescription;
-        if (docsSentDate !== undefined) updateData.docsSentDate = docsSentDate || null;
-        if (freightStatus !== undefined) updateData.freightStatus = freightStatus || null;
-        if (trackingLink !== undefined) updateData.trackingLink = trackingLink || null;
+        applyTransportFields(transportFee, updateData, numberPlate, trackingLocation, borderDate);
+        applyOffloadFields(offloadDate, updateData, agent, dutyFee, docReceived);
+        applyTrackingFields(trackingDescription, updateData, docsSentDate, freightStatus, trackingLink);
         // `containers.status` is NOT NULL, but the request schema allows an explicit
         // null; writing it produced a NOT NULL violation rather than a clear result,
         // so an explicit null leaves the column unchanged.
@@ -195,4 +186,43 @@ export function registerContainerTrackingRoutes(app: Express) {
   });
 
   // Get POs for a container (for viewing details from dashboard)
+}
+
+function applyTrackingFields(
+  trackingDescription: string | null | undefined,
+  updateData: Partial<InsertContainer>,
+  docsSentDate: string | null | undefined,
+  freightStatus: "Yes" | "No" | "Pending" | null | undefined,
+  trackingLink: string | null | undefined
+) {
+  if (trackingDescription !== undefined) updateData.trackingDescription = trackingDescription;
+  if (docsSentDate !== undefined) updateData.docsSentDate = docsSentDate || null;
+  if (freightStatus !== undefined) updateData.freightStatus = freightStatus || null;
+  if (trackingLink !== undefined) updateData.trackingLink = trackingLink || null;
+}
+
+function applyTransportFields(
+  transportFee: string | null | undefined,
+  updateData: Partial<InsertContainer>,
+  numberPlate: string | null | undefined,
+  trackingLocation: string | null | undefined,
+  borderDate: string | null | undefined
+) {
+  if (transportFee !== undefined) updateData.transportFee = transportFee || null;
+  if (numberPlate !== undefined) updateData.numberPlate = numberPlate;
+  if (trackingLocation !== undefined) updateData.trackingLocation = trackingLocation;
+  if (borderDate !== undefined) updateData.borderDate = borderDate || null;
+}
+
+function applyOffloadFields(
+  offloadDate: string | null | undefined,
+  updateData: Partial<InsertContainer>,
+  agent: string | null | undefined,
+  dutyFee: string | null | undefined,
+  docReceived: boolean | undefined
+) {
+  if (offloadDate !== undefined) applyOffloadDate(updateData, offloadDate);
+  if (agent !== undefined) updateData.agent = agent;
+  if (dutyFee !== undefined) updateData.dutyFee = dutyFee || null;
+  if (docReceived !== undefined) updateData.docReceived = docReceived;
 }

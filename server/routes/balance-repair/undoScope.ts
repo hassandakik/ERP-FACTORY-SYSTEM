@@ -91,10 +91,7 @@ export async function assertUndoInCompany(
     if (foreign.length > 0) throw new UndoOutsideCompanyError("a ledger row");
   }
 
-  const contractIds = ids(
-    (snapshot.depositSnapshots ?? []).map((s) => s?.contractId),
-    "a contract"
-  );
+  const contractIds = snapshotIds(snapshot);
   if (contractIds.length > 0) {
     const foreign = resultRows(
       await exec.execute(
@@ -133,7 +130,7 @@ export async function assertUndoInCompany(
   const transfers = snapshot.transfersDeleted ?? [];
   for (const t of transfers) {
     const [, fromCompanyId, toCompanyId] = ids([t?.id, t?.fromCompanyId, t?.toCompanyId], "a transfer");
-    if (fromCompanyId !== companyId && toCompanyId !== companyId) throw new UndoOutsideCompanyError("a transfer");
+    validateCompanyScope(fromCompanyId, companyId, toCompanyId);
     const optionalId = (value: unknown) =>
       value === null || value === undefined ? null : ids([value], "a transfer")[0];
     const vouchersOwned = await rowsOwnedBy(exec, "vouchers", [
@@ -144,14 +141,14 @@ export async function assertUndoInCompany(
       { id: ids([t.fromLedgerAccountId], "a transfer")[0], companyId: fromCompanyId },
       { id: ids([t.toLedgerAccountId], "a transfer")[0], companyId: toCompanyId },
     ]);
-    if (!vouchersOwned || !accountsOwned) throw new UndoOutsideCompanyError("a transfer");
+    assertOwnership(vouchersOwned, accountsOwned);
   }
 
   // An orphaned voucher of another company may only come back as the other
   // side of a transfer of the active company named in the same snapshot.
   for (const ov of snapshot.orphanedVouchersDeleted ?? []) {
     const voucherId = Number(ov?.id);
-    if (!Number.isInteger(voucherId) || voucherId <= 0 || typeof ov.voucherNumber !== "string") continue;
+    if (isInvalidVoucherId(voucherId, ov)) continue;
     const [row] = resultRows<{ company_id: number }>(
       await exec.execute(sql`SELECT company_id FROM vouchers WHERE id = ${voucherId}`)
     );
@@ -164,4 +161,23 @@ export async function assertUndoInCompany(
     );
     if (!linked) throw new UndoOutsideCompanyError("a voucher");
   }
+}
+
+function assertOwnership(vouchersOwned: boolean, accountsOwned: boolean) {
+  if (!vouchersOwned || !accountsOwned) throw new UndoOutsideCompanyError("a transfer");
+}
+
+function validateCompanyScope(fromCompanyId: number, companyId: number, toCompanyId: number) {
+  if (fromCompanyId !== companyId && toCompanyId !== companyId) throw new UndoOutsideCompanyError("a transfer");
+}
+
+function isInvalidVoucherId(voucherId: number, ov: { id: unknown; voucherNumber: unknown }) {
+  return !Number.isInteger(voucherId) || voucherId <= 0 || typeof ov.voucherNumber !== "string";
+}
+
+function snapshotIds(snapshot: UndoTargets) {
+  return ids(
+    (snapshot.depositSnapshots ?? []).map((s) => s?.contractId),
+    "a contract"
+  );
 }

@@ -75,12 +75,7 @@ export function useNormalIntercompanyVoucher(options: {
     enabled && voucherType === "Payment" && localSupplierEligible && selectedKeys.length === 1;
   useEffect(() => setPairSupplierTransfer(false), [signature, paymentAccountType, paymentAccountId]);
   const localSupplierVoucher = localSupplierEligible && !(canChoosePairedTransfer && pairSupplierTransfer);
-  const shouldCheck =
-    enabled &&
-    !localSupplierVoucher &&
-    companyId > 0 &&
-    paymentAccountId > 0 &&
-    accountKeys.some((row) => row.accountId > 0 && ["ledger", "supplier"].includes(row.accountType));
+  const shouldCheck = getShouldCheck(enabled, localSupplierVoucher, companyId, paymentAccountId, accountKeys);
   const previewQuery = useQuery<Preview>({
     queryKey: [PREVIEW, companyId, voucherType, paymentAccountType, paymentAccountId, signature],
     enabled: shouldCheck,
@@ -272,4 +267,23 @@ export function useNormalIntercompanyVoucher(options: {
       </>
     ),
   };
+}
+
+function getShouldCheck(
+  enabled: boolean,
+  localSupplierVoucher: boolean,
+  companyId: number,
+  paymentAccountId: number,
+  accountKeys: {
+    accountType: "ledger" | "bank" | "supplier" | "employee" | "fixedAsset" | "customer" | "factorySupplier";
+    accountId: number;
+  }[]
+) {
+  return (
+    enabled &&
+    !localSupplierVoucher &&
+    companyId > 0 &&
+    paymentAccountId > 0 &&
+    accountKeys.some((row) => row.accountId > 0 && ["ledger", "supplier"].includes(row.accountType))
+  );
 }

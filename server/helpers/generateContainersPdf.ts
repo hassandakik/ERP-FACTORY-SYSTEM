@@ -219,20 +219,7 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
         const bg = i % 2 === 0 ? CLR_BG : CLR_ROW_ALT;
         doc.rect(MARGIN, y, CONTENT_W, ROW_H).fill(bg);
 
-        const cells: Record<string, string> = {
-          idx: String(globalIdx),
-          ctr: row.containerNumber,
-          supplier: row.supplierName ?? "—",
-          shop: row.shopName ?? "—",
-          truck: row.numberPlate ?? "—",
-          location: row.trackingLocation ?? "—",
-          eta: row.eta ?? "—",
-          delayed: row.daysDelayed ? `+${row.daysDelayed}d` : "—",
-          status: row.status,
-          transporter: row.transporter ?? "—",
-          agent: row.agent ?? "—",
-          notes: row.trackingDescription ?? "—",
-        };
+        const cells: Record<string, string> = getCells(globalIdx, row);
 
         let cx = MARGIN;
         for (const col of cols) {
@@ -257,4 +244,21 @@ function renderPdf(grouped: { companyName: string; items: Row[] }[], totalRows: 
 
     doc.end();
   });
+}
+
+function getCells(globalIdx: number, row: Row) {
+  return {
+    idx: String(globalIdx),
+    ctr: row.containerNumber,
+    supplier: row.supplierName ?? "—",
+    shop: row.shopName ?? "—",
+    truck: row.numberPlate ?? "—",
+    location: row.trackingLocation ?? "—",
+    eta: row.eta ?? "—",
+    delayed: row.daysDelayed ? `+${row.daysDelayed}d` : "—",
+    status: row.status,
+    transporter: row.transporter ?? "—",
+    agent: row.agent ?? "—",
+    notes: row.trackingDescription ?? "—",
+  };
 }

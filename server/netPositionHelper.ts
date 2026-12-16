@@ -140,24 +140,7 @@ export function classifyNetPositionAccounts(
 
   // Build the set of accounts excluded from expense tracking (IMPORT_CHARGES
   // children, PURCHASES, etc.) — the same set the ERP uses.
-  const excludedFromExpenses = new Set<number>();
-  const importChargesParent = accounts.find((a) => a.code === "IMPORT_CHARGES");
-  if (importChargesParent) {
-    excludedFromExpenses.add(importChargesParent.id);
-    for (const acc of accounts) {
-      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
-    }
-  }
-  for (const acc of accounts) {
-    if (
-      acc.code === "PURCHASES" ||
-      acc.code?.startsWith("PURCHASES_") ||
-      acc.code === "PRODUCTION_ADJUSTMENT" ||
-      acc.code === "CONSUMPTION_EXPENSE"
-    ) {
-      excludedFromExpenses.add(acc.id);
-    }
-  }
+  excludeImportedExpenses(accounts);
 
   const isExcludedFromNetPosition = createNetPositionExclusionFilter(
     includeSupplierMigrationClearing,
@@ -190,24 +173,10 @@ export function classifyNetPositionAccounts(
       // Negative balance on a liability account = we owe them = liability
       if (netBalance > 0) {
         forUsTotal += netBalance;
-        categoryTotals[`asset_${category} Deposits`] = (categoryTotals[`asset_${category} Deposits`] || 0) + netBalance;
-        forUsAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: round2(netBalance),
-          category: `${category} Deposits`,
-        });
+        addAssetDeposits(categoryTotals, category, netBalance, forUsAccounts, acc);
       } else {
         onUsTotal += Math.abs(netBalance);
-        categoryTotals[`liability_${category}`] = (categoryTotals[`liability_${category}`] || 0) + Math.abs(netBalance);
-        onUsAccounts.push({
-          id: acc.id,
-          name: acc.name,
-          code: acc.code || "",
-          value: round2(Math.abs(netBalance)),
-          category,
-        });
+        addLiabilityBalance(categoryTotals, category, netBalance, onUsAccounts, acc);
       }
     } else {
       // Asset-type (and other) accounts: positive = asset, negative = liability (overdraft).
@@ -250,4 +219,59 @@ export function classifyNetPositionAccounts(
     onUsAccounts: onUsAccounts.sort((a, b) => b.value - a.value),
     categoryTotals,
   };
+}
+
+function excludeImportedExpenses(accounts: AccountLike[]) {
+  const excludedFromExpenses = new Set<number>();
+  const importChargesParent = accounts.find((a) => a.code === "IMPORT_CHARGES");
+  if (importChargesParent) {
+    excludedFromExpenses.add(importChargesParent.id);
+    for (const acc of accounts) {
+      if (acc.parentId === importChargesParent.id) excludedFromExpenses.add(acc.id);
+    }
+  }
+  for (const acc of accounts) {
+    if (
+      acc.code === "PURCHASES" ||
+      acc.code?.startsWith("PURCHASES_") ||
+      acc.code === "PRODUCTION_ADJUSTMENT" ||
+      acc.code === "CONSUMPTION_EXPENSE"
+    ) {
+      excludedFromExpenses.add(acc.id);
+    }
+  }
+}
+
+function addAssetDeposits(
+  categoryTotals: Record<string, number>,
+  category: string,
+  netBalance: number,
+  forUsAccounts: NetPositionAccount[],
+  acc: AccountLike
+) {
+  categoryTotals[`asset_${category} Deposits`] = (categoryTotals[`asset_${category} Deposits`] || 0) + netBalance;
+  forUsAccounts.push({
+    id: acc.id,
+    name: acc.name,
+    code: acc.code || "",
+    value: round2(netBalance),
+    category: `${category} Deposits`,
+  });
+}
+
+function addLiabilityBalance(
+  categoryTotals: Record<string, number>,
+  category: string,
+  netBalance: number,
+  onUsAccounts: NetPositionAccount[],
+  acc: AccountLike
+) {
+  categoryTotals[`liability_${category}`] = (categoryTotals[`liability_${category}`] || 0) + Math.abs(netBalance);
+  onUsAccounts.push({
+    id: acc.id,
+    name: acc.name,
+    code: acc.code || "",
+    value: round2(Math.abs(netBalance)),
+    category,
+  });
 }

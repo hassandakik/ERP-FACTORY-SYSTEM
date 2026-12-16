@@ -108,11 +108,11 @@ export function registerAuthAuditLogRoutes(app: Express) {
       const query = req.query as Record<string, string>;
       const requestedLimit = Number.parseInt(query.limit ?? "50", 10);
       const pageSize = Math.min(100, Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : 50));
-      const pageNum = Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
-      const offset = query.offset ? Math.max(0, Number.parseInt(query.offset, 10) || 0) : (pageNum - 1) * pageSize;
-      const resolvedTable = query.tableName || query.module || "";
-      const resolvedFrom = query.dateFrom || query.from || "";
-      const resolvedTo = query.dateTo || query.to || "";
+      const pageNum = pageNumber(query);
+      const offset = queryOffset(query, pageNum, pageSize);
+      const resolvedTable = resolveTable(query);
+      const resolvedFrom = resolveFromDate(query);
+      const resolvedTo = resolveToDate(query);
       // Daybook exposes filters for create/delete/import/export/approval/etc.
       // Those actions must stay in the result set or the corresponding filters
       // are dead controls. Login noise remains outside the business activity
@@ -242,4 +242,24 @@ export function registerAuthAuditLogRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function pageNumber(query: Record<string, string>) {
+  return Math.max(1, Number.parseInt(query.page || "1", 10) || 1);
+}
+
+function resolveTable(query: Record<string, string>) {
+  return query.tableName || query.module || "";
+}
+
+function resolveFromDate(query: Record<string, string>) {
+  return query.dateFrom || query.from || "";
+}
+
+function resolveToDate(query: Record<string, string>) {
+  return query.dateTo || query.to || "";
+}
+
+function queryOffset(query: Record<string, string>, pageNum: number, pageSize: number) {
+  return query.offset ? Math.max(0, Number.parseInt(query.offset, 10) || 0) : (pageNum - 1) * pageSize;
 }

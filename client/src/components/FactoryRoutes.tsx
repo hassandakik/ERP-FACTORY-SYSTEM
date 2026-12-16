@@ -73,8 +73,12 @@ import {
 import { factoryPartiesAndAdminRoutes } from "./FactoryPartiesAndAdminRoutes";
 
 const FactoryOptionalVouchers = lazy(() => import("@/pages/optional-vouchers/OptionalVouchers"));
-const FactoryStockQueryWorkspace = lazy(() => import("@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace"));
-const FactoryMonthlyProductionMatrix = lazy(() => import("@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix"));
+const FactoryStockQueryWorkspace = lazy(
+  () => import("@/pages/factory/stock-query-workspace/FactoryStockQueryWorkspace")
+);
+const FactoryMonthlyProductionMatrix = lazy(
+  () => import("@/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrix")
+);
 const FactoryMonthlyProductionWorkers = lazy(() =>
   import("@/pages/factory/monthly-production-drilldown/FactoryMonthlyProductionDrilldown").then((module) => ({
     default: module.FactoryMonthlyProductionWorkers,
@@ -89,15 +93,23 @@ const FactoryHelpTraining = lazy(() =>
   import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.FactoryHelpTraining }))
 );
 const AccountGroups = lazy(() => import("@/pages/account-groups/AccountGroups"));
-const FactoryInvoiceDetailBilingual = lazy(() => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual"));
+const FactoryInvoiceDetailBilingual = lazy(
+  () => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual")
+);
 const FactoryProductionBonuses = lazy(() => import("@/pages/factory/FactoryProductionBonuses"));
 const FactoryLoadingDispatch = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatch"));
-const FactoryLoadingDispatchCompare = lazy(() => import("@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare"));
-const FactoryLoadingDispatchReport = lazy(() => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport"));
+const FactoryLoadingDispatchCompare = lazy(
+  () => import("@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare")
+);
+const FactoryLoadingDispatchReport = lazy(
+  () => import("@/pages/factory/loading-dispatch/FactoryLoadingDispatchReport")
+);
 const FactoryStockAllocationV5CreateProforma = lazy(
   () => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma")
 );
-const FactoryStockAllocationV5EditProforma = lazy(() => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma"));
+const FactoryStockAllocationV5EditProforma = lazy(
+  () => import("@/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma")
+);
 
 interface FactoryRoutesProps {
   user: ShellUser;
@@ -114,8 +126,7 @@ interface FactoryRoutesProps {
 export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRoutesProps) {
   const isDeveloper = hasRolePermission(user?.role, "system.developer");
   const isAdminOrDev = hasRolePermission(user?.role, "company.admin") || isDeveloper;
-  const isAdminOwnerOrDev =
-    hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner") || isDeveloper;
+  const isAdminOwnerOrDev = canAccessCompany(user, isDeveloper);
 
   return (
     <Switch>
@@ -258,5 +269,11 @@ export function FactoryRoutes({ user, myAccess, factoryDefaultPage }: FactoryRou
         isAdminOwnerOrDev,
       })}
     </Switch>
+  );
+}
+
+function canAccessCompany(user: ShellUser, isDeveloper: boolean) {
+  return (
+    hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner") || isDeveloper
   );
 }

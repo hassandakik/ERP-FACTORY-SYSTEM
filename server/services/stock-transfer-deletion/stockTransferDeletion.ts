@@ -90,9 +90,7 @@ export async function deleteStockTransferVoucher(input: {
       throw new StockTransferDeletionError("NOT_STOCK_TRANSFER", "Voucher is not a stock transfer", 400);
     }
     const blockedVoucherReason = voucherMutationBlockReason(lockedVoucher);
-    if (blockedVoucherReason) {
-      throw new StockTransferDeletionError("MIGRATED_VOUCHER_READONLY", blockedVoucherReason, 403);
-    }
+    validateVoucherEligibility(blockedVoucherReason);
 
     const entries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
 
@@ -126,13 +124,7 @@ export async function deleteStockTransferVoucher(input: {
         })
       ) {
         const destinationLocationId = Number(transfer.destinationLocationId);
-        if (!Number.isInteger(destinationLocationId) || destinationLocationId <= 0) {
-          throw new StockTransferDeletionError(
-            "STOCK_TRANSFER_DESTINATION_MISSING",
-            "Stock transfer is missing its destination location",
-            409
-          );
-        }
+        validateDestination(destinationLocationId);
 
         const scopedItems = transferItems.map((item) => {
           const sourceLocationId = Number(item.sourceLocationId ?? transfer.sourceLocationId);
@@ -164,14 +156,7 @@ export async function deleteStockTransferVoucher(input: {
             valueMoved: item.row.valueMoved,
             total: item.row.totalAmount ?? quantity * rate,
           }).toNumber();
-          if (
-            !Number.isFinite(quantity) ||
-            quantity <= 0 ||
-            !Number.isFinite(rate) ||
-            rate < 0 ||
-            !Number.isFinite(storedValue) ||
-            storedValue < 0
-          ) {
+          if (hasInvalidLineAmounts(quantity, rate, storedValue)) {
             throw new StockTransferDeletionError(
               "STOCK_TRANSFER_ITEM_INVALID",
               `Stock transfer item ${item.row.id} has invalid quantity, rate, or value`,
@@ -276,4 +261,31 @@ export async function deleteStockTransferVoucher(input: {
       transferId: transfer?.id ?? null,
     };
   });
+}
+
+function hasInvalidLineAmounts(quantity: number, rate: number, storedValue: number) {
+  return (
+    !Number.isFinite(quantity) ||
+    quantity <= 0 ||
+    !Number.isFinite(rate) ||
+    rate < 0 ||
+    !Number.isFinite(storedValue) ||
+    storedValue < 0
+  );
+}
+
+function validateDestination(destinationLocationId: number) {
+  if (!Number.isInteger(destinationLocationId) || destinationLocationId <= 0) {
+    throw new StockTransferDeletionError(
+      "STOCK_TRANSFER_DESTINATION_MISSING",
+      "Stock transfer is missing its destination location",
+      409
+    );
+  }
+}
+
+function validateVoucherEligibility(blockedVoucherReason: string | null) {
+  if (blockedVoucherReason) {
+    throw new StockTransferDeletionError("MIGRATED_VOUCHER_READONLY", blockedVoucherReason, 403);
+  }
 }

@@ -39,13 +39,8 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
   stockTransferDraft?: unknown;
   stockTransferDrafts?: unknown[];
 } | null> {
-  const hasMultiSourceQtySignal =
-    RE_MULTI_SOURCE_LOCATIONS.test(userMessage) ||
-    (RE_TARGET_QTY_HINT.test(userMessage) && RE_STOCK_GROUP_FILTER_HINT.test(userMessage));
-  const isMultiSourceTargetQtyRequest =
-    (RE_STOCK_TRANSFER.test(userMessage) || hasMultiSourceQtySignal) &&
-    !RE_STOCK_TRANSFER_ANALYSIS_STRICT.test(userMessage) &&
-    hasMultiSourceQtySignal;
+  const hasMultiSourceQtySignal = hasQuantitySignal(userMessage);
+  const isMultiSourceTargetQtyRequest = matchesMultiSourceTransfer(userMessage, hasMultiSourceQtySignal);
 
   if (!isMultiSourceTargetQtyRequest) return null;
 
@@ -182,4 +177,19 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     return { response: responseText, suggestions, provider: usedProvider, stockTransferDraft: draftsPayload[0] };
   }
   return { response: responseText, suggestions, provider: usedProvider, stockTransferDrafts: draftsPayload };
+}
+
+function matchesMultiSourceTransfer(userMessage: string, hasMultiSourceQtySignal: boolean) {
+  return (
+    (RE_STOCK_TRANSFER.test(userMessage) || hasMultiSourceQtySignal) &&
+    !RE_STOCK_TRANSFER_ANALYSIS_STRICT.test(userMessage) &&
+    hasMultiSourceQtySignal
+  );
+}
+
+function hasQuantitySignal(userMessage: string) {
+  return (
+    RE_MULTI_SOURCE_LOCATIONS.test(userMessage) ||
+    (RE_TARGET_QTY_HINT.test(userMessage) && RE_STOCK_GROUP_FILTER_HINT.test(userMessage))
+  );
 }

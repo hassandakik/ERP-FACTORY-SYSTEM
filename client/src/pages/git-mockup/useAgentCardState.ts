@@ -130,12 +130,12 @@ export function useAgentCardState({
     allOpenPartial.length > 0
       ? Math.min(...allOpenPartial.map((r) => r.remainingAmount).filter((a) => a > 0.01))
       : Infinity;
-  const allBudgetDesignated =
-    designatedPrepaidSum > 0 &&
-    prepaidBudget > 0 &&
-    (designatedPrepaidSum >= prepaidBudget - 0.01 ||
-      prepaidBudget - designatedPrepaidSum <= (isFinite(minOpenRemaining) ? minOpenRemaining : 0) ||
-      Math.abs(designatedPrepaidSum + netAdjustment - prepaidBudget) <= 1.0);
+  const allBudgetDesignated = getAllBudgetDesignated(
+    designatedPrepaidSum,
+    prepaidBudget,
+    minOpenRemaining,
+    netAdjustment
+  );
   const enhancedRemainder = allBudgetDesignated
     ? (offloadedDutyTotal ?? 0) * 2 + 1
     : remainderForOP + designatedPrepaidSum;
@@ -268,4 +268,19 @@ export function useAgentCardState({
     waSending,
     warnings,
   };
+}
+
+function getAllBudgetDesignated(
+  designatedPrepaidSum: number,
+  prepaidBudget: number,
+  minOpenRemaining: number,
+  netAdjustment: number
+) {
+  return (
+    designatedPrepaidSum > 0 &&
+    prepaidBudget > 0 &&
+    (designatedPrepaidSum >= prepaidBudget - 0.01 ||
+      prepaidBudget - designatedPrepaidSum <= (isFinite(minOpenRemaining) ? minOpenRemaining : 0) ||
+      Math.abs(designatedPrepaidSum + netAdjustment - prepaidBudget) <= 1.0)
+  );
 }

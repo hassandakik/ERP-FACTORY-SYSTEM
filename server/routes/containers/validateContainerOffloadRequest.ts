@@ -126,17 +126,8 @@ export async function validateContainerOffloadRequest(
   }
 
   const accountById = new Map(ledgerSnapshots.map((row) => [Number(row.id), row]));
-  const officeCharges = Number(req.body?.officeCharges ?? 0);
-  const officeChargesAccountId = Number(req.body?.officeChargesAccountId);
-  if (Number.isFinite(officeCharges) && officeCharges > 0 && Number.isInteger(officeChargesAccountId)) {
-    const account = accountById.get(officeChargesAccountId);
-    if (!account || OFFICE_INVALID_ACCOUNT_TYPES.has(account.account_type ?? "")) {
-      res.status(400).json({
-        message: `Office charges account "${account?.name ?? `ID ${officeChargesAccountId}`}" has an invalid account type. It must be an Asset-type account.`,
-      });
-      return { done: true as const, value: undefined };
-    }
-  }
+  const parseOfficeChargesResult = parseOfficeCharges(req, accountById, res);
+  if (parseOfficeChargesResult !== undefined) return parseOfficeChargesResult;
 
   const additionalLedgerIds = new Set(collectContainerOffloadAdditionalChargeLedgerIds(req.body ?? {}));
   for (const ledgerId of additionalLedgerIds) {
@@ -150,4 +141,18 @@ export async function validateContainerOffloadRequest(
     }
   }
   return { done: false as const, purchaseOrders };
+}
+
+function parseOfficeCharges(req: Request, accountById: Map<number, LedgerSnapshot>, res: Response) {
+  const officeCharges = Number(req.body?.officeCharges ?? 0);
+  const officeChargesAccountId = Number(req.body?.officeChargesAccountId);
+  if (Number.isFinite(officeCharges) && officeCharges > 0 && Number.isInteger(officeChargesAccountId)) {
+    const account = accountById.get(officeChargesAccountId);
+    if (!account || OFFICE_INVALID_ACCOUNT_TYPES.has(account.account_type ?? "")) {
+      res.status(400).json({
+        message: `Office charges account "${account?.name ?? `ID ${officeChargesAccountId}`}" has an invalid account type. It must be an Asset-type account.`,
+      });
+      return { done: true as const, value: undefined };
+    }
+  }
 }

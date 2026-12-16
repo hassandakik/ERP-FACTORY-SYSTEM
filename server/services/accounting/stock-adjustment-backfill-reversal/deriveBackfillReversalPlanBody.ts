@@ -209,11 +209,7 @@ export async function deriveBackfillReversalPlanBody(
   }
 
   const blockers: BackfillReversalBlocker[] = [];
-  if (!supplierPartner && !allowNonSupplierPartner) blockers.push("NOT_SUPPLIER_PARTNER");
-  if (!supplierPartner && allowNonSupplierPartner && (reason?.length ?? 0) < BACKFILL_REVERSAL_MIN_REASON) {
-    blockers.push("REASON_REQUIRED");
-  }
-  if (offsetDeleted) blockers.push("OFFSET_ACCOUNT_UNAVAILABLE");
+  checkPartnerEligibility(supplierPartner, allowNonSupplierPartner, blockers, reason, offsetDeleted);
   if (vouchers.length > 0 && periodClosed) blockers.push("PERIOD_CLOSED");
   if (vouchers.length === 0) blockers.push("NOTHING_TO_APPLY");
 
@@ -235,4 +231,18 @@ export async function deriveBackfillReversalPlanBody(
     blockers,
   };
   return { body };
+}
+
+function checkPartnerEligibility(
+  supplierPartner: boolean,
+  allowNonSupplierPartner: boolean,
+  blockers: BackfillReversalBlocker[],
+  reason: string | null,
+  offsetDeleted: boolean
+) {
+  if (!supplierPartner && !allowNonSupplierPartner) blockers.push("NOT_SUPPLIER_PARTNER");
+  if (!supplierPartner && allowNonSupplierPartner && (reason?.length ?? 0) < BACKFILL_REVERSAL_MIN_REASON) {
+    blockers.push("REASON_REQUIRED");
+  }
+  if (offsetDeleted) blockers.push("OFFSET_ACCOUNT_UNAVAILABLE");
 }

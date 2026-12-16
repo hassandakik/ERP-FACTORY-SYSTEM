@@ -111,13 +111,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
   const duplicate = new Set(selected.map((s) => s.lineId)).size !== selected.length;
   const total = selected.reduce((n, s) => n + s.remove, 0);
   const ready =
-    preview.length === rows.length &&
-    selected.length > 0 &&
-    valid &&
-    !duplicate &&
-    reason.trim().length >= 3 &&
-    confirmed &&
-    !receipt;
+    getPreviewRows(preview, rows, selected, valid, duplicate) && reason.trim().length >= 3 && confirmed && !receipt;
   async function apply() {
     if (!ready) return;
     setBusy(true);
@@ -287,4 +281,14 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       )}
     </div>
   );
+}
+
+function getPreviewRows(
+  preview: Preview[],
+  rows: CorrectionInput[],
+  selected: { voucherId: number; lineId: number; token: string; remove: number }[],
+  valid: boolean,
+  duplicate: boolean
+) {
+  return preview.length === rows.length && selected.length > 0 && valid && !duplicate;
 }

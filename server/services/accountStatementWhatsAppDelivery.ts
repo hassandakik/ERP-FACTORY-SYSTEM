@@ -135,8 +135,8 @@ export async function readAccountStatementWhatsAppReceipt(
   chatId: string,
   messageId: string
 ): Promise<StatementReceiptStatus> {
-  if (!settings.instanceId || !settings.apiToken || !validChatId(chatId) || !validMessageId(messageId))
-    return "unknown";
+  const resolveSettingsInstanceIdResult = resolveSettingsInstanceId(settings, chatId, messageId);
+  if (resolveSettingsInstanceIdResult !== undefined) return resolveSettingsInstanceIdResult;
   try {
     const response = await fetch(
       statementDeliveryTransport.baseUrl(settings.instanceId, settings.apiToken, "getMessage"),
@@ -177,4 +177,9 @@ export async function readAccountStatementWhatsAppReceipt(
   } catch {
     return "unknown";
   }
+}
+
+function resolveSettingsInstanceId(settings: WaSettings, chatId: string, messageId: string) {
+  if (!settings.instanceId || !settings.apiToken || !validChatId(chatId) || !validMessageId(messageId))
+    return "unknown";
 }

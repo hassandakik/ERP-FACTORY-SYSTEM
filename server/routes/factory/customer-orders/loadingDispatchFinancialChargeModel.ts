@@ -58,39 +58,32 @@ export function validChargeInput(value: unknown): {
   if (!value || typeof value !== "object" || Array.isArray(value)) invalid("Invalid charge");
   const data = value as Record<string, unknown>;
   const name = typeof data.name === "string" ? data.name.trim() : "";
-  if (!name || name.length > 160) invalid("Charge name is required (maximum 160 characters)");
-  if (!["BILLABLE", "INTERNAL", "DISCOUNT"].includes(String(data.kind ?? ""))) {
-    invalid("Select billable, internal expense or discount");
-  }
+  validateChargeName(name, data);
   const kind = data.kind as TripChargeKind;
   const amount = validAmount(data.amount);
   const ledgerAccountId = Number(data.ledgerAccountId);
   if (!Number.isSafeInteger(ledgerAccountId) || ledgerAccountId <= 0) invalid("Choose a valid ledger account");
-  const offsetLedgerAccountId = data.offsetLedgerAccountId === null || data.offsetLedgerAccountId === undefined ||
-    data.offsetLedgerAccountId === "" ? null : Number(data.offsetLedgerAccountId);
-  if (offsetLedgerAccountId !== null &&
-      (!Number.isSafeInteger(offsetLedgerAccountId) || offsetLedgerAccountId <= 0)) {
-    invalid("Choose a valid offset account");
-  }
-  if (kind === "INTERNAL" && !offsetLedgerAccountId) invalid("Internal expenses require a payable or offset account");
-  if (kind !== "INTERNAL" && offsetLedgerAccountId !== null) {
-    invalid("Only internal expenses use a separate offset account");
-  }
-  if (offsetLedgerAccountId === ledgerAccountId) invalid("A charge cannot debit and credit the same account");
+  const offsetLedgerAccountId =
+    data.offsetLedgerAccountId === null || data.offsetLedgerAccountId === undefined || data.offsetLedgerAccountId === ""
+      ? null
+      : Number(data.offsetLedgerAccountId);
+  validateOffsetLedger(offsetLedgerAccountId, kind, ledgerAccountId);
 
-  const erpChargeType = data.erpChargeType === null || data.erpChargeType === undefined ||
-    data.erpChargeType === "" ? null : String(data.erpChargeType);
-  if (!([null, "freight", "surcharge", "fumigation", "documentCharges"] as unknown[]).includes(erpChargeType)) {
-    invalid("ERP PO export only accepts supported charge types");
-  }
-  if (kind === "INTERNAL" && erpChargeType !== null) invalid("Internal expenses cannot become ERP supplier charges");
-  if (kind === "DISCOUNT" && erpChargeType !== null) invalid("Discounts use the ERP PO Discount field, not another charge type");
-  const notes = data.notes === null || data.notes === undefined || data.notes === ""
-    ? null : String(data.notes).trim();
+  const erpChargeType =
+    data.erpChargeType === null || data.erpChargeType === undefined || data.erpChargeType === ""
+      ? null
+      : String(data.erpChargeType);
+  validateChargeType(erpChargeType, kind);
+  const notes = data.notes === null || data.notes === undefined || data.notes === "" ? null : String(data.notes).trim();
   if (notes && notes.length > 1000) invalid("Notes must be 1,000 characters or fewer");
   return {
-    name, kind, amount, ledgerAccountId, offsetLedgerAccountId,
-    erpChargeType: erpChargeType as ErpChargeType, notes,
+    name,
+    kind,
+    amount,
+    ledgerAccountId,
+    offsetLedgerAccountId,
+    erpChargeType: erpChargeType as ErpChargeType,
+    notes,
   };
 }
 
@@ -119,10 +112,21 @@ export function accountAcceptsOffset(accountType: string): boolean {
  * names or timestamps. Concurrency checks compare under the locked order/trip.
  */
 export function tripChargeFingerprint(charges: readonly TripChargeRow[]): string {
-  const normalized = charges.map((c) => [
-    c.id, c.revision, c.name, c.kind, c.amount, c.currency, c.ledgerAccountId,
-    c.offsetLedgerAccountId, c.erpChargeType, c.notes, c.lockedAt ?? null,
-  ]).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const normalized = charges
+    .map((c) => [
+      c.id,
+      c.revision,
+      c.name,
+      c.kind,
+      c.amount,
+      c.currency,
+      c.ledgerAccountId,
+      c.offsetLedgerAccountId,
+      c.erpChargeType,
+      c.notes,
+      c.lockedAt ?? null,
+    ])
+    .sort((a, b) => Number(a[0]) - Number(b[0]));
   return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
 }
 
@@ -133,9 +137,9 @@ function exact(value: string): Decimal {
 
 export function buildTripChargePreview(goodsSubtotal: string, charges: readonly TripChargeRow[]) {
   const goods = exact(goodsSubtotal);
-  const billable = sumMoney(charges.filter(c => c.kind === "BILLABLE").map(c => exact(c.amount)));
-  const discount = sumMoney(charges.filter(c => c.kind === "DISCOUNT").map(c => exact(c.amount)));
-  const internal = sumMoney(charges.filter(c => c.kind === "INTERNAL").map(c => exact(c.amount)));
+  const billable = sumMoney(charges.filter((c) => c.kind === "BILLABLE").map((c) => exact(c.amount)));
+  const discount = sumMoney(charges.filter((c) => c.kind === "DISCOUNT").map((c) => exact(c.amount)));
+  const internal = sumMoney(charges.filter((c) => c.kind === "INTERNAL").map((c) => exact(c.amount)));
   const total = goods.plus(billable).minus(discount);
   if (total.isNegative()) invalid("Discounts exceed the goods and billed charges");
   return {
@@ -146,4 +150,31 @@ export function buildTripChargePreview(goodsSubtotal: string, charges: readonly 
     customerTotal: total.toFixed(2),
     chargeCount: charges.length,
   };
+}
+
+function validateOffsetLedger(offsetLedgerAccountId: number | null, kind: TripChargeKind, ledgerAccountId: number) {
+  if (offsetLedgerAccountId !== null && (!Number.isSafeInteger(offsetLedgerAccountId) || offsetLedgerAccountId <= 0)) {
+    invalid("Choose a valid offset account");
+  }
+  if (kind === "INTERNAL" && !offsetLedgerAccountId) invalid("Internal expenses require a payable or offset account");
+  if (kind !== "INTERNAL" && offsetLedgerAccountId !== null) {
+    invalid("Only internal expenses use a separate offset account");
+  }
+  if (offsetLedgerAccountId === ledgerAccountId) invalid("A charge cannot debit and credit the same account");
+}
+
+function validateChargeType(erpChargeType: string | null, kind: TripChargeKind) {
+  if (!([null, "freight", "surcharge", "fumigation", "documentCharges"] as unknown[]).includes(erpChargeType)) {
+    invalid("ERP PO export only accepts supported charge types");
+  }
+  if (kind === "INTERNAL" && erpChargeType !== null) invalid("Internal expenses cannot become ERP supplier charges");
+  if (kind === "DISCOUNT" && erpChargeType !== null)
+    invalid("Discounts use the ERP PO Discount field, not another charge type");
+}
+
+function validateChargeName(name: string, data: Record<string, unknown>) {
+  if (!name || name.length > 160) invalid("Charge name is required (maximum 160 characters)");
+  if (!["BILLABLE", "INTERNAL", "DISCOUNT"].includes(String(data.kind ?? ""))) {
+    invalid("Select billable, internal expense or discount");
+  }
 }

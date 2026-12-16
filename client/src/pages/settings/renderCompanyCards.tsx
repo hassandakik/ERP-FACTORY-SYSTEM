@@ -64,15 +64,7 @@ export function renderCompanyCards({
                 ? "bg-sky-500"
                 : "bg-indigo-500";
 
-        const typeBadgeClass = isFactory
-          ? "border-warning-soft-border text-warning-soft-foreground bg-warning-soft"
-          : isProperties
-            ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
-            : isSupplierPartner
-              ? "border-destructive-soft-border text-destructive-soft-foreground bg-destructive-soft"
-              : isRetail
-                ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
-                : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
+        const typeBadgeClass = getTypeBadgeClass(isFactory, isProperties, isSupplierPartner, isRetail);
 
         return (
           <div
@@ -151,4 +143,16 @@ export function renderCompanyCards({
       })}
     </div>
   );
+}
+
+function getTypeBadgeClass(isFactory: boolean, isProperties: boolean, isSupplierPartner: boolean, isRetail: boolean) {
+  return isFactory
+    ? "border-warning-soft-border text-warning-soft-foreground bg-warning-soft"
+    : isProperties
+      ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
+      : isSupplierPartner
+        ? "border-destructive-soft-border text-destructive-soft-foreground bg-destructive-soft"
+        : isRetail
+          ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
+          : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
 }

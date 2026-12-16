@@ -108,31 +108,7 @@ export function buildProductionDrilldownSheets(
   );
 
   const baleReferenceAnchor = new Map<string, number>();
-  for (const bale of sorted) {
-    const key = referenceDateKey(bale.productId, bale.workerId, bale.date);
-    if (!baleReferenceAnchor.has(key)) baleReferenceAnchor.set(key, referenceSheet.rowCount + 1);
-    const row = referenceSheet.addRow([
-      bale.productName,
-      bale.workerName,
-      bale.month,
-      bale.date,
-      bale.referenceNumber,
-      bale.baleCode,
-      1,
-      Number(bale.weightKg),
-      bale.status,
-      bale.category,
-      bale.grade,
-      bale.locationName,
-    ]);
-    // The detailed worksheet is intentionally lightly styled for large exports.
-    row.getCell(7).numFmt = numberFormat;
-    row.getCell(8).numFmt = weightFormat;
-  }
-  referenceSheet.autoFilter = {
-    from: { row: 3, column: 1 },
-    to: { row: Math.max(3, referenceSheet.rowCount), column: 12 },
-  };
+  groupBales(sorted, baleReferenceAnchor, referenceSheet);
 
   const byProduct = new Map<number, MonthlyProductionExportBale[]>();
   for (const bale of sorted) {
@@ -163,31 +139,7 @@ export function buildProductionDrilldownSheets(
           7 + productIndex
         );
         dailyAnchors.set(key, anchor);
-        const daily = new Map<string, MonthlyProductionExportBale[]>();
-        for (const bale of workerBales) {
-          const items = daily.get(bale.date) ?? [];
-          items.push(bale);
-          daily.set(bale.date, items);
-        }
-        for (const [date, items] of [...daily.entries()].sort((a, b) => b[0].localeCompare(a[0]))) {
-          const row = dailySheet.addRow([
-            date,
-            product.name,
-            items.length,
-            sumWeight(items),
-            items[0].month,
-            "View bales",
-          ]);
-          styleDataRow(dailySheet, row.number);
-          const refRow = baleReferenceAnchor.get(referenceDateKey(product.productId, workerId, date));
-          if (refRow == null) throw new Error("Unable to locate bale details for " + date);
-          row.getCell(3).value = numericSheetLink("Bale References", refRow, items.length);
-          row.getCell(6).value = textSheetLink("Bale References", refRow, "View references");
-          styleLink(row.getCell(3));
-          styleLink(row.getCell(6));
-          row.getCell(3).numFmt = numberFormat;
-          row.getCell(4).numFmt = weightFormat;
-        }
+        buildDailySummary(workerBales, dailySheet, product, baleReferenceAnchor, workerId);
         subtotal(dailySheet, "TOTAL", workerBales.length, sumWeight(workerBales));
       }
     }
@@ -235,4 +187,63 @@ export function buildProductionDrilldownSheets(
     sheet.pageSetup.printArea = "A1:" + sheet.getColumn(sheet.columnCount).letter + Math.max(3, sheet.rowCount);
   }
   return matrixAnchors;
+}
+
+function buildDailySummary(
+  workerBales: MonthlyProductionExportBale[],
+  dailySheet: ExcelJS.Worksheet,
+  product: MonthlyProductionExcelRow,
+  baleReferenceAnchor: Map<string, number>,
+  workerId: number
+) {
+  const daily = new Map<string, MonthlyProductionExportBale[]>();
+  for (const bale of workerBales) {
+    const items = daily.get(bale.date) ?? [];
+    items.push(bale);
+    daily.set(bale.date, items);
+  }
+  for (const [date, items] of [...daily.entries()].sort((a, b) => b[0].localeCompare(a[0]))) {
+    const row = dailySheet.addRow([date, product.name, items.length, sumWeight(items), items[0].month, "View bales"]);
+    styleDataRow(dailySheet, row.number);
+    const refRow = baleReferenceAnchor.get(referenceDateKey(product.productId, workerId, date));
+    if (refRow == null) throw new Error("Unable to locate bale details for " + date);
+    row.getCell(3).value = numericSheetLink("Bale References", refRow, items.length);
+    row.getCell(6).value = textSheetLink("Bale References", refRow, "View references");
+    styleLink(row.getCell(3));
+    styleLink(row.getCell(6));
+    row.getCell(3).numFmt = numberFormat;
+    row.getCell(4).numFmt = weightFormat;
+  }
+}
+
+function groupBales(
+  sorted: MonthlyProductionExportBale[],
+  baleReferenceAnchor: Map<string, number>,
+  referenceSheet: ExcelJS.Worksheet
+) {
+  for (const bale of sorted) {
+    const key = referenceDateKey(bale.productId, bale.workerId, bale.date);
+    if (!baleReferenceAnchor.has(key)) baleReferenceAnchor.set(key, referenceSheet.rowCount + 1);
+    const row = referenceSheet.addRow([
+      bale.productName,
+      bale.workerName,
+      bale.month,
+      bale.date,
+      bale.referenceNumber,
+      bale.baleCode,
+      1,
+      Number(bale.weightKg),
+      bale.status,
+      bale.category,
+      bale.grade,
+      bale.locationName,
+    ]);
+    // The detailed worksheet is intentionally lightly styled for large exports.
+    row.getCell(7).numFmt = numberFormat;
+    row.getCell(8).numFmt = weightFormat;
+  }
+  referenceSheet.autoFilter = {
+    from: { row: 3, column: 1 },
+    to: { row: Math.max(3, referenceSheet.rowCount), column: 12 },
+  };
 }

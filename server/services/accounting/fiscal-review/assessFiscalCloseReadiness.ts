@@ -44,17 +44,7 @@ export async function assessFiscalCloseReadiness(
   SELECT base_currency FROM companies WHERE id=${companyId}
  `)
   )[0];
-  if (
-    !books ||
-    String(books.base_currency ?? "USD")
-      .trim()
-      .toUpperCase() !== "USD"
-  )
-    blockers.push(
-      "Reviewed close requires a USD functional company; foreign functional currencies need a certified translation policy"
-    );
-  if (end >= today)
-    blockers.push("Period close requires an ended accounting period before today's company-local business date");
+  checkBookCurrency(books, blockers, end, today);
   // Every close candidate is checked against the company-only chart account,
   // and the existing writer retains its own independent equity-side validation.
   const retained = resultRows<Row & { id: number; account_type: string; deleted_at: string | null; active: boolean }>(
@@ -214,4 +204,23 @@ export async function assessFiscalCloseReadiness(
  `),
   ]);
   return { companyId, start, end, today, blockers, warnings, closures, last, next, trial, totals, protection };
+}
+
+function checkBookCurrency(
+  books: Row & { base_currency: string | null },
+  blockers: string[],
+  end: string,
+  today: string
+) {
+  if (
+    !books ||
+    String(books.base_currency ?? "USD")
+      .trim()
+      .toUpperCase() !== "USD"
+  )
+    blockers.push(
+      "Reviewed close requires a USD functional company; foreign functional currencies need a certified translation policy"
+    );
+  if (end >= today)
+    blockers.push("Period close requires an ended accounting period before today's company-local business date");
 }

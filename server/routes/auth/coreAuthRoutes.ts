@@ -141,7 +141,7 @@ export function registerCoreAuthRoutes(app: Express) {
           .from(companies)
           .where(eq(companies.id, firstCompanyId))
           .limit(1);
-        firstCompanyName = companyRow?.name ?? null;
+        firstCompanyName = getCompanyRowName(companyRow);
       }
 
       await new Promise<void>((resolve, reject) => {
@@ -228,4 +228,8 @@ export function registerCoreAuthRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function getCompanyRowName(companyRow: { name: string }) {
+  return companyRow?.name ?? null;
 }

@@ -108,12 +108,7 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       return;
     }
 
-    if (
-      typeof req.body?.isCreditSale !== "boolean" ||
-      req.body.isCreditSale !== Boolean(sale.isCreditSale) ||
-      req.body?.paymentAccountType != null ||
-      req.body?.paymentAccountId != null
-    ) {
+    if (isInvalidCreditFlag(req, sale)) {
       res.status(403).json({ code: "POS_SALE_EDIT_PAYMENT_LOCKED", message: posDaybookEditMessages.noPaymentChange });
       return;
     }
@@ -132,4 +127,16 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
     }
     next(error);
   }
+}
+
+function isInvalidCreditFlag(
+  req: Request,
+  sale: { id: number; locationId: number | null; voucherDate: string; isCreditSale: boolean | null; optional: boolean }
+) {
+  return (
+    typeof req.body?.isCreditSale !== "boolean" ||
+    req.body.isCreditSale !== Boolean(sale.isCreditSale) ||
+    req.body?.paymentAccountType != null ||
+    req.body?.paymentAccountId != null
+  );
 }

@@ -43,13 +43,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
     setConfirmedStock(false);
   }, [referenceNumber, legacyMissingRecord, labelWeightKg, selectedCompany?.id, model.showRestoreDeletedDialog]);
   const reconstructionReady =
-    !legacyMissingRecord ||
-    (Number(locationId) > 0 &&
-      /^\d{1,10}(\.\d{1,3})?$/.test(weightKg) &&
-      Number(weightKg) > 0 &&
-      /^\d{1,10}(\.\d{1,7})?$/.test(totalCost) &&
-      !!stockEntryDate &&
-      confirmedStock);
+    !legacyMissingRecord || renderLocationWeight(locationId, weightKg, totalCost, stockEntryDate, confirmedStock);
 
   return (
     <>
@@ -247,5 +241,22 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
 
       <ReturnToStockDialog model={model} referenceNumber={referenceNumber} />
     </>
+  );
+}
+
+function renderLocationWeight(
+  locationId: string,
+  weightKg: string,
+  totalCost: string,
+  stockEntryDate: string,
+  confirmedStock: boolean
+) {
+  return (
+    Number(locationId) > 0 &&
+    /^\d{1,10}(\.\d{1,3})?$/.test(weightKg) &&
+    Number(weightKg) > 0 &&
+    /^\d{1,10}(\.\d{1,7})?$/.test(totalCost) &&
+    !!stockEntryDate &&
+    confirmedStock
   );
 }

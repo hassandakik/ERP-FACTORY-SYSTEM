@@ -149,24 +149,31 @@ export async function collectLocationTransferAdjustmentRows({
     .orderBy(vouchers.voucherDate);
 
   for (const a of rangeAdj) {
-    const rawQty = finite(a.quantity);
-    const rawValue = finite(a.totalAmount);
-    const qty = Math.abs(rawQty);
-    const rate = Math.max(finite(a.rate), 0);
-    const value = Math.abs(rawValue);
-    const isIn = rawQty > 0;
-    txns.push({
-      date: a.voucherDate,
-      particulars: isIn ? "Production" : "Consumption",
-      vchType: isIn ? "Production" : "Consumption",
-      voucherId: a.voucherId,
-      inwardQty: isIn ? qty : 0,
-      inwardRate: isIn ? rate : 0,
-      inwardValue: isIn ? value : 0,
-      outwardQty: isIn ? 0 : qty,
-      outwardRate: isIn ? 0 : rate,
-      outwardValue: isIn ? 0 : value,
-    });
+    readQuantityAndValue(a, txns);
   }
   return { txns };
+}
+
+function readQuantityAndValue(
+  a: { voucherDate: string; voucherId: number; quantity: string; rate: string; totalAmount: string },
+  txns: TxRaw[]
+) {
+  const rawQty = finite(a.quantity);
+  const rawValue = finite(a.totalAmount);
+  const qty = Math.abs(rawQty);
+  const rate = Math.max(finite(a.rate), 0);
+  const value = Math.abs(rawValue);
+  const isIn = rawQty > 0;
+  txns.push({
+    date: a.voucherDate,
+    particulars: isIn ? "Production" : "Consumption",
+    vchType: isIn ? "Production" : "Consumption",
+    voucherId: a.voucherId,
+    inwardQty: isIn ? qty : 0,
+    inwardRate: isIn ? rate : 0,
+    inwardValue: isIn ? value : 0,
+    outwardQty: isIn ? 0 : qty,
+    outwardRate: isIn ? 0 : rate,
+    outwardValue: isIn ? 0 : value,
+  });
 }
