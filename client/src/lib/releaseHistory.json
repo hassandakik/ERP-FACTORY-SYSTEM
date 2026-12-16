@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+    ]
+  },
+  {
     "version": "3.10.5",
     "date": "2026-12-16",
     "changes": [
