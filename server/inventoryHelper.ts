@@ -99,27 +99,15 @@ export async function adjustInventory(
   const existing = firstRow<InventoryRow>(lockResult);
   const delta = toDecimal(deltaQty);
 
-  const prevQty = existing ? toDecimal(existing.quantity) : ZERO;
-  const prevValue = existing ? money(toDecimal(existing.total_value)) : ZERO;
-  const prevRate = existing ? toDecimal(existing.average_rate) : Decimal.max(toDecimal(incomingRate), ZERO);
+  const { prevQty, prevValue, prevRate } = priorInventoryValues(existing, incomingRate);
 
   let outcome: MovementOutcome;
   if (delta.gt(ZERO)) {
-    let receiptValue: Dec;
-    if (options.incomingValue !== undefined) {
-      receiptValue = money(toDecimal(options.incomingValue));
-    } else {
-      const rate = incomingRate === undefined ? costMemory(prevQty, prevValue, prevRate) : toDecimal(incomingRate);
-      receiptValue = money(delta.times(rate));
-    }
-    if (receiptValue.isNegative()) {
-      // Kept clamp: a receipt cannot carry negative value. Logged so it is not silent.
-      logger.warn(
-        `[adjustInventory] Negative receipt value received at zero: loc=${locationId} item=${stockItemId} ` +
-          `qty=${delta.toFixed(QTY_DP)} value=${receiptValue.toFixed(VALUE_DP)}`
-      );
-      receiptValue = ZERO;
-    }
+    const receiptValue = inventoryReceiptValue(
+      delta,
+      { prevQty, prevValue, prevRate },
+      { incomingRate, options, locationId, stockItemId }
+    );
     outcome = receiptOutcome(prevQty, prevValue, prevRate, delta, receiptValue);
     if (prevQty.isNegative() && outcome.settledQty.gt(ZERO)) {
       await settleNegativeLayers(tx, locationId, stockItemId, outcome.settledQty, receiptValue.dividedBy(delta));
@@ -195,7 +183,11 @@ export async function adjustInventory(
 
   const result = resultOf(prevQty, prevValue, outcome, !existing);
   if (options.captureExactReceiptImage && delta.gt(ZERO)) {
-    result.exactReceiptImage = exactReceiptImage({ qty: prevQty, value: prevValue, rate: prevRate }, outcome, !!existing);
+    result.exactReceiptImage = exactReceiptImage(
+      { qty: prevQty, value: prevValue, rate: prevRate },
+      outcome,
+      !!existing
+    );
   }
   return result;
 }
@@ -226,8 +218,38 @@ export async function receiveInventoryAtValue(
     undefined,
     params.sourceVoucherType,
     params.sourceVoucherId,
-    quantity.gt(ZERO)
-      ? { incomingValue: params.value, captureExactReceiptImage: params.captureExactReceiptImage }
-      : {}
+    quantity.gt(ZERO) ? { incomingValue: params.value, captureExactReceiptImage: params.captureExactReceiptImage } : {}
   );
+}
+
+function inventoryReceiptValue(
+  delta: Dec,
+  previous: { prevQty: Dec; prevValue: Dec; prevRate: Dec },
+  source: { incomingRate?: number; options: AdjustInventoryOptions; locationId: number; stockItemId: number }
+) {
+  const { prevQty, prevValue, prevRate } = previous;
+  const { incomingRate, options, locationId, stockItemId } = source;
+  let receiptValue: Dec;
+  if (options.incomingValue !== undefined) {
+    receiptValue = money(toDecimal(options.incomingValue));
+  } else {
+    const rate = incomingRate === undefined ? costMemory(prevQty, prevValue, prevRate) : toDecimal(incomingRate);
+    receiptValue = money(delta.times(rate));
+  }
+  if (receiptValue.isNegative()) {
+    // Kept clamp: a receipt cannot carry negative value. Logged so it is not silent.
+    logger.warn(
+      `[adjustInventory] Negative receipt value received at zero: loc=${locationId} item=${stockItemId} ` +
+        `qty=${delta.toFixed(QTY_DP)} value=${receiptValue.toFixed(VALUE_DP)}`
+    );
+    receiptValue = ZERO;
+  }
+  return receiptValue;
+}
+
+function priorInventoryValues(existing: InventoryRow | undefined | null, incomingRate: number | undefined) {
+  const prevQty = existing ? toDecimal(existing.quantity) : ZERO;
+  const prevValue = existing ? money(toDecimal(existing.total_value)) : ZERO;
+  const prevRate = existing ? toDecimal(existing.average_rate) : Decimal.max(toDecimal(incomingRate), ZERO);
+  return { prevQty, prevValue, prevRate };
 }

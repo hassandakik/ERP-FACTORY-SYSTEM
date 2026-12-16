@@ -1,3 +1,4 @@
+import { RemoteControlSessionError } from "./RemoteControlSessionError";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";
 import { isRemoteSupportEnabled } from "../remote-support-runtime/remoteSupportRuntime";
@@ -30,16 +31,7 @@ export {
   type RemoteControlSession,
 } from "./remoteControlSessionServiceHelpers";
 
-export class RemoteControlSessionError extends Error {
-  constructor(
-    readonly code: string,
-    readonly statusCode: number,
-    message: string
-  ) {
-    super(message);
-    this.name = "RemoteControlSessionError";
-  }
-}
+export { RemoteControlSessionError };
 
 const DEFAULT_SESSION_MS = 10 * 60 * 1000;
 const MAX_SESSION_MS = 15 * 60 * 1000;
@@ -127,24 +119,7 @@ export function registerRemoteControlTab(input: {
 export function startRemoteControlSession(input: StartRemoteControlSessionInput): RemoteControlSession {
   cleanupRemoteControlState();
 
-  if (!isRemoteSupportEnabled("remoteControl")) {
-    throw new RemoteControlSessionError("REMOTE_CONTROL_DISABLED", 409, "Remote control is disabled.");
-  }
-  if (!isRemoteControlControllerRole(input.controllerRole)) {
-    throw new RemoteControlSessionError("CONTROLLER_NOT_AUTHORIZED", 403, "This role cannot start support control.");
-  }
-  const rollout = evaluateRemoteSupportRollout({
-    companyId: input.controllerCompanyId,
-    controllerUserId: input.controllerUserId,
-    controllerRole: input.controllerRole,
-  });
-  if (!rollout.allowed) {
-    throw new RemoteControlSessionError(
-      rollout.code ?? "REMOTE_SUPPORT_ROLLOUT_BLOCKED",
-      409,
-      rollout.message ?? "Remote support control is blocked by rollout policy."
-    );
-  }
+  assertControllerAccess(input);
 
   const targetUserId = cleanIdentifier(input.targetUserId);
   const controllerUserId = cleanIdentifier(input.controllerUserId);
@@ -270,18 +245,7 @@ export function getActiveRemoteControlSession(targetUserId: string, targetTabId?
 export function cleanupRemoteControlState(now = Date.now()): void {
   for (const session of sessions.values()) {
     if (session.status === "active") {
-      if (!isRemoteSupportEnabled("remoteControl")) {
-        stopSessionInternal(session, "runtime-disabled", "stopped", now);
-      } else if (!isRemoteSupportEnabled("keyboardControl") && session.capabilities.keyboard) {
-        session.capabilities.keyboard = false;
-        notifyTarget(session.targetUserId);
-      } else if (now >= session.expiresAt) {
-        stopSessionInternal(session, "session-expired", "expired", now);
-      } else if (now - session.lastControllerHeartbeatAt > CONTROLLER_HEARTBEAT_TTL_MS) {
-        stopSessionInternal(session, "controller-disconnected", "stopped", now);
-      } else if (now - session.lastTargetHeartbeatAt > TARGET_HEARTBEAT_TTL_MS) {
-        stopSessionInternal(session, "target-tab-disconnected", "stopped", now);
-      }
+      refreshActiveSession(session, now);
     } else if (session.stoppedAt && now - session.stoppedAt > COMPLETED_SESSION_RETENTION_MS) {
       sessions.delete(session.id);
     }
@@ -292,3 +256,39 @@ export function cleanupRemoteControlState(now = Date.now()): void {
 
 const cleanupTimer = setInterval(() => cleanupRemoteControlState(), 3000);
 cleanupTimer.unref?.();
+
+function assertControllerAccess(input: StartRemoteControlSessionInput) {
+  if (!isRemoteSupportEnabled("remoteControl")) {
+    throw new RemoteControlSessionError("REMOTE_CONTROL_DISABLED", 409, "Remote control is disabled.");
+  }
+  if (!isRemoteControlControllerRole(input.controllerRole)) {
+    throw new RemoteControlSessionError("CONTROLLER_NOT_AUTHORIZED", 403, "This role cannot start support control.");
+  }
+  const rollout = evaluateRemoteSupportRollout({
+    companyId: input.controllerCompanyId,
+    controllerUserId: input.controllerUserId,
+    controllerRole: input.controllerRole,
+  });
+  if (!rollout.allowed) {
+    throw new RemoteControlSessionError(
+      rollout.code ?? "REMOTE_SUPPORT_ROLLOUT_BLOCKED",
+      409,
+      rollout.message ?? "Remote support control is blocked by rollout policy."
+    );
+  }
+}
+
+function refreshActiveSession(session: RemoteControlSession, now: number) {
+  if (!isRemoteSupportEnabled("remoteControl")) {
+    stopSessionInternal(session, "runtime-disabled", "stopped", now);
+  } else if (!isRemoteSupportEnabled("keyboardControl") && session.capabilities.keyboard) {
+    session.capabilities.keyboard = false;
+    notifyTarget(session.targetUserId);
+  } else if (now >= session.expiresAt) {
+    stopSessionInternal(session, "session-expired", "expired", now);
+  } else if (now - session.lastControllerHeartbeatAt > CONTROLLER_HEARTBEAT_TTL_MS) {
+    stopSessionInternal(session, "controller-disconnected", "stopped", now);
+  } else if (now - session.lastTargetHeartbeatAt > TARGET_HEARTBEAT_TTL_MS) {
+    stopSessionInternal(session, "target-tab-disconnected", "stopped", now);
+  }
+}

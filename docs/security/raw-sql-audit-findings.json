@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8928,
+    "scannedFiles": 8967,
     "perRoot": {
-      "server": 4760,
+      "server": 4799,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -3171,12 +3171,12 @@
     },
     {
       "findingId": "RSQL-0135",
-      "id": "09372b375a12a71464b5",
+      "id": "106e2aacb9e575505df7",
       "path": "server/inventoryHelper.ts",
-      "line": 119,
+      "line": 243,
       "category": "assembled-sql-text",
       "sink": "string assembly",
-      "context": "adjustInventory",
+      "context": "inventoryReceiptValue",
       "dynamicInputs": [
         {
           "expression": "delta.toFixed(QTY_DP)",
@@ -11309,7 +11309,7 @@
       "findingId": "RSQL-0495",
       "id": "79bec18416d6e1493a5a",
       "path": "server/routes/vouchers/registerVoucherListRoutes.ts",
-      "line": 203,
+      "line": 147,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "registerVoucherListRoutes",

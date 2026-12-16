@@ -190,38 +190,22 @@ if (typeof window !== "undefined" && !window.__csrfFetchPatched) {
       const isApi = !!pathname && pathname.startsWith("/api/") && pathname !== "/api/csrf-token";
 
       if (isStateChanging && isApi) {
-        const existingHeaders = new Headers(
-          effectiveInit?.headers || (input instanceof Request ? input.headers : undefined)
-        );
-        if (!existingHeaders.has("x-csrf-token")) {
-          const token = await ensureCsrfToken();
-          if (token) {
-            existingHeaders.set("X-CSRF-Token", token);
-            const newInit: RequestInit = { ...effectiveInit, headers: existingHeaders };
-            if (newInit.credentials === undefined) newInit.credentials = "include";
-            assertCompanyMutationSnapshot(writeScope);
-            attemptedMutationWrite = true;
-            const res = await originalFetch(input, newInit);
-            await applyReferenceMutation(res);
+        const newInit = await prepareCsrfWrite(input, effectiveInit);
+        if (newInit) {
+          assertCompanyMutationSnapshot(writeScope);
+          attemptedMutationWrite = true;
+          const res = await originalFetch(input, newInit);
+          await applyReferenceMutation(res);
 
-            // If the server rejected our token (stale after restart/session regen),
-            // clear the cache, fetch a fresh token, and retry exactly once.
-            if (!isRetry && res.status === 403) {
-              try {
-                const clone = res.clone();
-                const body = await clone.json();
-                if (body?.code === "CSRF_TOKEN_MISMATCH") {
-                  resetCsrfToken();
-                  return fetchWithCsrf(input, init, true, writeScope);
-                }
-              } catch {
-                /* not JSON — not a CSRF error */
-              }
-            }
-            // Verify session before redirecting — a business 401 must not log users out.
-            await handlePossibleSessionExpiry(res, pathname, originalFetch);
-            return res;
+          // If the server rejected our token (stale after restart/session regen),
+          // clear the cache, fetch a fresh token, and retry exactly once.
+          if (!isRetry && res.status === 403 && (await hasCsrfMismatch(res))) {
+            resetCsrfToken();
+            return fetchWithCsrf(input, init, true, writeScope);
           }
+          // Verify session before redirecting — a business 401 must not log users out.
+          await handlePossibleSessionExpiry(res, pathname, originalFetch);
+          return res;
         }
       }
     } catch (error) {
@@ -264,4 +248,25 @@ for (const prefix of STABLE_SETTINGS_QUERY_PREFIXES) {
 }
 for (const prefix of ACCESS_QUERY_PREFIXES) {
   queryClient.setQueryDefaults([prefix], accessQueryPolicy);
+}
+
+async function hasCsrfMismatch(res: Response) {
+  try {
+    const clone = res.clone();
+    const body = await clone.json();
+    return body?.code === "CSRF_TOKEN_MISMATCH";
+  } catch {
+    return false;
+  }
+}
+
+async function prepareCsrfWrite(input: RequestInfo | URL, effectiveInit: RequestInit | undefined) {
+  const existingHeaders = new Headers(effectiveInit?.headers || (input instanceof Request ? input.headers : undefined));
+  if (existingHeaders.has("x-csrf-token")) return null;
+  const token = await ensureCsrfToken();
+  if (!token) return null;
+  existingHeaders.set("X-CSRF-Token", token);
+  const newInit: RequestInit = { ...effectiveInit, headers: existingHeaders };
+  if (newInit.credentials === undefined) newInit.credentials = "include";
+  return newInit;
 }

@@ -1,8 +1,10 @@
+import { recordPeriodicRestatementTx } from "./recordPeriodicRestatementTx";
+import { resolveGoldenCoastPayment } from "./resolveGoldenCoastPayment";
 import { removeChangedItems } from "./removeChangedItems";
 // Extracted from ./updateSaleService.ts
 import { type DbTransaction } from "../../../db";
 import { salesItems, voucherEntries } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { matchUnchangedPosEditLines } from "./unchangedPosEditLines";
 import type Decimal from "decimal.js";
 import type { PosEditSaleItemInput } from "./posEditSaleTypes";
@@ -22,8 +24,6 @@ import {
   retireGoldenCoastPosAccountingTx,
 } from "../goldenCoastPosAccounting";
 import { postSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
-import { companyBusinessDate } from "../../accounting/companyBusinessDate";
-import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
 import { spDeductionAmount, spPayableAfterDeduction } from "../spDeduction";
 import { toMoney } from "../../../lib/money";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
@@ -84,18 +84,12 @@ export async function rebuildPosSaleUpdate(
 
   const canonicalRevision = await loadCanonicalRevision(tx, lockedVoucher, voucherId);
 
-  const isGoldenCoastEdit = isSpCompanyEdit && (await isGoldenCoastPosCompany(tx, currentCompanyId));
-  const clientSaleId = String(lockedVoucher.clientSaleId ?? "").trim();
-  if (isGoldenCoastEdit && clientSaleId) {
-    // Golden Coast settlement journals represent the CURRENT POS state. Retire
-    // every active programme-generated settlement (including marker-less
-    // recovery rows) before rebuilding the edited amount in this transaction.
-    await retireGoldenCoastPosAccountingTx({
-      tx,
-      companyId: currentCompanyId,
-      clientSaleId,
-    });
-  }
+  const { isGoldenCoastEdit, clientSaleId } = await retirePriorSettlementTx(
+    tx,
+    currentCompanyId,
+    isSpCompanyEdit,
+    lockedVoucher
+  );
 
   const oldItemsMap = new Map(oldSalesItems.map((item) => [item.id, item]));
   const cogsBefore = await saleCogsInventoryCreditTx(tx, lockedVoucher.companyId, voucherId);
@@ -238,57 +232,23 @@ async function loadCanonicalRevision(
   return await nextCanonicalSourceRevision(tx, lockedVoucher.companyId, "pos-sale", String(voucherId));
 }
 
-function resolveGoldenCoastPayment(
-  rawPaymentAccountType: RebuildPosSaleUpdateInput["rawPaymentAccountType"],
-  rawPaymentAccountId: RebuildPosSaleUpdateInput["rawPaymentAccountId"],
-  oldPaymentEntry: { bankAccountId: number | null; ledgerAccountId: number | null } | undefined
+async function retirePriorSettlementTx(
+  tx: DbTransaction,
+  currentCompanyId: number,
+  isSpCompanyEdit: boolean,
+  lockedVoucher: RebuildPosSaleUpdateInput["lockedVoucher"]
 ) {
-  const resolvePaymentType = (): "bank" | "cash" =>
-    rawPaymentAccountType === "bank" || rawPaymentAccountType === "cash"
-      ? rawPaymentAccountType
-      : oldPaymentEntry?.bankAccountId
-        ? "bank"
-        : "cash";
-  const normalizedPaymentType = resolvePaymentType();
-  const resolvePaymentAccount = () =>
-    Number(rawPaymentAccountId || oldPaymentEntry?.bankAccountId || oldPaymentEntry?.ledgerAccountId || 0);
-  const normalizedPaymentId = resolvePaymentAccount();
-  if (!Number.isInteger(normalizedPaymentId) || normalizedPaymentId <= 0) {
-    throw new Error("Golden Coast POS edit requires a valid cash or bank payment account");
+  const isGoldenCoastEdit = isSpCompanyEdit && (await isGoldenCoastPosCompany(tx, currentCompanyId));
+  const clientSaleId = String(lockedVoucher.clientSaleId ?? "").trim();
+  if (isGoldenCoastEdit && clientSaleId) {
+    // Golden Coast settlement journals represent the CURRENT POS state. Retire
+    // every active programme-generated settlement (including marker-less
+    // recovery rows) before rebuilding the edited amount in this transaction.
+    await retireGoldenCoastPosAccountingTx({
+      tx,
+      companyId: currentCompanyId,
+      clientSaleId,
+    });
   }
-
-  return { normalizedPaymentId, normalizedPaymentType };
-}
-async function recordPeriodicRestatementTx({
-  tx,
-  companyId,
-  voucherId,
-  canonicalRevision,
-  isSpCompanyEdit,
-  restatementResiduals,
-}: {
-  tx: DbTransaction;
-  companyId: number;
-  voucherId: number;
-  canonicalRevision: Awaited<ReturnType<typeof loadCanonicalRevision>>;
-  isSpCompanyEdit: boolean;
-  restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }>;
-}) {
-  // For periodic inventory the report replays the replacement document on its
-  // booked date. Persist only item-level excess restoration as separate
-  // historical evidence, atomically with the edit. No balancing voucher.
-  const editDay = await companyBusinessDate(companyId, tx);
-  if (!isSpCompanyEdit && !(await isPerpetualInventoryActive(tx, companyId, editDay))) {
-    for (const [index, row] of restatementResiduals.entries()) {
-      const sourceId = `${voucherId}:${canonicalRevision}:${index}`;
-      await tx.execute(sql`
-        INSERT INTO inventory_value_movements
-          (company_id, source_number, source_type, source_id, movement_date,
-           stock_item_id, location_id, quantity_delta, value_delta)
-        VALUES (${companyId}, ${`POS-EDIT-RESTATEMENT-${companyId}-${sourceId}`},
-          'pos-edit-restatement', ${sourceId}, ${editDay}::date,
-          ${row.stockItemId}, ${row.locationId}, 0, ${row.value.toFixed(2)})
-      `);
-    }
-  }
+  return { isGoldenCoastEdit, clientSaleId };
 }

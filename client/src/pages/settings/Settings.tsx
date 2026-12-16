@@ -1,8 +1,7 @@
+import { FactorySettingsSections } from "./FactorySettingsSections";
 import { PageHeader } from "@/components/PageHeader";
 import { LayoutPanelLeft } from "lucide-react";
 
-import { FxRatesCard } from "./FxRatesCard";
-import { CompanyTimezoneCard } from "./CompanyTimezoneCard";
 import { CompaniesTab } from "./CompaniesTab";
 import { SystemToolsTab } from "./SystemToolsTab";
 import { PreferencesTab } from "./PreferencesTab";
@@ -18,7 +17,6 @@ import { UsersPermissionsHub } from "./UsersPermissionsHub";
 import { SupplierTrackingDefaultsTab } from "./SupplierTrackingDefaultsTab";
 import { RecurringJournalsTab } from "./RecurringJournalsTab";
 import { ScheduledWhatsAppMessagesTab } from "./ScheduledWhatsAppMessagesTab";
-import { AutomaticPriorityPrintingCard } from "../factory/factorysettings/AutomaticPriorityPrintingCard";
 import { FloatingWidgetsSettingsCard } from "./FloatingWidgetsSettingsCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSettingsState } from "./useSettingsState";
@@ -119,24 +117,7 @@ export default function Settings() {
           {activeSection === "edit-log" && <EditLogTab selectedCompany={selectedCompany} />}
           {activeSection === "data-tools" && isDeveloperMode && <DataToolsTab />}
           {activeSection === "pos-setup" && isDeveloperMode && <PosSetupHub userRole={effectiveRole} />}
-          {activeSection === "automatic-priority-printing" && canAccessAdminSections && appMode === "factory" && (
-            <div className="space-y-5 max-w-3xl">
-              <AutomaticPriorityPrintingCard />
-            </div>
-          )}
-          {activeSection === "fx-rates" && appMode === "factory" && (
-            <div className="space-y-5 max-w-2xl">
-              <FxRatesCard />
-            </div>
-          )}
-          {activeSection === "company-timezone" &&
-            canAccessAdminSections &&
-            appMode === "factory" &&
-            canManageCompanyTimezone && (
-              <div className="space-y-5 max-w-2xl">
-                <CompanyTimezoneCard />
-              </div>
-            )}
+          <FactorySettingsSections {...{ activeSection, canAccessAdminSections, appMode, canManageCompanyTimezone }} />
           {activeSection === "files-export" && <FileStorageAndExport />}
           {activeSection === "export-center" && <ExportCenter />}
           {activeSection === "excel-appearance" && isDeveloperMode && (

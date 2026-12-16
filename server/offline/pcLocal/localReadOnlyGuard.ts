@@ -151,14 +151,7 @@ async function captureEntry(
       if (target) {
         const found = await conn.query("SELECT voucher_type FROM vouchers WHERE id = $1", [Number(target[1])]);
         const type = String(found.rows[0]?.voucher_type ?? "");
-        const allowed =
-          target[2] === "/finalize"
-            ? TRANSFER_VOUCHER_TYPES
-            : target[2] === "/sales"
-              ? SALE_VOUCHER_TYPES
-              : target[2] === "/payment-receipt"
-                ? PAYMENT_VOUCHER_TYPES
-                : DELETE_VOUCHER_TYPES;
+        const allowed = allowedVoucherTypes(target[2]);
         if (found.rows.length && !allowed.has(type)) {
           await done();
           return refuse(
@@ -271,4 +264,14 @@ export function makePcLocalReadOnlyGuard(
       if (!res.headersSent) res.status(503).json({ code: "OFFLINE_PC_LOCAL_CAPTURE_FAILED" });
     });
   };
+}
+
+function allowedVoucherTypes(suffix: string | undefined) {
+  return suffix === "/finalize"
+    ? TRANSFER_VOUCHER_TYPES
+    : suffix === "/sales"
+      ? SALE_VOUCHER_TYPES
+      : suffix === "/payment-receipt"
+        ? PAYMENT_VOUCHER_TYPES
+        : DELETE_VOUCHER_TYPES;
 }

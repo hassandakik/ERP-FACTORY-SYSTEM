@@ -80,56 +80,69 @@ export async function reverseMixBatchSourcesTx(
       if (landed && rate.gt(0)) {
         oldPriceDelta = oldPriceDelta.plus(toMoney(src.weightKg).times(rate.minus(landed)));
       }
-      const [rsRow] = await tx
-        .select()
-        .from(factoryRawStock)
-        .where(
-          and(
-            eq(factoryRawStock.companyId, companyId),
-            eq(factoryRawStock.containerId, src.containerId),
-            isNull(factoryRawStock.deletedAt)
-          )
-        )
-        .for("update");
-      if (!rsRow || toMoney(rsRow.usedKg).lessThan(toMoney(src.weightKg))) {
-        throw new MixEditRequestError(
-          "Original raw material consumption cannot be reversed safely.",
-          "MIX_EDIT_SOURCE_REVERSE_UNSAFE",
-          409
-        );
-      }
-      await changeFactoryRawStockUsedKgTx(tx, {
-        companyId,
-        rawStockId: rsRow.id,
-        deltaKg: toMoney(src.weightKg).negated().toFixed(),
-      });
+      await restoreRawConsumptionTx(tx, companyId, src.containerId, src.weightKg);
     } else if (src.supplierId && !src.sourceBatchId) {
       // The review only allows a legacy supplier-only source when there
       // are no raw-stock rows at all. Never reverse arbitrary FIFO stock.
     } else if (src.sourceBatchId) {
-      const [srcBatch] = await tx
-        .select()
-        .from(factoryMixBatches)
-        .where(and(eq(factoryMixBatches.id, src.sourceBatchId), eq(factoryMixBatches.companyId, companyId)))
-        .for("update");
-      if (!srcBatch || toMoney(srcBatch.usedKg).lessThan(toMoney(src.weightKg))) {
-        throw new MixEditRequestError(
-          "Original upstream batch consumption cannot be reversed safely.",
-          "MIX_EDIT_SOURCE_REVERSE_UNSAFE",
-          409
-        );
-      }
-      await tx
-        .update(factoryMixBatches)
-        .set({
-          usedKg: toMoney(srcBatch.usedKg).minus(src.weightKg).toFixed(3),
-          updatedAt: new Date(),
-        })
-        .where(and(eq(factoryMixBatches.id, src.sourceBatchId), eq(factoryMixBatches.companyId, companyId)));
+      await restoreBatchConsumptionTx(tx, companyId, src.sourceBatchId, src.weightKg);
     }
   }
 
   // ── 2. Delete old source records ──
   await tx.delete(factoryMixBatchSources).where(eq(factoryMixBatchSources.mixBatchId, id));
   return { batch, oldSources, batchBefore, review, oldPriceDelta };
+}
+
+async function restoreRawConsumptionTx(tx: DbTransaction, companyId: number, containerId: number, weightKg: string) {
+  const [rsRow] = await tx
+    .select()
+    .from(factoryRawStock)
+    .where(
+      and(
+        eq(factoryRawStock.companyId, companyId),
+        eq(factoryRawStock.containerId, containerId),
+        isNull(factoryRawStock.deletedAt)
+      )
+    )
+    .for("update");
+  if (!rsRow || toMoney(rsRow.usedKg).lessThan(toMoney(weightKg))) {
+    throw new MixEditRequestError(
+      "Original raw material consumption cannot be reversed safely.",
+      "MIX_EDIT_SOURCE_REVERSE_UNSAFE",
+      409
+    );
+  }
+  await changeFactoryRawStockUsedKgTx(tx, {
+    companyId,
+    rawStockId: rsRow.id,
+    deltaKg: toMoney(weightKg).negated().toFixed(),
+  });
+}
+
+async function restoreBatchConsumptionTx(
+  tx: DbTransaction,
+  companyId: number,
+  sourceBatchId: number,
+  weightKg: string
+) {
+  const [srcBatch] = await tx
+    .select()
+    .from(factoryMixBatches)
+    .where(and(eq(factoryMixBatches.id, sourceBatchId), eq(factoryMixBatches.companyId, companyId)))
+    .for("update");
+  if (!srcBatch || toMoney(srcBatch.usedKg).lessThan(toMoney(weightKg))) {
+    throw new MixEditRequestError(
+      "Original upstream batch consumption cannot be reversed safely.",
+      "MIX_EDIT_SOURCE_REVERSE_UNSAFE",
+      409
+    );
+  }
+  await tx
+    .update(factoryMixBatches)
+    .set({
+      usedKg: toMoney(srcBatch.usedKg).minus(weightKg).toFixed(3),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(factoryMixBatches.id, sourceBatchId), eq(factoryMixBatches.companyId, companyId)));
 }

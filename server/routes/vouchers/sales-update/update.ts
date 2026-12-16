@@ -1,5 +1,6 @@
+import { updateVoucherHeaderTx } from "../../../services/vouchers/sales-update/updateVoucherHeaderTx";
+import { applyVoucherLineChangesTx } from "../../../services/vouchers/sales-update/applyVoucherLineChangesTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherUpdate endpoints.
  *
@@ -24,7 +25,6 @@ import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/vouche
 import { vouchers } from "@shared/schema";
 import { apiError } from "@shared/i18n/serverMessages";
 import { eq } from "drizzle-orm";
-import { applyVoucherOptionalInventoryChange } from "./optionalInventoryEvidence";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import {
   assertReplacementEntryAmounts,
@@ -33,16 +33,10 @@ import {
   storedEntriesAsAmountInput,
   type ReplacementEntryTargets,
 } from "../../../services/accounting/voucher/voucherEntryReplacement";
-import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
-import {
-  redateSaleCogsTx,
-  SaleDateCrossesCutoverError,
-} from "../../../services/accounting/perpetualInventory/saleCogs";
+import { SaleDateCrossesCutoverError } from "../../../services/accounting/perpetualInventory/saleCogs";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
-import { rebalanceVoucherRoundingTx } from "../../../services/accounting/engineRounding";
-import { replaceVoucherEntries } from "../../../services/vouchers/sales-update/replaceVoucherEntries";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;
@@ -201,44 +195,13 @@ export function registerVoucherUpdateRoutes(app: Express) {
               })
             ).before
           : await readVoucherAuditState(tx, id);
-        const voucherUpdates: VoucherUpdate = {};
-        if (req.body.voucherDate !== undefined) voucherUpdates.voucherDate = req.body.voucherDate;
-        if (req.body.description !== undefined) voucherUpdates.description = req.body.description;
-        if (req.body.optional !== undefined) voucherUpdates.optional = req.body.optional;
+        await updateVoucherHeaderTx(tx, req, existingVoucher);
 
-        if (req.body.optional !== undefined && existingVoucher.optional !== req.body.optional) {
-          await applyVoucherOptionalInventoryChange(tx, existingVoucher, req.body.optional, {
-            username: req.session.username,
-            reason: `${req.body.optional ? "Suspend" : "Activate"} voucher ${existingVoucher.voucherNumber}`,
-          });
-        }
-
-        if (Object.keys(voucherUpdates).length > 0) {
-          await tx.update(vouchers).set(voucherUpdates).where(eq(vouchers.id, id));
-        }
-        // Wave 15 (M5): a re-dated sale's COGS journal takes the new date.
-        if (req.body.voucherDate !== undefined) {
-          await redateSaleCogsTx(tx, {
-            companyId: existingVoucher.companyId,
-            saleVoucherId: id,
-            voucherType: existingVoucher.voucherType,
-            oldDate: existingVoucher.voucherDate,
-            newDate: req.body.voucherDate,
-          });
-        }
-
-        if (replacesEntries)
-          await replaceVoucherEntries(tx, existingVoucher.companyId, id, replacementTargets, req.body.entries);
-
-        // Phase 22 A (D3): an engine voucher keeps balancing exactly (ROUNDING line).
-        if (replacesEntries && !willBeOptional) {
-          await rebalanceVoucherRoundingTx(tx, { companyId: existingVoucher.companyId, voucherId: id });
-        }
-
-        if (replacesEntries || (wasOptional && !willBeOptional))
-          await assertStoredPairedCashOwnershipTx(tx, existingVoucher.companyId, id);
-        // Perpetual inventory (wave 8.3): a stock adjustment voucher carries its inventory line.
-        await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
+        await applyVoucherLineChangesTx(tx, existingVoucher, req, replacementTargets, {
+          replacesEntries,
+          wasOptional,
+          willBeOptional,
+        });
 
         const after = await readVoucherAuditState(tx, id);
         if (!after.voucher) throw new Error("Voucher not found after update");

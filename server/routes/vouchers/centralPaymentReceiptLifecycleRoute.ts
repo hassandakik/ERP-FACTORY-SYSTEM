@@ -1,7 +1,8 @@
+import { replacePaymentPostingTx } from "../../services/vouchers/replacePaymentPostingTx";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
-import { voucherEntries, vouchers } from "@shared/schema";
+import { vouchers } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
@@ -14,14 +15,10 @@ import {
 } from "../../services/accounting/intercompanyTransferLegGuard";
 import { storage } from "../../storage";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
-import { syncContainerChargeVoucherEditTx } from "../../services/containers/offload-lifecycle/charge-voucher-sync";
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
 import { recordVoucherEditAuditTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
-import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
-import { replaceVoucherEntriesTx } from "../../services/accounting/replaceVoucherEntriesTx";
 import {
   isActivePaymentReceiptType,
   postingDependencies,
@@ -178,52 +175,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
         entries: built.request.entries,
       });
 
-      const oldEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-
-      await applyEmployeeBalanceDeltasTx({
-        tx,
-        companyId,
-        entries: oldEntries,
-        direction: "reverse",
-        missingEmployeeBehavior: "skip",
-      });
-
-      // Preserve the legacy edit contract: voucher currency/exchangeRate are not
-      // rewritten by this endpoint; submitted currency metadata is used for the
-      // replacement entry normalization and historical base total.
-      const [updatedVoucher] = await tx
-        .update(vouchers)
-        .set({
-          voucherType: body.voucherType,
-          voucherDate: built.request.voucher.voucherDate,
-          description: built.request.voucher.description ?? null,
-          totalAmount: built.request.voucher.totalAmount,
-          optional: false,
-          effectiveDate: built.request.voucher.effectiveDate ?? null,
-        })
-        .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
-        .returning();
-
-      // Only changed lines are rewritten, so an untouched protected line stays put.
-      const insertedEntries = await replaceVoucherEntriesTx(tx, voucherId, built.request.entries);
-
-      await applyEmployeeBalanceDeltasTx({
-        tx,
-        companyId,
-        entries: insertedEntries,
-        direction: "apply",
-        missingEmployeeBehavior: "throw",
-      });
-      // Phase 22 A (D3): an engine voucher balances exactly (ROUNDING line).
-      await rebalanceVoucherRoundingTx(tx, { companyId, voucherId });
-
-      // An edited duty/transport/office charge voucher re-prices the offloaded bales.
-      await syncContainerChargeVoucherEditTx(tx, {
-        companyId,
-        voucherNumber: lockedVoucher.voucherNumber,
-        oldTotal: lockedVoucher.totalAmount,
-        newTotal: updatedVoucher.totalAmount,
-      });
+      const updatedVoucher = await replacePaymentPostingTx(tx, lockedVoucher, body, built);
 
       // Wave 16 (B) / phase 22 A: the edit replaces the voucher's lines (delete
       // and re-insert, the legacy edit contract). The full header and every line

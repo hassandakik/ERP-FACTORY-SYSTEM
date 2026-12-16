@@ -1,3 +1,4 @@
+import { scheduleTransferNotice } from "./scheduleTransferNotice";
 /**
  * Stock-transfer Excel-import routes.
  *
@@ -13,7 +14,6 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { getClientDate } from "../../lib/dateUtils";
-import { sendTransferWhatsApp } from "../../helpers/sendTransferWhatsApp";
 import { inventory, stockTransferVouchers, vouchers } from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { formatStockTransferNarration } from "../../services/inventory/stockTransferNarration";
@@ -34,7 +34,6 @@ import { registerStockTransferImportTemplateRoutes } from "./registerStockTransf
 import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockTransferMultiSourceValidateRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
-import { voidAsync } from "@shared/voidAsync";
 import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerStockTransferImportRoutes(app: Express) {
@@ -251,33 +250,14 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           provisionalRates: provisionalRatesOf(processedItems),
         });
 
-        // Fire-and-forget: send transfer image to destination WA group
-        if (multiSourceVoucherNumber) {
-          const waItemsMs = processedItems.map((i) => ({
-            stockItemId: i.stockItemId,
-            quantity: i.quantity.toNumber(),
-          }));
-          const waVoucherMs = multiSourceVoucherNumber;
-          const waDstNameMs = destLocation.name;
-          const waDstIdMs = destinationLocationId;
-          const waDateMs = transferDate || getClientDate(req);
-          setImmediate(
-            voidAsync(async () => {
-              try {
-                await sendTransferWhatsApp({
-                  destinationLocationId: waDstIdMs,
-                  sourceLocationName: "Multiple Sources",
-                  destLocationName: waDstNameMs,
-                  items: waItemsMs,
-                  voucherNumber: waVoucherMs,
-                  voucherDate: waDateMs,
-                });
-              } catch (e: unknown) {
-                logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-              }
-            })
+        if (multiSourceVoucherNumber)
+          scheduleTransferNotice(
+            processedItems,
+            multiSourceVoucherNumber,
+            destinationLocationId,
+            destLocation,
+            transferDate || getClientDate(req)
           );
-        }
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });

@@ -475,10 +475,10 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/integrity/auditTrailChecks.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
-      "id": "09372b375a12a71464b5",
+      "id": "106e2aacb9e575505df7",
       "path": "server/inventoryHelper.ts",
       "kind": "assembled-sql-text",
-      "context": "adjustInventory",
+      "context": "inventoryReceiptValue",
       "classification": "not-sql-text",
       "userControlled": "no",
       "dynamicInputs": [

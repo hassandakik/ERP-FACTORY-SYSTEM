@@ -1,13 +1,7 @@
-import type { DbTransaction } from "../../db";
+import { removeLinkedPaymentRecordsTx } from "../../services/vouchers/removeLinkedPaymentRecordsTx";
 import type { Express, NextFunction, Request, Response } from "express";
-import { and, eq, or, sql } from "drizzle-orm";
-import {
-  interCompanyTransfers,
-  intercompanyPaymentRequests,
-  propertyPayments,
-  voucherEntries,
-  vouchers,
-} from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { voucherEntries, vouchers } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
@@ -26,7 +20,6 @@ import {
   isPaymentReceiptVoucherType,
   shouldUseCentralPaymentReceiptDeletion,
 } from "../../services/accounting/payment-receipt/paymentReceiptDeletionPolicy";
-import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { getSessionUserId } from "../../lib/requestContext";
@@ -74,15 +67,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     // for the cloud serves it; an intercompany transfer leg stays online-only.
     // A PC in entry mode is served the same way: its recording route captures the change.
     if (phase9PaymentFollowUpCaptureActive()) {
-      if (await intercompanyTransferOfVoucher(voucherId)) {
-        res.status(409).json({
-          code: "EDGE_PAYMENT_INTERCOMPANY_ONLINE_ONLY",
-          message: offlineEdgeText("paymentIntercompanyOnlineOnly", req.headers["accept-language"]),
-        });
-        return;
-      }
-      next();
-      return;
+      return routeCapturedPaymentDeletion(req, res, next, voucherId);
     }
     const salesItemCount = voucher.voucherType === "Receipt" ? await countSalesItems(db, voucherId) : 0;
     if (
@@ -156,44 +141,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
         missingEmployeeBehavior: "skip",
       });
 
-      // Preserve the existing rental/property cleanup for any Payment/Receipt
-      // voucher linked to a property payment row.
-      const linkedPayments = await tx.select().from(propertyPayments).where(eq(propertyPayments.voucherId, voucherId));
-      for (const payment of linkedPayments) {
-        if (payment.ledgerRowId) {
-          await tx.execute(sql`
-            UPDATE property_monthly_ledger
-            SET paid_amount = GREATEST(0, paid_amount - ${payment.amount}::numeric)
-            WHERE id = ${payment.ledgerRowId}
-          `);
-        }
-        await tx.delete(propertyPayments).where(eq(propertyPayments.id, payment.id));
-      }
-
-      // Inter-company counterpart: the transfer row is removed and the other
-      // company's voucher is soft-deleted and audited (wave 9), never hard-deleted.
-      const linkedTransfers = await tx
-        .select()
-        .from(interCompanyTransfers)
-        .where(
-          or(eq(interCompanyTransfers.fromVoucherId, voucherId), eq(interCompanyTransfers.toVoucherId, voucherId))
-        );
-      for (const transfer of linkedTransfers) {
-        const otherVoucherId = transfer.fromVoucherId === voucherId ? transfer.toVoucherId : transfer.fromVoucherId;
-        await tx.delete(interCompanyTransfers).where(eq(interCompanyTransfers.id, transfer.id));
-        await softDeleteInterCompanyCounterpartTx(tx, {
-          transfer,
-          voucherId,
-          voucherNumber: voucher.voucherNumber,
-          actor: { userId, username: req.session.username },
-        });
-        if (otherVoucherId && otherVoucherId !== voucherId) {
-          // The counterpart is out of the books, so its Daybook mirror goes too.
-          await removeFactoryDaybookMirrorTx({ tx, voucherId: otherVoucherId });
-        }
-      }
-
-      await loadTxDelete(tx, voucherId);
+      await removeLinkedPaymentRecordsTx(tx, voucher, userId, req);
 
       // The Daybook mirror is written inside the posting transaction; it is
       // withdrawn inside the cancelling one, or the Daybook keeps reporting the
@@ -273,14 +221,6 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
   }
 }
 
-async function loadTxDelete(tx: DbTransaction, voucherId: number) {
-  await tx
-    .delete(intercompanyPaymentRequests)
-    .where(
-      and(eq(intercompanyPaymentRequests.fromVoucherId, voucherId), eq(intercompanyPaymentRequests.status, "pending"))
-    );
-}
-
 export function registerCentralPaymentReceiptDeleteRoute(app: Express): void {
   app.delete(
     "/api/vouchers/:id",
@@ -288,4 +228,16 @@ export function registerCentralPaymentReceiptDeleteRoute(app: Express): void {
     requireRole("Admin"),
     (req, res, next) => void deleteActivePaymentReceipt(req, res, next)
   );
+}
+
+async function routeCapturedPaymentDeletion(req: Request, res: Response, next: NextFunction, voucherId: number) {
+  if (await intercompanyTransferOfVoucher(voucherId)) {
+    res.status(409).json({
+      code: "EDGE_PAYMENT_INTERCOMPANY_ONLINE_ONLY",
+      message: offlineEdgeText("paymentIntercompanyOnlineOnly", req.headers["accept-language"]),
+    });
+    return;
+  }
+  next();
+  return;
 }

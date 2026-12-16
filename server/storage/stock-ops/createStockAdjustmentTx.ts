@@ -1,6 +1,8 @@
+import { adjustmentIssueCost } from "./adjustmentIssueCost";
+import { ensureAdjustmentAccount } from "./ensureAdjustmentAccount";
 // Extracted from ./transfers-create.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import {
   addInventoryValues,
@@ -53,78 +55,11 @@ export async function createStockAdjustmentTx(
     const [location] = await tx.select().from(schema.locations).where(eq(schema.locations.id, locationId));
     if (!location) throw new Error(`Location ${locationId} not found`);
 
-    const findOrCreateAdjustmentAccount = async (
-      code: string,
-      name: string,
-      accountType: string,
-      openingBalanceSide: "Dr" | "Cr"
-    ): Promise<number> => {
-      // System adjustment accounts are unique by (company_id, code). A soft-deleted
-      // row still owns that unique key, so filtering deleted rows out and inserting
-      // a replacement raises a unique-constraint error. Reuse/reactivate the
-      // canonical row instead. The upsert also closes the race where two different
-      // vouchers create the system account at the same time.
-      let [account] = await tx
-        .select()
-        .from(schema.ledgerAccounts)
-        .where(and(eq(schema.ledgerAccounts.companyId, location.companyId), eq(schema.ledgerAccounts.code, code)))
-        .limit(1);
-
-      if (account?.deletedAt || account?.active === false) {
-        [account] = await tx
-          .update(schema.ledgerAccounts)
-          .set({
-            name,
-            accountType,
-            subType: accountType,
-            openingBalanceSide,
-            active: true,
-            isHidden: false,
-            deletedAt: null,
-          })
-          .where(eq(schema.ledgerAccounts.id, account.id))
-          .returning();
-      }
-
-      if (!account) {
-        [account] = await tx
-          .insert(schema.ledgerAccounts)
-          .values({
-            companyId: location.companyId,
-            code,
-            name,
-            accountType,
-            subType: accountType,
-            openingBalance: "0",
-            openingBalanceSide,
-          })
-          .onConflictDoUpdate({
-            target: [schema.ledgerAccounts.companyId, schema.ledgerAccounts.code],
-            set: {
-              name,
-              accountType,
-              subType: accountType,
-              openingBalanceSide,
-              active: true,
-              isHidden: false,
-              deletedAt: null,
-            },
-          })
-          .returning();
-      }
-      return account.id;
-    };
-
     // Production and consumption both post to STOCK_ADJUSTMENT.
     let adjustmentAccountId: number | null = null;
 
     if (!isOptional) {
-      adjustmentAccountId = await findOrCreateAdjustmentAccount(
-        "STOCK_ADJUSTMENT",
-        "Stock Adjustment (Production/Consumption)",
-        "Indirect Expense",
-        "Dr"
-      );
+      adjustmentAccountId = await ensureAdjustmentAccount(tx, location.companyId);
     }
 
     let totalProductionValue = toInventoryDecimal(0);
@@ -149,20 +84,7 @@ export async function createStockAdjustmentTx(
         const currentInventory = await lockInventoryRow(tx, locationId, item.stockItemId);
         let incomingRate: number | undefined = isProduction ? rate.toNumber() : undefined;
         if (!isProduction) {
-          if (currentInventory) {
-            actualRate = Decimal.max(toInventoryDecimal(currentInventory.average_rate), 0);
-          } else {
-            const [stockItem] = await tx
-              .select()
-              .from(schema.stockItems)
-              .where(eq(schema.stockItems.id, item.stockItemId));
-            if (!stockItem) throw new Error(`Stock item ${item.stockItemId} not found.`);
-            const fallbackRate = toInventoryDecimal(stockItem.openingRate);
-            if (!fallbackRate.isPositive()) throw new Error(`Stock item "${stockItem.name}" has no opening rate set.`);
-            // The opening rate is the provisional cost of the shortage.
-            actualRate = fallbackRate;
-            incomingRate = fallbackRate.toNumber();
-          }
+          ({ rate: actualRate, incomingRate } = await adjustmentIssueCost(tx, item.stockItemId, currentInventory));
           actualTotalAmount = multiplyInventoryValues(absoluteQuantity, actualRate);
         }
         const moved = await adjustInventory(

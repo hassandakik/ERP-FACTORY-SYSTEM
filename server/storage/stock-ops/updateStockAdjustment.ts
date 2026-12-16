@@ -1,3 +1,4 @@
+import { issueAdditionalStockTx } from "./issueAdditionalStockTx";
 // Extracted from ./transfers-update.ts to keep that module under the source-size cap.
 import Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
@@ -14,7 +15,7 @@ import {
 import * as schema from "@shared/schema";
 import { type StockAdjustmentItem } from "@shared/schema";
 import { lineValueMoved } from "../../services/inventory/value-exact-reversal/valueExactReversal";
-import { adjustInventory, receiveInventoryAtValue, reverseInventoryByExactValue } from "../../inventoryHelper";
+import { receiveInventoryAtValue, reverseInventoryByExactValue } from "../../inventoryHelper";
 import { lockInventoryRow } from "../inventoryRowLock";
 import {
   canonicalStockMovementAdapter,
@@ -120,14 +121,12 @@ export async function updateStockAdjustment(
         // zero-quantity row, and refuse a consumption with no stock row.
         const currentInventory = await lockInventoryRow(tx, locationId, item.stockItemId);
         if (isProduction) {
-          // An unchanged production line reapplies its historical stored value
-          // exactly; otherwise the requested rate defines the receipt value.
-          const oldQty = historicalMatch ? toInventoryDecimal(historicalMatch.quantity).abs() : toInventoryDecimal(0);
-          const oldRate = historicalMatch ? toInventoryDecimal(historicalMatch.rate) : toInventoryDecimal(0);
-          if (historicalMatch && sameDecimal(oldQty, absoluteQuantity) && sameDecimal(oldRate, requestedRate)) {
-            actualTotalAmount = toInventoryDecimal(historicalMatch.totalAmount).abs();
-            actualRate = absoluteQuantity.gt(0) ? actualTotalAmount.dividedBy(absoluteQuantity) : requestedRate;
-          }
+          ({ actualRate, actualTotalAmount } = productionReceiptCost(
+            historicalMatch,
+            absoluteQuantity,
+            requestedRate,
+            actualTotalAmount
+          ));
           const moved = await receiveInventoryAtValue(tx, {
             locationId,
             stockItemId: item.stockItemId,
@@ -140,72 +139,16 @@ export async function updateStockAdjustment(
           valueMoved = toInventoryDecimal(moved.valueDelta).abs();
           totalProductionValue = addInventoryValues(totalProductionValue, actualTotalAmount);
         } else {
-          // The overlap with the old issue goes out at its historical value
-          // exactly; only additional quantity is costed from the live row, as
-          // the create costs it (its cost memory, else the item's opening rate
-          // as the provisional cost of a shortage).
-          const oldQty = historicalMatch ? toInventoryDecimal(historicalMatch.quantity).abs() : toInventoryDecimal(0);
-          const oldValue = historicalMatch
-            ? lineValueMoved({ valueMoved: historicalMatch.valueMoved, total: historicalMatch.totalAmount })
-            : toInventoryDecimal(0);
-          const overlapQty = historicalMatch ? Decimal.min(oldQty, absoluteQuantity) : toInventoryDecimal(0);
-          const preservedValue = toInventoryDecimal(
-            inventoryMoney(
-              historicalMatch && oldQty.gt(0) ? oldValue.times(overlapQty).dividedBy(oldQty) : toInventoryDecimal(0)
-            )
-          );
-          const extraQty = absoluteQuantity.minus(overlapQty);
-          let moved = toInventoryDecimal(0);
-          if (overlapQty.gt(0) && currentInventory) {
-            const preserved = await reverseInventoryByExactValue(
-              tx,
+          ({ actualTotalAmount, actualRate, valueMoved } = await reapplyConsumptionTx(
+            tx,
+            {
               locationId,
-              item.stockItemId,
-              overlapQty.toNumber(),
-              preservedValue,
-              newLocation.companyId,
-              "Stock Adjustment",
-              existingAdjustment.voucherId
-            );
-            moved = moved.plus(toInventoryDecimal(preserved?.valueDelta ?? 0));
-          }
-          const issueQty = overlapQty.gt(0) && currentInventory ? extraQty : absoluteQuantity;
-          let extraValue = toInventoryDecimal(0);
-          if (issueQty.gt(0)) {
-            const row = currentInventory ? await lockInventoryRow(tx, locationId, item.stockItemId) : null;
-            let incomingRate: number | undefined;
-            let extraRate: Decimal;
-            if (row) {
-              extraRate = Decimal.max(toInventoryDecimal(row.average_rate), 0);
-            } else {
-              const [stockItem] = await tx
-                .select()
-                .from(schema.stockItems)
-                .where(eq(schema.stockItems.id, item.stockItemId));
-              if (!stockItem) throw new Error(`Stock item ${item.stockItemId} not found.`);
-              extraRate = toInventoryDecimal(stockItem.openingRate);
-              if (!extraRate.isPositive()) throw new Error(`Stock item "${stockItem.name}" has no opening rate set.`);
-              incomingRate = extraRate.toNumber();
-            }
-            const issued = await adjustInventory(
-              tx,
-              locationId,
-              item.stockItemId,
-              issueQty.negated().toNumber(),
-              newLocation.companyId,
-              incomingRate,
-              "Stock Adjustment",
-              existingAdjustment.voucherId
-            );
-            moved = moved.plus(toInventoryDecimal(issued.valueDelta));
-            extraValue = multiplyInventoryValues(issueQty, extraRate);
-          }
-          actualTotalAmount = addInventoryValues(
-            overlapQty.gt(0) && currentInventory ? preservedValue : toInventoryDecimal(0),
-            extraValue
-          );
-          actualRate = absoluteQuantity.gt(0) ? actualTotalAmount.dividedBy(absoluteQuantity) : requestedRate;
-          valueMoved = moved.abs();
+              stockItemId: item.stockItemId,
+              companyId: newLocation.companyId,
+              voucherId: existingAdjustment.voucherId,
+            },
+            { absoluteQuantity, requestedRate, historicalMatch, currentInventory }
+          ));
           totalConsumptionValue = addInventoryValues(totalConsumptionValue, actualTotalAmount);
         }
       }
@@ -267,4 +210,89 @@ export async function updateStockAdjustment(
     );
   };
   return existingTx ? work(existingTx) : db.transaction(work);
+}
+
+function historicalIssueOverlap(historicalMatch: StockAdjustmentItem | undefined, absoluteQuantity: Decimal) {
+  // The overlap with the old issue goes out at its historical value
+  // exactly; only additional quantity is costed from the live row, as
+  // the create costs it (its cost memory, else the item's opening rate
+  // as the provisional cost of a shortage).
+  const oldQty = historicalMatch ? toInventoryDecimal(historicalMatch.quantity).abs() : toInventoryDecimal(0);
+  const oldValue = historicalMatch
+    ? lineValueMoved({ valueMoved: historicalMatch.valueMoved, total: historicalMatch.totalAmount })
+    : toInventoryDecimal(0);
+  const overlapQty = historicalMatch ? Decimal.min(oldQty, absoluteQuantity) : toInventoryDecimal(0);
+  const preservedValue = toInventoryDecimal(
+    inventoryMoney(
+      historicalMatch && oldQty.gt(0) ? oldValue.times(overlapQty).dividedBy(oldQty) : toInventoryDecimal(0)
+    )
+  );
+  const extraQty = absoluteQuantity.minus(overlapQty);
+  return { overlapQty, extraQty, preservedValue };
+}
+
+function productionReceiptCost(
+  historicalMatch: StockAdjustmentItem | undefined,
+  absoluteQuantity: Decimal,
+  requestedRate: Decimal,
+  actualTotalAmount: Decimal
+) {
+  let actualRate = requestedRate;
+  // An unchanged production line reapplies its historical stored value
+  // exactly; otherwise the requested rate defines the receipt value.
+  const oldQty = historicalMatch ? toInventoryDecimal(historicalMatch.quantity).abs() : toInventoryDecimal(0);
+  const oldRate = historicalMatch ? toInventoryDecimal(historicalMatch.rate) : toInventoryDecimal(0);
+  if (historicalMatch && sameDecimal(oldQty, absoluteQuantity) && sameDecimal(oldRate, requestedRate)) {
+    actualTotalAmount = toInventoryDecimal(historicalMatch.totalAmount).abs();
+    actualRate = absoluteQuantity.gt(0) ? actualTotalAmount.dividedBy(absoluteQuantity) : requestedRate;
+  }
+  return { actualRate, actualTotalAmount };
+}
+
+async function reapplyConsumptionTx(
+  tx: DbTransaction,
+  source: { locationId: number; stockItemId: number; companyId: number; voucherId: number },
+  values: {
+    absoluteQuantity: Decimal;
+    requestedRate: Decimal;
+    historicalMatch?: StockAdjustmentItem;
+    currentInventory: Awaited<ReturnType<typeof lockInventoryRow>>;
+  }
+) {
+  const { locationId } = source;
+  const { absoluteQuantity, requestedRate, historicalMatch, currentInventory } = values;
+  const { overlapQty, extraQty, preservedValue } = historicalIssueOverlap(historicalMatch, absoluteQuantity);
+  let moved = toInventoryDecimal(0);
+  if (overlapQty.gt(0) && currentInventory) {
+    const preserved = await reverseInventoryByExactValue(
+      tx,
+      locationId,
+      source.stockItemId,
+      overlapQty.toNumber(),
+      preservedValue,
+      source.companyId,
+      "Stock Adjustment",
+      source.voucherId
+    );
+    moved = moved.plus(toInventoryDecimal(preserved?.valueDelta ?? 0));
+  }
+  const issueQty = overlapQty.gt(0) && currentInventory ? extraQty : absoluteQuantity;
+  let extraValue = toInventoryDecimal(0);
+  if (issueQty.gt(0)) {
+    const extra = await issueAdditionalStockTx(tx, issueQty, {
+      stockItemId: source.stockItemId,
+      locationId,
+      companyId: source.companyId,
+      voucherId: source.voucherId,
+      hasInventory: !!currentInventory,
+    });
+    moved = moved.plus(extra.delta);
+    extraValue = extra.value;
+  }
+  const actualTotalAmount = addInventoryValues(
+    overlapQty.gt(0) && currentInventory ? preservedValue : toInventoryDecimal(0),
+    extraValue
+  );
+  const actualRate = absoluteQuantity.gt(0) ? actualTotalAmount.dividedBy(absoluteQuantity) : requestedRate;
+  return { actualRate, actualTotalAmount, valueMoved: moved.abs() };
 }

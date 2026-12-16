@@ -1,3 +1,5 @@
+import { linkLedgerContainers } from "../../services/vouchers/linkLedgerContainers";
+import { attributeLedgerDestinations } from "./attributeLedgerDestinations";
 // Extracted from ./voucherQueryRoutes.ts
 import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -7,16 +9,10 @@ import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { containers, vouchers } from "@shared/schema";
-import { eq, and, inArray, sql, isNull } from "drizzle-orm";
+import { vouchers } from "@shared/schema";
+import { eq, and, sql, isNull } from "drizzle-orm";
 import { buildVoucherPage, filterAndSortVouchers, parseVoucherListQuery } from "./voucherListPaging";
 import { buildUnifiedSupplierLedger } from "./unifiedSupplierLedger";
-import { resolveSupplierDestinations } from "../../services/intercompany/supplierDestinationRead";
-import { resolveParentImportDestinations } from "../../services/intercompany/parentImportDestinationRead";
-import {
-  createTenantDatabaseScope,
-  runWithDatabaseScopeRuntimeContext,
-} from "../../services/security/databaseScopeRuntimeContext";
 import {
   assertActiveCompanyAccess,
   getAccessibleCompanyIds,
@@ -130,61 +126,9 @@ export function registerVoucherListRoutes(app: Express) {
         endDate: isoDay(endDate),
       });
 
-      // Extract container numbers from narrations and resolve their IDs so the
-      // frontend can build direct links.  Shipping container numbers follow the
-      // ISO 6346 format: 4 uppercase letters + 7 digits (e.g. HASU5142160).
-      const containerNumRegex = /[A-Z]{4}\d{7}/g;
-      const containerNumberSet = new Set<string>();
-      for (const t of result) {
-        if (t.type !== "opening" && t.description) {
-          const matches = t.description.match(containerNumRegex);
-          if (matches) matches.forEach((m: string) => containerNumberSet.add(m));
-        }
-      }
+      await linkLedgerContainers(result, companyIds);
 
-      const containerIdMap = new Map<string, number>();
-      if (containerNumberSet.size > 0) {
-        const containerRows = await loadContainerRows(companyIds, containerNumberSet);
-        for (const c of containerRows) {
-          containerIdMap.set(c.containerNumber, c.id);
-        }
-      }
-
-      for (const t of result) {
-        if (t.type !== "opening" && t.description) {
-          const matches = t.description.match(containerNumRegex);
-          if (matches && matches.length > 0) {
-            t.containerNumber = matches[0];
-            t.containerId = containerIdMap.get(matches[0]) ?? null;
-          }
-        }
-      }
-
-      // Attribute supplier transactions using actual intercompany PO links.
-      // Unallocated payments and unrelated journals have no guessed destination.
-      const destinations = await resolveSupplierDestinations({
-        accessibleCompanyIds: companyIds,
-        voucherIds: result.flatMap((row) => (row.voucherId == null ? [] : [row.voucherId])),
-      });
-      const journalIds = result.flatMap((row) =>
-        row.voucherType === "Journal" && row.voucherId != null && !destinations.byVoucherId.has(row.voucherId)
-          ? [row.voucherId]
-          : []
-      );
-      const importedJournalDestinations = await runWithDatabaseScopeRuntimeContext(
-        createTenantDatabaseScope(access.activeCompanyId, accessibleCompanyIds, "authorized-companies"),
-        () => resolveParentImportDestinations({ voucherIds: journalIds, accessibleCompanyIds, supplierId })
-      );
-      for (const row of result) {
-        if (row.type !== "voucher") continue;
-        const destination =
-          row.voucherId == null
-            ? undefined
-            : (destinations.byVoucherId.get(row.voucherId) ?? importedJournalDestinations.get(row.voucherId));
-        const ordinaryPurchase = !destination && row.voucherType === "Purchase";
-        row.destinationCompanyId = destination?.destinationCompanyId ?? (ordinaryPurchase ? row.companyId : null);
-        row.destinationCompanyName = destination?.destinationCompanyName ?? (ordinaryPurchase ? row.companyName : null);
-      }
+      await attributeLedgerDestinations(result, supplierId, companyIds, accessibleCompanyIds, access.activeCompanyId);
 
       res.json(result); // Already in chronological order
     } catch (error: unknown) {
@@ -232,16 +176,4 @@ export function registerVoucherListRoutes(app: Express) {
       return sendCompanyAccessError(res, error);
     }
   });
-}
-
-async function loadContainerRows(companyIds: number[], containerNumberSet: Set<string>) {
-  return await db
-    .select({ id: containers.id, containerNumber: containers.containerNumber })
-    .from(containers)
-    .where(
-      and(
-        inArray(containers.companyId, companyIds),
-        inArray(containers.containerNumber, Array.from(containerNumberSet))
-      )
-    );
 }

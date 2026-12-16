@@ -1,5 +1,6 @@
+import { assertOptionalVoucherActivationTx } from "../../../services/vouchers/sales-update/assertOptionalVoucherActivationTx";
+import { syncOptionalVoucherTx } from "../../../services/vouchers/sales-update/syncOptionalVoucherTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
  *
@@ -8,7 +9,7 @@ import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sack
  */
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
-import { db, type DbTransaction } from "../../../db";
+import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import { z } from "zod";
@@ -21,22 +22,14 @@ import {
 import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import type Decimal from "decimal.js";
-import { vouchers, voucherEntries } from "@shared/schema";
+import { vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
 import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
 import { assertPosOptionalSettlementSafeTx } from "../../../services/pos/posOptionalSafety";
-import { recalculateClosedPosShiftForOptionalToggleTx } from "../../../services/pos/posOptionalShift";
 import { postOptionalToggleResidualTx, toggleVoucherStockTx, voucherInventoryLedgerTx } from "./optionalStockToggle";
-import { syncPurchaseOrderGitForVoucherTx } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
-import { syncFactoryInvoiceForChargeVoucherTx } from "../../../services/accounting/perpetualInventory/factoryInvoice";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
-import {
-  assertStoredVoucherLinesValidTx,
-  replacementErrorStatus,
-} from "../../../services/accounting/voucher/voucherEntryReplacement";
+import { replacementErrorStatus } from "../../../services/accounting/voucher/voucherEntryReplacement";
 
 const toggleOptionalInput = {
   params: z.strictObject({ id: stringParam }),
@@ -161,17 +154,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
 
           // Update the optional field inside the same stock/accounting transaction.
           await tx.update(vouchers).set({ optional }).where(eq(vouchers.id, id));
-          await recalculateClosedPosShiftForOptionalToggleTx(tx, {
-            companyId: lockedVoucher.companyId,
-            shiftId: lockedVoucher.shiftId,
-            voucherType: lockedVoucher.voucherType,
-          });
-          // Perpetual inventory (wave 8.2): an optional PO voucher is not in transit.
-          await syncPurchaseOrderGitForVoucherTx(tx, existingVoucher.companyId, id);
-          // Perpetual inventory (wave 8.3): an optional stock adjustment carries no inventory line.
-          await syncStockAdjustmentInventoryTx(tx, existingVoucher.companyId, id);
-          // Perpetual inventory (wave 8.4): an order whose charge this voucher carries re-syncs its invoice journal.
-          await syncFactoryInvoiceForChargeVoucherTx(tx, existingVoucher.companyId, id);
+          await syncOptionalVoucherTx(tx, lockedVoucher, existingVoucher.companyId, id);
           if (toggleRevision !== null) {
             await postOptionalToggleResidualTx(tx, {
               voucher: toggleVoucher,
@@ -226,25 +209,5 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
-  );
-}
-
-async function assertOptionalVoucherActivationTx(
-  tx: DbTransaction,
-  lockedVoucher: Parameters<typeof assertStoredVoucherLinesValidTx>[1] & { companyId: number }
-) {
-  const id = lockedVoucher.id;
-  await assertStoredVoucherLinesValidTx(tx, { ...lockedVoucher, optional: false });
-  await assertStoredPairedCashOwnershipTx(tx, lockedVoucher.companyId, id, true);
-  // A historic off-ledger draft may still point at a group account.
-  // Re-check its saved target IDs before activating its ledger impact.
-  const activationTargets = await tx
-    .select({ ledgerAccountId: voucherEntries.ledgerAccountId })
-    .from(voucherEntries)
-    .where(eq(voucherEntries.voucherId, id));
-  await assertPostingLedgerLeavesTx(
-    tx,
-    lockedVoucher.companyId,
-    activationTargets.flatMap((entry) => (entry.ledgerAccountId == null ? [] : [entry.ledgerAccountId]))
   );
 }
