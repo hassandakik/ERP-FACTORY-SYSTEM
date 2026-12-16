@@ -205,31 +205,7 @@ export function registerIntercompanyPhase5Routes(app: Express) {
     }
   });
 
-  app.post(
-    "/api/intercompany-container-trading/lifecycle/:tradeId/receive",
-    requireAuth,
-    validateRequest(receiveInput),
-    async (req, res) => {
-      try {
-        const parsed = receiveOrCorrect.parse(req.body);
-        if ("action" in parsed)
-          return res
-            .status(201)
-            .json(await correctLinkedReceipt({ tradeId: routeId.parse(req.params.tradeId), ...parsed }, actor(req)));
-        return res.status(201).json(
-          await receiveLinkedTrade(
-            {
-              tradeId: routeId.parse(req.params.tradeId),
-              ...parsed,
-            },
-            actor(req)
-          )
-        );
-      } catch (error) {
-        return fail(res, error);
-      }
-    }
-  );
+  registerLinkedTradeReceipt(app);
   // Daybook looks up the actual import-owned vouchers, not description text.
   app.get("/api/intercompany-container-trading/daybook-linked-vouchers", requireAuth, async (req, res) => {
     try {
@@ -310,6 +286,34 @@ export function registerIntercompanyPhase5Routes(app: Express) {
         const parsed = cancel.parse(req.body);
         return res.status(201).json(
           await cancelUnreceivedTrade(
+            {
+              tradeId: routeId.parse(req.params.tradeId),
+              ...parsed,
+            },
+            actor(req)
+          )
+        );
+      } catch (error) {
+        return fail(res, error);
+      }
+    }
+  );
+}
+
+function registerLinkedTradeReceipt(app: Express) {
+  app.post(
+    "/api/intercompany-container-trading/lifecycle/:tradeId/receive",
+    requireAuth,
+    validateRequest(receiveInput),
+    async (req, res) => {
+      try {
+        const parsed = receiveOrCorrect.parse(req.body);
+        if ("action" in parsed)
+          return res
+            .status(201)
+            .json(await correctLinkedReceipt({ tradeId: routeId.parse(req.params.tradeId), ...parsed }, actor(req)));
+        return res.status(201).json(
+          await receiveLinkedTrade(
             {
               tradeId: routeId.parse(req.params.tradeId),
               ...parsed,

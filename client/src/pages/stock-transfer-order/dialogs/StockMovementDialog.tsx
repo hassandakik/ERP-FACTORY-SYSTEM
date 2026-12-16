@@ -58,21 +58,7 @@ export function StockMovementDialog({
   const mobileCards = useMobileCardTable();
   const typedHistoryData = historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
-  const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] = [
-    { id: "month", label: "Month", kind: "text", value: (r) => r.monthName },
-    { id: "openingQty", label: "Opening Qty", kind: "number", value: (r) => r.openingQty },
-    { id: "openingRate", label: "Opening Rate", kind: "number", value: (r) => r.openingRate },
-    { id: "openingValue", label: "Opening Value", kind: "number", value: (r) => r.openingValue },
-    { id: "inwardQty", label: "Stock In Qty", kind: "number", value: (r) => r.inwardQty },
-    { id: "inwardRate", label: "Stock In Rate", kind: "number", value: (r) => r.inwardRate },
-    { id: "inwardValue", label: "Stock In Value", kind: "number", value: (r) => r.inwardValue },
-    { id: "outwardQty", label: "Stock Out Qty", kind: "number", value: (r) => r.outwardQty },
-    { id: "outwardRate", label: "Stock Out Rate", kind: "number", value: (r) => r.outwardRate },
-    { id: "outwardValue", label: "Stock Out Value", kind: "number", value: (r) => r.outwardValue },
-    { id: "closingQty", label: "Closing Qty", kind: "number", value: (r) => r.closingQty },
-    { id: "closingRate", label: "Closing Rate", kind: "number", value: (r) => r.closingRate },
-    { id: "closingValue", label: "Closing Value", kind: "number", value: (r) => r.closingValue },
-  ];
+  const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] = buildStockMovementDialogColumns();
   const allowedColumns = permittedStockHistoryFilterColumns(columns, typedHistoryData?.costVisible, [
     "openingRate", "openingValue", "inwardRate", "inwardValue", "outwardRate", "outwardValue", "closingRate", "closingValue",
   ]);
@@ -253,26 +239,57 @@ export function StockMovementDialog({
           )}
         </div>
 
-        <DialogFooter className="shrink-0 pt-2">
-          <Button variant="outline" onClick={() => setHistoryDialogOpen(false)} data-testid="button-history-close">
-            Close
-          </Button>
-          <Button
-            variant="default"
-            data-testid="button-history-open-full"
-            onClick={() => {
-              if (!historyLocation || !historyItem) return;
-              navigate(`/locations/${historyLocation.id}/stock-items/${historyItem.id}/history`);
-              setHistoryDialogOpen(false);
-            }}
-          >
-            <ExternalLink className="h-4 w-4 me-1.5" />
-            Open full history
-          </Button>
-        </DialogFooter>
+        {renderButtonHistoryClose(setHistoryDialogOpen, historyLocation, historyItem, navigate)}
       </DialogContent>
     </Dialog>
   );
+}
+
+function renderButtonHistoryClose(
+  setHistoryDialogOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  historyLocation: StockMovementDialogProps["historyLocation"],
+  historyItem: StockMovementDialogProps["historyItem"],
+  navigate: (path: string) => void
+) {
+  return (
+    <DialogFooter className="shrink-0 pt-2">
+      <Button variant="outline" onClick={() => setHistoryDialogOpen(false)} data-testid="button-history-close">
+        Close
+      </Button>
+      <Button
+        variant="default"
+        data-testid="button-history-open-full"
+        onClick={() => {
+          if (!historyLocation || !historyItem) return;
+          navigate(`/locations/${historyLocation.id}/stock-items/${historyItem.id}/history`);
+          setHistoryDialogOpen(false);
+        }}
+      >
+        <ExternalLink className="h-4 w-4 me-1.5" />
+        Open full history
+      </Button>
+    </DialogFooter>
+  );
+}
+
+function buildStockMovementDialogColumns(): StockReportColumn<
+  NonNullable<StockMovementSummaryData["monthlyData"]>[number]
+>[] {
+  return [
+    { id: "month", label: "Month", kind: "text", value: (r) => r.monthName },
+    { id: "openingQty", label: "Opening Qty", kind: "number", value: (r) => r.openingQty },
+    { id: "openingRate", label: "Opening Rate", kind: "number", value: (r) => r.openingRate },
+    { id: "openingValue", label: "Opening Value", kind: "number", value: (r) => r.openingValue },
+    { id: "inwardQty", label: "Stock In Qty", kind: "number", value: (r) => r.inwardQty },
+    { id: "inwardRate", label: "Stock In Rate", kind: "number", value: (r) => r.inwardRate },
+    { id: "inwardValue", label: "Stock In Value", kind: "number", value: (r) => r.inwardValue },
+    { id: "outwardQty", label: "Stock Out Qty", kind: "number", value: (r) => r.outwardQty },
+    { id: "outwardRate", label: "Stock Out Rate", kind: "number", value: (r) => r.outwardRate },
+    { id: "outwardValue", label: "Stock Out Value", kind: "number", value: (r) => r.outwardValue },
+    { id: "closingQty", label: "Closing Qty", kind: "number", value: (r) => r.closingQty },
+    { id: "closingRate", label: "Closing Rate", kind: "number", value: (r) => r.closingRate },
+    { id: "closingValue", label: "Closing Value", kind: "number", value: (r) => r.closingValue },
+  ];
 }
 
 function StockMovementTableHead() {

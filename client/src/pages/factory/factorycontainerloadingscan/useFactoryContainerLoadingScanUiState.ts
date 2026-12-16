@@ -138,19 +138,7 @@ export function useFactoryContainerLoadingScanUiState() {
   const operational = useFactoryOperationalLocations(warehouseLocations, selectedLocationId, setSelectedLocationId, !existingLoading);
   const locations = existingLoading ? (warehouseLocations ?? []) : operational.options;
 
-  const { data: proformas = [] } = useQuery<Proforma[]>({
-    queryKey: [`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`],
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch proformas");
-      return res.json();
-    },
-    enabled: !!customerId,
-    staleTime: 5 * 60_000,
-    gcTime: 30 * 60_000,
-  });
+  const { data: proformas = [] } = useLoadingCustomer(customerId);
 
   // All starred (active) proformas for this customer
   const activeProformas = useMemo(() => proformas.filter((p) => p.isActive), [proformas]);
@@ -258,4 +246,20 @@ export function useFactoryContainerLoadingScanUiState() {
     activeProformas,
     orderDetail,
   };
+}
+
+function useLoadingCustomer(customerId: number | null) {
+  return useQuery<Proforma[]>({
+    queryKey: [`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`],
+    queryFn: async () => {
+      const res = await fetch(`/api/factory/customer-proformas?customerId=${customerId}&profile=summary`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch proformas");
+      return res.json();
+    },
+    enabled: !!customerId,
+    staleTime: 5 * 60000,
+    gcTime: 30 * 60000,
+  });
 }

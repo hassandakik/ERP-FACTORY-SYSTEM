@@ -133,29 +133,7 @@ export function useFactoryEmployeesState() {
     },
   });
 
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, data);
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to update employee");
-      }
-      return res.json();
-    },
-    onSuccess: (emp: Employee) => {
-      invalidateEmployeeList(selectedCompany?.id);
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
-      });
-      toast({ title: "Employee updated" });
-      setEditingEmployee(null);
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
-  });
+  const updateMutation = useUpdateMutation(formData, recordChanges, selectedCompany, toast, setEditingEmployee);
 
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -209,13 +187,11 @@ export function useFactoryEmployeesState() {
       toast({ variant: "destructive", title: "Recalculation failed", description: e.message });
     },
   });
+  const departmentControls = { departmentFilter, filtersOpen, setDepartmentFilter, setFiltersOpen };
   return {
-    departmentFilter,
+    ...departmentControls,
     exportBusy,
-    filtersOpen,
-    setDepartmentFilter,
     setExportBusy,
-    setFiltersOpen,
     toast,
     refetch,
     isError,
@@ -249,4 +225,44 @@ export function useFactoryEmployeesState() {
     statusFilter,
     updateMutation,
   };
+}
+
+function useUpdateMutation(
+  formData: {
+    firstName: string;
+    lastName: string;
+    code: string;
+    department: string;
+    phone: string;
+    monthlySalary: string;
+    joinDate: string;
+  },
+  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  toast: ReturnType<typeof useToast>["toast"],
+  setEditingEmployee: React.Dispatch<React.SetStateAction<Employee | null>>
+) {
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, data);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to update employee");
+      }
+      return res.json();
+    },
+    onSuccess: (emp: Employee) => {
+      invalidateEmployeeList(selectedCompany?.id);
+      void queryClient.invalidateQueries({
+        queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
+      });
+      toast({ title: "Employee updated" });
+      setEditingEmployee(null);
+    },
+    onError: (e: ClientErrorLike) => {
+      if (e?._handledGlobally) return;
+      toast({ variant: "destructive", title: e.message });
+    },
+  });
 }

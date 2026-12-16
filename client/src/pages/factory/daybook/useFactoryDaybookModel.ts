@@ -112,6 +112,11 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     });
   };
 
+  const periodControls = {
+    periodFilter: fd.periodFilter,
+    setPeriodFilter: fd.setPeriodFilter,
+    stepPeriod: fd.stepPeriod,
+  };
   return {
     // identity / permissions
     wrapAdminAction: fd.wrapAdminAction,
@@ -123,9 +128,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     formatDisplayDate: fd.formatDisplayDate,
     formatDisplayTime: fd.formatDisplayTime,
     // filters
-    periodFilter: fd.periodFilter,
-    setPeriodFilter: fd.setPeriodFilter,
-    stepPeriod: fd.stepPeriod,
+    ...periodControls,
     txTypeFilter: fd.txTypeFilter,
     setTxTypeFilter: fd.setTxTypeFilter,
     availableTxTypes: fd.availableTxTypes,

@@ -74,41 +74,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-3">
-          <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
-            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
-          <div>
-            <h2 className="text-xl font-bold">{data.name}</h2>
-            {data.phone && <p className="text-sm text-muted-foreground">{data.phone}</p>}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <ExportButton
-            kind="print"
-            variant="outline"
-            size="sm"
-            onClick={() => handlePrint()}
-            data-testid="button-print-statement"
-          />
-          {recordChanges.allowed && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPaymentOpen(true)}
-                data-testid="button-record-payment"
-              >
-                Record Payment
-              </Button>
-              <Button size="sm" onClick={() => setChargeOpen(true)} data-testid="button-record-charge">
-                <Plus className="h-4 w-4 me-1" /> Record Charge
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      {renderBack(onBack, data, handlePrint, recordChanges, setPaymentOpen, setChargeOpen)}
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -265,6 +231,53 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
         }}
       />
       {AdminDialog}
+    </div>
+  );
+}
+
+function renderBack(
+  onBack: () => void,
+  data: TransporterDetail,
+  handlePrint: import("react-to-print").UseReactToPrintFn,
+  recordChanges: import("@/hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
+  setPaymentOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  setChargeOpen: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    <div className="flex items-center justify-between flex-wrap gap-2">
+      <div className="flex items-center gap-3">
+        <Button aria-label="Back" variant="ghost" size="icon" onClick={onBack} data-testid="button-back-transporters">
+          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
+        </Button>
+        <div>
+          <h2 className="text-xl font-bold">{data.name}</h2>
+          {data.phone && <p className="text-sm text-muted-foreground">{data.phone}</p>}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <ExportButton
+          kind="print"
+          variant="outline"
+          size="sm"
+          onClick={() => handlePrint()}
+          data-testid="button-print-statement"
+        />
+        {recordChanges.allowed && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPaymentOpen(true)}
+              data-testid="button-record-payment"
+            >
+              Record Payment
+            </Button>
+            <Button size="sm" onClick={() => setChargeOpen(true)} data-testid="button-record-charge">
+              <Plus className="h-4 w-4 me-1" /> Record Charge
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

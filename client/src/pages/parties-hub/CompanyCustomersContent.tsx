@@ -50,15 +50,7 @@ export function CompanyCustomersContent({
         mobileLayout="cards"
         scrollLabel="Customer accounts"
       >
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="text-xs h-9 font-semibold">Customer</TableHead>
-            <TableHead className="text-xs h-9 font-semibold text-end">Balance</TableHead>
-            <TableHead className="text-xs h-9 font-semibold w-[60px]">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
+        {renderTableHeader()}
         <TableBody>
           {isLoading ? (
             [...Array(6)].map((_, i) => (
@@ -156,5 +148,19 @@ export function CompanyCustomersContent({
         </TableBody>
       </ErpListTable>
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead className="text-xs h-9 font-semibold">Customer</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Balance</TableHead>
+        <TableHead className="text-xs h-9 font-semibold w-[60px]">
+          <span className="sr-only">Actions</span>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

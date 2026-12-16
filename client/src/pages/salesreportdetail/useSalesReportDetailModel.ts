@@ -129,7 +129,8 @@ export function useSalesReportDetailModel() {
         Number.isFinite(Number(item.voucherExchangeRate)) &&
         Number(item.voucherExchangeRate) > 0
     );
-  const showZmw = selectedCurrency === "ZMW" && (validRate || allLocked);
+  const canConvertZmw = () => (selectedCurrency === "ZMW" && (validRate || allLocked));
+  const showZmw = canConvertZmw();
   const formatAmount = showZmw ? formatAmountRaw : formatBaseAmount;
   const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
   const hasUnverifiedZmw =
@@ -198,22 +199,9 @@ export function useSalesReportDetailModel() {
 
   // Compute unique customer name(s) for credit sale badge
   const creditCustomerNames =
-    isCreditSaleParam === "true"
-      ? [
-          ...new Set(
-            filteredItems
-              .map((item) => item.customerName)
-              .filter((n): n is string => !!n)
-              .map((n) => n.replace(/ - Customer Account$/i, "").trim())
-          ),
-        ]
-      : [];
+    buildCreditCustomerNames(isCreditSaleParam, filteredItems);
   const creditCustomerLabel =
-    creditCustomerNames.length === 1
-      ? creditCustomerNames[0]
-      : creditCustomerNames.length > 1
-        ? `${creditCustomerNames.length} customers`
-        : null;
+    buildCreditCustomerLabel(creditCustomerNames);
 
   const totalQty = filteredItems.reduce((sum, item) => sum + parseFloat(item.quantity), 0);
   const totalSales = filteredItems.reduce((sum, item) => sum + parseFloat(item.totalSales || "0"), 0);
@@ -242,14 +230,12 @@ export function useSalesReportDetailModel() {
     });
   };
 
+  const profitFilters = { plFilter, setPlFilter, plBasis, setPlBasis };
   return {
     handleBack,
     formatAmount,
     hasUnverifiedZmw,
-    plFilter,
-    setPlFilter,
-    plBasis,
-    setPlBasis,
+    ...profitFilters,
     expandedItems,
     setExpandedItems,
     expandedLocations,
@@ -293,4 +279,25 @@ export function useSalesReportDetailModel() {
     lineRules,
     toggleVoucher,
   };
+}
+
+function buildCreditCustomerNames(isCreditSaleParam: string | null, filteredItems: SalesReportItem[]) {
+  return isCreditSaleParam === "true"
+    ? [
+        ...new Set(
+          filteredItems
+            .map((item) => item.customerName)
+            .filter((n): n is string => !!n)
+            .map((n) => n.replace(/ - Customer Account$/i, "").trim())
+        ),
+      ]
+    : [];
+}
+
+function buildCreditCustomerLabel(creditCustomerNames: string[]) {
+  return creditCustomerNames.length === 1
+    ? creditCustomerNames[0]
+    : creditCustomerNames.length > 1
+      ? `${creditCustomerNames.length} customers`
+      : null;
 }

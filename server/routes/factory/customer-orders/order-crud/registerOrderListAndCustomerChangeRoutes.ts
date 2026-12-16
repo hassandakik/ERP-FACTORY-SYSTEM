@@ -172,25 +172,7 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
       if (req.query.showHidden !== "1") conditions.push(eq(customerOrders.isHidden, false));
       if (req.query.dateFrom) conditions.push(gte(customerOrders.orderDate, String(req.query.dateFrom)));
       if (req.query.dateTo) conditions.push(lte(customerOrders.orderDate, String(req.query.dateTo)));
-      const pagination = parseListPagination(req.query, {
-        defaultPageSize: 100,
-        maxPageSize: 250,
-        force: req.query.profile === "summary",
-      });
-
-      const liveMasterPlan = sql`(
-        ${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')
-        AND EXISTS (
-          SELECT 1 FROM factory_daybook_entries e
-          WHERE e.company_id = ${customerOrders.companyId}
-            AND e.reference_table = 'customer_orders'
-            AND e.reference_id = ${customerOrders.id}
-            AND e.tx_type = 'LOADING_CREATED'
-            AND e.description LIKE 'Loading started for customer:%'
-        )
-      )`;
-
-      const tripColumns = await invoiceTripColumns(req, companyId);
+      const { tripColumns, liveMasterPlan, pagination } = await loadTripColumns(req, companyId);
       const ordersQuery = db
         .select({
           id: customerOrders.id,
@@ -314,4 +296,27 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function loadTripColumns(req: import("express").Request, companyId: number) {
+  const pagination = parseListPagination(req.query, {
+    defaultPageSize: 100,
+    maxPageSize: 250,
+    force: req.query.profile === "summary",
+  });
+
+  const liveMasterPlan = sql`(
+        ${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')
+        AND EXISTS (
+          SELECT 1 FROM factory_daybook_entries e
+          WHERE e.company_id = ${customerOrders.companyId}
+            AND e.reference_table = 'customer_orders'
+            AND e.reference_id = ${customerOrders.id}
+            AND e.tx_type = 'LOADING_CREATED'
+            AND e.description LIKE 'Loading started for customer:%'
+        )
+      )`;
+
+  const tripColumns = await invoiceTripColumns(req, companyId);
+  return { tripColumns, liveMasterPlan, pagination };
 }

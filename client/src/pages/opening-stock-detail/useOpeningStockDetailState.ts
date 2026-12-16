@@ -13,7 +13,8 @@ export function useOpeningStockDetailState() {
   useEscapeToParent();
   const searchString = useSearch();
   const { selectedCompany, isLoading: companyLoading, isSyncingCompany, isCheckingCompanySession, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const isCompanyReady = () => (!!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError);
+  const scopeReady = isCompanyReady();
   const { formatAmount } = useCurrencyContext();
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
@@ -36,10 +37,7 @@ export function useOpeningStockDetailState() {
   });
   const debugLoading = !!selectedItem && (debugQuery.isLoading || debugQuery.isFetching);
   const debugData =
-    scopeReady && !!selectedItem && !debugQuery.isFetching && !debugQuery.isError &&
-    debugQuery.data?.stockItem?.id === selectedItem.id
-      ? debugQuery.data
-      : undefined;
+    buildDebugData(scopeReady, selectedItem, debugQuery);
 
   // Calculate grand total rates
   const openingRate =
@@ -74,4 +72,18 @@ export function useOpeningStockDetailState() {
     handleItemClick,
     selectedItem,
   };
+}
+
+function buildDebugData(
+  scopeReady: boolean,
+  selectedItem: StockGroupItemsData["items"][number] | undefined,
+  debugQuery: import("@tanstack/react-query").UseQueryResult<DebugData, Error>
+) {
+  return scopeReady &&
+    !!selectedItem &&
+    !debugQuery.isFetching &&
+    !debugQuery.isError &&
+    debugQuery.data?.stockItem?.id === selectedItem.id
+    ? debugQuery.data
+    : undefined;
 }

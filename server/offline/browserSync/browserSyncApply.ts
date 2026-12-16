@@ -213,11 +213,7 @@ export async function applyBrowserOperation(
         ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
       })) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
       if (
-        !result ||
-        !["cloud-applied", "already-present"].includes(result.outcome) ||
-        !Number.isSafeInteger(result.cloudRef) ||
-        result.cloudRef < 1 ||
-        typeof result.businessDate !== "string"
+        matchesResult(result)
       ) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_APPLY_RESULT_INVALID", 500);
       }
@@ -248,6 +244,14 @@ export async function applyBrowserOperation(
     }
     throw error;
   }
+}
+
+function matchesResult(result: { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string; }) {
+  return !result ||
+    !["cloud-applied", "already-present"].includes(result.outcome) ||
+    !Number.isSafeInteger(result.cloudRef) ||
+    result.cloudRef < 1 ||
+    typeof result.businessDate !== "string";
 }
 
 /**

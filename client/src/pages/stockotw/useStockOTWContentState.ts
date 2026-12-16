@@ -116,10 +116,11 @@ export function useStockOTWContentState({
     loadedContainers !== undefined &&
     loadedOtwItems !== undefined &&
     (!isSupplierPartner || loadedSpContainers !== undefined);
-  const isRetrying =
-    (containersFailed && fetchingContainers) ||
+  const isRetryingSources = () => ((containersFailed && fetchingContainers) ||
     (otwItemsFailed && fetchingOtwItems) ||
-    (spContainersFailed && fetchingSpContainers);
+    (spContainersFailed && fetchingSpContainers));
+  const isRetrying =
+    isRetryingSources();
 
   const retryFailedQueries = () => {
     if (containersFailed) void refetchContainers();
@@ -173,12 +174,7 @@ export function useStockOTWContentState({
   });
 
   const columnFiltersReady =
-    hasLoadedSources &&
-    !hasErrors &&
-    !isLoading &&
-    !fetchingContainers &&
-    !fetchingOtwItems &&
-    !(isSupplierPartner && fetchingSpContainers);
+    buildColumnFiltersReady(hasLoadedSources, hasErrors, isLoading, fetchingContainers, fetchingOtwItems, isSupplierPartner, fetchingSpContainers);
   const columnFilterScope = JSON.stringify([
     selectedCompany?.id,
     selectedCompany?.role,
@@ -263,9 +259,9 @@ export function useStockOTWContentState({
       setIsExporting(false);
     }
   };
+  const inventoryFilters = { categoryOptions, clearFilters, gradeOptions, hasActiveFilters, searchTerm, selectedCategory, selectedGrade, setSearchTerm, setSelectedCategory, setSelectedGrade };
   return {
-    categoryOptions,
-    clearFilters,
+    ...inventoryFilters,
     columnFiltersReady,
     columnCostFieldsAllowed: canExportCosts,
     columnFilterScope,
@@ -277,9 +273,7 @@ export function useStockOTWContentState({
     exportToExcel,
     filteredItems,
     formatAmount,
-    gradeOptions,
     groupedItems,
-    hasActiveFilters,
     hasErrors,
     hasLoadedSources,
     isRetrying,
@@ -289,13 +283,7 @@ export function useStockOTWContentState({
     otwContainerCount,
     otwItemsFailed,
     retryFailedQueries,
-    searchTerm,
-    selectedCategory,
-    selectedGrade,
     selectedSupplier,
-    setSearchTerm,
-    setSelectedCategory,
-    setSelectedGrade,
     setSelectedSupplier,
     showCombined,
     spContainersFailed,
@@ -305,6 +293,25 @@ export function useStockOTWContentState({
     totalQuantity,
     uniqueItemCount,
   };
+}
+
+function buildColumnFiltersReady(
+  hasLoadedSources: boolean,
+  hasErrors: boolean,
+  isLoading: boolean,
+  fetchingContainers: boolean,
+  fetchingOtwItems: boolean,
+  isSupplierPartner: boolean,
+  fetchingSpContainers: boolean
+) {
+  return (
+    hasLoadedSources &&
+    !hasErrors &&
+    !isLoading &&
+    !fetchingContainers &&
+    !fetchingOtwItems &&
+    !(isSupplierPartner && fetchingSpContainers)
+  );
 }
 
 function combineStockOtwLines(otwItemsRaw: StockItem[], spOtwContainers: SpContainerWithLines[]): StockItem[] {

@@ -37,12 +37,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Check the 30-second TTL cache before touching the DB
   // Monthly SP display uses the business day rather than the Render server's
   // UTC midnight. GC operates in Lebanon unless a company timezone is set.
-  const localDateParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
+  const localDateParts = buildLocalDateParts();
   const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
   const businessToday = `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
   const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
@@ -208,4 +203,13 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     expensesAccounts,
     incomeAccounts,
   };
+}
+
+function buildLocalDateParts() {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Beirut",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
 }

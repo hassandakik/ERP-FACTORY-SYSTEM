@@ -60,11 +60,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* ── Page header ── */}
-      <PageHeader
-        title={isFactoryMode ? "Factory Dashboard" : "Dashboard"}
-        subtitle={isFactoryMode ? "Today's factory floor overview" : "Business performance at a glance"}
-        showHomeButton={false}
-      />
+      {renderPageHeader(isFactoryMode)}
 
       {/* ── Net-profit error banner (non-fatal) ── */}
       {isError && (
@@ -205,24 +201,7 @@ export default function Dashboard() {
           }
           testId="kpi-net-position"
         />
-        <DashboardKPICard
-          title="Import Cycle Balance"
-          value={importCycleIsError ? "Unavailable" : importCycleIsLoading ? "Loading..." : formatAmount(0)}
-          change={
-            importCycleIsError
-              ? "Could not load cycle data"
-              : importCycleIsLoading
-                ? ""
-                : "Balanced (temporary display — click to see actual balance)"
-          }
-          changeType={importCycleIsError ? "neutral" : "positive"}
-          icon={importCycleIsError ? Truck : CheckCircle2}
-          stripeClass=" bg-chart-2  "
-          iconBgClass="bg-chart-2/15"
-          iconFgClass="text-chart-2"
-          onClick={!importCycleIsError && !importCycleIsLoading ? () => setImportCycleExpanded((v) => !v) : undefined}
-          testId="kpi-import-cycle-balance"
-        />
+        {renderImportCycleBalance(importCycleIsError, importCycleIsLoading, formatAmount, setImportCycleExpanded)}
       </div>
 
       {/* ── Import Cycle Breakdown (expandable, only when imbalanced) ── */}
@@ -242,5 +221,46 @@ export default function Dashboard() {
 
       <FactoryProductionPanel dashboard={dashboard} />
     </div>
+  );
+}
+
+function renderImportCycleBalance(
+  importCycleIsError: boolean,
+  importCycleIsLoading: boolean,
+  formatAmount: (
+    amount: number | string | null | undefined,
+    currency?: import("../../contexts/CurrencyContextValueProvider").Currency
+  ) => string,
+  setImportCycleExpanded: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    <DashboardKPICard
+      title="Import Cycle Balance"
+      value={importCycleIsError ? "Unavailable" : importCycleIsLoading ? "Loading..." : formatAmount(0)}
+      change={
+        importCycleIsError
+          ? "Could not load cycle data"
+          : importCycleIsLoading
+            ? ""
+            : "Balanced (temporary display — click to see actual balance)"
+      }
+      changeType={importCycleIsError ? "neutral" : "positive"}
+      icon={importCycleIsError ? Truck : CheckCircle2}
+      stripeClass=" bg-chart-2  "
+      iconBgClass="bg-chart-2/15"
+      iconFgClass="text-chart-2"
+      onClick={!importCycleIsError && !importCycleIsLoading ? () => setImportCycleExpanded((v) => !v) : undefined}
+      testId="kpi-import-cycle-balance"
+    />
+  );
+}
+
+function renderPageHeader(isFactoryMode: boolean) {
+  return (
+    <PageHeader
+      title={isFactoryMode ? "Factory Dashboard" : "Dashboard"}
+      subtitle={isFactoryMode ? "Today's factory floor overview" : "Business performance at a glance"}
+      showHomeButton={false}
+    />
   );
 }

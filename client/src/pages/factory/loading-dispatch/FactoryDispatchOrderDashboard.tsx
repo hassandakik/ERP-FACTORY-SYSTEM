@@ -136,35 +136,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 {note}
               </p>
             ))}
-            {value.invoice && (
-              <div
-                className="flex flex-wrap justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3 text-xs"
-                data-testid="dispatch-combined-invoice-evidence"
-              >
-                <div className="space-y-1">
-                  <p className="font-semibold">
-                    {value.summary.finalized ? "Final consolidated invoice" : "Order-wide reconciliation"}
-                    {value.invoice.invoiceNumber ? " · " + value.invoice.invoiceNumber : ""}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Signed: {date(value.invoice.signedAt)}
-                    {value.invoice.signedBy ? " · User " + value.invoice.signedBy : ""}
-                  </p>
-                  <p className="text-muted-foreground">
-                    Finalized: {date(value.invoice.finalizedAt)} · Original truck postings:{" "}
-                    {value.invoice.includedPostingIds.length} · Final invoice vouchers:{" "}
-                    {value.invoice.finalizationVoucherIds.length}
-                  </p>
-                </div>
-                <Badge variant="outline" className="h-fit">
-                  {value.summary.finalized
-                    ? "One invoice finalized"
-                    : value.summary.signed
-                      ? "Signed, awaiting invoice"
-                      : "Not yet signed"}
-                </Badge>
-              </div>
-            )}
+            {buildValueInvoice(value, date)}
             <TabsList className="pb-1" sticky={false} aria-label="Dispatch order financial reports">
               {sectionItems.map((item) => (
                 <PillTabButton
@@ -219,5 +191,42 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function buildValueInvoice(
+  value: NonNullable<ReturnType<typeof useFactoryDispatchOrderDashboardState>["value"]>,
+  date: ReturnType<typeof useFactoryDispatchOrderDashboardState>["date"]
+) {
+  return (
+    value.invoice && (
+      <div
+        className="flex flex-wrap justify-between gap-3 rounded-xl border border-border bg-muted/20 p-3 text-xs"
+        data-testid="dispatch-combined-invoice-evidence"
+      >
+        <div className="space-y-1">
+          <p className="font-semibold">
+            {value.summary.finalized ? "Final consolidated invoice" : "Order-wide reconciliation"}
+            {value.invoice.invoiceNumber ? " · " + value.invoice.invoiceNumber : ""}
+          </p>
+          <p className="text-muted-foreground">
+            Signed: {date(value.invoice.signedAt)}
+            {value.invoice.signedBy ? " · User " + value.invoice.signedBy : ""}
+          </p>
+          <p className="text-muted-foreground">
+            Finalized: {date(value.invoice.finalizedAt)} · Original truck postings:{" "}
+            {value.invoice.includedPostingIds.length} · Final invoice vouchers:{" "}
+            {value.invoice.finalizationVoucherIds.length}
+          </p>
+        </div>
+        <Badge variant="outline" className="h-fit">
+          {value.summary.finalized
+            ? "One invoice finalized"
+            : value.summary.signed
+              ? "Signed, awaiting invoice"
+              : "Not yet signed"}
+        </Badge>
+      </div>
+    )
   );
 }

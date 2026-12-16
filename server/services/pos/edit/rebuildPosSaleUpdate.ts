@@ -81,12 +81,7 @@ export async function rebuildPosSaleUpdate(
   const oldSalesItems = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucherId)).for("update");
   oldSalesItems.sort((a, b) => a.stockItemId - b.stockItemId);
 
-  const canonicalRevision = await nextCanonicalSourceRevision(
-    tx,
-    lockedVoucher.companyId,
-    "pos-sale",
-    String(voucherId)
-  );
+  const canonicalRevision = await loadCanonicalRevision(tx, lockedVoucher, voucherId);
 
   const isGoldenCoastEdit = isSpCompanyEdit && (await isGoldenCoastPosCompany(tx, currentCompanyId));
   const clientSaleId = String(lockedVoucher.clientSaleId ?? "").trim();
@@ -178,20 +173,10 @@ export async function rebuildPosSaleUpdate(
   // Phase 22 A (D3): the rounding remainder of an engine voucher's new lines.
   await rebalanceVoucherRoundingTx(tx, { companyId: lockedVoucher.companyId, voucherId });
 
-  if (isGoldenCoastEdit && clientSaleId && !isCreditSale) {
+  const isGoldenCoastCashSale = () => (isGoldenCoastEdit && clientSaleId && !isCreditSale);
+  if (isGoldenCoastCashSale()) {
     const oldPaymentEntry = oldEntries.find((entry) => toMoney(entry.debitAmount).gt(0));
-    const normalizedPaymentType =
-      rawPaymentAccountType === "bank" || rawPaymentAccountType === "cash"
-        ? rawPaymentAccountType
-        : oldPaymentEntry?.bankAccountId
-          ? "bank"
-          : "cash";
-    const normalizedPaymentId = Number(
-      rawPaymentAccountId || oldPaymentEntry?.bankAccountId || oldPaymentEntry?.ledgerAccountId || 0
-    );
-    if (!Number.isInteger(normalizedPaymentId) || normalizedPaymentId <= 0) {
-      throw new Error("Golden Coast POS edit requires a valid cash or bank payment account");
-    }
+    const {normalizedPaymentId,normalizedPaymentType}=resolveGoldenCoastPayment(rawPaymentAccountType,rawPaymentAccountId,oldPaymentEntry);
     const payableAmount = Math.max(
       0,
       spPayableAfterDeduction(
@@ -215,24 +200,7 @@ export async function rebuildPosSaleUpdate(
     });
   }
 
-  // For periodic inventory the report replays the replacement document on its
-  // booked date. Persist only item-level excess restoration as separate
-  // historical evidence, atomically with the edit. No balancing voucher.
-  const editDay = await companyBusinessDate(lockedVoucher.companyId, tx);
-  if (!isSpCompanyEdit && !(await isPerpetualInventoryActive(tx, lockedVoucher.companyId, editDay))) {
-    for (const [index, row] of restatementResiduals.entries()) {
-      const sourceId = `${voucherId}:${canonicalRevision}:${index}`;
-      await tx.execute(sql`
-        INSERT INTO inventory_value_movements
-          (company_id, source_number, source_type, source_id, movement_date,
-           stock_item_id, location_id, quantity_delta, value_delta)
-        VALUES (${lockedVoucher.companyId}, ${`POS-EDIT-RESTATEMENT-${lockedVoucher.companyId}-${sourceId}`},
-          'pos-edit-restatement', ${sourceId}, ${editDay}::date,
-          ${row.stockItemId}, ${row.locationId}, 0, ${row.value.toFixed(2)})
-      `);
-    }
-  }
-
+  await recordPeriodicRestatementTx(tx,lockedVoucher.companyId,voucherId,canonicalRevision,isSpCompanyEdit,restatementResiduals);
   // Perpetual inventory (wave 8.1): the edited sale's COGS replaces the old one.
   if (!isSpCompanyEdit) {
     await postSaleCogsTx(tx, {
@@ -259,4 +227,60 @@ export async function rebuildPosSaleUpdate(
     });
   }
   return { oldSalesItems, isGoldenCoastEdit, rebuildResult, saleGrandTotal };
+}
+
+async function loadCanonicalRevision(
+  tx: DbTransaction,
+  lockedVoucher: RebuildPosSaleUpdateInput["lockedVoucher"],
+  voucherId: number
+) {
+  return await nextCanonicalSourceRevision(tx, lockedVoucher.companyId, "pos-sale", String(voucherId));
+}
+
+function resolveGoldenCoastPayment(
+  rawPaymentAccountType: RebuildPosSaleUpdateInput["rawPaymentAccountType"],
+  rawPaymentAccountId: RebuildPosSaleUpdateInput["rawPaymentAccountId"],
+  oldPaymentEntry: { bankAccountId: number | null; ledgerAccountId: number | null } | undefined
+) {
+  const resolvePaymentType = (): "bank" | "cash" =>
+    rawPaymentAccountType === "bank" || rawPaymentAccountType === "cash"
+      ? rawPaymentAccountType
+      : oldPaymentEntry?.bankAccountId
+        ? "bank"
+        : "cash";
+  const normalizedPaymentType = resolvePaymentType();
+  const resolvePaymentAccount = () =>
+    Number(rawPaymentAccountId || oldPaymentEntry?.bankAccountId || oldPaymentEntry?.ledgerAccountId || 0);
+  const normalizedPaymentId = resolvePaymentAccount();
+  if (!Number.isInteger(normalizedPaymentId) || normalizedPaymentId <= 0) {
+    throw new Error("Golden Coast POS edit requires a valid cash or bank payment account");
+  }
+
+  return { normalizedPaymentId, normalizedPaymentType };
+}
+async function recordPeriodicRestatementTx(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number,
+  canonicalRevision: Awaited<ReturnType<typeof loadCanonicalRevision>>,
+  isSpCompanyEdit: boolean,
+  restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }>
+) {
+  // For periodic inventory the report replays the replacement document on its
+  // booked date. Persist only item-level excess restoration as separate
+  // historical evidence, atomically with the edit. No balancing voucher.
+  const editDay = await companyBusinessDate(companyId, tx);
+  if (!isSpCompanyEdit && !(await isPerpetualInventoryActive(tx, companyId, editDay))) {
+    for (const [index, row] of restatementResiduals.entries()) {
+      const sourceId = `${voucherId}:${canonicalRevision}:${index}`;
+      await tx.execute(sql`
+        INSERT INTO inventory_value_movements
+          (company_id, source_number, source_type, source_id, movement_date,
+           stock_item_id, location_id, quantity_delta, value_delta)
+        VALUES (${companyId}, ${`POS-EDIT-RESTATEMENT-${companyId}-${sourceId}`},
+          'pos-edit-restatement', ${sourceId}, ${editDay}::date,
+          ${row.stockItemId}, ${row.locationId}, 0, ${row.value.toFixed(2)})
+      `);
+    }
+  }
 }

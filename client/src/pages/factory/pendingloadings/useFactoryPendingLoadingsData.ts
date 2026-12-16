@@ -124,21 +124,7 @@ export function useFactoryPendingLoadingsData() {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [editingNoteText, setEditingNoteText] = useState<string>("");
 
-  const saveNoteMutation = useMutation({
-    mutationFn: async ({ id, note }: { id: number; note: string }) => {
-      const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
-      return res.json();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setEditingNoteId(null);
-      toast({ title: "Note saved" });
-    },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
-    },
-  });
+  const saveNoteMutation = useSaveNoteMutation(queryClient, setEditingNoteId, toast);
 
   // Tick every 100ms to update progress bars
   useEffect(() => {
@@ -302,10 +288,9 @@ export function useFactoryPendingLoadingsData() {
   const visibleLoads = ready ? columnRules.filteredRows : baseLoads;
   const groups = useMemo(() => groupLoadsByCustomer(visibleLoads), [visibleLoads]);
   const exportGroups = useMemo(() => groupLoadsByCustomer(baseLoads), [baseLoads]);
+  const loadStatus = { refetchLoads, loadsError, listComplete, isLoading };
   return {
-    refetchLoads,
-    loadsError,
-    listComplete,
+    ...loadStatus,
     columnRules,
     exportGroups,
     canStartLoading,
@@ -328,7 +313,6 @@ export function useFactoryPendingLoadingsData() {
     handleExport,
     handleOpenLink,
     handleUndo,
-    isLoading,
     linkProformaMutation,
     linkTarget,
     loads,
@@ -355,4 +339,26 @@ export function useFactoryPendingLoadingsData() {
     undoItems,
     visibleLoads,
   };
+}
+
+function useSaveNoteMutation(
+  queryClient: import("@tanstack/query-core").QueryClient,
+  setEditingNoteId: React.Dispatch<React.SetStateAction<number | null>>,
+  toast: ReturnType<typeof useToast>["toast"]
+) {
+  return useMutation({
+    mutationFn: async ({ id, note }: { id: number; note: string }) => {
+      const res = await apiRequest("PATCH", `/api/factory/customer-orders/${id}/loading-note`, { note });
+      return res.json();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      setEditingNoteId(null);
+      toast({ title: "Note saved" });
+    },
+    onError: (error: Error) => {
+      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
+      toast({ title: "Failed to save note", description: error.message, variant: "destructive" });
+    },
+  });
 }

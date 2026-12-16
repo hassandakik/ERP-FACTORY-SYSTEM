@@ -161,9 +161,7 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
   const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
   const canEditProducts = isAdmin && canChangeExistingRecords;
-  const openCreateDialog = canCreate("POST", API.factory.baleProducts.path)
-    ? () => setCreateDialogOpen(true)
-    : undefined;
+  const openCreateDialog = buildOpenCreateDialog(canCreate, setCreateDialogOpen);
   return {
     activeProducts: displayedActiveProducts,
     activeHeaders,
@@ -211,6 +209,13 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     toggleSelectAll,
     toggleSelectId,
   };
+}
+
+function buildOpenCreateDialog(
+  canCreate: (method: string, path: string) => boolean,
+  setCreateDialogOpen: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return canCreate("POST", API.factory.baleProducts.path) ? () => setCreateDialogOpen(true) : undefined;
 }
 
 export function BaleProductsView1TableHeaderSection({

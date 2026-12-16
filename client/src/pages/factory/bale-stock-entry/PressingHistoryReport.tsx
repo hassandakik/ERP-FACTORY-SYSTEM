@@ -104,26 +104,7 @@ export default function PressingHistoryReport(props: {
             </p>
           </div>
         </div>
-        {!simpleMode && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 rounded-lg"
-            disabled={report.isFetching}
-            onClick={() => {
-              void queryClient.invalidateQueries({ queryKey: key });
-              void allConfirmed.refetch();
-              void queryClient.invalidateQueries({ queryKey: [ROOT, "options", companyId, userId] });
-              void queryClient.invalidateQueries({
-                queryKey: ["/api/factory/pressing-machines/report/hourly-targets", companyId],
-              });
-            }}
-          >
-            <RefreshCw className={"me-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />
-            Refresh
-          </Button>
-        )}
+        {buildSimpleMode(simpleMode, report, key, allConfirmed, companyId, userId)}
       </div>
 
       <PressingHistoryReportContent
@@ -231,5 +212,37 @@ export default function PressingHistoryReport(props: {
         )}
       </div>
     </section>
+  );
+}
+
+function buildSimpleMode(
+  simpleMode: boolean,
+  report: ReturnType<typeof usePressingHistoryReportState>["report"],
+  key: ReturnType<typeof usePressingHistoryReportState>["key"],
+  allConfirmed: ReturnType<typeof usePressingHistoryReportState>["allConfirmed"],
+  companyId: number,
+  userId: string
+) {
+  return (
+    !simpleMode && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-9 rounded-lg"
+        disabled={report.isFetching}
+        onClick={() => {
+          void queryClient.invalidateQueries({ queryKey: key });
+          void allConfirmed.refetch();
+          void queryClient.invalidateQueries({ queryKey: [ROOT, "options", companyId, userId] });
+          void queryClient.invalidateQueries({
+            queryKey: ["/api/factory/pressing-machines/report/hourly-targets", companyId],
+          });
+        }}
+      >
+        <RefreshCw className={"me-1.5 h-4 w-4 " + (report.isFetching ? "animate-spin" : "")} />
+        Refresh
+      </Button>
+    )
   );
 }

@@ -85,17 +85,7 @@ export async function syncBrowserOperations(
     const actor = await sessionActor(transport);
     if (!actor) return { ...summary, stopped: "signed-out" };
     if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
-    const records = (
-      await listBrowserOperations(actor, [
-        "saved",
-        "pending",
-        "waiting",
-        "sending",
-        "conflict",
-        "rejected",
-        "needs_review",
-      ])
-    ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
+    const records = await loadRecords(actor, posOnly);
     if (!records.some((record) => ["saved", "pending", "waiting", "sending"].includes(record.state))) return summary;
     const token = await csrfToken(transport);
     const clientDate = posOnly ? (await import("../queryClientGetAppDate")).getAppDate() : null;
@@ -131,15 +121,11 @@ export async function syncBrowserOperations(
       }
       let res: Response;
       try {
+        const requestHeaders = buildRequestHeaders(clientDate, token, record);
         res = await transport("/api/offline/browser-sync/operations", {
           method: "POST",
           credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            ...(clientDate ? { "X-Client-Date": clientDate } : {}),
-            ...(token ? { "X-CSRF-Token": token } : {}),
-            "X-Idempotency-Key": record.id,
-          },
+          headers: requestHeaders(),
           body: JSON.stringify({
             deviceId: record.deviceId,
             operationId: record.id,
@@ -161,15 +147,9 @@ export async function syncBrowserOperations(
       const code = typeof body.code === "string" ? body.code : `HTTP_${res.status}`;
 
       if (res.status === 200) {
-        if (body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome))) {
-          await updateBrowserOperation(actor, record.id, {
-            state: "synced",
-            outcome: String(body.outcome),
-            cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
-            syncedAt: Date.now(),
-            lastError: null,
-            attempts: record.attempts + 1,
-          });
+        const matchesOperation = () => (body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome)));
+        if (matchesOperation()) {
+          await markOperationSynced(actor,record,body);
           if (record.kind === "pos.sale.v1") {
             const locationId = Number(input.locationId);
             if (Number.isSafeInteger(locationId) && locationId > 0) {
@@ -225,7 +205,7 @@ export async function syncBrowserOperations(
         await updateBrowserOperation(actor, record.id, { state: "pending", lastError: code });
         return { ...summary, stopped: "disabled" };
       }
-      if (res.status === 403 || res.status === 422 || res.status === 400) {
+      if (isRejectedSyncResponse(res)) {
         await updateBrowserOperation(actor, record.id, {
           state: code === "OFFLINE_BROWSER_DEVICE_BOUND" ? "needs_review" : "rejected",
           lastError: code,
@@ -245,6 +225,33 @@ export async function syncBrowserOperations(
     running = false;
     window.dispatchEvent(new CustomEvent("erp:browser-sync-changed"));
   }
+}
+
+function buildRequestHeaders(clientDate: string | null, token: string | null, record: BrowserOperationRecord) {
+  return () => ({
+    "Content-Type": "application/json",
+    ...(clientDate ? { "X-Client-Date": clientDate } : {}),
+    ...(token ? { "X-CSRF-Token": token } : {}),
+    "X-Idempotency-Key": record.id,
+  });
+}
+
+async function loadRecords(actor: BrowserActor, posOnly: boolean) {
+  return (
+    await listBrowserOperations(actor, [
+      "saved",
+      "pending",
+      "waiting",
+      "sending",
+      "conflict",
+      "rejected",
+      "needs_review",
+    ])
+  ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
+}
+
+function isRejectedSyncResponse(res: Response) {
+  return res.status === 403 || res.status === 422 || res.status === 400;
 }
 
 /** Try a record again now (after a fix, or when the user asks). */
@@ -277,4 +284,15 @@ export async function approveBrowserOperation(actor: BrowserActor, id: string): 
     nextAttemptAt: 0,
     lastError: null,
   });
+}
+
+async function markOperationSynced(actor:BrowserActor,record:BrowserOperationRecord,body:Awaited<ReturnType<typeof readJson>>){
+          await updateBrowserOperation(actor, record.id, {
+            state: "synced",
+            outcome: String(body.outcome),
+            cloudRef: typeof body.cloudRef === "number" ? body.cloudRef : null,
+            syncedAt: Date.now(),
+            lastError: null,
+            attempts: record.attempts + 1,
+          });
 }

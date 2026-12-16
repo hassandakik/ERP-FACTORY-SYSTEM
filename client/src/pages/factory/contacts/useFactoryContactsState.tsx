@@ -90,25 +90,7 @@ export function useFactoryContactsState() {
   const contacts = useMemo(() => contactList?.rows ?? [], [contactList]);
   const contactsComplete = contactList?.complete === true;
 
-  const filtered = useMemo(
-    () =>
-      contacts.filter((c) => {
-        const matchesSearch =
-          !search.trim() ||
-          searchAny(search, c.name, c.role, c.notes) ||
-          c.numbers.some((n) => searchAny(search, n.number, n.label));
-        const hasPhone = c.numbers.some((n) => n.number.trim().length > 0);
-        const hasNotes = Boolean(c.notes?.trim());
-        const matchesFilter =
-          contactFilter === "all" ||
-          (contactFilter === "has-phone" && hasPhone) ||
-          (contactFilter === "has-notes" && hasNotes) ||
-          (contactFilter === "missing-phone" && !hasPhone) ||
-          (contactFilter === "missing-notes" && !hasNotes);
-        return matchesSearch && matchesFilter;
-      }),
-    [contacts, search, contactFilter]
-  );
+  const filtered = useFiltered(contacts, search, contactFilter);
 
   // Counts always use actual contact records, not demo values or current page size.
   const summaryCards = [
@@ -246,12 +228,13 @@ export function useFactoryContactsState() {
       // Existing mutation.onError provides feedback.
     });
   };
+  const contactSearch = { contactFilter, search, setContactFilter, setSearch };
   return {
     addNumber,
     canCreateContact,
     orderedContacts,
     columnRules,
-    contactFilter,
+    ...contactSearch,
     deleteMutation,
     deleteTarget,
     dialogOpen,
@@ -272,18 +255,37 @@ export function useFactoryContactsState() {
     safePage,
     saveMutation,
     saving,
-    search,
-    setContactFilter,
     setDeleteTarget,
     setDialogOpen,
     setForm,
     setNumber,
     setPage,
     setPrefs,
-    setSearch,
     show,
     summaryCards,
     visibility,
     visibleContacts,
   };
+}
+
+function useFiltered(contacts: Contact[], search: string, contactFilter: ContactFilter) {
+  return useMemo(
+    () =>
+      contacts.filter((c) => {
+        const matchesSearch =
+          !search.trim() ||
+          searchAny(search, c.name, c.role, c.notes) ||
+          c.numbers.some((n) => searchAny(search, n.number, n.label));
+        const hasPhone = c.numbers.some((n) => n.number.trim().length > 0);
+        const hasNotes = Boolean(c.notes?.trim());
+        const matchesFilter =
+          contactFilter === "all" ||
+          (contactFilter === "has-phone" && hasPhone) ||
+          (contactFilter === "has-notes" && hasNotes) ||
+          (contactFilter === "missing-phone" && !hasPhone) ||
+          (contactFilter === "missing-notes" && !hasNotes);
+        return matchesSearch && matchesFilter;
+      }),
+    [contacts, search, contactFilter]
+  );
 }

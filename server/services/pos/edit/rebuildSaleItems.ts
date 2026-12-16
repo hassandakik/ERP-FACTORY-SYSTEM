@@ -65,16 +65,7 @@ export async function rebuildSaleItems(
 
   for (const item of sortedNewItems) {
     const { id, stockItemId, quantity, sellingPrice } = item;
-    const sellQty = toInventoryDecimal(quantity);
-    const effectiveSellingPrice = toInventoryDecimal(sellingPrice);
-
-    // Only trusted in-process callers can preserve an exact historical rounded
-    // line total. JSON requests cannot serialize the symbol marker below, so a
-    // normal POS edit always derives totalSales from quantity × selling price.
-    const totalSales =
-      item[POS_INTERNAL_TOTAL_SALES_OVERRIDE] === true && item.totalSales !== undefined && item.totalSales !== null
-        ? toInventoryDecimal(item.totalSales)
-        : multiplyInventoryValues(sellQty, effectiveSellingPrice);
+    const { sellQty, effectiveSellingPrice, totalSales } = buildTotalSales(quantity, sellingPrice, item);
 
     const preserved = preservedItems?.get(item);
     if (preserved) {
@@ -110,28 +101,7 @@ export async function rebuildSaleItems(
 
     const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
     const costPrice = toInventoryDecimal((oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
-    const [editLocPrice] = await tx
-      .select()
-      .from(stockItemLocationPrices)
-      .where(
-        and(
-          eq(stockItemLocationPrices.stockItemId, stockItemId),
-          eq(stockItemLocationPrices.locationId, targetLocationId)
-        )
-      )
-      .limit(1);
-    const configuredPrice = toInventoryDecimal(editLocPrice?.sellingPrice);
-
-    const issued = await adjustInventory(
-      tx,
-      targetLocationId,
-      stockItemId,
-      sellQty.negated().toNumber(),
-      companyId,
-      undefined,
-      "pos-sale",
-      voucherId
-    );
+    const { issued, configuredPrice } = await loadIssued(tx, stockItemId, targetLocationId, sellQty, companyId, voucherId);
     const exactRelief = relievedValue(issued);
     // For ERP, use the same exact cost for the sale's profit, inventory
     // evidence and COGS. Supplier-partner commercial costing is unchanged.
@@ -191,4 +161,52 @@ export async function rebuildSaleItems(
     relieved,
     newlyRelieved,
   };
+}
+
+async function loadIssued(
+  tx: DbTransaction,
+  stockItemId: number,
+  targetLocationId: number,
+  sellQty: Decimal,
+  companyId: number,
+  voucherId: number
+) {
+  const [editLocPrice] = await tx
+    .select()
+    .from(stockItemLocationPrices)
+    .where(
+      and(
+        eq(stockItemLocationPrices.stockItemId, stockItemId),
+        eq(stockItemLocationPrices.locationId, targetLocationId)
+      )
+    )
+    .limit(1);
+  const configuredPrice = toInventoryDecimal(editLocPrice?.sellingPrice);
+
+  const issued = await adjustInventory(
+    tx,
+    targetLocationId,
+    stockItemId,
+    sellQty.negated().toNumber(),
+    companyId,
+    undefined,
+    "pos-sale",
+    voucherId
+  );
+  return { issued, configuredPrice };
+}
+
+function buildTotalSales(
+  quantity: string | number | null | undefined,
+  sellingPrice: string | number | null | undefined,
+  item: PosEditSaleItemInput
+) {
+  const sellQty = toInventoryDecimal(quantity);
+  const effectiveSellingPrice = toInventoryDecimal(sellingPrice);
+
+  const totalSales =
+    item[POS_INTERNAL_TOTAL_SALES_OVERRIDE] === true && item.totalSales !== undefined && item.totalSales !== null
+      ? toInventoryDecimal(item.totalSales)
+      : multiplyInventoryValues(sellQty, effectiveSellingPrice);
+  return { sellQty, effectiveSellingPrice, totalSales };
 }

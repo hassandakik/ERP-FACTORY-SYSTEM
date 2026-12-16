@@ -1,3 +1,4 @@
+import type {DbTransaction} from "../../db";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import {
@@ -204,14 +205,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
         }
       }
 
-      await tx
-        .delete(intercompanyPaymentRequests)
-        .where(
-          and(
-            eq(intercompanyPaymentRequests.fromVoucherId, voucherId),
-            eq(intercompanyPaymentRequests.status, "pending")
-          )
-        );
+      await loadTxDelete(tx, voucherId);
 
       // The Daybook mirror is written inside the posting transaction; it is
       // withdrawn inside the cancelling one, or the Daybook keeps reporting the
@@ -289,6 +283,14 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     });
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
+}
+
+async function loadTxDelete(tx: DbTransaction, voucherId: number) {
+  await tx
+    .delete(intercompanyPaymentRequests)
+    .where(
+      and(eq(intercompanyPaymentRequests.fromVoucherId, voucherId), eq(intercompanyPaymentRequests.status, "pending"))
+    );
 }
 
 export function registerCentralPaymentReceiptDeleteRoute(app: Express): void {

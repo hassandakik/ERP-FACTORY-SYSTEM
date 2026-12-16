@@ -153,12 +153,13 @@ export function useRentalReconciliation({
   const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
   const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
   const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
-  const cashboxAmount =
-    accountsError || !accounts || cashboxAmbiguous || cashboxError
+  const isCashboxUnavailable = () => (accountsError || !accounts || cashboxAmbiguous || cashboxError
       ? null
       : cashbox
         ? postedMovement(cashboxStatement, "debit")
-        : 0;
+        : 0);
+  const cashboxAmount =
+    isCashboxUnavailable();
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(
@@ -172,17 +173,7 @@ export function useRentalReconciliation({
   const mixedCurrency = payments.some((row) => row.currency && row.currency.toUpperCase() !== "USD");
   const loading = isLoading || accountsLoading || withdrawalLoading || depositsLoading || aliLoading || cashboxLoading;
   const unavailable =
-    isError ||
-    accountsError ||
-    withdrawalError ||
-    depositsError ||
-    aliError ||
-    cashboxError ||
-    cashboxAmbiguous ||
-    !withdrawal ||
-    !deposits ||
-    !ali ||
-    mixedCurrency;
+    buildUnavailable(isError, accountsError, withdrawalError, depositsError, aliError, cashboxError, cashboxAmbiguous, withdrawal, deposits, ali, mixedCurrency);
   const verified = !loading && !unavailable && difference === 0;
 
   return {
@@ -200,4 +191,32 @@ export function useRentalReconciliation({
     reconciled: bridge.reconciledTotal,
     difference,
   };
+}
+
+function buildUnavailable(
+  isError: boolean,
+  accountsError: boolean,
+  withdrawalError: boolean,
+  depositsError: boolean,
+  aliError: boolean,
+  cashboxError: boolean,
+  cashboxAmbiguous: boolean,
+  withdrawal: LedgerAccount | undefined,
+  deposits: LedgerAccount | undefined,
+  ali: LedgerAccount | undefined,
+  mixedCurrency: boolean
+) {
+  return (
+    isError ||
+    accountsError ||
+    withdrawalError ||
+    depositsError ||
+    aliError ||
+    cashboxError ||
+    cashboxAmbiguous ||
+    !withdrawal ||
+    !deposits ||
+    !ali ||
+    mixedCurrency
+  );
 }

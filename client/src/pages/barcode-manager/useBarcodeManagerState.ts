@@ -125,47 +125,7 @@ export function useBarcodeManagerState() {
   const selectedIds = rawSelectedIds.filter((id) => visibleIds.has(id));
   const visibleUsedBarcodes = usedMenus.filteredRows.slice(0, usedLimit);
 
-  const importBarcodes = useMutation({
-    mutationFn: async (barcodeList: string[]) => {
-      return await apiRequest("POST", "/api/pending-barcodes/import", {
-        barcodes: barcodeList.map((b) => ({ barcode: b })),
-      });
-    },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { count: number };
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: `Imported ${data.count} barcodes` });
-    },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: "Import failed", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const addBarcode = useMutation({
-    mutationFn: async (barcode: string) => {
-      return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode added" });
-      setManualBarcode("");
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
-      toast({ title: "Error adding barcode", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const deleteBarcode = useMutation({
-    mutationFn: async (id: number) => {
-      return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
-      toast({ title: "Barcode deleted" });
-    },
-  });
+  const { importBarcodes, addBarcode, deleteBarcode } = useDeleteBarcode(selectedCompany, toast, setManualBarcode);
 
   const markAsPrinted = useMutation({
     mutationFn: async (ids: number[]) => {
@@ -356,4 +316,53 @@ export function useBarcodeManagerState() {
     unusedBarcodes,
     usedBarcodes,
   };
+}
+
+function useDeleteBarcode(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  toast: ReturnType<typeof useToast>["toast"],
+  setManualBarcode: React.Dispatch<React.SetStateAction<string>>
+) {
+  const importBarcodes = useMutation({
+    mutationFn: async (barcodeList: string[]) => {
+      return await apiRequest("POST", "/api/pending-barcodes/import", {
+        barcodes: barcodeList.map((b) => ({ barcode: b })),
+      });
+    },
+    onSuccess: async (res) => {
+      const data = (await res.json()) as { count: number };
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: `Imported ${data.count} barcodes` });
+    },
+    onError: (error: ClientErrorLike) => {
+      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
+      toast({ title: "Import failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const addBarcode = useMutation({
+    mutationFn: async (barcode: string) => {
+      return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: "Barcode added" });
+      setManualBarcode("");
+    },
+    onError: (error: ClientErrorLike) => {
+      if (error?._handledGlobally) return;
+      toast({ title: "Error adding barcode", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteBarcode = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
+      toast({ title: "Barcode deleted" });
+    },
+  });
+  return { importBarcodes, addBarcode, deleteBarcode };
 }

@@ -196,12 +196,7 @@ export async function planLinkedTradeReceipt(
     rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
   }
   if (
-    input.allowStockVariance !== true &&
-    current.some(
-      (row) =>
-        toMoney(row.quantity).lt(0) ||
-        (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
-    )
+    hasUnapprovedVariance(input, current)
   ) {
     rejectEdit(
       "Destination stock has a shortage or residual cost requiring independent COGS review",
@@ -209,4 +204,25 @@ export async function planLinkedTradeReceipt(
     );
   }
   return { done: false as const, data, account, rows, accountingBasis, sourceRevision };
+}
+
+function hasUnapprovedVariance(
+  input: ReceiveIntercompanyTradeInput,
+  current: {
+    id: number;
+    companyId: number;
+    locationId: number;
+    stockItemId: number;
+    quantity: string;
+    averageRate: string;
+    totalValue: string;
+    lastUpdated: Date;
+  }[]
+) {
+  return (
+    input.allowStockVariance !== true &&
+    current.some(
+      (row) => toMoney(row.quantity).lt(0) || (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
+    )
+  );
 }

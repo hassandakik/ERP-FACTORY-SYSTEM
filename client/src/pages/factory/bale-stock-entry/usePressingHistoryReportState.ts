@@ -81,26 +81,13 @@ export function usePressingHistoryReportState({
   const onHourlyData = useCallback((data: PressingHourlySnapshot | undefined, sourceCompanyId: number) => {
     setHourlySnapshot({ companyId: sourceCompanyId, data });
   }, []);
-  const invalidDates = Boolean(
+  const hasInvalidPeriod = () => (Boolean(
     filters.from &&
     filters.to &&
     (filters.from > filters.to ||
       (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
-  );
-  const key = [ROOT, "data", companyId, userId];
-
-  const options = useQuery<PressingReportOptions>({
-    queryKey: [ROOT, "options", companyId, userId],
-    enabled: active,
-    queryFn: async () => {
-      const response = await fetch(ROOT + "/options", { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error("Could not load pressing filter options");
-      return response.json();
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-  });
+  ));
+  const { options, key, invalidDates } = usePressingOptions(hasInvalidPeriod, companyId, userId, active);
   useEffect(() => {
     const day = options.data?.serverToday;
     if (simpleMode || !day || initialDate) return;
@@ -145,18 +132,7 @@ export function usePressingHistoryReportState({
   const productionDay = hourlyDay || options.data?.serverToday;
   // Keep the worker scoreboard independent. Supervisors also need to see
   // confirmed scans made by admin and other non-scoreboard accounts.
-  const allConfirmed = useQuery({
-    queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
-    enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
-    queryFn: () => fetchPressingReport({
-      from: productionDay, to: productionDay, fromTime: "07:00", toTime: "16:59",
-      status: "active", mode: "condensed", page: 1, limit: 1,
-    }),
-    staleTime: 0,
-    refetchInterval: active ? 30000 : false,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
+  const allConfirmed = useAllConfirmed(companyId, userId, productionDay, active, simpleMode, canSeeEveryone);
   const summary = report.data?.summary;
   const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
   // The four daily KPI cards are the sum of the exact same 07:00–17:00
@@ -184,6 +160,7 @@ export function usePressingHistoryReportState({
     update({
       userId: filters.userId === selectedId ? undefined : selectedId,
     });
+  const reportFilters = { filters, headerFilters, setHeaderFilters, search, setFilters, setSearch };
   return {
     active,
     allConfirmed,
@@ -195,10 +172,8 @@ export function usePressingHistoryReportState({
     condensed,
     detail,
     exporting,
-    filters,
+    ...reportFilters,
     fullReport,
-    headerFilters,
-    setHeaderFilters,
     historyExpanded,
     hourlyDay,
     invalidDates,
@@ -209,13 +184,10 @@ export function usePressingHistoryReportState({
     pageCount,
     report,
     sameHourlyDay,
-    search,
     selectWorker,
     setExporting,
-    setFilters,
     setHistoryExpanded,
     setHourlyDay,
-    setSearch,
     setShowCorrections,
     showCorrections,
     simpleMode,
@@ -227,4 +199,52 @@ export function usePressingHistoryReportState({
     weightOptions,
     workers,
   };
+}
+
+function usePressingOptions(hasInvalidPeriod: () => boolean, companyId: number, userId: string, active: boolean) {
+  const invalidDates = hasInvalidPeriod();
+  const key = [ROOT, "data", companyId, userId];
+
+  const options = useQuery<PressingReportOptions>({
+    queryKey: [ROOT, "options", companyId, userId],
+    enabled: active,
+    queryFn: async () => {
+      const response = await fetch(ROOT + "/options", { credentials: "include", cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load pressing filter options");
+      return response.json();
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+  });
+  return { options, key, invalidDates };
+}
+
+function useAllConfirmed(
+  companyId: number,
+  userId: string,
+  productionDay: string | undefined,
+  active: boolean,
+  simpleMode: boolean,
+  canSeeEveryone: boolean
+) {
+  return useQuery({
+    queryKey: [ROOT, "all-confirmed", companyId, userId, productionDay],
+    enabled: active && !simpleMode && canSeeEveryone && !!productionDay,
+    queryFn: () =>
+      fetchPressingReport({
+        from: productionDay,
+        to: productionDay,
+        fromTime: "07:00",
+        toTime: "16:59",
+        status: "active",
+        mode: "condensed",
+        page: 1,
+        limit: 1,
+      }),
+    staleTime: 0,
+    refetchInterval: active ? 30000 : false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
 }

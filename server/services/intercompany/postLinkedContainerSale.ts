@@ -153,26 +153,7 @@ async function postSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInpu
   const fingerprint = auditDigest({ ...input, reason: input.reason?.trim() ?? "" });
   const previous = await existingSaleTx(tx, trade, input, fingerprint);
   if (previous) return previous;
-  const data = await loadTradeTx(tx, trade.id, true, true);
-  if (
-    data.trade.version !== input.expectedVersion ||
-    data.received?.id !== input.receiptId ||
-    data.physical.id !== input.containerId ||
-    data.physical.deletedAt ||
-    data.physical.status !== "OTW" ||
-    data.physical.offloadDate !== null ||
-    data.originKind !== "historical-po"
-  )
-    rejectEdit("Linked sale requires an unchanged current historical receipt");
-  if (
-    input.saleDate < data.received.postingDate ||
-    input.saleDate > (await companyBusinessDate(trade.destinationCompanyId, tx))
-  )
-    rejectEdit("Sale date must be on or after receipt and not in the future");
-  const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.saleDate);
-  if (basis !== data.received.accountingBasis) rejectEdit("Original receipt accounting basis changed");
-  const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
-  await verifyLinkedReceiptJournalsTx(tx, proof.receipt, proof.localCharges);
+  const {data,basis,proof}=await verifyLinkedSaleReceiptTx(tx,trade,input);
   const accounts = await linkedContainerSaleAccountsTx(tx, {
     companyId: trade.destinationCompanyId,
     customerId: input.customerId,
@@ -197,12 +178,7 @@ async function postSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInpu
     localChargeTotal: proof.receipt.localChargeTotal,
     commission: input.commission,
     ...accounts,
-    items: proof.items.map((row) => ({
-      stockItemId: row.stockItemId,
-      movementId: row.canonicalMovementId,
-      quantity: row.quantity,
-      value: row.valueMoved,
-    })),
+    items: proof.items.map((row) => (buildStockItemIdFields(row))),
   });
   if (
     !new MoneyDecimal(input.containerCost).eq(plan.containerCost) ||
@@ -282,6 +258,23 @@ async function postSaleTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInpu
   return sale;
 }
 
+function buildStockItemIdFields(row: {
+  id: number;
+  receiptId: number;
+  stockItemId: number;
+  quantity: string;
+  landedValue: string;
+  valueMoved: string;
+  canonicalMovementId: number;
+}) {
+  return {
+    stockItemId: row.stockItemId,
+    movementId: row.canonicalMovementId,
+    quantity: row.quantity,
+    value: row.valueMoved,
+  };
+}
+
 /** Isolated committed historical database only. Preserve the canonical
  * Properties container and immutable receipt; sale belongs to destination. */
 export async function sellLinkedContainer(input: LinkedSaleInput, actor: EditIdentity) {
@@ -296,4 +289,28 @@ export async function sellLinkedContainer(input: LinkedSaleInput, actor: EditIde
       { isolationLevel: "serializable" }
     )
   );
+}
+
+async function verifyLinkedSaleReceiptTx(tx: DbTransaction, trade: Trade, input: LinkedSaleInput) {
+  const data = await loadTradeTx(tx, trade.id, true, true);
+  if (
+    data.trade.version !== input.expectedVersion ||
+    data.received?.id !== input.receiptId ||
+    data.physical.id !== input.containerId ||
+    data.physical.deletedAt ||
+    data.physical.status !== "OTW" ||
+    data.physical.offloadDate !== null ||
+    data.originKind !== "historical-po"
+  )
+    rejectEdit("Linked sale requires an unchanged current historical receipt");
+  if (
+    input.saleDate < data.received.postingDate ||
+    input.saleDate > (await companyBusinessDate(trade.destinationCompanyId, tx))
+  )
+    rejectEdit("Sale date must be on or after receipt and not in the future");
+  const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.saleDate);
+  if (basis !== data.received.accountingBasis) rejectEdit("Original receipt accounting basis changed");
+  const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
+  await verifyLinkedReceiptJournalsTx(tx, proof.receipt, proof.localCharges);
+  return { data, basis, proof };
 }

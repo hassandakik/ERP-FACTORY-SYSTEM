@@ -52,15 +52,7 @@ export function useDashboardData() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
   const isViewer = isExistingRecordReadOnlyRole(viewer?.currentRole ?? viewer?.role);
 
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isAddPayableDialogOpen, setIsAddPayableDialogOpen] = useState(false);
-  const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
-  const [selectedPayableAccountId, setSelectedPayableAccountId] = useState<number>(0);
-  const [payableComboboxOpen, setPayableComboboxOpen] = useState(false);
-  const [cashComboboxOpen, setCashComboboxOpen] = useState(false);
-  const [balesExpanded, setBalesExpanded] = useState(false);
-  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
-  const [importCycleExpanded, setImportCycleExpanded] = useState(false);
+  const { isAddDialogOpen, setIsAddDialogOpen, isAddPayableDialogOpen, setIsAddPayableDialogOpen, selectedAccountId, setSelectedAccountId, selectedPayableAccountId, setSelectedPayableAccountId, payableComboboxOpen, setPayableComboboxOpen, cashComboboxOpen, setCashComboboxOpen, balesExpanded, setBalesExpanded, categoriesExpanded, setCategoriesExpanded, importCycleExpanded, setImportCycleExpanded }=useDashboardControls();
 
   const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
   const {
@@ -131,16 +123,7 @@ export function useDashboardData() {
   // Keep the shared /api/accounts/all cache in its server envelope shape and
   // normalize only for this observer. Other screens use the exact same query
   // key and may already have cached either the envelope or a legacy bare array.
-  const { data: allAccounts = [] } = useQuery<AccountsAllPayload<Account>, Error, Account[]>({
-    queryKey: [API.accounts.all.path, selectedCompany?.id],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", API.accounts.all.path);
-      if (!response.ok) throw new Error("Failed to fetch accounts");
-      return (await response.json()) as AccountsAllPayload<Account>;
-    },
-    select: selectAccountsArray,
-    enabled: !!selectedCompany,
-  });
+  const { data: allAccounts = [] } = useDashboardQuery(selectedCompany, modeApiRequest);
 
   // Use the dedicated ledger-only endpoint — returns a plain array, no extraction needed.
   const { data: allPayableAccounts = [] } = useQuery<PayableAccount[]>({
@@ -224,17 +207,13 @@ export function useDashboardData() {
       });
     },
   });
+  const modeContext = { selectedCompany, appMode, modePrefix, modeApiRequest, isFactoryMode, isViewer };
   return {
-    selectedCompany,
+    ...modeContext,
     toast,
     formatAmount,
     formatCashAmount,
-    appMode,
-    modePrefix,
-    modeApiRequest,
     setLocation,
-    isFactoryMode,
-    isViewer,
     isAddDialogOpen,
     setIsAddDialogOpen,
     isAddPayableDialogOpen,
@@ -271,5 +250,50 @@ export function useDashboardData() {
     addAccountMutation,
     removeAccountMutation,
     addPayableAccountMutation,
+  };
+}
+
+function useDashboardQuery(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"], modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate) {
+  return useQuery<AccountsAllPayload<Account>, Error, Account[]>({
+    queryKey: [API.accounts.all.path, selectedCompany?.id],
+    queryFn: async () => {
+      const response = await modeApiRequest("GET", API.accounts.all.path);
+      if (!response.ok) throw new Error("Failed to fetch accounts");
+      return (await response.json()) as AccountsAllPayload<Account>;
+    },
+    select: selectAccountsArray,
+    enabled: !!selectedCompany,
+  });
+}
+
+function useDashboardControls() {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isAddPayableDialogOpen, setIsAddPayableDialogOpen] = useState(false);
+  const [selectedAccountId, setSelectedAccountId] = useState<number>(0);
+  const [selectedPayableAccountId, setSelectedPayableAccountId] = useState<number>(0);
+  const [payableComboboxOpen, setPayableComboboxOpen] = useState(false);
+  const [cashComboboxOpen, setCashComboboxOpen] = useState(false);
+  const [balesExpanded, setBalesExpanded] = useState(false);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [importCycleExpanded, setImportCycleExpanded] = useState(false);
+  return {
+    isAddDialogOpen,
+    setIsAddDialogOpen,
+    isAddPayableDialogOpen,
+    setIsAddPayableDialogOpen,
+    selectedAccountId,
+    setSelectedAccountId,
+    selectedPayableAccountId,
+    setSelectedPayableAccountId,
+    payableComboboxOpen,
+    setPayableComboboxOpen,
+    cashComboboxOpen,
+    setCashComboboxOpen,
+    balesExpanded,
+    setBalesExpanded,
+    categoriesExpanded,
+    setCategoriesExpanded,
+    importCycleExpanded,
+    setImportCycleExpanded,
   };
 }

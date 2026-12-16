@@ -114,94 +114,15 @@ export async function loadPostedTripPoSourceTx(
       "Financially posted revision has no matching frozen barcode evidence"
     );
   }
-  const [posted] = await query(
-    tx,
-    sql`
-    SELECT source_fingerprint AS "sourceFingerprint",amount::text,voucher_ids AS "voucherIds"
-      FROM factory_dispatch_trip_postings
-     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
-       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
-       AND kind='POST' AND posting_revision=${revision} LIMIT 1
-  `
-  );
-  if (
-    !posted ||
-    String(posted.sourceFingerprint) !== String(f.sourceFingerprint) ||
-    new MoneyDecimal(String(posted.amount)).cmp(new MoneyDecimal(String(f.customerTotal))) !== 0 ||
-    !Array.isArray(posted.voucherIds)
-  ) {
-    throw new TripPoExportError("PO_POSTING_UNVERIFIED", "Original trip accounting posting evidence is incomplete");
-  }
-  // Do not export a trip whose recorded source voucher was removed: financial
-  // status alone cannot establish a valid supplier invoice source.
-  const ids = posted.voucherIds.map((v) => idNumber(v, "Posted voucher ID"));
-  if (ids.length) {
-    const [voucherStatus] = await query(
-      tx,
-      sql`
-      SELECT COUNT(*)::int AS count FROM vouchers
-       WHERE company_id=${scope.companyId}
-         AND id IN (${sql.join(
-           ids.map((v) => sql`${v}`),
-           sql`,`
-         )})
-         AND deleted_at IS NULL AND COALESCE(optional, FALSE)=FALSE
-    `
-    );
-    if (Number(voucherStatus?.count) !== ids.length) {
-      throw new TripPoExportError("PO_POSTED_VOUCHER_MISSING", "Trip accounting vouchers are not all live");
-    }
-  }
-  const bales = await query(
-    tx,
-    sql`
-    SELECT bale_id AS "baleId",article_code AS "articleCode",product_name AS "productName",
-           weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
-      FROM factory_dispatch_trip_financial_bales
-     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
-       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
-       AND snapshot_revision=${revision}
-     ORDER BY bale_id
-  `
-  );
-  const charges = await query(
-    tx,
-    sql`
-    SELECT id,name,kind,amount::text,currency,erp_charge_type AS "erpChargeType",
-           locked_at AS "lockedAt"
-      FROM factory_dispatch_trip_charges
-     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
-       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
-       AND revision=${revision}
-     ORDER BY id
-  `
-  );
+await verifyTripPostingTx(tx,scope,financialId,revision,f);
+  const { charges, bales } = await loadCharges(tx, financialId, scope, revision);
   if (charges.some((c) => c.lockedAt == null)) {
     throw new TripPoExportError(
       "PO_CHARGES_NOT_FROZEN",
       "Financial charge revision has unlocked entries; posting must be reconciled"
     );
   }
-  const [duplicates] = await query(
-    tx,
-    sql`
-    SELECT b.bale_id
-      FROM factory_dispatch_trip_financial_bales b
-      JOIN factory_dispatch_trip_financials f
-        ON f.id=b.financial_id AND f.company_id=b.company_id
-       AND f.order_id=b.order_id AND f.dispatch_id=b.dispatch_id
-     WHERE b.company_id=${scope.companyId} AND b.order_id=${scope.orderId}
-       AND b.snapshot_revision=f.snapshot_revision
-       AND f.status IN ('POSTED','CONSOLIDATED')
-     GROUP BY b.bale_id HAVING COUNT(DISTINCT f.dispatch_id) > 1 LIMIT 1
-  `
-  );
-  if (duplicates) {
-    throw new TripPoExportError(
-      "PO_OVERLAPPING_TRIP_BALES",
-      "A bale is financially allocated to more than one trip; resolve this before exporting"
-    );
-  }
+await verifyUniqueTripBalesTx(tx,scope);
   return {
     companyId: scope.companyId,
     orderId: scope.orderId,
@@ -239,6 +160,34 @@ export async function loadPostedTripPoSourceTx(
     ),
   };
 }
+async function loadCharges(tx: ExecuteTx, financialId: number, scope: TripPoScope, revision: number) {
+  const bales = await query(
+    tx,
+    sql`
+    SELECT bale_id AS "baleId",article_code AS "articleCode",product_name AS "productName",
+           weight_kg::text AS "weightKg",line_total::text AS "lineTotal"
+      FROM factory_dispatch_trip_financial_bales
+     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
+       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+       AND snapshot_revision=${revision}
+     ORDER BY bale_id
+  `
+  );
+  const charges = await query(
+    tx,
+    sql`
+    SELECT id,name,kind,amount::text,currency,erp_charge_type AS "erpChargeType",
+           locked_at AS "lockedAt"
+      FROM factory_dispatch_trip_charges
+     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
+       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+       AND revision=${revision}
+     ORDER BY id
+  `
+  );
+  return { charges, bales };
+}
+
 export async function findTripPoExportTx(
   tx: ExecuteTx,
   scope: TripPoScope,
@@ -281,4 +230,67 @@ export async function findTripPoExportTx(
             : {},
       }
     : null;
+}
+
+async function verifyTripPostingTx(tx:ExecuteTx,scope:TripPoScope,financialId:number,revision:number,f: Record<string,unknown>){
+  const [posted] = await query(
+    tx,
+    sql`
+    SELECT source_fingerprint AS "sourceFingerprint",amount::text,voucher_ids AS "voucherIds"
+      FROM factory_dispatch_trip_postings
+     WHERE financial_id=${financialId} AND company_id=${scope.companyId}
+       AND order_id=${scope.orderId} AND dispatch_id=${scope.dispatchId}
+       AND kind='POST' AND posting_revision=${revision} LIMIT 1
+  `
+  );
+  if (
+    !posted ||
+    String(posted.sourceFingerprint) !== String(f.sourceFingerprint) ||
+    new MoneyDecimal(String(posted.amount)).cmp(new MoneyDecimal(String(f.customerTotal))) !== 0 ||
+    !Array.isArray(posted.voucherIds)
+  ) {
+    throw new TripPoExportError("PO_POSTING_UNVERIFIED", "Original trip accounting posting evidence is incomplete");
+  }
+  // Do not export a trip whose recorded source voucher was removed: financial
+  // status alone cannot establish a valid supplier invoice source.
+  const ids = posted.voucherIds.map((v) => idNumber(v, "Posted voucher ID"));
+  if (ids.length) {
+    const [voucherStatus] = await query(
+      tx,
+      sql`
+      SELECT COUNT(*)::int AS count FROM vouchers
+       WHERE company_id=${scope.companyId}
+         AND id IN (${sql.join(
+           ids.map((v) => sql`${v}`),
+           sql`,`
+         )})
+         AND deleted_at IS NULL AND COALESCE(optional, FALSE)=FALSE
+    `
+    );
+    if (Number(voucherStatus?.count) !== ids.length) {
+      throw new TripPoExportError("PO_POSTED_VOUCHER_MISSING", "Trip accounting vouchers are not all live");
+    }
+  }
+}
+async function verifyUniqueTripBalesTx(tx: ExecuteTx, scope: TripPoScope) {
+  const [duplicates] = await query(
+    tx,
+    sql`
+    SELECT b.bale_id
+      FROM factory_dispatch_trip_financial_bales b
+      JOIN factory_dispatch_trip_financials f
+        ON f.id=b.financial_id AND f.company_id=b.company_id
+       AND f.order_id=b.order_id AND f.dispatch_id=b.dispatch_id
+     WHERE b.company_id=${scope.companyId} AND b.order_id=${scope.orderId}
+       AND b.snapshot_revision=f.snapshot_revision
+       AND f.status IN ('POSTED','CONSOLIDATED')
+     GROUP BY b.bale_id HAVING COUNT(DISTINCT f.dispatch_id) > 1 LIMIT 1
+  `
+  );
+  if (duplicates) {
+    throw new TripPoExportError(
+      "PO_OVERLAPPING_TRIP_BALES",
+      "A bale is financially allocated to more than one trip; resolve this before exporting"
+    );
+  }
 }

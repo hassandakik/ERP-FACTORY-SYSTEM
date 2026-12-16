@@ -61,13 +61,7 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
     lineRules,
   } = useSalesReportDetailModel();
 
-  // Stock Query is scoped to the active company. Never link another company's item into that scope.
-  const stockQueryHref = (item: SalesReportItem) => {
-    if (!stockQueryEnabled || !selectedCompanyId || !Number.isSafeInteger(item.stockItemId) || item.stockItemId <= 0)
-      return undefined;
-    if ((allCompanies || item.companyId !== undefined) && item.companyId !== selectedCompanyId) return undefined;
-    return `/stock-query/${item.stockItemId}`;
-  };
+  const stockQueryHref = makeStockQueryHref(stockQueryEnabled,selectedCompanyId,allCompanies);
 
   const hasVisibleSales = viewMode === "items" ? itemGroups.length > 0 : voucherGroups.length > 0;
 
@@ -145,16 +139,7 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
 
           {/* By-Sale table */}
           {viewMode === "bySale" && (
-            <SalesReportBySaleView
-              allCompanies={allCompanies}
-              voucherGroups={voucherGroups}
-              stockQueryHref={stockQueryHref}
-              expandedVouchers={expandedVouchers}
-              toggleVoucher={toggleVoucher}
-              col={col}
-              plFilter={plFilter}
-              formatAmount={formatAmount}
-            />
+            renderSalesReportBySaleView(allCompanies, voucherGroups, stockQueryHref, expandedVouchers, toggleVoucher, col, plFilter, formatAmount)
           )}
 
           {/* Item-grouped table */}
@@ -180,16 +165,7 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
                   formatAmount={formatAmount}
                 />
 
-                <SalesReportItemMobileView
-                  itemGroups={itemGroups}
-                  expandedItems={expandedItems}
-                  toggleItem={toggleItem}
-                  multipleLocations={multipleLocations}
-                  locationColorMap={locationColorMap}
-                  formatAmount={formatAmount}
-                  expandedLocations={expandedLocations}
-                  toggleLocation={toggleLocation}
-                />
+                {renderSalesReportItemMobileView(itemGroups, expandedItems, toggleItem, multipleLocations, locationColorMap, formatAmount, expandedLocations, toggleLocation)}
               </CardContent>
             </Card>
           )}
@@ -197,4 +173,67 @@ export default function SalesReportDetail({ stockQueryEnabled = true }: { stockQ
       )}
     </div>
   );
+}
+
+function renderSalesReportItemMobileView(
+  itemGroups: import("./types").ItemGroup[],
+  expandedItems: Set<string>,
+  toggleItem: ReturnType<typeof useSalesReportDetailModel>["toggleItem"],
+  multipleLocations: boolean,
+  locationColorMap: ReturnType<typeof useSalesReportDetailModel>["locationColorMap"],
+  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"],
+  expandedLocations: Set<string>,
+  toggleLocation: ReturnType<typeof useSalesReportDetailModel>["toggleLocation"]
+) {
+  return (
+    <SalesReportItemMobileView
+      itemGroups={itemGroups}
+      expandedItems={expandedItems}
+      toggleItem={toggleItem}
+      multipleLocations={multipleLocations}
+      locationColorMap={locationColorMap}
+      formatAmount={formatAmount}
+      expandedLocations={expandedLocations}
+      toggleLocation={toggleLocation}
+    />
+  );
+}
+
+function renderSalesReportBySaleView(
+  allCompanies: boolean,
+  voucherGroups: ReturnType<typeof useSalesReportDetailModel>["voucherGroups"],
+  stockQueryHref: (item: SalesReportItem) => string | undefined,
+  expandedVouchers: Set<number>,
+  toggleVoucher: (id: number) => void,
+  col: ReturnType<typeof useSalesReportDetailModel>["col"],
+  plFilter: ReturnType<typeof useSalesReportDetailModel>["plFilter"],
+  formatAmount: ReturnType<typeof useSalesReportDetailModel>["formatAmount"]
+) {
+  return (
+    <SalesReportBySaleView
+      allCompanies={allCompanies}
+      voucherGroups={voucherGroups}
+      stockQueryHref={stockQueryHref}
+      expandedVouchers={expandedVouchers}
+      toggleVoucher={toggleVoucher}
+      col={col}
+      plFilter={plFilter}
+      formatAmount={formatAmount}
+    />
+  );
+}
+
+function makeStockQueryHref(
+  stockQueryEnabled: boolean,
+  selectedCompanyId: ReturnType<typeof useSalesReportDetailModel>["selectedCompanyId"],
+  allCompanies: boolean
+) {
+  // Stock Query is scoped to the active company. Never link another company's item into that scope.
+  const stockQueryHref = (item: SalesReportItem) => {
+    if (!stockQueryEnabled || !selectedCompanyId || !Number.isSafeInteger(item.stockItemId) || item.stockItemId <= 0)
+      return undefined;
+    if ((allCompanies || item.companyId !== undefined) && item.companyId !== selectedCompanyId) return undefined;
+    return `/stock-query/${item.stockItemId}`;
+  };
+  return stockQueryHref;
 }

@@ -77,33 +77,7 @@ export function useProductionComparisonFilters() {
   });
 
   // Worker categories — the filter only offers the pressing-team workers.
-  const { data: workerCategories = [] } = useQuery<{ id: number; name: string; workerIds: number[] }[]>({
-    queryKey: companyQueryKey("/api/factory/worker-categories", companyId, role),
-    enabled: Boolean(companyId),
-    placeholderData: () => undefined,
-    staleTime: 60_000,
-    queryFn: async () => {
-      const r = await fetch("/api/factory/worker-categories", { credentials: "include" });
-      if (!r.ok) throw new Error("Failed to load worker categories");
-      return r.json();
-    },
-  });
-
-  // Only workers belonging to a "pressing" category are selectable.  When no such
-  // category exists yet, fall back to every active worker so the filter still works.
-  const workerOptions = useMemo(() => {
-    const pressingIds = new Set<number>();
-    for (const cat of workerCategories) {
-      if (!(cat.name || "").toLowerCase().includes("pressing")) continue;
-      for (const id of Array.isArray(cat.workerIds) ? cat.workerIds : []) pressingIds.add(Number(id));
-    }
-    const active = workers.filter((w) => w.active !== false);
-    const pool = pressingIds.size > 0 ? active.filter((w) => pressingIds.has(w.id)) : active;
-    return pool
-      .slice()
-      .sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""))
-      .map((w) => ({ value: String(w.id), label: w.fullName }));
-  }, [workers, workerCategories]);
+  const workerOptions = useWorkerOptions(companyId, role, workers);
 
   const arabicNameByArticle = useMemo(() => {
     const map = new Map<string, string>();
@@ -207,4 +181,39 @@ export function useProductionComparisonFilters() {
     qA,
     qB,
   };
+}
+
+function useWorkerOptions(
+  companyId: number | undefined,
+  role: string | null,
+  workers: { id: number; fullName: string; active?: boolean }[]
+) {
+  const { data: workerCategories = [] } = useQuery<{ id: number; name: string; workerIds: number[] }[]>({
+    queryKey: companyQueryKey("/api/factory/worker-categories", companyId, role),
+    enabled: Boolean(companyId),
+    placeholderData: () => undefined,
+    staleTime: 60000,
+    queryFn: async () => {
+      const r = await fetch("/api/factory/worker-categories", { credentials: "include" });
+      if (!r.ok) throw new Error("Failed to load worker categories");
+      return r.json();
+    },
+  });
+
+  // Only workers belonging to a "pressing" category are selectable.  When no such
+  // category exists yet, fall back to every active worker so the filter still works.
+  const workerOptions = useMemo(() => {
+    const pressingIds = new Set<number>();
+    for (const cat of workerCategories) {
+      if (!(cat.name || "").toLowerCase().includes("pressing")) continue;
+      for (const id of Array.isArray(cat.workerIds) ? cat.workerIds : []) pressingIds.add(Number(id));
+    }
+    const active = workers.filter((w) => w.active !== false);
+    const pool = pressingIds.size > 0 ? active.filter((w) => pressingIds.has(w.id)) : active;
+    return pool
+      .slice()
+      .sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""))
+      .map((w) => ({ value: String(w.id), label: w.fullName }));
+  }, [workers, workerCategories]);
+  return workerOptions;
 }

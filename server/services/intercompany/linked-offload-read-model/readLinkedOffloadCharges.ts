@@ -111,15 +111,7 @@ export async function readLinkedOffloadCharges(
       : null;
 
   const live =
-    localVoucherId === null
-      ? null
-      : await readLiveLocalCharges({
-          companyId,
-          tradeId,
-          voucherId: localVoucherId,
-          booked,
-          containerNumber,
-        });
+    await loadLive(localVoucherId, companyId, tradeId, booked, containerNumber);
   const duties = sumMoney(
     (booked ?? [])
       .filter((row) => row.kind === "duties")
@@ -189,6 +181,24 @@ export async function readLinkedOffloadCharges(
       total: importTotal.toNumber(),
     },
   };
+}
+
+async function loadLive(
+  localVoucherId: number | null,
+  companyId: number,
+  tradeId: number,
+  booked: { kind: "duties" | "transport" | "additional"; amount: string; description: string }[] | null,
+  containerNumber: string
+) {
+  return localVoucherId === null
+    ? null
+    : await readLiveLocalCharges({
+        companyId,
+        tradeId,
+        voucherId: localVoucherId,
+        booked,
+        containerNumber,
+      });
 }
 
 async function readLiveLocalCharges(input: {

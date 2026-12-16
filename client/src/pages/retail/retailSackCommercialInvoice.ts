@@ -80,7 +80,7 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     const qty = Number(cellText(row[col("qty")]));
     const unit = cents(row[col("price/bale")], "price per bale on row " + (i + 1));
     const total = cents(row[col("total")], "total on row " + (i + 1));
-    if (!articleCode || !name || !Number.isSafeInteger(qty) || qty < 1 || unit < 0 || total !== qty * unit)
+    if (hasInvalidBaleAmounts(articleCode, name, qty, unit, total))
       throw new Error("Invalid bale line on row " + (i + 1));
     quantity += qty;
     goodsCents += total;
@@ -89,6 +89,18 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
     lines.push({ articleCode, name, quantity: qty, unitCost: unit / 100, total: total / 100 });
   }
   if (!lines.length || totalsIndex < 0) throw new Error("Invoice bale lines or reconciled Totals row missing");
+const {chargeCents,grandTotal}=reconcileInvoiceCharges(rows,totalsIndex,col,goodsCents);
+  return {
+    reference,
+    date,
+    lines,
+    quantity,
+    subtotal: goodsCents / 100,
+    charges: chargeCents / 100,
+    total: grandTotal / 100,
+  };
+
+function reconcileInvoiceCharges(rows:unknown[][],totalsIndex:number,col:(key:string)=>number,goodsCents:number){
   let chargeCents = 0;
   let subtotalSeen = false;
   let grandTotal: number | null = null;
@@ -105,17 +117,10 @@ export function parseSackCommercialInvoice(rows: unknown[][]): SackCommercialInv
       chargeCents += cents(row[col("total")], "invoice charge");
     }
   }
-  if (!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || grandTotal < 0 || grandTotal > 1e12)
+ if(!subtotalSeen || grandTotal === null || grandTotal !== goodsCents + chargeCents || grandTotal < 0 || grandTotal > 1e12)
     throw new Error("Invoice grand total does not reconcile with goods and additional charges");
-  return {
-    reference,
-    date,
-    lines,
-    quantity,
-    subtotal: goodsCents / 100,
-    charges: chargeCents / 100,
-    total: grandTotal / 100,
-  };
+return {chargeCents,grandTotal};
+}
 }
 
 export type InvoicePhysicalSack = {
@@ -126,6 +131,10 @@ export type InvoicePhysicalSack = {
   allocatedCents: number;
 };
 export type SackInvoiceBatch = { invoice: SackCommercialInvoice; sacks: InvoicePhysicalSack[] };
+
+function hasInvalidBaleAmounts(articleCode: string, name: string, qty: number, unit: number, total: number) {
+  return !articleCode || !name || !Number.isSafeInteger(qty) || qty < 1 || unit < 0 || total !== qty * unit;
+}
 
 export function buildSackInvoiceBatch(invoice: SackCommercialInvoice): SackInvoiceBatch {
   if (invoice.quantity > MAX_INVOICE_SACKS)

@@ -3,17 +3,7 @@ import type { ArticleRow, Props } from "./types";
 import { useCreateProformaV5Handlers } from "./useCreateProformaV5Handlers";
 
 export function useCreateProformaV5Model({ open, onClose, articleRows: allArticleRows, onSuccess }: Props) {
-  const articleRows = useMemo(() => {
-    // A stored IN_STOCK flag can include bales already scanned into orders.
-    // Use the authoritative physical count and avoid duplicate article codes.
-    const seen = new Set<string>();
-    return allArticleRows.filter((row) => {
-      const code = row.articleCode.trim().toLowerCase();
-      if (typeof row.currentStock !== "number" || !Number.isFinite(row.currentStock) || row.currentStock < 0 || seen.has(code)) return false;
-      seen.add(code);
-      return true;
-    });
-  }, [allArticleRows]);
+  const articleRows = useArticleRows(allArticleRows);
   const createProformaV5Handlers = useCreateProformaV5Handlers(open, onClose, articleRows, onSuccess);
   const {
     hs,
@@ -29,13 +19,6 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
 
   const map = hs.productMap();
   const n = hs.sendToLoading ? hs.containerNames.length : 0;
-
-  function isGarbageOrWipers(row: ArticleRow) {
-    const category = row.categoryName?.trim().toLowerCase();
-    if (category) return category === "wipers" || category === "garbage";
-    const name = row.productName.toLowerCase();
-    return name.includes("wiper") || name.includes("garbage");
-  }
 
   // Zero-stock rows are opt-in for every balance/search/catalog filter.
   const zeroItemCount = articleRows.filter((row) => row.currentStock === 0).length;
@@ -113,14 +96,10 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
 
   const visibleTotalBalance = visibleRows.reduce((s, r) => s + r.freeToPromise, 0);
 
+  const proformaDetails = { customerId: hs.customerId, setCustomerId: hs.setCustomerId, proformaName: hs.proformaName, setProformaName: hs.setProformaName, destination: hs.destination, setDestination: hs.setDestination };
   return {
     articleRows,
-    customerId: hs.customerId,
-    setCustomerId: hs.setCustomerId,
-    proformaName: hs.proformaName,
-    setProformaName: hs.setProformaName,
-    destination: hs.destination,
-    setDestination: hs.setDestination,
+    ...proformaDetails,
     isActive: hs.isActive,
     setIsActive: hs.setIsActive,
     quantities: hs.quantities,
@@ -183,3 +162,30 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
     visibleTotalBalance,
   };
 }
+
+function useArticleRows(allArticleRows: ArticleRow[]) {
+  return useMemo(() => {
+    // A stored IN_STOCK flag can include bales already scanned into orders.
+    // Use the authoritative physical count and avoid duplicate article codes.
+    const seen = new Set<string>();
+    return allArticleRows.filter((row) => {
+      const code = row.articleCode.trim().toLowerCase();
+      if (
+        typeof row.currentStock !== "number" ||
+        !Number.isFinite(row.currentStock) ||
+        row.currentStock < 0 ||
+        seen.has(code)
+      )
+        return false;
+      seen.add(code);
+      return true;
+    });
+  }, [allArticleRows]);
+}
+
+  function isGarbageOrWipers(row: ArticleRow) {
+    const category = row.categoryName?.trim().toLowerCase();
+    if (category) return category === "wipers" || category === "garbage";
+    const name = row.productName.toLowerCase();
+    return name.includes("wiper") || name.includes("garbage");
+  }

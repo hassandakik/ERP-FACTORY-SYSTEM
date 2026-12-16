@@ -110,71 +110,8 @@ export function RetailInventoryOverview({
           {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
-        {metrics.map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
-            <span className={cn("mb-2 inline-flex rounded-lg p-2", tone)}>
-              <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-            </span>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="break-words text-lg font-bold tabular-nums sm:text-2xl">{loading ? "…" : (value ?? "—")}</p>
-          </div>
-        ))}
-      </div>
-      <div className="rounded-xl border bg-card p-3 sm:p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-primary" />
-          <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
-        </div>
-        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[{ id: 0, name: "All locations", code: "Company total" }, ...locations].map((location) => {
-            const id = location.id === 0 ? "" : String(location.id);
-            const stock =
-              location.id === 0 ? overview : overview?.locations.find((entry) => entry.locationId === location.id);
-            const isActive = locationId === id;
-            return (
-              <div key={location.id} className="relative min-w-0">
-                <button
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => onLocation(id)}
-                  className={cn(
-                    "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    canManageLocations && location.id !== 0 && "pe-12",
-                    isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
-                  )}
-                >
-                  <span className="block truncate text-sm font-semibold">{location.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
-                  <span className="mt-2 block text-sm font-semibold tabular-nums">
-                    {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
-                  </span>
-                  <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                    {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
-                  </span>
-                </button>
-                {canManageLocations && location.id !== 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute end-1 top-1 h-8 w-8"
-                    aria-label={`Manage location ${location.name} (${location.code})`}
-                    title="Rename or delete location"
-                    data-testid={`manage-retail-location-${location.id}`}
-                    onClick={() => {
-                      setEditing(location);
-                      setDeleteMode(false);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {renderRetailInventoryOverviewDiv(metrics, loading)}
+      {renderRenameOrDeleteLocation(t, locations, overview, locationId, onLocation, canManageLocations, formatDisplayUsd, setEditing, setDeleteMode)}
       <RetailLocationManageDialog
         editing={editing}
         open={!!editing && canManageLocations}
@@ -186,5 +123,101 @@ export function RetailInventoryOverview({
         onDelete={() => (editing ? mutation.mutateAsync({ location: editing, remove: true }) : Promise.resolve())}
       />
     </section>
+  );
+}
+
+function renderRenameOrDeleteLocation(
+  t: ReturnType<
+    typeof useModuleTranslation<
+      typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
+    >
+  >["t"],
+  locations: Location[],
+  overview: RetailCatalogOverview | undefined,
+  locationId: string,
+  onLocation: (id: string) => void,
+  canManageLocations: boolean,
+  formatDisplayUsd: (
+    amount: number | string | null | undefined,
+    minimumFractionDigits?: number,
+    maximumFractionDigits?: number
+  ) => string,
+  setEditing: React.Dispatch<React.SetStateAction<Location | null>>,
+  setDeleteMode: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return (
+    <div className="rounded-xl border bg-card p-3 sm:p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <MapPin className="h-4 w-4 text-primary" />
+        <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
+      </div>
+      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {[{ id: 0, name: "All locations", code: "Company total" }, ...locations].map((location) => {
+          const id = location.id === 0 ? "" : String(location.id);
+          const stock =
+            location.id === 0 ? overview : overview?.locations.find((entry) => entry.locationId === location.id);
+          const isActive = locationId === id;
+          return (
+            <div key={location.id} className="relative min-w-0">
+              <button
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => onLocation(id)}
+                className={cn(
+                  "w-full min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  canManageLocations && location.id !== 0 && "pe-12",
+                  isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
+                )}
+              >
+                <span className="block truncate text-sm font-semibold">{location.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{location.code}</span>
+                <span className="mt-2 block text-sm font-semibold tabular-nums">
+                  {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
+                </span>
+                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
+                  {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
+                </span>
+              </button>
+              {canManageLocations && location.id !== 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute end-1 top-1 h-8 w-8"
+                  aria-label={`Manage location ${location.name} (${location.code})`}
+                  title="Rename or delete location"
+                  data-testid={`manage-retail-location-${location.id}`}
+                  onClick={() => {
+                    setEditing(location);
+                    setDeleteMode(false);
+                  }}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function renderRetailInventoryOverviewDiv(
+  metrics: { label: string; value: React.ReactNode; icon: typeof Boxes; tone: string }[],
+  loading: boolean
+) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      {metrics.map(({ label, value, icon: Icon, tone }) => (
+        <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
+          <span className={cn("mb-2 inline-flex rounded-lg p-2", tone)}>
+            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+          </span>
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="break-words text-lg font-bold tabular-nums sm:text-2xl">{loading ? "…" : (value ?? "—")}</p>
+        </div>
+      ))}
+    </div>
   );
 }

@@ -63,14 +63,15 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
   const original = new Map(proof.evidence.map((row) => [row.stockItemId, row]));
   for (const item of proof.plan) {
     const archived = original.get(item.stockItemId);
-    if (
-      !archived || !new MoneyDecimal(item.settlementVariance).isZero() ||
+    const hasInvalidSettlement = () => (!archived || !new MoneyDecimal(item.settlementVariance).isZero() ||
       !new MoneyDecimal(item.shortageAdded).isZero() ||
       new MoneyDecimal(archived.before.quantity).lt(0) ||
       item.before.quantity !== archived.after.quantity || item.before.totalValue !== archived.after.totalValue ||
       item.before.costMemory !== archived.after.costMemory ||
       item.after.quantity !== archived.before.quantity || item.after.totalValue !== archived.before.totalValue ||
-      item.after.costMemory !== archived.before.costMemory
+      item.after.costMemory !== archived.before.costMemory);
+    if (
+      hasInvalidSettlement()
     ) {
       refuse("The receipt's exact original stock value or quantity no longer matches. Nothing was reversed.");
     }

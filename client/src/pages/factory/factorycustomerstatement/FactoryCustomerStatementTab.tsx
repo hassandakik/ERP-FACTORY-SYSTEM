@@ -63,16 +63,7 @@ export function FactoryCustomerStatementTab({
 }) {
   return (
     <TabsContent value="statement">
-      <FactoryCustomerStatementFilters
-        filterDestination={filterDestination}
-        setFilterDestination={setFilterDestination}
-        filterDateFrom={filterDateFrom}
-        filterDateTo={filterDateTo}
-        setFilterDateFrom={setFilterDateFrom}
-        setFilterDateTo={setFilterDateTo}
-        hasFilters={hasFilters}
-        rowCount={{ visible: filteredHistory.length, total: statement.balanceHistory.length }}
-      />
+      {renderFactoryCustomerStatementFilters(filterDestination, setFilterDestination, filterDateFrom, filterDateTo, setFilterDateFrom, setFilterDateTo, hasFilters, filteredHistory, statement)}
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -135,6 +126,31 @@ export function FactoryCustomerStatementTab({
         )}
       </div>
     </TabsContent>
+  );
+}
+
+function renderFactoryCustomerStatementFilters(
+  filterDestination: string,
+  setFilterDestination: React.Dispatch<React.SetStateAction<string>>,
+  filterDateFrom: string,
+  filterDateTo: string,
+  setFilterDateFrom: React.Dispatch<React.SetStateAction<string>>,
+  setFilterDateTo: React.Dispatch<React.SetStateAction<string>>,
+  hasFilters: string,
+  filteredHistory: BalanceEntry[],
+  statement: StatementData
+) {
+  return (
+    <FactoryCustomerStatementFilters
+      filterDestination={filterDestination}
+      setFilterDestination={setFilterDestination}
+      filterDateFrom={filterDateFrom}
+      filterDateTo={filterDateTo}
+      setFilterDateFrom={setFilterDateFrom}
+      setFilterDateTo={setFilterDateTo}
+      hasFilters={hasFilters}
+      rowCount={{ visible: filteredHistory.length, total: statement.balanceHistory.length }}
+    />
   );
 }
 

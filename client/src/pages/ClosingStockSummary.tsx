@@ -91,28 +91,7 @@ export default function ClosingStockSummary() {
   const [showCarryForwardDialog, setShowCarryForwardDialog] = useState(false);
   const [asOfDate, setAsOfDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
 
-  const carryForwardMutation = useMutation({
-    mutationFn: async (date: string) => {
-      const response = await apiRequest("POST", "/api/reports/carryforward-closing-stock", { asOfDate: date });
-      return response.json();
-    },
-    onSuccess: (result) => {
-      toast({ title: "Saved", description: result.message });
-      setShowCarryForwardDialog(false);
-      void invalidateErpDataFamilies(queryClient, [
-        "/api/reports/closing-stock-summary",
-        "/api/reports/opening-stock-summary",
-      ]);
-    },
-    onError: (error: MutationError) => {
-      if (error._handledGlobally) return;
-      toast({
-        title: "Failed",
-        description: error.message || "Failed to carry forward closing stock",
-        variant: "destructive",
-      });
-    },
-  });
+  const carryForwardMutation = useCarryForwardMutation(toast, setShowCarryForwardDialog);
 
   const allGroups = data?.stockGroups ?? [];
   const groups = useLoadedTableColumnMenus(
@@ -235,23 +214,7 @@ export default function ClosingStockSummary() {
         />
       )}
       <Card className="overflow-hidden">
-        <div className="bg-primary text-primary-foreground">
-          <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
-            <div>Particulars</div>
-            <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
-              Closing Balance
-            </div>
-            <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">
-              Quantity
-            </div>
-          </div>
-          <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
-            <div />
-            <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
-            <div className="hidden text-end sm:block">Rate</div>
-            <div className="hidden text-end sm:block">Value</div>
-          </div>
-        </div>
+        {renderClosingStockSummaryDiv()}
 
         <ClosingStockGroupRows
           isLoading={isLoading}
@@ -279,6 +242,54 @@ export default function ClosingStockSummary() {
         ) : null}
       </Card>
     </ErpPage>
+  );
+}
+
+function useCarryForwardMutation(
+  toast: ReturnType<typeof useToast>["toast"],
+  setShowCarryForwardDialog: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  return useMutation({
+    mutationFn: async (date: string) => {
+      const response = await apiRequest("POST", "/api/reports/carryforward-closing-stock", { asOfDate: date });
+      return response.json();
+    },
+    onSuccess: (result) => {
+      toast({ title: "Saved", description: result.message });
+      setShowCarryForwardDialog(false);
+      void invalidateErpDataFamilies(queryClient, [
+        "/api/reports/closing-stock-summary",
+        "/api/reports/opening-stock-summary",
+      ]);
+    },
+    onError: (error: MutationError) => {
+      if (error._handledGlobally) return;
+      toast({
+        title: "Failed",
+        description: error.message || "Failed to carry forward closing stock",
+        variant: "destructive",
+      });
+    },
+  });
+}
+
+function renderClosingStockSummaryDiv() {
+  return (
+    <div className="bg-primary text-primary-foreground">
+      <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
+        <div>Particulars</div>
+        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+          Closing Balance
+        </div>
+        <div className="border-s border-primary-foreground/30 ps-2 text-end sm:hidden phone-land:block">Quantity</div>
+      </div>
+      <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-4 phone-land:grid-cols-2 sm:px-3">
+        <div />
+        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
+        <div className="hidden text-end sm:block">Rate</div>
+        <div className="hidden text-end sm:block">Value</div>
+      </div>
+    </div>
   );
 }
 

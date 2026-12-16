@@ -199,9 +199,9 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       if (exportRequest.current === controller) exportRequest.current = null;
     }
   };
+  const inventoryStatus = { inventoryPage, isInventoryError, inventoryRows, inventoryTotal, inventoryTotalPages, inventoryComplete, loadingFullInventory, loadAllInventory, isFetchingInventory, refetchInventory };
   return {
-    inventoryPage,
-    isInventoryError,
+    ...inventoryStatus,
     drillGroup,
     filteredAll,
     formatAmount,
@@ -209,23 +209,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     handleExport,
     headerActions,
     includeZero,
-    inventoryRows,
-    inventoryTotal,
-    inventoryTotalPages,
     filtersReady,
-    inventoryComplete,
     filterLoadError,
-    loadingFullInventory,
-    loadAllInventory,
     costFieldsAllowed,
     filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
     isDrillMode,
-    isFetchingInventory,
     isLoading,
     isLoadingOtw,
     loadedOtwCount,
     otwContainers,
-    refetchInventory,
     search,
     setIncludeZero,
     setSearch,

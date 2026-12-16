@@ -94,7 +94,7 @@ export async function deduplicateQueue(): Promise<void> {
 // ─── Main Sync Entry Point ────────────────────────────────────────────────────
 
 export async function runSync(): Promise<void> {
-  if (OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) {
+  if (isOfflineQueueEnabled()) {
     if (syncInProgress) return;
     syncInProgress = true;
     emitSyncEvent({ syncing: true });
@@ -102,9 +102,7 @@ export async function runSync(): Promise<void> {
       // The legacy localStorage/IDB replay engines are intentionally excluded
       // from the new offline mode: they do not have universal exactly-once
       // protection and may have no trustworthy actor identity.
-      const result = OFFLINE_MODE_ENABLED
-        ? await (await import("./offline/durableOutbox")).deliverOfflineOperations()
-        : { conflicts: 0 };
+      const result = await loadResult();
       // Standalone browser offline mode: operations saved on this laptop go
       // straight to the cloud, each confirmed by its own receipt.
       const { syncBrowserOperations } = await import("./offline/browserSync");
@@ -206,4 +204,14 @@ export async function runSync(): Promise<void> {
   if (authFailed) {
     window.location.href = "/login";
   }
+}
+
+function isOfflineQueueEnabled() {
+  return OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED;
+}
+
+async function loadResult() {
+  return OFFLINE_MODE_ENABLED
+    ? await (await import("./offline/durableOutbox")).deliverOfflineOperations()
+    : { conflicts: 0 };
 }

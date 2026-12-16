@@ -181,24 +181,7 @@ export default function FactoryFinalizedSaleReturns() {
       <div className="space-y-2 border-t pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{copy.history}</h3>
-          {!historyQuery.isFetching && !historyQuery.isError && historyQuery.data && <RowsExportMenu
-            title="Sale Returns History"
-            rows={filteredHistory}
-            columns={[
-              {
-                header: copy.dateInvoice,
-                value: (row) =>
-                  new Date(row.returnedAt).toLocaleString() + " " + row.invoiceNumber + " / " + row.containerNumber,
-              },
-              { header: copy.name, value: (row) => row.productName },
-              { header: copy.articleCode, value: (row) => row.articleCode },
-              { header: copy.totalRemoved, value: (row) => row.quantity, type: "number" },
-              { header: copy.references, value: (row) => row.baleReferences },
-              { header: copy.userReason, value: (row) => [row.returnedBy, row.reason].filter(Boolean).join(" — ") },
-            ]}
-            resource="factory.customer_orders"
-            data-testid="button-export-sale-returns-history"
-          />}
+          {!historyQuery.isFetching && !historyQuery.isError && historyQuery.data && renderSaleReturnsHistory(filteredHistory, copy)}
         </div>
         <Input aria-label="Search return history" value={historySearch} onChange={e => { setHistorySearch(e.target.value); setHistoryPage(1); }} placeholder="Search all return history" />
         {historyQuery.isError && <p role="alert" className="text-destructive">{historyQuery.error?.message} <Button variant="outline" size="sm" onClick={() => void historyQuery.refetch()}>Retry</Button></p>}
@@ -247,5 +230,31 @@ export default function FactoryFinalizedSaleReturns() {
         </div>
       </div>
     </div>
+  );
+}
+
+function renderSaleReturnsHistory(
+  filteredHistory: ReturnType<typeof useFactoryFinalizedSaleReturnsState>["history"],
+  copy: ReturnType<typeof useFactoryFinalizedSaleReturnsState>["copy"]
+) {
+  return (
+    <RowsExportMenu
+      title="Sale Returns History"
+      rows={filteredHistory}
+      columns={[
+        {
+          header: copy.dateInvoice,
+          value: (row) =>
+            new Date(row.returnedAt).toLocaleString() + " " + row.invoiceNumber + " / " + row.containerNumber,
+        },
+        { header: copy.name, value: (row) => row.productName },
+        { header: copy.articleCode, value: (row) => row.articleCode },
+        { header: copy.totalRemoved, value: (row) => row.quantity, type: "number" },
+        { header: copy.references, value: (row) => row.baleReferences },
+        { header: copy.userReason, value: (row) => [row.returnedBy, row.reason].filter(Boolean).join(" — ") },
+      ]}
+      resource="factory.customer_orders"
+      data-testid="button-export-sale-returns-history"
+    />
   );
 }

@@ -129,12 +129,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       const owed = round2(-netPositionPartyValue(party) + restoredOpening);
       if (Math.abs(owed) < 0.01) continue;
       const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
-      const base = {
-        name: shared?.name ?? party.name,
-        code: shared?.code ?? party.code ?? "",
-        partyKind: "supplier" as const,
-        partyId: party.id,
-      };
+      const base = buildBase(shared, party);
       if (owed > 0) onUs.push({ ...base, value: owed, category: "Supplier" });
       else forUs.push({ ...base, value: -owed, category: "Supplier Overpayment" });
     }
@@ -237,21 +232,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
     const workers =
-      options.canonicalErpPayroll && options.employees === "erp"
-        ? await readErpWorkerAdvanceBalance(companyId, asOf)
-        : options.employees === "erp" && !asOf
-          ? round2(
-              Number(
-                (
-                  await db.execute(sql`
-          SELECT COALESCE(SUM(remaining_balance::numeric), 0) AS outstanding
-          FROM salary_advances
-          WHERE company_id = ${companyId} AND fully_paid = false
-        `)
-                ).rows[0]?.outstanding ?? 0
-              )
-            )
-          : round2(workersDr.toNumber());
+      await loadWorkers(options, companyId, asOf, workersDr);
     if (workers > 0) {
       forUs.push({
         name: "Worker Advances (Prepaid)",
@@ -301,4 +282,36 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     }
   }
   return { forUs, onUs, memo, customerLedgerIds, payrollSigned };
+}
+
+async function loadWorkers(
+  options: NetPositionPartyOptions,
+  companyId: number,
+  asOf: string | null,
+  workersDr: import("decimal.js").Decimal
+) {
+  return options.canonicalErpPayroll && options.employees === "erp"
+    ? await readErpWorkerAdvanceBalance(companyId, asOf)
+    : options.employees === "erp" && !asOf
+      ? round2(
+          Number(
+            (
+              await db.execute(sql`
+          SELECT COALESCE(SUM(remaining_balance::numeric), 0) AS outstanding
+          FROM salary_advances
+          WHERE company_id = ${companyId} AND fully_paid = false
+        `)
+            ).rows[0]?.outstanding ?? 0
+          )
+        )
+      : round2(workersDr.toNumber());
+}
+
+function buildBase(shared: { name: string; code: string } | undefined, party: PartyBalance) {
+  return {
+    name: shared?.name ?? party.name,
+    code: shared?.code ?? party.code ?? "",
+    partyKind: "supplier" as const,
+    partyId: party.id,
+  };
 }

@@ -91,9 +91,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {canAccess("pos") ? (
         <Route path="/pos">{() => <POSPage />}</Route>
       ) : (
-        <Route path="/pos">
-          <Redirect replace to="/tracking" />
-        </Route>
+        renderRoute()
       )}
       {canAccess("pos") ? (
         <Route path="/pos/edit/:id">{(params) => <POS editVoucherId={params.id} />}</Route>
@@ -296,5 +294,13 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       )}
       {erpStockReportAndAdminRoutes({ canAccess, erpAccess, G, R })}
     </Switch>
+  );
+}
+
+function renderRoute() {
+  return (
+    <Route path="/pos">
+      <Redirect replace to="/tracking" />
+    </Route>
   );
 }

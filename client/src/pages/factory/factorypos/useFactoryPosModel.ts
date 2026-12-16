@@ -133,6 +133,7 @@ export function useFactoryPosModel() {
     txDate,
   });
 
+  const paymentControls = { currencyCode, setCurrencyCode, cashAccountId, setCashAccountId, paymentType, setPaymentType };
   return {
     // toolbar state
     locations,
@@ -140,15 +141,10 @@ export function useFactoryPosModel() {
     setLocationId,
     txDate,
     setTxDate,
-    currencyCode,
-    setCurrencyCode,
+    ...paymentControls,
     cashAccounts,
     accountOptionsLoading,
     accountOptionsError,
-    cashAccountId,
-    setCashAccountId,
-    paymentType,
-    setPaymentType,
     customerName,
     setCustomerName,
     allCustomers,

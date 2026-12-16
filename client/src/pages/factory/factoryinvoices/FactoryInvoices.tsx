@@ -84,25 +84,8 @@ export default function FactoryInvoices() {
         }}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Change loading customer</DialogTitle>
-            <DialogDescription>
-              Keep all existing loaded bales and container information. The current customer's proforma will be
-              unlinked; select a new proforma afterward if needed. Eligible posted dispatches will be corrected in accounting automatically.
-            </DialogDescription>
-          </DialogHeader>
-          <Select value={newCustomerId} onValueChange={setNewCustomerId}>
-            <SelectTrigger data-testid="select-new-loading-customer">
-              <SelectValue placeholder="Choose new customer" />
-            </SelectTrigger>
-            <SelectContent>
-              {customers.map((customer) => (
-                <SelectItem key={customer.id} value={String(customer.id)}>
-                  {customer.legalName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {renderDialogHeader()}
+          {renderSelectNewLoadingCustomer(newCustomerId, setNewCustomerId, customers)}
           <DialogFooter>
             <Button variant="outline" onClick={() => setChangingCustomerOrderId(null)}>
               Cancel
@@ -248,5 +231,39 @@ export default function FactoryInvoices() {
         </div>
       </div>
     </div>
+  );
+}
+
+function renderSelectNewLoadingCustomer(
+  newCustomerId: string,
+  setNewCustomerId: React.Dispatch<React.SetStateAction<string>>,
+  customers: ReturnType<typeof useFactoryInvoicesState>["customers"]
+) {
+  return (
+    <Select value={newCustomerId} onValueChange={setNewCustomerId}>
+      <SelectTrigger data-testid="select-new-loading-customer">
+        <SelectValue placeholder="Choose new customer" />
+      </SelectTrigger>
+      <SelectContent>
+        {customers.map((customer) => (
+          <SelectItem key={customer.id} value={String(customer.id)}>
+            {customer.legalName}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function renderDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Change loading customer</DialogTitle>
+      <DialogDescription>
+        Keep all existing loaded bales and container information. The current customer's proforma will be unlinked;
+        select a new proforma afterward if needed. Eligible posted dispatches will be corrected in accounting
+        automatically.
+      </DialogDescription>
+    </DialogHeader>
   );
 }

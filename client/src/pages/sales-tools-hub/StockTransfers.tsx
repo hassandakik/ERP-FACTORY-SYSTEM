@@ -142,11 +142,7 @@ export default function StockTransfers(props: StockTransfersProps) {
 
       {/* Table */}
       {isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
+        renderStockTransfersDiv()
       ) : isError && transfers.length === 0 ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-16" />
       ) : filtered.length === 0 ? (
@@ -180,6 +176,16 @@ export default function StockTransfers(props: StockTransfersProps) {
         setEditingTransfer={setEditingTransfer}
         updateNotesMutation={updateNotesMutation}
       />
+    </div>
+  );
+}
+
+function renderStockTransfersDiv() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Skeleton key={i} className="h-12 w-full" />
+      ))}
     </div>
   );
 }

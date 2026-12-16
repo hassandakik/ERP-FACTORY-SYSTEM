@@ -113,35 +113,7 @@ export function useFactoryPosProductEntry() {
   }, [highlightedIndex, itemListRef]);
 
   // ---- Row helpers ----
-  const addOrIncrementProduct = (item: InventoryItem) => {
-    setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => !r.refSacReference && r.productId === item.productId);
-      if (existingIdx !== -1) {
-        const existing = prev[existingIdx];
-        if (existing.quantity >= item.quantity) {
-          toast({ title: "Not enough stock", description: `Only ${item.quantity} available`, variant: "destructive" });
-          return prev;
-        }
-        return prev.map((r, i) => (i === existingIdx ? { ...r, quantity: r.quantity + 1 } : r));
-      }
-      // Add new row before trailing empty row if one exists
-      const newRow: CartRow = {
-        id: String(Date.now()),
-        productId: item.productId,
-        productName: item.productName,
-        articleCode: item.articleCode,
-        availableQty: item.quantity,
-        quantity: 1,
-        unitPrice: parseFloat(item.sellingPrice || "0"),
-        weightPerBale: item.quantity > 0 ? (item.totalWeight || 0) / item.quantity : 0,
-      };
-      const lastRow = prev[prev.length - 1];
-      if (lastRow && !lastRow.productId) {
-        return [...prev.slice(0, -1), newRow, lastRow];
-      }
-      return [...prev, newRow];
-    });
-  };
+  const addOrIncrementProduct = buildAddOrIncrementProduct(setRows, toast);
 
   /** Adds the item and returns focus to the search box for rapid scanning. */
   const addProductFromSearch = (item: InventoryItem) => {
@@ -232,16 +204,15 @@ export function useFactoryPosProductEntry() {
     );
     setMobileRowEditOpen(true);
   };
+  const accountStatus = { accountOptionsError, accountOptionsLoading, cashAccounts, ledgerAccounts };
   return {
     refSacCheckoutGate,
     refSacScanning,
-    accountOptionsError,
-    accountOptionsLoading,
+    ...accountStatus,
     addProductFromMobile,
     addProductFromSearch,
     allCustomers,
     cashAccountId,
-    cashAccounts,
     currencyCode,
     customerName,
     editSaleData,
@@ -254,7 +225,6 @@ export function useFactoryPosProductEntry() {
     inputRefs,
     invLoading,
     itemListRef,
-    ledgerAccounts,
     locationId,
     locations,
     mobileBrowseOpen,
@@ -303,5 +273,44 @@ export function useFactoryPosProductEntry() {
     toast,
     txDate,
     voidId,
+  };
+}
+
+function buildAddOrIncrementProduct(
+  setRows: React.Dispatch<React.SetStateAction<CartRow[]>>,
+  toast: ReturnType<typeof import("@/hooks/use-toast").useToast>["toast"]
+) {
+  return (item: InventoryItem) => {
+    setRows((prev) => {
+      const existingIdx = prev.findIndex((r) => !r.refSacReference && r.productId === item.productId);
+      if (existingIdx !== -1) {
+        const existing = prev[existingIdx];
+        if (existing.quantity >= item.quantity) {
+          toast({ title: "Not enough stock", description: `Only ${item.quantity} available`, variant: "destructive" });
+          return prev;
+        }
+        return prev.map((r, i) => (i === existingIdx ? { ...r, quantity: r.quantity + 1 } : r));
+      }
+      // Add new row before trailing empty row if one exists
+      const newRow: CartRow = buildNewRow(item);
+      const lastRow = prev[prev.length - 1];
+      if (lastRow && !lastRow.productId) {
+        return [...prev.slice(0, -1), newRow, lastRow];
+      }
+      return [...prev, newRow];
+    });
+  };
+}
+
+function buildNewRow(item: InventoryItem): CartRow {
+  return {
+    id: String(Date.now()),
+    productId: item.productId,
+    productName: item.productName,
+    articleCode: item.articleCode,
+    availableQty: item.quantity,
+    quantity: 1,
+    unitPrice: parseFloat(item.sellingPrice || "0"),
+    weightPerBale: item.quantity > 0 ? (item.totalWeight || 0) / item.quantity : 0,
   };
 }

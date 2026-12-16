@@ -232,16 +232,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     return { totalExpected, totalPaid, totalRemaining: totalExpected - totalPaid, perWorker };
   }, [attendanceData]);
 
-  const presets: { key: Preset; label: string }[] = [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "week", label: "This Week" },
-    { key: "month", label: "This Month" },
-    { key: "lastmonth", label: "Last Month" },
-    { key: "year", label: "This Year" },
-    { key: "alltime", label: "All Time" },
-    { key: "custom", label: "Custom" },
-  ];
+  const presets: { key: Preset; label: string }[] = buildPresets();
 
   const statusValue = data?.summary.statusValue ?? 0;
   const statusPositive = statusValue >= 0;
@@ -278,3 +269,16 @@ export function useDailyProductionReport(loadProductionData = true) {
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
+
+function buildPresets(): { key: Preset; label: string }[] {
+  return [
+    { key: "today", label: "Today" },
+    { key: "yesterday", label: "Yesterday" },
+    { key: "week", label: "This Week" },
+    { key: "month", label: "This Month" },
+    { key: "lastmonth", label: "Last Month" },
+    { key: "year", label: "This Year" },
+    { key: "alltime", label: "All Time" },
+    { key: "custom", label: "Custom" },
+  ];
+}

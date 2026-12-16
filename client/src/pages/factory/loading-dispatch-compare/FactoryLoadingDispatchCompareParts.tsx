@@ -146,15 +146,7 @@ export function Findings({
   const shown = canFilter ? rules.filteredRows : items;
   const visible = shown.slice(0, visibleCount);
   const icon =
-    kind === "missing" ? (
-      <FileSearch className="h-4 w-4 text-warning-soft-foreground" />
-    ) : kind === "unexpected" ? (
-      <AlertCircle className="h-4 w-4 text-destructive-soft-foreground" />
-    ) : kind === "cross" ? (
-      <Truck className="h-4 w-4 text-blue-500" />
-    ) : (
-      <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />
-    );
+    buildIcon(kind);
 
   return (
     <Card className="min-w-0 border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
@@ -246,5 +238,17 @@ export function Findings({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function buildIcon(kind: FindingsKind) {
+  return kind === "missing" ? (
+    <FileSearch className="h-4 w-4 text-warning-soft-foreground" />
+  ) : kind === "unexpected" ? (
+    <AlertCircle className="h-4 w-4 text-destructive-soft-foreground" />
+  ) : kind === "cross" ? (
+    <Truck className="h-4 w-4 text-blue-500" />
+  ) : (
+    <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />
   );
 }

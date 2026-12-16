@@ -167,17 +167,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-    const parsed = detailQuerySchema.safeParse({
-      startDate: firstQueryValue(req.query.startDate),
-      endDate: firstQueryValue(req.query.endDate),
-      locationIds: req.query.locationIds ?? req.query.locationId,
-      stockGroupIds: req.query.stockGroupIds ?? req.query.stockGroupId,
-      search: firstQueryValue(req.query.search),
-      stockInPage: firstQueryValue(req.query.stockInPage),
-      stockOutPage: firstQueryValue(req.query.stockOutPage),
-      limit: firstQueryValue(req.query.limit),
-      exportAll: req.query.exportAll,
-    });
+    const parsed = buildParsed(req);
     if (!parsed.success) {
       return res
         .status(400)
@@ -190,7 +180,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     try {
       const complete = completeHistoryRequested(req);
       const context = complete ? await requireErpFinancialReportAccess(req, res, "sales") : null;
-      if (complete && !context) return;
+      if (needsCompleteContext(complete, context)) return;
       if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
       const requested = parsed.data.locationIds;
       if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
@@ -200,46 +190,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         currentLocationId: context.assignedLocationId,
         requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
       }) : await resolveRequestLocationIds(req, requested);
-      const detailFilters = {
-        companyId,
-        startDate: parsed.data.startDate,
-        endDate: parsed.data.endDate,
-        locationIds,
-        stockGroupIds: parsed.data.stockGroupIds,
-        search: parsed.data.search || undefined,
-      };
-      const read = async () => {
-      const [result, outboundBreakdown] = await Promise.all([
-        getStockInSalesDetail({
-          ...detailFilters,
-          stockInPage: parsed.data.stockInPage,
-          stockOutPage: parsed.data.stockOutPage,
-          limit: parsed.data.limit,
-          exportAll: parsed.data.exportAll,
-          completeHistory: complete,
-        }),
-        getStockInSalesOutboundBreakdown({
-          ...detailFilters,
-          grouping: "daily",
-          profitFilter: "all",
-        }),
-      ]);
-      const costProfit = Number((result.summary.totalSales - result.summary.costOfSales).toFixed(2));
-      const avgProfitPerBale =
-        outboundBreakdown.summary.netSalesQty === 0
-          ? 0
-          : Number((costProfit / outboundBreakdown.summary.netSalesQty).toFixed(6));
-      const enrichedResult = {
-        ...result,
-        summary: {
-          ...result.summary,
-          ...outboundBreakdown.summary,
-          costProfit,
-          avgProfitPerBale,
-        },
-      };
-      return enrichedResult;
-      };
+      const { detailFilters, read } = loadRead(companyId, parsed, locationIds, complete);
       if (context) {
         if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
           return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
@@ -266,4 +217,84 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     }
   });
   return { reportPageAccess };
+}
+
+function needsCompleteContext(
+  complete: boolean,
+  context: import("../../services/security/activeCompanyPermissionContext").ActiveCompanyPermissionContext | null
+) {
+  return complete && !context;
+}
+
+function loadRead(
+  companyId: number,
+  parsed: z.ZodSafeParseSuccess<{
+    startDate: string;
+    endDate: string;
+    locationIds: number[];
+    stockGroupIds: number[];
+    stockInPage: number;
+    stockOutPage: number;
+    limit: number;
+    exportAll: boolean;
+    search?: string | undefined;
+  }>,
+  locationIds: number[],
+  complete: boolean
+) {
+  const detailFilters = {
+    companyId,
+    startDate: parsed.data.startDate,
+    endDate: parsed.data.endDate,
+    locationIds,
+    stockGroupIds: parsed.data.stockGroupIds,
+    search: parsed.data.search || undefined,
+  };
+  const read = async () => {
+    const [result, outboundBreakdown] = await Promise.all([
+      getStockInSalesDetail({
+        ...detailFilters,
+        stockInPage: parsed.data.stockInPage,
+        stockOutPage: parsed.data.stockOutPage,
+        limit: parsed.data.limit,
+        exportAll: parsed.data.exportAll,
+        completeHistory: complete,
+      }),
+      getStockInSalesOutboundBreakdown({
+        ...detailFilters,
+        grouping: "daily",
+        profitFilter: "all",
+      }),
+    ]);
+    const costProfit = Number((result.summary.totalSales - result.summary.costOfSales).toFixed(2));
+    const avgProfitPerBale =
+      outboundBreakdown.summary.netSalesQty === 0
+        ? 0
+        : Number((costProfit / outboundBreakdown.summary.netSalesQty).toFixed(6));
+    const enrichedResult = {
+      ...result,
+      summary: {
+        ...result.summary,
+        ...outboundBreakdown.summary,
+        costProfit,
+        avgProfitPerBale,
+      },
+    };
+    return enrichedResult;
+  };
+  return { detailFilters, read };
+}
+
+function buildParsed(req: import("express").Request) {
+  return detailQuerySchema.safeParse({
+    startDate: firstQueryValue(req.query.startDate),
+    endDate: firstQueryValue(req.query.endDate),
+    locationIds: req.query.locationIds ?? req.query.locationId,
+    stockGroupIds: req.query.stockGroupIds ?? req.query.stockGroupId,
+    search: firstQueryValue(req.query.search),
+    stockInPage: firstQueryValue(req.query.stockInPage),
+    stockOutPage: firstQueryValue(req.query.stockOutPage),
+    limit: firstQueryValue(req.query.limit),
+    exportAll: req.query.exportAll,
+  });
 }

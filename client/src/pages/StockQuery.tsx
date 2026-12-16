@@ -137,58 +137,7 @@ export default function StockQuery() {
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
-  return (
-    <div className="flex flex-col gap-4 sm:p-4 md:p-6">
-      {/* ── Header + Search ── */}
-      <PageHeader title="Stock Query" subtitle="Click any item to view purchase history, sales, and inventory" />
-      <ErpListFilters
-        search={searchTerm}
-        onSearchChange={(value) => {
-          setSearchTerm(value);
-          resetPage();
-        }}
-        searchPlaceholder="Search by code or name..."
-        searchTestId="input-stock-search"
-        searchAutoFocus
-        searchWrapperClassName="sm:max-w-md"
-      />
-      {!isFactory && (
-        <div
-          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
-          role="toolbar"
-          aria-label="Stock Query column controls"
-        >
-          {stockQueryDirectoryFields.map((field) => (
-            <StockQueryHeaderFilter
-              key={field}
-              field={field}
-              encoded={headerFilters}
-              setEncoded={setHeaderFilters}
-              companyId={selectedCompany?.id}
-              search={debouncedSearch}
-              surface="toolbar"
-            />
-          ))}
-        </div>
-      )}
-
-      {!isFactory && headerFilters && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
-          Clear all column filters
-        </Button>
-      )}
-
-      {/* ── Result count ── */}
-      {!isLoading && (items.length > 0 || hasSearch) && (
-        <p className="text-sm text-muted-foreground">
-          {hasSearch
-            ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
-            : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
-        </p>
-      )}
-
-      {/* ── Table ── */}
-      {isLoading ? (
+  const renderQueryResults = () => (isLoading ? (
         <div className="border rounded-xl overflow-hidden">
           <div className="bg-muted/40 border-b h-11" />
           {Array.from({ length: 6 }).map((_, i) => (
@@ -261,30 +210,7 @@ export default function StockQuery() {
                 </TableRow>
               )}
               {items.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className="border-t hover:bg-muted/30 transition-colors cursor-pointer"
-                  onClick={() => handleItemClick(item)}
-                  data-testid={`row-stock-item-${item.id}`}
-                >
-                  <TableCell
-                    className="px-4 py-3 text-muted-foreground font-mono text-xs"
-                    data-testid={`code-${item.id}`}
-                  >
-                    {item.code}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
-                    <div className="flex items-center gap-2">
-                      <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      {item.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-                    <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
-                      {item.active ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
+                renderTableRow(item, handleItemClick)
               ))}
             </TableBody>
           </ErpListTable>
@@ -322,7 +248,88 @@ export default function StockQuery() {
             />
           ) : null}
         </>
+      ));
+  return (
+    <div className="flex flex-col gap-4 sm:p-4 md:p-6">
+      {/* ── Header + Search ── */}
+      <PageHeader title="Stock Query" subtitle="Click any item to view purchase history, sales, and inventory" />
+      <ErpListFilters
+        search={searchTerm}
+        onSearchChange={(value) => {
+          setSearchTerm(value);
+          resetPage();
+        }}
+        searchPlaceholder="Search by code or name..."
+        searchTestId="input-stock-search"
+        searchAutoFocus
+        searchWrapperClassName="sm:max-w-md"
+      />
+      {!isFactory && (
+        <div
+          className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+          role="toolbar"
+          aria-label="Stock Query column controls"
+        >
+          {stockQueryDirectoryFields.map((field) => (
+            <StockQueryHeaderFilter
+              key={field}
+              field={field}
+              encoded={headerFilters}
+              setEncoded={setHeaderFilters}
+              companyId={selectedCompany?.id}
+              search={debouncedSearch}
+              surface="toolbar"
+            />
+          ))}
+        </div>
       )}
+
+      {!isFactory && headerFilters && (
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
+          Clear all column filters
+        </Button>
+      )}
+
+      {/* ── Result count ── */}
+      {!isLoading && (items.length > 0 || hasSearch) && (
+        <p className="text-sm text-muted-foreground">
+          {hasSearch
+            ? `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""} match "${debouncedSearch}"`
+            : `${formatErpNumber(totalResults, 0)} item${totalResults !== 1 ? "s" : ""}`}
+        </p>
+      )}
+
+      {/* ── Table ── */}
+      {renderQueryResults()}
     </div>
+  );
+}
+
+function renderTableRow(
+  item: { id: number; code: string; name: string; active: boolean },
+  handleItemClick: (item: { id: number }) => void
+) {
+  return (
+    <TableRow
+      key={item.id}
+      className="border-t hover:bg-muted/30 transition-colors cursor-pointer"
+      onClick={() => handleItemClick(item)}
+      data-testid={`row-stock-item-${item.id}`}
+    >
+      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs" data-testid={`code-${item.id}`}>
+        {item.code}
+      </TableCell>
+      <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
+        <div className="flex items-center gap-2">
+          <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          {item.name}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
+        <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
+          {item.active ? "Active" : "Inactive"}
+        </Badge>
+      </TableCell>
+    </TableRow>
   );
 }

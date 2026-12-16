@@ -104,12 +104,7 @@ export function FactoryEmployeeBonusesTabSection({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="bg-background" data-testid="button-bonus-columns">
-                  <Columns3 className="me-2 h-4 w-4" />
-                  Columns
-                </Button>
-              </DropdownMenuTrigger>
+              {renderBonusColumnsButton()}
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
                 <DropdownMenuCheckboxItem checked disabled>
@@ -239,5 +234,16 @@ export function FactoryEmployeeBonusesTabSection({
         )}
       </div>
     </section>
+  );
+}
+
+function renderBonusColumnsButton() {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button variant="outline" className="bg-background" data-testid="button-bonus-columns">
+        <Columns3 className="me-2 h-4 w-4" />
+        Columns
+      </Button>
+    </DropdownMenuTrigger>
   );
 }

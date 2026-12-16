@@ -211,16 +211,14 @@ export function useTransactionJournalModel() {
   const applyOptionalFilter = (value: string) => setOptionalFilter(value);
   const toggleIncludeFactory = () => setIncludeFactory((v) => !v);
 
+  const companySelection = { selectedCos, setSelectedCos, toggleCompanySelection, availableCompanies };
   return {
     // formatting
     formatCashAmount,
     // filters
     periodFilter,
     applyPeriodFilter,
-    selectedCos,
-    setSelectedCos,
-    toggleCompanySelection,
-    availableCompanies,
+    ...companySelection,
     voucherType,
     setVoucherType,
     applyVoucherType,

@@ -76,12 +76,7 @@ export async function calculateNetPositionAsOf(
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
 
-  const forUsLines: NetPositionLineItem[] = classified.forUsAccounts.map((a) => ({
-    label: a.name,
-    value: round2(a.value),
-    category: a.category,
-    side: "forUs",
-  }));
+  const forUsLines: NetPositionLineItem[] = buildForUsLines(classified);
   const onUsLines: NetPositionLineItem[] = classified.onUsAccounts.map((a) => ({
     label: a.name,
     value: round2(a.value),
@@ -156,4 +151,13 @@ export async function calculateNetPositionAsOf(
     onUsLines,
     notInLedger: parties.notInLedger,
   };
+}
+
+function buildForUsLines(classified: import("../netPositionHelperModel").ClassifyResult): NetPositionLineItem[] {
+  return classified.forUsAccounts.map((a) => ({
+    label: a.name,
+    value: round2(a.value),
+    category: a.category,
+    side: "forUs",
+  }));
 }

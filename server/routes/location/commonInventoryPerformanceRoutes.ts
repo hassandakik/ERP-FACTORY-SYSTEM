@@ -234,38 +234,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
         .leftJoin(stockItems, eq(inventory.stockItemId, stockItems.id))
         .innerJoin(locations, eq(inventory.locationId, locations.id))
         .where(where);
-      const dataQuery = db
-        .select({
-          inventoryId: inventory.id,
-          locationId: inventory.locationId,
-          locationName: locations.name,
-          locationCode: locations.code,
-          stockItemId: inventory.stockItemId,
-          quantity: inventory.quantity,
-          averageRate: inventory.averageRate,
-          totalValue: inventory.totalValue,
-          lastUpdated: inventory.lastUpdated,
-          stockItemCode: stockItems.code,
-          stockItemName: stockItems.name,
-          stockItemUom: stockItems.uom,
-          stockGroupId: stockItems.stockGroupId,
-          stockGroupName: sql<string>`COALESCE(${stockGroups.name}, '')`,
-          stockGroupCode: sql<string>`COALESCE(${stockGroups.code}, '')`,
-          categoryId: stockItems.categoryId,
-          categoryName: stockCategories.name,
-        })
-        .from(inventory)
-        .leftJoin(stockItems, eq(inventory.stockItemId, stockItems.id))
-        .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
-        .leftJoin(
-          stockCategories,
-          and(eq(stockItems.categoryId, stockCategories.id), eq(stockCategories.companyId, companyId))
-        )
-        .innerJoin(locations, eq(inventory.locationId, locations.id))
-        .where(where)
-        .orderBy(asc(stockItems.code), asc(locations.name), asc(inventory.id))
-        .limit(pageSize)
-        .offset(offset);
+      const dataQuery = buildDataQuery(companyId, where, pageSize, offset);
 
       const financial = req.query.valuation === "financial";
       const [countRows, data, factoryMirrors] = await Promise.all([
@@ -282,4 +251,39 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function buildDataQuery(companyId: number, where: SQL<unknown> | undefined, pageSize: number, offset: number) {
+  return db
+    .select({
+      inventoryId: inventory.id,
+      locationId: inventory.locationId,
+      locationName: locations.name,
+      locationCode: locations.code,
+      stockItemId: inventory.stockItemId,
+      quantity: inventory.quantity,
+      averageRate: inventory.averageRate,
+      totalValue: inventory.totalValue,
+      lastUpdated: inventory.lastUpdated,
+      stockItemCode: stockItems.code,
+      stockItemName: stockItems.name,
+      stockItemUom: stockItems.uom,
+      stockGroupId: stockItems.stockGroupId,
+      stockGroupName: sql<string>`COALESCE(${stockGroups.name}, '')`,
+      stockGroupCode: sql<string>`COALESCE(${stockGroups.code}, '')`,
+      categoryId: stockItems.categoryId,
+      categoryName: stockCategories.name,
+    })
+    .from(inventory)
+    .leftJoin(stockItems, eq(inventory.stockItemId, stockItems.id))
+    .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
+    .leftJoin(
+      stockCategories,
+      and(eq(stockItems.categoryId, stockCategories.id), eq(stockCategories.companyId, companyId))
+    )
+    .innerJoin(locations, eq(inventory.locationId, locations.id))
+    .where(where)
+    .orderBy(asc(stockItems.code), asc(locations.name), asc(inventory.id))
+    .limit(pageSize)
+    .offset(offset);
 }

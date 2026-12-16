@@ -13,18 +13,7 @@ import { stockInSalesPeriodColumns } from "./stockInSalesColumns";
 import { voidAsync } from "@/lib/voidAsync";
 
 export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useStockInSalesReportSummaryModel> }) {
-  const columns = useMemo(
-    () => stockInSalesPeriodColumns(m.grouping, m.periodColumnLabel),
-    [m.grouping, m.periodColumnLabel]
-  );
-  const complete = m.reportRowsComplete && !m.isLoading && !m.isFetching && !m.isError;
-  const rules = useToolbarColumnRules(
-    complete ? m.rows : [],
-    columns,
-    JSON.stringify([m.filterScope, m.reportRowsComplete, m.isFetching, m.isError]),
-    "stock-in-sales-periods",
-    "Stock and sales column filters"
-  );
+  const { complete, rules } = usePeriodFilters(m);
   return (
     <div className="space-y-2">
       {rules.controls}
@@ -61,15 +50,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
             </TableHeader>
             <TableBody>
               {m.isLoading ? (
-                Array.from({ length: 6 }).map((_, index) => (
-                  <TableRow key={index}>
-                    {Array.from({ length: 9 }).map((__, cellIndex) => (
-                      <TableCell key={cellIndex}>
-                        <Skeleton className={`h-4 ${cellIndex === 0 ? "w-28" : "ms-auto w-20"}`} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
+                Array.from({ length: 6 }).map((_, index) => renderTableRow(index))
               ) : m.isError ? (
                 <TableRow>
                   <TableCell colSpan={9}>
@@ -93,12 +74,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                 <>
                   {rules.noMatches && <NoMatches colSpan={9} />}
                   {(complete ? rules.filteredRows : m.rows).map((row) => {
-                    const profitClass =
-                      row.costProfit > 0
-                        ? "text-success-soft-foreground"
-                        : row.costProfit < 0
-                          ? "text-destructive-soft-foreground"
-                          : "text-muted-foreground";
+                    const profitClass = buildProfitClass(row);
                     return (
                       <TableRow
                         key={row.periodKey}
@@ -142,4 +118,40 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
       </div>
     </div>
   );
+}
+
+function buildProfitClass(row: import("./StockInSalesReportSummaryModelModel").StockInSalesRow) {
+  return row.costProfit > 0
+    ? "text-success-soft-foreground"
+    : row.costProfit < 0
+      ? "text-destructive-soft-foreground"
+      : "text-muted-foreground";
+}
+
+function renderTableRow(index: number) {
+  return (
+    <TableRow key={index}>
+      {Array.from({ length: 9 }).map((__, cellIndex) => (
+        <TableCell key={cellIndex}>
+          <Skeleton className={`h-4 ${cellIndex === 0 ? "w-28" : "ms-auto w-20"}`} />
+        </TableCell>
+      ))}
+    </TableRow>
+  );
+}
+
+function usePeriodFilters(m: ReturnType<typeof useStockInSalesReportSummaryModel>) {
+  const columns = useMemo(
+    () => stockInSalesPeriodColumns(m.grouping, m.periodColumnLabel),
+    [m.grouping, m.periodColumnLabel]
+  );
+  const complete = m.reportRowsComplete && !m.isLoading && !m.isFetching && !m.isError;
+  const rules = useToolbarColumnRules(
+    complete ? m.rows : [],
+    columns,
+    JSON.stringify([m.filterScope, m.reportRowsComplete, m.isFetching, m.isError]),
+    "stock-in-sales-periods",
+    "Stock and sales column filters"
+  );
+  return { complete, rules };
 }

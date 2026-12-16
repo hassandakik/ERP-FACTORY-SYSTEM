@@ -197,22 +197,7 @@ async function replayTx(
   }
   return { tradeId: trade.id, reversedReceiptId: input.receiptId, replacementReceiptId, replayed: true };
 }
-async function correctTx(
-  tx: DbTransaction,
-  trade: Trade,
-  input: CorrectLinkedReceiptInput,
-  actor: EditIdentity,
-  replacement: ReceiveIntercompanyTradeInput | null
-) {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
-  const fingerprint = auditDigest({
-    ...input,
-    reason: input.reason.trim(),
-    localChargeEvidence: input.localChargeEvidence?.trim() ?? "",
-    replacement: replacement ? receiptFingerprint(replacement) : null,
-  });
-  const prior = await replayTx(tx, trade, input, fingerprint, replacement);
-  if (prior) return prior;
+async function loadCorrectableTradeTx(tx: DbTransaction, trade: Trade, input: CorrectLinkedReceiptInput) {
   const data = await loadTradeTx(tx, trade.id, true, true);
   if (
     data.trade.version !== input.expectedVersion ||
@@ -261,6 +246,21 @@ async function correctTx(
       "Offloads with posted local charge payments cannot be reversed or replaced; use Suspend/Restore",
       "IC_RECEIPT_CORRECTION_PAYMENTS"
     );
+  return data;
+}
+
+async function correctTx(
+  tx: DbTransaction,
+  trade: Trade,
+  input: CorrectLinkedReceiptInput,
+  actor: EditIdentity,
+  replacement: ReceiveIntercompanyTradeInput | null
+) {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(${IMPORT_LOCK},${trade.sourceCompanyId})`);
+  const fingerprint = buildFingerprint(input, replacement);
+  const prior = await replayTx(tx, trade, input, fingerprint, replacement);
+  if (prior) return prior;
+  const data = await loadCorrectableTradeTx(tx,trade,input);
   const basis = await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate);
   const proof = await verifyPristineLinkedReceiptStockTx(tx, data);
   if (basis !== proof.receipt.accountingBasis) rejectEdit("Receipt accounting basis changed");
@@ -362,6 +362,15 @@ async function correctTx(
     replacementReceiptId: next?.receiptId ?? null,
     replayed: false,
   };
+}
+
+function buildFingerprint(input: CorrectLinkedReceiptInput, replacement: ReceiveIntercompanyTradeInput | null) {
+  return auditDigest({
+    ...input,
+    reason: input.reason.trim(),
+    localChargeEvidence: input.localChargeEvidence?.trim() ?? "",
+    replacement: replacement ? receiptFingerprint(replacement) : null,
+  });
 }
 
 /** All stock, journal and receipt-version changes commit together. Only the

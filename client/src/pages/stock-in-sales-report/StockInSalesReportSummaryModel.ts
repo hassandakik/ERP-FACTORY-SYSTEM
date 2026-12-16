@@ -197,16 +197,7 @@ export function useStockInSalesReportSummaryModel() {
 
   const exportCsv = () => {
     if (rows.length === 0) return;
-    const headers = [
-      periodColumnLabel,
-      "Opening Qty",
-      "Stock In",
-      "Stock Out",
-      "Closing Qty",
-      "Closing Value",
-      "Sales",
-      "Gross Profit",
-    ];
+    const headers = buildHeaders(periodColumnLabel);
     const values = rows.map((row) => [
       formatPeriodLabel(row),
       row.openingStockQty,
@@ -230,16 +221,12 @@ export function useStockInSalesReportSummaryModel() {
   const profitTone: "positive" | "negative" | "default" =
     summary.costProfit > 0 ? "positive" : summary.costProfit < 0 ? "negative" : "default";
 
+  const reportFilters = { periodFilter, setPeriodFilter, selectedLocations, setSelectedLocations, selectedStockGroups, setSelectedStockGroups };
   return {
     navigate,
     selectedCompany,
     formatAmount,
-    periodFilter,
-    setPeriodFilter,
-    selectedLocations,
-    setSelectedLocations,
-    selectedStockGroups,
-    setSelectedStockGroups,
+    ...reportFilters,
     searchTerm,
     setSearchTerm,
     isExporting,
@@ -272,6 +259,19 @@ export function useStockInSalesReportSummaryModel() {
 }
 
 export type StockInSalesReportSummaryModel = ReturnType<typeof useStockInSalesReportSummaryModel>;
+
+function buildHeaders(periodColumnLabel: string) {
+  return [
+    periodColumnLabel,
+    "Opening Qty",
+    "Stock In",
+    "Stock Out",
+    "Closing Qty",
+    "Closing Value",
+    "Sales",
+    "Gross Profit",
+  ];
+}
 
 export function resolveGrouping(period: PeriodFilterValue): ReportGrouping {
   if (["today", "yesterday", "this_week", "this_month", "last_1_month"].includes(period.preset)) {

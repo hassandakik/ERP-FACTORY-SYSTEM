@@ -112,18 +112,7 @@ export function registerOrderDetailRoutes(app: Express) {
           .where(and(eq(customerProformas.id, orderProformaId), eq(customerProformas.companyId, companyId)));
         // Continuations have a loading-specific remaining plan; prefer it
         // over the full reusable proforma when calculating follow-on quantities.
-        const currentExpectedLines = continuationProforma
-          ? await db
-              .select()
-              .from(customerOrderExpectedLines)
-              .where(
-                and(
-                  eq(customerOrderExpectedLines.companyId, companyId),
-                  eq(customerOrderExpectedLines.orderId, id),
-                  eq(customerOrderExpectedLines.proformaId, orderProformaId)
-                )
-              )
-          : [];
+        const currentExpectedLines = await loadCurrentExpectedLines(continuationProforma, companyId, id, orderProformaId);
         const originalProformaLines = continuationProforma
           ? await db.select().from(customerProformaLines).where(eq(customerProformaLines.proformaId, orderProformaId))
           : [];
@@ -152,13 +141,7 @@ export function registerOrderDetailRoutes(app: Express) {
               planKind === "continuation" && !["VERIFIED", "FINALIZED", "CANCELLED"].includes(order.status),
               order.createdAt as Date | string | null
             );
-        const capacity = continuationProforma
-          ? await getProformaCapacitySnapshot(db, {
-              companyId,
-              proformaId: orderProformaId,
-              currentOrderId: id,
-            })
-          : null;
+        const capacity = await loadCapacity(continuationProforma, companyId, orderProformaId, id);
         const remainingAllocations = capacity ? allocateRemainingProformaLines(proformaLines, capacity) : [];
 
         proformaRemainingLines = remainingAllocations.map(({ line, remainingQty }) => ({
@@ -248,4 +231,39 @@ export function registerOrderDetailRoutes(app: Express) {
   );
 
   registerOrderProfitabilityRoute(app);
+}
+
+async function loadCurrentExpectedLines(
+  continuationProforma: { id: number },
+  companyId: number,
+  id: number,
+  orderProformaId: number
+) {
+  return continuationProforma
+    ? await db
+        .select()
+        .from(customerOrderExpectedLines)
+        .where(
+          and(
+            eq(customerOrderExpectedLines.companyId, companyId),
+            eq(customerOrderExpectedLines.orderId, id),
+            eq(customerOrderExpectedLines.proformaId, orderProformaId)
+          )
+        )
+    : [];
+}
+
+async function loadCapacity(
+  continuationProforma: { id: number },
+  companyId: number,
+  orderProformaId: number,
+  id: number
+) {
+  return continuationProforma
+    ? await getProformaCapacitySnapshot(db, {
+        companyId,
+        proformaId: orderProformaId,
+        currentOrderId: id,
+      })
+    : null;
 }

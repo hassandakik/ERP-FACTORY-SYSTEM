@@ -43,10 +43,7 @@ export function buildMonetaryFxValuationResult(
   const accounts: MonetaryFxValuationRow[] = [];
   for (const master of masters) {
     // prettier-ignore
-    const eligibility = monetaryFxEligibility({
-      kind: master.kind, id: Number(master.id), code: master.code,
-      name: master.name, accountType: master.account_type, subType: master.sub_type,
-    }, policy);
+    const eligibility = buildEligibility(master, policy);
     if (eligibility === "excluded") {
       excludedMasters++;
       continue;
@@ -113,7 +110,7 @@ export function buildMonetaryFxValuationResult(
 
     // No source current USD can be trusted if original currency is unresolved,
     // or if an unverified non-USD company base is mistaken for USD.
-    const unresolved = unresolvedOpening || unresolvedEntryCount > 0 || baseCurrency !== "USD";
+    const unresolved = buildUnresolved(unresolvedOpening, unresolvedEntryCount, baseCurrency);
     const calculation = translateMonetaryFxBalance(native, unresolved ? null : historical, rates, unresolved);
     accounts.push({
       accountKey,
@@ -154,4 +151,22 @@ export function buildMonetaryFxValuationResult(
     needsReviewCount: accounts.filter(a=>a.eligibility==="needs_review").length,
     excludedLedgerAndPartyCounts: { excludedMasters, customerLinkedLedgerMasters },
   };
+}
+
+function buildEligibility(master: MonetaryMasterRow, policy: MonetaryFxEligibilityOptions) {
+  return monetaryFxEligibility(
+    {
+      kind: master.kind,
+      id: Number(master.id),
+      code: master.code,
+      name: master.name,
+      accountType: master.account_type,
+      subType: master.sub_type,
+    },
+    policy
+  );
+}
+
+function buildUnresolved(unresolvedOpening: boolean, unresolvedEntryCount: number, baseCurrency: string) {
+  return unresolvedOpening || unresolvedEntryCount > 0 || baseCurrency !== "USD";
 }

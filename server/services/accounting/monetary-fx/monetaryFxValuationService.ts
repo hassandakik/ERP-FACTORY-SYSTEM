@@ -97,17 +97,7 @@ export async function loadNativeMovements(
     readSql(
       `
     WITH customer_links AS (${customerLinksBody("$1")}),
-    latest_fx AS (
-      SELECT v.id, COALESCE(v.effective_date,v.voucher_date) AS booked_on
-      FROM accounting_posting_requests p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
-      WHERE p.company_id=$1 AND p.source_type='fx-unrealized-revaluation'
-        AND v.optional=false AND v.deleted_at IS NULL
-        AND COALESCE(v.effective_date,v.voucher_date) <= $2::date
-        AND NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id=v.company_id
-          AND rev.reversal_of_voucher_id=v.id AND rev.deleted_at IS NULL
-          AND COALESCE(rev.effective_date,rev.voucher_date) <= $2::date)
-      ORDER BY COALESCE(v.effective_date,v.voucher_date) DESC, v.id DESC LIMIT 1
-    ),
+    latest_fx AS (${latestPostedRevaluationSql}),
     manual_keys AS (
       SELECT DISTINCT jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(a.changes #> '{fxCorrection,new,bookOverrideKeys}')='array'
@@ -317,3 +307,15 @@ export async function getMonetaryFxValuation(
     );
   });
 }
+
+const latestPostedRevaluationSql = `
+      SELECT v.id, COALESCE(v.effective_date,v.voucher_date) AS booked_on
+      FROM accounting_posting_requests p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
+      WHERE p.company_id=$1 AND p.source_type='fx-unrealized-revaluation'
+        AND v.optional=false AND v.deleted_at IS NULL
+        AND COALESCE(v.effective_date,v.voucher_date) <= $2::date
+        AND NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id=v.company_id
+          AND rev.reversal_of_voucher_id=v.id AND rev.deleted_at IS NULL
+          AND COALESCE(rev.effective_date,rev.voucher_date) <= $2::date)
+      ORDER BY COALESCE(v.effective_date,v.voucher_date) DESC, v.id DESC LIMIT 1
+    `;

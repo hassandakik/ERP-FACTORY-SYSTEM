@@ -41,9 +41,7 @@ export function useSalesReportLegacyData() {
   }, [searchTerm]);
 
   // Fetch locations
-  const { data: locations = [] } = useQuery<ApiListRow[]>({
-    queryKey: [API.locations.list.path],
-  });
+  const { data: locations = [] } = useSalesReportQuery();
 
   // Fetch stock groups
   const { data: stockGroups = [] } = useQuery<ApiListRow[]>({
@@ -127,16 +125,12 @@ export function useSalesReportLegacyData() {
     refetchOnReconnect: false,
     placeholderData: (previous) => previous,
   });
+  const reportFilters = { periodFilter, setPeriodFilter, selectedLocations, setSelectedLocations, selectedStockGroups, setSelectedStockGroups };
   return {
     singleSummaryUrl,
     multiSummaryUrl,
     selectedCompany,
-    periodFilter,
-    setPeriodFilter,
-    selectedLocations,
-    setSelectedLocations,
-    selectedStockGroups,
-    setSelectedStockGroups,
+    ...reportFilters,
     searchTerm,
     setSearchTerm,
     grouping,
@@ -168,4 +162,10 @@ export function useSalesReportLegacyData() {
     isErrorMulti,
     refetchMulti,
   };
+}
+
+function useSalesReportQuery() {
+  return useQuery<ApiListRow[]>({
+    queryKey: [API.locations.list.path],
+  });
 }

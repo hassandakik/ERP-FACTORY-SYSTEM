@@ -217,33 +217,7 @@ export function registerIntercompanyPhase3Routes(app: Express) {
       return failure(res, error);
     }
   });
-  app.patch(
-    "/api/intercompany-container-trading/linked-trades/:tradeId",
-    requireAuth,
-    validateRequest(editTradeInput),
-    async (req, res) => {
-      try {
-        const submitted = editBody.parse(req.body);
-        const tradeId = idParam(req.params.tradeId),
-          actor = identity(req);
-        let result;
-        if ("confirmedNewSupplierAdjustment" in submitted)
-          result = await editCommittedHistoricalLinkedTrade({ ...submitted, tradeId }, actor);
-        else {
-          const trade = await assertTradeAccess(tradeId, actor);
-          const postingDate =
-            submitted.postingDate ??
-            (await withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
-              companyBusinessDate(trade.sourceCompanyId)
-            ));
-          result = await editLinkedTrade({ ...submitted, tradeId, postingDate }, actor);
-        }
-        return res.json(result);
-      } catch (error) {
-        return failure(res, error);
-      }
-    }
-  );
+  registerLinkedTradeEdit(app);
   app.post(
     "/api/intercompany-container-trading/shared-charges/preview",
     requireAuth,
@@ -315,6 +289,36 @@ export function registerIntercompanyPhase3Routes(app: Express) {
     async (req, res) => {
       try {
         return res.json(await revokeSharedChargeEditor(idParam(req.params.grantId), identity(req)));
+      } catch (error) {
+        return failure(res, error);
+      }
+    }
+  );
+}
+
+function registerLinkedTradeEdit(app: Express) {
+  app.patch(
+    "/api/intercompany-container-trading/linked-trades/:tradeId",
+    requireAuth,
+    validateRequest(editTradeInput),
+    async (req, res) => {
+      try {
+        const submitted = editBody.parse(req.body);
+        const tradeId = idParam(req.params.tradeId),
+          actor = identity(req);
+        let result;
+        if ("confirmedNewSupplierAdjustment" in submitted)
+          result = await editCommittedHistoricalLinkedTrade({ ...submitted, tradeId }, actor);
+        else {
+          const trade = await assertTradeAccess(tradeId, actor);
+          const postingDate =
+            submitted.postingDate ??
+            (await withTradeScope(actor, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
+              companyBusinessDate(trade.sourceCompanyId)
+            ));
+          result = await editLinkedTrade({ ...submitted, tradeId, postingDate }, actor);
+        }
+        return res.json(result);
       } catch (error) {
         return failure(res, error);
       }

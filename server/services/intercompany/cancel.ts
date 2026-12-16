@@ -49,11 +49,7 @@ async function applyLinkedCancellationTx(
   historicalCancellationRehearsal: boolean
 ) {
   const lockAndReleaseCancelledTradeResult = await lockAndReleaseCancelledTrade(
-    { trade, fingerprint },
-    tx,
-    input,
-    actor,
-    historicalCancellationRehearsal
+    { trade, fingerprint }, tx, input, actor, historicalCancellationRehearsal
   );
   if (lockAndReleaseCancelledTradeResult.done) return lockAndReleaseCancelledTradeResult.value;
   const { fresh, data, amount, totalReleased, accountingBasis, destinationBasisAccountId } =
@@ -143,14 +139,7 @@ async function applyLinkedCancellationTx(
         debit: money,
         narration: "Reverse payable to Hassan Properties",
       },
-      {
-        ledgerAccountId: destinationBasisAccountId,
-        credit: money,
-        narration:
-          accountingBasis === "git"
-            ? "Reverse unreceived goods in transit"
-            : "Reverse unreceived periodic resale purchases",
-      },
+      buildLedgerAccountIdFields(destinationBasisAccountId, money, accountingBasis),
     ],
   });
   if (sourceSale.replayed || sourceCost.replayed || nettingCancellation?.replayed || destination.replayed)
@@ -218,5 +207,20 @@ async function applyLinkedCancellationTx(
     replayed: false,
     cancellationId: cancellation.id,
     releasedCredit: totalReleased.toFixed(2),
+  };
+}
+
+function buildLedgerAccountIdFields(
+  destinationBasisAccountId: number,
+  money: string,
+  accountingBasis: "git" | "historical-periodic"
+) {
+  return {
+    ledgerAccountId: destinationBasisAccountId,
+    credit: money,
+    narration:
+      accountingBasis === "git"
+        ? "Reverse unreceived goods in transit"
+        : "Reverse unreceived periodic resale purchases",
   };
 }

@@ -62,12 +62,7 @@ export function MobileBarcodeScanner({
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md">
-          <DialogHeader>
-            <DialogTitle>Scan with camera</DialogTitle>
-            <DialogDescription>
-              Point the rear camera at a barcode. The camera stays open for the next item.
-            </DialogDescription>
-          </DialogHeader>
+          {renderDialogHeader()}
           <div className="relative overflow-hidden rounded-lg bg-black">
             <video
               ref={videoRef}
@@ -153,5 +148,16 @@ export function MobileBarcodeScanner({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function renderDialogHeader() {
+  return (
+    <DialogHeader>
+      <DialogTitle>Scan with camera</DialogTitle>
+      <DialogDescription>
+        Point the rear camera at a barcode. The camera stays open for the next item.
+      </DialogDescription>
+    </DialogHeader>
   );
 }

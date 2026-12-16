@@ -113,6 +113,16 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
             ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
             : "Verifying…"
           : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+    const paymentFilters = {
+      search,
+      onSearchChange: setSearch,
+      period,
+      onPeriodChange: setPeriod,
+      selectedUnit,
+      onUnitChange: setSelectedUnit,
+      selectedTenant,
+      onTenantChange: setSelectedTenant,
+    };
     return (
       <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
@@ -130,14 +140,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           totalRecords={payments.length}
           isLoading={isLoading}
           isError={paymentsError}
-          search={search}
-          onSearchChange={setSearch}
-          period={period}
-          onPeriodChange={setPeriod}
-          selectedUnit={selectedUnit}
-          onUnitChange={setSelectedUnit}
-          selectedTenant={selectedTenant}
-          onTenantChange={setSelectedTenant}
+          {...paymentFilters}
           unitOptions={unitOptions}
           tenantOptions={tenantOptions}
           totalAmount={amountDisplay}

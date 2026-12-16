@@ -71,49 +71,7 @@ export function SectionTable({
   return (
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <CollapsibleTrigger asChild>
-          <CardHeader
-            role="button"
-            tabIndex={0}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== " ") return;
-              event.preventDefault();
-              setOpen((current) => !current);
-            }}
-            className="cursor-pointer hover-elevate select-none py-3 px-4"
-            data-testid={`section-toggle-${title.replace(/\s+/g, "-").toLowerCase()}`}
-          >
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2">
-                {open ? (
-                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-muted-foreground rtl:-scale-x-100" />
-                )}
-                <div className="flex items-center gap-2">
-                  {icon}
-                  <div>
-                    <CardTitle className="text-sm">{title}</CardTitle>
-                    <p className="text-xs text-muted-foreground font-normal mt-0.5">{subtitle}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 text-xs flex-wrap">
-                <Badge variant="outline" className={`text-xs ${badgeColor}`}>
-                  {fmtN(total.baleCount)} bales
-                </Badge>
-                <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
-                <ViewUsdText className="font-semibold" value={total.totalCost} />
-                {avgRate > 0 && (
-                  <span className="text-muted-foreground">
-                    avg <ViewUsd value={avgRate} />
-                    /bale
-                  </span>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-        </CollapsibleTrigger>
+        {renderCollapsibleTrigger(setOpen, title, open, icon, subtitle, badgeColor, total, avgRate)}
         <CollapsibleContent>
           <CardContent className="p-0">
             {rows.length > 0 && (
@@ -139,21 +97,7 @@ export function SectionTable({
               <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No rows match the column filters</p>
             ) : (
               <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs py-2 px-3">Product</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-end">Bales</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-end">Weight (kg)</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-end">Avg Sell/Bale</TableHead>
-                    <TableHead className="text-xs py-2 px-3 text-end">Total Sell Value</TableHead>
-                    {showSoldPrice && (
-                      <>
-                        <TableHead className="text-xs py-2 px-3 text-end">Avg Sold Rate</TableHead>
-                        <TableHead className="text-xs py-2 px-3 text-end">Total Sold</TableHead>
-                      </>
-                    )}
-                  </TableRow>
-                </TableHeader>
+                {renderTableHeader(showSoldPrice)}
                 <TableBody>
                   {groups.map(({ category, items }) => {
                     if (rules.active && !items.some((row) => visible.has(row))) return null;
@@ -250,6 +194,72 @@ export function SectionTable({
         </CollapsibleContent>
       </Collapsible>
     </Card>
+  );
+}
+
+function renderCollapsibleTrigger(setOpen: React.Dispatch<React.SetStateAction<boolean>>, title: string, open: boolean, icon: React.ReactNode, subtitle: string, badgeColor: string, total: SectionProps["total"], avgRate: number) {
+  return <CollapsibleTrigger asChild>
+    <CardHeader
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        setOpen((current) => !current);
+      } }
+      className="cursor-pointer hover-elevate select-none py-3 px-4"
+      data-testid={`section-toggle-${title.replace(/\s+/g, "-").toLowerCase()}`}
+    >
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          {open ? (
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-muted-foreground rtl:-scale-x-100" />
+          )}
+          <div className="flex items-center gap-2">
+            {icon}
+            <div>
+              <CardTitle className="text-sm">{title}</CardTitle>
+              <p className="text-xs text-muted-foreground font-normal mt-0.5">{subtitle}</p>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-xs flex-wrap">
+          <Badge variant="outline" className={`text-xs ${badgeColor}`}>
+            {fmtN(total.baleCount)} bales
+          </Badge>
+          <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
+          <ViewUsdText className="font-semibold" value={total.totalCost} />
+          {avgRate > 0 && (
+            <span className="text-muted-foreground">
+              avg <ViewUsd value={avgRate} />
+              /bale
+            </span>
+          )}
+        </div>
+      </div>
+    </CardHeader>
+  </CollapsibleTrigger>;
+}
+
+function renderTableHeader(showSoldPrice: boolean) {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="text-xs py-2 px-3">Product</TableHead>
+        <TableHead className="text-xs py-2 px-3 text-end">Bales</TableHead>
+        <TableHead className="text-xs py-2 px-3 text-end">Weight (kg)</TableHead>
+        <TableHead className="text-xs py-2 px-3 text-end">Avg Sell/Bale</TableHead>
+        <TableHead className="text-xs py-2 px-3 text-end">Total Sell Value</TableHead>
+        {showSoldPrice && (
+          <>
+            <TableHead className="text-xs py-2 px-3 text-end">Avg Sold Rate</TableHead>
+            <TableHead className="text-xs py-2 px-3 text-end">Total Sold</TableHead>
+          </>
+        )}
+      </TableRow>
+    </TableHeader>
   );
 }
 

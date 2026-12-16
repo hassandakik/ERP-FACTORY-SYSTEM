@@ -128,13 +128,7 @@ export function useFactoryContainerLoadingScanMutations({
         setShowScanSuccessPopup(false);
       }, 500);
       if (orderId) {
-        const scanned = variables.scanCode;
-        const newestForRef = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
-        const lastScanned = {
-          baleReference: newestForRef?.baleReference || scanned,
-          baleName: newestForRef?.baleName || "",
-          articleCode: newestForRef?.articleCode || "",
-        };
+        const lastScanned = buildLastScanned(variables, data);
         setLastScannedRef(lastScanned);
       }
       const newest = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
@@ -286,4 +280,15 @@ export function useFactoryContainerLoadingScanMutations({
     removeBaleMutation,
     saveNoteMutation,
   };
+}
+
+function buildLastScanned(variables: AddLoadingBaleInput, data: OrderDetail) {
+  const scanned = variables.scanCode;
+  const newestForRef = [...(data?.bales || [])].sort((a, b) => b.id - a.id)[0];
+  const lastScanned = {
+    baleReference: newestForRef?.baleReference || scanned,
+    baleName: newestForRef?.baleName || "",
+    articleCode: newestForRef?.articleCode || "",
+  };
+  return lastScanned;
 }

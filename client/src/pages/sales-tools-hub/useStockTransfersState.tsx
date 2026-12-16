@@ -99,21 +99,7 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     enabled: selectedCompany?.id != null,
   });
 
-  const updateNotesMutation = useMutation({
-    mutationFn: async ({ transferId, notes }: { transferId: number; notes: string }) => {
-      const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Notes updated" });
-      void invalidateErpDataFamilies(queryClient, ["/api/stock-transfers/list"]);
-      setEditingTransfer(null);
-    },
-    onError: (err: Error) => {
-      toast({ title: "Failed to update notes", description: err.message, variant: "destructive" });
-    },
-  });
+  const updateNotesMutation = useUpdateNotesMutation(toast, setEditingTransfer);
 
   const searchFiltered = transfers.filter((t) => {
     if (!debouncedSearch.trim()) return true;
@@ -197,6 +183,24 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     setHeaderFilters,
     updateNotesMutation,
   };
+}
+
+function useUpdateNotesMutation(toast: ReturnType<typeof useToast>["toast"], setEditingTransfer: React.Dispatch<React.SetStateAction<StockTransferRow | null>>) {
+  return useMutation({
+    mutationFn: async ({ transferId, notes }: { transferId: number; notes: string; }) => {
+      const res = await apiRequest("PATCH", `/api/stock-transfers/${transferId}`, { notes });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Notes updated" });
+      void invalidateErpDataFamilies(queryClient, ["/api/stock-transfers/list"]);
+      setEditingTransfer(null);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to update notes", description: err.message, variant: "destructive" });
+    },
+  });
 }
 
 export function StockTransfersDialogSection({

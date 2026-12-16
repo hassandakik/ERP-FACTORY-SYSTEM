@@ -250,15 +250,7 @@ export async function runDailyExport(): Promise<boolean> {
           ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
       );
 
-      await finishExportRun(runId, {
-        status: finalStatus,
-        emailSuccess,
-        emailError: emailError ?? null,
-        emailAttempts,
-        whatsappSuccess: waSuccess,
-        whatsappError: waError ?? null,
-        whatsappAttempts: waAttempts,
-      });
+      await finishExportRunWithError(runId, finalStatus, emailSuccess, emailError, emailAttempts, waSuccess, waError, waAttempts);
 
       return finalStatus !== "failed";
     } finally {
@@ -278,4 +270,25 @@ export async function runDailyExport(): Promise<boolean> {
   }
 }
 
+
+async function finishExportRunWithError(
+  runId: number,
+  finalStatus: "success" | "partial_failed" | "failed",
+  emailSuccess: boolean,
+  emailError: string | undefined,
+  emailAttempts: number,
+  waSuccess: boolean,
+  waError: string | undefined,
+  waAttempts: number
+) {
+  await finishExportRun(runId, {
+    status: finalStatus,
+    emailSuccess,
+    emailError: emailError ?? null,
+    emailAttempts,
+    whatsappSuccess: waSuccess,
+    whatsappError: waError ?? null,
+    whatsappAttempts: waAttempts,
+  });
+}
 // ─── Daily WhatsApp send (6 PM) ───────────────────────────────────────────────

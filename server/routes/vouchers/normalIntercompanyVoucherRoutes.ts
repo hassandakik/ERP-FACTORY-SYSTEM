@@ -130,30 +130,7 @@ async function respondToTransportEdit(res: Response, edit: () => Promise<unknown
 export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
   // Read-only match resolves the partner automatically from the selected
   // account, never from an editable client relationship selector.
-  app.post(
-    "/api/intercompany-container-trading/payments/voucher-preview",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(voucherPreviewInput),
-    async (req, res) => {
-      try {
-        const { identity, match } = await inspect(req, "preview");
-        if (!match) return res.json({ matched: false });
-        const setup = await getPairPaymentSetup(match.relationshipId, identity);
-        const counterpartCompanyId =
-          match.role === "source-receipt" ? match.destinationCompanyId : match.sourceCompanyId;
-        return res.json({
-          matched: true,
-          match,
-          counterpartCashAccounts: setup.cashAccounts.filter((account) => account.companyId === counterpartCompanyId),
-          purchaseOrders: setup.purchaseOrders,
-          creditTotal: setup.credits,
-        });
-      } catch (error) {
-        return fail(res, error);
-      }
-    }
-  );
+  registerTradePaymentPreview(app);
 
   // This middleware must be registered before both ordinary create handlers.
   app.post("/api/vouchers/payment-receipt", requireAuth, requireNonPOS, async (req, res, next: NextFunction) => {
@@ -303,4 +280,31 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       return fail(res, error);
     }
   });
+}
+
+function registerTradePaymentPreview(app: Express) {
+  app.post(
+    "/api/intercompany-container-trading/payments/voucher-preview",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(voucherPreviewInput),
+    async (req, res) => {
+      try {
+        const { identity, match } = await inspect(req, "preview");
+        if (!match) return res.json({ matched: false });
+        const setup = await getPairPaymentSetup(match.relationshipId, identity);
+        const counterpartCompanyId =
+          match.role === "source-receipt" ? match.destinationCompanyId : match.sourceCompanyId;
+        return res.json({
+          matched: true,
+          match,
+          counterpartCashAccounts: setup.cashAccounts.filter((account) => account.companyId === counterpartCompanyId),
+          purchaseOrders: setup.purchaseOrders,
+          creditTotal: setup.credits,
+        });
+      } catch (error) {
+        return fail(res, error);
+      }
+    }
+  );
 }

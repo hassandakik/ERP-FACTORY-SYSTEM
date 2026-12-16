@@ -20,12 +20,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     };
 
   // Cumulative "as of" date — same approach as /api/stats/net-profit
-  const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
-  const toDate = req.query.toDate ? String(req.query.toDate) : null;
-
-  const allCompanies = await storage.getAllCompanies();
-  const company = allCompanies.find((c) => c.id === companyId);
-  const companyName = company?.name || "Company";
+  const { company, toDate, fromDate, companyName } = await loadCompanyName(req, companyId);
   // ERP exports use the same snapshot and date-range difference as the screen.
   // Non-ERP profiles keep their existing distinct accounting policies.
   if (company?.companyType === "erp") {
@@ -135,4 +130,14 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
     equityContribution,
     periodMovement: false,
   };
+}
+
+async function loadCompanyName(req: import("express").Request, companyId: number) {
+  const fromDate = req.query.fromDate ? String(req.query.fromDate) : null;
+  const toDate = req.query.toDate ? String(req.query.toDate) : null;
+
+  const allCompanies = await storage.getAllCompanies();
+  const company = allCompanies.find((c) => c.id === companyId);
+  const companyName = company?.name || "Company";
+  return { company, toDate, fromDate, companyName };
 }

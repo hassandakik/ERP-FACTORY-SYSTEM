@@ -86,8 +86,7 @@ export async function reassignPostedDispatchesTx<T>(
   const updated = await updateOrder();
   for (const { tripScope, financial, source, date, nextRevision } of snapshots) {
     const nextSource = await loadDispatchTripFinancialSource(tx, scope.companyId, scope.orderId, tripScope.dispatchId);
-    if (nextSource.customerId !== newCustomerId ||
-        JSON.stringify({ ...source, customerId: newCustomerId, sourceFingerprint: nextSource.sourceFingerprint }) !== JSON.stringify(nextSource)) {
+    if (hasUnexpectedCustomer(nextSource, newCustomerId, source)) {
       refuse("TRIP_SOURCE_CHANGED", "Changing customer would alter the signed dispatch quantities or prices. No changes were saved.");
     }
     // Preserve every billable charge, discount and internal expense in the new
@@ -110,11 +109,12 @@ export async function reassignPostedDispatchesTx<T>(
       sourceFingerprint: nextSource.sourceFingerprint,
       chargeFingerprint: tripChargeFingerprint(charges),
     });
-    if (posted.replayed || posted.revision !== nextRevision ||
+    const isUnexpectedPosting = () => (posted.replayed || posted.revision !== nextRevision ||
         !money(posted.goodsSubtotal).eq(financial.goodsSubtotal) ||
         !money(posted.billableChargesTotal).eq(financial.billableChargesTotal) ||
         !money(posted.discountTotal).eq(financial.discountTotal) ||
-        !money(posted.customerTotal).eq(financial.customerTotal)) {
+        !money(posted.customerTotal).eq(financial.customerTotal));
+    if (isUnexpectedPosting()) {
       refuse("TRIP_REASSIGNMENT_TOTAL_CHANGED", "Replacement dispatch totals do not match the original posting. No changes were saved.");
     }
     await writeAudit(tx, tripScope, financial.id, "TRIP_CUSTOMER_REASSIGNED", {
@@ -123,4 +123,16 @@ export async function reassignPostedDispatchesTx<T>(
     }, reason);
   }
   return updated;
+}
+
+function hasUnexpectedCustomer(
+  nextSource: import("./dispatchTripFinancialSourceHelpers").DispatchFinancialSourceSnapshot,
+  newCustomerId: number,
+  source: import("./dispatchTripFinancialSourceHelpers").DispatchFinancialSourceSnapshot
+) {
+  return (
+    nextSource.customerId !== newCustomerId ||
+    JSON.stringify({ ...source, customerId: newCustomerId, sourceFingerprint: nextSource.sourceFingerprint }) !==
+      JSON.stringify(nextSource)
+  );
 }

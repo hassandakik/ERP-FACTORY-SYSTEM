@@ -149,11 +149,7 @@ export function setupWS(server: Server, sessionMiddleware?: RequestHandler, opti
     server,
     path: "/ws",
     maxPayload: WS_MAX_PAYLOAD_BYTES,
-    verifyClient: ({ origin, req }: { origin: string | undefined; req: IncomingMessage }) => {
-      if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
-      logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
-      return false;
-    },
+    verifyClient: verifyWebSocketOrigin,
   });
   resolveSession = sessionMiddleware ? sessionCompanyResolver(sessionMiddleware) : null;
   relay = options.relayPool
@@ -349,4 +345,10 @@ function recordBroadcast(delivered: number, skipped: number): void {
   deliveredCount = 0;
   skippedCount = 0;
   lastReportAt = Date.now();
+}
+
+function verifyWebSocketOrigin({ origin, req }: { origin: string | undefined; req: IncomingMessage }) {
+  if (isAllowedWebSocketOrigin(origin, req.headers.host)) return true;
+  logger.warn("[WS] Refused a WebSocket upgrade from another origin.", { origin, host: req.headers.host });
+  return false;
 }

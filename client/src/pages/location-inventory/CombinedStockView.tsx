@@ -88,22 +88,7 @@ function CombinedStockViewScoped({
             wrapperClassName="flex-1 min-w-48"
             data-testid="input-all-stock-search"
           />
-          <Select
-            value={allStockGroupFilter || "__all__"}
-            onValueChange={(v) => setAllStockGroupFilter(v === "__all__" ? "" : v)}
-          >
-            <SelectTrigger className="w-full sm:w-48" aria-label="Stock Group" data-testid="select-all-stock-group">
-              <SelectValue placeholder="All Groups" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">All Groups</SelectItem>
-              {allInventoryGroups.map((g) => (
-                <SelectItem key={String(g.id)} value={g.id === null ? "null" : String(g.id)}>
-                  {g.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {renderStockGroup(allStockGroupFilter, setAllStockGroupFilter, allInventoryGroups)}
           <Select
             value={allStockLocationFilter || "__all__"}
             onValueChange={(v) => setAllStockLocationFilter(v === "__all__" ? "" : v)}
@@ -122,25 +107,7 @@ function CombinedStockViewScoped({
           </Select>
           {uniqueCategories.length > 0 && (
             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full sm:w-48 justify-between font-normal"
-                  data-testid="select-all-stock-category"
-                >
-                  <span className="truncate">
-                    {allStockCategoryFilter.length === 0
-                      ? "All Categories"
-                      : allStockCategoryFilter.length === 1
-                        ? allStockCategoryFilter[0] === "none"
-                          ? "No Category"
-                          : (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
-                            allStockCategoryFilter[0])
-                        : `${allStockCategoryFilter.length} Categories`}
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
+              {renderSelectAllStockCategory(allStockCategoryFilter, uniqueCategories)}
               <PopoverContent className="w-56 p-2" align="start">
                 <div className="space-y-1 max-h-64 overflow-y-auto">
                   {uniqueCategories.map((cat) => {
@@ -242,6 +209,53 @@ function CombinedStockViewScoped({
         )}
       </Card>
     </div>
+  );
+}
+
+function renderSelectAllStockCategory(allStockCategoryFilter: string[], uniqueCategories: ReturnType<typeof useCombinedStockViewState>["uniqueCategories"]) {
+  return <PopoverTrigger asChild>
+    <Button
+      variant="outline"
+      className="w-full sm:w-48 justify-between font-normal"
+      data-testid="select-all-stock-category"
+    >
+      <span className="truncate">
+        {allStockCategoryFilter.length === 0
+          ? "All Categories"
+          : allStockCategoryFilter.length === 1
+            ? allStockCategoryFilter[0] === "none"
+              ? "No Category"
+              : (uniqueCategories.find((c) => String(c.id) === allStockCategoryFilter[0])?.name ??
+                allStockCategoryFilter[0])
+            : `${allStockCategoryFilter.length} Categories`}
+      </span>
+      <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+    </Button>
+  </PopoverTrigger>;
+}
+
+function renderStockGroup(
+  allStockGroupFilter: string,
+  setAllStockGroupFilter: (s: string) => void,
+  allInventoryGroups: CombinedStockViewProps["allInventoryGroups"]
+) {
+  return (
+    <Select
+      value={allStockGroupFilter || "__all__"}
+      onValueChange={(v) => setAllStockGroupFilter(v === "__all__" ? "" : v)}
+    >
+      <SelectTrigger className="w-full sm:w-48" aria-label="Stock Group" data-testid="select-all-stock-group">
+        <SelectValue placeholder="All Groups" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="__all__">All Groups</SelectItem>
+        {allInventoryGroups.map((g) => (
+          <SelectItem key={String(g.id)} value={g.id === null ? "null" : String(g.id)}>
+            {g.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

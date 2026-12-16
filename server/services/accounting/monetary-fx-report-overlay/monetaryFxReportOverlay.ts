@@ -60,10 +60,7 @@ export function applyVerifiedMonetaryFxOverlay(
     };
   }
   const sides = { forUs: payload.forUs, onUs: payload.onUs };
-  const totals = {
-    forUs: new Decimal(payload.forUs.total ?? payload.forUsTotal ?? 0),
-    onUs: new Decimal(payload.onUs.total ?? payload.onUsTotal ?? 0),
-  };
+  const totals = buildTotals(payload,payload.forUs,payload.onUs);
   let appliedDifference = new Decimal(0);
   let ledgerForUsDelta = new Decimal(0);
   let ledgerOnUsDelta = new Decimal(0);
@@ -296,3 +293,14 @@ export {
   type MonetaryBalanceSheetPayload,
   type MonetaryBalanceSheetOverlayResult,
 } from "./monetaryFxBalanceSheetOverlay";
+
+function buildTotals(
+  payload: MonetaryNetPositionPayload,
+  forUs: NonNullable<MonetaryNetPositionPayload["forUs"]>,
+  onUs: NonNullable<MonetaryNetPositionPayload["onUs"]>
+) {
+  return {
+    forUs: new Decimal(forUs.total ?? payload.forUsTotal ?? 0),
+    onUs: new Decimal(onUs.total ?? payload.onUsTotal ?? 0),
+  };
+}

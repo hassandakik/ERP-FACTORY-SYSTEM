@@ -51,7 +51,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
 
     if (isIncomeAccount) {
       const indirect = isIndirectIncome(acc.accountType, acc.subType);
-      const incomeKey = indirect ? "income_Indirect Income" : "income_Sales/Revenue";
+      const incomeKey = buildIncomeKey(indirect);
       const incomeCategory = indirect ? "Indirect Income" : "Income";
       if (netBalance < 0) {
         snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
@@ -142,11 +142,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
   // while employeeType=Worker is paid directly and uses the salary-advance workflow.
   // A generic Payroll Payable ledger can be legacy/duplicate, so strip it from the
   // classifier and inject the authoritative employee-subledger result exactly once.
-  const isPayrollPayableAccount = (acc: { name?: string | null; code?: string | null }) => {
-    const name = (acc.name || "").trim().toLowerCase().replace(/\s+/g, " ");
-    const code = (acc.code || "").trim().toUpperCase();
-    return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
-  };
+  const isPayrollPayableAccount = buildIsPayrollPayableAccount();
 
   const payrollLedgerAccounts = companyAccounts.filter(isPayrollPayableAccount);
   const payrollLedgerIds = new Set(payrollLedgerAccounts.map((acc) => acc.id));
@@ -197,5 +193,17 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
     expensesBreakdown,
     incomeBreakdown,
     inventoryExcludedAnomalyValue,
+  };
+}
+
+function buildIncomeKey(indirect: boolean) {
+  return indirect ? "income_Indirect Income" : "income_Sales/Revenue";
+}
+
+function buildIsPayrollPayableAccount() {
+  return (acc: { name?: string | null; code?: string | null }) => {
+    const name = (acc.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const code = (acc.code || "").trim().toUpperCase();
+    return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
   };
 }

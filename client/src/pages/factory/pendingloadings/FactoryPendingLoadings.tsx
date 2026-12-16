@@ -220,16 +220,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
               all {deleteTarget?.totalQtyBales} scanned bales back to stock.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="bg-destructive text-destructive-foreground"
-              data-testid="button-confirm-delete"
-            >
-              Delete & Return to Stock
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          {renderCancelDeleteButton(handleConfirmDelete)}
         </AlertDialogContent>
       </AlertDialog>
 
@@ -246,5 +237,20 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         setSelectedProformaId={setSelectedProformaId}
       />
     </div>
+  );
+}
+
+function renderCancelDeleteButton(handleConfirmDelete: () => void) {
+  return (
+    <AlertDialogFooter>
+      <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={handleConfirmDelete}
+        className="bg-destructive text-destructive-foreground"
+        data-testid="button-confirm-delete"
+      >
+        Delete & Return to Stock
+      </AlertDialogAction>
+    </AlertDialogFooter>
   );
 }

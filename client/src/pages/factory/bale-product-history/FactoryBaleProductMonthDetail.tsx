@@ -119,16 +119,7 @@ export function FactoryBaleProductMonthDetail() {
               <SelectTrigger {...MONTH_STATUS_FILTER}>
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                <SelectItem value="LOST">Lost</SelectItem>
-                <SelectItem value="LOADING">Loading</SelectItem>
-                <SelectItem value="SOLD">Sold</SelectItem>
-                <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELETED">Deleted</SelectItem>
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
             {(searchTerm || statusFilter !== "all") && (
               <Button
@@ -232,5 +223,20 @@ export function FactoryBaleProductMonthDetail() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All Status</SelectItem>
+      <SelectItem value="IN_STOCK">In Stock</SelectItem>
+      <SelectItem value="LOST">Lost</SelectItem>
+      <SelectItem value="LOADING">Loading</SelectItem>
+      <SelectItem value="SOLD">Sold</SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
+      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+      <SelectItem value="DELETED">Deleted</SelectItem>
+    </SelectContent>
   );
 }

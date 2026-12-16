@@ -174,11 +174,9 @@ export function useFactoryEmployeePayrollTabState() {
     () => employees.reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0),
     [employees]
   );
+  const payrollSource = { refetch, isError, employeesData, listComplete };
   return {
-    refetch,
-    isError,
-    employeesData,
-    listComplete,
+    ...payrollSource,
     amounts,
     deductions,
     employees,

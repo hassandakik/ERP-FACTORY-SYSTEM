@@ -81,10 +81,8 @@ function addInHandToRow(existing: CombinedRow, inv: InventoryRow, qty: number, v
 }
 
 export function useCombinedInventoryData() {
-  const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("groups");
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
-  const [includeZero, setIncludeZero] = useState(false);
+  const inventoryFilters=useInventoryFilters();
+  const {includeZero}=inventoryFilters;
   const { formatAmount } = useCurrencyContext();
   const {
     selectedCompany,
@@ -93,8 +91,9 @@ export function useCombinedInventoryData() {
     isCheckingCompanySession,
     error: companyError,
   } = useCompany();
+  const isScopeReady = () => (!!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError);
   const scopeReady =
-    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+    isScopeReady();
   const { toast } = useToast();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, scopeReady]);
   const [fullScope, setFullScope] = useState<string | null>(null);
@@ -143,25 +142,13 @@ export function useCombinedInventoryData() {
     retry: false,
   });
 
-  const fullInventory = useQuery({
-    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
-    queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
-    enabled: fullRequested && scopeReady,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false,
-  });
+  const fullInventory = useFullInventory(selectedCompany, scope, fullRequested, scopeReady);
   const activeInventoryPage = fullRequested && fullInventory.isSuccess ? fullInventory.data : inventoryPage;
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
   const inventoryComplete =
-    scopeReady &&
-    !!activeInventoryPage &&
-    Array.isArray(activeInventoryPage.data) &&
-    activeInventoryPage.data.length === activeInventoryPage.total &&
-    (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory);
+    buildInventoryComplete(scopeReady, activeInventoryPage, fullRequested, fullInventory, isInventoryError, isFetchingInventory);
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();
     else setFullScope(scope);
@@ -195,14 +182,16 @@ export function useCombinedInventoryData() {
     !containersError &&
     !containersFetching &&
     containerDetailsQueries.every(isContainerDetailComplete);
+  const canLoadInventory = () => (scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching)));
   const exportSourcesReady =
-    scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
+    canLoadInventory();
   const filtersReady = inventoryComplete && exportSourcesReady;
-  const filterLoadError =
-    containersError ||
+  const inventoryFailed = () => (containersError ||
     (fullRequested ? fullInventory.isError : isInventoryError) ||
     containerDetailsQueries.some((q) => q.isError) ||
-    (includeZero && stockItemsError);
+    (includeZero && stockItemsError));
+  const filterLoadError =
+    inventoryFailed();
 
   const calculateCombinedData = useCallback(
     (inventoryRowsForExport: readonly InventoryRow[]): CombinedRow[] => {
@@ -294,14 +283,7 @@ export function useCombinedInventoryData() {
     [containerDetailsQueries, allStockItems, includeZero]
   );
   return {
-    search,
-    setSearch,
-    viewMode,
-    setViewMode,
-    selectedGroupId,
-    setSelectedGroupId,
-    includeZero,
-    setIncludeZero,
+    ...inventoryFilters,
     formatAmount,
     selectedCompany,
     toast,
@@ -326,4 +308,50 @@ export function useCombinedInventoryData() {
     loadedOtwCount,
     calculateCombinedData,
   };
+}
+
+function useFullInventory(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  scope: string,
+  fullRequested: boolean,
+  scopeReady: boolean
+) {
+  return useQuery({
+    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
+    queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
+    enabled: fullRequested && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+}
+
+function buildInventoryComplete(
+  scopeReady: boolean,
+  activeInventoryPage:
+    { data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number } | undefined,
+  fullRequested: boolean,
+  fullInventory: import("@tanstack/react-query").UseQueryResult<
+    import("./loadCompleteCombinedInventory").CompleteInventoryPage,
+    Error
+  >,
+  isInventoryError: boolean,
+  isFetchingInventory: boolean
+) {
+  return (
+    scopeReady &&
+    !!activeInventoryPage &&
+    Array.isArray(activeInventoryPage.data) &&
+    activeInventoryPage.data.length === activeInventoryPage.total &&
+    (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory)
+  );
+}
+
+function useInventoryFilters() {
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("groups");
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
+  const [includeZero, setIncludeZero] = useState(false);
+  return { search, setSearch, viewMode, setViewMode, selectedGroupId, setSelectedGroupId, includeZero, setIncludeZero };
 }

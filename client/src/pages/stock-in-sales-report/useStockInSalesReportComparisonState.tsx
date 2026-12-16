@@ -260,17 +260,8 @@ export function useStockInSalesReportComparisonState() {
     setItemMetric("costProfit");
   };
 
-  const renderValue = (
-    key: MetricKey,
-    kind: "qty" | "money" | "rate",
-    value: number,
-    difference = false
-  ): ReactNode => (
-    <span className={`font-mono text-sm ${difference ? differenceClass(value) : ""}`}>
-      {difference && value > 0 ? "+" : ""}
-      {formatMetric(key, kind, value)}
-    </span>
-  );
+  const renderValue = buildRenderValue(differenceClass, formatMetric);
+  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return {
     filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl]),
     itemRowsComplete,
@@ -284,9 +275,7 @@ export function useStockInSalesReportComparisonState() {
     isFetching,
     isLoading,
     itemMetric,
-    itemPage,
-    itemTotalPages,
-    pagedItemRows,
+    ...itemPagination,
     itemRules,
     period,
     refetch,
@@ -296,7 +285,6 @@ export function useStockInSalesReportComparisonState() {
     selectedItemMetric,
     setGrouping,
     setItemMetric,
-    setItemPage,
     setPeriod,
     setSearch,
     setSideAGroupIds,
@@ -314,6 +302,20 @@ export function useStockInSalesReportComparisonState() {
     summary,
     swapSides,
   };
+}
+
+function buildRenderValue(
+  differenceClass: (
+    value: number
+  ) => "text-success-soft-foreground" | "text-destructive-soft-foreground" | "text-muted-foreground",
+  formatMetric: (key: MetricKey, kind: "qty" | "money" | "rate", value: number) => string
+) {
+  return (key: MetricKey, kind: "qty" | "money" | "rate", value: number, difference = false): ReactNode => (
+    <span className={`font-mono text-sm ${difference ? differenceClass(value) : ""}`}>
+      {difference && value > 0 ? "+" : ""}
+      {formatMetric(key, kind, value)}
+    </span>
+  );
 }
 
 function createComparisonMetricFormatter(

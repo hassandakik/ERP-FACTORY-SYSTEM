@@ -90,14 +90,7 @@ export function FactoryStockQuerySalesPanel({
   );
   return (
     <>
-      <FactoryStockQueryKpiCards
-        sales={sales}
-        totalBales={totalBales}
-        totalSalesValue={totalSalesValue}
-        totalSold={totalSold}
-        totalSoldKg={totalSoldKg}
-        totalStock={totalStock}
-      />
+      {renderFactoryStockQueryKpiCards(sales, totalBales, totalSalesValue, totalSold, totalSoldKg, totalStock)}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <FactoryStockQueryWorkspaceSection
@@ -194,31 +187,7 @@ export function FactoryStockQuerySalesPanel({
               Full product history <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border bg-primary/10 p-3">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Warehouse className="h-4 w-4" /> Current inventory
-              </p>
-              <p className="mt-1 text-xl font-bold">{fmt(selected.kg)} kg</p>
-              <p className="text-xs text-muted-foreground">{fmt(selected.bales)} available bales</p>
-            </div>
-            <div className="rounded-xl border bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ShoppingCart className="h-4 w-4" /> Sold in selected period
-              </p>
-              <p className="mt-1 text-xl font-bold">{fmt(selected.soldBales)} bales</p>
-              <p className="text-xs text-muted-foreground">{fmt(selected.soldKg)} kg</p>
-            </div>
-            <div className="rounded-xl border bg-primary/10 p-3">
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <TrendingUp className="h-4 w-4" /> Sales total
-              </p>
-              <p className="mt-1 text-xl font-bold">{money(selected.salesValue)}</p>
-              <p className="text-xs text-muted-foreground">
-                {money(selected.soldBales ? selected.salesValue / selected.soldBales : 0)} / bale
-              </p>
-            </div>
-          </div>
+          {renderFactoryStockQuerySalesPanelDiv(selected)}
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="min-w-0">
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -250,5 +219,55 @@ export function FactoryStockQuerySalesPanel({
         </section>
       )}
     </>
+  );
+}
+
+function renderFactoryStockQueryKpiCards(
+  sales: import("./useFactoryStockQueryWorkspaceState").Sale[],
+  totalBales: number,
+  totalSalesValue: number,
+  totalSold: number,
+  totalSoldKg: number,
+  totalStock: number
+) {
+  return (
+    <FactoryStockQueryKpiCards
+      sales={sales}
+      totalBales={totalBales}
+      totalSalesValue={totalSalesValue}
+      totalSold={totalSold}
+      totalSoldKg={totalSoldKg}
+      totalStock={totalStock}
+    />
+  );
+}
+
+function renderFactoryStockQuerySalesPanelDiv(selected: Product) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-xl border bg-primary/10 p-3">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Warehouse className="h-4 w-4" /> Current inventory
+        </p>
+        <p className="mt-1 text-xl font-bold">{fmt(selected.kg)} kg</p>
+        <p className="text-xs text-muted-foreground">{fmt(selected.bales)} available bales</p>
+      </div>
+      <div className="rounded-xl border bg-emerald-50/60 p-3 dark:bg-emerald-950/20">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <ShoppingCart className="h-4 w-4" /> Sold in selected period
+        </p>
+        <p className="mt-1 text-xl font-bold">{fmt(selected.soldBales)} bales</p>
+        <p className="text-xs text-muted-foreground">{fmt(selected.soldKg)} kg</p>
+      </div>
+      <div className="rounded-xl border bg-primary/10 p-3">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <TrendingUp className="h-4 w-4" /> Sales total
+        </p>
+        <p className="mt-1 text-xl font-bold">{money(selected.salesValue)}</p>
+        <p className="text-xs text-muted-foreground">
+          {money(selected.soldBales ? selected.salesValue / selected.soldBales : 0)} / bale
+        </p>
+      </div>
+    </div>
   );
 }

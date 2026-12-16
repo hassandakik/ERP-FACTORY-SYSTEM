@@ -263,7 +263,20 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
   );
 
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
-  const cte = `
+  const cte = buildCte(importedPo, voucherWhere, offloadWhere, includeLinkedOffloads, linkedDate, linkedWhere);
+
+  return runJournalQueries(cte, values, bind, input);
+}
+
+function buildCte(
+  importedPo: string,
+  voucherWhere: string[],
+  offloadWhere: string[],
+  includeLinkedOffloads: boolean,
+  linkedDate: string,
+  linkedWhere: string[]
+) {
+  return `
     WITH combined AS (
       SELECT
         v.id::integer AS id,
@@ -354,6 +367,4 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
           : ""
       }
     )`;
-
-  return runJournalQueries(cte, values, bind, input);
 }

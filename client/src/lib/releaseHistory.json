@@ -1,12 +1,28 @@
 [
   {
-    "version": "3.10.12",
+    "version": "3.10.14",
     "date": "2026-12-16",
     "changes": [
       "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
       "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
       "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
-      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import."
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.10.13",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+      "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
     ]
   },
   {

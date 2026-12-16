@@ -46,34 +46,9 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       }
 
       // Initialize monthly data
-      const monthlyData: Array<{
-        month: number;
-        monthName: string;
-        inwardQty: number;
-        inwardValue: number;
-        outwardQty: number;
-        outwardValue: number;
-        soldQty: number;
-        soldValue: number;
-        soldRate: number;
-        closingQty: number;
-        closingValue: number;
-      }> = [];
+      const monthlyData: MonthlyStockSummary[] = [];
 
-      const monthNames = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-      ];
+      const monthNames = buildMonthNames();
 
       // Query all relevant transactions for this stock item in the year
       // 1. Container Offloads (Inwards) — use containerOffloadItems.totalValue (exact inventory value).
@@ -301,3 +276,35 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
   });
   return {};
 }
+
+function buildMonthNames() {
+  return [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+}
+
+
+type MonthlyStockSummary = {
+        month: number;
+        monthName: string;
+        inwardQty: number;
+        inwardValue: number;
+        outwardQty: number;
+        outwardValue: number;
+        soldQty: number;
+        soldValue: number;
+        soldRate: number;
+        closingQty: number;
+        closingValue: number;
+};

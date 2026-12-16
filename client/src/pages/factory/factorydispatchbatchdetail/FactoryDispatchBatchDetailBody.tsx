@@ -32,20 +32,7 @@ export function FactoryDispatchBatchDetailBody({
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Truck className="w-4 h-4" />
-              <span className="text-xs">Rides</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-rides">
-              {view.rides.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {view.rides.filter((r) => r.status === "DISPATCHED").length} dispatched
-            </p>
-          </CardContent>
-        </Card>
+        {renderTotalRides(view)}
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -252,5 +239,24 @@ export function FactoryDispatchBatchDetailBody({
         </div>
       </div>
     </div>
+  );
+}
+
+function renderTotalRides(view: FactoryDispatchBatchDetailView) {
+  return (
+    <Card>
+      <CardContent className="pt-4">
+        <div className="flex items-center gap-2 text-muted-foreground mb-1">
+          <Truck className="w-4 h-4" />
+          <span className="text-xs">Rides</span>
+        </div>
+        <p className="text-2xl font-bold" data-testid="text-total-rides">
+          {view.rides.length}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {view.rides.filter((r) => r.status === "DISPATCHED").length} dispatched
+        </p>
+      </CardContent>
+    </Card>
   );
 }

@@ -160,34 +160,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
       });
       const { isSpCompany } = netProfitBalancesResult;
 
-      // ── Merge stock accounts into one combined Inventory line ────────────────
-      // "Stock In Hand (Inventory)" (computed from inventory table) and ledger
-      // accounts like "Stock on Floor" (accountType: Asset) represent the same
-      // physical stock and should appear as a single line in the breakdown.
-      {
-        const isStockEntry = (a: NetPositionAccount) => {
-          const nl = (a.name || "").toLowerCase();
-          const cat = (a.category || "").toLowerCase();
-          return cat === "inventory" || nl.includes("stock in hand") || nl.includes("stock on floor");
-        };
-        const stockEntries = forUsAccounts.filter(isStockEntry);
-        if (stockEntries.length > 1) {
-          const combined = round2(stockEntries.reduce((s: number, a) => plusMoney(s, a.value), 0));
-          for (let i = forUsAccounts.length - 1; i >= 0; i--) {
-            if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
-          }
-          if (combined !== 0) {
-            forUsAccounts.push({
-              name: "Stock In Hand / Stock on Floor",
-              code: "COMPUTED",
-              value: combined,
-              category: "Inventory",
-            });
-          }
-        } else if (stockEntries.length === 1 && stockEntries[0].name !== "Stock In Hand / Stock on Floor") {
-          stockEntries[0].name = "Stock In Hand / Stock on Floor";
-        }
-      }
+      mergeStockAccounts(forUsAccounts,round2);
 
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
@@ -235,24 +208,14 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // The tile is a month-to-date measure, never an accumulated balance.
       // Selecting an historical as-of date shows that month's profit without
       // deleting or rewriting any earlier sales or accounting records.
-      const spPosProfitAsOfDate = toDate || businessToday;
-      const monthStart = `${spPosProfitAsOfDate.slice(0, 7)}-01`;
-      const spPosProfitPeriodStartDate =
-        spPosProfitBaselineDate && spPosProfitBaselineDate > monthStart ? spPosProfitBaselineDate : monthStart;
+      const { spPosProfitPeriodStartDate, spPosProfitAsOfDate } = buildSpPosProfitPeriodStartDate(toDate, businessToday, spPosProfitBaselineDate);
       if (isSpCompany) {
         spPosProfit = round2(
           await getSupplierPartnerPosProfit(companyId, spPosProfitPeriodStartDate, spPosProfitAsOfDate)
         );
       }
 
-      // Owner's Capital for backward compatibility
-      const profitAccounts = companyAccounts.filter((acc) => acc.accountType === "Profit");
-      let ownersCapital = 0;
-      for (const acc of profitAccounts) {
-        const opening = toMoney(acc.openingBalance);
-        const balance = accountBalances.get(acc.id) || { debit: 0, credit: 0 };
-        ownersCapital = plusMoney(ownersCapital, opening.plus(balance.credit).minus(balance.debit));
-      }
+      const ownersCapital = calculateOwnersCapital(companyAccounts,accountBalances);
 
       // Net Worth and Profit for backward compatibility
       const netWorth = netPosition;
@@ -362,4 +325,60 @@ export function registerStatsNetProfitRoutes(app: Express) {
   });
 
   // Net Position Excel Export
+}
+
+function buildSpPosProfitPeriodStartDate(
+  toDate: string | null,
+  businessToday: string,
+  spPosProfitBaselineDate: string | null
+) {
+  const spPosProfitAsOfDate = toDate || businessToday;
+  const monthStart = `${spPosProfitAsOfDate.slice(0, 7)}-01`;
+  const spPosProfitPeriodStartDate =
+    spPosProfitBaselineDate && spPosProfitBaselineDate > monthStart ? spPosProfitBaselineDate : monthStart;
+  return { spPosProfitPeriodStartDate, spPosProfitAsOfDate };
+}
+
+function mergeStockAccounts(forUsAccounts: NetPositionAccount[], round2: (value: number) => number) {
+  // ── Merge stock accounts into one combined Inventory line ────────────────
+  // "Stock In Hand (Inventory)" (computed from inventory table) and ledger
+  // accounts like "Stock on Floor" (accountType: Asset) represent the same
+  // physical stock and should appear as a single line in the breakdown.
+  const isStockEntry = (a: NetPositionAccount) => {
+    const nl = (a.name || "").toLowerCase();
+    const cat = (a.category || "").toLowerCase();
+    return cat === "inventory" || nl.includes("stock in hand") || nl.includes("stock on floor");
+  };
+  const stockEntries = forUsAccounts.filter(isStockEntry);
+  if (stockEntries.length > 1) {
+    const combined = round2(stockEntries.reduce((s: number, a) => plusMoney(s, a.value), 0));
+    for (let i = forUsAccounts.length - 1; i >= 0; i--) {
+      if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
+    }
+    if (combined !== 0) {
+      forUsAccounts.push({
+        name: "Stock In Hand / Stock on Floor",
+        code: "COMPUTED",
+        value: combined,
+        category: "Inventory",
+      });
+    }
+  } else if (stockEntries.length === 1 && stockEntries[0].name !== "Stock In Hand / Stock on Floor") {
+    stockEntries[0].name = "Stock In Hand / Stock on Floor";
+  }
+}
+function calculateOwnersCapital(
+  companyAccounts: ReadonlyArray<{ id: number; accountType: string | null; openingBalance: string | number | null }>,
+  accountBalances: ReadonlyMap<number, { debit: number; credit: number }>
+) {
+  // Owner's Capital for backward compatibility
+  const profitAccounts = companyAccounts.filter((acc) => acc.accountType === "Profit");
+  let ownersCapital = 0;
+  for (const acc of profitAccounts) {
+    const opening = toMoney(acc.openingBalance);
+    const balance = accountBalances.get(acc.id) || { debit: 0, credit: 0 };
+    ownersCapital = plusMoney(ownersCapital, opening.plus(balance.credit).minus(balance.debit));
+  }
+
+  return ownersCapital;
 }

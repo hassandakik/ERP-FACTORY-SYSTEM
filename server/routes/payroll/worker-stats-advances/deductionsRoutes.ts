@@ -47,27 +47,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
     try {
       const companyId = getErpCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const rows = await db
-        .select({
-          id: factoryWorkerDeductions.id,
-          companyId: factoryWorkerDeductions.companyId,
-          workerId: factoryWorkerDeductions.workerId,
-          employeeFirstName: employees.firstName,
-          employeeLastName: employees.lastName,
-          amount: factoryWorkerDeductions.amount,
-          reason: factoryWorkerDeductions.reason,
-          deductionDate: factoryWorkerDeductions.deductionDate,
-          applied: factoryWorkerDeductions.applied,
-          payrollId: factoryWorkerDeductions.payrollId,
-          createdAt: factoryWorkerDeductions.createdAt,
-        })
-        .from(factoryWorkerDeductions)
-        .leftJoin(
-          employees,
-          and(eq(factoryWorkerDeductions.workerId, employees.id), eq(employees.companyId, companyId))
-        )
-        .where(eq(factoryWorkerDeductions.companyId, companyId))
-        .orderBy(desc(factoryWorkerDeductions.createdAt));
+      const rows = await loadRows(companyId);
       res.json(
         rows.map(({ employeeFirstName, employeeLastName, ...row }) => ({
           ...row,
@@ -265,4 +245,25 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   );
 
   // POST /api/factory/advances/bulk - Record advances for multiple workers at once
+}
+
+async function loadRows(companyId: number) {
+  return await db
+    .select({
+      id: factoryWorkerDeductions.id,
+      companyId: factoryWorkerDeductions.companyId,
+      workerId: factoryWorkerDeductions.workerId,
+      employeeFirstName: employees.firstName,
+      employeeLastName: employees.lastName,
+      amount: factoryWorkerDeductions.amount,
+      reason: factoryWorkerDeductions.reason,
+      deductionDate: factoryWorkerDeductions.deductionDate,
+      applied: factoryWorkerDeductions.applied,
+      payrollId: factoryWorkerDeductions.payrollId,
+      createdAt: factoryWorkerDeductions.createdAt,
+    })
+    .from(factoryWorkerDeductions)
+    .leftJoin(employees, and(eq(factoryWorkerDeductions.workerId, employees.id), eq(employees.companyId, companyId)))
+    .where(eq(factoryWorkerDeductions.companyId, companyId))
+    .orderBy(desc(factoryWorkerDeductions.createdAt));
 }

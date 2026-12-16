@@ -136,10 +136,7 @@ export function useFactoryProformasUiState() {
       refetchOnMount: false,
     })),
   });
-  const expandedProformaStateById = new Map<
-    number,
-    { data?: Proforma; isLoading: boolean; isError: boolean; refetch: () => unknown }
-  >();
+  const expandedProformaStateById = buildExpandedProformaStateById();
   expandedProformaIdList.forEach((proformaId, index) => {
     const query = expandedProformaQueries[index];
     expandedProformaStateById.set(proformaId, {
@@ -248,4 +245,8 @@ export function useFactoryProformasUiState() {
     invalidateCustomerProformas,
     allStockItems,
   };
+}
+
+function buildExpandedProformaStateById() {
+  return new Map<number, { data?: Proforma; isLoading: boolean; isError: boolean; refetch: () => unknown }>();
 }

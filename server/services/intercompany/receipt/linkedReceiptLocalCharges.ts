@@ -51,10 +51,11 @@ export function addLinkedLocalChargesToReceipt(rows:readonly Phase5ReceivedStock
  */
 export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,inventoryAccountId:number,basis:"git"|"historical-periodic",day:string,actor:EditIdentity,charges:readonly LinkedLocalCharge[],disposableRehearsal=false,sourceRevision?:string){
   if(!charges.length)return {total:"0.00",voucherId:null,vouchers:[]};
-  const firstExcelReceipt = data.originKind === "excel" && basis === "git" && !sourceRevision;
-  const authorizedHistoricalReceipt = data.originKind === "historical-po" &&
+  const firstExcelReceipt = buildFirstExcelReceipt(data, basis, sourceRevision);
+  const isHistoricalReceipt = () => (data.originKind === "historical-po" &&
     (hasCommittedHistoricalLifecycleAuthority(tx,data.trade.id,"receipt") ||
-      disposableRehearsal && process.env.NODE_ENV === "test" && hasRolePermission(actor.actorRole, "system.developer"));
+      disposableRehearsal && process.env.NODE_ENV === "test" && hasRolePermission(actor.actorRole, "system.developer")));
+  const authorizedHistoricalReceipt = isHistoricalReceipt();
   if (!firstExcelReceipt && !authorizedHistoricalReceipt)
     throw refuse("Local linked charges require a first confirmed Excel receipt or an authorized historical receipt");
   const companyId=data.trade.destinationCompanyId;
@@ -102,6 +103,14 @@ export async function postLinkedLocalChargesTx(tx:DbTransaction,data:TradeData,i
   }
   const total=sumMoney(charges.map(c=>c.amount)).toFixed(2);
   return {total,voucherId:vouchers[0].voucherId,vouchers};
+}
+
+function buildFirstExcelReceipt(
+  data: TradeData,
+  basis: "git" | "historical-periodic",
+  sourceRevision: string | undefined
+) {
+  return data.originKind === "excel" && basis === "git" && !sourceRevision;
 }
 
 /** Narration of a local charge payment, as the ordinary offload words it. */

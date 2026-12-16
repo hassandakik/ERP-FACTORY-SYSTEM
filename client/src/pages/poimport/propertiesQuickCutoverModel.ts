@@ -168,21 +168,7 @@ export function parseQuickCutoverDraft(raw: unknown, p: QuickCutoverProps): Draf
   const d = raw as Partial<Draft>;
   if (d.version !== 1 || d.propertiesCompanyId !== p.companyId || d.erpCompanyId !== p.erpCompanyId)
     throw new Error("Saved draft belongs to a different company pair");
-  if (
-    typeof d.reason !== "string" ||
-    d.reason.length > 1000 ||
-    typeof d.reviewEvidence !== "string" ||
-    d.reviewEvidence.length > 1000 ||
-    !d.proofs ||
-    typeof d.proofs !== "object" ||
-    Array.isArray(d.proofs) ||
-    !d.retained ||
-    typeof d.retained !== "object" ||
-    Array.isArray(d.retained) ||
-    Object.keys(d.proofs).length > 200 ||
-    Object.keys(d.retained).length > 100
-  )
-    throw new Error("Saved draft fields are invalid");
+  if (!hasReviewFields(d)) throw new Error("Saved draft fields are invalid");
   const proofs: Record<string, Proof> = {};
   for (const [key, value] of Object.entries(d.proofs)) {
     if (
@@ -203,6 +189,25 @@ export function parseQuickCutoverDraft(raw: unknown, p: QuickCutoverProps): Draf
   }
   return { ...fresh(p), reason: d.reason, reviewEvidence: d.reviewEvidence, proofs, retained };
 }
+function hasReviewFields(
+  d: Partial<Draft>
+): d is Partial<Draft> & Pick<Draft, "reason" | "reviewEvidence" | "proofs" | "retained"> {
+  return !(
+    typeof d.reason !== "string" ||
+    d.reason.length > 1000 ||
+    typeof d.reviewEvidence !== "string" ||
+    d.reviewEvidence.length > 1000 ||
+    !d.proofs ||
+    typeof d.proofs !== "object" ||
+    Array.isArray(d.proofs) ||
+    !d.retained ||
+    typeof d.retained !== "object" ||
+    Array.isArray(d.retained) ||
+    Object.keys(d.proofs).length > 200 ||
+    Object.keys(d.retained).length > 100
+  );
+}
+
 export function loadDraft(p: QuickCutoverProps): Draft {
   try {
     const raw = sessionStorage.getItem(storageKey(p));

@@ -33,6 +33,7 @@ export default function ItemMarketAnalysis() {
   const reportedRevenue = m.data?.salesReportTotals?.revenue ?? 0;
   const profitClass = reportedProfit < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground";
 
+  const isExportUnavailable = () => (m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch);
   return (
     <div className="container mx-auto space-y-5 p-0 sm:p-6">
       <PageHeader
@@ -52,7 +53,7 @@ export default function ItemMarketAnalysis() {
           variant="outline"
           size="sm"
           onClick={voidAsync(m.handleExportExcel)}
-          disabled={m.isLoading || m.isFetching || !m.data || !!m.isError || m.search.trim() !== m.debouncedSearch}
+          disabled={isExportUnavailable()}
           pending={m.isExporting}
           pendingLabel="Exporting..."
           data-testid="button-item-market-export-excel"
@@ -201,13 +202,7 @@ export default function ItemMarketAnalysis() {
             m.setExpandedSalePriceKey(null);
           }}
         >
-          <SelectTrigger
-            className="w-[150px]"
-            aria-label="Profit direction"
-            data-testid="select-item-market-profit-direction"
-          >
-            <SelectValue placeholder="All Profit" />
-          </SelectTrigger>
+          {renderProfitDirection()}
           <SelectContent>
             <SelectItem value="all">All Profit</SelectItem>
             <SelectItem value="gaining">Gaining</SelectItem>
@@ -307,5 +302,17 @@ export default function ItemMarketAnalysis() {
         )}
       </div>
     </div>
+  );
+}
+
+function renderProfitDirection() {
+  return (
+    <SelectTrigger
+      className="w-[150px]"
+      aria-label="Profit direction"
+      data-testid="select-item-market-profit-direction"
+    >
+      <SelectValue placeholder="All Profit" />
+    </SelectTrigger>
   );
 }

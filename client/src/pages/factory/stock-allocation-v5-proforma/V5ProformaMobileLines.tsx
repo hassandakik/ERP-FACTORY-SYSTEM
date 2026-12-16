@@ -133,17 +133,7 @@ export function V5ProformaMobileLines({
             <div className="mt-3 grid grid-cols-1 gap-3">
               <label className="block min-w-0 text-sm font-medium">
                 {tx("quantityPerContainer")}
-                <NumericInput
-                  inputMode="numeric"
-                  min={0}
-                  value={raw}
-                  onChange={(event) => onQuantityChange(row.articleCode, event.target.value)}
-                  onFocus={(event) => event.target.select()}
-                  aria-label={`${tx("quantityPerContainer")}: ${row.productName}`}
-                  aria-invalid={Boolean(error)}
-                  className={cn("mt-1 h-11 w-full text-base tabular-nums", (error || short > 0) && "border-warning")}
-                  data-testid={`v5-${variant}-mobile-qty-${row.articleCode}`}
-                />
+                {renderNumericInput(raw, onQuantityChange, row, tx, error, short, variant)}
               </label>
               <div className="min-w-0">
                 <span className="block text-sm font-medium">{tx("price")}</span>
@@ -183,5 +173,29 @@ export function V5ProformaMobileLines({
       })}
       {!rows.length ? <p className="p-6 text-center text-sm text-muted-foreground">{tx("noMatchingItems")}</p> : null}
     </section>
+  );
+}
+
+function renderNumericInput(
+  raw: string,
+  onQuantityChange: (articleCode: string, value: string) => void,
+  row: MobileProformaRow,
+  tx: (key: Parameters<typeof duoMobileText>[0]) => string,
+  error: string | undefined,
+  short: number,
+  variant: Props["variant"]
+) {
+  return (
+    <NumericInput
+      inputMode="numeric"
+      min={0}
+      value={raw}
+      onChange={(event) => onQuantityChange(row.articleCode, event.target.value)}
+      onFocus={(event) => event.target.select()}
+      aria-label={`${tx("quantityPerContainer")}: ${row.productName}`}
+      aria-invalid={Boolean(error)}
+      className={cn("mt-1 h-11 w-full text-base tabular-nums", (error || short > 0) && "border-warning")}
+      data-testid={`v5-${variant}-mobile-qty-${row.articleCode}`}
+    />
   );
 }

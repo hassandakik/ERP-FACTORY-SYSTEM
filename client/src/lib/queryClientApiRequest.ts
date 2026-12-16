@@ -49,12 +49,7 @@ export async function apiRequest(
     const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
     return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), method, url, data);
   }
-  if (
-    OFFLINE_POS_CASH_ENABLED &&
-    method.toUpperCase() === "POST" &&
-    url === OFFLINE_POS_SALE_ROUTE &&
-    isKnownOffline()
-  ) {
+  if (isOfflineCashRequest(method, url)) {
     return submitOfflinePosCash(queryClient.getQueryData<{ role?: string }>([API.auth.me.path]), method, url, data);
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
@@ -95,4 +90,10 @@ export async function apiRequest(
     }
     throw error;
   }
+}
+
+function isOfflineCashRequest(method: string, url: string) {
+  return (
+    OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE && isKnownOffline()
+  );
 }

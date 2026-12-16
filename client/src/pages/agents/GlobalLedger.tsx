@@ -79,10 +79,12 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const effectiveGroupFilter = effectiveGroupFilterFor(groupFilter, ledger.groups);
   const selected = ledger.selected;
   const query = ledger.statement;
+  const renderSelectedAccount = () => (selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined);
   const statement =
-    selected && query.data && !query.isError ? buildGlobalLedgerStatement(selected, query.data) : undefined;
+    renderSelectedAccount();
   const actions = useGlobalLedgerActions({ ledger, selectedId, clearSelection: () => setSelectedId(null), statement });
   const busy = actions.busy;
+  const accountSelection = { search, onSearchChange: setSearch, selectedAccountId: selected?.id ?? null, onSelect: (account: GlobalAccount) => setSelectedId(account.id), groups: ledger.groups, groupFilter: effectiveGroupFilter, onGroupFilterChange: setGroupFilter, onManageGroups: () => setGroupsOpen(true), onOpenAddDialog: () => setAddOpen(true) };
   const list = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       <GlobalLedgerListPanel
@@ -94,23 +96,15 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
             <ErrorState title="Unable to load some accounts" actionLabel="Retry" onAction={ledger.retry} />
           ) : undefined
         }
-        search={search}
-        onSearchChange={setSearch}
-        selectedAccountId={selected?.id ?? null}
-        onSelect={(account: GlobalAccount) => setSelectedId(account.id)}
+        {...accountSelection}
         onRemove={(id) => actions.changePin(id, false)}
         onMove={actions.moveAccount}
-        groups={ledger.groups}
-        groupFilter={effectiveGroupFilter}
-        onGroupFilterChange={setGroupFilter}
         canManage={ledger.canManage}
         canAdd={ledger.canManage && mutableCompanies.length > 0}
         busy={busy}
-        onManageGroups={() => setGroupsOpen(true)}
         legacyCount={ledger.legacyCount}
         onImport={actions.importPreviousSelections}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => setAddOpen(true)}
         phone={phone}
       />
       {!ledger.loading && ledger.unavailableCount > 0 && (
@@ -170,12 +164,22 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
     );
   return (
     <>
-      <GlobalLedgerSplitPane userId={access.userId} list={list}>
-        {detail ?? <GlobalLedgerEmptyDetail />}
-      </GlobalLedgerSplitPane>
+      {renderGlobalLedgerSplitPane(access, list, detail)}
       {dialog}
       {groupsDialog}
     </>
+  );
+}
+
+function renderGlobalLedgerSplitPane(
+  access: GlobalLedgerAccess,
+  list: React.JSX.Element,
+  detail: React.JSX.Element | null
+) {
+  return (
+    <GlobalLedgerSplitPane userId={access.userId} list={list}>
+      {detail ?? <GlobalLedgerEmptyDetail />}
+    </GlobalLedgerSplitPane>
   );
 }
 

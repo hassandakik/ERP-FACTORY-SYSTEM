@@ -28,6 +28,7 @@ export function GlobalLedgerSplitPane({ userId, list, children }: { userId: stri
     setWidth(next);
     try { localStorage.setItem(storageKey, String(next)); } catch { /* Resizing still works. */ }
   }
+  const separatorRange = { "aria-orientation": "vertical" as const, "aria-controls": "global-ledger-account-pane", "aria-valuemin": MIN_WIDTH, "aria-valuemax": MAX_WIDTH, "aria-valuenow": width };
   return (
     <div ref={frame} className="flex h-full min-w-0 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:gap-3 max-md:overflow-visible max-md:p-0">
       <div ref={listPane} id="global-ledger-account-pane"
@@ -35,8 +36,7 @@ export function GlobalLedgerSplitPane({ userId, list, children }: { userId: stri
         style={{ "--ledger-list-width": width + "px" } as CSSProperties}>
         {list}
       </div>
-      <div role="separator" aria-orientation="vertical" aria-label="Resize Global Ledger account list"
-        aria-controls="global-ledger-account-pane" aria-valuemin={MIN_WIDTH} aria-valuemax={MAX_WIDTH} aria-valuenow={width}
+      <div role="separator" {...separatorRange} aria-label="Resize Global Ledger account list"
         tabIndex={0} title="Drag to resize; double-click to reset"
         data-testid="global-ledger-resize-handle"
         className="group hidden w-4 shrink-0 cursor-col-resize touch-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex"

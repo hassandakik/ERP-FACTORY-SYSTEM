@@ -209,29 +209,46 @@ export function FxRevaluationCorrectionDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-          {!finished && (
-            <Button
-              disabled={
-                busy ||
-                preview?.status !== "ready" ||
-                !preview.previewKey ||
-                amountsChanged ||
-                (date === originalDate && !hasManualAmounts) ||
-                reason.trim().length < 10 ||
-                date !== preview.targetDate ||
-                (hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20))
-              }
-              onClick={() => void correct()}
-            >
-              {busy ? "Posting..." : "Confirm correction"}
-            </Button>
-          )}
-        </DialogFooter>
+        {renderDialogFooter(onOpenChange, finished, busy, preview, amountsChanged, date, originalDate, hasManualAmounts, reason, correct)}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function renderDialogFooter(
+  onOpenChange: (open: boolean) => void,
+  finished: string,
+  busy: boolean,
+  preview: Preview | null,
+  amountsChanged: boolean,
+  date: string,
+  originalDate: string,
+  hasManualAmounts: boolean,
+  reason: string,
+  correct: () => Promise<void>
+) {
+  return (
+    <DialogFooter>
+      <Button variant="outline" onClick={() => onOpenChange(false)}>
+        Close
+      </Button>
+      {!finished && (
+        <Button
+          disabled={
+            busy ||
+            preview?.status !== "ready" ||
+            !preview.previewKey ||
+            amountsChanged ||
+            (date === originalDate && !hasManualAmounts) ||
+            reason.trim().length < 10 ||
+            date !== preview.targetDate ||
+            (hasManualAmounts && (reason.trim() === DEFAULT_AUDIT_REASON || reason.trim().length < 20))
+          }
+          onClick={() => void correct()}
+        >
+          {busy ? "Posting..." : "Confirm correction"}
+        </Button>
+      )}
+    </DialogFooter>
   );
 }

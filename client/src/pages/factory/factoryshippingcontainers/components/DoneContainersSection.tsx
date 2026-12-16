@@ -80,18 +80,7 @@ export function DoneContainersSection({
           <div>
             <div className="overflow-x-auto">
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs">Invoice #</TableHead>
-                    <TableHead className="text-xs">Client</TableHead>
-                    <TableHead className="text-xs">Container #</TableHead>
-                    <TableHead className="text-xs">Destination</TableHead>
-                    <TableHead className="text-xs">Done Date</TableHead>
-                    <TableHead className="text-xs">WA Sent</TableHead>
-                    <TableHead className="text-xs">Done By</TableHead>
-                    <ActionsHead className="w-28" />
-                  </TableRow>
-                </TableHeader>
+                {renderTableHeader()}
                 <TableBody>
                   {shown.map((r) => (
                     <TableRow key={r.id} className="opacity-70" data-testid={`row-done-${r.id}`}>
@@ -100,13 +89,7 @@ export function DoneContainersSection({
                       <TableCell className="font-mono">{r.containerNumber || "—"}</TableCell>
                       <TableCell>{r.destination || "—"}</TableCell>
                       <TableCell className="whitespace-nowrap">{fmtDate(r.doneAt)}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {r.whatsappSentAt ? (
-                          <span className="text-success-soft-foreground">{fmtDate(r.whatsappSentAt)}</span>
-                        ) : (
-                          <span className="text-muted-foreground italic">—</span>
-                        )}
-                      </TableCell>
+                      {renderTableCell(r)}
                       <TableCell>{r.doneBy || "—"}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
@@ -172,5 +155,34 @@ export function DoneContainersSection({
           </div>
         ))}
     </div>
+  );
+}
+
+function renderTableCell(r: ShippingRow) {
+  return (
+    <TableCell className="whitespace-nowrap">
+      {r.whatsappSentAt ? (
+        <span className="text-success-soft-foreground">{fmtDate(r.whatsappSentAt)}</span>
+      ) : (
+        <span className="text-muted-foreground italic">—</span>
+      )}
+    </TableCell>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="text-xs">Invoice #</TableHead>
+        <TableHead className="text-xs">Client</TableHead>
+        <TableHead className="text-xs">Container #</TableHead>
+        <TableHead className="text-xs">Destination</TableHead>
+        <TableHead className="text-xs">Done Date</TableHead>
+        <TableHead className="text-xs">WA Sent</TableHead>
+        <TableHead className="text-xs">Done By</TableHead>
+        <ActionsHead className="w-28" />
+      </TableRow>
+    </TableHeader>
   );
 }

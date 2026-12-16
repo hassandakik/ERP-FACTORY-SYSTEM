@@ -276,9 +276,7 @@ export async function exportPressingReport(
       {
         label: "Period (Beirut)",
         value:
-          (filters.from ? filters.from + (filters.fromTime ? " " + filters.fromTime : "") : "All time") +
-          " to " +
-          (filters.to ? filters.to + (filters.toTime ? " " + filters.toTime : "") : "All time"),
+          resolveStartDate(filters),
       },
       { label: "As of", value: pressingDisplayDateTime(first.asOf) },
       { label: "Accepted bales", value: String(first.summary.totalBales) },
@@ -304,4 +302,12 @@ export async function exportPressingReport(
       },
     ],
   });
+}
+
+function resolveStartDate(filters: PressingReportFilters) {
+  return (
+    (filters.from ? filters.from + (filters.fromTime ? " " + filters.fromTime : "") : "All time") +
+    " to " +
+    (filters.to ? filters.to + (filters.toTime ? " " + filters.toTime : "") : "All time")
+  );
 }

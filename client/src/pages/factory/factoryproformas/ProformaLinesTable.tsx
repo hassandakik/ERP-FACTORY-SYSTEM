@@ -66,7 +66,9 @@ export function ProformaLinesTable({
   totalAmount,
   onAddFirstLine,
 }: ProformaLinesTableProps) {
-  const ordered = [...lines].sort((a, b) => (a.productName || a.articleCode || "").localeCompare(b.productName || b.articleCode || ""));
+  const ordered = [...lines].sort((a, b) =>
+    (a.productName || a.articleCode || "").localeCompare(b.productName || b.articleCode || "")
+  );
   const rules = useReadOnlyProformaLineColumnRules(ordered, proformaId, !canEdit && !detailLoading && !detailError);
   const shown = canEdit ? ordered : rules.filteredRows;
   if (detailLoading) {
@@ -91,28 +93,15 @@ export function ProformaLinesTable({
   }
 
   if (lines.length === 0) {
-    return (
-      <EmptyState
-        icon={Package}
-        title="No price lines yet"
-        className="rounded-none border-0 py-10"
-        data-testid={`text-no-lines-${proformaId}`}
-        action={
-          canEdit ? (
-            <Button size="sm" variant="outline" className="mt-1" onClick={onAddFirstLine}>
-              <Plus className="me-1.5 h-3.5 w-3.5" />
-              Add first item
-            </Button>
-          ) : undefined
-        }
-      />
-    );
+    return renderEmptyPriceList(proformaId, canEdit, onAddFirstLine);
   }
 
   return (
     <div className="bg-card">
       {!canEdit && <div className="px-3 pt-2">{rules.controls}</div>}
-      {rules.noMatches && <p className="p-3 text-center text-sm text-muted-foreground">No price lines match the column filters.</p>}
+      {rules.noMatches && (
+        <p className="p-3 text-center text-sm text-muted-foreground">No price lines match the column filters.</p>
+      )}
       <Table
         mobileLayout="cards"
         wrapperClassName="max-h-[440px] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
@@ -144,107 +133,104 @@ export function ProformaLinesTable({
         </TableHeader>
         <TableBody>
           {shown.map((line) => {
-              const lineWt = parseFloat(line.weightPerBaleKg || "0");
-              const lineTotal = line.quantity * lineWt;
-              const isEditingQty = inlineQtyLineId === line.id;
-              return (
-                <TableRow
-                  key={line.id}
-                  className="even:bg-muted/20 hover:bg-violet-500/[0.06] dark:hover:bg-violet-400/[0.08]"
-                  data-testid={`row-line-${line.id}`}
+            const lineWt = parseFloat(line.weightPerBaleKg || "0");
+            const lineTotal = line.quantity * lineWt;
+            const isEditingQty = inlineQtyLineId === line.id;
+            return (
+              <TableRow
+                key={line.id}
+                className="even:bg-muted/20 hover:bg-violet-500/[0.06] dark:hover:bg-violet-400/[0.08]"
+                data-testid={`row-line-${line.id}`}
+              >
+                <TableCell
+                  className="py-3 font-mono text-xs text-muted-foreground"
+                  data-testid={`text-article-code-${line.id}`}
                 >
+                  {line.articleCode}
+                </TableCell>
+                <TableCell className="py-3 text-sm font-semibold" data-testid={`text-product-name-${line.id}`}>
+                  {line.productName}
+                </TableCell>
+                <TableCell className="py-3 text-end font-mono tabular-nums" data-testid={`text-quantity-${line.id}`}>
+                  {canEdit && isEditingQty ? (
+                    <NumericInput
+                      min="1"
+                      className="w-20 h-7 text-end font-mono text-sm ms-auto"
+                      value={inlineQtyValue}
+                      onChange={(e) => onInlineQtyValueChange(e.target.value)}
+                      onBlur={() => onCommitInlineQty(line.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowUp" || e.key === "ArrowDown") e.preventDefault();
+                        if (e.key === "Enter") onCommitInlineQty(line.id);
+                        if (e.key === "Escape") onInlineQtyCancel();
+                      }}
+                      autoFocus
+                      data-testid={`input-inline-qty-${line.id}`}
+                    />
+                  ) : canEdit ? (
+                    <button
+                      className="font-mono hover:underline hover:text-primary cursor-pointer w-full text-end"
+                      title="Click to edit quantity"
+                      onClick={() => onInlineQtyEdit(line.id, line.quantity)}
+                      data-testid={`button-inline-qty-${line.id}`}
+                    >
+                      {line.quantity}
+                    </button>
+                  ) : (
+                    <span className="font-mono">{line.quantity}</span>
+                  )}
+                </TableCell>
+                <TableCell
+                  className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground"
+                  data-testid={`text-kg-bale-${line.id}`}
+                >
+                  {lineWt % 1 === 0 ? lineWt.toLocaleString() : lineWt.toFixed(2)}
+                </TableCell>
+                <TableCell
+                  className="text-end font-mono text-sm text-muted-foreground py-2.5"
+                  data-testid={`text-total-kg-${line.id}`}
+                >
+                  {lineTotal > 0 ? (lineTotal % 1 === 0 ? lineTotal.toLocaleString() : lineTotal.toFixed(1)) : "—"}
+                </TableCell>
+                {!hideProformaPrice && (
                   <TableCell
-                    className="py-3 font-mono text-xs text-muted-foreground"
-                    data-testid={`text-article-code-${line.id}`}
+                    className="py-3 text-end font-mono font-semibold tabular-nums"
+                    data-testid={`text-price-${line.id}`}
                   >
-                    {line.articleCode}
-                  </TableCell>
-                  <TableCell className="py-3 text-sm font-semibold" data-testid={`text-product-name-${line.id}`}>
-                    {line.productName}
-                  </TableCell>
-                  <TableCell
-                    className="py-3 text-end font-mono tabular-nums"
-                    data-testid={`text-quantity-${line.id}`}
-                  >
-                    {canEdit && isEditingQty ? (
-                      <NumericInput
-                        min="1"
-                        className="w-20 h-7 text-end font-mono text-sm ms-auto"
-                        value={inlineQtyValue}
-                        onChange={(e) => onInlineQtyValueChange(e.target.value)}
-                        onBlur={() => onCommitInlineQty(line.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "ArrowUp" || e.key === "ArrowDown") e.preventDefault();
-                          if (e.key === "Enter") onCommitInlineQty(line.id);
-                          if (e.key === "Escape") onInlineQtyCancel();
-                        }}
-                        autoFocus
-                        data-testid={`input-inline-qty-${line.id}`}
-                      />
-                    ) : canEdit ? (
-                      <button
-                        className="font-mono hover:underline hover:text-primary cursor-pointer w-full text-end"
-                        title="Click to edit quantity"
-                        onClick={() => onInlineQtyEdit(line.id, line.quantity)}
-                        data-testid={`button-inline-qty-${line.id}`}
-                      >
-                        {line.quantity}
-                      </button>
-                    ) : (
-                      <span className="font-mono">{line.quantity}</span>
+                    {formatAmount(effectivePricePerBale(line))}
+                    {line.pricingMode === "per_kg" && line.pricePerKg && (
+                      <div className="text-[11px] text-muted-foreground font-normal">
+                        ${parseFloat(line.pricePerKg).toFixed(2)}/kg
+                      </div>
                     )}
                   </TableCell>
-                  <TableCell
-                    className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground"
-                    data-testid={`text-kg-bale-${line.id}`}
-                  >
-                    {lineWt % 1 === 0 ? lineWt.toLocaleString() : lineWt.toFixed(2)}
+                )}
+                {canEdit && (
+                  <TableCell className="py-3">
+                    <div className="flex items-center gap-0.5 justify-end">
+                      <Button
+                        {...ghostIcon("Edit")}
+                        className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
+                        onClick={() => onEditLine(line)}
+                        data-testid={`button-edit-line-${line.id}`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        {...ghostIcon("Delete")}
+                        className="h-7 w-7"
+                        onClick={() => onDeleteLine(line)}
+                        disabled={deleteLinePending}
+                        data-testid={`button-delete-line-${line.id}`}
+                      >
+                        <Trash2 className="h-3 w-3 text-destructive/70" />
+                      </Button>
+                    </div>
                   </TableCell>
-                  <TableCell
-                    className="text-end font-mono text-sm text-muted-foreground py-2.5"
-                    data-testid={`text-total-kg-${line.id}`}
-                  >
-                    {lineTotal > 0 ? (lineTotal % 1 === 0 ? lineTotal.toLocaleString() : lineTotal.toFixed(1)) : "—"}
-                  </TableCell>
-                  {!hideProformaPrice && (
-                    <TableCell
-                      className="py-3 text-end font-mono font-semibold tabular-nums"
-                      data-testid={`text-price-${line.id}`}
-                    >
-                      {formatAmount(effectivePricePerBale(line))}
-                      {line.pricingMode === "per_kg" && line.pricePerKg && (
-                        <div className="text-[11px] text-muted-foreground font-normal">
-                          ${parseFloat(line.pricePerKg).toFixed(2)}/kg
-                        </div>
-                      )}
-                    </TableCell>
-                  )}
-                  {canEdit && (
-                    <TableCell className="py-3">
-                      <div className="flex items-center gap-0.5 justify-end">
-                        <Button
-                          {...ghostIcon("Edit")}
-                          className="h-7 w-7 rounded-lg hover:bg-violet-500/10"
-                          onClick={() => onEditLine(line)}
-                          data-testid={`button-edit-line-${line.id}`}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          {...ghostIcon("Delete")}
-                          className="h-7 w-7"
-                          onClick={() => onDeleteLine(line)}
-                          disabled={deleteLinePending}
-                          data-testid={`button-delete-line-${line.id}`}
-                        >
-                          <Trash2 className="h-3 w-3 text-destructive/70" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
+                )}
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
 
@@ -259,8 +245,7 @@ export function ProformaLinesTable({
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Weight</span>
           <span className="font-semibold font-mono" data-testid={`text-total-weight-${proformaId}`}>
-            {formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}{" "}
-            kg
+            {formatNumber(totalWeight, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg
           </span>
         </div>
         {!hideProformaPrice && (
@@ -273,5 +258,24 @@ export function ProformaLinesTable({
         )}
       </div>
     </div>
+  );
+}
+
+function renderEmptyPriceList(proformaId: number, canEdit: boolean, onAddFirstLine: () => void) {
+  return (
+    <EmptyState
+      icon={Package}
+      title="No price lines yet"
+      className="rounded-none border-0 py-10"
+      data-testid={`text-no-lines-${proformaId}`}
+      action={
+        canEdit ? (
+          <Button size="sm" variant="outline" className="mt-1" onClick={onAddFirstLine}>
+            <Plus className="me-1.5 h-3.5 w-3.5" />
+            Add first item
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }

@@ -178,23 +178,7 @@ export function FactoryLoadingDispatchCompareContent({
             />
           </div>
 
-          {!selectedId && (
-            <FactoryDispatchOrderFinancialReview
-              value={financialReconciliation.data ?? null}
-              loading={financialReconciliation.isPending}
-              error={
-                financialReconciliation.isError
-                  ? financialReconciliation.error instanceof Error
-                    ? financialReconciliation.error.message
-                    : "Financial reconciliation unavailable"
-                  : null
-              }
-              orderId={orderId}
-              companyId={companyId}
-              isSupervisor={isSupervisor}
-              onRefresh={refreshAllReconciliation}
-            />
-          )}
+          {buildSelectedId(selectedId, financialReconciliation, orderId, companyId, isSupervisor, refreshAllReconciliation)}
 
           {!selectedId && (
             <FactoryLoadingDispatchComparePendingLoadingFinalReconciliation
@@ -299,5 +283,34 @@ export function FactoryLoadingDispatchCompareContent({
         </>
       )}
     </div>
+  );
+}
+
+function buildSelectedId(
+  selectedId: string | undefined,
+  financialReconciliation: UseQueryResult<DispatchOrderReconciliation, Error>,
+  orderId: number,
+  companyId: number | null | undefined,
+  isSupervisor: boolean,
+  refreshAllReconciliation: () => void
+) {
+  return (
+    !selectedId && (
+      <FactoryDispatchOrderFinancialReview
+        value={financialReconciliation.data ?? null}
+        loading={financialReconciliation.isPending}
+        error={
+          financialReconciliation.isError
+            ? financialReconciliation.error instanceof Error
+              ? financialReconciliation.error.message
+              : "Financial reconciliation unavailable"
+            : null
+        }
+        orderId={orderId}
+        companyId={companyId}
+        isSupervisor={isSupervisor}
+        onRefresh={refreshAllReconciliation}
+      />
+    )
   );
 }

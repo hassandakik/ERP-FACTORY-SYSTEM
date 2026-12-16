@@ -83,13 +83,7 @@ export function SupplierDetailDialogTabsSection({
     "supplier-pos"
   );
   const displayedPOs = poHeaders.filteredRows;
-  const ledgerRules = useToolbarColumnRules(
-    displayedRows,
-    supplierLedgerColumns,
-    `supplier-ledger:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}:${hidePayments}`,
-    "supplier-ledger",
-    "Supplier transactions"
-  );
+  const ledgerRules = useLedgerRules(displayedRows, supplier, companyFilter, destinationFilter, dateFilter, hidePayments);
   const shownLedgerRows = ledgerRules.filteredRows;
   return (
     <Tabs
@@ -125,20 +119,7 @@ export function SupplierDetailDialogTabsSection({
       {/* Transactions tab */}
       <TabsContent value="transactions" className="mt-0 px-6 pb-5 pt-3 flex-1 overflow-hidden">
         {ledgerLoading ? (
-          <div className="border rounded-lg overflow-hidden">
-            <div className="bg-muted/40 px-4 py-2.5 border-b flex gap-6">
-              {[80, 100, 120, 80, 150, 80, 80, 80].map((w, i) => (
-                <Skeleton key={i} className="h-3.5 rounded-sm" style={{ width: w }} />
-              ))}
-            </div>
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="px-4 py-3 border-b last:border-b-0 flex gap-6 items-center">
-                {[80, 100, 120, 80, 150, 80, 80, 80].map((w, j) => (
-                  <Skeleton key={j} className="h-3 rounded-sm" style={{ width: w }} />
-                ))}
-              </div>
-            ))}
-          </div>
+          renderSupplierDetailDialogTabsSectionDiv()
         ) : filteredLedgerRows.length === 0 && !openingEntry ? (
           <div className="border rounded-lg bg-muted/20 flex flex-col items-center justify-center py-16 gap-3 text-center">
             <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
@@ -376,5 +357,41 @@ export function SupplierDetailDialogTabsSection({
         )}
       </TabsContent>
     </Tabs>
+  );
+}
+
+function useLedgerRules(
+  displayedRows: import("./supplierDisplay").SupplierLedgerRow[],
+  supplier: import("./supplierDisplay").SupplierWithStats | null,
+  companyFilter: string,
+  destinationFilter: string,
+  dateFilter: import("./ledgerSummaries").SupplierDateFilter,
+  hidePayments: boolean
+) {
+  return useToolbarColumnRules(
+    displayedRows,
+    supplierLedgerColumns,
+    `supplier-ledger:${supplier?.id ?? "none"}:${companyFilter}:${destinationFilter}:${dateFilter}:${hidePayments}`,
+    "supplier-ledger",
+    "Supplier transactions"
+  );
+}
+
+function renderSupplierDetailDialogTabsSectionDiv() {
+  return (
+    <div className="border rounded-lg overflow-hidden">
+      <div className="bg-muted/40 px-4 py-2.5 border-b flex gap-6">
+        {[80, 100, 120, 80, 150, 80, 80, 80].map((w, i) => (
+          <Skeleton key={i} className="h-3.5 rounded-sm" style={{ width: w }} />
+        ))}
+      </div>
+      {[1, 2, 3, 4, 5, 6].map((i) => (
+        <div key={i} className="px-4 py-3 border-b last:border-b-0 flex gap-6 items-center">
+          {[80, 100, 120, 80, 150, 80, 80, 80].map((w, j) => (
+            <Skeleton key={j} className="h-3 rounded-sm" style={{ width: w }} />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

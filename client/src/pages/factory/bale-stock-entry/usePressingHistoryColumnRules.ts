@@ -45,7 +45,7 @@ export function usePressingHistoryColumnRules({
     retry: false,
   });
   // A genuinely complete single-page result needs no additional network reads.
-  const singlePage = liveReady && live && live.page === 1 && live.rows.length === live.total && live.mode === filters.mode ? live : undefined;
+  const singlePage = buildSinglePage(liveReady, live, filters);
   const complete = sameCompany && !corrections ? (requested ? (!snapshot.isError ? snapshot.data : undefined) : singlePage) : undefined;
   const detailed = complete?.rows.filter((r): r is PressingDetailRow => "id" in r) ?? [];
   const condensed = complete?.rows.filter((r): r is PressingCondensedRow => !("id" in r)) ?? [];
@@ -66,4 +66,10 @@ export function usePressingHistoryColumnRules({
     details: detailRules.filteredRows.slice((currentPage - 1) * filters.limit, currentPage * filters.limit),
     condensed: condensedRules.filteredRows.slice((currentPage - 1) * filters.limit, currentPage * filters.limit),
   };
+}
+
+function buildSinglePage(liveReady: boolean, live: PressingReportResponse | undefined, filters: PressingReportFilters) {
+  return liveReady && live && live.page === 1 && live.rows.length === live.total && live.mode === filters.mode
+    ? live
+    : undefined;
 }

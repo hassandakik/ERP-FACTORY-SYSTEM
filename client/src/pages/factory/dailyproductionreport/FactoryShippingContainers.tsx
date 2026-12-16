@@ -126,13 +126,7 @@ export default function FactoryShippingContainers() {
                 <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               </Button>
               <Select value={String(m.pageSize)} onValueChange={(value) => m.setPageSize(Number(value))}>
-                <SelectTrigger
-                  className="h-8 w-[98px] rounded-lg text-xs"
-                  aria-label="Shipping rows per page"
-                  data-testid="shipping-page-size"
-                >
-                  <SelectValue />
-                </SelectTrigger>
+                {renderShippingPageSize()}
                 <SelectContent>
                   <SelectItem value="10">10 / page</SelectItem>
                   <SelectItem value="20">20 / page</SelectItem>
@@ -207,5 +201,17 @@ export default function FactoryShippingContainers() {
         }}
       />
     </>
+  );
+}
+
+function renderShippingPageSize() {
+  return (
+    <SelectTrigger
+      className="h-8 w-[98px] rounded-lg text-xs"
+      aria-label="Shipping rows per page"
+      data-testid="shipping-page-size"
+    >
+      <SelectValue />
+    </SelectTrigger>
   );
 }

@@ -86,16 +86,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
               {(baleInfo?.status === "RESERVED_FOR_ORDER" ||
                 baleInfo?.status === "RESERVED" ||
                 baleInfo?.status === "SOLD") && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-9 rounded-lg border-warning-soft-border bg-amber-50/70 font-medium hover:bg-warning-soft dark:bg-amber-500/10"
-                  onClick={openSwap}
-                  data-testid="button-swap-bale"
-                >
-                  <ArrowLeftRight className="h-3.5 w-3.5 me-1 text-warning-soft-foreground" />
-                  Swap Bale
-                </Button>
+                renderSwapBaleButton(openSwap)
               )}
               {baleInfo && canReturnToStock && (
                 <Button
@@ -109,17 +100,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   Return to Stock
                 </Button>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-9 rounded-lg border-border bg-white/70 font-medium dark:bg-slate-900/50"
-                disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
-                onClick={openProductChange}
-                data-testid="button-change-product"
-              >
-                <Pencil className="h-3.5 w-3.5 me-1" />
-                Change Product
-              </Button>
+              {renderButtonChangeProduct(baleInfo, openProductChange)}
               <Button
                 size="sm"
                 variant="destructive"
@@ -199,5 +180,36 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
       {result.pressingBatch && <PressingBatchCard model={model} />}
       {result.product && <LinkedProductCard model={model} />}
     </div>
+  );
+}
+
+function renderButtonChangeProduct(baleInfo: import("./types").BaleInfo | null, openProductChange: () => void) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="h-9 rounded-lg border-border bg-white/70 font-medium dark:bg-slate-900/50"
+      disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
+      onClick={openProductChange}
+      data-testid="button-change-product"
+    >
+      <Pencil className="h-3.5 w-3.5 me-1" />
+      Change Product
+    </Button>
+  );
+}
+
+function renderSwapBaleButton(openSwap: () => void) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="h-9 rounded-lg border-warning-soft-border bg-amber-50/70 font-medium hover:bg-warning-soft dark:bg-amber-500/10"
+      onClick={openSwap}
+      data-testid="button-swap-bale"
+    >
+      <ArrowLeftRight className="h-3.5 w-3.5 me-1 text-warning-soft-foreground" />
+      Swap Bale
+    </Button>
   );
 }

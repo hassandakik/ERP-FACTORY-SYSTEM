@@ -69,7 +69,10 @@ export function useFactoryDispatchOrderDashboardState({
     refetchInterval: 20000,
     refetchOnWindowFocus: true,
   });
-  const value = sameCompany && info.data?.companyId === companyId && info.data?.order.id === orderId && !info.isPlaceholderData ? info.data : undefined;
+  const value =
+    sameCompany && info.data?.companyId === companyId && info.data?.order.id === orderId && !info.isPlaceholderData
+      ? info.data
+      : undefined;
   const history = useInfiniteQuery<HistoryPage, Error>({
     queryKey: [...scopeKey, "history", source, filterTrip],
     placeholderData: () => undefined,
@@ -108,14 +111,14 @@ export function useFactoryDispatchOrderDashboardState({
     { id: "PO_FILES", title: "ERP PO files", count: value?.summary.generatedPoFiles, icon: FileSpreadsheet },
     { id: "HISTORY", title: "History", icon: History },
   ];
+  const tripControls = { filterTrip, filteredTrips, setFilterTrip };
   return {
     date,
     filterScope: JSON.stringify([companyId, orderId, selectedCompany?.role]),
     expanded,
     exportOrderExcel,
     exportingExcel,
-    filterTrip,
-    filteredTrips,
+    ...tripControls,
     gate,
     history,
     historyRows,
@@ -129,7 +132,6 @@ export function useFactoryDispatchOrderDashboardState({
     section,
     sectionItems,
     setExpanded,
-    setFilterTrip,
     setSearch,
     setSection,
     setSource,

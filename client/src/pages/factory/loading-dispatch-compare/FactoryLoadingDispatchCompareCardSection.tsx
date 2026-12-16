@@ -113,12 +113,7 @@ export function FactoryLoadingDispatchCompareCardSection({
     <Card className="min-w-0 border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold">Item-by-item comparison</h2>
-            <p className="text-xs text-muted-foreground">
-              Article quantities and verified KG; expand differences using the filters below.
-            </p>
-          </div>
+          {renderFactoryLoadingDispatchCompareCardSectionDiv()}
           <Badge variant="secondary">{printNumber(rows.length)} articles</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -134,27 +129,7 @@ export function FactoryLoadingDispatchCompareCardSection({
             data-testid="input-compare-article-search"
           />
           <div className="max-w-full overflow-x-auto">
-            <TabsList className="w-max" aria-label="Filter article comparison status">
-              {(
-                [
-                  ["all", "All"],
-                  ["missing", "Missing"],
-                  ["extra", "Extra"],
-                  ["match", "Match"],
-                ] as const
-              ).map(([value, label]) => (
-                <PillTabButton
-                  key={value}
-                  selected={filter === value}
-                  onClick={() => {
-                    setFilter(value);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                >
-                  {label}
-                </PillTabButton>
-              ))}
-            </TabsList>
+            {renderFilterArticleComparisonStatus(filter, setFilter, setVisibleCount)}
           </div>
         </div>
         {canFilter && rules.controls}
@@ -228,5 +203,46 @@ export function FactoryLoadingDispatchCompareCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderFilterArticleComparisonStatus(
+  filter: import("./FactoryLoadingDispatchComparePartsTypes").Filter,
+  setFilter: React.Dispatch<React.SetStateAction<import("./FactoryLoadingDispatchComparePartsTypes").Filter>>,
+  setVisibleCount: React.Dispatch<React.SetStateAction<number>>
+) {
+  return (
+    <TabsList className="w-max" aria-label="Filter article comparison status">
+      {(
+        [
+          ["all", "All"],
+          ["missing", "Missing"],
+          ["extra", "Extra"],
+          ["match", "Match"],
+        ] as const
+      ).map(([value, label]) => (
+        <PillTabButton
+          key={value}
+          selected={filter === value}
+          onClick={() => {
+            setFilter(value);
+            setVisibleCount(PAGE_SIZE);
+          }}
+        >
+          {label}
+        </PillTabButton>
+      ))}
+    </TabsList>
+  );
+}
+
+function renderFactoryLoadingDispatchCompareCardSectionDiv() {
+  return (
+    <div>
+      <h2 className="text-base font-bold">Item-by-item comparison</h2>
+      <p className="text-xs text-muted-foreground">
+        Article quantities and verified KG; expand differences using the filters below.
+      </p>
+    </div>
   );
 }

@@ -86,7 +86,7 @@ export const EVENT_META: Record<string, { label: string; className: string }> = 
 };
 
 export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {
-  if (item.entityType === "support_ticket" && item.entityId && item.entityId > 0) {
+  if (hasSupportTicketTarget(item)) {
     return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
   }
   switch (item.eventType) {
@@ -136,6 +136,10 @@ export function getNavPath(item: NotificationItem, isFactory: boolean): string |
     default:
       return null;
   }
+}
+
+function hasSupportTicketTarget(item: NotificationItem) {
+  return item.entityType === "support_ticket" && item.entityId && item.entityId > 0;
 }
 
 export function formatAmount(amount: string) {

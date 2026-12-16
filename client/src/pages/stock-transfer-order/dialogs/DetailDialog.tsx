@@ -49,15 +49,7 @@ export function DetailDialog({
   const rows =
     detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
 
-  const typeBadgeClass = (type: string) => {
-    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
-    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
-    if (type.startsWith("Transfer Out"))
-      return "bg-warning-soft text-warning-soft-foreground";
-    if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
-    if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
-    return "bg-muted text-muted-foreground";
-  };
+  const typeBadgeClass = buildTypeBadgeClass();
 
   const displayRate = (transaction: StockMovementTransaction) => {
     if (detailDirection === "out" && transaction.type === "Sale") {
@@ -93,17 +85,7 @@ export function DetailDialog({
     <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
       <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
         <DialogHeader className="shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            {detailDirection === "in" ? (
-              <span className="text-success-soft-foreground">Stock In</span>
-            ) : (
-              <span className="text-destructive-soft-foreground">Stock Out</span>
-            )}
-            <span className="text-muted-foreground font-normal">—</span>
-            <span>
-              {detailMonthName} {detailYear}
-            </span>
-          </DialogTitle>
+          {renderDialogTitle(detailDirection, detailMonthName, detailYear)}
           <DialogDescription>
             {historyItem?.name} · {historyLocation?.name}
           </DialogDescription>
@@ -182,5 +164,32 @@ export function DetailDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function buildTypeBadgeClass() {
+  return (type: string) => {
+    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
+    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
+    if (type.startsWith("Transfer Out")) return "bg-warning-soft text-warning-soft-foreground";
+    if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
+    if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
+    return "bg-muted text-muted-foreground";
+  };
+}
+
+function renderDialogTitle(detailDirection: string, detailMonthName: string, detailYear: number) {
+  return (
+    <DialogTitle className="flex items-center gap-2">
+      {detailDirection === "in" ? (
+        <span className="text-success-soft-foreground">Stock In</span>
+      ) : (
+        <span className="text-destructive-soft-foreground">Stock Out</span>
+      )}
+      <span className="text-muted-foreground font-normal">—</span>
+      <span>
+        {detailMonthName} {detailYear}
+      </span>
+    </DialogTitle>
   );
 }

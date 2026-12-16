@@ -117,13 +117,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
 
       const offloadStockIds = [...new Set(offloadItems.map((i) => i.stockItemId).filter(Boolean) as number[])];
       const offloadStockRows =
-        offloadStockIds.length > 0
-          ? await db
-              .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
-              .from(stockItems)
-              .where(inArray(stockItems.id, offloadStockIds))
-              .execute()
-          : [];
+        await loadOffloadStockRows(offloadStockIds);
 
       const stockMap = new Map([...poStockRows, ...offloadStockRows].map((s) => [s.id, s]));
       const posWithItems = exportPurchaseOrders({ purchaseOrders, allPoLineItems, stockMap, includeCosts });
@@ -143,7 +137,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
           )
         )
       );
-      const exportData = {
+      const buildContainerExport = () => ({
         exportDate: new Date().toISOString(),
         container: {
           containerNumber: container.containerNumber,
@@ -159,7 +153,7 @@ export function registerContainerDocumentsRoutes(app: Express) {
               ? destinationItems.plus(destinationCharges).toFixed(2)
               : container.grandTotal,
           itemName: destinationView ? null : container.itemName,
-          ratePerKg: includeCosts && !destinationView ? container.ratePerKg : null,
+          ratePerKg: buildIncludeCosts(includeCosts, destinationView) ? container.ratePerKg : null,
           totalKg: destinationView ? null : container.totalKg,
         },
         supplier: {
@@ -168,7 +162,8 @@ export function registerContainerDocumentsRoutes(app: Express) {
         },
         purchaseOrders: posWithItems,
         offload: offloadDetails,
-      };
+      });
+      const exportData = buildContainerExport();
 
       res.json(exportData);
     } catch (error: unknown) {
@@ -302,4 +297,18 @@ export function registerContainerDocumentsRoutes(app: Express) {
   // no line carries its "(Backfilled)" narration, so it never ran there).
 
   // Price import from Excel: preview matching by stock item code
+}
+
+async function loadOffloadStockRows(offloadStockIds: number[]) {
+  return offloadStockIds.length > 0
+    ? await db
+        .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
+        .from(stockItems)
+        .where(inArray(stockItems.id, offloadStockIds))
+        .execute()
+    : [];
+}
+
+function buildIncludeCosts(includeCosts: boolean, destinationView: boolean) {
+  return includeCosts && !destinationView;
 }

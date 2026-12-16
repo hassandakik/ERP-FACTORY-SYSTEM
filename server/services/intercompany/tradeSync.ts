@@ -231,13 +231,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
           });
           changed = true;
         }
-        const total = ((): Decimal => {
-          try {
-            return lineTotal(edited.quantity, edited.rate);
-          } catch (e) {
-            return rejectEdit(String(e), "IC_EDIT_INPUT", 422);
-          }
-        })();
+        const total = buildTotal(edited);
         const row = {
           sourceId: a.id,
           destId: c.id,
@@ -264,17 +258,7 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       }));
       const next = fullPoCost(data.destination.po).plus(sumMoney(poDeltas.map((d) => d.goods)));
       if (!next.gt(0)) rejectEdit("A linked PO cannot have non-positive landed cost");
-      const revision = await beginRevisionTx(tx, data, {
-        expectedVersion: input.expectedVersion,
-        requestKey: input.requestKey,
-        kind: "line_edit",
-        actorUserId: identity.actorUserId,
-        initiatingCompanyId: identity.initiatingCompanyId,
-        postingDate: input.postingDate,
-        amountAfter: next.toFixed(2),
-        reason: input.reason.trim(),
-        evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
-      });
+      const revision = await loadRevision(tx, data, input, identity, next, updates, replacementRequested, productReplacements, replacementFingerprint);
       const replacementsBySource = new Map(productReplacements.map((p) => [p.sourceId, p]));
       for (const line of updates) {
         const patch = { quantity: line.quantity, rate: line.rate, lineTotal: line.lineTotal, itemName: line.itemName };
@@ -320,4 +304,38 @@ export async function editLinkedTrade(input: LinkedTradeEditInput, identity: Edi
       };
     })
   );
+}
+
+async function loadRevision(
+  tx: DbTransaction,
+  data: TradeData,
+  input: LinkedTradeEditInput,
+  identity: EditIdentity,
+  next: Decimal,
+  updates: LinkedLineUpdate[],
+  replacementRequested: boolean,
+  productReplacements: LinkedProductReplacement[],
+  replacementFingerprint: string | null
+) {
+  return await beginRevisionTx(tx, data, {
+    expectedVersion: input.expectedVersion,
+    requestKey: input.requestKey,
+    kind: "line_edit",
+    actorUserId: identity.actorUserId,
+    initiatingCompanyId: identity.initiatingCompanyId,
+    postingDate: input.postingDate,
+    amountAfter: next.toFixed(2),
+    reason: input.reason.trim(),
+    evidence: { lines: updates, ...(replacementRequested ? { productReplacements, replacementFingerprint } : {}) },
+  });
+}
+
+function buildTotal(edited: import("./tradeSyncLoadTradeTx").LinkedLineEdit) {
+  return ((): Decimal => {
+    try {
+      return lineTotal(edited.quantity, edited.rate);
+    } catch (e) {
+      return rejectEdit(String(e), "IC_EDIT_INPUT", 422);
+    }
+  })();
 }

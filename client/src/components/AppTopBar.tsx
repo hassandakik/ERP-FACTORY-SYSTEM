@@ -145,15 +145,7 @@ export function AppTopBar({
           </Suspense>
         )}
 
-        <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
-          <WorkspaceHeaderControls
-            accentColor={accentColor}
-            user={user}
-            onLogout={onLogout}
-            simplifyMobileNavigation={simplifyMobileNavigation}
-            showNotifications={showNotifications}
-          />
-        </Suspense>
+        {renderWorkspaceControls(workspaceControlsFallbackClassName, accentColor, user, onLogout, simplifyMobileNavigation, showNotifications)}
 
         {simplifyMobileNavigation ? (
           <span className="hidden min-w-0 sm:block">
@@ -183,5 +175,26 @@ export function AppTopBar({
         </Suspense>
       </div>
     </header>
+  );
+}
+
+function renderWorkspaceControls(
+  workspaceControlsFallbackClassName: string,
+  accentColor: string,
+  user: AppTopBarProps["user"],
+  onLogout: () => void,
+  simplifyMobileNavigation: boolean,
+  showNotifications: boolean
+) {
+  return (
+    <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
+      <WorkspaceHeaderControls
+        accentColor={accentColor}
+        user={user}
+        onLogout={onLogout}
+        simplifyMobileNavigation={simplifyMobileNavigation}
+        showNotifications={showNotifications}
+      />
+    </Suspense>
   );
 }

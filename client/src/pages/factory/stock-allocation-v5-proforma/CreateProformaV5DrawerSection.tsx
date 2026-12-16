@@ -53,30 +53,7 @@ export function CreateProformaV5DrawerSection({
   return (
     <div className="mx-3 hidden min-w-0 overflow-x-auto rounded-b-xl border border-t-0 bg-card shadow-sm md:block phone-land:hidden sm:mx-5">
       <MobileCardsTable className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
-        <colgroup>
-          {sendToLoading && n > 0 ? (
-            <>
-              <col style={{ width: "20%" }} />
-              <col style={{ width: "9%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "9%" }} />
-              <col style={{ width: "12%" }} />
-              <col style={{ width: "16%" }} />
-            </>
-          ) : (
-            <>
-              <col style={{ width: "22%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "14%" }} />
-              <col style={{ width: "13%" }} />
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "19%" }} />
-            </>
-          )}
-        </colgroup>
+        {renderColgroup(sendToLoading, n)}
         <thead>
           <tr className="sticky top-0 z-30 bg-muted text-foreground">
             <th className="sticky start-0 z-20 border-b border-e bg-muted px-4 py-3 text-start text-xs font-semibold">
@@ -147,9 +124,7 @@ export function CreateProformaV5DrawerSection({
             </td>
             <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-muted-foreground">
               {totalKg > 0 ? (
-                <span className="text-foreground">
-                  {formatNumber(totalKg, { maximumFractionDigits: 1 })} kg
-                </span>
+                <span className="text-foreground">{formatNumber(totalKg, { maximumFractionDigits: 1 })} kg</span>
               ) : (
                 <span className="text-muted-foreground/40">—</span>
               )}
@@ -166,5 +141,34 @@ export function CreateProformaV5DrawerSection({
         </tfoot>
       </MobileCardsTable>
     </div>
+  );
+}
+
+function renderColgroup(sendToLoading: boolean, n: number) {
+  return (
+    <colgroup>
+      {sendToLoading && n > 0 ? (
+        <>
+          <col style={{ width: "20%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "13%" }} />
+          <col style={{ width: "11%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "12%" }} />
+          <col style={{ width: "16%" }} />
+        </>
+      ) : (
+        <>
+          <col style={{ width: "22%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "11%" }} />
+          <col style={{ width: "14%" }} />
+          <col style={{ width: "13%" }} />
+          <col style={{ width: "11%" }} />
+          <col style={{ width: "19%" }} />
+        </>
+      )}
+    </colgroup>
   );
 }

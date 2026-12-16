@@ -35,14 +35,7 @@ export function useFactoryPosFormState() {
     return p ? parseInt(p) : null;
   })();
 
-  const [locationId, setLocationId] = useState<string>("");
-  const [customerName, setCustomerName] = useState("");
-  const [paymentType, setPaymentType] = useState<"CASH" | "CREDIT">("CASH");
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
-  const [notes, setNotes] = useState("");
-  const [txDate, setTxDate] = useState(getAppDate());
-  const [currencyCode, setCurrencyCode] = useState("USD");
-  const [cashAccountId, setCashAccountId] = useState<string>("");
+  const { locationId, setLocationId, customerName, setCustomerName, paymentType, setPaymentType, selectedCustomerId, setSelectedCustomerId, notes, setNotes, txDate, setTxDate, currencyCode, setCurrencyCode, cashAccountId, setCashAccountId }=useSaleHeader();
   const [rows, setRows] = useState<CartRow[]>([emptyRow("1")]);
   const [expenseRows, setExpenseRows] = useState<ExpenseRow[]>([]);
   const [search, setSearch] = useState("");
@@ -114,7 +107,7 @@ export function useFactoryPosFormState() {
     setVoidId(null);
     setEditLoaded(false);
     setShowPrintDialog(false);
-  }, [selectedCompany?.id]);
+  }, [selectedCompany?.id, setCashAccountId, setCustomerName, setLocationId, setSelectedCustomerId]);
   const { data: salesHistory, isLoading: salesLoading } = useQuery<FactoryPosSalesHistory>({
     queryKey: companyQueryKey("/api/factory/pos/sales", selectedCompany?.id, "history"),
     queryFn: ({ signal }) => loadFactoryPosSalesHistory(signal),
@@ -175,19 +168,15 @@ export function useFactoryPosFormState() {
       try {
         const expArr = JSON.parse(editSaleData.expensesJson);
         setExpenseRows(
-          expArr.map((e: ParsedExpense) => ({
-            id: String(Date.now() + Math.random()),
-            accountId: String(e.accountId),
-            description: e.description || "",
-            amount: String(e.amount),
-          }))
+          expArr.map((e: ParsedExpense) => (buildIdFields(e)))
         );
       } catch {
         /* ignore */
       }
     }
     setEditLoaded(true);
-  }, [editSaleData, editLoaded, selectedCompany?.id]);
+  }, [editSaleData, editLoaded, selectedCompany?.id, setCashAccountId, setCurrencyCode, setCustomerName, setLocationId, setNotes, setPaymentType, setSelectedCustomerId, setTxDate]);
+  const saleCustomer = { customerName, setCustomerName, selectedCustomerId, setSelectedCustomerId };
   return {
     selectedCompany,
     toast,
@@ -197,12 +186,9 @@ export function useFactoryPosFormState() {
     editSaleId,
     locationId,
     setLocationId,
-    customerName,
-    setCustomerName,
+    ...saleCustomer,
     paymentType,
     setPaymentType,
-    selectedCustomerId,
-    setSelectedCustomerId,
     notes,
     setNotes,
     txDate,
@@ -252,5 +238,43 @@ export function useFactoryPosFormState() {
     salesLoading,
     printUserName,
     editSaleData,
+  };
+}
+
+function buildIdFields(e: ParsedExpense) {
+  return {
+    id: String(Date.now() + Math.random()),
+    accountId: String(e.accountId),
+    description: e.description || "",
+    amount: String(e.amount),
+  };
+}
+
+function useSaleHeader() {
+  const [locationId, setLocationId] = useState<string>("");
+  const [customerName, setCustomerName] = useState("");
+  const [paymentType, setPaymentType] = useState<"CASH" | "CREDIT">("CASH");
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [notes, setNotes] = useState("");
+  const [txDate, setTxDate] = useState(getAppDate());
+  const [currencyCode, setCurrencyCode] = useState("USD");
+  const [cashAccountId, setCashAccountId] = useState<string>("");
+  return {
+    locationId,
+    setLocationId,
+    customerName,
+    setCustomerName,
+    paymentType,
+    setPaymentType,
+    selectedCustomerId,
+    setSelectedCustomerId,
+    notes,
+    setNotes,
+    txDate,
+    setTxDate,
+    currencyCode,
+    setCurrencyCode,
+    cashAccountId,
+    setCashAccountId,
   };
 }

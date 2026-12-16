@@ -76,6 +76,22 @@ export default function OpeningStockSummary() {
       ? data.grandTotal.closing.value / data.grandTotal.closing.quantity
       : 0;
 
+  const renderOpeningRows = () =>
+    isLoading ? (
+      <LoadingRows />
+    ) : isError && !data ? (
+      <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
+    ) : groups.active && allGroups.length > 0 && groups.filteredRows.length === 0 ? (
+      <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+    ) : allGroups.length ? (
+      groups.filteredRows.map((group) => renderOpeningStockSummaryButton(group, handleGroupClick, formatAmount))
+    ) : (
+      <EmptyState
+        title="No opening stock data"
+        description="Opening stock balances will appear here once inventory values are available."
+        icon={<Package className="h-5 w-5" />}
+      />
+    );
   return (
     <ErpPage
       title="Opening Stock Summary"
@@ -127,71 +143,9 @@ export default function OpeningStockSummary() {
         />
       )}
       <Card className="overflow-hidden">
-        <div className="bg-primary text-primary-foreground">
-          <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
-            <div>Particulars</div>
-            <div className="border-s border-primary-foreground/30 text-center sm:col-span-3">Opening Balance</div>
-            <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
-              Closing Balance
-            </div>
-          </div>
-          <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-7 phone-land:grid-cols-2 sm:px-3">
-            <div />
-            <div className="border-s border-primary-foreground/30 ps-2 text-end">Quantity</div>
-            <div className="hidden text-end sm:block">Rate</div>
-            <div className="hidden text-end sm:block">Value</div>
-            <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
-            <div className="hidden text-end sm:block">Rate</div>
-            <div className="hidden text-end sm:block">Value</div>
-          </div>
-        </div>
+        {renderOpeningStockSummaryDiv()}
 
-        <div className="divide-y">
-          {isLoading ? (
-            <LoadingRows />
-          ) : isError && !data ? (
-            <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-          ) : groups.active && allGroups.length > 0 && groups.filteredRows.length === 0 ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
-          ) : allGroups.length ? (
-            groups.filteredRows.map((group) => (
-              <button
-                type="button"
-                key={group.id}
-                className="grid w-full grid-cols-2 p-2 text-start hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3"
-                onClick={() => handleGroupClick(group.id, group.name)}
-                data-testid={`row-stock-group-${group.id}`}
-              >
-                <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
-                  <span className="truncate">{group.name}</span>
-                </span>
-                <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.opening.quantity)}</span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.opening.rate === 0 ? "" : formatAmount(group.opening.rate)}
-                </span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.opening.value === 0 ? "" : formatAmount(group.opening.value)}
-                </span>
-                <span className={cn(financialNumberClassName, "hidden border-s ps-2 text-sm sm:block")}>
-                  {formatQty(group.closing.quantity)}
-                </span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.closing.rate === 0 ? "" : formatAmount(group.closing.rate)}
-                </span>
-                <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
-                  {group.closing.value === 0 ? "" : formatAmount(group.closing.value)}
-                </span>
-              </button>
-            ))
-          ) : (
-            <EmptyState
-              title="No opening stock data"
-              description="Opening stock balances will appear here once inventory values are available."
-              icon={<Package className="h-5 w-5" />}
-            />
-          )}
-        </div>
+        <div className="divide-y">{renderOpeningRows()}</div>
 
         {data?.grandTotal ? (
           <div className="border-t-2 border-primary bg-muted/50">
@@ -220,5 +174,65 @@ export default function OpeningStockSummary() {
         ) : null}
       </Card>
     </ErpPage>
+  );
+}
+
+function renderOpeningStockSummaryButton(
+  group: StockGroupSummary,
+  handleGroupClick: (groupId: number, groupName: string) => void,
+  formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"]
+) {
+  return (
+    <button
+      type="button"
+      key={group.id}
+      className="grid w-full grid-cols-2 p-2 text-start hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3"
+      onClick={() => handleGroupClick(group.id, group.name)}
+      data-testid={`row-stock-group-${group.id}`}
+    >
+      <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium sm:text-sm">
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+        <span className="truncate">{group.name}</span>
+      </span>
+      <span className={cn(financialNumberClassName, "text-sm")}>{formatQty(group.opening.quantity)}</span>
+      <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+        {group.opening.rate === 0 ? "" : formatAmount(group.opening.rate)}
+      </span>
+      <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+        {group.opening.value === 0 ? "" : formatAmount(group.opening.value)}
+      </span>
+      <span className={cn(financialNumberClassName, "hidden border-s ps-2 text-sm sm:block")}>
+        {formatQty(group.closing.quantity)}
+      </span>
+      <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+        {group.closing.rate === 0 ? "" : formatAmount(group.closing.rate)}
+      </span>
+      <span className={cn(financialNumberClassName, "hidden text-sm sm:block")}>
+        {group.closing.value === 0 ? "" : formatAmount(group.closing.value)}
+      </span>
+    </button>
+  );
+}
+
+function renderOpeningStockSummaryDiv() {
+  return (
+    <div className="bg-primary text-primary-foreground">
+      <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
+        <div>Particulars</div>
+        <div className="border-s border-primary-foreground/30 text-center sm:col-span-3">Opening Balance</div>
+        <div className="hidden border-s border-primary-foreground/30 text-center sm:col-span-3 sm:block">
+          Closing Balance
+        </div>
+      </div>
+      <div className="grid grid-cols-2 px-2 pb-2 text-xs sm:grid-cols-7 phone-land:grid-cols-2 sm:px-3">
+        <div />
+        <div className="border-s border-primary-foreground/30 ps-2 text-end">Quantity</div>
+        <div className="hidden text-end sm:block">Rate</div>
+        <div className="hidden text-end sm:block">Value</div>
+        <div className="hidden border-s border-primary-foreground/30 ps-2 text-end sm:block">Quantity</div>
+        <div className="hidden text-end sm:block">Rate</div>
+        <div className="hidden text-end sm:block">Value</div>
+      </div>
+    </div>
   );
 }

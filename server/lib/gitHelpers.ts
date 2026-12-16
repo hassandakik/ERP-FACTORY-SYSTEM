@@ -117,44 +117,14 @@ export async function fetchActiveContainers(
   // Do not reference optional intercompany tables until Phase 1 has actually
   // been installed in this database. The company-owned container list remains
   // available, with no cross-company visibility added by the fallback.
-  const hasTradeTable =
-    opts.containerId !== undefined && opts.containerId < 0 ? false : await hasIntercompanyTradesTable();
-  const standaloneGrandTotal = sql<string>`COALESCE(
-    (SELECT COALESCE(SUM(po.items_total::numeric), 0) FROM purchase_orders po WHERE po.container_id = ${containers.id})
-    + (SELECT COALESCE(SUM(cc.amount::numeric), 0) FROM container_charges cc WHERE cc.container_id = ${containers.id}),
-    0
-  )::text`;
-
-  const conditions = [
-    hasTradeTable
-      ? sql`(${inArray(containers.companyId, companyIds)} OR EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = ${containers.id} AND trade.source_company_id = ${containers.companyId} AND trade.destination_company_id IN (${sql.join(
-          companyIds.map((id) => sql`${id}`),
-          sql`, `
-        )}) AND trade.state = 'active'))`
-      : inArray(containers.companyId, companyIds),
-    inArray(containers.status, statusFilter),
-  ];
+  const { conditions, hasTradeTable, standaloneGrandTotal } = await loadConditions(opts, companyIds, statusFilter);
   if (opts.containerId) conditions.push(eq(containers.id, opts.containerId));
 
   // A linked offload does not change the physical owner's container row.
   // Use the same receipt lifecycle as Daybook so a suspended or reversed
   // offload returns to Tracking without changing inventory or vouchers.
   if (!opts.includeOffloaded && hasTradeTable && await hasLinkedOffloadReadSchema()) {
-    const trade = intercompanyTrades;
-    const receipt = intercompanyDestinationReceipts;
-    conditions.push(sql`NOT EXISTS (
-      SELECT 1 FROM ${trade}
-      INNER JOIN ${receipt}
-        ON ${receipt.tradeId} = ${trade.id}
-        AND ${receipt.relationshipId} = ${trade.relationshipId}
-        AND ${receipt.destinationCompanyId} = ${trade.destinationCompanyId}
-      WHERE ${trade.physicalContainerId} = ${containers.id}
-        AND ${trade.sourceCompanyId} = ${containers.companyId}
-        AND ${trade.state} = 'active'
-        AND (${inArray(trade.sourceCompanyId, companyIds)} OR ${inArray(trade.destinationCompanyId, companyIds)})
-        AND ${activeLinkedReceipt()}
-        AND ${linkedReceiptEffectiveDate} IS NOT NULL
-    )`);
+    conditions.push(excludeReceivedLinkedContainers(companyIds));
   }
 
   const erpRows =
@@ -265,6 +235,42 @@ export async function fetchActiveContainers(
   return [...erpRows, ...spRows];
 }
 
+async function loadConditions(
+  opts: { includeOffloaded?: boolean; containerId?: number },
+  companyIds: number[],
+  statusFilter: (
+    | "OTW"
+    | "Sea"
+    | "At Port"
+    | "Left Dar"
+    | "At Border"
+    | "In Transit"
+    | "Arrived"
+    | "Offloaded"
+    | "Closed"
+    | "Completed"
+  )[]
+) {
+  const hasTradeTable =
+    opts.containerId !== undefined && opts.containerId < 0 ? false : await hasIntercompanyTradesTable();
+  const standaloneGrandTotal = sql<string>`COALESCE(
+    (SELECT COALESCE(SUM(po.items_total::numeric), 0) FROM purchase_orders po WHERE po.container_id = ${containers.id})
+    + (SELECT COALESCE(SUM(cc.amount::numeric), 0) FROM container_charges cc WHERE cc.container_id = ${containers.id}),
+    0
+  )::text`;
+
+  const conditions = [
+    hasTradeTable
+      ? sql`(${inArray(containers.companyId, companyIds)} OR EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = ${containers.id} AND trade.source_company_id = ${containers.companyId} AND trade.destination_company_id IN (${sql.join(
+          companyIds.map((id) => sql`${id}`),
+          sql`, `
+        )}) AND trade.state = 'active'))`
+      : inArray(containers.companyId, companyIds),
+    inArray(containers.status, statusFilter),
+  ];
+  return { conditions, hasTradeTable, standaloneGrandTotal };
+}
+
 /**
  * Returns a map of companyId → name for the given IDs.
  * SELECT-only.
@@ -344,3 +350,21 @@ export function applyGitFilters(rows: EnrichedContainer[], f: GitFilterQuery): E
 }
 
 // ── Summary builder ───────────────────────────────────────────────────────────
+
+function excludeReceivedLinkedContainers(companyIds: number[]) {
+  const trade = intercompanyTrades;
+  const receipt = intercompanyDestinationReceipts;
+  return sql`NOT EXISTS (
+      SELECT 1 FROM ${trade}
+      INNER JOIN ${receipt}
+        ON ${receipt.tradeId} = ${trade.id}
+        AND ${receipt.relationshipId} = ${trade.relationshipId}
+        AND ${receipt.destinationCompanyId} = ${trade.destinationCompanyId}
+      WHERE ${trade.physicalContainerId} = ${containers.id}
+        AND ${trade.sourceCompanyId} = ${containers.companyId}
+        AND ${trade.state} = 'active'
+        AND (${inArray(trade.sourceCompanyId, companyIds)} OR ${inArray(trade.destinationCompanyId, companyIds)})
+        AND ${activeLinkedReceipt()}
+        AND ${linkedReceiptEffectiveDate} IS NOT NULL
+    )`;
+}

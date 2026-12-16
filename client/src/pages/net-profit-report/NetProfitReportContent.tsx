@@ -134,9 +134,7 @@ export function NetProfitReportContent({
 
       {/* Account Breakdown */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Account Breakdown</CardTitle>
-        </CardHeader>
+        {renderCardHeader()}
         <CardContent className="space-y-1">
           <p className="text-xs text-muted-foreground">Sales revenue uses the workbook calculation (POS sales plus applicable non-POS income). The Sales account rows show ledger movements; their sum may differ from that revenue total.</p>
           <AccountSection
@@ -184,5 +182,13 @@ export function NetProfitReportContent({
         </CardContent>
       </Card>
     </>
+  );
+}
+
+function renderCardHeader() {
+  return (
+    <CardHeader className="pb-3">
+      <CardTitle className="text-base">Account Breakdown</CardTitle>
+    </CardHeader>
   );
 }

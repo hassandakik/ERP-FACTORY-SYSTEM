@@ -121,7 +121,9 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all balances (${nonPositiveCount} hidden)` : `Positive Balance Only (${nonPositiveCount} hidden)`}
+          {hideNonPositive
+            ? `Show all balances (${nonPositiveCount} hidden)`
+            : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 
@@ -230,12 +232,16 @@ export function CreateProformaV5StockToolbar({
         </Button>
       )}
 
-      {draftStatus === "saved" && (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
-          <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
-          Draft autosaved
-        </span>
-      )}
+      {draftStatus === "saved" && renderCreateProformaV5StockToolbarSpan()}
     </div>
+  );
+}
+
+function renderCreateProformaV5StockToolbarSpan() {
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
+      <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
+      Draft autosaved
+    </span>
   );
 }

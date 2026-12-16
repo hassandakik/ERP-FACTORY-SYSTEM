@@ -133,36 +133,7 @@ export function ExportCenter() {
   const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => runMatchesHistoryFilter(r.status, historyFilter));
 
   // Handlers
-  const startExport = async (mode: "download" | "email") => {
-    try {
-      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {
-        mode,
-        ...exportDateRange(fromDate, toDate),
-      };
-      const result = await (await apiRequest("POST", "/api/export/start", body)).json();
-      setActiveJobId(result.jobId);
-      setActiveMode(mode);
-      setProgressOpen(true);
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not start export", description: getErrorDetails(e).message });
-    }
-  };
-
-  const sendViaWaMutation = useMutation({
-    mutationFn: async () => {
-      const body = exportDateRange(fromDate, toDate);
-      return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "WhatsApp export started", description: data.message });
-      scheduleBackupStatusRefreshes(() => refetchBackup());
-    },
-    onError: (e: ClientErrorLike) => {
-      toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
-    },
-  });
-
-  const sendViaWhatsApp = () => sendViaWaMutation.mutate();
+  const { startExport, sendViaWaMutation, sendViaWhatsApp } = useSendViaWhatsApp(fromDate, toDate, setActiveJobId, setActiveMode, setProgressOpen, toast, refetchBackup);
 
   const saveGmailSettings = async () => {
     setSavingGmail(true);
@@ -302,4 +273,48 @@ export function ExportCenter() {
       )}
     </div>
   );
+}
+
+function useSendViaWhatsApp(
+  fromDate: string,
+  toDate: string,
+  setActiveJobId: React.Dispatch<React.SetStateAction<string>>,
+  setActiveMode: React.Dispatch<React.SetStateAction<"email" | "download">>,
+  setProgressOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  toast: ReturnType<typeof useToast>["toast"],
+  refetchBackup: (
+    options?: import("@tanstack/query-core").RefetchOptions
+  ) => Promise<import("@tanstack/query-core").QueryObserverResult<BackupStatus, Error>>
+) {
+  const startExport = async (mode: "download" | "email") => {
+    try {
+      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = {
+        mode,
+        ...exportDateRange(fromDate, toDate),
+      };
+      const result = await (await apiRequest("POST", "/api/export/start", body)).json();
+      setActiveJobId(result.jobId);
+      setActiveMode(mode);
+      setProgressOpen(true);
+    } catch (e) {
+      toast({ variant: "destructive", title: "Could not start export", description: getErrorDetails(e).message });
+    }
+  };
+
+  const sendViaWaMutation = useMutation({
+    mutationFn: async () => {
+      const body = exportDateRange(fromDate, toDate);
+      return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "WhatsApp export started", description: data.message });
+      scheduleBackupStatusRefreshes(() => refetchBackup());
+    },
+    onError: (e: ClientErrorLike) => {
+      toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
+    },
+  });
+
+  const sendViaWhatsApp = () => sendViaWaMutation.mutate();
+  return { startExport, sendViaWaMutation, sendViaWhatsApp };
 }

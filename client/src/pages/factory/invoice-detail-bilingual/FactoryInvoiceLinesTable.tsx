@@ -52,31 +52,7 @@ export function FactoryInvoiceLinesTable({
       {/* Preserve original full invoice rows, their order, and the existing print rendering. */}
       <div className={filtered ? "hidden print:block" : undefined}>
       <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead className="w-[50px]">#</TableHead>
-            <TableHead>Article Code</TableHead>
-            <TableHead>Bale Name</TableHead>
-            <TableHead className="text-end">Qty</TableHead>
-            <TableHead className="text-end">Weight/Bale</TableHead>
-            <TableHead className="text-end">Total Weight</TableHead>
-            {m.isAdmin &&
-              (() => {
-                const anyPerKg = v.sortedLines.some((l) => l.pricingMode === "per_kg");
-                return (
-                  <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
-                    {anyPerKg ? "Price/KG" : "Price/Bale"}
-                    {(v.isVerifiedStatus || order.status === "FINALIZED") && (
-                      <Pencil className="inline ms-1 h-3 w-3 text-muted-foreground" />
-                    )}
-                  </TableHead>
-                );
-              })()}
-            {m.isAdmin && (
-              <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>Total Price</TableHead>
-            )}
-          </TableRow>
-        </TableHeader>
+        {renderTableHeader(m, v, order)}
         <TableBody>
           {v.sortedLines.length === 0 ? (
             <TableRow>
@@ -180,5 +156,39 @@ export function FactoryInvoiceLinesTable({
       </Table>
       </div>
     </PriceEditCard>
+  );
+}
+
+function renderTableHeader(
+  m: FactoryInvoiceDetailPageModel,
+  v: FactoryInvoiceView,
+  order: import("../factoryinvoicedetail/types").OrderDetail
+) {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead className="w-[50px]">#</TableHead>
+        <TableHead>Article Code</TableHead>
+        <TableHead>Bale Name</TableHead>
+        <TableHead className="text-end">Qty</TableHead>
+        <TableHead className="text-end">Weight/Bale</TableHead>
+        <TableHead className="text-end">Total Weight</TableHead>
+        {m.isAdmin &&
+          (() => {
+            const anyPerKg = v.sortedLines.some((l) => l.pricingMode === "per_kg");
+            return (
+              <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>
+                {anyPerKg ? "Price/KG" : "Price/Bale"}
+                {(v.isVerifiedStatus || order.status === "FINALIZED") && (
+                  <Pencil className="inline ms-1 h-3 w-3 text-muted-foreground" />
+                )}
+              </TableHead>
+            );
+          })()}
+        {m.isAdmin && (
+          <TableHead className={`text-right${m.hideExportSelling ? " print:hidden" : ""}`}>Total Price</TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
   );
 }

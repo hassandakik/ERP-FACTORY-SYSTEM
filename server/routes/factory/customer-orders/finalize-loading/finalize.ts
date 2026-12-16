@@ -140,17 +140,7 @@ export function registerOrderFinalizeRoutes(app: Express) {
       if (orderBales.length === 0) return res.json({ baleCount: 0, bales: [] });
 
       const baleIds = orderBales.map((b) => b.baleId);
-      const baleRows = await db
-        .select({
-          id: factoryBales.id,
-          referenceNumber: factoryBales.referenceNumber,
-          productName: factoryBales.productName,
-          weightKg: factoryBales.weightKg,
-          status: factoryBales.status,
-          erpLocationId: factoryBales.erpLocationId,
-        })
-        .from(factoryBales)
-        .where(inArray(factoryBales.id, baleIds));
+      const baleRows = await loadBaleRows(baleIds);
 
       const locIds = [...new Set(baleRows.map((b) => b.erpLocationId).filter(Boolean))];
       const locationRecords =
@@ -192,4 +182,18 @@ export function registerOrderFinalizeRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function loadBaleRows(baleIds: number[]) {
+  return await db
+    .select({
+      id: factoryBales.id,
+      referenceNumber: factoryBales.referenceNumber,
+      productName: factoryBales.productName,
+      weightKg: factoryBales.weightKg,
+      status: factoryBales.status,
+      erpLocationId: factoryBales.erpLocationId,
+    })
+    .from(factoryBales)
+    .where(inArray(factoryBales.id, baleIds));
 }

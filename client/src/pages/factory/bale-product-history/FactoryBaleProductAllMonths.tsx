@@ -95,16 +95,7 @@ export function FactoryBaleProductAllMonths() {
               <SelectTrigger {...ALL_STATUS_FILTER}>
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="IN_STOCK">In Stock</SelectItem>
-                <SelectItem value="LOST">Lost</SelectItem>
-                <SelectItem value="LOADING">Loading</SelectItem>
-                <SelectItem value="SOLD">Sold</SelectItem>
-                <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
-                <SelectItem value="DISPATCHED">Dispatched</SelectItem>
-                <SelectItem value="DELETED">Deleted</SelectItem>
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
           </div>
         </CardHeader>
@@ -289,5 +280,20 @@ export function FactoryBaleProductAllMonths() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      <SelectItem value="all">All statuses</SelectItem>
+      <SelectItem value="IN_STOCK">In Stock</SelectItem>
+      <SelectItem value="LOST">Lost</SelectItem>
+      <SelectItem value="LOADING">Loading</SelectItem>
+      <SelectItem value="SOLD">Sold</SelectItem>
+      <SelectItem value="RESERVED_FOR_ORDER">Reserved for Order</SelectItem>
+      <SelectItem value="DISPATCHED">Dispatched</SelectItem>
+      <SelectItem value="DELETED">Deleted</SelectItem>
+    </SelectContent>
   );
 }

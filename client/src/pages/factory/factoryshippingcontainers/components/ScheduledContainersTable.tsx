@@ -75,16 +75,7 @@ export function ScheduledContainersTable() {
             <div className="px-3 pt-2">{rules.controls}</div>
             {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No scheduled rows match the column filters.</p>}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs w-36">Date</TableHead>
-                  <TableHead className="text-xs">Shipping Company</TableHead>
-                  <TableHead className="text-xs w-40">Scheduled Containers</TableHead>
-                  <TableHead className="text-xs">Note</TableHead>
-                  <TableHead className="text-xs">Details</TableHead>
-                  <ActionsHead className="text-xs w-40" />
-                </TableRow>
-              </TableHeader>
+              {renderTableHeader()}
               <TableBody>
                 {isLoading ? (
                   <TableRow>
@@ -238,5 +229,20 @@ export function ScheduledContainersTable() {
         )}
       </div>
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead className="text-xs w-36">Date</TableHead>
+        <TableHead className="text-xs">Shipping Company</TableHead>
+        <TableHead className="text-xs w-40">Scheduled Containers</TableHead>
+        <TableHead className="text-xs">Note</TableHead>
+        <TableHead className="text-xs">Details</TableHead>
+        <ActionsHead className="text-xs w-40" />
+      </TableRow>
+    </TableHeader>
   );
 }

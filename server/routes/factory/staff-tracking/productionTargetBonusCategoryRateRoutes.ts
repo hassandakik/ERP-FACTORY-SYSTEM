@@ -73,95 +73,7 @@ async function readVersions(companyId: number, limit = 3001): Promise<StoredCate
 export function registerProductionTargetBonusCategoryRateRoutes(app: Express): void {
   // This is settings-only. No worker-day/category attribution or payment logic
   // is changed until audited Phase 9–13 integration.
-  app.get(
-    "/api/factory/production-target-bonuses/category-rates",
-    requireAuth,
-    guard,
-    async (req: Request, res: Response) => {
-      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-      const companyId = companyFor(req);
-      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
-      const asOf = req.query.asOf;
-      if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf date required" });
-      try {
-        if (completeHistoryRequested(req)) {
-          const context = await getActiveCompanyPermissionContext(req);
-          if (context.companyId !== companyId || !["Admin", "Owner"].includes(context.role) || context.assignedLocationId !== null) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
-          return await serveCompleteHistory(req, res, context, { asOf }, () => withHistoryReadSnapshot(async () => ({
-            items: await readVersions(companyId, COMPLETE_HISTORY_ROW_LIMIT + 1),
-          })));
-        }
-        const [versions, known] = await Promise.all([
-          readVersions(companyId),
-          db.execute(sql`
-            -- Show the categories resolved for the selected Production
-            -- Targets date, not every obsolete historic category ever used.
-            WITH latest_defaults AS (
-              SELECT DISTINCT ON (worker_id)
-                worker_id, category
-              FROM factory_worker_production_target_defaults
-              WHERE company_id=${companyId} AND effective_from <= ${asOf}::date
-              ORDER BY worker_id,effective_from DESC,id DESC
-            ), assigned AS (
-              SELECT COALESCE(
-                CASE WHEN e.category_overridden THEN NULLIF(BTRIM(e.category),'') END,
-                d.category,
-                NULLIF(BTRIM(e.category),''),
-                NULLIF(BTRIM(w.position),''),
-                NULLIF(BTRIM(w.department),'')
-              ) AS category
-              FROM factory_workers w
-              LEFT JOIN latest_defaults d ON d.worker_id=w.id
-              LEFT JOIN factory_staff_tracking_entries e
-                ON e.company_id=w.company_id AND e.person_id=w.id
-                AND e.person_type='worker' AND e.page_type='production'
-                AND e.period_type='daily' AND e.period_start=${asOf}::date
-                AND e.period_end=${asOf}::date
-              WHERE w.company_id=${companyId}
-                AND (w.active=TRUE OR e.person_id IS NOT NULL)
-            )
-            SELECT DISTINCT category FROM assigned
-            WHERE category IS NOT NULL AND BTRIM(category)<>''
-            ORDER BY category LIMIT 1001
-          `),
-        ]);
-        const knownRows = resultRows(known) as Array<{ category: string }>;
-        if (knownRows.length > 1000) return res.status(409).json({ message: "Category list exceeds the safe display limit. Settings have not been loaded." });
-        const catalog = new Map<string, string>();
-        for (const row of knownRows) {
-          const parsed = normalizeBonusCategory(row.category);
-          if (parsed && !catalog.has(parsed.key)) catalog.set(parsed.key, parsed.label);
-        }
-        // Resolve current rates independently of the bounded history; old effective dates can have newer version IDs.
-        const keys = [...catalog.keys()];
-        const latest = keys.length ? await db.execute(sql`SELECT DISTINCT ON (category_key) id, category_key AS "categoryKey", category_label AS "categoryLabel", effective_from::text AS "effectiveFrom", enabled, rate_per_extra_bale::text AS "ratePerExtraBale", note, request_key AS "requestKey", created_by AS "createdBy", created_at::text AS "createdAt" FROM factory_production_target_bonus_category_rates WHERE company_id = ${companyId} AND category_key IN (${sql.join(keys.map((key) => sql`${key}`), sql`, `)}) ORDER BY category_key, id DESC`) : null;
-        const currentRates = new Map((latest ? resultRows(latest) as DbRate[] : []).map((row) => [row.categoryKey, { ...row, id: Number(row.id) }] as const));
-        const categories = [...catalog]
-          .map(([key, label]) => ({
-            categoryKey: key,
-            categoryLabel: label,
-            // Display the same latest configured rate used by unpaid checkout,
-            // including previously worked weeks. Paid claims retain their snapshot.
-            effective: currentRates.get(key) ?? null,
-          }))
-          .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
-        res.setHeader("Cache-Control", "private, no-store");
-        return res.json({
-          currency: "USD",
-          asOf,
-          categories,
-          history: versions.slice(0, 3000),
-          historyTruncated: versions.length > 3000,
-          configuredForPayments: true,
-        });
-      } catch (error) {
-        if (sendHistoryCapacityError(res, error)) return;
-        if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
-        logger.error("Cannot load Production Targets category rates", { error });
-        return res.status(500).json({ message: "Cannot load category bonus rate settings" });
-      }
-    }
-  );
+  registerProductionBonusRates(app);
 
   app.post(
     "/api/factory/production-target-bonuses/category-rates",
@@ -266,6 +178,120 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
       } catch (error) {
         logger.error("Cannot save Production Targets category rate", { error });
         return res.status(500).json({ message: "Cannot save category bonus rate" });
+      }
+    }
+  );
+}
+
+function registerProductionBonusRates(app: Express) {
+  app.get(
+    "/api/factory/production-target-bonuses/category-rates",
+    requireAuth,
+    guard,
+    async (req: Request, res: Response) => {
+      if (!allowed(req)) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+      const companyId = companyFor(req);
+      if (!companyId) return res.status(400).json(apiError("FACTORY_COMPANY_REQUIRED"));
+      const asOf = req.query.asOf;
+      if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf date required" });
+      try {
+        if (completeHistoryRequested(req)) {
+          const context = await getActiveCompanyPermissionContext(req);
+          if (
+            context.companyId !== companyId ||
+            !["Admin", "Owner"].includes(context.role) ||
+            context.assignedLocationId !== null
+          )
+            return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+          return await serveCompleteHistory(req, res, context, { asOf }, () =>
+            withHistoryReadSnapshot(async () => ({
+              items: await readVersions(companyId, COMPLETE_HISTORY_ROW_LIMIT + 1),
+            }))
+          );
+        }
+        const [versions, known] = await Promise.all([
+          readVersions(companyId),
+          db.execute(sql`
+            -- Show the categories resolved for the selected Production
+            -- Targets date, not every obsolete historic category ever used.
+            WITH latest_defaults AS (
+              SELECT DISTINCT ON (worker_id)
+                worker_id, category
+              FROM factory_worker_production_target_defaults
+              WHERE company_id=${companyId} AND effective_from <= ${asOf}::date
+              ORDER BY worker_id,effective_from DESC,id DESC
+            ), assigned AS (
+              SELECT COALESCE(
+                CASE WHEN e.category_overridden THEN NULLIF(BTRIM(e.category),'') END,
+                d.category,
+                NULLIF(BTRIM(e.category),''),
+                NULLIF(BTRIM(w.position),''),
+                NULLIF(BTRIM(w.department),'')
+              ) AS category
+              FROM factory_workers w
+              LEFT JOIN latest_defaults d ON d.worker_id=w.id
+              LEFT JOIN factory_staff_tracking_entries e
+                ON e.company_id=w.company_id AND e.person_id=w.id
+                AND e.person_type='worker' AND e.page_type='production'
+                AND e.period_type='daily' AND e.period_start=${asOf}::date
+                AND e.period_end=${asOf}::date
+              WHERE w.company_id=${companyId}
+                AND (w.active=TRUE OR e.person_id IS NOT NULL)
+            )
+            SELECT DISTINCT category FROM assigned
+            WHERE category IS NOT NULL AND BTRIM(category)<>''
+            ORDER BY category LIMIT 1001
+          `),
+        ]);
+        const knownRows = resultRows(known) as Array<{ category: string }>;
+        if (knownRows.length > 1000)
+          return res
+            .status(409)
+            .json({ message: "Category list exceeds the safe display limit. Settings have not been loaded." });
+        const catalog = new Map<string, string>();
+        for (const row of knownRows) {
+          const parsed = normalizeBonusCategory(row.category);
+          if (parsed && !catalog.has(parsed.key)) catalog.set(parsed.key, parsed.label);
+        }
+        // Resolve current rates independently of the bounded history; old effective dates can have newer version IDs.
+        const keys = [...catalog.keys()];
+        const latest = keys.length
+          ? await db.execute(
+              sql`SELECT DISTINCT ON (category_key) id, category_key AS "categoryKey", category_label AS "categoryLabel", effective_from::text AS "effectiveFrom", enabled, rate_per_extra_bale::text AS "ratePerExtraBale", note, request_key AS "requestKey", created_by AS "createdBy", created_at::text AS "createdAt" FROM factory_production_target_bonus_category_rates WHERE company_id = ${companyId} AND category_key IN (${sql.join(
+                keys.map((key) => sql`${key}`),
+                sql`, `
+              )}) ORDER BY category_key, id DESC`
+            )
+          : null;
+        const currentRates = new Map(
+          (latest ? (resultRows(latest) as DbRate[]) : []).map(
+            (row) => [row.categoryKey, { ...row, id: Number(row.id) }] as const
+          )
+        );
+        const categories = [...catalog]
+          .map(([key, label]) => ({
+            categoryKey: key,
+            categoryLabel: label,
+            // Display the same latest configured rate used by unpaid checkout,
+            // including previously worked weeks. Paid claims retain their snapshot.
+            effective: currentRates.get(key) ?? null,
+          }))
+          .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          currency: "USD",
+          asOf,
+          categories,
+          history: versions.slice(0, 3000),
+          historyTruncated: versions.length > 3000,
+          configuredForPayments: true,
+        });
+      } catch (error) {
+        if (sendHistoryCapacityError(res, error)) return;
+        if (error instanceof ActiveCompanyPermissionContextError)
+          return res.status(error.status).json({ message: error.message, code: error.code });
+        logger.error("Cannot load Production Targets category rates", { error });
+        return res.status(500).json({ message: "Cannot load category bonus rate settings" });
       }
     }
   );

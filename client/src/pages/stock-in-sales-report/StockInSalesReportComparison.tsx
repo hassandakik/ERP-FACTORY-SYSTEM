@@ -170,6 +170,7 @@ export default function StockInSalesReportComparison() {
     swapSides,
   } = useStockInSalesReportComparisonState();
 
+  const itemPagination = { itemPage, itemTotalPages, pagedItemRows, setItemPage };
   return (
     <div className="container mx-auto space-y-6 p-0 sm:p-6">
       <PageHeader
@@ -251,17 +252,7 @@ export default function StockInSalesReportComparison() {
       </div>
 
       {!sideALocationId || !sideBLocationId ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-            <GitCompare className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <div>
-            <p className="font-medium">Choose both comparison locations</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              You may use the same location on both sides to compare different stock groups.
-            </p>
-          </div>
-        </div>
+        renderStockInSalesReportComparisonDiv()
       ) : isError ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border py-12 text-center">
           <BarChart3 className="h-8 w-8 text-destructive" />
@@ -281,14 +272,11 @@ export default function StockInSalesReportComparison() {
           isFetching={isFetching}
           isLoading={isLoading}
           itemMetric={itemMetric}
-          itemPage={itemPage}
+          {...itemPagination}
           itemRules={itemRules}
-          itemTotalPages={itemTotalPages}
-          pagedItemRows={pagedItemRows}
           renderValue={renderValue}
           selectedItemMetric={selectedItemMetric}
           setItemMetric={setItemMetric}
-          setItemPage={setItemPage}
           sideALabel={sideALabel}
           sideBLabel={sideBLabel}
           summary={summary}
@@ -298,6 +286,22 @@ export default function StockInSalesReportComparison() {
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Check className="h-3.5 w-3.5" />
         <span>Direct container offloads only; sales use stored historical cost and credit/debit notes are netted.</span>
+      </div>
+    </div>
+  );
+}
+
+function renderStockInSalesReportComparisonDiv() {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+        <GitCompare className="h-6 w-6 text-muted-foreground" />
+      </div>
+      <div>
+        <p className="font-medium">Choose both comparison locations</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          You may use the same location on both sides to compare different stock groups.
+        </p>
       </div>
     </div>
   );

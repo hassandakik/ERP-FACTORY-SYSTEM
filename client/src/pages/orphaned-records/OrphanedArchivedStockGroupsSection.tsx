@@ -13,16 +13,7 @@ import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<typeof useOrphanedRecordsPageModel> }) {
   const costFields = useErpCostFields();
   const costsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates");
-  const definitions: StockReportColumn<StockGroupArchive>[] = [
-    { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
-    { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
-    { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
-    { id: "qty", label: "Total Qty", kind: "number", value: (r) => r.totalQuantity },
-    ...(costsAllowed
-      ? [{ id: "value", label: "Total Value", kind: "number" as const, value: (r: StockGroupArchive) => r.totalValue }]
-      : []),
-    { id: "date", label: "Archived Date", kind: "date", value: (r) => String(r.archivedAt ?? "").slice(0, 10) || null },
-  ];
+  const definitions: StockReportColumn<StockGroupArchive>[] = buildDefinitions(costsAllowed);
   const menus = useStockReportColumnMenus(
     orp.archivesLoading || orp.archivesError ? [] : orp.stockGroupArchives,
     definitions, JSON.stringify(["stock-group-archives", orp.archivesLoading, orp.archivesError]), "archived-stock-group"
@@ -49,29 +40,14 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
       ) : orp.archivesError && orp.stockGroupArchives.length === 0 ? (
         <ErrorState onAction={() => void orp.refetchArchives()} actionLabel="Try again" className="py-8" />
       ) : orp.stockGroupArchives.length === 0 ? (
-        <EmptyState
-          icon={Archive}
-          title="No archived stock groups"
-          description="Archive stock groups from Location Inventory to clear and backup inventory data"
-          className="py-8"
-        />
+        renderNoArchivedStockGroups()
       ) : (
         <>
           {!orp.archivesError && <StockReportColumnControls menus={menus} note="Filters affect only displayed archives; restore and delete remain individual-record actions." />}
           {visible.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No archives match these filters.</p>}
           <div className="hidden md:block phone-land:hidden">
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>{header("group", "Stock Group")}</TableHead>
-                  <TableHead>{header("location", "Location")}</TableHead>
-                  <TableHead className="text-end">{header("items", "Items")}</TableHead>
-                  <TableHead className="text-end">{header("qty", "Total Qty")}</TableHead>
-                  {costsAllowed && <TableHead className="text-end">{header("value", "Total Value")}</TableHead>}
-                  <TableHead>{header("date", "Archived Date")}</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
+              {renderTableHeader(header, costsAllowed)}
               <TableBody>
                 {visible.map((archive) => (
                   <TableRow key={archive.id} data-testid={`row-archive-${archive.id}`}>
@@ -169,4 +145,47 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
       )}
     </Card>
   );
+}
+
+function renderNoArchivedStockGroups() {
+  return (
+    <EmptyState
+      icon={Archive}
+      title="No archived stock groups"
+      description="Archive stock groups from Location Inventory to clear and backup inventory data"
+      className="py-8"
+    />
+  );
+}
+
+function renderTableHeader(
+  header: (field: string, label: string) => string | React.JSX.Element,
+  costsAllowed: boolean
+) {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>{header("group", "Stock Group")}</TableHead>
+        <TableHead>{header("location", "Location")}</TableHead>
+        <TableHead className="text-end">{header("items", "Items")}</TableHead>
+        <TableHead className="text-end">{header("qty", "Total Qty")}</TableHead>
+        {costsAllowed && <TableHead className="text-end">{header("value", "Total Value")}</TableHead>}
+        <TableHead>{header("date", "Archived Date")}</TableHead>
+        <TableHead>Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function buildDefinitions(costsAllowed: boolean): StockReportColumn<StockGroupArchive>[] {
+  return [
+    { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
+    { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
+    { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
+    { id: "qty", label: "Total Qty", kind: "number", value: (r) => r.totalQuantity },
+    ...(costsAllowed
+      ? [{ id: "value", label: "Total Value", kind: "number" as const, value: (r: StockGroupArchive) => r.totalValue }]
+      : []),
+    { id: "date", label: "Archived Date", kind: "date", value: (r) => String(r.archivedAt ?? "").slice(0, 10) || null },
+  ];
 }

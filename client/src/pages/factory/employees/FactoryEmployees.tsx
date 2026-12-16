@@ -147,6 +147,7 @@ export default function FactoryEmployees() {
     setEditingEmployee(null);
   };
 
+  const employeeStatus = { listComplete: employeeListComplete, isLoading, isError, employeesData, refetch };
   return (
     <div className="space-y-5 pb-6">
       {/* Visual summary only: all payroll amounts still come from the existing calculations. */}
@@ -203,11 +204,7 @@ export default function FactoryEmployees() {
       <FactoryEmployeesTable
         key={JSON.stringify([employeeFilterScope, employeeListComplete])}
         filterScope={employeeFilterScope}
-        listComplete={employeeListComplete}
-        isLoading={isLoading}
-        isError={isError}
-        employeesData={employeesData}
-        refetch={refetch}
+        {...employeeStatus}
         filtered={filtered}
         search={search}
         statusFilter={statusFilter}

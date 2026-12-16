@@ -150,13 +150,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
             <EmptyState title="No attendance recorded for this period" className="border-0" />
           ) : (
             <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 z-30 bg-background">
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Notes</TableHead>
-                </TableRow>
-              </TableHeader>
+              {renderTableHeader()}
               <TableBody>
                 {rules.filteredRows.map((record) => (
                   <TableRow key={record.id} data-testid={`row-person-attendance-${record.id}`}>
@@ -175,5 +169,17 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader className="sticky top-0 z-30 bg-background">
+      <TableRow>
+        <TableHead>Date</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Notes</TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

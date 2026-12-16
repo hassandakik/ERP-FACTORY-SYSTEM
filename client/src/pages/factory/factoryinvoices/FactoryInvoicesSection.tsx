@@ -138,18 +138,7 @@ export function FactoryInvoicesSection({
         </TableHeader>
         <TableBody>
           {(flatOrders ? flatOrders.length : customerGroups.length) === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={colCount}
-                className="text-center text-muted-foreground py-8"
-                data-testid="text-no-orders"
-              >
-                <div className="flex flex-col items-center gap-2">
-                  <Package className="h-10 w-10 opacity-40" />
-                  <p>{flatOrders ? "No invoices match the column filters" : "No invoices found"}</p>
-                </div>
-              </TableCell>
-            </TableRow>
+            renderTextNoOrders(colCount, flatOrders)
           ) : flatOrders ? (
             flatOrders.map((order) => (
               <InvoiceOrderRow key={order.id} order={order} indented={false} disableReorder isDropTarget={false} isDragging={false}
@@ -207,5 +196,18 @@ export function FactoryInvoicesSection({
         </TableBody>
       </Table>
     </div>
+  );
+}
+
+function renderTextNoOrders(colCount: number, flatOrders: readonly CustomerOrder[] | undefined) {
+  return (
+    <TableRow>
+      <TableCell colSpan={colCount} className="text-center text-muted-foreground py-8" data-testid="text-no-orders">
+        <div className="flex flex-col items-center gap-2">
+          <Package className="h-10 w-10 opacity-40" />
+          <p>{flatOrders ? "No invoices match the column filters" : "No invoices found"}</p>
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

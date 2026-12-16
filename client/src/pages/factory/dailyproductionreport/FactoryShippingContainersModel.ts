@@ -102,20 +102,7 @@ export function useFactoryShippingContainersModel() {
   }, [trackingData]);
 
   // ── All display rows sorted by status ────────────────────────────────────────
-  const allDisplayRows = useMemo((): DisplayRow[] => {
-    const display: DisplayRow[] = activeRows.map((r) => {
-      const ckey = (r.containerNumber || "").trim().toUpperCase();
-      const tracked = ckey ? trackingMap.get(ckey) : undefined;
-      return { ...r, _isGhost: false, _trackedEta: tracked?.eta ?? null };
-    });
-    display.sort((a, b) => {
-      const sa = STATUS_ORDER[a.status] ?? 9;
-      const sb = STATUS_ORDER[b.status] ?? 9;
-      if (sa !== sb) return sa - sb;
-      return (b.orderDate || "").localeCompare(a.orderDate || "");
-    });
-    return display;
-  }, [activeRows, trackingMap]);
+  const allDisplayRows = useAllDisplayRows(activeRows, trackingMap);
 
   // ── Shipping filters and local pagination (backing rows are unchanged). ──
   const today = localIsoDate();
@@ -215,22 +202,10 @@ export function useFactoryShippingContainersModel() {
     }
   }
 
+  const shipmentFilters = { search, setSearch, filterDocs, setFilterDocs, filterStatus, setFilterStatus, destinationFilter, setDestinationFilter, shippingCompanyFilter, setShippingCompanyFilter, dateFrom, setDateFrom, dateTo, setDateTo };
   return {
     navigate,
-    search,
-    setSearch,
-    filterDocs,
-    setFilterDocs,
-    filterStatus,
-    setFilterStatus,
-    destinationFilter,
-    setDestinationFilter,
-    shippingCompanyFilter,
-    setShippingCompanyFilter,
-    dateFrom,
-    setDateFrom,
-    dateTo,
-    setDateTo,
+    ...shipmentFilters,
     quickMode,
     setQuickMode,
     setPage,
@@ -292,3 +267,23 @@ export function useFactoryShippingContainersModel() {
 }
 
 export type FactoryShippingContainersModel = ReturnType<typeof useFactoryShippingContainersModel>;
+
+function useAllDisplayRows(
+  activeRows: import("../factoryshippingcontainers/types").ShippingRow[],
+  trackingMap: Map<string, TrackingRow>
+) {
+  return useMemo((): DisplayRow[] => {
+    const display: DisplayRow[] = activeRows.map((r) => {
+      const ckey = (r.containerNumber || "").trim().toUpperCase();
+      const tracked = ckey ? trackingMap.get(ckey) : undefined;
+      return { ...r, _isGhost: false, _trackedEta: tracked?.eta ?? null };
+    });
+    display.sort((a, b) => {
+      const sa = STATUS_ORDER[a.status] ?? 9;
+      const sb = STATUS_ORDER[b.status] ?? 9;
+      if (sa !== sb) return sa - sb;
+      return (b.orderDate || "").localeCompare(a.orderDate || "");
+    });
+    return display;
+  }, [activeRows, trackingMap]);
+}

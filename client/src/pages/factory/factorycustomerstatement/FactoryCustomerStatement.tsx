@@ -110,6 +110,7 @@ export default function FactoryCustomerStatement() {
   const { customer, currentBalance, currentBalanceSide, openingBalance, openingBalanceSide } = statement;
   const hasOpeningBalance = Number(openingBalance || 0) !== 0;
 
+  const statementFilters = { filterDestination, setFilterDestination, filterDateFrom, filterDateTo, setFilterDateFrom, setFilterDateTo };
   return (
     <div className="flex h-full flex-col overflow-y-auto sm:p-6">
       {/* Header */}
@@ -207,12 +208,7 @@ export default function FactoryCustomerStatement() {
           {/* ─── Statement Tab ─── */}
           {showStatementTab && (
             <FactoryCustomerStatementTab
-              filterDestination={filterDestination}
-              setFilterDestination={setFilterDestination}
-              filterDateFrom={filterDateFrom}
-              filterDateTo={filterDateTo}
-              setFilterDateFrom={setFilterDateFrom}
-              setFilterDateTo={setFilterDateTo}
+              {...statementFilters}
               hasFilters={hasFilters}
               filteredHistory={filteredHistory}
               statement={statement}
