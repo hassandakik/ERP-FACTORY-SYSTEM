@@ -46,7 +46,6 @@ export function SackProductionCost({ model, ...props }: Props) {
     !model.companyId ||
     factories.length !== 1 ||
     !factories[0] ||
-    !factories[0] ||
     !props.reference ||
     !props.article ||
     !props.quantity
@@ -72,19 +71,8 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
   const value = productionCost(result.data ?? [], props);
   if (!value) return <>—</>;
   const charges = Math.round(Number(result.data?.[0]?.charges) * 100);
-  const index = Number(props.index) - 1;
-  if (
-    !Number.isSafeInteger(charges) ||
-    Math.abs(charges) > 1e12 ||
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index >= (props.quantity ?? 0) ||
-    Number(props.quantity) > 250
-  )
-    return <>—</>;
-  const portion = allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index];
-  if (portion === undefined) return <>—</>;
-  const share = Math.sign(charges) * portion;
+  const share = allocatedCharges(charges, props);
+  if (share === null) return <>—</>;
   const landed = Math.round(value.cost * 100) + share;
   if (landed < 0) return <>—</>;
   return (
@@ -96,4 +84,20 @@ function InvoiceCost({ retail, query, ...props }: Omit<Props, "model"> & { retai
       </small>
     </div>
   );
+}
+
+function allocatedCharges(charges: number, props: Pick<Props, "quantity" | "index">) {
+  const index = Number(props.index) - 1;
+  if (
+    !Number.isSafeInteger(charges) ||
+    Math.abs(charges) > 1e12 ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= (props.quantity ?? 0) ||
+    Number(props.quantity) > 250
+  )
+    return null;
+  const portion = allocateSackInvoiceCents(Array(Number(props.quantity)).fill(0), Math.abs(charges))[index];
+  if (portion === undefined) return null;
+  return Math.sign(charges) * portion;
 }
