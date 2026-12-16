@@ -1,3 +1,4 @@
+import { tracking } from "../../services/sales-transfer/tracking";
 import { correctOrder, correctionInput } from "../../services/sales-transfer/correctOrder";
 import { chargeInput } from "@shared/salesTransferCharges";
 import { z } from "zod";
@@ -82,6 +83,18 @@ async function handleDraft(req: Request, res: Response, confirm: boolean | "corr
       return res.json(receipt);
     }
     await client.query("BEGIN");
+    if (req.method === "GET" && req.query.history === "1") {
+      const filter = z
+        .object({
+          search: z.string().trim().max(100).default(""),
+          page: z.coerce.number().int().min(0).max(100000).default(0),
+        })
+        .safeParse(req.query);
+      if (!filter.success) throw new DraftError("Invalid transfer history filters.");
+      const history = await tracking(client, scope, filter.data.search, filter.data.page);
+      await client.query("COMMIT");
+      return res.json(history);
+    }
     const result =
       req.method === "GET"
         ? await draftCatalog(client, scope)

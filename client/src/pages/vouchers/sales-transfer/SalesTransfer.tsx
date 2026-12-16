@@ -1,3 +1,4 @@
+import { TransferHistory } from "./TransferHistory";
 import { CorrectionPanel } from "./CorrectionPanel";
 import type { InputCharge } from "@shared/salesTransferCharges";
 import { useEffect, useMemo, useState } from "react";
@@ -43,8 +44,8 @@ export default function SalesTransfer({ companyId }: { companyId: number }) {
         </button>
       </p>
     );
-  if (!catalog) return <p role="status">Loading available inventory…</p>;
-  return <EditorPanel initial={catalog} />;
+  if (!catalog || catalog.source !== companyId) return <p role="status">Loading available inventory…</p>;
+  return <EditorPanel key={companyId} initial={catalog} />;
 }
 
 function EditorPanel({ initial }: { initial: Catalog }) {
@@ -199,6 +200,7 @@ function EditorPanel({ initial }: { initial: Catalog }) {
 
   return (
     <fieldset disabled={busy} className="min-w-0 space-y-4" aria-busy={busy}>
+      {data.canReview && data.posted && <TransferHistory source={data.source} endpoint={endpoint} />}
       {!!data.posted?.length && (
         <CorrectionPanel
           orders={data.posted}

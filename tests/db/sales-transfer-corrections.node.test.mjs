@@ -1,4 +1,5 @@
 // Run against a newly migrated, empty PostgreSQL database. This suite commits synthetic data.
+import { tracking } from "../../server/services/sales-transfer/tracking.ts";
 import test from "node:test";
 import pg from "pg";
 import { readFileSync } from "node:fs";
@@ -143,7 +144,18 @@ test("sales transfer corrections", async (t) => {
       assert.equal((await rows("SELECT FROM vouchers")).length, count);
       assert.ok((await resale(db, exporter)).files.some((f) => f.orderId === input.orderId));
       await db.query("DROP TRIGGER stop_return ON sales_transfer_revisions");
+      const history = (access = admin) => tracking(db, access, input.orderId, 0);
+      await assert.rejects(history({ ...admin, costs: false }), /review access/);
+      await assert.rejects(history({ ...admin, locationId: 901 }), /review access/);
+      assert.deepEqual((await history({ ...admin, companies: [901, 902] })).orders, []);
+      const [pending] = (await history()).orders;
+      assert.equal(pending.status, "Destination OTW");
+      assert.ok(pending.firstPo && pending.secondPo);
       const result = await run();
+      const [closed] = (await history()).orders;
+      assert.equal(closed.status, "Reversed");
+      assert.equal(closed.revisions[0].action, "reverse");
+      assert.deepEqual(closed.revisions.slice(1), pending.revisions);
       assert.equal(result.state, "reversed");
       assert.equal((await correctOrder(db, admin, reverse)).replayed, true);
       assert.deepEqual(await stock(), [{ quantity: "3.000", total_value: "10.00" }]);
