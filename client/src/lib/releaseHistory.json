@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Use Save in Factory Sheets at any time to save pending edits or confirm that autosave has already saved them."
+    ]
+  },
+  {
     "version": "3.10.2",
     "date": "2026-12-16",
     "changes": [
