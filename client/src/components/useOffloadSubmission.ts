@@ -10,19 +10,14 @@ import {
 
 import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
 
-export function useOffloadSubmission(
-  {
-    containerId,
-    containerNumber,
-    onOpenChange,
-  }: Pick<OffloadDialogProps, "containerId" | "containerNumber" | "onOpenChange">,
+function prepareOffloadSubmission(
+  containerId: number,
+  containerNumber: string,
   form: ReturnType<typeof useOffloadDialogFormState>,
   linked: ReturnType<typeof useLinkedOffloadCorrection>
 ) {
   const {
     recordChanges,
-    setLocation,
-    toast,
     locationId,
     offloadDate,
     duties,
@@ -60,7 +55,8 @@ export function useOffloadSubmission(
     (a: { subType: string }) => a.subType === "sp_hadi_intercompany"
   );
 
-  const offloadMutation = useMutation({
+  return {
+    spPrepaidExpAcct,
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!locationId && !(correcting && correctionAction === "reverse")) throw new Error("Please select a location");
@@ -114,6 +110,22 @@ export function useOffloadSubmission(
         });
       }
     },
+  };
+}
+export function useOffloadSubmission(
+  {
+    containerId,
+    containerNumber,
+    onOpenChange,
+  }: Pick<OffloadDialogProps, "containerId" | "containerNumber" | "onOpenChange">,
+  form: ReturnType<typeof useOffloadDialogFormState>,
+  linked: ReturnType<typeof useLinkedOffloadCorrection>
+) {
+  const { recordChanges, setLocation, toast } = form;
+  const { correcting, correctionAction, canSubmitLinkedReceipt } = linked;
+  const { spPrepaidExpAcct, mutationFn } = prepareOffloadSubmission(containerId, containerNumber, form, linked);
+  const offloadMutation = useMutation({
+    mutationFn,
     onSuccess: () => {
       invalidateOffloadQueries(containerId);
       toast({

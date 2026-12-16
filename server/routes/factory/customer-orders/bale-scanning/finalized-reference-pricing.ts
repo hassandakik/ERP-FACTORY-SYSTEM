@@ -9,8 +9,9 @@ const normalized = (code: string | null | undefined) =>
     .trim()
     .toUpperCase();
 
-export async function priceCorrectionTx(tx: DbTransaction, inputs: Awaited<ReturnType<typeof lockCorrectionInputsTx>>) {
-  const { cid, oid, correction, order, bale, assignments, lines, existing } = inputs;
+type Inputs = Awaited<ReturnType<typeof lockCorrectionInputsTx>>;
+async function resolveArticleTx(tx: DbTransaction, inputs: Inputs) {
+  const { cid, bale, existing, lines } = inputs;
   const [product] = bale.productId
     ? await tx
         .select()
@@ -23,10 +24,16 @@ export async function priceCorrectionTx(tx: DbTransaction, inputs: Awaited<Retur
   if (matches.length > 1) refuse("Duplicate invoice article lines must be reconciled first.");
   const line = matches[0];
   const article = line?.articleCode || code.trim();
+  const name = line?.baleName || bale.productName || product?.name || article;
+  const nameAr = line?.baleNameAr || bale.productNameAr || product?.nameAr || null;
+  return { line, article, name, nameAr };
+}
+type Article = Awaited<ReturnType<typeof resolveArticleTx>>;
+function verifyHistoricalPrice({ assignments, correction }: Inputs, { line, article }: Article) {
   const oldGroup = assignments.filter((a) => normalized(a.articleCode) === normalized(article));
   const oldWeight = sumMoney(oldGroup.map((a) => a.weight));
-  let mode = line?.pricingMode ?? "per_bale";
-  let rate = toMoney(line?.pricePerKg);
+  const mode = line?.pricingMode ?? "per_bale";
+  const rate = toMoney(line?.pricePerKg);
   if (line) {
     if (mode !== "per_bale" && mode !== "per_kg") refuse("Unknown historical pricing mode.");
     const oldTotal =
@@ -42,33 +49,48 @@ export async function priceCorrectionTx(tx: DbTransaction, inputs: Awaited<Retur
   } else if (oldGroup.length || correction.action === "remove") {
     refuse("Existing REF has no matching invoice line.");
   }
-  let used = toMoney(existing?.priceUsed);
-  if (correction.action === "add") {
-    let defaultPrice = line?.pricePerBale;
-    if (!line && order.proformaIdUsed) {
-      const proforma = await tx
-        .select()
-        .from(customerProformaLines)
-        .where(
-          and(
-            eq(customerProformaLines.proformaId, order.proformaIdUsed),
-            sql`UPPER(TRIM(${customerProformaLines.articleCode})) = ${normalized(article)}`
-          )
-        );
-      if (proforma.length > 1) refuse("Multiple proforma prices exist for this article. Review first.");
-      const extra = await tx.execute(sql`
+  return { oldGroup, oldWeight, mode, rate };
+}
+async function resolveRateTx(
+  tx: DbTransaction,
+  { cid, oid, correction, order }: Inputs,
+  { line, article }: Article,
+  { mode, rate }: ReturnType<typeof verifyHistoricalPrice>
+) {
+  let defaultPrice = line?.pricePerBale;
+  if (correction.action === "add" && !line && order.proformaIdUsed) {
+    const proforma = await tx
+      .select()
+      .from(customerProformaLines)
+      .where(
+        and(
+          eq(customerProformaLines.proformaId, order.proformaIdUsed),
+          sql`UPPER(TRIM(${customerProformaLines.articleCode})) = ${normalized(article)}`
+        )
+      );
+    if (proforma.length > 1) refuse("Multiple proforma prices exist for this article. Review first.");
+    const extra = await tx.execute(sql`
           SELECT price_per_bale::text AS price FROM customer_order_extra_expected_lines
            WHERE company_id = ${cid} AND order_id = ${oid}
              AND UPPER(TRIM(article_code)) = ${normalized(article)}
         `);
-      if (extra.rows.length > 1) refuse("Multiple loading-specific prices exist for this article.");
-      if (extra.rows.length) defaultPrice = String(extra.rows[0].price);
-      else if (proforma[0]) {
-        mode = proforma[0].pricingMode;
-        rate = toMoney(proforma[0].pricePerKg);
-        defaultPrice = proforma[0].pricePerBale;
-      }
+    if (extra.rows.length > 1) refuse("Multiple loading-specific prices exist for this article.");
+    if (extra.rows.length) defaultPrice = String(extra.rows[0].price);
+    else if (proforma[0]) {
+      mode = proforma[0].pricingMode;
+      rate = toMoney(proforma[0].pricePerKg);
+      defaultPrice = proforma[0].pricePerBale;
     }
+  }
+  return { mode, rate, defaultPrice };
+}
+function priceReference(
+  { existing, bale, correction }: Inputs,
+  { line }: Article,
+  { mode, rate, defaultPrice }: Awaited<ReturnType<typeof resolveRateTx>>
+) {
+  let used = toMoney(existing?.priceUsed);
+  if (correction.action === "add") {
     if (mode === "per_kg") {
       if (correction.unitPrice != null) {
         const supplied = toMoney(correction.unitPrice);
@@ -85,9 +107,16 @@ export async function priceCorrectionTx(tx: DbTransaction, inputs: Awaited<Retur
     } else refuse("Unknown pricing mode.");
     if (used.lt(0) || !toMoney(bale.weightKg).gt(0)) refuse("Invalid price or physical weight.");
   }
-
-  const name = line?.baleName || bale.productName || product?.name || article;
-  const nameAr = line?.baleNameAr || bale.productNameAr || product?.nameAr || null;
+  return { mode, rate, used };
+}
+export async function priceCorrectionTx(tx: DbTransaction, inputs: Inputs) {
+  const { bale, existing, correction } = inputs;
+  const resolved = await resolveArticleTx(tx, inputs);
+  const { article, line, name, nameAr } = resolved;
+  const history = verifyHistoricalPrice(inputs, resolved);
+  const { oldWeight, oldGroup } = history;
+  const pricing = await resolveRateTx(tx, inputs, resolved, history);
+  const { mode, rate, used } = priceReference(inputs, resolved, pricing);
   const qty = oldGroup.length + (correction.action === "add" ? 1 : -1);
   const weight =
     correction.action === "add" ? oldWeight.plus(toMoney(bale.weightKg)) : oldWeight.minus(toMoney(existing?.weight));

@@ -6,6 +6,46 @@ import type { useOffloadDialogFormState } from "./useOffloadDialogFormState";
 import { isLinkedLocalChargeCreditAccount } from "@shared/linkedLocalChargeAccounts";
 import { API } from "@/lib/api/endpoints";
 
+type Trade = OffloadDialogProps["linkedTrade"];
+function correctionPolicy(linkedTrade: Trade) {
+  // A suspended receipt is restored first; only an active receipt can be corrected.
+  const correcting = !!(
+    linkedTrade?.received &&
+    !linkedTrade.received.suspended &&
+    linkedTrade.correctionAvailable &&
+    linkedTrade.destinationView
+  );
+  const localChargesAllowed =
+    !!linkedTrade?.destinationView &&
+    ((linkedTrade.originKind === "excel" && !linkedTrade.received) ||
+      (linkedTrade.originKind === "historical-po" && (!linkedTrade.received || correcting)));
+  return { correcting, localChargesAllowed };
+}
+function useReplacementOptions(open: boolean, linkedTrade: Trade, correcting: boolean, locationId: number | null) {
+  const optionsUrl = API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade?.id + "/receiving-options";
+  const receivingOptions = useQuery<{
+    tradeId: number;
+    destinationCompanyId: number;
+    locations: { id: number; name: string }[];
+    inventoryAccountId: number | null;
+    inventoryAccountStatus: string;
+  }>({
+    queryKey: [optionsUrl, linkedTrade?.destinationCompanyId],
+    enabled: open && !!linkedTrade && (!linkedTrade.received || correcting) && linkedTrade.destinationView,
+    queryFn: async () => await (await apiRequest("GET", optionsUrl)).json(),
+    retry: false,
+  });
+  const canSubmitReplacement = !!(
+    linkedTrade?.destinationView &&
+    (!linkedTrade.received || correcting) &&
+    receivingOptions.data?.inventoryAccountStatus === "ready" &&
+    receivingOptions.data.inventoryAccountId &&
+    receivingOptions.data.tradeId === linkedTrade.id &&
+    receivingOptions.data.destinationCompanyId === linkedTrade.destinationCompanyId &&
+    receivingOptions.data.locations.some((l) => l.id === locationId)
+  );
+  return { receivingOptions, canSubmitReplacement };
+}
 export function useLinkedOffloadCorrection(
   open: boolean,
   containerId: OffloadDialogProps["containerId"],
@@ -24,17 +64,7 @@ export function useLinkedOffloadCorrection(
     setAdditionalCharges,
   } = form;
   const linkedTrade = providedTrade ?? containerData?.linkedTrade;
-  // A suspended receipt is restored first; only an active receipt can be corrected.
-  const correcting = !!(
-    linkedTrade?.received &&
-    !linkedTrade.received.suspended &&
-    linkedTrade.correctionAvailable &&
-    linkedTrade.destinationView
-  );
-  const localChargesAllowed =
-    !!linkedTrade?.destinationView &&
-    ((linkedTrade.originKind === "excel" && !linkedTrade.received) ||
-      (linkedTrade.originKind === "historical-po" && (!linkedTrade.received || correcting)));
+  const { correcting, localChargesAllowed } = correctionPolicy(linkedTrade);
   const [correctionAction, setCorrectionAction] = useState<"replace" | "reverse">("replace");
   const [correctionReason, setCorrectionReason] = useState("");
   const [localChargeEvidence, setLocalChargeEvidence] = useState("");
@@ -89,28 +119,7 @@ export function useLinkedOffloadCorrection(
       receiptKey.current = null;
     }
   }, [open, containerId]);
-  const optionsUrl = API.intercompanyContainerTrading.lifecycle.path + "/" + linkedTrade?.id + "/receiving-options";
-  const receivingOptions = useQuery<{
-    tradeId: number;
-    destinationCompanyId: number;
-    locations: { id: number; name: string }[];
-    inventoryAccountId: number | null;
-    inventoryAccountStatus: string;
-  }>({
-    queryKey: [optionsUrl, linkedTrade?.destinationCompanyId],
-    enabled: open && !!linkedTrade && (!linkedTrade.received || correcting) && linkedTrade.destinationView,
-    queryFn: async () => await (await apiRequest("GET", optionsUrl)).json(),
-    retry: false,
-  });
-  const canSubmitReplacement = !!(
-    linkedTrade?.destinationView &&
-    (!linkedTrade.received || correcting) &&
-    receivingOptions.data?.inventoryAccountStatus === "ready" &&
-    receivingOptions.data.inventoryAccountId &&
-    receivingOptions.data.tradeId === linkedTrade.id &&
-    receivingOptions.data.destinationCompanyId === linkedTrade.destinationCompanyId &&
-    receivingOptions.data.locations.some((l) => l.id === locationId)
-  );
+  const { receivingOptions, canSubmitReplacement } = useReplacementOptions(open, linkedTrade, correcting, locationId);
   const canSubmitLinkedReceipt =
     !linkedTrade ||
     (correcting

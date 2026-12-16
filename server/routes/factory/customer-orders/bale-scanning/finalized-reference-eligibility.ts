@@ -24,13 +24,7 @@ export function refuse(reason: string): never {
 export type Correction = { action: "add" | "remove"; reference: string; unitPrice?: string; expectedQty: number };
 
 import type { DbTransaction } from "../../../../db";
-export async function lockCorrectionInputsTx(
-  tx: DbTransaction,
-  cid: number,
-  oid: number,
-  expected: string,
-  correction: Correction
-) {
+async function lockFinalizedInvoiceTx(tx: DbTransaction, cid: number, oid: number) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${cid})`);
   const [initial] = await tx
     .select()
@@ -72,6 +66,16 @@ export async function lockCorrectionInputsTx(
     )
     .limit(1);
   if (sessions.length) refuse("This invoice has a loading-scan session. Reconcile or cancel it before editing REFs.");
+  return order;
+}
+async function verifyOpenBalanceTx(
+  tx: DbTransaction,
+  cid: number,
+  oid: number,
+  order: Awaited<ReturnType<typeof lockFinalizedInvoiceTx>>,
+  expected: string,
+  correction: Correction
+) {
   const original = toMoney(order.grandTotal);
   if (!original.eq(toMoney(expected)) || correction.expectedQty !== order.totalQtyBales)
     refuse("Invoice changed; refresh before correcting.");
@@ -96,6 +100,9 @@ export async function lockCorrectionInputsTx(
     refuse("Invoice has allocated or adjusted payments. Reconcile them before changing its contents.");
   }
 
+  return original;
+}
+async function lockPhysicalReferenceTx(tx: DbTransaction, cid: number, correction: Correction) {
   const reference = correction.reference.trim().toLowerCase();
   const physical = await tx
     .select()
@@ -109,6 +116,18 @@ export async function lockCorrectionInputsTx(
     .for("update");
   if (physical.length !== 1 || physical[0].deletedAt) refuse("REF not found or ambiguous in this company.");
   const bale = physical[0];
+  return bale;
+}
+export async function lockCorrectionInputsTx(
+  tx: DbTransaction,
+  cid: number,
+  oid: number,
+  expected: string,
+  correction: Correction
+) {
+  const order = await lockFinalizedInvoiceTx(tx, cid, oid);
+  const original = await verifyOpenBalanceTx(tx, cid, oid, order, expected, correction);
+  const bale = await lockPhysicalReferenceTx(tx, cid, correction);
   const assignments = await tx
     .select()
     .from(customerOrderBales)
