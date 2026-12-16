@@ -35,57 +35,8 @@ export async function reassignPostedDispatchesTx<T>(
   updateOrder: () => Promise<T>
 ): Promise<T> {
   if (!(await tripFinancialSchemaInstalledTx(tx))) return updateOrder();
-  const trips = await rows(
-    tx,
-    sql`
-    SELECT dispatch_id AS "dispatchId", status, valuation_date::text AS "valuationDate"
-      FROM factory_dispatch_trip_financials
-     WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
-       AND status IN ('POSTED','CONSOLIDATED')
-     ORDER BY dispatch_id FOR UPDATE
-  `
-  );
+  const trips = await readReassignableTrips(tx, scope);
   if (!trips.length) return updateOrder();
-  if (trips.some((trip) => trip.status !== "POSTED")) {
-    refuse(
-      "TRIP_ALREADY_CONSOLIDATED",
-      "A consolidated invoice needs an accounting correction before changing its customer."
-    );
-  }
-  const [signed] = await rows(
-    tx,
-    sql`
-    SELECT id FROM factory_dispatch_order_consolidations c
-     WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
-       AND (status='FINALIZED' OR to_jsonb(c)->>'reconciled_at' IS NOT NULL)
-     LIMIT 1
-  `
-  );
-  if (signed)
-    refuse(
-      "TRIP_RECONCILIATION_SIGNED",
-      "This loading has a signed reconciliation. Correct that reconciliation before changing customer."
-    );
-  // Do not leave legacy order-level accounting on the old customer. Unlike
-  // dispatch-owned vouchers, its ownership cannot be proved from trip postings.
-  const [legacy] = await rows(
-    tx,
-    sql`
-    SELECT 1 FROM vouchers v
-     WHERE v.company_id=${scope.companyId} AND v.deleted_at IS NULL
-       AND COALESCE(v.optional,false)=false
-       AND (v.voucher_number LIKE ${"CHARGE-PRE-" + scope.orderId + "-%"}
-         OR EXISTS (SELECT 1 FROM customer_order_charges c
-                     WHERE c.order_id=${scope.orderId} AND c.voucher_id=v.id))
-     LIMIT 1
-  `
-  );
-  if (legacy)
-    refuse(
-      "LOADING_CHARGE_ACCOUNTING_REQUIRED",
-      "This loading has separately posted order charges. Reconcile those charges before changing customer."
-    );
-
   const snapshots = [];
   for (const trip of trips) {
     const tripScope = { ...scope, dispatchId: numberId(trip.dispatchId) };
@@ -200,4 +151,59 @@ function hasUnexpectedCustomer(
     JSON.stringify({ ...source, customerId: newCustomerId, sourceFingerprint: nextSource.sourceFingerprint }) !==
       JSON.stringify(nextSource)
   );
+}
+
+async function readReassignableTrips(tx: DbTransaction, scope: OrderScope) {
+  const trips = await rows(
+    tx,
+    sql`
+    SELECT dispatch_id AS "dispatchId", status, valuation_date::text AS "valuationDate"
+      FROM factory_dispatch_trip_financials
+     WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
+       AND status IN ('POSTED','CONSOLIDATED')
+     ORDER BY dispatch_id FOR UPDATE
+  `
+  );
+  if (!trips.length) return trips;
+  if (trips.some((trip) => trip.status !== "POSTED")) {
+    refuse(
+      "TRIP_ALREADY_CONSOLIDATED",
+      "A consolidated invoice needs an accounting correction before changing its customer."
+    );
+  }
+  const [signed] = await rows(
+    tx,
+    sql`
+    SELECT id FROM factory_dispatch_order_consolidations c
+     WHERE company_id=${scope.companyId} AND order_id=${scope.orderId}
+       AND (status='FINALIZED' OR to_jsonb(c)->>'reconciled_at' IS NOT NULL)
+     LIMIT 1
+  `
+  );
+  if (signed)
+    refuse(
+      "TRIP_RECONCILIATION_SIGNED",
+      "This loading has a signed reconciliation. Correct that reconciliation before changing customer."
+    );
+  // Do not leave legacy order-level accounting on the old customer. Unlike
+  // dispatch-owned vouchers, its ownership cannot be proved from trip postings.
+  const [legacy] = await rows(
+    tx,
+    sql`
+    SELECT 1 FROM vouchers v
+     WHERE v.company_id=${scope.companyId} AND v.deleted_at IS NULL
+       AND COALESCE(v.optional,false)=false
+       AND (v.voucher_number LIKE ${"CHARGE-PRE-" + scope.orderId + "-%"}
+         OR EXISTS (SELECT 1 FROM customer_order_charges c
+                     WHERE c.order_id=${scope.orderId} AND c.voucher_id=v.id))
+     LIMIT 1
+  `
+  );
+  if (legacy)
+    refuse(
+      "LOADING_CHARGE_ACCOUNTING_REQUIRED",
+      "This loading has separately posted order charges. Reconcile those charges before changing customer."
+    );
+
+  return trips;
 }

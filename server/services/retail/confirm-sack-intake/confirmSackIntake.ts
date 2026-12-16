@@ -1,3 +1,4 @@
+import { assertReceiptDate } from "./assertReceiptDate";
 import { retiredFactorySackExclusion } from "../retail-sack-custody/verifiedRetiredFactorySack";
 /**
  * Phase 2: promote a durable intake to financially confirmed Pending.
@@ -9,8 +10,6 @@ import { z } from "zod";
 import { retailStockOperations } from "@shared/schema";
 import { db, type DbTransaction } from "../../../db";
 import { MoneyDecimal } from "../../../lib/money";
-import { companyBusinessDate } from "../../accounting/companyBusinessDate";
-import { companyClosedThroughTx } from "../../accounting/voucherCorrectionHelpers";
 import { postBalancedVoucherTx } from "../../accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../../accounting/database-posting-dependencies/databasePostingDependencies";
 import {
@@ -18,7 +17,6 @@ import {
   normalizeVoucherEntryAmounts,
   validateHistoricalRate,
 } from "../../accounting/currencyAmounts";
-import { ensureFirstRetailSupplierOpeningTx } from "../retail-sack-custody/ensureFirstRetailSupplierOpeningTx";
 import { RETAIL_PENDING_SACK_ACCOUNT, pendingSackLineSchema } from "../retail-sack-custody/retailPendingSackService";
 import { validateSackCatalogTx, validateSackContentMediaTx } from "../retail-sack-custody/validateSackContentsTx";
 import { retailSystemAccountIdTx, type RetailJournalActor } from "../retail-sack-custody/retailLedgerPosting";
@@ -106,17 +104,6 @@ async function assertReceiptUnclaimed(
     )
     .limit(1);
   if (duplicate) throw new Error("Sack or invoice already received; reconcile the existing payable");
-}
-
-async function assertReceiptDate({ tx, companyId, meta, adopt, actor }: SackIntakeForConfirmation) {
-  const today = await companyBusinessDate(companyId, tx);
-  const date = meta.invoiceDate;
-  if (date > today) throw new Error("Receipt date cannot be in the future");
-  const closedThrough = await companyClosedThroughTx(tx, companyId);
-  if (closedThrough && !adopt && date <= closedThrough)
-    throw new Error("Receipt date is in a closed accounting period");
-  const opening = await ensureFirstRetailSupplierOpeningTx(tx, companyId, date, today, actor);
-  if (date < opening) throw new Error("Receipt date precedes Retail inventory opening");
 }
 
 function receiptAmount(meta: IntakeMetadata) {

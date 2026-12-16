@@ -1,3 +1,4 @@
+import { createFxBucket } from "./createFxBucket";
 /**
  * Phase 4: project verified live monetary USD translations onto a Net Position
  * response. Report-only: NEVER mutate a voucher, company currency or book data.
@@ -69,30 +70,7 @@ export function applyVerifiedMonetaryFxOverlay(
   // side, keeping the historic original accounts untouched. Source balances
   // plus these signed currency deltas equal the same current-rate Net Position
   // as the existing replacement projection; there is no double counting.
-  const fxAccountRows = {
-    gain: {
-      total: new Decimal(0),
-      breakdown: [] as Array<{
-        label: string;
-        native: string;
-        usd: number;
-        sourceKey?: string;
-        bookUsd?: number;
-        currentUsd?: number;
-      }>,
-    },
-    loss: {
-      total: new Decimal(0),
-      breakdown: [] as Array<{
-        label: string;
-        native: string;
-        usd: number;
-        sourceKey?: string;
-        bookUsd?: number;
-        currentUsd?: number;
-      }>,
-    },
-  };
+  const fxAccountRows = { gain: createFxBucket(), loss: createFxBucket() };
   const breakdownDeltas = { forUs: new Map<string, Decimal>(), onUs: new Map<string, Decimal>() };
   const moveBreakdown = (side: PositionSide, category: string | undefined, delta: Decimal) => {
     const name = category || "Other";

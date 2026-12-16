@@ -1,3 +1,5 @@
+import type { TripPoScope } from "./TripPoScope";
+export type { TripPoScope } from "./TripPoScope";
 /** Phase 5: immutable POSTED-trip sources for manual ERP PO workbook export. */
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
@@ -10,14 +12,6 @@ import {
   type FrozenTripPoCharge,
   type PostedTripPoSource,
 } from "./loading-dispatch-po-export-model/loadingDispatchPoExportModel";
-
-export interface TripPoScope {
-  companyId: number;
-  orderId: number;
-  dispatchId: number;
-  userId: string;
-  username: string;
-}
 export interface PriorTripPoExport {
   id: number;
   revision: number;

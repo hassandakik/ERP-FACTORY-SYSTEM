@@ -1,12 +1,13 @@
+import { removeChangedItems } from "./removeChangedItems";
 // Extracted from ./updateSaleService.ts
 import { type DbTransaction } from "../../../db";
 import { salesItems, voucherEntries } from "@shared/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { matchUnchangedPosEditLines } from "./unchangedPosEditLines";
 import type Decimal from "decimal.js";
 import type { PosEditSaleItemInput } from "./posEditSaleTypes";
 import { fetchSpEditDeductionPerQty } from "./posEditSaleHelpers";
-import { reverseOriginalSaleInventory, clearOldSaleRecords } from "./reverseOriginalSaleInventory";
+import { reverseOriginalSaleInventory } from "./reverseOriginalSaleInventory";
 import {
   postReversalResidualTx,
   saleCogsInventoryCreditTx,
@@ -113,18 +114,7 @@ export async function rebuildPosSaleUpdate(
     canonicalRevision,
     isSpCompanyEdit ? undefined : (row) => restatementResiduals.push(row)
   );
-  if (!preservedIds.size) await clearOldSaleRecords(tx, voucherId);
-  else if (changedOldItems.length)
-    await tx.delete(salesItems).where(
-      and(
-        eq(salesItems.voucherId, voucherId),
-        inArray(
-          salesItems.id,
-          changedOldItems.map((row) => row.id)
-        )
-      )
-    );
-
+  await removeChangedItems(tx, voucherId, changedOldItems, preservedIds.size);
   const rebuildResult = await rebuildSaleItems(tx, {
     voucherId,
     targetLocationId,

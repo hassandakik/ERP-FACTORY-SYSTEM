@@ -1,3 +1,4 @@
+import { isBookedFactoryDraft } from "./isBookedFactoryDraft";
 /**
  * Cancel an external supplier sack using immutable reversals. Submitted
  * sacks can be cancelled while all pieces are on hand, with explicit
@@ -23,7 +24,6 @@ import type { RetailJournalActor } from "../retail-sack-custody/retailLedgerPost
 import {
   deps,
   reversePendingSackSchema,
-  type FactoryCorrection,
   type ReversalActor,
   type Reversal,
   type Operation,
@@ -85,15 +85,6 @@ async function lockReversalOperation({ tx, companyId, sackId, verifiedFactory }:
   )
     throw Error("Factory receipt does not match verified trip evidence");
   return { operation, bookedDraft };
-}
-
-function isBookedFactoryDraft(operation: Operation, verifiedFactory: FactoryCorrection | undefined) {
-  return (
-    !!verifiedFactory &&
-    operation.operationType === "sack_intake_draft" &&
-    operation.metadata.sourceType === "factory" &&
-    (operation.metadata.status === "awaiting_receipt" || operation.metadata.status === "reversed")
-  );
 }
 
 async function readReversalMetadata(

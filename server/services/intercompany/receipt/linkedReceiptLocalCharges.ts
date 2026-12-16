@@ -110,22 +110,7 @@ export async function postLinkedLocalChargesTx(
   await assertTransactionCompanyScope(tx, companyId);
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('linked-local-offload-accounts'),${companyId})`);
   const ids = [...new Set(charges.map((c) => c.creditAccountId))];
-  const selected = await tx
-    .select()
-    .from(ledgerAccounts)
-    .where(
-      and(
-        eq(ledgerAccounts.companyId, companyId),
-        inArray(ledgerAccounts.id, ids),
-        isNull(ledgerAccounts.deletedAt),
-        eq(ledgerAccounts.active, true)
-      )
-    )
-    .for("update");
-  if (selected.length !== ids.length)
-    throw refuse(
-      "A selected local charge account is missing, inactive or belongs to another company. Refresh and choose the cash, bank, agent or payable account the charge was paid from."
-    );
+  const selected = await lockChargeAccounts(tx, companyId, ids);
   const reserved = new Set([
     inventoryAccountId,
     data.policy.destinationGitAccountId,
@@ -230,4 +215,24 @@ export function linkedLocalChargePhrase(
         ? "Transport charges"
         : charge.description.trim() || "Additional charges";
   return label + " paid for " + containerNumber;
+}
+
+async function lockChargeAccounts(tx: DbTransaction, companyId: number, ids: number[]) {
+  const selected = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        inArray(ledgerAccounts.id, ids),
+        isNull(ledgerAccounts.deletedAt),
+        eq(ledgerAccounts.active, true)
+      )
+    )
+    .for("update");
+  if (selected.length !== ids.length)
+    throw refuse(
+      "A selected local charge account is missing, inactive or belongs to another company. Refresh and choose the cash, bank, agent or payable account the charge was paid from."
+    );
+  return selected;
 }

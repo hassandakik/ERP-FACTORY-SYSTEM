@@ -19,35 +19,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { DisplayColumn } from "@/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState";
 
-export function FactoryStockQuerySalesPanel({
-  sales,
-  totalBales,
-  totalSalesValue,
-  totalSold,
-  totalSoldKg,
-  totalStock,
-  displayedProducts,
-  from,
-  mhd,
-  products,
-  search,
-  selectedId,
-  setSearch,
-  setSelectedId,
-  setSort,
-  setVisible,
-  sort,
-  to,
-  visible,
-  dateDisplay,
-  data,
-  selected,
-  navigate,
-  maxTrend,
-  trend,
-  itemSales,
-  filterScope,
-}: {
+export function FactoryStockQuerySalesPanel(props: {
   sales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["sales"];
   totalBales: number;
   totalSalesValue: number;
@@ -76,45 +48,53 @@ export function FactoryStockQuerySalesPanel({
   itemSales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["itemSales"];
   filterScope: string;
 }) {
-  const productNames = useMemo(() => new Map(data.products.map((p) => [p.id, p.name])), [data.products]);
+  const { selected } = props;
+  const productNames = useMemo(() => new Map(props.data.products.map((p) => [p.id, p.name])), [props.data.products]);
   const namedSales = useMemo(
-    () => sales.map((s) => ({ ...s, productName: productNames.get(s.productId) ?? "" })),
-    [sales, productNames]
+    () => props.sales.map((s) => ({ ...s, productName: productNames.get(s.productId) ?? "" })),
+    [props.sales, productNames]
   );
   const saleRules = useToolbarColumnRules(
     namedSales,
     workspaceSaleColumns,
-    filterScope,
+    props.filterScope,
     "factory-stock-query-sales",
     "Sales column filters"
   );
   return (
     <>
-      {renderFactoryStockQueryKpiCards(sales, totalBales, totalSalesValue, totalSold, totalSoldKg, totalStock)}
+      {renderFactoryStockQueryKpiCards(
+        props.sales,
+        props.totalBales,
+        props.totalSalesValue,
+        props.totalSold,
+        props.totalSoldKg,
+        props.totalStock
+      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <FactoryStockQueryWorkspaceSection
-          displayedProducts={displayedProducts}
-          from={from}
-          mhd={mhd}
-          products={products}
-          search={search}
-          selectedId={selectedId}
-          setSearch={setSearch}
-          setSelectedId={setSelectedId}
-          setSort={setSort}
-          setVisible={setVisible}
-          sort={sort}
-          to={to}
-          visible={visible}
-          filterScope={filterScope}
+          displayedProducts={props.displayedProducts}
+          from={props.from}
+          mhd={props.mhd}
+          products={props.products}
+          search={props.search}
+          selectedId={props.selectedId}
+          setSearch={props.setSearch}
+          setSelectedId={props.setSelectedId}
+          setSort={props.setSort}
+          setVisible={props.setVisible}
+          sort={props.sort}
+          to={props.to}
+          visible={props.visible}
+          filterScope={props.filterScope}
         />
 
         <section className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
           <div className="flex flex-wrap items-center gap-2 border-b factory-brand-gradient p-3.5 text-white">
             <ShoppingCart className="h-5 w-5" />
             <h2 className="font-semibold">Finalized Sales (by item)</h2>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{sales.length} rows</span>
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{props.sales.length} rows</span>
           </div>
           <p className="border-b px-3 py-2 text-xs text-muted-foreground">
             Customer name, actual scanned-bale selling price, quantity, date and total. Select an item on the left to
@@ -132,7 +112,7 @@ export function FactoryStockQuerySalesPanel({
               {
                 id: "date",
                 header: "Date",
-                cell: (s) => dateDisplay(s.date),
+                cell: (s) => props.dateDisplay(s.date),
                 footer: "Filtered total",
                 footerClassName: "font-semibold",
               },
@@ -140,14 +120,14 @@ export function FactoryStockQuerySalesPanel({
               {
                 id: "product",
                 header: "Product",
-                cell: (s) => data.products.find((p) => p.id === s.productId)?.name ?? "—",
+                cell: (s) => props.data.products.find((p) => p.id === s.productId)?.name ?? "—",
               },
               {
                 id: "qty",
                 header: "Qty",
                 numeric: true,
                 cell: (s) => fmt(s.qty),
-                footer: fmt(totalSold),
+                footer: fmt(props.totalSold),
                 footerClassName: "font-semibold",
               },
               { id: "price", header: "Price/bale", numeric: true, cell: (s) => money(s.pricePerBale) },
@@ -157,13 +137,13 @@ export function FactoryStockQuerySalesPanel({
                 numeric: true,
                 className: "font-semibold",
                 cell: (s) => money(s.total),
-                footer: money(totalSalesValue),
+                footer: money(props.totalSalesValue),
                 footerClassName: "font-semibold",
               },
             ]}
             rows={saleRules.filteredRows}
             rowKey={(s) => `${s.orderId}-${s.productId}`}
-            onRowClick={(s) => setSelectedId(s.productId)}
+            onRowClick={(s) => props.setSelectedId(s.productId)}
           />
         </section>
       </div>
@@ -177,13 +157,13 @@ export function FactoryStockQuerySalesPanel({
             <div>
               <div className="flex items-center gap-2">
                 <Boxes className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-bold">{mhd.nameFor(selected.code, selected.name)}</h2>
+                <h2 className="text-lg font-bold">{props.mhd.nameFor(selected.code, selected.name)}</h2>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {selected.code} · {selected.categoryName}
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => navigate(`/factory/stock-query/${selected.id}`)}>
+            <Button variant="outline" size="sm" onClick={() => props.navigate(`/factory/stock-query/${selected.id}`)}>
               Full product history <ArrowRight className="ms-1.5 h-4 w-4 rtl:-scale-x-100" />
             </Button>
           </div>
@@ -196,7 +176,11 @@ export function FactoryStockQuerySalesPanel({
               <ExcelDataTable
                 wrapperClassName="rounded-xl"
                 emptyMessage="No available inventory"
-                filtering={{ mode: "loaded", complete: true, scope: JSON.stringify([filterScope, selected.id]) }}
+                filtering={{
+                  mode: "loaded",
+                  complete: true,
+                  scope: JSON.stringify([props.filterScope, selected.id]),
+                }}
                 columns={[
                   {
                     id: "location",
@@ -223,12 +207,12 @@ export function FactoryStockQuerySalesPanel({
                 rowKey={(l) => l.id ?? "unassigned"}
               />
             </div>
-            <FactoryStockQuerySalesTrendChart maxTrend={maxTrend} trend={trend} />
+            <FactoryStockQuerySalesTrendChart maxTrend={props.maxTrend} trend={props.trend} />
           </div>
           <FactoryStockQuerySalesTable
-            dateDisplay={dateDisplay}
-            itemSales={itemSales}
-            filterScope={`${filterScope}|${selected.id}`}
+            dateDisplay={props.dateDisplay}
+            itemSales={props.itemSales}
+            filterScope={`${props.filterScope}|${selected.id}`}
           />
         </section>
       )}

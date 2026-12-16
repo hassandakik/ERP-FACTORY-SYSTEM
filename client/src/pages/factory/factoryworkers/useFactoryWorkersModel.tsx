@@ -1,9 +1,10 @@
+import type { FactoryWorkerRecord } from "./FactoryWorkerRecord";
 import { useMemo } from "react";
 import { useFactoryWorkersColumnMenus } from "./useFactoryWorkersColumnMenus";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { exportFileName } from "@/lib/exportFile";
 import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
-import type { FactoryWorker } from "@shared/schema";
+export type { FactoryWorkerRecord } from "./FactoryWorkerRecord";
 
 import { useFactoryWorkersHandlers } from "./useFactoryWorkersHandlers";
 import { getErrorMessage } from "./factoryWorkerErrors";
@@ -11,23 +12,6 @@ export { getErrorMessage, isHandledGlobally } from "./factoryWorkerErrors";
 export interface FactoryWorkerSettings {
   workersTabCategoriesEnabled?: boolean;
 }
-
-export type FactoryWorkerRecord = FactoryWorker & {
-  payFrequency?: string | null;
-  hourlyRate?: string | null;
-  weeklySalary?: string | null;
-  biWeeklySalary?: string | null;
-  transportAllowance?: string | null;
-  visaNumber?: string | null;
-  visaExpiry?: string | null;
-  workPermitNumber?: string | null;
-  workPermitExpiry?: string | null;
-  residentialPermit?: string | null;
-  residentialPermitExpiry?: string | null;
-  city?: string | null;
-  country?: string | null;
-  pendingAdvanceBalance?: string | null;
-};
 
 function summarizeWorkers(workers: FactoryWorkerRecord[]) {
   let activeCount = 0;

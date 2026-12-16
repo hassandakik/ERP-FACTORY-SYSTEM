@@ -1,3 +1,5 @@
+import { useOtwItems } from "./useOtwItems";
+import { useOtwContainers } from "./useOtwContainers";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
@@ -16,12 +18,7 @@ import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { useToast } from "@/hooks/use-toast";
 import type { SpContainerWithLines } from "../containers/types";
 import { exportStockOtwExcel } from "./exportStockOtwExcel";
-import {
-  expandStockOtwWirePayload,
-  type GroupedStockItem,
-  type StockItem,
-  type StockOtwWirePayload,
-} from "@/lib/stockOtwWirePayload";
+import { type GroupedStockItem, type StockItem } from "@/lib/stockOtwWirePayload";
 import { buildColumnFiltersReady, combineStockOtwLines, groupStockOtwItems } from "./groupStockOtwItems";
 
 const useView = scopedHistoryViewState("stock-otw");
@@ -56,30 +53,14 @@ export function useStockOTWContentState({
     isFetching: fetchingContainers,
     error: containersError,
     refetch: refetchContainers,
-  } = useQuery<Container[]>({
-    // This page only needs OTW id/status/grandTotal. Keep the compact profile
-    // in queryKey[0] because the shared React Query fetcher uses that element
-    // as the literal request URL.
-    queryKey: companyQueryKey("/api/containers?profile=otw-summary", selectedCompany?.id),
-    enabled: !!selectedCompany?.id,
-  });
-
-  // Single bulk query replaces the N-per-container useQueries fan-out
+  } = useOtwContainers(selectedCompany);
   const {
     data: loadedOtwItems,
     isLoading: loadingOtwItems,
     isFetching: fetchingOtwItems,
     error: otwItemsError,
     refetch: refetchOtwItems,
-  } = useQuery<StockOtwWirePayload, Error, StockItem[]>({
-    // Request the dictionary-compressed contract explicitly. Production data
-    // has thousands of item/container pairs, so even the older flat compact
-    // profile can exceed the operational response budget.
-    queryKey: companyQueryKey("/api/containers/otw-items?profile=stock-otw-v2", selectedCompany?.id),
-    select: expandStockOtwWirePayload,
-    enabled: !!selectedCompany?.id,
-  });
-
+  } = useOtwItems(selectedCompany);
   // Native SP containers live outside regular ERP container/PO tables.
   const {
     data: loadedSpContainers,

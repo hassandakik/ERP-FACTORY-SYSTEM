@@ -1,3 +1,4 @@
+import { useInventoryScope } from "@/hooks/useInventoryScope";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo } from "react";
@@ -89,15 +90,7 @@ export const label = "block mb-1.5 text-xs font-semibold text-muted-foreground";
 
 export function useFactoryStockQueryWorkspaceState() {
   const mhd = useFactoryMhdView();
-  const {
-    selectedCompany,
-    isLoading: companyLoading,
-    isCheckingCompanySession,
-    isSyncingCompany,
-    error: companyError,
-  } = useCompany();
-  const scopeReady =
-    !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
+  const { selectedCompany, scopeReady } = useInventoryScope();
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
   const [search, setSearch] = useView("search", "");

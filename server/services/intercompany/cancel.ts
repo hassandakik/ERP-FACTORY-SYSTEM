@@ -170,16 +170,7 @@ async function applyLinkedCancellationTx(
     })
     .returning();
 
-  const [updated] = await tx
-    .update(intercompanyTrades)
-    .set({
-      state: "canceled",
-      canceledAt: new Date(),
-      version: fresh.version + 1,
-    })
-    .where(and(eq(intercompanyTrades.id, fresh.id), eq(intercompanyTrades.version, fresh.version)))
-    .returning();
-  if (!updated) rejectEdit("A simultaneous trade update invalidated the cancellation");
+  await markTradeCancelled(tx, fresh);
   await tx.execute(sql.raw("SELECT set_config('erp.ic_phase5_cancel','',true)"));
   await tx.insert(intercompanyAuditEvents).values({
     eventKey: "ic-phase5-cancellation:" + cancellation.id,
@@ -227,4 +218,17 @@ function buildLedgerAccountIdFields(
         ? "Reverse unreceived goods in transit"
         : "Reverse unreceived periodic resale purchases",
   };
+}
+
+async function markTradeCancelled(tx: DbTransaction, fresh: { id: number; version: number }) {
+  const [updated] = await tx
+    .update(intercompanyTrades)
+    .set({
+      state: "canceled",
+      canceledAt: new Date(),
+      version: fresh.version + 1,
+    })
+    .where(and(eq(intercompanyTrades.id, fresh.id), eq(intercompanyTrades.version, fresh.version)))
+    .returning();
+  if (!updated) rejectEdit("A simultaneous trade update invalidated the cancellation");
 }

@@ -186,42 +186,10 @@ export async function planLinkedTradeReceipt(
     data.imported.confirmedLandedCost ?? "0",
     data.destination.po.discount ?? "0"
   );
-  const items = await tx
-    .select()
-    .from(stockItems)
-    .where(
-      inArray(
-        stockItems.id,
-        rows.map((row) => row.stockItemId)
-      )
-    );
-  if (items.length !== rows.length || items.some((item) => item.companyId !== data.trade.destinationCompanyId)) {
-    rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
-  }
+  await verifyReceivingStock(tx, rows, data.trade.destinationCompanyId);
   // Receiving against a shortage or residual cost requires explicit approval.
   // Never let the approval waive destination ownership.
-  const current = await tx
-    .select()
-    .from(inventory)
-    .where(
-      and(
-        eq(inventory.locationId, input.locationId),
-        inArray(
-          inventory.stockItemId,
-          rows.map((row) => row.stockItemId)
-        )
-      )
-    )
-    .for("update");
-  if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
-    rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
-  }
-  if (hasUnapprovedVariance(input, current)) {
-    rejectEdit(
-      "Destination stock has a shortage or residual cost requiring independent COGS review",
-      "IC_RECEIPT_STOCK_VARIANCE"
-    );
-  }
+  await checkReceiptInventory(tx, input, rows, data.trade.destinationCompanyId);
   return { done: false as const, data, account, rows, accountingBasis, sourceRevision };
 }
 
@@ -244,4 +212,48 @@ function hasUnapprovedVariance(
       (row) => toMoney(row.quantity).lt(0) || (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
     )
   );
+}
+
+async function verifyReceivingStock(tx: DbTransaction, rows: readonly { stockItemId: number }[], companyId: number) {
+  const items = await tx
+    .select()
+    .from(stockItems)
+    .where(
+      inArray(
+        stockItems.id,
+        rows.map((row) => row.stockItemId)
+      )
+    );
+  if (items.length !== rows.length || items.some((item) => item.companyId !== companyId)) {
+    rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
+  }
+}
+async function checkReceiptInventory(
+  tx: DbTransaction,
+  input: ReceiveIntercompanyTradeInput,
+  rows: readonly { stockItemId: number }[],
+  companyId: number
+) {
+  const current = await tx
+    .select()
+    .from(inventory)
+    .where(
+      and(
+        eq(inventory.locationId, input.locationId),
+        inArray(
+          inventory.stockItemId,
+          rows.map((row) => row.stockItemId)
+        )
+      )
+    )
+    .for("update");
+  if (current.some((row) => row.companyId !== companyId)) {
+    rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
+  }
+  if (hasUnapprovedVariance(input, current)) {
+    rejectEdit(
+      "Destination stock has a shortage or residual cost requiring independent COGS review",
+      "IC_RECEIPT_STOCK_VARIANCE"
+    );
+  }
 }

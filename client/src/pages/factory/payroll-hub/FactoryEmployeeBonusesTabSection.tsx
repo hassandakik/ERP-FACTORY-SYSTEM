@@ -29,57 +29,44 @@ const columns = defineLoadedTableColumns(
   { employee: (r: Row) => bonusName(r), date: (r: Row) => bonusDate(r).slice(0, 10) || null }
 );
 
-export function FactoryEmployeeBonusesTabSection({
-  bonuses,
-  empFilter,
-  employees,
-  endDate,
-  exportBonusesCsv,
-  isLoading,
-  recordChanges,
-  search,
-  setAddOpen,
-  setDeleteConfirm,
-  setEmpFilter,
-  setEndDate,
-  setSearch,
-  setShowFilters,
-  setStartDate,
-  setVisibleColumns,
-  showFilters,
-  shownBonuses,
-  startDate,
-  totalBonuses,
-  visibleColumns,
-}: Pick<
-  ReturnType<typeof useFactoryEmployeeBonusesTabState>,
-  | "bonuses"
-  | "empFilter"
-  | "employees"
-  | "endDate"
-  | "exportBonusesCsv"
-  | "isLoading"
-  | "recordChanges"
-  | "search"
-  | "setAddOpen"
-  | "setDeleteConfirm"
-  | "setEmpFilter"
-  | "setEndDate"
-  | "setSearch"
-  | "setShowFilters"
-  | "setStartDate"
-  | "setVisibleColumns"
-  | "showFilters"
-  | "shownBonuses"
-  | "startDate"
-  | "totalBonuses"
-  | "visibleColumns"
->) {
+export function FactoryEmployeeBonusesTabSection(
+  props: Pick<
+    ReturnType<typeof useFactoryEmployeeBonusesTabState>,
+    | "bonuses"
+    | "empFilter"
+    | "employees"
+    | "endDate"
+    | "exportBonusesCsv"
+    | "isLoading"
+    | "recordChanges"
+    | "search"
+    | "setAddOpen"
+    | "setDeleteConfirm"
+    | "setEmpFilter"
+    | "setEndDate"
+    | "setSearch"
+    | "setShowFilters"
+    | "setStartDate"
+    | "setVisibleColumns"
+    | "showFilters"
+    | "shownBonuses"
+    | "startDate"
+    | "totalBonuses"
+    | "visibleColumns"
+  >
+) {
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
-    isLoading ? [] : shownBonuses,
+    props.isLoading ? [] : props.shownBonuses,
     columns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, startDate, endDate, search]),
+    JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      props.empFilter,
+      props.startDate,
+      props.endDate,
+      props.search,
+    ]),
     "employee-bonuses",
     "Bonus column filters"
   );
@@ -88,20 +75,20 @@ export function FactoryEmployeeBonusesTabSection({
       {/* Employees hub "Bonuses" tab: the Payroll hub PageHeader titles the page; keep the record count only. */}
       <div className="flex flex-wrap items-center justify-end gap-3 border-b border-border/70 px-4 py-3 sm:px-5">
         <span className="rounded-full border border-success-soft-border bg-background/80 px-3 py-1 text-xs font-medium text-success-soft-foreground">
-          {isLoading ? "Loading bonuses" : shownBonuses.length + " records"}
+          {props.isLoading ? "Loading bonuses" : props.shownBonuses.length + " records"}
         </span>
       </div>
       <div className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap gap-3 items-end justify-between">
           <div>
             <Label className="text-xs text-muted-foreground mb-1 block">Employee</Label>
-            <Select value={empFilter} onValueChange={setEmpFilter}>
+            <Select value={props.empFilter} onValueChange={props.setEmpFilter}>
               <SelectTrigger className="w-48 bg-background" data-testid="select-bonus-emp-filter">
                 <SelectValue placeholder="All employees" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Employees</SelectItem>
-                {employees.map((e) => (
+                {props.employees.map((e) => (
                   <SelectItem key={e.id} value={String(e.id)}>
                     {e.firstName} {e.lastName}
                   </SelectItem>
@@ -121,14 +108,14 @@ export function FactoryEmployeeBonusesTabSection({
                   Date
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
-                  checked={visibleColumns.amount}
-                  onCheckedChange={(value) => setVisibleColumns((c) => ({ ...c, amount: value === true }))}
+                  checked={props.visibleColumns.amount}
+                  onCheckedChange={(value) => props.setVisibleColumns((c) => ({ ...c, amount: value === true }))}
                 >
                   Amount
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem
-                  checked={visibleColumns.notes}
-                  onCheckedChange={(value) => setVisibleColumns((c) => ({ ...c, notes: value === true }))}
+                  checked={props.visibleColumns.notes}
+                  onCheckedChange={(value) => props.setVisibleColumns((c) => ({ ...c, notes: value === true }))}
                 >
                   Notes
                 </DropdownMenuCheckboxItem>
@@ -136,9 +123,9 @@ export function FactoryEmployeeBonusesTabSection({
             </DropdownMenu>
             <Button
               variant="outline"
-              className={showFilters ? "border-success bg-success-soft" : "bg-background"}
-              onClick={() => setShowFilters((open) => !open)}
-              aria-expanded={showFilters}
+              className={props.showFilters ? "border-success bg-success-soft" : "bg-background"}
+              onClick={() => props.setShowFilters((open) => !open)}
+              aria-expanded={props.showFilters}
               data-testid="button-bonus-filters"
             >
               <Filter className="me-2 h-4 w-4" />
@@ -147,13 +134,13 @@ export function FactoryEmployeeBonusesTabSection({
             <ExportButton
               kind="csv"
               className="bg-background"
-              onClick={exportBonusesCsv}
-              disabled={isLoading || shownBonuses.length === 0}
+              onClick={props.exportBonusesCsv}
+              disabled={props.isLoading || props.shownBonuses.length === 0}
               data-testid="button-bonus-export"
             />
-            {recordChanges.canCreate("POST", "/api/factory/employee-bonuses") && (
+            {props.recordChanges.canCreate("POST", "/api/factory/employee-bonuses") && (
               <Button
-                onClick={() => setAddOpen(true)}
+                onClick={() => props.setAddOpen(true)}
                 className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 data-testid="button-add-bonus"
               >
@@ -162,7 +149,7 @@ export function FactoryEmployeeBonusesTabSection({
             )}
           </div>
         </div>
-        {showFilters && (
+        {props.showFilters && (
           <div className="grid gap-3 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-[minmax(180px,1fr)_auto_auto] sm:items-end">
             <div>
               <Label htmlFor="bonus-search" className="mb-1.5 block text-xs text-muted-foreground">
@@ -170,8 +157,8 @@ export function FactoryEmployeeBonusesTabSection({
               </Label>
               <SearchField
                 id="bonus-search"
-                value={search}
-                onValueChange={setSearch}
+                value={props.search}
+                onValueChange={props.setSearch}
                 placeholder="Search bonuses..."
                 data-testid="input-bonus-search"
               />
@@ -180,13 +167,13 @@ export function FactoryEmployeeBonusesTabSection({
               <Label className="mb-1.5 block text-xs text-muted-foreground">Period</Label>
               <PeriodFilter
                 value={{
-                  fromDate: startDate,
-                  toDate: endDate,
-                  preset: startDate || endDate ? "custom" : "all_time",
+                  fromDate: props.startDate,
+                  toDate: props.endDate,
+                  preset: props.startDate || props.endDate ? "custom" : "all_time",
                 }}
                 onChange={(v) => {
-                  setStartDate(v.fromDate);
-                  setEndDate(v.toDate);
+                  props.setStartDate(v.fromDate);
+                  props.setEndDate(v.toDate);
                 }}
                 data-testid="bonus-period-filter"
               />
@@ -194,9 +181,9 @@ export function FactoryEmployeeBonusesTabSection({
             <Button
               variant="ghost"
               onClick={() => {
-                setSearch("");
-                setStartDate("");
-                setEndDate("");
+                props.setSearch("");
+                props.setStartDate("");
+                props.setEndDate("");
               }}
             >
               Clear
@@ -204,7 +191,7 @@ export function FactoryEmployeeBonusesTabSection({
           </div>
         )}
 
-        {!isLoading && (
+        {!props.isLoading && (
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-soft-border bg-emerald-50/90 px-4 py-3 dark:bg-emerald-950/35"
             data-testid="bonus-total-banner"
@@ -213,12 +200,14 @@ export function FactoryEmployeeBonusesTabSection({
             <span className="text-sm font-medium text-success-soft-foreground">
               Total bonuses (period and employee filters)
             </span>
-            <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">{fmt(totalBonuses)}</strong>
+            <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
+              {fmt(props.totalBonuses)}
+            </strong>
           </div>
         )}
 
         {rules.controls}
-        {isLoading ? (
+        {props.isLoading ? (
           <div className="space-y-2">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
@@ -228,15 +217,15 @@ export function FactoryEmployeeBonusesTabSection({
           <Card className="border-dashed bg-muted/20">
             <CardContent className="py-12 text-center text-muted-foreground">
               <Gift className="h-10 w-10 mx-auto mb-3 opacity-40" />
-              <p>{bonuses.length > 0 ? "No bonuses match these filters." : "No bonuses recorded yet."}</p>
+              <p>{props.bonuses.length > 0 ? "No bonuses match these filters." : "No bonuses recorded yet."}</p>
             </CardContent>
           </Card>
         ) : (
           <FactoryEmployeeBonusesTabSectionContent
-            recordChanges={recordChanges}
-            setDeleteConfirm={setDeleteConfirm}
+            recordChanges={props.recordChanges}
+            setDeleteConfirm={props.setDeleteConfirm}
             shownBonuses={rules.filteredRows}
-            visibleColumns={visibleColumns}
+            visibleColumns={props.visibleColumns}
           />
         )}
       </div>

@@ -1,10 +1,10 @@
+import { registerSackReversal } from "./registerSackReversal";
 import { writeWorkbookToResponse } from "../excelHelper";
 import { buildRetailSackLocationWorkbook } from "../services/retail/retailSackLocationWorkbook";
 import { registerRetailSackProfitabilityRoutes } from "./retailSackProfitabilityRoutes";
 import type { Express } from "express";
 import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../auth";
-import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { emptyQuery, validateRequest } from "../lib/validateRequest";
 
 import { confirmSackIntake, sackConfirmationEnabled } from "../services/retail/confirm-sack-intake/confirmSackIntake";
@@ -26,10 +26,6 @@ import {
 import { offloadSubmittedSacks, sackOffloadEnabled } from "../services/retail/offloadSubmittedSack";
 import { previewSackOffload, listSackOffloadHistory } from "../services/retail/readSackOffload";
 
-import {
-  reverseExternalPendingSack,
-  sackReversalEnabled,
-} from "../services/retail/reverse-external-pending-sack/reverseExternalPendingSack";
 import { readFactorySackTripForIntake } from "../services/retail/readFactorySackTripReconciliation";
 
 import { confirmFactorySackPayment, reverseFactorySackPayment } from "../services/retail/factorySackSettlement";
@@ -43,7 +39,6 @@ import {
   paymentReversalInput,
   correctionReviewInput,
   correctionInput,
-  reverseSackInput,
   offloadInput,
   submissionInput,
   contentsInput,
@@ -269,29 +264,6 @@ function registerSackMovementRoutes(app: Express) {
     })
   );
 }
-function registerSackReversal(app: Express) {
-  app.post(
-    "/api/retail/sack-intake/:id/reverse",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(reverseSackInput),
-    sackRoute(async (req, res, companyId) => {
-      if (!sackReversalEnabled())
-        return res
-          .status(409)
-          .json({ message: "Sack reversal is disabled pending accounting integration verification" });
-      const context = await getActiveCompanyPermissionContext(req);
-      if (!["Owner", "Developer"].includes(context.role))
-        return res.status(403).json({ message: "Owner approval is required for financial sack reversal" });
-      const result = await reverseExternalPendingSack(companyId, Number(req.params.id), req.body, {
-        userId: context.userId,
-        username: req.user?.username,
-      });
-      return res.status(result.replayed ? 200 : 201).json(result);
-    })
-  );
-}
-
 export function registerRetailSackIntakeRoutes(app: Express) {
   registerSackSourceLookup(app);
   registerSackDraftRoutes(app);

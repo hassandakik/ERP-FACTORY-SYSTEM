@@ -1,3 +1,4 @@
+import { groupHandoverLines } from "./groupHandoverLines";
 import { and, eq, sql } from "drizzle-orm";
 import {
   accountStatementHandoverVouchers,
@@ -13,13 +14,7 @@ import { getPartyBalance } from "../balances/ledgerBalanceEngine";
 import { postErpEntriesTx } from "../erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
-import {
-  currencyTotals,
-  mirrorEntries,
-  openingEntries,
-  reversalEntries,
-  type HandoverSourceLine,
-} from "./statementHandoverPlan";
+import { currencyTotals, mirrorEntries, openingEntries, reversalEntries } from "./statementHandoverPlan";
 import { previewStatementHandoverTx, type StatementHandoverInput } from "./statementHandoverPreview";
 import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
 import { relinkHandoverTx } from "./statementHandoverLinks";
@@ -127,16 +122,7 @@ export async function executeStatementHandoverTx(
     pairs.push({ role: "opening", sourceVoucherId: null, reversalVoucherId, mirrorVoucherId });
   }
 
-  const byVoucher = new Map<
-    number,
-    { voucher: (typeof preview.lines)[number]["voucher"]; lines: HandoverSourceLine[] }
-  >();
-  for (const hit of preview.lines) {
-    const group = byVoucher.get(hit.voucher.id) ?? { voucher: hit.voucher, lines: [] };
-    group.lines.push(hit.entry as HandoverSourceLine);
-    byVoucher.set(hit.voucher.id, group);
-  }
-  for (const { voucher, lines } of byVoucher.values()) {
+  for (const { voucher, lines } of groupHandoverLines(preview)) {
     const header = {
       date: String(voucher.voucherDate),
       effectiveDate: voucher.effectiveDate ? String(voucher.effectiveDate) : null,

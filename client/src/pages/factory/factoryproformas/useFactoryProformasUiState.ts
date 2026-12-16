@@ -37,12 +37,7 @@ export function useFactoryProformasUiState() {
   const [addLineProformaId, setAddLineProformaId] = useState<number | null>(null);
   const [newLine, setNewLine] = useState({ articleCode: "", productName: "", quantity: "", pricePerBale: "" });
   const [editingLine, setEditingLine] = useState<ProformaLine | null>(null);
-  const [editLineValues, setEditLineValues] = useState({
-    productName: "",
-    quantity: "",
-    pricePerBale: "",
-    weightPerBaleKg: "",
-  });
+  const [editLineValues, setEditLineValues] = useState(emptyLineValues);
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [inlineQtyLineId, setInlineQtyLineId] = useState<number | null>(null);
   const [inlineQtyValue, setInlineQtyValue] = useState<string>("");
@@ -254,4 +249,13 @@ export function useFactoryProformasUiState() {
 
 function buildExpandedProformaStateById() {
   return new Map<number, { data?: Proforma; isLoading: boolean; isError: boolean; refetch: () => unknown }>();
+}
+
+function emptyLineValues() {
+  return {
+    productName: "",
+    quantity: "",
+    pricePerBale: "",
+    weightPerBaleKg: "",
+  };
 }

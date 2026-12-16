@@ -1,3 +1,4 @@
+import type { LedgerLine } from "./LedgerLine";
 // Extracted from ./Customers.tsx to keep that module under the source-size cap.
 import { Button } from "@/components/ui/button";
 import { drCrClass } from "@/lib/formatNumber";
@@ -13,14 +14,6 @@ import { voucherTypePillClass } from "@/lib/statusColors";
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { customerStatementColumns } from "./customerColumns";
-
-type LedgerLine = {
-  key: string;
-  txn?: ReturnType<typeof useCompanyCustomersState>["ledgerTxns"][number];
-  dr: number;
-  cr: number;
-  balance: number;
-};
 
 export function CompanyCustomersDialogSection({
   formatHistoricalBaseAmount,

@@ -37,42 +37,18 @@ type DetailDialogProps = {
   setDetailOpen: Dispatch<SetStateAction<boolean>>;
 };
 
-export function DetailDialog({
-  detailData,
-  detailDirection,
-  detailLoading,
-  detailMonthName,
-  detailOpen,
-  detailYear,
-  formatAmount,
-  historyItem,
-  historyLocation,
-  setDetailOpen,
-}: DetailDialogProps) {
-  const typedDetailData = detailData as StockMovementDetailData | undefined;
+export function DetailDialog(props: DetailDialogProps) {
+  const typedDetailData = props.detailData as StockMovementDetailData | undefined;
   const rows =
-    detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
+    props.detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
 
   const typeBadgeClass = buildTypeBadgeClass();
 
-  const displayRate = (transaction: StockMovementTransaction) => {
-    if (detailDirection === "out" && transaction.type === "Sale") {
-      return transaction.sellingRate ?? transaction.rate ?? 0;
-    }
-    return transaction.rate || 0;
-  };
-
-  const displayValue = (transaction: StockMovementTransaction) => {
-    if (detailDirection === "out" && transaction.type === "Sale") {
-      return transaction.sellingValue ?? transaction.value ?? 0;
-    }
-    return transaction.value || 0;
-  };
-
+  const { displayRate, displayValue } = movementDisplay(props.detailDirection);
   const totalQty = rows.reduce((sum, row) => sum + (row.qty || 0), 0);
   const totalValue = rows.reduce((sum, row) => sum + displayValue(row), 0);
   const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
-  const showReference = detailDirection === "in";
+  const showReference = props.detailDirection === "in";
   const columns: StockReportColumn<StockMovementTransaction>[] = [
     { id: "type", label: "Type", kind: "text", value: (r) => r.type },
     { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
@@ -94,23 +70,30 @@ export function DetailDialog({
   const menus = useStockReportColumnMenus(
     rows,
     allowedColumns,
-    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]),
+    JSON.stringify([
+      props.historyItem?.id,
+      props.historyLocation?.id,
+      props.detailYear,
+      props.detailMonthName,
+      props.detailDirection,
+      props.detailOpen,
+    ]),
     "transfer-movement-detail"
   );
 
   return (
-    <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+    <Dialog open={props.detailOpen} onOpenChange={props.setDetailOpen}>
       <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
         <DialogHeader className="shrink-0">
-          {renderDialogTitle(detailDirection, detailMonthName, detailYear)}
+          {renderDialogTitle(props.detailDirection, props.detailMonthName, props.detailYear)}
           <DialogDescription>
-            {historyItem?.name} · {historyLocation?.name}
+            {props.historyItem?.name} · {props.historyLocation?.name}
           </DialogDescription>
         </DialogHeader>
 
-        {!detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
+        {!props.detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {detailLoading ? (
+          {props.detailLoading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3].map((value) => (
                 <Skeleton key={value} className="h-8 w-full" />
@@ -159,7 +142,7 @@ export function DetailDialog({
                     <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
                       {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="text-end px-3 py-2 tabular-nums">{formatAmount(displayValue(transaction))}</td>
+                    <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(displayValue(transaction))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -173,7 +156,7 @@ export function DetailDialog({
                     {formatNumber(totalQty, { maximumFractionDigits: 2 })}
                   </td>
                   <td />
-                  <td className="text-end px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
+                  <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(totalValue)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>
@@ -181,7 +164,7 @@ export function DetailDialog({
         </div>
 
         <DialogFooter className="shrink-0 pt-2">
-          <Button variant="outline" onClick={() => setDetailOpen(false)}>
+          <Button variant="outline" onClick={() => props.setDetailOpen(false)}>
             Close
           </Button>
         </DialogFooter>
@@ -215,4 +198,21 @@ function renderDialogTitle(detailDirection: string, detailMonthName: string, det
       </span>
     </DialogTitle>
   );
+}
+function movementDisplay(direction: DetailDialogProps["detailDirection"]) {
+  const displayRate = (transaction: StockMovementTransaction) => {
+    if (direction === "out" && transaction.type === "Sale") {
+      return transaction.sellingRate ?? transaction.rate ?? 0;
+    }
+    return transaction.rate || 0;
+  };
+
+  const displayValue = (transaction: StockMovementTransaction) => {
+    if (direction === "out" && transaction.type === "Sale") {
+      return transaction.sellingValue ?? transaction.value ?? 0;
+    }
+    return transaction.value || 0;
+  };
+
+  return { displayRate, displayValue };
 }

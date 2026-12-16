@@ -1,3 +1,4 @@
+import { finishExportRunWithError } from "./finishExportRunWithError";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../export-data";
@@ -109,16 +110,7 @@ export async function runDailyExport(): Promise<boolean> {
 
   logger.info(`[DailyExport] Email enabled: ${emailEnabled} | WhatsApp ready: ${whatsappReady}`);
 
-  if (!emailEnabled && !whatsappReady) {
-    logger.info("[DailyExport] Email schedule and WhatsApp daily auto-send are both disabled. Nothing to send.");
-    const rid = await createExportRun("scheduled");
-    await finishExportRun(rid, {
-      status: "skipped",
-      skippedReason: "Email schedule and WhatsApp daily auto-send are both disabled.",
-    });
-    return true;
-  }
-
+  if (!emailEnabled && !whatsappReady) return recordDisabledSchedule();
   const runId = await createExportRun("scheduled");
   logger.info(`[DailyExport] Run id=${runId} started.`);
 
@@ -278,25 +270,14 @@ export async function runDailyExport(): Promise<boolean> {
     return false;
   }
 }
-
-async function finishExportRunWithError(
-  runId: number,
-  finalStatus: "success" | "partial_failed" | "failed",
-  emailSuccess: boolean,
-  emailError: string | undefined,
-  emailAttempts: number,
-  waSuccess: boolean,
-  waError: string | undefined,
-  waAttempts: number
-) {
-  await finishExportRun(runId, {
-    status: finalStatus,
-    emailSuccess,
-    emailError: emailError ?? null,
-    emailAttempts,
-    whatsappSuccess: waSuccess,
-    whatsappError: waError ?? null,
-    whatsappAttempts: waAttempts,
-  });
-}
 // ─── Daily WhatsApp send (6 PM) ───────────────────────────────────────────────
+
+async function recordDisabledSchedule() {
+  logger.info("[DailyExport] Email schedule and WhatsApp daily auto-send are both disabled. Nothing to send.");
+  const rid = await createExportRun("scheduled");
+  await finishExportRun(rid, {
+    status: "skipped",
+    skippedReason: "Email schedule and WhatsApp daily auto-send are both disabled.",
+  });
+  return true;
+}

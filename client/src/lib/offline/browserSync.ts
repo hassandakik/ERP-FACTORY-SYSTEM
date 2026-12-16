@@ -1,3 +1,4 @@
+import { buildRequestHeaders } from "./buildRequestHeaders";
 /**
  * Standalone browser offline mode (Phase 14): delivers the operations this
  * laptop saved offline straight to the cloud (/api/offline/browser-sync/*).
@@ -226,15 +227,6 @@ export async function syncBrowserOperations(
     running = false;
     window.dispatchEvent(new CustomEvent("erp:browser-sync-changed"));
   }
-}
-
-function buildRequestHeaders(clientDate: string | null, token: string | null, record: BrowserOperationRecord) {
-  return () => ({
-    "Content-Type": "application/json",
-    ...(clientDate ? { "X-Client-Date": clientDate } : {}),
-    ...(token ? { "X-CSRF-Token": token } : {}),
-    "X-Idempotency-Key": record.id,
-  });
 }
 
 async function loadRecords(actor: BrowserActor, posOnly: boolean) {

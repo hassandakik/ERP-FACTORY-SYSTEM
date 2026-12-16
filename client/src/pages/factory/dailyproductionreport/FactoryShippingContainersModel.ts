@@ -12,97 +12,28 @@ import { useFactoryShippingContainersData } from "./useFactoryShippingContainers
 
 export function useFactoryShippingContainersModel() {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
-  const factoryShippingContainersFilters = useFactoryShippingContainersFilters();
-  const {
-    toast,
-    navigate,
-    search,
-    setSearch,
-    filterDocs,
-    setFilterDocs,
-    filterStatus,
-    setFilterStatus,
-    destinationFilter,
-    setDestinationFilter,
-    shippingCompanyFilter,
-    setShippingCompanyFilter,
-    dateFrom,
-    setDateFrom,
-    dateTo,
-    setDateTo,
-    quickMode,
-    setQuickMode,
-    page,
-    setPage,
-    pageSize,
-    setPageSize,
-    showFilters,
-    setShowFilters,
-    docsRowId,
-    setDocsRowId,
-    waRowId,
-    setWaRowId,
-    shippingInvoiceInputRef,
-    shippingInvoiceUploadingId,
-    setShippingInvoiceUploadingId,
-    doneExpanded,
-    setDoneExpanded,
-    donePage,
-    setDonePage,
-    pendingDoneId,
-    setPendingDoneId,
-    pendingDeleteId,
-    setPendingDeleteId,
-  } = factoryShippingContainersFilters;
+  const filters = useFactoryShippingContainersFilters();
 
-  const factoryShippingContainersData = useFactoryShippingContainersData({
-    donePage,
-    doneExpanded,
-    docsRowId,
-    toast,
-    setShippingInvoiceUploadingId,
-    shippingInvoiceUploadingId,
+  const data = useFactoryShippingContainersData({
+    donePage: filters.donePage,
+    doneExpanded: filters.doneExpanded,
+    docsRowId: filters.docsRowId,
+    toast: filters.toast,
+    setShippingInvoiceUploadingId: filters.setShippingInvoiceUploadingId,
+    shippingInvoiceUploadingId: filters.shippingInvoiceUploadingId,
   });
-  const {
-    me,
-    colVis,
-    toggleCol,
-    showAllCols,
-    hiddenCount,
-    clientLeft,
-    containerLeft,
-    activeRows,
-    isLoading,
-    activeError,
-    activeComplete,
-    refetchActive,
-    completeDoneRows,
-    doneLoading,
-    doneError,
-    done,
-    doneTotal,
-    doneTotalPages,
-    trackingData,
-    docsRow,
-    patchRowMutation,
-    syncOrderMutation,
-    doneMutation,
-    restoreMutation,
-    deleteRowMutation,
-    handleShippingInvoiceFileChange,
-  } = factoryShippingContainersData;
 
   // ── Tracking map: containerNumber → {eta, grandTotal} ────────────────────────
   const trackingMap = useMemo(() => {
     const m = new Map<string, TrackingRow>();
-    for (const t of trackingData) {
+    for (const t of data.trackingData) {
       if (t.containerNumber) m.set(t.containerNumber.trim().toUpperCase(), t);
     }
     return m;
-  }, [trackingData]);
+  }, [data.trackingData]);
 
   // ── All display rows sorted by status ────────────────────────────────────────
-  const allDisplayRows = useAllDisplayRows(activeRows, trackingMap);
+  const allDisplayRows = useAllDisplayRows(data.activeRows, trackingMap);
 
   // ── Shipping filters and local pagination (backing rows are unchanged). ──
   const today = localIsoDate();
@@ -121,7 +52,7 @@ export function useFactoryShippingContainersModel() {
   const scopedRows = useMemo(
     () =>
       allDisplayRows.filter((r) => {
-        const q = search.toLowerCase().trim();
+        const q = filters.search.toLowerCase().trim();
         if (
           q &&
           ![r.invoiceNumber, r.clientName, r.containerNumber, r.destination, r.shippingCompany, r.anything].some(
@@ -129,162 +60,171 @@ export function useFactoryShippingContainersModel() {
           )
         )
           return false;
-        if (destinationFilter !== "all" && r.destination?.trim() !== destinationFilter) return false;
-        if (shippingCompanyFilter !== "all" && r.shippingCompany?.trim() !== shippingCompanyFilter) return false;
+        if (filters.destinationFilter !== "all" && r.destination?.trim() !== filters.destinationFilter) return false;
+        if (filters.shippingCompanyFilter !== "all" && r.shippingCompany?.trim() !== filters.shippingCompanyFilter)
+          return false;
         const orderDay = (r.orderDate || "").slice(0, 10);
-        if (dateFrom && (!orderDay || orderDay < dateFrom)) return false;
-        if (dateTo && (!orderDay || orderDay > dateTo)) return false;
+        if (filters.dateFrom && (!orderDay || orderDay < filters.dateFrom)) return false;
+        if (filters.dateTo && (!orderDay || orderDay > filters.dateTo)) return false;
         return true;
       }),
-    [allDisplayRows, search, destinationFilter, shippingCompanyFilter, dateFrom, dateTo]
+    [
+      allDisplayRows,
+      filters.search,
+      filters.destinationFilter,
+      filters.shippingCompanyFilter,
+      filters.dateFrom,
+      filters.dateTo,
+    ]
   );
 
   const filtered = useMemo(
     () =>
       scopedRows.filter((r) => {
-        if (filterDocs === "has" && r.documentCount === 0) return false;
-        if (filterDocs === "missing" && r.documentCount > 0) return false;
-        if (filterStatus !== "all") {
+        if (filters.filterDocs === "has" && r.documentCount === 0) return false;
+        if (filters.filterDocs === "missing" && r.documentCount > 0) return false;
+        if (filters.filterStatus !== "all") {
           const effective = r.status === "PENDING_VERIFICATION" ? "VERIFIED" : r.status;
-          if (effective !== filterStatus) return false;
+          if (effective !== filters.filterStatus) return false;
         }
-        if (quickMode === "overdue" && !isShippingEtaOverdue(r, today)) return false;
-        if (quickMode === "arrived" && !r.containerArrivedDate) return false;
+        if (filters.quickMode === "overdue" && !isShippingEtaOverdue(r, today)) return false;
+        if (filters.quickMode === "arrived" && !r.containerArrivedDate) return false;
         return true;
       }),
-    [scopedRows, filterDocs, filterStatus, quickMode, today]
+    [scopedRows, filters.filterDocs, filters.filterStatus, filters.quickMode, today]
   );
 
   // Reset the paginator when the selected record set changes.
   useEffect(
-    () => setPage(1),
+    () => filters.setPage(1),
     [
-      search,
-      destinationFilter,
-      shippingCompanyFilter,
-      dateFrom,
-      dateTo,
-      filterStatus,
-      filterDocs,
-      quickMode,
-      pageSize,
-      setPage,
+      filters.search,
+      filters.destinationFilter,
+      filters.shippingCompanyFilter,
+      filters.dateFrom,
+      filters.dateTo,
+      filters.filterStatus,
+      filters.filterDocs,
+      filters.quickMode,
+      filters.pageSize,
+      filters.setPage,
     ]
   );
-  const columns = shippingColumns((field) => colVis[field]);
+  const columns = shippingColumns((field) => data.colVis[field]);
   const columnRules = useToolbarColumnRules(
-    activeComplete && !isLoading ? filtered : [],
+    data.activeComplete && !data.isLoading ? filtered : [],
     columns,
     JSON.stringify([
       selectedCompany?.id,
       selectedCompany?.role,
-      search,
-      filterDocs,
-      filterStatus,
-      destinationFilter,
-      shippingCompanyFilter,
-      dateFrom,
-      dateTo,
-      quickMode,
+      filters.search,
+      filters.filterDocs,
+      filters.filterStatus,
+      filters.destinationFilter,
+      filters.shippingCompanyFilter,
+      filters.dateFrom,
+      filters.dateTo,
+      filters.quickMode,
       columns.fields,
-      activeComplete,
+      data.activeComplete,
     ]),
     "shipping-active",
     "Shipping column filters",
-    () => setPage(1)
+    () => filters.setPage(1)
   );
-  const tableRows = activeComplete ? columnRules.filteredRows : filtered;
+  const tableRows = data.activeComplete ? columnRules.filteredRows : filtered;
   const tableRowCount = tableRows.length;
-  const pageCount = Math.max(1, Math.ceil(tableRowCount / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleRows = tableRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasActiveFilters = filterDocs !== "all" || filterStatus !== "all" || quickMode !== "all";
+  const pageCount = Math.max(1, Math.ceil(tableRowCount / filters.pageSize));
+  const currentPage = Math.min(filters.page, pageCount);
+  const visibleRows = tableRows.slice((currentPage - 1) * filters.pageSize, currentPage * filters.pageSize);
+  const hasActiveFilters =
+    filters.filterDocs !== "all" || filters.filterStatus !== "all" || filters.quickMode !== "all";
 
   function applyQuickSelection(value: ShippingQuickSelection) {
     if (value === "all") {
-      setFilterStatus("all");
-      setFilterDocs("all");
-      setQuickMode("all");
+      filters.setFilterStatus("all");
+      filters.setFilterDocs("all");
+      filters.setQuickMode("all");
     } else if (value === "LOADING" || value === "VERIFIED" || value === "FINALIZED") {
-      setFilterStatus(value);
-      setFilterDocs("all");
-      setQuickMode("all");
+      filters.setFilterStatus(value);
+      filters.setFilterDocs("all");
+      filters.setQuickMode("all");
     } else if (value === "missing" || value === "has") {
-      setFilterStatus("all");
-      setFilterDocs(value);
-      setQuickMode("all");
+      filters.setFilterStatus("all");
+      filters.setFilterDocs(value);
+      filters.setQuickMode("all");
     } else {
-      setFilterStatus("all");
-      setFilterDocs("all");
-      setQuickMode(value);
+      filters.setFilterStatus("all");
+      filters.setFilterDocs("all");
+      filters.setQuickMode(value);
     }
   }
 
   const shipmentFilters = {
-    search,
-    setSearch,
-    filterDocs,
-    setFilterDocs,
-    filterStatus,
-    setFilterStatus,
-    destinationFilter,
-    setDestinationFilter,
-    shippingCompanyFilter,
-    setShippingCompanyFilter,
-    dateFrom,
-    setDateFrom,
-    dateTo,
-    setDateTo,
+    search: filters.search,
+    setSearch: filters.setSearch,
+    filterDocs: filters.filterDocs,
+    setFilterDocs: filters.setFilterDocs,
+    filterStatus: filters.filterStatus,
+    setFilterStatus: filters.setFilterStatus,
+    destinationFilter: filters.destinationFilter,
+    setDestinationFilter: filters.setDestinationFilter,
+    shippingCompanyFilter: filters.shippingCompanyFilter,
+    setShippingCompanyFilter: filters.setShippingCompanyFilter,
+    dateFrom: filters.dateFrom,
+    setDateFrom: filters.setDateFrom,
+    dateTo: filters.dateTo,
+    setDateTo: filters.setDateTo,
   };
   return {
-    navigate,
+    navigate: filters.navigate,
     ...shipmentFilters,
-    quickMode,
-    setQuickMode,
-    setPage,
-    pageSize,
-    setPageSize,
-    showFilters,
-    setShowFilters,
-    docsRowId,
-    setDocsRowId,
-    waRowId,
-    setWaRowId,
-    shippingInvoiceInputRef,
-    doneExpanded,
-    setDoneExpanded,
-    donePage,
-    setDonePage,
-    pendingDoneId,
-    setPendingDoneId,
-    pendingDeleteId,
-    setPendingDeleteId,
-    me,
-    colVis,
-    toggleCol,
-    showAllCols,
-    hiddenCount,
-    clientLeft,
-    containerLeft,
-    isLoading,
-    activeError,
-    activeComplete,
-    refetchActive,
-    completeDoneRows,
-    doneLoading,
-    doneError,
+    quickMode: filters.quickMode,
+    setQuickMode: filters.setQuickMode,
+    setPage: filters.setPage,
+    pageSize: filters.pageSize,
+    setPageSize: filters.setPageSize,
+    showFilters: filters.showFilters,
+    setShowFilters: filters.setShowFilters,
+    docsRowId: filters.docsRowId,
+    setDocsRowId: filters.setDocsRowId,
+    waRowId: filters.waRowId,
+    setWaRowId: filters.setWaRowId,
+    shippingInvoiceInputRef: filters.shippingInvoiceInputRef,
+    doneExpanded: filters.doneExpanded,
+    setDoneExpanded: filters.setDoneExpanded,
+    donePage: filters.donePage,
+    setDonePage: filters.setDonePage,
+    pendingDoneId: filters.pendingDoneId,
+    setPendingDoneId: filters.setPendingDoneId,
+    pendingDeleteId: filters.pendingDeleteId,
+    setPendingDeleteId: filters.setPendingDeleteId,
+    me: data.me,
+    colVis: data.colVis,
+    toggleCol: data.toggleCol,
+    showAllCols: data.showAllCols,
+    hiddenCount: data.hiddenCount,
+    clientLeft: data.clientLeft,
+    containerLeft: data.containerLeft,
+    isLoading: data.isLoading,
+    activeError: data.activeError,
+    activeComplete: data.activeComplete,
+    refetchActive: data.refetchActive,
+    completeDoneRows: data.completeDoneRows,
+    doneLoading: data.doneLoading,
+    doneError: data.doneError,
     columnRules,
     tableRowCount,
-    done,
-    doneTotal,
-    doneTotalPages,
-    docsRow,
-    patchRowMutation,
-    syncOrderMutation,
-    doneMutation,
-    restoreMutation,
-    deleteRowMutation,
-    handleShippingInvoiceFileChange,
+    done: data.done,
+    doneTotal: data.doneTotal,
+    doneTotalPages: data.doneTotalPages,
+    docsRow: data.docsRow,
+    patchRowMutation: data.patchRowMutation,
+    syncOrderMutation: data.syncOrderMutation,
+    doneMutation: data.doneMutation,
+    restoreMutation: data.restoreMutation,
+    deleteRowMutation: data.deleteRowMutation,
+    handleShippingInvoiceFileChange: data.handleShippingInvoiceFileChange,
     allDisplayRows,
     today,
     destinations,

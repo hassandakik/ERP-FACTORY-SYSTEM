@@ -96,14 +96,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows: allArticl
 
   const visibleTotalBalance = visibleRows.reduce((s, r) => s + r.freeToPromise, 0);
 
-  const proformaDetails = {
-    customerId: hs.customerId,
-    setCustomerId: hs.setCustomerId,
-    proformaName: hs.proformaName,
-    setProformaName: hs.setProformaName,
-    destination: hs.destination,
-    setDestination: hs.setDestination,
-  };
+  const proformaDetails = buildProformaDetails(hs);
   return {
     articleRows,
     ...proformaDetails,
@@ -195,4 +188,14 @@ function isGarbageOrWipers(row: ArticleRow) {
   if (category) return category === "wipers" || category === "garbage";
   const name = row.productName.toLowerCase();
   return name.includes("wiper") || name.includes("garbage");
+}
+function buildProformaDetails(hs: ReturnType<typeof useCreateProformaV5Handlers>["hs"]) {
+  return {
+    customerId: hs.customerId,
+    setCustomerId: hs.setCustomerId,
+    proformaName: hs.proformaName,
+    setProformaName: hs.setProformaName,
+    destination: hs.destination,
+    setDestination: hs.setDestination,
+  };
 }

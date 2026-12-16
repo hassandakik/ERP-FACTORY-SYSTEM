@@ -1,3 +1,4 @@
+import type { Phase9KindHandler } from "./Phase9KindHandler";
 /**
  * Standalone browser offline mode (Phase 14): applies one operation a laptop's
  * browser recorded while offline, directly in the cloud, exactly once.
@@ -28,8 +29,6 @@ import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../..
 import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/pcRecordMap.mjs";
 import { pcRequestExtras } from "./pcRequestExtras";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
-
-export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
 import { checkPosCashReplayAccess, inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
@@ -43,20 +42,7 @@ import {
   type PreparedOperation,
 } from "./browserSyncApplyTypes";
 
-/**
- * The apply handlers seen without their per-kind event types. Each handler is
- * looked up by the kind of the event it receives, and that event was prepared
- * and validated for exactly that kind, so the kind-erased view is safe.
- */
-interface Phase9KindHandler {
-  authorize(client: PoolClient, event: unknown): Promise<unknown>;
-  apply(
-    client: PoolClient,
-    event: unknown,
-    context: { readonly overrideConflicts: readonly string[]; siteId: string; pcRecordSite: string; mergeInto?: number }
-  ): Promise<unknown>;
-  verify(client: PoolClient, event: unknown, result: unknown): Promise<unknown>;
-}
+export { PC_ENVELOPE_KINDS };
 
 const PHASE9_KIND_HANDLERS: Readonly<Partial<Record<string, Phase9KindHandler>>> = PHASE9_HANDLERS;
 

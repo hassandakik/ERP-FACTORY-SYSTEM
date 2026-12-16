@@ -69,10 +69,8 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
   const [groupFilter, setGroupFilter] = useState("all");
   const [groupsOpen, setGroupsOpen] = useState(false);
   const mutableCompanies = access.companies.filter((company) => company.canManage);
-  const [companyId, setCompanyId] = useState(
-    mutableCompanies.some((c) => c.id === activeCompanyId) ? activeCompanyId : (mutableCompanies[0]?.id ?? 0)
-  );
-  const pickerCompanyId = mutableCompanies.some((c) => c.id === companyId) ? companyId : (mutableCompanies[0]?.id ?? 0);
+  const [companyId, setCompanyId] = useState(() => pickCompany(mutableCompanies, activeCompanyId));
+  const pickerCompanyId = pickCompany(mutableCompanies, companyId);
   useDateJump((date) => setPeriod({ fromDate: date, toDate: date, preset: "custom" }));
   useEscapeBack(selectedId ? () => setSelectedId(null) : null, { priority: "layer" });
   const ledger = useGlobalLedger(activeCompanyId, access, pickerCompanyId, addOpen, selectedId, period);
@@ -240,16 +238,7 @@ function GlobalLedgerEmptyDetail() {
 }
 
 /** The picker owns its search, so it starts empty each time it opens and on every company change. */
-function GlobalLedgerAddDialog({
-  ledger,
-  companies,
-  companyId,
-  onCompanyChange,
-  onOpenChange,
-  busy,
-  formatAmount,
-  onAdd,
-}: {
+function GlobalLedgerAddDialog(props: {
   ledger: ReturnType<typeof useGlobalLedger>;
   companies: GlobalLedgerAccess["companies"];
   companyId: number;
@@ -263,19 +252,30 @@ function GlobalLedgerAddDialog({
   return (
     <Suspense fallback={null}>
       <AddGlobalLedgerDialog
-        {...{ companies, companyId, busy, formatAmount, onAdd, onOpenChange, search }}
+        {...{
+          companies: props.companies,
+          companyId: props.companyId,
+          busy: props.busy,
+          formatAmount: props.formatAmount,
+          onAdd: props.onAdd,
+          onOpenChange: props.onOpenChange,
+          search,
+        }}
         onCompanyChange={(id) => {
-          onCompanyChange(id);
+          props.onCompanyChange(id);
           setSearch("");
         }}
-        loadError={ledger.pickerError}
+        loadError={props.ledger.pickerError}
         open
         onSearchChange={setSearch}
-        availableAccounts={ledger.available.filter((account) =>
-          globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
+        availableAccounts={props.ledger.available.filter((account) =>
+          globalLedgerAccountMatches(search, account, props.formatAmount(Math.abs(Number(account.balance))))
         )}
-        loading={ledger.pickerLoading}
+        loading={props.ledger.pickerLoading}
       />
     </Suspense>
   );
+}
+function pickCompany(companies: readonly { id: number }[], id: number) {
+  return companies.some((company) => company.id === id) ? id : (companies[0]?.id ?? 0);
 }

@@ -1,3 +1,5 @@
+import { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
+export { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
 // Extracted from ./LocationMonthlySummary.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -57,17 +59,6 @@ export function projectLocationMonthlySales<
     outwardValue: row.soldValue ?? row.outwardValue,
     outwardRate: row.soldRate ?? row.outwardRate,
   };
-}
-
-export function locationMonthlyScopeKey(input: {
-  companyId?: number;
-  role?: string | null;
-  stockItemId: number;
-  locationId: number;
-  fromDate: string;
-  toDate: string;
-}) {
-  return `${input.companyId ?? "none"}:${input.role ?? "erp"}:${input.stockItemId}:${input.locationId}:${input.fromDate}:${input.toDate}`;
 }
 
 export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe } = {}) {

@@ -1,3 +1,4 @@
+import { hasInvalidPostedAmounts } from "./hasInvalidPostedAmounts";
 // Extracted from ./fxRevaluationCorrection.ts
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
@@ -173,18 +174,6 @@ function buildEntry(
     historicalExchangeRate: foreignPerUsd(rate),
     rateConvention: FX_REVALUATION_RATE_CONVENTION,
   };
-}
-
-function hasInvalidPostedAmounts(debit: Decimal, credit: Decimal, delta: Decimal) {
-  return (
-    !debit.isFinite() ||
-    !credit.isFinite() ||
-    debit.lt(0) ||
-    credit.lt(0) ||
-    (debit.gt(0) && credit.gt(0)) ||
-    delta.isZero() ||
-    !delta.eq(delta.toDecimalPlaces(2))
-  );
 }
 
 type FxSource = Awaited<ReturnType<typeof loadFxCorrectionSource>>;

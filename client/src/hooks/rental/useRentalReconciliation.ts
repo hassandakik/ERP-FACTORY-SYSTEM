@@ -69,19 +69,7 @@ export function useRentalReconciliation({
   isLoading: boolean;
   isError?: boolean;
 }): ReconciliationSnapshot {
-  const {
-    data: accounts,
-    isError: accountsError,
-    isLoading: accountsLoading,
-  } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
-    enabled: !!companyId,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load Accounts list");
-      return response.json();
-    },
-  });
+  const { data: accounts, isError: accountsError, isLoading: accountsLoading } = useReconciliationAccounts(companyId);
 
   const { withdrawal, deposits, ali, cashbox, cashboxAmbiguous } = resolveHistoricalRentalLedgerAccounts(
     companyId,
@@ -230,4 +218,15 @@ function buildUnavailable(
     !ali ||
     mixedCurrency
   );
+}
+function useReconciliationAccounts(companyId: number | undefined) {
+  return useQuery<LedgerAccount[]>({
+    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
+      if (!response.ok) throw new Error("Cannot load Accounts list");
+      return response.json();
+    },
+  });
 }

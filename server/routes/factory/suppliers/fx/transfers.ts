@@ -1,3 +1,4 @@
+import { deleteFxTransferInput } from "./deleteFxTransferInput";
 /**
  * supplierFxRoutes: SupplierFxTransfer endpoints.
  *
@@ -12,14 +13,7 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
-import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  stringParam,
-  validateRequest,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
+import { validateRequest } from "../../../../lib/validateRequest";
 import { writeDaybookEntry } from "../../helpers/_helpers";
 import {
   factorySuppliers,
@@ -48,12 +42,6 @@ import {
   optionalFinancialOperationInput,
 } from "../../../../services/accounting/financialOperationRequest";
 import { createFxTransferInput } from "./createFxTransferInput";
-
-const deleteFxTransferInput = {
-  params: z.strictObject({ id: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
 
 export function registerSupplierFxTransferRoutes(app: Express) {
   app.get("/api/factory/supplier-fx-transfers", requireAuth, async (req: Request, res: Response) => {

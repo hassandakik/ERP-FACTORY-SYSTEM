@@ -39,28 +39,7 @@ export async function calculateNetPositionAsOf(
   toDate: string // YYYY-MM-DD
 ): Promise<NetPositionSnapshot> {
   const companyRow = await storage.getCompanyById(companyId);
-  if (companyRow?.companyType === "erp") {
-    const report = await readCanonicalErpNetPosition(companyId, toDate);
-    return {
-      forUsTotal: report.forUs.total,
-      onUsTotal: report.onUs.total,
-      netPosition: report.netPosition,
-      netPositionLabel: report.netPositionLabel,
-      forUsLines: report.forUs.accounts.map((row) => ({
-        label: row.name,
-        value: row.value,
-        category: row.category,
-        side: "forUs",
-      })),
-      onUsLines: report.onUs.accounts.map((row) => ({
-        label: row.name,
-        value: row.value,
-        category: row.category,
-        side: "onUs",
-      })),
-      notInLedger: report.notInLedger,
-    };
-  }
+  if (companyRow?.companyType === "erp") return canonicalSnapshot(companyId, toDate);
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const isSupplierPartner = isSupplierPartnerCompany(companyRow?.companyType);
 
@@ -172,4 +151,27 @@ function buildForUsLines(classified: import("../netPositionHelperModel").Classif
     category: a.category,
     side: "forUs",
   }));
+}
+
+async function canonicalSnapshot(companyId: number, toDate: string): Promise<NetPositionSnapshot> {
+  const report = await readCanonicalErpNetPosition(companyId, toDate);
+  return {
+    forUsTotal: report.forUs.total,
+    onUsTotal: report.onUs.total,
+    netPosition: report.netPosition,
+    netPositionLabel: report.netPositionLabel,
+    forUsLines: report.forUs.accounts.map((row) => ({
+      label: row.name,
+      value: row.value,
+      category: row.category,
+      side: "forUs",
+    })),
+    onUsLines: report.onUs.accounts.map((row) => ({
+      label: row.name,
+      value: row.value,
+      category: row.category,
+      side: "onUs",
+    })),
+    notInLedger: report.notInLedger,
+  };
 }

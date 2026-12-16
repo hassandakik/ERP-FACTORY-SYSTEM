@@ -1,11 +1,10 @@
+import { receiptAmounts } from "./receiptAmounts";
 /**
  * Pending sack transaction foundation. Intentionally not registered as an HTTP
  * route until factory-source reconciliation, submission, reversals and access
  * control are integrated and tested. Do not expose external receipt creation
  * for a factory-linked supplier without resolving its existing payable first.
  */
-import { createHash } from "node:crypto";
-import Decimal from "decimal.js";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { companies, locations, retailStockOperations } from "@shared/schema";
@@ -13,18 +12,12 @@ import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { db, type DbTransaction } from "../../../db";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { postBalancedVoucherTx } from "../../accounting/centralPostingEngine";
-import {
-  normalizeCurrencyCode,
-  normalizeVoucherEntryAmounts,
-  validateHistoricalRate,
-} from "../../accounting/currencyAmounts";
 import { createDatabasePostingDependencies } from "../../accounting/database-posting-dependencies/databasePostingDependencies";
 import { ensureFirstRetailSupplierOpeningTx } from "./ensureFirstRetailSupplierOpeningTx";
 import { retailSystemAccountIdTx, type RetailJournalActor } from "./retailLedgerPosting";
 import { allocateRetailSackCost } from "./retailSackCostAllocation.mjs";
 import { assertSackReferenceUnclaimedTx, lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
 import {
-  money,
   pendingSackReceiptSchema,
   pendingSackContentsSchema,
   type DraftLine,
@@ -40,7 +33,6 @@ export {
 export const RETAIL_PENDING_SACK_ACCOUNT = "RETAIL-PENDING-SACK";
 const operationType = "pending_sack";
 const dependencies = createDatabasePostingDependencies();
-const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 /**
  * External supplier only. No stock quantities or catalog entries are created.
@@ -52,47 +44,6 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
 type ReceiptInput = z.infer<typeof pendingSackReceiptSchema>;
 type ReceiptScope = { tx: DbTransaction; companyId: number; input: ReceiptInput; actor: RetailJournalActor };
 type ReceiptAmounts = ReturnType<typeof receiptAmounts>;
-function receiptCurrency(input: ReceiptInput) {
-  const parsedDate = new Date(input.invoiceDate + "T00:00:00Z");
-  if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.invoiceDate) {
-    throw new Error("Invalid invoice date");
-  }
-  const currency = normalizeCurrencyCode(input.currency);
-  const rate = (
-    currency === "USD"
-      ? new Decimal(1)
-      : validateHistoricalRate(input.exchangeRate, "Supplier invoice currency units per USD")
-  ).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
-  if (!rate.isFinite() || rate.lte(0) || rate.gte("100000000000000")) {
-    throw new Error("Unsupported sack exchange rate");
-  }
-  const totalCost = new Decimal(input.totalCost).toFixed(6);
-  const rateString = rate.toFixed(6);
-  const fingerprint = hash({ ...input, currency, exchangeRate: rateString, totalCost });
-  return { currency, totalCost, rateString, fingerprint };
-}
-
-function receiptAmounts(input: ReceiptInput) {
-  const { currency, totalCost, rateString, fingerprint } = receiptCurrency(input);
-  const amounts = (debit: boolean) =>
-    normalizeVoucherEntryAmounts({
-      transactionCurrency: currency,
-      baseCurrency: "USD",
-      transactionDebitAmount: debit ? totalCost : "0",
-      transactionCreditAmount: debit ? "0" : totalCost,
-      historicalRate: rateString,
-    });
-  const hasCost = new Decimal(totalCost).gt(0);
-  const debit = hasCost ? amounts(true) : null;
-  const credit = hasCost ? amounts(false) : null;
-  const baseTotal = debit?.baseDebitAmount ?? "0.000000";
-  if (!money.safeParse(baseTotal).success) throw new Error("Sack value exceeds supported base ledger precision");
-  if (new Decimal(totalCost).gt(0) && new Decimal(baseTotal).toDecimalPlaces(2).isZero()) {
-    throw new Error("Sack value is below supported ledger precision");
-  }
-  return { currency, totalCost, rateString, fingerprint, debit, credit, baseTotal };
-}
-
 async function readReceiptReplay({ tx, companyId, input }: ReceiptScope, fingerprint: string) {
   // Same company lock as the existing supplier purchase operation.
   await lockSackReceiptNamespaceTx(tx, companyId);

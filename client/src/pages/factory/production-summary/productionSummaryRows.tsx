@@ -20,9 +20,7 @@ export function renderTableRow(row: RawStockRow, remaining: number) {
       <TableCell className="text-end font-mono">
         <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>
       </TableCell>
-      <TableCell className="text-end font-mono text-muted-foreground">
-        {formatUsd(row.costPerKg || "0", 4)}
-      </TableCell>
+      <TableCell className="text-end font-mono text-muted-foreground">{formatUsd(row.costPerKg || "0", 4)}</TableCell>
     </TableRow>
   );
 }

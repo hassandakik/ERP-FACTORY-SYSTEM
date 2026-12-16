@@ -1,3 +1,4 @@
+import type { CorrectionItemInput } from "./CorrectionItemInput";
 import { and, eq } from "drizzle-orm";
 import { factoryWorkerDeductions } from "@shared/schema";
 import { db, type DbTransaction, type DatabaseOrTransaction } from "../../db";
@@ -47,13 +48,6 @@ type Payload = {
   settlement?: "payment-account" | "net-zero";
   workerDeductionEvidence?: WorkerDeductionEvidence[];
   advanceDeductionEvidence?: AdvanceDeductionEvidence[];
-};
-type CorrectionItemInput = {
-  employeeId: number;
-  baseSalary: unknown;
-  payrollDeduction?: unknown;
-  advanceDeduction?: unknown;
-  advanceAllocations?: AdvanceAllocationInput[];
 };
 type RequestedItem = {
   base: Money;

@@ -1,3 +1,4 @@
+import { useDashboardQuery } from "./useDashboardQuery";
 // Extracted from ./useDashboard.ts
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -9,10 +10,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
-import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllPayload";
 import { useToast } from "@/hooks/use-toast";
 import type {
-  Account,
   DashboardCashAccount,
   FactoryDashboardKPIs,
   ImportCycleBalanceData,
@@ -251,22 +250,6 @@ export function useDashboardData() {
     removeAccountMutation,
     addPayableAccountMutation,
   };
-}
-
-function useDashboardQuery(
-  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
-  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate
-) {
-  return useQuery<AccountsAllPayload<Account>, Error, Account[]>({
-    queryKey: [API.accounts.all.path, selectedCompany?.id],
-    queryFn: async () => {
-      const response = await modeApiRequest("GET", API.accounts.all.path);
-      if (!response.ok) throw new Error("Failed to fetch accounts");
-      return (await response.json()) as AccountsAllPayload<Account>;
-    },
-    select: selectAccountsArray,
-    enabled: !!selectedCompany,
-  });
 }
 
 function useDashboardControls() {

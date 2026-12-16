@@ -135,16 +135,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
         </div>
       </div>
 
-      {ready && records.length > 0 && (
-        <div className="flex flex-wrap gap-2" data-testid="person-attendance-counts">
-          {counts.map(({ status, count }) => (
-            <Badge key={status} variant="outline" className={`gap-1 ${STATUS_COLORS[status] ?? ""}`}>
-              {status}
-              <span className="font-semibold tabular-nums">{count}</span>
-            </Badge>
-          ))}
-        </div>
-      )}
+      {ready && records.length > 0 && renderAttendanceCounts(counts)}
 
       <Card>
         <CardContent className="p-0">
@@ -193,5 +184,18 @@ function renderTableHeader() {
         <TableHead>Notes</TableHead>
       </TableRow>
     </TableHeader>
+  );
+}
+
+function renderAttendanceCounts(counts: readonly { status: (typeof STATUS_OPTIONS)[number]; count: number }[]) {
+  return (
+    <div className="flex flex-wrap gap-2" data-testid="person-attendance-counts">
+      {counts.map(({ status, count }) => (
+        <Badge key={status} variant="outline" className={`gap-1 ${STATUS_COLORS[status] ?? ""}`}>
+          {status}
+          <span className="font-semibold tabular-nums">{count}</span>
+        </Badge>
+      ))}
+    </div>
   );
 }

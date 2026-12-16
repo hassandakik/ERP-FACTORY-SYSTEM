@@ -29,17 +29,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
     !orp.archivesError && menus.fields.includes(field) ? menus.render(field, "desktop") : label;
   return (
     <Card className="p-4 md:p-6">
-      <div className="flex items-center gap-3 mb-4">
-        <Archive className="h-6 w-6 text-blue-500" />
-        <div>
-          <h2 className="text-xl font-semibold" data-testid="heading-archived-stock-groups">
-            Archived Stock Groups
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Stock groups that have been cleared from locations (can be restored or permanently deleted)
-          </p>
-        </div>
-      </div>
+      {renderArchiveHeading()}
 
       {orp.archivesLoading ? (
         <LoadingState className="py-8" />
@@ -205,4 +195,20 @@ function buildDefinitions(costsAllowed: boolean): StockReportColumn<StockGroupAr
       : []),
     { id: "date", label: "Archived Date", kind: "date", value: (r) => String(r.archivedAt ?? "").slice(0, 10) || null },
   ];
+}
+
+function renderArchiveHeading() {
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <Archive className="h-6 w-6 text-blue-500" />
+      <div>
+        <h2 className="text-xl font-semibold" data-testid="heading-archived-stock-groups">
+          Archived Stock Groups
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Stock groups that have been cleared from locations (can be restored or permanently deleted)
+        </p>
+      </div>
+    </div>
+  );
 }

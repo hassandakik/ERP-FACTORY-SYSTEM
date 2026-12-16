@@ -43,42 +43,7 @@ export function FactoryDispatchBatchDetailBody({
   );
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {renderTotalRides(view)}
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Package className="w-4 h-4" />
-              <span className="text-xs">Bales</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-bales">
-              {fmt(view.totalBales, 0)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Scale className="w-4 h-4" />
-              <span className="text-xs">Weight (kg)</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-weight">
-              {fmt(view.totalWeight)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-4">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <DollarSign className="w-4 h-4" />
-              <span className="text-xs">Total Value</span>
-            </div>
-            <p className="text-2xl font-bold" data-testid="text-total-value">
-              {view.batch.currency} {fmt(view.totalValue)}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      {renderDispatchTotals(view)}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="md:col-span-1 space-y-3">
@@ -278,5 +243,46 @@ function renderTotalRides(view: FactoryDispatchBatchDetailView) {
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+function renderDispatchTotals(view: FactoryDispatchBatchDetailView) {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {renderTotalRides(view)}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Package className="w-4 h-4" />
+            <span className="text-xs">Bales</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-bales">
+            {fmt(view.totalBales, 0)}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Scale className="w-4 h-4" />
+            <span className="text-xs">Weight (kg)</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-weight">
+            {fmt(view.totalWeight)}
+          </p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <DollarSign className="w-4 h-4" />
+            <span className="text-xs">Total Value</span>
+          </div>
+          <p className="text-2xl font-bold" data-testid="text-total-value">
+            {view.batch.currency} {fmt(view.totalValue)}
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import { buildPresets } from "./buildPresets";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearch } from "wouter";
 import { addDays, format } from "date-fns";
@@ -118,23 +119,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     [from, to]
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-      if (isBack) {
-        e.preventDefault();
-        stepDates(-1);
-      } else if (isForward) {
-        e.preventDefault();
-        stepDates(1);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stepDates]);
+  useDateShortcuts(stepDates);
 
   const { data, isLoading } = useQuery<ReportData>({
     queryKey: companyQueryKey(
@@ -289,16 +274,22 @@ export function useDailyProductionReport(loadProductionData = true) {
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
-
-function buildPresets(): { key: Preset; label: string }[] {
-  return [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "week", label: "This Week" },
-    { key: "month", label: "This Month" },
-    { key: "lastmonth", label: "Last Month" },
-    { key: "year", label: "This Year" },
-    { key: "alltime", label: "All Time" },
-    { key: "custom", label: "Custom" },
-  ];
+function useDateShortcuts(stepDates: (direction: 1 | -1) => void) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const isBack = e.key === "-" || e.code === "Minus";
+      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
+      if (isBack) {
+        e.preventDefault();
+        stepDates(-1);
+      } else if (isForward) {
+        e.preventDefault();
+        stepDates(1);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stepDates]);
 }

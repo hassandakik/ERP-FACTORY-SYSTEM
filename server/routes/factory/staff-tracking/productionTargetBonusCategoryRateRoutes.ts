@@ -1,11 +1,11 @@
+import { saveCategoryRateInput } from "./saveCategoryRateInput";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
-import { z } from "zod";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { requireFactoryTabAccess } from "../../../lib/factoryAccessControl";
 import {
   isBonusCategoryDate,
@@ -25,20 +25,6 @@ import {
   sendHistoryCapacityError,
 } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
-
-// The handler keeps its own checks and message; this fixes the shape the
-// category rates panel sends.
-const saveCategoryRateInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    category: z.string().optional(),
-    effectiveFrom: z.string().optional(),
-    enabled: z.boolean().optional(),
-    ratePerExtraBale: z.union([z.number(), z.string()]).optional(),
-    note: z.string().nullable().optional(),
-    requestKey: z.string().optional(),
-  }),
-} satisfies RequestSchemas;
 const guard = requireFactoryTabAccess("factory/stock-entry", "hide_tab_stockentry_production_targets");
 const companyFor = (req: Request) => Number(req.session.factoryCompanyId || req.session.currentCompanyId) || null;
 const allowed = (req: Request) => ["Admin", "Owner"].includes(String(req.session.currentRole || req.user?.role || ""));

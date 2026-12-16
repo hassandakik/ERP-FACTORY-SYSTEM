@@ -1,3 +1,4 @@
+import { useInventoryScope } from "@/hooks/useInventoryScope";
 // Extracted from ./useCombinedInventoryState.ts
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -20,16 +21,7 @@ export function useCombinedInventoryData() {
   const inventoryFilters = useInventoryFilters();
   const { includeZero } = inventoryFilters;
   const { formatAmount } = useCurrencyContext();
-  const {
-    selectedCompany,
-    isLoading: companyLoading,
-    isSyncingCompany,
-    isCheckingCompanySession,
-    error: companyError,
-  } = useCompany();
-  const isScopeReady = () =>
-    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
-  const scopeReady = isScopeReady();
+  const { selectedCompany, scopeReady } = useInventoryScope();
   const { toast } = useToast();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, scopeReady]);
   const [fullScope, setFullScope] = useState<string | null>(null);

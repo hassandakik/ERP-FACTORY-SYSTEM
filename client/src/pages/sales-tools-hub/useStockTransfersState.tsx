@@ -1,3 +1,5 @@
+import type { StockTransferRow } from "./StockTransferRow";
+export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useState } from "react";
@@ -20,21 +22,6 @@ import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { useCompany } from "@/contexts/CompanyContext";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { stockTransferContract, stockTransferKinds, stockTransferValues } from "@shared/stockTransferHeaders";
-
-export interface StockTransferRow {
-  transferId: number;
-  voucherId: number;
-  voucherNumber: string;
-  voucherDate: string;
-  notes: string | null;
-  inventoryApplied: boolean | null;
-  sourceLocationName: string;
-  destinationLocationName: string;
-  itemCount: number;
-  totalAmount: number;
-  stockItemNames: string[];
-  createdAt: string;
-}
 
 export interface StockTransfersProps {
   hideVoucherNotes?: boolean;

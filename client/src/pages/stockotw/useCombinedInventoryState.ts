@@ -62,37 +62,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     return combinedData.filter((r) => searchAny(search, r.stockItemName, r.stockItemCode));
   }, [combinedData, search]);
 
-  const stockGroups = useMemo((): StockGroupSummary[] => {
-    const groupMap = new Map<string, StockGroupSummary>();
-    const key = (id: number | null) => (id === null ? "__null__" : String(id));
-
-    filteredAll.forEach((row) => {
-      const k = key(row.stockGroupId);
-      const existing = groupMap.get(k);
-      if (existing) {
-        existing.itemCount += 1;
-        existing.otwQty += row.otwQty;
-        existing.inHandQty += row.inHandQty;
-        existing.totalQty += row.totalQty;
-        existing.inHandValue += row.inHandValue;
-        existing.combinedValue += row.combinedValue;
-      } else {
-        groupMap.set(k, {
-          stockGroupId: row.stockGroupId,
-          stockGroupName: row.stockGroupName || "Uncategorized",
-          itemCount: 1,
-          otwQty: row.otwQty,
-          inHandQty: row.inHandQty,
-          totalQty: row.totalQty,
-          inHandValue: row.inHandValue,
-          combinedValue: row.combinedValue,
-        });
-      }
-    });
-
-    return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
-  }, [filteredAll]);
-
+  const stockGroups = useStockGroups(filteredAll);
   const groupItems = useMemo(() => {
     if (selectedGroupId === undefined) return [];
     return filteredAll.filter((r) => r.stockGroupId === selectedGroupId);
@@ -252,4 +222,36 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     totals,
     viewMode,
   };
+}
+function useStockGroups(filteredAll: ReturnType<ReturnType<typeof useCombinedInventoryData>["calculateCombinedData"]>) {
+  return useMemo((): StockGroupSummary[] => {
+    const groupMap = new Map<string, StockGroupSummary>();
+    const key = (id: number | null) => (id === null ? "__null__" : String(id));
+
+    filteredAll.forEach((row) => {
+      const k = key(row.stockGroupId);
+      const existing = groupMap.get(k);
+      if (existing) {
+        existing.itemCount += 1;
+        existing.otwQty += row.otwQty;
+        existing.inHandQty += row.inHandQty;
+        existing.totalQty += row.totalQty;
+        existing.inHandValue += row.inHandValue;
+        existing.combinedValue += row.combinedValue;
+      } else {
+        groupMap.set(k, {
+          stockGroupId: row.stockGroupId,
+          stockGroupName: row.stockGroupName || "Uncategorized",
+          itemCount: 1,
+          otwQty: row.otwQty,
+          inHandQty: row.inHandQty,
+          totalQty: row.totalQty,
+          inHandValue: row.inHandValue,
+          combinedValue: row.combinedValue,
+        });
+      }
+    });
+
+    return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
+  }, [filteredAll]);
 }

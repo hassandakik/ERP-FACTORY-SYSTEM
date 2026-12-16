@@ -7674,6 +7674,13 @@
       "status": "transaction-order-dependency",
       "rationale": "The linked receipt reversal checks one inventory record by company, location and stock item. The location and stock item pair has a unique index.",
       "orderingDependency": "SELECT FOR UPDATE must follow the exact-value reversal and precede cost memory restoration. Prefetching would validate the pre-reversal row and miss failed compensation."
+    },
+    {
+      "id": "P6D-951bb1e31b72",
+      "reviewedAt": "2026-12-16",
+      "status": "transaction-order-dependency",
+      "rationale": "The approved rental contract IDs come from HADI_UNLINK_CONTRACT_IDS. Each contract acquires the advisory lock shared with payment allocation before reading its evidence.",
+      "orderingDependency": "Take each contract advisory lock in list order before locking contracts, ledger rows and payments for the unlink transaction."
     }
   ]
 }

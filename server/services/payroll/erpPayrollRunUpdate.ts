@@ -1,3 +1,4 @@
+import { runHasNativeItems } from "./runHasNativeItems";
 /**
  * ERP payroll run updates (PATCH /api/payroll/runs/:id).
  *
@@ -262,14 +263,6 @@ export interface UpdateErpPayrollRunDraftInput {
   items?: PayrollItemInput[] | null;
   date?: string | null;
   notes?: string | null;
-}
-
-async function runHasNativeItems(runId: number) {
-  const rows = await db
-    .select({ nativeSalaryZmw: erpPayrollRunItems.nativeSalaryZmw })
-    .from(erpPayrollRunItems)
-    .where(eq(erpPayrollRunItems.runId, runId));
-  return rows.some((item) => item.nativeSalaryZmw != null);
 }
 
 /** Update a DRAFT run's notes, date and items; returns the run with its items. */

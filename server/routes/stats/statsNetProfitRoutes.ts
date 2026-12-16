@@ -1,9 +1,9 @@
-import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
+import { sendManagementBaselineOpening } from "./sendManagementBaselineOpening";
 import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
 import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -38,21 +38,6 @@ function sendNetProfitError(res: Response, error: unknown): void {
   logger.error("[/api/stats/net-profit] Unhandled error:", { error });
   res.status(500).json({ message: getErrorMessage(error) });
 }
-
-/** The locked management baseline answers its own opening read exactly;
- * returns whether the response was sent. */
-async function sendManagementBaselineOpening(req: Request, res: Response): Promise<boolean> {
-  if (req.query.baselineOpening !== "1" || !req.session.currentCompanyId || typeof req.query.toDate !== "string")
-    return false;
-  const lock = await readManagementLockState(req.session.currentCompanyId);
-  if (lock?.lockedThrough !== req.query.toDate || !lock.baseline) return false;
-  res.setHeader?.("Cache-Control", "private, no-store");
-  res.json({
-    ...lock.baseline,
-    managementBaseline: { date: lock.lockedThrough, revision: lock.revision },
-  });
-  return true;
-}
 function calculateOwnersCapital(
   companyAccounts: ReadonlyArray<{ id: number; accountType: string | null; openingBalance: string | number | null }>,
   accountBalances: ReadonlyMap<number, { debit: number; credit: number }>
@@ -73,12 +58,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
     try {
       if (req.query.inventoryReconciliation === "1") {
-        try {
-          return await sendInventoryReconciliation(req, res);
-        } catch (error: unknown) {
-          logger.warn("Inventory reconciliation evidence unavailable", { error });
-          return res.status(503).json({ message: "Inventory reconciliation unavailable" });
-        }
+        return sendInventoryEvidence(req, res);
       }
       if (await sendManagementBaselineOpening(req, res)) return;
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
@@ -303,4 +283,13 @@ export function registerStatsNetProfitRoutes(app: Express) {
   });
 
   // Net Position Excel Export
+}
+
+async function sendInventoryEvidence(req: import("express").Request, res: Response) {
+  try {
+    return await sendInventoryReconciliation(req, res);
+  } catch (error: unknown) {
+    logger.warn("Inventory reconciliation evidence unavailable", { error });
+    return res.status(503).json({ message: "Inventory reconciliation unavailable" });
+  }
 }

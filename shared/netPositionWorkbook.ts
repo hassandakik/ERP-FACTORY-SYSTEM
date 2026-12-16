@@ -1,3 +1,4 @@
+import { summaryFormula } from "./summaryFormula";
 import type ExcelJS from "exceljs";
 import {
   type PositionExportAccount,
@@ -35,20 +36,6 @@ function amount(cell: ExcelJS.Cell, value: number | ExcelJS.CellFormulaValue, co
   cell.numFmt = NUM;
   style(cell, color, fill, true);
   cell.alignment = { horizontal: "right", vertical: "middle" };
-}
-
-function summaryFormula(table: string, group?: number) {
-  return (
-    "ROUND(SUMIFS(" +
-    table +
-    "[Balance USD]," +
-    table +
-    '[Include],"Yes",' +
-    table +
-    '[Account],"<>"' +
-    (group === undefined ? "" : "," + table + "[Group ID]," + group) +
-    "),2)"
-  );
 }
 
 function writeGroup(

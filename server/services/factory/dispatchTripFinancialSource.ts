@@ -1,3 +1,4 @@
+import { decimal, articleCode, signedManifestRows } from "./dispatchManifestValidation";
 import { readDispatchBalePrices } from "./dispatchBalePrices";
 import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 /**
@@ -12,14 +13,12 @@ import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendmen
  * will group the rows by ARTICLE CODE, not physical bale barcode.
  */
 import { createHash } from "node:crypto";
-import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
 import { resultRows } from "../../lib/queryResult";
 import {
   idString,
-  type Row,
   type DispatchSourceBale,
   type DispatchFinancialSourceSnapshot,
   type DispatchSourceInput,
@@ -32,36 +31,6 @@ export type {
   DispatchFinancialSourceSnapshot,
   DispatchSourceInput,
 } from "./dispatchTripFinancialSourceHelpers";
-
-function decimal(value: unknown, places: number, label: string): Decimal {
-  const str = String(value ?? "");
-  if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(str)) {
-    refuse("MANIFEST_INVALID", label + " must be a non-negative decimal");
-  }
-  const result = new MoneyDecimal(str);
-  if (!result.isFinite() || result.isNegative() || result.decimalPlaces() > places) {
-    refuse("MANIFEST_INVALID", label + " has invalid precision or amount");
-  }
-  return result;
-}
-
-function articleCode(value: unknown): string {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  if (!code || code.length > 50) refuse("ARTICLE_CODE_MISSING", "Every signed bale needs a valid article code");
-  return code;
-}
-
-function signedManifestRows(manifest: unknown): Row[] {
-  if (!Array.isArray(manifest) || manifest.length === 0) {
-    refuse("MANIFEST_UNAVAILABLE", "No saved bale-level closure manifest is available for financial posting");
-  }
-  return manifest.map((row) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) {
-      refuse("MANIFEST_INVALID", "Closure contains an invalid saved scan");
-    }
-    return row as Row;
-  });
-}
 
 /** Pure validator/fingerprint builder suitable for deterministic local tests. */
 export function createDispatchTripFinancialSource(input: DispatchSourceInput): DispatchFinancialSourceSnapshot {

@@ -1,28 +1,21 @@
+import { hasActiveBaleOrder } from "../../../services/factory/bales/hasActiveBaleOrder";
+import { restoreToStockInput } from "./restoreToStockInput";
+import { recoverBaleRecord } from "./recoverBaleRecord";
 // Extracted from ./balesCrudRoutes.ts
 import { toMoney } from "../../../lib/money";
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
 import { requireAuth, requireRole } from "../../../auth";
-import { z } from "zod";
-import { emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { validateRequest } from "../../../lib/validateRequest";
 import { adjustInventory } from "../../../inventoryHelper";
 import { createDatabaseStockMovementAdapter } from "../../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
 import { baleRemovalKey, inspectBaleRemovalCyclesTx } from "../stock/baleRemovalCycles";
 import { BaleStatusChangeRefusal } from "../../../services/factory/baleStatusPolicy";
 import { restoreLegacyDeletedBaleTx } from "./restoreLegacyDeletedBaleTx";
-import { recoverPurgedBaleRecordTx } from "../../bale-reprint-and-settings/purgedBaleRecordRecovery";
-import { reconstructLegacyMissingBaleTx } from "../../bale-reprint-and-settings/legacyMissingBaleRecovery";
-import {
-  factoryBaleProducts,
-  factoryBales,
-  customerOrderBales,
-  factoryPhysicalBaleDeletions,
-  customerOrders,
-  stockItems,
-} from "@shared/schema";
-import { eq, and, inArray, not, isNull, desc } from "drizzle-orm";
+import { factoryBaleProducts, factoryBales, factoryPhysicalBaleDeletions, stockItems } from "@shared/schema";
+import { eq, and, desc } from "drizzle-orm";
 import {
   assertNoLiveLoadingLinkOutsideLoadingStatusTx,
   assertNotOnFinalizedOrderTx,
@@ -30,25 +23,6 @@ import {
   lockPriorityScanQueueTx,
 } from "./baleStatusWriteGuards";
 import { recordBaleReentry } from "./recordBaleReentry";
-
-// The handler parses the id with parseId and keeps its own 400s.
-const restoreToStockInput = {
-  params: stringIdParams,
-  query: emptyQuery,
-  body: z.strictObject({
-    reason: z.string().optional(),
-    recoverRecordOnly: z.boolean().optional(),
-    legacyReconstruction: z
-      .strictObject({
-        locationId: z.number().int().positive(),
-        weightKg: z.string().regex(/^\d{1,10}(\.\d{1,3})?$/),
-        totalCost: z.string().regex(/^\d{1,10}(\.\d{1,7})?$/),
-        stockEntryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        confirmedExistingStock: z.literal(true),
-      })
-      .optional(),
-  }),
-} satisfies RequestSchemas;
 
 export function registerBaleRestoreToStockRoute(app: Express) {
   /**
@@ -81,36 +55,16 @@ export function registerBaleRestoreToStockRoute(app: Express) {
             .from(factoryBales)
             .where(and(eq(factoryBales.id, id), eq(factoryBales.companyId, companyId)))
             .for("update");
-          if (req.body.recoverRecordOnly === true) {
-            if (bale) {
-              throw new BaleStatusChangeRefusal(
-                "The bale record already exists. Refresh the reference before continuing.",
-                [{ id, from: bale.status, to: bale.status }]
-              );
-            }
-            const archived = await recoverPurgedBaleRecordTx(
-              tx,
+          if (req.body.recoverRecordOnly === true)
+            return recoverBaleRecord(tx, {
               companyId,
               id,
-              actorId || "unknown",
+              actorId,
               actorName,
-              reason
-            );
-            const recovered =
-              archived ??
-              (req.body.legacyReconstruction
-                ? await reconstructLegacyMissingBaleTx(
-                    tx,
-                    companyId,
-                    id,
-                    req.body.legacyReconstruction,
-                    actorId || "unknown",
-                    actorName,
-                    reason
-                  )
-                : null);
-            return recovered ? { outcome: "recovered" as const, ...recovered } : { outcome: "missing" as const };
-          }
+              reason,
+              bale,
+              legacyReconstruction: req.body.legacyReconstruction,
+            });
           if (!bale) return { outcome: "missing" as const };
           // Older deletions can have DELETED status without a timestamp.
           // The physical movement/deletion evidence below determines the restoration path.
@@ -154,20 +108,7 @@ export function registerBaleRestoreToStockRoute(app: Express) {
           }
           await assertNotOnFinalizedOrderTx(tx, companyId, "IN_STOCK", [id]);
           await assertNoLiveLoadingLinkOutsideLoadingStatusTx(tx, companyId, [id], "IN_STOCK");
-          const [activeOrder] = await tx
-            .select({ id: customerOrderBales.id })
-            .from(customerOrderBales)
-            .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-            .where(
-              and(
-                eq(customerOrderBales.baleId, id),
-                eq(customerOrders.companyId, companyId),
-                isNull(customerOrders.deletedAt),
-                not(inArray(customerOrders.status, ["CANCELLED"]))
-              )
-            )
-            .limit(1);
-          if (activeOrder) {
+          if (await hasActiveBaleOrder(tx, id, companyId)) {
             throw new BaleStatusChangeRefusal("Remove the bale from its active customer order before restoring it.", [
               { id, from: bale.status, to: "IN_STOCK" },
             ]);

@@ -1,8 +1,9 @@
+import { renderTableHeader } from "./renderTableHeader";
 // Extracted from ./BaleLedger.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
@@ -251,26 +252,6 @@ function renderCollapsibleTrigger(
         </div>
       </CardHeader>
     </CollapsibleTrigger>
-  );
-}
-
-function renderTableHeader(showSoldPrice: boolean) {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="text-xs py-2 px-3">Product</TableHead>
-        <TableHead className="text-xs py-2 px-3 text-end">Bales</TableHead>
-        <TableHead className="text-xs py-2 px-3 text-end">Weight (kg)</TableHead>
-        <TableHead className="text-xs py-2 px-3 text-end">Avg Sell/Bale</TableHead>
-        <TableHead className="text-xs py-2 px-3 text-end">Total Sell Value</TableHead>
-        {showSoldPrice && (
-          <>
-            <TableHead className="text-xs py-2 px-3 text-end">Avg Sold Rate</TableHead>
-            <TableHead className="text-xs py-2 px-3 text-end">Total Sold</TableHead>
-          </>
-        )}
-      </TableRow>
-    </TableHeader>
   );
 }
 

@@ -123,15 +123,7 @@ const findingColumns = defineLoadedTableColumns(
   }
 );
 
-export function Findings({
-  title,
-  subtitle,
-  items,
-  kind,
-  orderId,
-  filterScope,
-  canFilter,
-}: {
+export function Findings(props: {
   title: string;
   subtitle: string;
   items: BaleFinding[];
@@ -143,16 +135,16 @@ export function Findings({
   const [, navigate] = useLocation();
   const [visibleCount, setVisibleCount] = useState(30);
   const rules = useToolbarColumnRules(
-    canFilter ? items : [],
+    props.canFilter ? props.items : [],
     findingColumns,
-    JSON.stringify([filterScope, kind]),
-    "dispatch-finding-" + kind,
+    JSON.stringify([props.filterScope, props.kind]),
+    "dispatch-finding-" + props.kind,
     "Finding column filters",
     () => setVisibleCount(30)
   );
-  const shown = canFilter ? rules.filteredRows : items;
+  const shown = props.canFilter ? rules.filteredRows : props.items;
   const visible = shown.slice(0, visibleCount);
-  const icon = buildIcon(kind);
+  const icon = buildIcon(props.kind);
 
   return (
     <Card className="min-w-0 border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
@@ -161,28 +153,28 @@ export function Findings({
           <div className="flex min-w-0 items-start gap-2">
             <span className="mt-0.5">{icon}</span>
             <div>
-              <h3 className="text-sm font-bold">{title}</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+              <h3 className="text-sm font-bold">{props.title}</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">{props.subtitle}</p>
             </div>
           </div>
-          <Badge variant="secondary">{printNumber(items.length)}</Badge>
+          <Badge variant="secondary">{printNumber(props.items.length)}</Badge>
         </div>
-        {items.length === 0 ? (
+        {props.items.length === 0 ? (
           <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
             No{" "}
-            {kind === "missing"
+            {props.kind === "missing"
               ? "missing references"
-              : kind === "unexpected"
+              : props.kind === "unexpected"
                 ? "unexpected verifications"
-                : kind === "cross"
+                : props.kind === "cross"
                   ? "cross-trip allocation mismatches"
                   : "duplicate records"}{" "}
             detected.
           </div>
         ) : (
           <>
-            {canFilter && rules.controls}
-            {canFilter && rules.noMatches && (
+            {props.canFilter && rules.controls}
+            {props.canFilter && rules.noMatches && (
               <p className="text-sm text-muted-foreground">No references match the column filters.</p>
             )}
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
@@ -217,7 +209,7 @@ export function Findings({
                           <button
                             type="button"
                             className="mt-1 text-[11px] text-blue-600 underline-offset-2 hover:underline dark:text-sky-300"
-                            onClick={() => navigate(dispatchBase(orderId) + "/" + finding.dispatchId)}
+                            onClick={() => navigate(dispatchBase(props.orderId) + "/" + finding.dispatchId)}
                           >
                             Scanned on {tripLabel(finding.dispatchNumber)}
                             {finding.scannedBy ? " by " + finding.scannedBy : ""}

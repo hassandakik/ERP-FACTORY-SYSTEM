@@ -127,6 +127,9 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
     }
   });
 
+  registerSalesReport(app);
+}
+function registerSalesReport(app: Express) {
   app.get("/api/sales-report", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

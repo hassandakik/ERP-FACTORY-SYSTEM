@@ -17,13 +17,10 @@ const defaultReport = (url: string) =>
       };
 
 beforeEach(() => {
-  getReport.mockReset();
-  getReport.mockImplementation(defaultReport);
+  getReport.mockReset().mockImplementation(defaultReport);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    return new Response(JSON.stringify(getReport(url)), {
-      headers: { "content-type": "application/json" },
-    });
+    return Response.json(getReport(url));
   });
 });
 afterEach(() => vi.restoreAllMocks());

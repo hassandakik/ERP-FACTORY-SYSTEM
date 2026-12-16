@@ -189,6 +189,9 @@ export function registerBaleReprintAndSettingsRoutes(app: Express) {
   registerProductionBaleRoutes(app);
 
   // Customer Balance API Routes
+  registerCustomerAndLocationReads(app);
+}
+function registerCustomerAndLocationReads(app: Express) {
   app.get("/api/customers/:id/balance", requireAuth, async (req, res) => {
     res.set("Cache-Control", "no-store");
     try {

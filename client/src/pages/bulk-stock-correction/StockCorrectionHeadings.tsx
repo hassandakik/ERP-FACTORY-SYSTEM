@@ -16,7 +16,7 @@ export function StockCorrectionHeadings() {
   );
 }
 
-export function CorrectionFilePicker({ busy, loadFile }: { busy: boolean; loadFile: (file: File) => void }) {
+export function CorrectionFilePicker({ busy, loadFile }: { busy: boolean; loadFile: (file: File) => Promise<void> }) {
   return (
     <Input
       aria-label="Import Excel or CSV"

@@ -1,3 +1,4 @@
+import { comparisonItemColumn } from "./comparisonItemColumn";
 // Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
 import type * as React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -213,21 +214,6 @@ type PeriodLine = {
   metric: (typeof METRICS)[number];
   metricIndex: number;
 };
-
-function comparisonItemColumn(): DataTableColumn<
-  ReturnType<typeof useStockInSalesReportComparisonState>["pagedItemRows"][number]
-> {
-  return {
-    id: "item",
-    header: "Item",
-    cell: (row) => (
-      <>
-        <div className="font-medium">{row.stockItemName}</div>
-        <div className="text-xs text-muted-foreground">{row.stockItemCode}</div>
-      </>
-    ),
-  };
-}
 
 function renderStockInSalesReportComparisonSectionDiv(
   itemMetric: MetricKey,

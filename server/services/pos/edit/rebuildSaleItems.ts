@@ -36,20 +36,7 @@ export interface RebuildSaleItemsResult {
   newlyRelieved: Decimal;
 }
 
-export async function rebuildSaleItems(
-  tx: DbTransaction,
-  params: {
-    voucherId: number;
-    targetLocationId: number;
-    items: PosEditSaleItemInput[];
-    oldItemsMap: Map<number, SalesItemRow>;
-    canSellNegativeStock: boolean;
-    companyId: number;
-    canonicalRevision?: number;
-    useExactErpCost?: boolean;
-    preservedItems?: ReadonlyMap<PosEditSaleItemInput, SalesItemRow>;
-  }
-): Promise<RebuildSaleItemsResult> {
+export async function rebuildSaleItems(tx: DbTransaction, params: RebuildSaleParams): Promise<RebuildSaleItemsResult> {
   const {
     voucherId,
     targetLocationId,
@@ -78,18 +65,11 @@ export async function rebuildSaleItems(
 
     const preserved = preservedItems?.get(item);
     if (preserved) {
-      const exactRelief = toInventoryDecimal(preserved.valueMoved);
-      const costPrice = sellQty.isZero() ? toInventoryDecimal(preserved.costPrice) : exactRelief.dividedBy(sellQty);
-      await tx
-        .update(salesItems)
-        .set({
-          sellingPrice: inventoryUnitCost(effectiveSellingPrice),
-          totalSales: inventoryMoney(totalSales),
-          costPrice: inventoryUnitCost(costPrice),
-          totalCost: inventoryMoney(exactRelief),
-          profit: inventoryMoney(subtractInventoryValues(totalSales, exactRelief)),
-        })
-        .where(and(eq(salesItems.id, preserved.id), eq(salesItems.voucherId, voucherId)));
+      const exactRelief = await updatePreservedLine(tx, voucherId, preserved, {
+        sellQty,
+        effectiveSellingPrice,
+        totalSales,
+      });
       relieved = relieved.plus(exactRelief);
       grandTotal = addInventoryValues(grandTotal, totalSales);
       totalSupplierCostEdit = addInventoryValues(totalSupplierCostEdit, exactRelief);
@@ -97,12 +77,7 @@ export async function rebuildSaleItems(
       continue;
     }
 
-    const [inventoryRecord] = await tx
-      .select()
-      .from(inventory)
-      .where(and(eq(inventory.locationId, targetLocationId), eq(inventory.stockItemId, stockItemId)))
-      .limit(1);
-
+    const inventoryRecord = await readSaleInventory(tx, targetLocationId, stockItemId);
     const currentQty = toInventoryDecimal(inventoryRecord?.quantity);
 
     if (currentQty.lessThan(sellQty) && !canSellNegativeStock) {
@@ -231,4 +206,45 @@ function buildTotalSales(
       ? toInventoryDecimal(item.totalSales)
       : multiplyInventoryValues(sellQty, effectiveSellingPrice);
   return { sellQty, effectiveSellingPrice, totalSales };
+}
+
+type RebuildSaleParams = {
+  voucherId: number;
+  targetLocationId: number;
+  items: PosEditSaleItemInput[];
+  oldItemsMap: Map<number, SalesItemRow>;
+  canSellNegativeStock: boolean;
+  companyId: number;
+  canonicalRevision?: number;
+  useExactErpCost?: boolean;
+  preservedItems?: ReadonlyMap<PosEditSaleItemInput, SalesItemRow>;
+};
+async function updatePreservedLine(
+  tx: DbTransaction,
+  voucherId: number,
+  preserved: SalesItemRow,
+  { sellQty, effectiveSellingPrice, totalSales }: ReturnType<typeof buildTotalSales>
+) {
+  const exactRelief = toInventoryDecimal(preserved.valueMoved);
+  const costPrice = sellQty.isZero() ? toInventoryDecimal(preserved.costPrice) : exactRelief.dividedBy(sellQty);
+  await tx
+    .update(salesItems)
+    .set({
+      sellingPrice: inventoryUnitCost(effectiveSellingPrice),
+      totalSales: inventoryMoney(totalSales),
+      costPrice: inventoryUnitCost(costPrice),
+      totalCost: inventoryMoney(exactRelief),
+      profit: inventoryMoney(subtractInventoryValues(totalSales, exactRelief)),
+    })
+    .where(and(eq(salesItems.id, preserved.id), eq(salesItems.voucherId, voucherId)));
+  return exactRelief;
+}
+async function readSaleInventory(tx: DbTransaction, targetLocationId: number, stockItemId: number) {
+  const [inventoryRecord] = await tx
+    .select()
+    .from(inventory)
+    .where(and(eq(inventory.locationId, targetLocationId), eq(inventory.stockItemId, stockItemId)))
+    .limit(1);
+
+  return inventoryRecord;
 }

@@ -51,11 +51,7 @@ export function ExportCenter() {
   const canSendWa = canSendAllCompanyExportToWhatsApp(currentUser?.role);
 
   // Shared UI state
-  const [tab, setTab] = useHubQueryState<ExportCenterTab>({
-    key: "tab",
-    allowedValues: EXPORT_CENTER_TABS,
-    defaultValue: "daily",
-  });
+  const [tab, setTab] = useExportTab();
   const [progressOpen, setProgressOpen] = useState(false);
   const [activeJobId, setActiveJobId] = useState("");
   const [activeMode, setActiveMode] = useState<"download" | "email">("download");
@@ -263,4 +259,12 @@ export function ExportCenter() {
       )}
     </div>
   );
+}
+
+function useExportTab() {
+  return useHubQueryState<ExportCenterTab>({
+    key: "tab",
+    allowedValues: EXPORT_CENTER_TABS,
+    defaultValue: "daily",
+  });
 }

@@ -195,12 +195,6 @@ export function useRetailInventoryState() {
       <RetailLabelPrintDialog open={view.labelOpen} onOpenChange={view.setLabelOpen} items={view.labelItems} />
     </>
   );
-  const catalogFilterState = {
-    headerFilters: view.headerFilters,
-    setHeaderFilters: view.setHeaderFilters,
-    receiptFilters,
-    setReceiptFilters: view.setReceiptFilters,
-  };
   return {
     actionDialogs,
     companyKey,
@@ -210,7 +204,7 @@ export function useRetailInventoryState() {
       new URLSearchParams(catalogQueryString({ ...catalogPageValues, headerFilters: undefined })),
       receiptFilters
     ).toString(),
-    ...catalogFilterState,
+    ...extractCatalogFilters(view),
     brands,
     bulkBar,
     bulkSelecting: view.bulkSelecting,
@@ -282,5 +276,14 @@ export function useRetailInventoryState() {
     toggleVariant,
     toggleVariants,
     viewAll,
+  };
+}
+
+function extractCatalogFilters(view: ReturnType<typeof useRetailInventoryViewState>) {
+  return {
+    headerFilters: view.headerFilters,
+    setHeaderFilters: view.setHeaderFilters,
+    receiptFilters: view.receiptFilters,
+    setReceiptFilters: view.setReceiptFilters,
   };
 }

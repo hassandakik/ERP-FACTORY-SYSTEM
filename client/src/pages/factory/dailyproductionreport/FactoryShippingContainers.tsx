@@ -36,33 +36,7 @@ export default function FactoryShippingContainers() {
           allowNewOrder={Boolean(m.me?.role && !isExistingRecordReadOnlyRole(m.me.role))}
           showOrderValue={m.colVis.containerCost}
         />
-        <ShippingToolbar
-          search={m.search}
-          onSearch={m.setSearch}
-          filterStatus={m.filterStatus}
-          onFilterStatus={(value) => {
-            m.setFilterStatus(value);
-            m.setQuickMode("all");
-          }}
-          destinationFilter={m.destinationFilter}
-          onDestinationFilter={m.setDestinationFilter}
-          destinations={m.destinations}
-          shippingCompanyFilter={m.shippingCompanyFilter}
-          onShippingCompanyFilter={m.setShippingCompanyFilter}
-          shippingCompanies={m.shippingCompanies}
-          showFilters={m.showFilters}
-          onToggleFilters={() => m.setShowFilters((v) => !v)}
-          hasActiveFilters={m.hasActiveFilters}
-          colVis={m.colVis}
-          toggleCol={m.toggleCol}
-          showAllCols={m.showAllCols}
-          hiddenCount={m.hiddenCount}
-          exportMenu={
-            m.activeComplete ? (
-              <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} />
-            ) : undefined
-          }
-        />
+        {renderShippingToolbar(m)}
 
         {m.showFilters && (
           <FilterPanel
@@ -223,5 +197,37 @@ function renderShippingPageSize() {
     >
       <SelectValue />
     </SelectTrigger>
+  );
+}
+
+function renderShippingToolbar(m: ReturnType<typeof useFactoryShippingContainersModel>) {
+  return (
+    <ShippingToolbar
+      search={m.search}
+      onSearch={m.setSearch}
+      filterStatus={m.filterStatus}
+      onFilterStatus={(value) => {
+        m.setFilterStatus(value);
+        m.setQuickMode("all");
+      }}
+      destinationFilter={m.destinationFilter}
+      onDestinationFilter={m.setDestinationFilter}
+      destinations={m.destinations}
+      shippingCompanyFilter={m.shippingCompanyFilter}
+      onShippingCompanyFilter={m.setShippingCompanyFilter}
+      shippingCompanies={m.shippingCompanies}
+      showFilters={m.showFilters}
+      onToggleFilters={() => m.setShowFilters((v) => !v)}
+      hasActiveFilters={m.hasActiveFilters}
+      colVis={m.colVis}
+      toggleCol={m.toggleCol}
+      showAllCols={m.showAllCols}
+      hiddenCount={m.hiddenCount}
+      exportMenu={
+        m.activeComplete ? (
+          <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} />
+        ) : undefined
+      }
+    />
   );
 }

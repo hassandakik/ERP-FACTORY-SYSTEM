@@ -49,11 +49,7 @@ export function useSalesReportLegacyData() {
   });
 
   // Resolve selected group names (for multi-company query)
-  const selectedStockGroupNames = useMemo(
-    () => stockGroups.filter((g) => selectedStockGroups.includes(String(g.id))).map((g) => g.name as string),
-    [stockGroups, selectedStockGroups]
-  );
-
+  const selectedStockGroupNames = useSelectedGroupNames(stockGroups, selectedStockGroups);
   // Wave 4 heavy-read path: the interactive list requests only SQL-aggregated
   // summary rows. Raw sale lines are fetched only for explicit export/drill-down.
   const singleSummaryParams = new URLSearchParams();
@@ -175,4 +171,11 @@ function useSalesReportQuery() {
   return useQuery<ApiListRow[]>({
     queryKey: [API.locations.list.path],
   });
+}
+
+function useSelectedGroupNames(stockGroups: ApiListRow[], selectedStockGroups: string[]) {
+  return useMemo(
+    () => stockGroups.filter((g) => selectedStockGroups.includes(String(g.id))).map((g) => g.name as string),
+    [stockGroups, selectedStockGroups]
+  );
 }

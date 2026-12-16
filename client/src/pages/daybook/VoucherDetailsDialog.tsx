@@ -36,40 +36,9 @@ import { projectGcOwnerWithdrawalForDisplay } from "./voucherGcOwnerWithdrawalDi
 import { API } from "@/lib/api/endpoints";
 import { renderSalesVoucherEntries, renderVoucherDetailsDialogDiv } from "./salesVoucherDetails";
 
-export function VoucherDetailsDialog({
-  open,
-  onOpenChange,
-  onCloseForFxCorrection,
-  onFxCorrectionClosed,
-  crossCompanyPreview,
-  selectedVoucher,
-  viewEntriesLoading,
-  viewVoucherEntries,
-  isStockTransferVoucher,
-  voucherRevisions,
-  revisionsLoading,
-  revisionsError,
-  revisionsErrorMessage,
-  retryVoucherRevisions,
-  formatAmount,
-  formatDisplayDate,
-  formatDisplayTime,
-  cashAccountBalance,
-  entryBalances,
-  purchaseOrderData,
-  poSupplierBalance,
-  selectedDialogRow,
-  setSelectedDialogRow,
-  viewProfitFilter,
-  setViewProfitFilter,
-  user,
-  handleEdit,
-  canEdit,
-  navigate,
-  employees = [],
-  ledgerAccounts = [],
-  bankAccounts = [],
-}: VoucherDetailsDialogProps) {
+export function VoucherDetailsDialog(props: VoucherDetailsDialogProps) {
+  const { selectedVoucher } = props;
+  const { employees = [], ledgerAccounts = [], bankAccounts = [] } = props;
   const appMode = useAppMode();
   const language = useApplicationLanguageCode();
   const company = useOptionalCompany()?.selectedCompany;
@@ -86,23 +55,27 @@ export function VoucherDetailsDialog({
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: !!selectedVoucher?.id && isStockTransferType && open && !crossCompanyPreview,
+    enabled: !!selectedVoucher?.id && isStockTransferType && props.open && !props.crossCompanyPreview,
     staleTime: 30_000,
   });
 
-  const transferDetail = crossCompanyPreview ? crossCompanyPreview.transferData : (voucherDetail?.transferData ?? null);
+  const transferDetail = props.crossCompanyPreview
+    ? props.crossCompanyPreview.transferData
+    : (voucherDetail?.transferData ?? null);
 
   if (!selectedVoucher) return null;
 
   const retailSaleId =
-    !crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
+    !props.crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
   const retailPurchaseId =
-    !crossCompanyPreview && company?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal")
+    !props.crossCompanyPreview &&
+    company?.companyType === "retail" &&
+    !hasRolePermission(props.user?.role, "pos.terminal")
       ? retailPurchaseIdFromVoucher(selectedVoucher)
       : null;
-  const localNote = !crossCompanyPreview && showVoucherNoteItems(company?.code, selectedVoucher.voucherType);
-  const ownerNoteItems = crossCompanyPreview?.noteItems;
+  const localNote = !props.crossCompanyPreview && showVoucherNoteItems(company?.code, selectedVoucher.voucherType);
+  const ownerNoteItems = props.crossCompanyPreview?.noteItems;
   const showNoteItems = localNote || ownerNoteItems !== undefined;
   // The writer historically used "for customer return" as a default in both directions.
   const description =
@@ -111,16 +84,16 @@ export function VoucherDetailsDialog({
     selectedVoucher.description === "Debit Note for customer return"
       ? voucherNoteLabels.stockIssued[language]
       : selectedVoucher.description;
-  const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
+  const isPOSUser = !props.user || hasRolePermission(props.user?.role, "pos.terminal");
   const isJournalTransfer = () =>
     selectedVoucher.voucherType === "Journal" &&
     ((selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (") ||
       (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for "));
   const isAutomaticFx = isJournalTransfer();
   const mayCorrectFx =
-    !crossCompanyPreview &&
+    !props.crossCompanyPreview &&
     isAutomaticFx &&
-    (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner"));
+    (hasRolePermission(props.user?.role, "company.admin") || hasRolePermission(props.user?.role, "company.owner"));
   const resolveEntryName = createEntryNameResolver(employees, ledgerAccounts, bankAccounts);
   const isInvoiceLike =
     selectedVoucher.voucherType === "Purchase" ||
@@ -129,11 +102,11 @@ export function VoucherDetailsDialog({
   const isSalesLike = selectedVoucher.voucherType === "Sales" || selectedVoucher.voucherType === "POS";
   const gcOwnerWithdrawalPresentation =
     selectedVoucher.voucherType === "Journal"
-      ? projectGcOwnerWithdrawalForDisplay(viewVoucherEntries, entryBalances)
-      : { entries: viewVoucherEntries, entryBalances };
+      ? projectGcOwnerWithdrawalForDisplay(props.viewVoucherEntries, props.entryBalances)
+      : { entries: props.viewVoucherEntries, entryBalances: props.entryBalances };
 
   const renderVoucherEntries = () =>
-    viewEntriesLoading ? (
+    props.viewEntriesLoading ? (
       <div className="space-y-2">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
@@ -143,30 +116,30 @@ export function VoucherDetailsDialog({
       <div className="border rounded-lg overflow-hidden">
         {selectedVoucher.voucherType === "Purchase" ? (
           <PurchaseVoucherEntries
-            viewVoucherEntries={viewVoucherEntries}
-            purchaseOrderData={purchaseOrderData}
-            readOnlyPreview={!!crossCompanyPreview}
-            poSupplierBalance={poSupplierBalance}
+            viewVoucherEntries={props.viewVoucherEntries}
+            purchaseOrderData={props.purchaseOrderData}
+            readOnlyPreview={!!props.crossCompanyPreview}
+            poSupplierBalance={props.poSupplierBalance}
             showAccountingEntries={
               (appMode === "properties" || company?.companyType === "properties") &&
-              !hasRolePermission(user?.currentRole, "pos.terminal")
+              !hasRolePermission(props.user?.currentRole, "pos.terminal")
             }
-            entryBalances={entryBalances}
+            entryBalances={props.entryBalances}
             isPOSUser={isPOSUser}
-            formatAmount={formatAmount}
-            onOpenChange={onOpenChange}
-            navigate={navigate}
+            formatAmount={props.formatAmount}
+            onOpenChange={props.onOpenChange}
+            navigate={props.navigate}
           />
         ) : isSalesLike ? (
           renderSalesVoucherEntries(
-            viewVoucherEntries,
-            viewProfitFilter,
+            props.viewVoucherEntries,
+            props.viewProfitFilter,
             isPOSUser,
-            cashAccountBalance,
-            entryBalances,
-            selectedDialogRow,
-            setSelectedDialogRow,
-            formatAmount
+            props.cashAccountBalance,
+            props.entryBalances,
+            props.selectedDialogRow,
+            props.setSelectedDialogRow,
+            props.formatAmount
           )
         ) : (
           <LedgerVoucherEntries
@@ -175,32 +148,32 @@ export function VoucherDetailsDialog({
             isPOSUser={isPOSUser}
             isStockTransferType={isStockTransferType}
             transferDetail={transferDetail}
-            cashAccountBalance={cashAccountBalance}
+            cashAccountBalance={props.cashAccountBalance}
             entryBalances={gcOwnerWithdrawalPresentation.entryBalances}
-            formatAmount={formatAmount}
+            formatAmount={props.formatAmount}
             resolveEntryName={resolveEntryName}
-            user={user}
+            user={props.user}
           />
         )}
       </div>
     );
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={props.open} onOpenChange={props.onOpenChange}>
         <DialogContent className="w-full max-w-[95vw] md:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Voucher Details</DialogTitle>
             <DialogDescription>
               {selectedVoucher.voucherType === "Purchase"
                 ? "View voucher information"
-                : `${selectedVoucher.voucherNumber} — ${formatDisplayDate(selectedVoucher.voucherDate)}`}
+                : `${selectedVoucher.voucherNumber} — ${props.formatDisplayDate(selectedVoucher.voucherDate)}`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
             {isInvoiceLike ? (
               <InvoiceVoucherSummary
-                formatDisplayDate={formatDisplayDate}
+                formatDisplayDate={props.formatDisplayDate}
                 selectedVoucher={selectedVoucher}
                 isSalesLike={isSalesLike}
               />
@@ -215,35 +188,36 @@ export function VoucherDetailsDialog({
                 <div className="space-y-1 md:text-end">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
                   <p className="text-sm font-mono">
-                    {formatDisplayDate(selectedVoucher.createdAt)} {formatDisplayTime(selectedVoucher.createdAt)}
+                    {props.formatDisplayDate(selectedVoucher.createdAt)}{" "}
+                    {props.formatDisplayTime(selectedVoucher.createdAt)}
                   </p>
                 </div>
               </div>
             )}
 
-            {open && localNote && company && (
+            {props.open && localNote && company && (
               <LocalVoucherNoteItems
                 companyId={company.id}
                 voucherId={selectedVoucher.id}
                 voucherType={selectedVoucher.voucherType}
               />
             )}
-            {open && ownerNoteItems && (
+            {props.open && ownerNoteItems && (
               <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
             )}
 
-            {open && company && retailSaleId !== null && (
+            {props.open && company && retailSaleId !== null && (
               <RetailSaleVoucherDetails
                 key={`${company.id}:${selectedVoucher.id}`}
                 companyId={company.id}
                 voucherId={selectedVoucher.id}
                 saleId={retailSaleId}
-                currency={viewVoucherEntries.find((entry) => entry.transactionCurrency)?.transactionCurrency}
+                currency={props.viewVoucherEntries.find((entry) => entry.transactionCurrency)?.transactionCurrency}
                 locationName={selectedVoucher.locationName}
               />
             )}
 
-            {open && company && retailPurchaseId !== null && (
+            {props.open && company && retailPurchaseId !== null && (
               <RetailSupplierReceiptDetails
                 key={`${company.id}:${retailPurchaseId}`}
                 companyId={company.id}
@@ -256,50 +230,50 @@ export function VoucherDetailsDialog({
                 showNoteItems,
                 language,
                 isRetailSale,
-                viewEntriesLoading,
+                props.viewEntriesLoading,
                 isSalesLike,
                 isPOSUser,
-                viewProfitFilter,
-                setViewProfitFilter
+                props.viewProfitFilter,
+                props.setViewProfitFilter
               )}
 
               {renderVoucherEntries()}
 
-              {!crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
+              {!props.crossCompanyPreview && appMode === "erp" && <VoucherCostCenters voucherId={selectedVoucher.id} />}
 
-              {isStockTransferVoucher && (
+              {props.isStockTransferVoucher && (
                 <VoucherRevisionHistory
-                  voucherRevisions={voucherRevisions}
-                  revisionsLoading={revisionsLoading}
-                  revisionsError={revisionsError}
-                  revisionsErrorMessage={revisionsErrorMessage}
-                  retryVoucherRevisions={retryVoucherRevisions}
+                  voucherRevisions={props.voucherRevisions}
+                  revisionsLoading={props.revisionsLoading}
+                  revisionsError={props.revisionsError}
+                  revisionsErrorMessage={props.revisionsErrorMessage}
+                  retryVoucherRevisions={props.retryVoucherRevisions}
                 />
               )}
             </div>
           </div>
 
-          {crossCompanyPreview && (
+          {props.crossCompanyPreview && (
             <div className="flex justify-end">
-              <Button variant="outline" onClick={crossCompanyPreview.onOpenOwnerDaybook}>
+              <Button variant="outline" onClick={props.crossCompanyPreview.onOpenOwnerDaybook}>
                 Open in owner’s Daybook
               </Button>
             </div>
           )}
           <VoucherDetailsDialogFooter
-            onOpenChange={onOpenChange}
+            onOpenChange={props.onOpenChange}
             mayCorrectFx={mayCorrectFx}
             startFxCorrection={() => {
-              if (onCloseForFxCorrection) onCloseForFxCorrection();
-              else onOpenChange(false);
+              if (props.onCloseForFxCorrection) props.onCloseForFxCorrection();
+              else props.onOpenChange(false);
               setCorrectFxOpen(true);
             }}
             isAutomaticFx={isAutomaticFx}
-            canEdit={canEdit}
+            canEdit={props.canEdit}
             selectedVoucher={selectedVoucher}
-            purchaseOrderData={purchaseOrderData}
-            navigate={navigate}
-            handleEdit={handleEdit}
+            purchaseOrderData={props.purchaseOrderData}
+            navigate={props.navigate}
+            handleEdit={props.handleEdit}
           />
         </DialogContent>
       </Dialog>
@@ -308,7 +282,7 @@ export function VoucherDetailsDialog({
           open={correctFxOpen}
           onOpenChange={(open) => {
             setCorrectFxOpen(open);
-            if (!open) onFxCorrectionClosed?.();
+            if (!open) props.onFxCorrectionClosed?.();
           }}
           voucher={selectedVoucher}
           sameDateByDefault={company?.code === "ZM"}

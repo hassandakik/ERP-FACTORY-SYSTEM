@@ -1,12 +1,11 @@
+import { verifyStockSourcesTx } from "./verifyStockSourcesTx";
 import { and, eq } from "drizzle-orm";
 import { retailStockOperations, retailStockMovements } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { loadSackPosSourcesTx, bookedTrackedCostTx, findOriginalAllocation } from "./retailSackPosStockTx";
 import { planSackStockRemoval, type AvailableRange } from "./retail-sack-custody/retailSackPosAllocation.mjs";
-import { verifySackCustodyTx, activeSackInventoryAccountTx } from "./retail-sack-custody/retailSackCustody";
-import { assertPriorSackOffloadsTx } from "./retail-sack-custody/assertPriorSackOffloadsTx";
-import { assertSubmittedSackAssetTx } from "./retail-sack-custody/assertSubmittedSackAssetTx";
+import { activeSackInventoryAccountTx } from "./retail-sack-custody/retailSackCustody";
 import { exactSackRangeValue } from "./retail-sack-custody/retailSackBatchModel";
 import { lockInventoryRowExact, setSackInventoryQuantity } from "./retailStockLedger";
 import { projectStockReceipt } from "./retail-sack-custody/retailSackReceiptProjection.mjs";
@@ -40,14 +39,6 @@ async function hasCustodyToReverseTx(tx: DbTransaction, p: Request) {
     )
     .limit(1);
   return !!old;
-}
-
-async function verifyStockSourcesTx(tx: DbTransaction, companyId: number, sources: Sources) {
-  for (const source of [...new Map(sources.map((s) => [s.id, s])).values()]) {
-    await assertSubmittedSackAssetTx(tx, companyId, source.id, source.metadata, source.sack.receivingAccountId);
-    await assertPriorSackOffloadsTx(tx, companyId, source.id, source.sack);
-    await verifySackCustodyTx(tx, companyId, source.sack);
-  }
 }
 
 async function applyStockGainTx(tx: DbTransaction, p: Extract<Request, { kind: "adjust" }>, stock: Stock, q: number) {

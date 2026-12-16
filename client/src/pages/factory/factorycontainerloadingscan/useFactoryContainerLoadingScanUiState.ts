@@ -54,11 +54,7 @@ export function useFactoryContainerLoadingScanUiState() {
   const [finalizeDate, setFinalizeDate] = useState(toIsoLocalDate(new Date()));
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"detailed" | "condensed">("detailed");
-  const [lastScannedRef, setLastScannedRef] = useState<{
-    baleReference: string;
-    baleName: string;
-    articleCode: string;
-  } | null>(null);
+  const [lastScannedRef, setLastScannedRef] = useState<ScannedBale | null>(null);
   const [showLastScannedPopup, setShowLastScannedPopup] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [importMode, setImportMode] = useState<"articleCode" | "refNumber">("articleCode");
@@ -268,3 +264,9 @@ function useLoadingCustomer(customerId: number | null) {
     gcTime: 30 * 60000,
   });
 }
+
+type ScannedBale = {
+  baleReference: string;
+  baleName: string;
+  articleCode: string;
+};

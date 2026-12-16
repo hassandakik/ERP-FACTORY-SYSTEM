@@ -58,19 +58,7 @@ type LinkedLineUpdate = {
 /** Line prices can be edited from either involved company, with a mandatory version check. */
 export async function editLinkedTrade(input: LinkedTradeEditInput, identity: EditIdentity) {
   const trade = await assertTradeAccess(input.tradeId, identity);
-  postingDay(input.postingDate);
-  validateRequestKey(input.requestKey);
-  if (
-    !Number.isSafeInteger(input.expectedVersion) ||
-    input.expectedVersion < 1 ||
-    !input.reason?.trim() ||
-    input.reason.length > 1000 ||
-    !Array.isArray(input.lines) ||
-    input.lines.length === 0 ||
-    input.lines.length > 3000
-  ) {
-    rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
-  }
+  validateTradeEdit(input);
   const replacementRequested = input.lines.some((line) => line.replacementStockItemId !== undefined);
   const replacementFingerprint = replacementRequested ? auditDigest(input) : null;
   return withTradeScope(identity, [trade.sourceCompanyId, trade.destinationCompanyId], () =>
@@ -275,4 +263,20 @@ function buildTotal(edited: import("./tradeSyncLoadTradeTx").LinkedLineEdit) {
       return rejectEdit(String(e), "IC_EDIT_INPUT", 422);
     }
   })();
+}
+
+function validateTradeEdit(input: LinkedTradeEditInput) {
+  postingDay(input.postingDate);
+  validateRequestKey(input.requestKey);
+  if (
+    !Number.isSafeInteger(input.expectedVersion) ||
+    input.expectedVersion < 1 ||
+    !input.reason?.trim() ||
+    input.reason.length > 1000 ||
+    !Array.isArray(input.lines) ||
+    input.lines.length === 0 ||
+    input.lines.length > 3000
+  ) {
+    rejectEdit("Complete linked lines, an expected version and a reason are required", "IC_EDIT_INPUT", 422);
+  }
 }

@@ -93,60 +93,20 @@ export function ProductColorPills({
 export function useBaleProductsView1State({ model }: { model: Model }) {
   const mhd = useFactoryMhdView();
   const { selectedCompany } = useCompany();
-  const {
-    setCreateDialogOpen,
-    designColors,
-    colorUpdateMutation,
-    condensedView,
-    expandedGroups,
-    setEditingProduct,
-    selectedIds,
-    setSelectedIds,
-    showHidden,
-    setShowHidden,
-    showZeroPrice,
-    setShowZeroPrice,
-    showNoColor,
-    setShowNoColor,
-    filterCategoryId,
-    filterSource,
-    sources,
-    setFilterCategoryId,
-    setFilterSource,
-    filterWeight,
-    setFilterWeight,
-    searchQuery,
-    setSearchQuery,
-    isAdmin,
-    hideAvgRate,
-    hideSellingPriceBP,
-    isLoading,
-    categories,
-    categoryMap,
-    noColorCount,
-    distinctWeights,
-    activeProducts,
-    hiddenProducts,
-    toggleSelectId,
-    toggleSelectAll,
-    bulkToggleActiveMutation,
-    toggleGroup,
-    groupedProducts,
-    canChangeExistingRecords,
-    canCreate,
-  } = model;
-  const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
-    rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
-  const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
+
+  const categoryRows = (rows: NonNullable<typeof model.activeProducts>) =>
+    rows.map((row) => ({ ...row, filterCategory: row.categoryId ? model.categoryMap.get(row.categoryId) : undefined }));
+  const defaultActiveRows = mhd.sortRows(categoryRows(model.activeProducts ?? []), (product) => product.articleCode);
   const scope = JSON.stringify([
     "factory-bale-products",
     selectedCompany?.id,
     selectedCompany?.role,
-    hideAvgRate,
-    hideSellingPriceBP,
+    model.hideAvgRate,
+    model.hideSellingPriceBP,
   ]);
   const visibleFields = activeBaleProductColumns.fields.filter(
-    (field) => !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP)
+    (field) =>
+      !(field === "productionPrice" && model.hideAvgRate) && !(field === "sellingPrice" && model.hideSellingPriceBP)
   );
   const visibleColumns = defineLoadedTableColumns(
     visibleFields,
@@ -159,67 +119,71 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
     visibleColumns,
     `${scope}:active`,
     "bale-products-active",
-    () => setSelectedIds(new Set())
+    () => model.setSelectedIds(new Set())
   );
   const hiddenHeaders = useLoadedTableColumnMenus(
-    categoryRows(hiddenProducts ?? []),
+    categoryRows(model.hiddenProducts ?? []),
     hiddenBaleProductColumns,
     `${scope}:hidden`,
     "bale-products-hidden",
-    () => setSelectedIds(new Set())
+    () => model.setSelectedIds(new Set())
   );
   const displayedActiveProducts = activeHeaders.filteredRows;
   const displayedHiddenProducts = hiddenHeaders.filteredRows;
-  const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
-  const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
-  const canEditProducts = isAdmin && canChangeExistingRecords;
-  const openCreateDialog = buildOpenCreateDialog(canCreate, setCreateDialogOpen);
+  const selectedActiveIds = Array.from(model.selectedIds).filter((id) =>
+    displayedActiveProducts.some((p) => p.id === id)
+  );
+  const selectedHiddenIds = Array.from(model.selectedIds).filter((id) =>
+    displayedHiddenProducts.some((p) => p.id === id)
+  );
+  const canEditProducts = model.isAdmin && model.canChangeExistingRecords;
+  const openCreateDialog = buildOpenCreateDialog(model.canCreate, model.setCreateDialogOpen);
   return {
     activeProducts: displayedActiveProducts,
     activeHeaders,
-    bulkToggleActiveMutation,
-    canChangeExistingRecords,
+    bulkToggleActiveMutation: model.bulkToggleActiveMutation,
+    canChangeExistingRecords: model.canChangeExistingRecords,
     canEditProducts,
-    categories,
-    categoryMap,
-    colorUpdateMutation,
-    condensedView,
-    designColors,
-    distinctWeights,
-    expandedGroups,
-    filterCategoryId,
-    filterSource,
-    sources,
-    filterWeight,
-    groupedProducts,
+    categories: model.categories,
+    categoryMap: model.categoryMap,
+    colorUpdateMutation: model.colorUpdateMutation,
+    condensedView: model.condensedView,
+    designColors: model.designColors,
+    distinctWeights: model.distinctWeights,
+    expandedGroups: model.expandedGroups,
+    filterCategoryId: model.filterCategoryId,
+    filterSource: model.filterSource,
+    sources: model.sources,
+    filterWeight: model.filterWeight,
+    groupedProducts: model.groupedProducts,
     hiddenProducts: displayedHiddenProducts,
-    hiddenTotalCount: hiddenProducts?.length ?? 0,
+    hiddenTotalCount: model.hiddenProducts?.length ?? 0,
     hiddenHeaders,
-    hideAvgRate,
-    hideSellingPriceBP,
-    isLoading,
+    hideAvgRate: model.hideAvgRate,
+    hideSellingPriceBP: model.hideSellingPriceBP,
+    isLoading: model.isLoading,
     mhd,
-    noColorCount,
+    noColorCount: model.noColorCount,
     openCreateDialog,
-    searchQuery,
+    searchQuery: model.searchQuery,
     selectedActiveIds,
     selectedHiddenIds,
-    selectedIds,
-    setEditingProduct,
-    setFilterCategoryId,
-    setFilterSource,
-    setFilterWeight,
-    setSearchQuery,
-    setSelectedIds,
-    setShowHidden,
-    setShowNoColor,
-    setShowZeroPrice,
-    showHidden,
-    showNoColor,
-    showZeroPrice,
-    toggleGroup,
-    toggleSelectAll,
-    toggleSelectId,
+    selectedIds: model.selectedIds,
+    setEditingProduct: model.setEditingProduct,
+    setFilterCategoryId: model.setFilterCategoryId,
+    setFilterSource: model.setFilterSource,
+    setFilterWeight: model.setFilterWeight,
+    setSearchQuery: model.setSearchQuery,
+    setSelectedIds: model.setSelectedIds,
+    setShowHidden: model.setShowHidden,
+    setShowNoColor: model.setShowNoColor,
+    setShowZeroPrice: model.setShowZeroPrice,
+    showHidden: model.showHidden,
+    showNoColor: model.showNoColor,
+    showZeroPrice: model.showZeroPrice,
+    toggleGroup: model.toggleGroup,
+    toggleSelectAll: model.toggleSelectAll,
+    toggleSelectId: model.toggleSelectId,
   };
 }
 

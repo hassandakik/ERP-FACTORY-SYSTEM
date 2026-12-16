@@ -232,6 +232,9 @@ export function registerOrderDetailRoutes(app: Express) {
     }
   });
 
+  registerOrderUpdate(app);
+}
+function registerOrderUpdate(app: Express) {
   app.patch(
     "/api/factory/customer-orders/:id/hidden",
     requireAuth,

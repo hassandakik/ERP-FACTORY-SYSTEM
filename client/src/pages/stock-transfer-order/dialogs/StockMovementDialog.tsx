@@ -42,26 +42,9 @@ type StockMovementDialogProps = {
   setHistoryPeriod: Dispatch<SetStateAction<PeriodFilterValue>>;
 };
 
-export function StockMovementDialog({
-  formatAmount,
-  historyData,
-  historyDialogOpen,
-  historyItem,
-  historyLoading,
-  historyLocation,
-  historyPeriod,
-  matrixRef,
-  navigate,
-  setDetailDirection,
-  setDetailMonth,
-  setDetailMonthName,
-  setDetailOpen,
-  setDetailYear,
-  setHistoryDialogOpen,
-  setHistoryPeriod,
-}: StockMovementDialogProps) {
+export function StockMovementDialog(props: StockMovementDialogProps) {
   const mobileCards = useMobileCardTable();
-  const typedHistoryData = historyData as StockMovementSummaryData | undefined;
+  const typedHistoryData = props.historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
   const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] =
     buildStockMovementDialogColumns();
@@ -79,11 +62,11 @@ export function StockMovementDialog({
     monthlyData,
     allowedColumns,
     JSON.stringify([
-      historyItem?.id,
-      historyLocation?.id,
-      historyPeriod.fromDate,
-      historyPeriod.toDate,
-      historyDialogOpen,
+      props.historyItem?.id,
+      props.historyLocation?.id,
+      props.historyPeriod.fromDate,
+      props.historyPeriod.toDate,
+      props.historyDialogOpen,
     ]),
     "transfer-movement-monthly"
   );
@@ -94,32 +77,32 @@ export function StockMovementDialog({
     value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const formatRate = (value: number) =>
     value === 0 ? "—" : formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const formatValue = (value: number) => (value === 0 ? "—" : formatAmount(value));
+  const formatValue = (value: number) => (value === 0 ? "—" : props.formatAmount(value));
 
   return (
     <Dialog
-      open={historyDialogOpen}
+      open={props.historyDialogOpen}
       onOpenChange={(open) => {
-        setHistoryDialogOpen(open);
-        if (!open) setTimeout(() => matrixRef.current?.focus(), 50);
+        props.setHistoryDialogOpen(open);
+        if (!open) setTimeout(() => props.matrixRef.current?.focus(), 50);
       }}
     >
       <DialogContent className="max-w-7xl w-[95vw] flex flex-col" style={{ maxHeight: "90vh" }}>
         <DialogHeader>
-          <DialogTitle>Stock Movement — {historyItem?.name}</DialogTitle>
+          <DialogTitle>Stock Movement — {props.historyItem?.name}</DialogTitle>
           <DialogDescription className="flex items-center gap-1.5 text-sm">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
-            {historyLocation?.name}
+            {props.historyLocation?.name}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex justify-end shrink-0 pb-1">
-          <PeriodFilter value={historyPeriod} onChange={setHistoryPeriod} />
+          <PeriodFilter value={props.historyPeriod} onChange={props.setHistoryPeriod} />
         </div>
 
-        {!historyLoading && typedHistoryData && <StockReportColumnControls menus={menus} allSurfaces />}
+        {!props.historyLoading && typedHistoryData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {historyLoading ? (
+          {props.historyLoading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3, 4].map((value) => (
                 <Skeleton key={value} className="h-9 w-full" />
@@ -165,11 +148,11 @@ export function StockMovementDialog({
                         {...activationProps(
                           () => {
                             if (month.inwardQty <= 0) return;
-                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                            setDetailMonth(month.month);
-                            setDetailMonthName(month.monthName);
-                            setDetailDirection("in");
-                            setDetailOpen(true);
+                            props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
+                            props.setDetailMonth(month.month);
+                            props.setDetailMonthName(month.monthName);
+                            props.setDetailDirection("in");
+                            props.setDetailOpen(true);
                           },
                           { role: null }
                         )}
@@ -188,11 +171,11 @@ export function StockMovementDialog({
                         {...activationProps(
                           () => {
                             if (month.outwardQty <= 0) return;
-                            setDetailYear(parseInt(historyPeriod.fromDate.slice(0, 4)));
-                            setDetailMonth(month.month);
-                            setDetailMonthName(month.monthName);
-                            setDetailDirection("out");
-                            setDetailOpen(true);
+                            props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
+                            props.setDetailMonth(month.month);
+                            props.setDetailMonthName(month.monthName);
+                            props.setDetailDirection("out");
+                            props.setDetailOpen(true);
                           },
                           { role: null }
                         )}
@@ -262,7 +245,7 @@ export function StockMovementDialog({
           )}
         </div>
 
-        {renderButtonHistoryClose(setHistoryDialogOpen, historyLocation, historyItem, navigate)}
+        {renderButtonHistoryClose(props.setHistoryDialogOpen, props.historyLocation, props.historyItem, props.navigate)}
       </DialogContent>
     </Dialog>
   );

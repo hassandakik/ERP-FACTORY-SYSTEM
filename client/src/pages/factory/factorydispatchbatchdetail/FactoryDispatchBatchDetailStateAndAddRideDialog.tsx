@@ -1,3 +1,4 @@
+import { useAuditScans } from "./useAuditScans";
 // Extracted from ./useFactoryDispatchBatchDetailState.tsx
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { visibleTabInterval } from "@/lib/queryPolicies";
@@ -206,25 +207,6 @@ export function useFactoryDispatchBatchDetailState() {
     setShowBales,
     showBales,
   };
-}
-
-function useAuditScans(
-  batchId: number | null,
-  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
-  me: { role: string } | undefined,
-  showBales: boolean,
-  isDeveloper: boolean
-) {
-  return useQuery<AuditScan[]>({
-    queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id, me?.role ?? null),
-    placeholderData: () => undefined,
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled: Boolean(selectedCompany?.id) && !!batchId && showBales && isDeveloper,
-  });
 }
 
 export function FactoryDispatchAddRideDialog({

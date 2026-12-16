@@ -1,3 +1,4 @@
+import { positiveId } from "./positiveId";
 import {
   hasClosedPosCorrectionHistoryTx,
   isClosedPosCorrectionVoucher,
@@ -38,14 +39,6 @@ export type {
   VoucherReversalLoader,
   ExactVoucherReversalRequest,
 } from "./voucherReversalTypes";
-
-function positiveId(value: unknown, field: string): number {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new PostingValidationError("VOUCHER_REVERSAL_INVALID", `${field} must be a positive integer`);
-  }
-  return id;
-}
 
 function requiredText(value: unknown, field: string): string {
   const text = String(value ?? "").trim();

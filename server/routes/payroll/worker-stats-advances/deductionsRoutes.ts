@@ -128,6 +128,9 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   // ─── Worker Deductions CRUD ───────────────────────────────────────────────
 
   // GET /api/factory/worker-deductions - All deductions for company (joined with worker name)
+  registerFactoryDeductions(app);
+}
+function registerFactoryDeductions(app: Express) {
   app.get("/api/factory/worker-deductions", requireAuth, async (req: Request, res: Response) => {
     try {
       const companyId = getFactoryCompanyId(req);

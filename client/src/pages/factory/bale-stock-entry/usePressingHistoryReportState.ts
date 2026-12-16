@@ -87,13 +87,7 @@ export function usePressingHistoryReportState({
   const onHourlyData = useCallback((data: PressingHourlySnapshot | undefined, sourceCompanyId: number) => {
     setHourlySnapshot({ companyId: sourceCompanyId, data });
   }, []);
-  const hasInvalidPeriod = () =>
-    Boolean(
-      filters.from &&
-      filters.to &&
-      (filters.from > filters.to ||
-        (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
-    );
+  const hasInvalidPeriod = () => invalidPressingPeriod(filters);
   const { options, key, invalidDates } = usePressingOptions(hasInvalidPeriod, companyId, userId, active);
   useEffect(() => {
     const day = options.data?.serverToday;
@@ -105,22 +99,15 @@ export function usePressingHistoryReportState({
     if (options.data?.serverToday) setHourlyDay(options.data.serverToday);
   }, [companyId, options.data?.serverToday]);
 
-  const baseReport = useQuery({
-    queryKey: [...key, { ...filters, page: 1 }],
-    enabled: active && !invalidDates,
-    queryFn: () => fetchPressingReport({ ...filters, page: 1 }),
-    staleTime: 0,
-    refetchInterval: active ? 30000 : false,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-  });
-  const history = useQuery({
-    queryKey: [...key, "complete-history", { ...filters, page: 1 }, headerFilters],
-    enabled: active && historyExpanded && !invalidDates,
-    queryFn: ({ signal }) => fetchCompletePressingReport(filters, companyId, headerFilters, signal),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-  });
+  const { baseReport, history } = useReportQueries(
+    key,
+    filters,
+    active,
+    invalidDates,
+    historyExpanded,
+    companyId,
+    headerFilters
+  );
   const fullReport = history.isError || invalidDates ? undefined : history.data;
   const actualPage = Math.min(filters.page, Math.max(1, Math.ceil((fullReport?.total ?? 0) / filters.limit)));
   const report = historyExpanded
@@ -263,4 +250,40 @@ function useAllConfirmed(
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
+}
+function useReportQueries(
+  key: readonly unknown[],
+  filters: PressingReportFilters,
+  active: boolean,
+  invalidDates: boolean,
+  historyExpanded: boolean,
+  companyId: number,
+  headerFilters: Parameters<typeof fetchCompletePressingReport>[2]
+) {
+  const baseReport = useQuery({
+    queryKey: [...key, { ...filters, page: 1 }],
+    enabled: active && !invalidDates,
+    queryFn: () => fetchPressingReport({ ...filters, page: 1 }),
+    staleTime: 0,
+    refetchInterval: active ? 30000 : false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+  const history = useQuery({
+    queryKey: [...key, "complete-history", { ...filters, page: 1 }, headerFilters],
+    enabled: active && historyExpanded && !invalidDates,
+    queryFn: ({ signal }) => fetchCompletePressingReport(filters, companyId, headerFilters, signal),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  return { baseReport, history };
+}
+
+function invalidPressingPeriod(filters: PressingReportFilters) {
+  return Boolean(
+    filters.from &&
+    filters.to &&
+    (filters.from > filters.to ||
+      (filters.from === filters.to && !!filters.fromTime && !!filters.toTime && filters.fromTime > filters.toTime))
+  );
 }

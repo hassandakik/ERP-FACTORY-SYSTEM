@@ -1,5 +1,6 @@
+import { lockRentalEvidence } from "./lockRentalEvidence";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   propertyContracts,
   propertyUnits,
@@ -23,19 +24,7 @@ const ids = [...HADI_UNLINK_CONTRACT_IDS];
 const normalizeUnit = (s: string) => s.trim().replace(/\s+/g, " ").toUpperCase();
 
 async function loadRentalEvidenceTx(tx: DbTransaction, lock: boolean) {
-  if (lock) {
-    // Payment allocation uses the same contract advisory lock.
-    for (const id of ids) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"rental-contract:13:" + id}))`);
-    const idList = sql.join(
-      ids.map((id) => sql`${id}`),
-      sql`, `
-    );
-    await tx.execute(sql`SELECT id FROM property_contracts WHERE id IN (${idList}) ORDER BY id FOR UPDATE`);
-    await tx.execute(
-      sql`SELECT id FROM property_monthly_ledger WHERE contract_id IN (${idList}) ORDER BY id FOR UPDATE`
-    );
-    await tx.execute(sql`SELECT id FROM property_payments WHERE contract_id IN (${idList}) ORDER BY id FOR UPDATE`);
-  }
+  if (lock) await lockRentalEvidence(tx, ids);
   const asOf = await companyBusinessDate(1, tx);
   const source = await tx
     .select({ contract: propertyContracts, unit: propertyUnits })

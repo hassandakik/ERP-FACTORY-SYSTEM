@@ -14,16 +14,7 @@ import { retailCatalog } from "@/i18n/catalog/retail";
 
 const units = (value: number) => value.toLocaleString();
 
-export function RetailInventoryOverview({
-  overview,
-  locations,
-  locationId,
-  onLocation,
-  loading,
-  failed,
-  companyId,
-  canManageLocations = false,
-}: {
+export function RetailInventoryOverview(props: {
   overview?: RetailCatalogOverview;
   locations: Location[];
   locationId: string;
@@ -33,6 +24,7 @@ export function RetailInventoryOverview({
   companyId?: number;
   canManageLocations?: boolean;
 }) {
+  const { canManageLocations = false } = props;
   const { t } = useModuleTranslation(retailCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
 
@@ -46,15 +38,15 @@ export function RetailInventoryOverview({
   };
   const mutation = useMutation({
     mutationFn: async (action: { location: Location; name: string } | { location: Location; remove: true }) => {
-      if (!canManageLocations || !companyId) throw new Error("Location management is not permitted.");
+      if (!canManageLocations || !props.companyId) throw new Error("Location management is not permitted.");
       const path = `${API.locations.list.path}/${action.location.id}`;
       if ("remove" in action) await apiRequest("DELETE", path);
       else await apiRequest("PATCH", path, { name: action.name });
     },
     onSuccess: (_, action) => {
       const removed = "remove" in action;
-      if (removed && locationId === String(action.location.id)) onLocation("");
-      queryClient.setQueryData<Location[]>(["retail-locations", companyId], (previous) =>
+      if (removed && props.locationId === String(action.location.id)) props.onLocation("");
+      queryClient.setQueryData<Location[]>(["retail-locations", props.companyId], (previous) =>
         previous?.flatMap((location) => {
           if (location.id !== action.location.id) return [location];
           return "remove" in action ? [] : [{ ...location, name: action.name }];
@@ -62,15 +54,15 @@ export function RetailInventoryOverview({
       );
       for (const key of [
         [API.locations.list.path],
-        ["retail-locations", companyId],
-        ["retail-catalog-facets", companyId],
-        ["retail-catalog-navigation", companyId],
+        ["retail-locations", props.companyId],
+        ["retail-catalog-facets", props.companyId],
+        ["retail-catalog-navigation", props.companyId],
         ["retail-products"],
         ["retail-product"],
         ["retail-pos-items"],
         ["retail-transfer-options"],
-        ["retail-sack-location-options", companyId],
-        ["retail-sack-location-inventory", companyId],
+        ["retail-sack-location-options", props.companyId],
+        ["retail-sack-location-inventory", props.companyId],
       ]) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
@@ -84,13 +76,13 @@ export function RetailInventoryOverview({
   const metrics = [
     {
       label: "Stock units",
-      value: overview && units(overview.stockUnits),
+      value: props.overview && units(props.overview.stockUnits),
       icon: Boxes,
       tone: "text-warning-soft-foreground bg-warning-soft",
     },
     {
       label: "Inventory value (cost)",
-      value: overview && formatDisplayUsd(overview.inventoryValue, 2),
+      value: props.overview && formatDisplayUsd(props.overview.inventoryValue, 2),
       icon: Coins,
       tone: "text-success-soft-foreground bg-success-soft",
     },
@@ -105,18 +97,18 @@ export function RetailInventoryOverview({
           {t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}
         </span>
       </div>
-      {failed && (
+      {props.failed && (
         <p role="alert" className="text-sm text-destructive">
           {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
         </p>
       )}
-      {renderRetailInventoryOverviewDiv(metrics, loading)}
+      {renderRetailInventoryOverviewDiv(metrics, props.loading)}
       {renderRenameOrDeleteLocation(
         t,
-        locations,
-        overview,
-        locationId,
-        onLocation,
+        props.locations,
+        props.overview,
+        props.locationId,
+        props.onLocation,
         canManageLocations,
         formatDisplayUsd,
         setEditing,

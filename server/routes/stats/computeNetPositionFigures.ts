@@ -13,12 +13,7 @@ import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNe
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
-  if (!companyId)
-    return {
-      done: true as const,
-      value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
-    };
-
+  if (!companyId) return missingCompanyResponse(res);
   // Cumulative "as of" date — same approach as /api/stats/net-profit
   const { company, toDate, fromDate, companyName } = await loadCompanyName(req, companyId);
   // ERP exports use the same snapshot and date-range difference as the screen.
@@ -111,12 +106,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   });
   if (stockOtwValue > 0) {
     forUsTotal += stockOtwValue;
-    forUsAccounts.push({
-      name: "Stock On The Way",
-      code: "STOCK_OTW",
-      value: stockOtwValue,
-      category: "Stock OTW",
-    });
+    forUsAccounts.push(otwLine(stockOtwValue));
   }
 
   groupErpNetPositionTransit(company?.companyType, forUsAccounts);
@@ -146,4 +136,19 @@ async function loadCompanyName(req: import("express").Request, companyId: number
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
   return { company, toDate, fromDate, companyName };
+}
+
+function otwLine(stockOtwValue: number) {
+  return {
+    name: "Stock On The Way",
+    code: "STOCK_OTW",
+    value: stockOtwValue,
+    category: "Stock OTW",
+  };
+}
+function missingCompanyResponse(res: Response) {
+  return {
+    done: true as const,
+    value: { done: true as const, value: res.status(400).json({ message: "No company selected" }) },
+  };
 }

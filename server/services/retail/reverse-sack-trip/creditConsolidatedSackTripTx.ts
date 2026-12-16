@@ -1,5 +1,6 @@
-import { and, eq, gt, sql } from "drizzle-orm";
-import { customerOrderCharges, customerOrders, retailStockOperations, voucherEntries } from "@shared/schema";
+import { readChargeDebitLedgers } from "./readChargeDebitLedgers";
+import { and, eq, sql } from "drizzle-orm";
+import { retailStockOperations } from "@shared/schema";
 import { z } from "zod";
 import type { DbTransaction } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
@@ -158,24 +159,6 @@ function buildReturnLines(
     narration: "Return of truck " + scope.dispatchId + " from " + invoice.invoiceNumber,
   }));
   return lines;
-}
-
-async function readChargeDebitLedgers(tx: DbTransaction, scope: TripPoScope, customerId: number) {
-  const debitEntries = await tx
-    .select({ voucherId: voucherEntries.voucherId, ledger: voucherEntries.ledgerAccountId })
-    .from(customerOrderCharges)
-    .innerJoin(customerOrders, eq(customerOrders.id, customerOrderCharges.orderId))
-    .innerJoin(voucherEntries, eq(voucherEntries.voucherId, customerOrderCharges.voucherId))
-    .where(
-      and(
-        eq(customerOrders.id, scope.orderId),
-        eq(customerOrders.companyId, scope.companyId),
-        eq(voucherEntries.companyId, scope.companyId),
-        eq(voucherEntries.customerId, customerId),
-        gt(voucherEntries.debitAmount, "0")
-      )
-    );
-  return new Map(debitEntries.map((entry) => [entry.voucherId, entry.ledger]));
 }
 
 async function includeOrderChargeReturns(

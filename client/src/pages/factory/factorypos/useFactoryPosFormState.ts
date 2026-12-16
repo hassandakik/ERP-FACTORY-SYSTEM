@@ -1,3 +1,5 @@
+import { usePosDirectories } from "./usePosDirectories";
+import { buildIdFields } from "./buildIdFields";
 // Extracted from ./useFactoryPosProductEntry.ts
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,9 +14,7 @@ import type {
   ExpenseRow,
   InventoryItem,
   ParsedExpense,
-  PosCustomer,
   PosLedgerAccount,
-  PosLocation,
   PosSale,
   SavedSale,
 } from "./types";
@@ -56,14 +56,7 @@ export function useFactoryPosFormState() {
   const [mobileRowTarget, setMobileRowTarget] = useState<number | null>(null);
 
   // Queries
-  const { data: locations } = useQuery<PosLocation[]>({
-    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
-  const { data: allCustomers } = useQuery<PosCustomer[]>({
-    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-  });
+  const { locations, allCustomers } = usePosDirectories(selectedCompany);
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
     queryKey: companyQueryKey("/api/factory/location-inventory", selectedCompany?.id, saleHeader.locationId),
     queryFn: async () => {
@@ -81,17 +74,7 @@ export function useFactoryPosFormState() {
     data: ledgerAccounts,
     isLoading: accountOptionsLoading,
     isError: accountOptionsError,
-  } = useQuery<PosLedgerAccount[]>({
-    queryKey: ["/api/factory/pos/account-options", selectedCompany?.id],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/pos/account-options", { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load Factory POS payment accounts");
-      return (await response.json()) as PosLedgerAccount[];
-    },
-    enabled: !!selectedCompany?.id,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  } = usePaymentAccounts(selectedCompany);
   const cashAccounts = (ledgerAccounts || []).filter((a) => a.accountType === "Cash");
 
   // Company changes invalidate every local draft selection, not just the cash account.
@@ -262,15 +245,6 @@ export function useFactoryPosFormState() {
   };
 }
 
-function buildIdFields(e: ParsedExpense) {
-  return {
-    id: String(Date.now() + Math.random()),
-    accountId: String(e.accountId),
-    description: e.description || "",
-    amount: String(e.amount),
-  };
-}
-
 function useSaleHeader() {
   const [locationId, setLocationId] = useState<string>("");
   const [customerName, setCustomerName] = useState("");
@@ -298,4 +272,17 @@ function useSaleHeader() {
     cashAccountId,
     setCashAccountId,
   };
+}
+function usePaymentAccounts(selectedCompany: ReturnType<typeof useCompany>["selectedCompany"]) {
+  return useQuery<PosLedgerAccount[]>({
+    queryKey: ["/api/factory/pos/account-options", selectedCompany?.id],
+    queryFn: async () => {
+      const response = await fetch("/api/factory/pos/account-options", { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to load Factory POS payment accounts");
+      return (await response.json()) as PosLedgerAccount[];
+    },
+    enabled: !!selectedCompany?.id,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
 }

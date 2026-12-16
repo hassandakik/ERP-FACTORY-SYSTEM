@@ -1,3 +1,4 @@
+import { assertLinkableCompany } from "./assertLinkableCompany";
 /**
  * rentalUnitsContractsRoutes: RentalContract endpoints.
  *
@@ -18,11 +19,7 @@ import { logAudit } from "../../helpers/_helpers";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createContractInput, editContractInfoInput, modifyRentInput } from "../rentalWriteRouteSchemas";
-import {
-  assertCompanyAccess,
-  CompanyAccessError,
-  sendCompanyAccessError,
-} from "../../../security/companyAccessBoundary";
+import { CompanyAccessError, sendCompanyAccessError } from "../../../security/companyAccessBoundary";
 import { getSessionUserId } from "../../../lib/requestContext";
 import {
   stableContractTerms,
@@ -36,11 +33,6 @@ import {
  * contract form offers (GET /api/companies). Linking to none, or to the
  * contract's own company, needs no further check.
  */
-async function assertLinkableCompany(req: Request, companyId: number, linkedCompanyId: number | null | undefined) {
-  if (linkedCompanyId === null || linkedCompanyId === undefined || linkedCompanyId === companyId) return;
-  await assertCompanyAccess(String(req.session.userId ?? ""), linkedCompanyId);
-}
-
 export function registerRentalContractRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, tag } = ctx;
   // ── START CONTRACT ──

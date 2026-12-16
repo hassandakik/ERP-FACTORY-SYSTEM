@@ -1,3 +1,4 @@
+import { buildHeaders } from "./buildHeaders";
 // Extracted from ./StockInSalesReport.tsx: state, queries and handlers for StockInSalesReportSummary.
 import { exportFileName } from "@/lib/exportFile";
 import { useEffect, useMemo, useState } from "react";
@@ -266,19 +267,6 @@ export function useStockInSalesReportSummaryModel() {
 }
 
 export type StockInSalesReportSummaryModel = ReturnType<typeof useStockInSalesReportSummaryModel>;
-
-function buildHeaders(periodColumnLabel: string) {
-  return [
-    periodColumnLabel,
-    "Opening Qty",
-    "Stock In",
-    "Stock Out",
-    "Closing Qty",
-    "Closing Value",
-    "Sales",
-    "Gross Profit",
-  ];
-}
 
 export function resolveGrouping(period: PeriodFilterValue): ReportGrouping {
   if (["today", "yesterday", "this_week", "this_month", "last_1_month"].includes(period.preset)) {
