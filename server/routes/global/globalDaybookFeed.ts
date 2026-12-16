@@ -90,14 +90,29 @@ async function runJournalQueries(
   // Positional parameters: the scope binds first, then header rules, then paging.
   const scopeValues = queryParams.slice();
   const where = headers ? columnHeaderWhere(journalColumns, headers, bindHeader, facet?.field) : "TRUE";
-  const filteredCte = `${cte}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  const filteredCte = `${cte},
+    display_rows AS (
+      SELECT candidate.* FROM combined candidate
+      WHERE candidate."entryType" <> 'voucher'
+         OR candidate."voucherType" IS DISTINCT FROM 'Journal'
+         OR NOT EXISTS (
+           SELECT 1 FROM combined receipt
+           WHERE receipt."entryType" = 'offload'
+             AND receipt."receiptJournalId" = candidate.id
+             AND receipt."companyId" = candidate."companyId"
+         )
+    ),
+    filtered AS (SELECT * FROM display_rows WHERE ${where})`;
   if (facet) {
     const sql = `${filteredCte}, ${columnFacetSql(journalColumns, { ...facet, source: "filtered" }, bindHeader)}`;
     return facetPage((await pool.query(sql, queryParams)).rows, facet.offset);
   }
   const filteredValues = queryParams.slice();
   const pageSql = `${filteredCte}
-    SELECT * FROM filtered
+    SELECT id, "entryType", "offloadId", "containerId", "companyId", "companyName",
+      "voucherNumber", "voucherType", "isImportedPo", "voucherDate", "totalAmount",
+      currency, optional, description, "deletedAt", narration
+    FROM filtered
     -- Group globally before LIMIT/OFFSET, so a voucher type is not intermixed
     -- with other types from the same company across consecutive pages.
     ORDER BY ${columnHeaderOrder(journalColumns, headers)}${JOURNAL_ORDER}
@@ -269,6 +284,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
         v.id::integer AS id,
         'voucher'::text AS "entryType",
         NULL::integer AS "offloadId",
+        NULL::integer AS "receiptJournalId",
         NULL::integer AS "containerId",
         v.company_id AS "companyId",
         comp.name::text AS "companyName",
@@ -295,6 +311,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
         (-co.id)::integer AS id,
         'offload'::text AS "entryType",
         co.id AS "offloadId",
+        NULL::integer AS "receiptJournalId",
         co.container_id AS "containerId",
         c.company_id AS "companyId",
         comp.name::text AS "companyName",
@@ -325,6 +342,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
         (-2147483648::double precision - r.id::double precision) AS id,
         'offload'::text AS "entryType",
         (-r.id)::double precision AS "offloadId",
+        r.receipt_voucher_id AS "receiptJournalId",
         c.id AS "containerId",
         r.destination_company_id AS "companyId",
         comp.name::text AS "companyName",

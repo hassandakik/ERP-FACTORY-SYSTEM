@@ -1,9 +1,30 @@
 [
   {
-    "version": "3.11.5",
+    "version": "3.11.8",
     "date": "2026-12-16",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+    ]
+  },
+  {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
     ]
   },
   {

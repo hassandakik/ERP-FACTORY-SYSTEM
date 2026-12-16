@@ -10,7 +10,8 @@ export const linkedOffloadDaybookCte = `
       SELECT 'offload'::text AS row_type, COALESCE(effective.posting_date, effective.held_posting_date) AS sort_date,
         99 AS type_rank, -r.id AS sort_id,
         jsonb_build_object(
-          'id', -r.id, 'containerId', c.id, 'containerNumber', c.container_number,
+          'id', -r.id, 'companyId', r.destination_company_id,
+          'receiptJournalId', r.receipt_voucher_id, 'containerId', c.id, 'containerNumber', c.container_number,
           'locationId', r.location_id, 'locationName', l.name,
           'duties', 0, 'officeCharges', 0, 'transferCharges', 0, 'transportFees', 0,
           'totalCharges', COALESCE((to_jsonb(r)->>'local_charge_total')::numeric, 0),
@@ -35,3 +36,16 @@ export const linkedOffloadDaybookCte = `
         AND COALESCE(effective.posting_date, effective.held_posting_date) BETWEEN $2::date AND $3::date
         AND NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = c.id)
     )`;
+
+/** Hide the exact journal only when its linked Offload is in the same feed.
+ * Keep combined unmodified for the original posted-voucher summary.
+ */
+export const groupedLinkedOffloadDaybookRows = `
+  SELECT candidate.* FROM combined candidate
+  WHERE candidate.row_type <> 'voucher'
+     OR candidate.payload->>'voucherType' IS DISTINCT FROM 'Journal'
+     OR NOT EXISTS (
+       SELECT 1 FROM linked_offload_rows receipt_journal
+       WHERE receipt_journal.payload->>'receiptJournalId' = candidate.sort_id::text
+         AND receipt_journal.payload->>'companyId' = candidate.payload->>'companyId'
+     )`;

@@ -1,3 +1,4 @@
+import { CompanyContext, type Company } from "@/contexts/CompanyContext";
 import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -95,10 +96,6 @@ vi.mock("@tanstack/react-query", () => ({
           hiddenCostFields: harness.allowEmptyContainer ? ["grant_loading_empty_container"] : [],
         },
       };
-    if (typeof root === "string" && root.endsWith("/ignore-proforma")) {
-      const canReview = ["Admin", "Owner"].includes(harness.currentRole);
-      return { data: { allowed: canReview, canReview, status: "none", pending: [] } };
-    }
     if (root === "/api/factory/customers") return { data: [{ id: 1, legalName: "Buyer One" }] };
     if (root === "/api/locations") return { data: [{ id: 11, name: "Dock" }] };
     if (root === "/api/factory/customer-proformas/capacity") {
@@ -552,18 +549,44 @@ describe("factory container loading scan behavior", () => {
     );
   });
 
-  it("requests approval rather than enabling Ignore Proforma for a Manager", async () => {
-    harness.currentRole = "Manager";
-    render(<FactoryContainerLoadingScan />);
+  function renderLoadingForRole(role: string) {
+    harness.currentRole = role;
+    const company: Company = { id: 1, name: "Sandbox", code: "QA", companyType: "factory", role, active: true };
+    const session = {
+      selectedCompany: company,
+      companies: [company],
+      isLoading: false,
+      isCheckingCompanySession: false,
+      error: null,
+      selectCompany: () => Promise.resolve(false),
+    };
+    render(
+      <CompanyContext.Provider value={session}>
+        <FactoryContainerLoadingScan />
+      </CompanyContext.Provider>
+    );
+  }
+
+  it("starts off and lets an authorized Manager toggle Ignore Proforma without posting a request", async () => {
+    renderLoadingForRole("Manager");
     const button = await screen.findByTestId("button-ignore-proforma");
-    expect(button).toHaveTextContent("Request approval for this container");
+    expect(button).toHaveTextContent("Ignore Proforma");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "false");
-    await waitFor(() =>
-      expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/factory/customer-orders/77/ignore-proforma", {
-        action: "request",
-      })
+    expect(harness.apiRequest).not.toHaveBeenCalledWith(
+      "POST",
+      "/api/factory/customer-orders/77/ignore-proforma",
+      expect.anything()
     );
+  });
+
+  it.each(["View Only", "Create Only"])("hides Ignore Proforma from %s", async (role) => {
+    renderLoadingForRole(role);
+    await screen.findByTestId("button-toggle-removal-log");
+    expect(screen.queryByTestId("button-ignore-proforma")).toBeNull();
   });
 
   it("passes the explicit proforma bypass flag when Ignore Proforma is enabled", async () => {

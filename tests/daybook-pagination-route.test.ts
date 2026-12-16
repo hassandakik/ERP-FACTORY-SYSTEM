@@ -229,7 +229,7 @@ describe("ERP Daybook pagination route", () => {
     res.status.mockReturnValue(res);
     await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE");
     expect(sql).toContain("payload->>'voucherType'");
     expect(sql).toContain("payload->>'containerNumber'");
     expect(sql).toContain("::numeric >=");
@@ -238,6 +238,10 @@ describe("ERP Daybook pagination route", () => {
     expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     // Admin without a cost-center filter: linked destination offloads are in the
     // combined rows, so the column rules and paging apply to them too.
+    expect(sql).toContain("'receiptJournalId', r.receipt_voucher_id");
+    expect(sql).toContain("receipt_journal.payload->>'receiptJournalId'");
+    expect(sql).toContain("receipt_journal.payload->>'companyId' = candidate.payload->>'companyId'");
+    expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     expect(sql).toContain("UNION ALL SELECT * FROM linked_offload_rows");
     expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
   });
@@ -284,7 +288,7 @@ describe("ERP Daybook pagination route", () => {
     await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
     expect(sql).toContain("distinct_values AS");
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE TRUE)");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE TRUE)");
     expect(values).not.toContainEqual(["Receipt"]);
     expect(res.json).toHaveBeenCalledWith({ values: ["Offload", "Receipt", null], nextOffset: null });
   });

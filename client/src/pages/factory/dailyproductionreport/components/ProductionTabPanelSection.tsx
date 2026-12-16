@@ -7,7 +7,6 @@ import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
-import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
@@ -132,7 +131,6 @@ function BalesProducedCard({
                 />
                 {/* Big rate display */}
                 <ProductionRateDisplay data={data} valuationMode={valuationMode} />
-                {data && data.valuationMode === valuationMode && <ProductionExperimentalRate data={data} />}
               </>
             )}
           </>
@@ -240,7 +238,7 @@ function BalanceOnTableCard({
             <div className="space-y-0.5" data-testid="section-overall-balance-on-table">
               <StatRow label="Weight" value={fmtKg(data?.balanceOnTable.weightKg ?? 0)} />
               {!costsHidden && (
-                <BalanceOnTableCostRows balance={data?.balanceOnTable} running={data?.runningTableBalance} />
+                <BalanceOnTableCostRows balance={data?.balanceOnTable} />
               )}
             </div>
             <FilteredTableBalance costsHidden={costsHidden} data={data} />

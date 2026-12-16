@@ -90,7 +90,8 @@ async function handleDaybook(req: Request, res: Response) {
     return res.status(400).json({ message: "Invalid Daybook column value request" });
   }
   const where = daybookHeaderWhere(headers, bind, daybookColumnContract.isField(headerField) ? headerField : undefined);
-  const filteredCtes = `${baseCtes}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  const displaySource = includeLinkedOffloads ? "display_rows" : "combined";
+  const filteredCtes = `${baseCtes}, filtered AS (SELECT * FROM ${displaySource} WHERE ${where})`;
   const headerOrder = daybookHeaderOrder(headers);
   const input = {
     req,
