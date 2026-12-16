@@ -195,7 +195,11 @@ async function readExpenseFundingPairTx(tx: DbTransaction, ctx: OffloadCostConte
     !pairMatchesTotal(debit[0], credit[0], total)
   )
     sourceRefuse("The original landing charge does not have a verified single expense and funding pair.");
-  return { expense: debit[0].ledgerAccountId!, funding: credit[0].ledgerAccountId! };
+  const expense = debit[0].ledgerAccountId;
+  const funding = credit[0].ledgerAccountId;
+  if (!expense || !funding)
+    sourceRefuse("The original landing charge does not have a verified single expense and funding pair.");
+  return { expense, funding };
 }
 
 /** The original charge must be a single verified expense debit and funding credit. */

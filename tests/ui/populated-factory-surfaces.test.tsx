@@ -3,6 +3,8 @@ import { fireEvent, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithProviders, stubFetch } from "./helpers";
 
+type Kids = { children?: React.ReactNode };
+
 const harness = vi.hoisted(() => ({
   navigate: vi.fn(),
   toast: vi.fn(),
@@ -18,16 +20,16 @@ vi.mock("wouter", () => ({
   useRoute: (pattern: string) => (pattern.includes(":id") ? [true, { id: "77" }] : [false, {}]),
   useSearch: () => "",
   useParams: () => ({ id: "77" }),
-  Link: ({ children, ...p }: any) => <a {...p}>{children}</a>,
-  Route: ({ component: C }: any) => (C ? <C /> : null),
-  Switch: ({ children }: any) => <>{children}</>,
+  Link: ({ children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...p}>{children}</a>,
+  Route: ({ component: C }: { component?: React.ComponentType }) => (C ? <C /> : null),
+  Switch: ({ children }: Kids) => <>{children}</>,
   Redirect: () => null,
 }));
 
 vi.mock("@/contexts/AppModeContext", () => ({
   useAppMode: () => "erp",
   useModePrefix: () => "",
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: Kids) => <>{children}</>,
   getModePrefix: () => "",
 }));
 
@@ -39,7 +41,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: Kids) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CurrencyContext", () => ({
@@ -51,9 +53,9 @@ vi.mock("@/contexts/CurrencyContext", () => ({
     baseCurrency: "USD",
     displayCurrency: "USD",
     isMultiCurrency: false,
-    formatAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatAmountRaw: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatCashAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmountRaw: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatCashAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
     convertToDisplay: (v: number) => v,
     convertToUSD: (v: number) => v,
     setCurrency: vi.fn(),
@@ -65,10 +67,10 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (d: any) => String(d),
-    formatShortDate: (d: any) => String(d),
-    formatDisplayTime: (d: any) => String(d),
-    formatDisplayDateTime: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
+    formatShortDate: (d: unknown) => String(d),
+    formatDisplayTime: (d: unknown) => String(d),
+    formatDisplayDateTime: (d: unknown) => String(d),
     isLoading: false,
     isPending: false,
   }),
@@ -90,12 +92,12 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 
 vi.mock("@/contexts/LocationContext", () => ({
   useLocation: () => ({ selectedLocation: null, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: Kids) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CursorNavContext", () => ({
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn(), config: {} }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: Kids) => <>{children}</>,
 }));
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));

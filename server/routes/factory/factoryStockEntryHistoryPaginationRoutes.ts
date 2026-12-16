@@ -3,95 +3,49 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
 import { pool } from "../../db";
-import { getClientDate } from "../../lib/dateUtils";
-import { parsePositiveInt } from "../../lib/listPagination";
 import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
+import {
+  hasStockEntryHistoryHeaderParams,
+  parseStockEntryHistoryHeaders,
+  readStockEntryHistoryFacet,
+  stockEntryHistoryHeaderWhere,
+} from "../../services/factory/stockEntryHistoryHeaderSql";
+import { GROUP_ORDER_SQL, wantsPagination, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
 
-const DEFAULT_PAGE_SIZE = 100;
-const MAX_PAGE_SIZE = 250;
-const SCREEN_FULL_LOAD_LIMIT = 9999;
-const GROUP_ORDER_SQL = `
-  "stockEntryDate" DESC,
-  "locationName" ASC NULLS LAST,
-  "workerName" ASC NULLS LAST,
-  "productName" ASC NULLS LAST,
-  "erpLocationId" ASC NULLS LAST,
-  "workerId" ASC NULLS LAST,
-  "productId" ASC NULLS LAST,
-  "articleCode" ASC NULLS LAST
-`;
-
-function wantsPagination(req: Request): boolean {
-  return (
-    req.query.pagination === "1" ||
-    req.query.page !== undefined ||
-    req.query.limit !== undefined ||
-    req.query.pageSize !== undefined ||
-    req.query.offset !== undefined
-  );
+function sendNoStore(res: Response, body: unknown) {
+  return res.set("Cache-Control", "private, no-store").json(body);
 }
 
-function parsePagination(req: Request): { page: number; limit: number; offset: number } {
-  const requestedLimit = parsePositiveInt(req.query.limit ?? req.query.pageSize, DEFAULT_PAGE_SIZE);
-  const limit =
-    requestedLimit === SCREEN_FULL_LOAD_LIMIT ? SCREEN_FULL_LOAD_LIMIT : Math.min(MAX_PAGE_SIZE, requestedLimit);
-  if (req.query.offset !== undefined) {
-    const offset = Math.max(0, Number.parseInt(String(req.query.offset), 10) || 0);
-    return { page: Math.floor(offset / limit) + 1, limit, offset };
-  }
-  const page = parsePositiveInt(req.query.page, 1);
-  return { page, limit, offset: (page - 1) * limit };
-}
-
-function parseCsvPositiveIds(value: unknown): number[] {
-  if (typeof value !== "string" || !value.trim()) return [];
-  const seen = new Set<number>();
-  for (const raw of value.split(",")) {
-    const parsed = Number.parseInt(raw.trim(), 10);
-    if (Number.isFinite(parsed) && parsed > 0) seen.add(parsed);
-  }
-  return [...seen];
-}
-
-function parseCsvStrings(value: unknown): string[] {
-  if (typeof value !== "string" || !value.trim()) return [];
-  return [
-    ...new Set(
-      value
-        .split(",")
-        .map((part) => part.trim())
-        .filter(Boolean)
-    ),
-  ];
-}
-
-function parseGroupConditions(query: Request["query"], bindValue: (value: unknown) => string): string[] | null {
-  const conditions: string[] = [];
-  if (query.workerId === "null") conditions.push("fb.finalized_by IS NULL");
-  if (query.productId === "null") conditions.push("fb.product_id IS NULL");
-  if (query.locationId === "null") conditions.push("fb.erp_location_id IS NULL");
-  if (query.groupLabels === undefined) return conditions;
-
-  let labels: unknown;
-  try {
-    labels = JSON.parse(String(query.groupLabels));
-  } catch {
-    return null;
-  }
-  if (
-    !Array.isArray(labels) ||
-    labels.length !== 3 ||
-    labels.some((value) => value !== null && typeof value !== "string")
-  )
-    return null;
-
-  const expressions = [
-    "COALESCE(fw.full_name, fb.worker_name)",
-    "COALESCE(fbp.name, fb.product_name, fb.article_code, 'Unknown')",
-    "COALESCE(fbp.article_code, fb.article_code)",
-  ];
-  labels.forEach((label, index) => conditions.push(`${expressions[index]} IS NOT DISTINCT FROM ${bindValue(label)}`));
-  return conditions;
+/**
+ * The page payload. `total` counts the groups that match the toolbar and any
+ * column rules, so paging follows the filtered groups; the bale and weight
+ * totals cover the same matching groups.
+ */
+function sendHistoryPage(
+  res: Response,
+  row: Record<string, unknown> | undefined,
+  options: { page: number; limit: number; header: boolean }
+) {
+  const { page, limit } = options;
+  const total = Number(row?.total || 0);
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+  res.setHeader("X-Total-Count", String(total));
+  res.setHeader("X-Page", String(page));
+  res.setHeader("X-Page-Size", String(limit));
+  res.setHeader("X-Total-Pages", String(totalPages));
+  res.setHeader("Access-Control-Expose-Headers", "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages");
+  const body = {
+    items: Array.isArray(row?.items) ? row.items : [],
+    total,
+    totalBales: Number(row?.totalBales || 0),
+    totalWeight: Number(row?.totalWeight || 0),
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1 && totalPages > 0,
+  };
+  return options.header ? sendNoStore(res, body) : res.json(body);
 }
 
 export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): void {
@@ -99,28 +53,23 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
     "/api/factory/bales/stock-entry-history",
     requireAuth,
     async (req: Request, res: Response, next: NextFunction) => {
-      if (!wantsPagination(req)) return next();
+      if (!wantsPagination(req)) {
+        // Column rules exist only for the paged list; the legacy array would ignore them.
+        if (hasStockEntryHistoryHeaderParams(req.query))
+          return res.status(400).json({ message: "Column filters need a paged request" });
+        return next();
+      }
 
       try {
         const session = req.session;
         const companyId = session.factoryCompanyId || session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-        const userRole = String(session.currentRole || session.factoryRole || "");
-        const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);
-        const today = getClientDate(req);
-        const startDate = typeof req.query.startDate === "string" && req.query.startDate ? req.query.startDate : today;
-        const endDate = typeof req.query.endDate === "string" && req.query.endDate ? req.query.endDate : today;
-        const workerIds = parseCsvPositiveIds(req.query.workerId);
-        const workerCategoryIds = parseCsvPositiveIds(req.query.workerCategoryId);
-        const productIds = parseCsvPositiveIds(req.query.productId);
-        const locationIds = parseCsvPositiveIds(req.query.locationId);
-        const categoryIds = parseCsvPositiveIds(req.query.categoryId);
-        const statuses = parseCsvStrings(req.query.status);
-        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-        const includeUnassigned = req.query.includeUnassigned !== "false";
-        const lite = req.query.lite === "1";
-        const { page, limit, offset } = parsePagination(req);
+        const history = readHistoryRequest(req);
+        const { startDate, endDate, workerIds, workerCategoryIds, productIds, locationIds } = history;
+        const { categoryIds, statuses, search, includeUnassigned, lite, page, limit, offset } = history;
+        const header = parseStockEntryHistoryHeaders(req.query);
+        if (!header) return res.status(400).json({ message: "Invalid column filters" });
 
         const values: unknown[] = [];
         const bind = (value: unknown): string => {
@@ -142,7 +91,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           );
         }
 
-        if (!(isPrivileged && search)) conditions.push(productionBaleEligibleSql("fb"));
+        if (!(history.isPrivileged && search)) conditions.push(productionBaleEligibleSql("fb"));
         if (workerIds.length > 0) {
           const placeholders = workerIds.map((id) => bind(id)).join(", ");
           conditions.push(`fb.finalized_by IN (${placeholders})`);
@@ -188,6 +137,12 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
           )`);
         }
         if (!includeUnassigned) conditions.push(`fb.finalized_by IS NOT NULL`);
+        if (header.active) conditions.push(stockEntryHistoryHeaderWhere(header, bind));
+        if (header.facet)
+          return sendNoStore(
+            res,
+            await readStockEntryHistoryFacet(conditions, values, bind, { companyParam, facet: header.facet })
+          );
 
         const limitParam = bind(limit);
         const offsetParam = bind(offset);
@@ -301,29 +256,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         `;
 
         const result = await pool.query(query, values);
-        const total = Number(result.rows[0]?.total || 0);
-        const totalBales = Number(result.rows[0]?.totalBales || 0);
-        const totalWeight = Number(result.rows[0]?.totalWeight || 0);
-        const items = Array.isArray(result.rows[0]?.items) ? result.rows[0].items : [];
-        const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-
-        res.setHeader("X-Total-Count", String(total));
-        res.setHeader("X-Page", String(page));
-        res.setHeader("X-Page-Size", String(limit));
-        res.setHeader("X-Total-Pages", String(totalPages));
-        res.setHeader("Access-Control-Expose-Headers", "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages");
-
-        return res.json({
-          items,
-          total,
-          totalBales,
-          totalWeight,
-          page,
-          limit,
-          totalPages,
-          hasNextPage: page < totalPages,
-          hasPreviousPage: page > 1 && totalPages > 0,
-        });
+        return sendHistoryPage(res, result.rows[0], { page, limit, header: header.active });
       } catch (error: unknown) {
         return res.status(500).json({ message: getErrorMessage(error) });
       }

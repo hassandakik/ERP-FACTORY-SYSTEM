@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { isCompanySessionQueryKey } from "@/lib/companyQueryScope";
@@ -11,6 +12,7 @@ import { useCompanySessionFollower } from "@/hooks/useCompanySessionFollower";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { fetchSessionCompany } from "@/contracts/sessionQueryContracts";
 import { useCompanySelectionState, type Company, type CompanySelectionOptions } from "./useCompanySelectionState";
+import { clientLog } from "@/lib/clientLog";
 export type { Company, CompanySelectionOptions } from "./useCompanySelectionState";
 
 interface CompanyContextType {
@@ -32,6 +34,23 @@ function parseSavedCompanyId(value: string | null): number | null {
   if (!value) return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * A switch notification may have rejected requests behind the fence. A
+ * rejected read normally retries by itself, but the query library holds
+ * retries while the tab is in the background, which left a background tab
+ * on the loading screen until it was opened. Restart only the mounted
+ * company queries that failed or are held; never repeat mutations or
+ * refetch every page.
+ */
+function restartStalledCompanySessionQueries() {
+  void queryClient.invalidateQueries({
+    predicate: (query) =>
+      (query.state.status === "error" || query.state.fetchStatus === "paused") &&
+      isCompanySessionQueryKey(query.queryKey),
+    refetchType: "active",
+  });
 }
 
 export function CompanyProvider({ children }: { children: ReactNode }) {
@@ -70,7 +89,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       void selectCompany(target, { offline: true }).catch((error: unknown) => {
-        console.error("[Company] Failed to activate the offline company selection.", error);
+        clientLog.error("[Company] Failed to activate the offline company selection.", error);
         scheduleInitialSyncRetry();
       });
       return;
@@ -85,14 +104,14 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         if (externalChangeObservedRef.current) {
           const serverCompany = companiesRef.current.find((company) => company.id === sessionCompanyId);
           if (serverCompany) {
-            await switchQueueRef.current!.enqueue(async () => {
+            await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
               if (!selectedCompanyRef.current) adoptServerCompany(serverCompany, companyRevision);
             });
             return;
           }
         }
         if (sessionCompanyId === target.id) {
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             adoptServerCompany(target, companyRevision);
           });
           return;
@@ -105,17 +124,17 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         if (serverCompany) {
           // The switch was refused, so the session still points where it did
           // and the requests already in flight were made against it.
-          await switchQueueRef.current!.enqueue(async () => {
+          await defined(switchQueueRef.current, "company switch queue").enqueue(async () => {
             adoptServerCompany(serverCompany, companyRevision);
           });
           return;
         }
 
-        console.error("[Company] Failed to synchronize the initial company selection; retrying.");
+        clientLog.error("[Company] Failed to synchronize the initial company selection; retrying.");
         scheduleInitialSyncRetry();
       })
       .catch((error: unknown) => {
-        console.error("[Company] Initial company synchronization failed; retrying.", error);
+        clientLog.error("[Company] Initial company synchronization failed; retrying.", error);
         scheduleInitialSyncRetry();
       });
   }, [
@@ -163,18 +182,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     setShowResumeVerificationCover(false);
     resumeCompanyCacheScope();
     setExternalSessionState("idle");
-    // A switch notification may have rejected requests behind the fence. A
-    // rejected read normally retries by itself, but the query library holds
-    // retries while the tab is in the background, which left a background tab
-    // on the loading screen until it was opened. Restart only the mounted
-    // company queries that failed or are held; never repeat mutations or
-    // refetch every page.
-    void queryClient.invalidateQueries({
-      predicate: (query) =>
-        (query.state.status === "error" || query.state.fetchStatus === "paused") &&
-        isCompanySessionQueryKey(query.queryKey),
-      refetchType: "active",
-    });
+    restartStalledCompanySessionQueries();
   }, [setExternalSessionState, setShowResumeVerificationCover]);
   const rememberExternalSessionRevision = useCallback((companyId: number, revision?: string | null) => {
     rememberVerifiedServerCompanyRevision(companyId, revision);
@@ -200,7 +208,15 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const error = companyAssignmentsError instanceof Error ? companyAssignmentsError : null;
   // 329 files consume this context; publish a new object only when a field changes.
   const value = useMemo<CompanyContextType>(
-    () => ({ selectedCompany, companies, isLoading: contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany }),
+    () => ({
+      selectedCompany,
+      companies,
+      isLoading: contextIsLoading,
+      isCheckingCompanySession,
+      isSyncingCompany,
+      error,
+      selectCompany,
+    }),
     [selectedCompany, companies, contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany]
   );
 

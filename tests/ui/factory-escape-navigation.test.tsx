@@ -29,7 +29,7 @@ describe("Escape/Back fallback in Factory", () => {
   let back: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     window.history.pushState({}, "", "/");
     window.history.pushState({}, "", "/");
   });

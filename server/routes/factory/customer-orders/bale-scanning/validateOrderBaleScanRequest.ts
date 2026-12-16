@@ -5,6 +5,7 @@ import { operationalLocationAllowed, BEIRUT_PORT_ONLY_MESSAGE } from "@shared/fa
 import { parseId } from "../../../../lib/parseId";
 import { getCompanyBusinessDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
+import { canIgnoreProforma } from "../../../../services/factory/ignoreProformaApproval";
 import { storage } from "../../../../storage";
 import type { ScannedArticleTotalsPatch } from "./incrementalTotals";
 import { customerOrderBales, customerOrders, factoryBales } from "@shared/schema";
@@ -35,10 +36,13 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
   }
 
   const locationPolicy = await factoryOperationalLocationPolicy(req);
-  if (!operationalLocationAllowed(locationPolicy, locationId)) return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
+  if (!operationalLocationAllowed(locationPolicy, locationId))
+    return { done: true as const, value: res.status(403).json({ message: BEIRUT_PORT_ONLY_MESSAGE }) };
 
   const isPriorityScan = req.body.priorityScan === true;
-  if (isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true)) {
+  const allowsPriorityBypass = () =>
+    isPriorityScan && (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true);
+  if (allowsPriorityBypass()) {
     return {
       done: true as const,
       value: res.status(400).json({
@@ -53,7 +57,7 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     return { done: true as const, value: res.status(400).json({ message: "scanCode and locationId are required" }) };
   }
 
-  const scannerName: string | null = req.session?.username || req.session?.name || req.session?.email || null;
+  const scannerName: string | null = buildScannerName(req);
   const priorityScanBusinessDate = isPriorityScan
     ? getCompanyBusinessDate((await storage.getCompanySettings(companyId))?.timezone)
     : null;
@@ -86,18 +90,22 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     };
   }
 
+  if (req.body.allowBypassProforma === true || req.body.allowBypassOverload === true) {
+    const userId = req.session.userId;
+    if (!userId || !(await canIgnoreProforma({ companyId, orderId, userId }))) {
+      return {
+        done: true as const,
+        value: res.status(403).json({
+          code: "IGNORE_PROFORMA_FORBIDDEN",
+          message: "You do not have access to this company’s loading.",
+        }),
+      };
+    }
+  }
+
   const scanTrimmed = String(scanCode).trim();
   const scanLower = scanTrimmed.toLowerCase();
-  const scanLike = `%${scanTrimmed}%`;
-
-  // Successful scans used to pay for two preflight reads before entering the
-  // transaction: one RESERVED_FOR_ORDER lookup and one product-name lookup.
-  // Fold both into the locked candidate query instead. Exact reserved unique
-  // identifiers still win so the user keeps the same descriptive error.
-  const uniqueIdentifierCondition = or(
-    sql`LOWER(${factoryBales.referenceNumber}) = ${scanLower}`,
-    sql`LOWER(${factoryBales.baleCode}) = ${scanLower}`
-  );
+  const { uniqueIdentifierCondition, scanLike } = buildUniqueIdentifierCondition(scanTrimmed, scanLower);
   const availableNameCondition = or(
     uniqueIdentifierCondition,
     sql`LOWER(${factoryBales.articleCode}) = ${scanLower}`,
@@ -130,4 +138,22 @@ export async function validateOrderBaleScanRequest(req: Request, res: Response) 
     scannerName,
     uniqueIdentifierCondition,
   };
+}
+
+function buildUniqueIdentifierCondition(scanTrimmed: string, scanLower: string) {
+  const scanLike = `%${scanTrimmed}%`;
+
+  // Successful scans used to pay for two preflight reads before entering the
+  // transaction: one RESERVED_FOR_ORDER lookup and one product-name lookup.
+  // Fold both into the locked candidate query instead. Exact reserved unique
+  // identifiers still win so the user keeps the same descriptive error.
+  const uniqueIdentifierCondition = or(
+    sql`LOWER(${factoryBales.referenceNumber}) = ${scanLower}`,
+    sql`LOWER(${factoryBales.baleCode}) = ${scanLower}`
+  );
+  return { uniqueIdentifierCondition, scanLike };
+}
+
+function buildScannerName(req: import("express").Request): string | null {
+  return req.session?.username || req.session?.name || req.session?.email || null;
 }

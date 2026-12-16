@@ -87,7 +87,7 @@ async function loadLinkRows(executor: DatabaseOrTransaction, companyId: number, 
      ORDER BY v.id, ve.id
      ${lock ? sql`FOR UPDATE OF v` : sql``}
   `);
-  return result.rows as unknown as LinkRow[];
+  return result.rows;
 }
 
 async function deriveSpSupplierLinkPlan(

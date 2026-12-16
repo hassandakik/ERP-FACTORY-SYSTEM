@@ -17,19 +17,26 @@ describe("React Query company response fence", () => {
   it("rejects a Company A JSON body that finishes parsing after Company B activates", async () => {
     activateCompanyCacheScope(1);
     let releaseJson!: (body: { name: string }) => void;
-    const deferredBody = new Promise<{ name: string }>((resolve) => { releaseJson = resolve; });
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: () => deferredBody,
-    } as Response));
+    const deferredBody = new Promise<{ name: string }>((resolve) => {
+      releaseJson = resolve;
+    });
+    const fetchMock = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          status: 200,
+          json: () => deferredBody,
+        }) as Response
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     const query = getQueryFn<{ name: string }>({ on401: "throw" });
-    const pending = Promise.resolve(query({
-      queryKey: ["/api/customers"],
-      signal: new AbortController().signal,
-    } as Parameters<typeof query>[0]));
+    const pending = Promise.resolve(
+      query({
+        queryKey: ["/api/customers"] as readonly unknown[],
+        signal: new AbortController().signal,
+      } as Parameters<typeof query>[0])
+    );
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     beginCompanyCacheTransition();
@@ -43,17 +50,21 @@ describe("React Query company response fence", () => {
     activateCompanyCacheScope(1);
     beginCompanyCacheTransition();
 
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ companyId: 2 }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ companyId: 2 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     const query = getQueryFn<{ companyId: number }>({ on401: "throw" });
-    const context = (url: string) => ({
-      queryKey: [url],
-      signal: new AbortController().signal,
-    } as Parameters<typeof query>[0]);
+    const context = (url: string) =>
+      ({
+        queryKey: [url] as readonly unknown[],
+        signal: new AbortController().signal,
+      }) as Parameters<typeof query>[0];
 
     await expect(Promise.resolve(query(context("/api/auth/session-company")))).resolves.toMatchObject({
       companyId: 2,

@@ -12,7 +12,10 @@ vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   getOrCreateLedgerAccount: vi.fn(async () => 1),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
+import {
+  computeOffloadCosting,
+  type OffloadCostingContext,
+} from "../server/services/factory/rawStockOffload/offloadCosting";
 
 function ctx(overrides: Partial<OffloadCostingContext> = {}): OffloadCostingContext {
   return {
@@ -42,7 +45,7 @@ describe("computeOffloadCosting exact amounts", () => {
       ctx({
         declaredKg: "3",
         dReceivedKg: new Decimal(3),
-        commission: { personName: "Agent", commissionRate: "0.1", commissionType: "PER_KG" } as never,
+        commission: { personName: "Agent", commissionRate: "0.1", commissionType: "PER_KG" },
       })
     );
     expect(result.ok).toBe(true);

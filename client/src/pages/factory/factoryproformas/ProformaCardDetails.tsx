@@ -1,10 +1,10 @@
 // Extracted from ./ProformaCard.tsx
-import { BookmarkCheck, Pencil, Plus, RefreshCw } from "lucide-react";
+import { BookmarkCheck,Pencil,Plus,RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
-import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
+import { downloadFromUrl,exportFileName } from "@/lib/exportFile";
 import { invoicingProformaEditPath } from "@/lib/factoryProformaEditRoutes";
-import type { Proforma, ProformaLine } from "./types";
+import type { Proforma,ProformaLine } from "./types";
 import { ProformaLinesTable } from "./ProformaLinesTable";
 import type { FactoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { useToast } from "@/hooks/use-toast";
@@ -26,7 +26,6 @@ export function ProformaCardDetails({
   recordChanges,
   recordChangeReason,
   applyAgreedPricesMutation,
-  applyProductionPricesMutation,
   applyCatalogPricesMutation,
   toast,
   displayLines,
@@ -152,17 +151,7 @@ export function ProformaCardDetails({
           <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           Apply Saved Agreed Price
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => applyProductionPricesMutation.mutate(proforma.id)}
-          disabled={applyProductionPricesMutation.isPending || !recordChanges.allowed}
-          className="h-9 rounded-xl border-border/70 bg-background/70 px-3 shadow-sm"
-          data-testid={`button-apply-production-prices-${proforma.id}`}
-          title={recordChangeReason ?? "Set all line prices to the production (cost) price from the catalogue"}
-        >
-          Apply Production Price
-        </Button>
+
         <Button
           size="sm"
           variant="outline"

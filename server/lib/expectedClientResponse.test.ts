@@ -6,8 +6,8 @@ import {
   markExpectedClientResponse,
 } from "./expectedClientResponse";
 
-function responseWithLocals(locals: Record<string, unknown> = {}): Response {
-  return { locals } as unknown as Response;
+function responseWithLocals(locals: Record<string, unknown> = {}): Pick<Response, "locals"> {
+  return { locals };
 }
 
 describe("expected client responses", () => {

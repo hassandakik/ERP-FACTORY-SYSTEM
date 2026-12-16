@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { factoryReportStatus, isFactoryReportContainer } from "./factoryContainerReportStatus";
 import { API } from "@/lib/api/endpoints";
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 type ContainerRow = {
   id: number;
@@ -43,11 +46,67 @@ function dateValue(container: ContainerRow): string {
   return container.arrivalDate?.slice(0, 10) || container.createdAt?.slice(0, 10) || "";
 }
 
+/** Weight and per-currency goods value of the visible containers; currencies are never combined. */
+function containerTotals(visible: ContainerRow[]) {
+  const currencies = new Map<string, number>();
+  let weight = 0;
+  let receivedWeight = 0;
+  let estimatedCount = 0;
+  for (const c of visible) {
+    weight += number(c.totalKg) ?? 0;
+    receivedWeight += number(c.actualReceivedKg) ?? 0;
+    const value = goodsAmount(c);
+    if (!value) continue;
+    if (value.estimated) estimatedCount++;
+    const currency = c.currencyCode || "USD";
+    currencies.set(currency, (currencies.get(currency) || 0) + value.amount);
+  }
+  return { weight, receivedWeight, estimatedCount, currencies: Array.from(currencies.entries()).sort() };
+}
+
+/** Visible containers grouped by supplier, A–Z, with each group's weight. */
+function supplierGroups(visible: ContainerRow[]) {
+  const bySupplier = new Map<string, { name: string; rows: ContainerRow[]; weight: number }>();
+  for (const container of visible) {
+    const key = String(container.supplierId ?? "none");
+    const group = bySupplier.get(key) ?? {
+      name: container.supplierName || "No Supplier",
+      rows: [],
+      weight: 0,
+    };
+    group.rows.push(container);
+    group.weight += number(container.totalKg) ?? 0;
+    bySupplier.set(key, group);
+  }
+  return [...bySupplier.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+}
+
+/**
+ * All Factory Containers rules over the complete company container list.
+ * Goods value is an amount and is never a filter option; counts, weight and
+ * per-currency totals follow the visible containers like the toolbar filters.
+ */
+export const allContainersColumns = defineLoadedTableColumns(
+  ["container", "supplier", "status", "totalKg"] as const,
+  { container: "Container #", supplier: "Supplier", status: "Status", totalKg: "Total KG" },
+  { container: "text", supplier: "text", status: "text", totalKg: "number" },
+  {
+    container: (c: ContainerRow) => c.containerNumber || null,
+    supplier: (c: ContainerRow) => c.supplierName || "No Supplier",
+    status: (c: ContainerRow) => factoryReportStatus(c.status),
+    totalKg: (c: ContainerRow) => {
+      const kg = number(c.totalKg);
+      return kg === null ? null : String(kg);
+    },
+  }
+);
+
 export function useFactoryAllContainersReportState() {
   const [period, setPeriod] = useState<PeriodFilterValue>(() => getDefaultPeriodValue("all_time"));
   const [supplier, setSupplier] = useState("all");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
+  const { selectedCompany } = useCompany();
 
   const {
     data: containers = [],
@@ -88,7 +147,7 @@ export function useFactoryAllContainersReportState() {
     [reportContainers]
   );
 
-  const visible = useMemo(() => {
+  const toolbarVisible = useMemo(() => {
     const searchText = search.trim().toLowerCase();
     return reportContainers
       .filter((c) => {
@@ -111,38 +170,17 @@ export function useFactoryAllContainersReportState() {
       .sort((a, b) => dateValue(b).localeCompare(dateValue(a)) || b.id - a.id);
   }, [reportContainers, supplier, status, search, period.fromDate, period.toDate]);
 
-  const totals = useMemo(() => {
-    const currencies = new Map<string, number>();
-    let weight = 0;
-    let receivedWeight = 0;
-    let estimatedCount = 0;
-    for (const c of visible) {
-      weight += number(c.totalKg) ?? 0;
-      receivedWeight += number(c.actualReceivedKg) ?? 0;
-      const value = goodsAmount(c);
-      if (!value) continue;
-      if (value.estimated) estimatedCount++;
-      const currency = c.currencyCode || "USD";
-      currencies.set(currency, (currencies.get(currency) || 0) + value.amount);
-    }
-    return { weight, receivedWeight, estimatedCount, currencies: Array.from(currencies.entries()).sort() };
-  }, [visible]);
+  const rules = useToolbarColumnRules(
+    toolbarVisible,
+    allContainersColumns,
+    String(selectedCompany?.id ?? ""),
+    "factory-all-containers",
+    "Container column filters"
+  );
+  const visible = rules.filteredRows;
+  const totals = useMemo(() => containerTotals(visible), [visible]);
 
-  const groups = useMemo(() => {
-    const bySupplier = new Map<string, { name: string; rows: ContainerRow[]; weight: number }>();
-    for (const container of visible) {
-      const key = String(container.supplierId ?? "none");
-      const group = bySupplier.get(key) ?? {
-        name: container.supplierName || "No Supplier",
-        rows: [],
-        weight: 0,
-      };
-      group.rows.push(container);
-      group.weight += number(container.totalKg) ?? 0;
-      bySupplier.set(key, group);
-    }
-    return [...bySupplier.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
-  }, [visible]);
+  const groups = useMemo(() => supplierGroups(visible), [visible]);
   return {
     period,
     setPeriod,
@@ -159,6 +197,7 @@ export function useFactoryAllContainersReportState() {
     suppliers,
     statuses,
     visible,
+    columnRuleControls: rules.controls,
     totals,
     groups,
   };

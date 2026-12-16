@@ -98,8 +98,9 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
         // Skip non-primary merged cells
         if ((cell as { type: ExcelJS.ValueType.Merge }).type === ExcelJSRuntime.ValueType.Merge) return;
 
-        const r = (cell.row as unknown as number) - 1;
-        const c = (cell.col as unknown as number) - 1;
+        // ExcelJS types row/col as strings; at runtime they are 1-based numbers.
+        const r = Number(cell.row) - 1;
+        const c = Number(cell.col) - 1;
 
         const v: FortuneCellValue = {};
 
@@ -188,11 +189,7 @@ export async function excelToFortune(buf: ArrayBuffer): Promise<FortuneSheet[]> 
     });
 
     // ── Merged cells ────────────────────────────────────────────────────
-    const merges = (
-      ws as unknown as ExcelJS.Worksheet & {
-        _merges: Record<string, { model: { top: number; left: number; bottom: number; right: number } }> | undefined;
-      }
-    )._merges as Record<string, { model: { top: number; left: number; bottom: number; right: number } }> | undefined;
+    const merges = ws._merges;
     if (merges && Object.keys(merges).length > 0) {
       config.merge = {};
       for (const entry of Object.values(merges)) {

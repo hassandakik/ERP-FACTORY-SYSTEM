@@ -108,7 +108,8 @@ export function formatPostedSalesTotal(
   if (amounts.some((amount) => amount === null)) return "—";
   const places = context.selectedCurrency === "CFA" ? 0 : 2;
   const total = amounts.reduce<Decimal>(
-    (sum, amount) => sum.plus(new Decimal(amount!).toDecimalPlaces(places, Decimal.ROUND_HALF_UP)),
+    (sum, amount) =>
+      amount === null ? sum : sum.plus(new Decimal(amount).toDecimalPlaces(places, Decimal.ROUND_HALF_UP)),
     new Decimal(0)
   );
   return formatMoneyDisplay(total.div(divisor).toFixed(places), { currency: context.selectedCurrency });

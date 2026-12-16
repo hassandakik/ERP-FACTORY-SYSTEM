@@ -1,7 +1,5 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { PageHeader } from "@/components/PageHeader";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIntercompanyLifecycleContentState } from "./useIntercompanyLifecycleContentState";
 import { IntercompanyLifecycleContentCard } from "./IntercompanyLifecycleContentCard";
+import { LifecycleTradeHeader } from "./LifecycleTradeHeader";
 
 export function IntercompanyLifecycleContent(props: { physicalContainerId?: number; embedded?: boolean }) {
   const {
@@ -281,21 +280,4 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
 /** Route-level wrapper stays compatible with wouter RouteComponentProps. */
 export default function IntercompanyLifecycle() {
   return <IntercompanyLifecycleContent />;
-}
-
-function LifecycleTradeHeader({
-  trade,
-}: {
-  trade: NonNullable<ReturnType<typeof useIntercompanyLifecycleContentState>["trade"]>;
-}) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
-  return (
-    <CardHeader>
-      <CardTitle>{trade.containerNumber} — verified company pair</CardTitle>
-      <CardDescription>
-        Properties #{trade.sourceCompanyId} / ERP #{trade.destinationCompanyId}. Confirmed landed cost{" "}
-        {formatDisplayUsd(trade.landedCost)} (booked {formatUsd(trade.landedCost)}). Trade version {trade.version}.
-      </CardDescription>
-    </CardHeader>
-  );
 }

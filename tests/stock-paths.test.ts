@@ -43,6 +43,7 @@ import { STOCK_DOCUMENT_NOT_RESTORABLE } from "../server/services/inventory/vouc
 import { STOCK_TRANSFER_IMPORT_SOURCE_MISSING } from "../server/routes/import/stockTransferImportPosting";
 import { createStockTransfer } from "../server/storage/stock-ops/transfers-create";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w15b";
 const day = (offset: number) => {
@@ -268,13 +269,13 @@ describe("H1: transfer revision approvals conserve value", () => {
     });
     const approved = await approveImmutableStockTransferRevision(ctx.companyId, revision.revisionId, ctx.userId);
     expect(approved.transition).toBe("approved");
-    const source = await stockRow(ctx.locationId, item.id);
-    const destination = await stockRow(ctx.location2Id, item.id);
+    const source = defined(await stockRow(ctx.locationId, item.id), "source");
+    const destination = defined(await stockRow(ctx.location2Id, item.id), "destination");
     expect(source?.q).toBe("3.000");
     expect(destination?.q).toBe("6.000");
     // Nothing created or lost, and the line moved exactly what the destination holds.
-    expect((Number(source!.v) + Number(destination!.v)).toFixed(2)).toBe("10.00");
-    expect((await lineValueMoved(transferId)).v).toBe(destination!.v);
+    expect((Number(source.v) + Number(destination.v)).toFixed(2)).toBe("10.00");
+    expect((await lineValueMoved(transferId)).v).toBe(destination.v);
   }, 60_000);
 });
 

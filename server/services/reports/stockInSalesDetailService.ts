@@ -27,15 +27,7 @@ export type {
 } from "./stockInSalesDetailServiceLoadStockIn";
 
 async function loadStockOut(filters: StockInSalesDetailFilters): Promise<PaginationResult<StockOutDetailRow>> {
-  const salesConditions: SQL[] = [
-    eq(vouchers.companyId, filters.companyId),
-    eq(vouchers.voucherType, "Sales"),
-    eq(vouchers.optional, false),
-    isNull(vouchers.deletedAt),
-    eq(stockItems.companyId, filters.companyId),
-    gte(vouchers.voucherDate, filters.startDate),
-    lte(vouchers.voucherDate, filters.endDate),
-  ];
+  const salesConditions: SQL[] = buildSalesConditions(filters);
   addItemFilters(
     salesConditions,
     filters,
@@ -212,10 +204,15 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
   if (filters.completeHistory) assertHistoryCapacity(databaseTotal);
   const availableRows = filters.completeHistory ? combined : combined.slice(0, EXPORT_LIMIT);
   const truncated = databaseTotal > availableRows.length;
-  const requestedLimit = filters.completeHistory ? Math.max(1, databaseTotal) : filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedLimit = filters.completeHistory
+    ? Math.max(1, databaseTotal)
+    : filters.exportAll
+      ? EXPORT_LIMIT
+      : filters.limit;
   const requestedPage = filters.completeHistory || filters.exportAll ? 1 : filters.stockOutPage;
   const offset = (requestedPage - 1) * requestedLimit;
-  const rows = filters.completeHistory || filters.exportAll ? availableRows : availableRows.slice(offset, offset + requestedLimit);
+  const rows =
+    filters.completeHistory || filters.exportAll ? availableRows : availableRows.slice(offset, offset + requestedLimit);
   const total = databaseTotal;
 
   return {
@@ -226,6 +223,18 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
     totalPages: Math.max(1, Math.ceil(total / requestedLimit)),
     truncated,
   };
+}
+
+function buildSalesConditions(filters: StockInSalesDetailFilters) {
+  return [
+    eq(vouchers.companyId, filters.companyId),
+    eq(vouchers.voucherType, "Sales"),
+    eq(vouchers.optional, false),
+    isNull(vouchers.deletedAt),
+    eq(stockItems.companyId, filters.companyId),
+    gte(vouchers.voucherDate, filters.startDate),
+    lte(vouchers.voucherDate, filters.endDate),
+  ];
 }
 
 export async function getStockInSalesDetail(filters: StockInSalesDetailFilters): Promise<StockInSalesDetailResult> {

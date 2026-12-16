@@ -3,6 +3,7 @@ import { inArray, like } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
+import { defined } from "@shared/defined";
 
 const RUN_ID = `stha-${Date.now()}`;
 let companyId = 0;
@@ -261,8 +262,14 @@ describe("analyzeLastTwoMultiSourceTransfers", () => {
     const result = await analyzeLastTwoMultiSourceTransfers(companyId, sourceIds, destinationId, {
       asOfDate: "2026-07-22",
     });
-    const itemA = result.items.find((item) => item.stockItemId === itemAId)!;
-    const itemB = result.items.find((item) => item.stockItemId === itemBId)!;
+    const itemA = defined(
+      result.items.find((item) => item.stockItemId === itemAId),
+      "itemA"
+    );
+    const itemB = defined(
+      result.items.find((item) => item.stockItemId === itemBId),
+      "itemB"
+    );
 
     expect(itemA.olderTransferQty).toBe(10);
     expect(itemA.newerTransferQty).toBe(12);

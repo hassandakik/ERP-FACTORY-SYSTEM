@@ -22,8 +22,8 @@ export function useContainerNumberEdit() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/sold"] });
       setEditingNumberId(null);
       setEditingNumberValue("");
       toast({ title: "Updated", description: "Container number changed" });

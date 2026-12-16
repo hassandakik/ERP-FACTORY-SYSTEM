@@ -48,16 +48,7 @@ export async function summarizeProductionValueReport({
   // balance. For the filtered KPI, compare the physical balances at the
   // selected period's boundaries. This is period net movement (up/down),
   // valued at the period's correct original-batch weighted-average rate.
-  const priorDate = from
-    ? (() => {
-        const firstDay = new Date(`${from}T00:00:00Z`);
-        if (!Number.isFinite(firstDay.getTime()) || firstDay.toISOString().slice(0, 10) !== from) {
-          throw new RangeError();
-        }
-        firstDay.setUTCDate(firstDay.getUTCDate() - 1);
-        return firstDay.toISOString().slice(0, 10);
-      })()
-    : null;
+  const priorDate = buildPriorDate(from);
   const beforePeriodSnapshot = priorDate ? await getFactoryBalanceOnTableSnapshot(companyId, priorDate) : null;
   const filteredTable = calculatePeriodTableBalance({
     weightAtEndKg: balanceWeightKg,
@@ -126,10 +117,10 @@ export async function summarizeProductionValueReport({
   ];
   const supplierNameById = new Map<number, string>();
   if (supplierIdsForNames.length > 0) {
-    const sRows = await pool.query(
-      `SELECT id, name FROM factory_suppliers WHERE id = ANY($1) AND company_id = $2`,
-      [supplierIdsForNames, companyId]
-    );
+    const sRows = await pool.query(`SELECT id, name FROM factory_suppliers WHERE id = ANY($1) AND company_id = $2`, [
+      supplierIdsForNames,
+      companyId,
+    ]);
     for (const r of sRows.rows) {
       supplierNameById.set(r.id as number, r.name as string);
     }
@@ -258,4 +249,17 @@ export async function summarizeProductionValueReport({
     safeBatchRows,
     safeSupplierMixBreakdown,
   };
+}
+
+function buildPriorDate(from: string | undefined) {
+  return from
+    ? (() => {
+        const firstDay = new Date(`${from}T00:00:00Z`);
+        if (!Number.isFinite(firstDay.getTime()) || firstDay.toISOString().slice(0, 10) !== from) {
+          throw new RangeError();
+        }
+        firstDay.setUTCDate(firstDay.getUTCDate() - 1);
+        return firstDay.toISOString().slice(0, 10);
+      })()
+    : null;
 }

@@ -10,6 +10,7 @@ import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Buildi
 import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
 import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
 import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 // ── Main ───────────────────────────────────────────────────────────────────
 export default function BalanceRepair() {
@@ -68,7 +69,7 @@ export default function BalanceRepair() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={runScan} disabled={busy} data-testid="button-scan-balances">
+          <Button variant="outline" onClick={voidAsync(runScan)} disabled={busy} data-testid="button-scan-balances">
             {phase === "scanning" ? (
               <Loader2 className="me-2 h-4 w-4 animate-spin" />
             ) : (
@@ -77,13 +78,13 @@ export default function BalanceRepair() {
             Scan for Issues
           </Button>
           {phase === "scanned" && total > 0 && (
-            <Button onClick={applyFixes} disabled={busy} data-testid="button-apply-fixes">
+            <Button onClick={voidAsync(applyFixes)} disabled={busy} data-testid="button-apply-fixes">
               {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
               Apply {total} Fix{total !== 1 ? "es" : ""}
             </Button>
           )}
           {phase === "applied" && undoRun && (
-            <Button variant="outline" onClick={undoFixes} disabled={busy} data-testid="button-undo-repair">
+            <Button variant="outline" onClick={voidAsync(undoFixes)} disabled={busy} data-testid="button-undo-repair">
               {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
               Undo Repair
             </Button>

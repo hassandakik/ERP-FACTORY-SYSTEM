@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAdvancesTabState } from "./useAdvancesTabState";
+import { voidAsync } from "@/lib/voidAsync";
 export { AdvancesTabTabsContentSection } from "./AdvancesTabTabsContentSection";
 
 export function AdvancesTabTabsContentSection2({
@@ -95,7 +96,10 @@ export function AdvancesTabDialogSection({
           <DialogDescription>Record a cash advance given to a worker.</DialogDescription>
         </DialogHeader>
         <Form {...advanceForm}>
-          <form onSubmit={advanceForm.handleSubmit((data) => advanceMutation.mutate(data))} className="space-y-4">
+          <form
+            onSubmit={voidAsync(advanceForm.handleSubmit((data) => advanceMutation.mutate(data)))}
+            className="space-y-4"
+          >
             <FormField
               control={advanceForm.control}
               name="employeeId"
@@ -120,39 +124,7 @@ export function AdvancesTabDialogSection({
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                control={advanceForm.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Amount</FormLabel>
-                    <FormControl>
-                      <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-advance-amount" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={advanceForm.control}
-                name="advanceDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="date"
-                        value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
-                        onChange={(e) => field.onChange(new Date(e.target.value))}
-                        data-testid="input-advance-date"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <AdvanceAmountDateFields advanceForm={advanceForm} />
             <FormField
               control={advanceForm.control}
               name="isOpeningBalance"
@@ -218,5 +190,47 @@ export function AdvancesTabDialogSection({
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AdvanceAmountDateFields({
+  advanceForm,
+}: {
+  advanceForm: ReturnType<typeof useAdvancesTabState>["advanceForm"];
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormField
+        control={advanceForm.control}
+        name="amount"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Amount</FormLabel>
+            <FormControl>
+              <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-advance-amount" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={advanceForm.control}
+        name="advanceDate"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Date</FormLabel>
+            <FormControl>
+              <Input
+                type="date"
+                value={field.value ? format(field.value, "yyyy-MM-dd") : ""}
+                onChange={(e) => field.onChange(new Date(e.target.value))}
+                data-testid="input-advance-date"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
   );
 }

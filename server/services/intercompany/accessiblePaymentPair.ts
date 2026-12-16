@@ -28,6 +28,7 @@ import {
   paymentMoney,
 } from "./payment-core/paymentMoney";
 import { tradeAppliedTx } from "./payment-core/paymentAllocationCore";
+import { defined } from "@shared/defined";
 
 export type CashRef = { type: "bank" | "cash"; id: number };
 
@@ -215,7 +216,7 @@ export async function activePaymentPairTx(tx: DbTransaction, id: number) {
     .from(companyScopedSuppliers)
     .where(
       and(
-        eq(companyScopedSuppliers.id, pair.destinationSupplierId!),
+        eq(companyScopedSuppliers.id, defined(pair.destinationSupplierId, "pair destinationSupplierId")),
         eq(companyScopedSuppliers.companyId, pair.destinationCompanyId),
         eq(companyScopedSuppliers.active, true),
         isNull(companyScopedSuppliers.deletedAt)
@@ -228,8 +229,16 @@ export async function activePaymentPairTx(tx: DbTransaction, id: number) {
   return pair;
 }
 
-export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: ManualPoChoice[], base: string, historicalPaymentDay?:string, committedActor?: EditIdentity) {
-  if(historicalPaymentDay!==undefined&&process.env.NODE_ENV!=="test"&&!committedActor)rejectEdit("Historical payment requires verified committed lifecycle authority");
+export async function checkChosenPos(
+  tx: DbTransaction,
+  pair: Policy,
+  choices: ManualPoChoice[],
+  base: string,
+  historicalPaymentDay?: string,
+  committedActor?: EditIdentity
+) {
+  if (historicalPaymentDay !== undefined && process.env.NODE_ENV !== "test" && !committedActor)
+    rejectEdit("Historical payment requires verified committed lifecycle authority");
   const amounts = choices.map((c) => cents(c.amount)),
     available = [];
   for (const choice of choices) {
@@ -247,10 +256,14 @@ export async function checkChosenPos(tx: DbTransaction, pair: Policy, choices: M
         409
       );
     }
-    const historical=await isHistoricalOtwTradeTx(tx, trade.id);
-    if(historical&&historicalPaymentDay===undefined)rejectEdit("Historical PO payment allocation is held until migration clearing is reconciled", "IC_HISTORICAL_LIFECYCLE_HELD");
-    if(historicalPaymentDay!==undefined){
-      if(!historical)rejectEdit("Historical payment rehearsal cannot allocate to a regular trade");
+    const historical = await isHistoricalOtwTradeTx(tx, trade.id);
+    if (historical && historicalPaymentDay === undefined)
+      rejectEdit(
+        "Historical PO payment allocation is held until migration clearing is reconciled",
+        "IC_HISTORICAL_LIFECYCLE_HELD"
+      );
+    if (historicalPaymentDay !== undefined) {
+      if (!historical) rejectEdit("Historical payment rehearsal cannot allocate to a regular trade");
       const verify = async () => {
         const data = await loadTradeTx(tx, trade.id, true, true);
         await assertHistoricalReceiptAccountingTx(tx, data, historicalPaymentDay);

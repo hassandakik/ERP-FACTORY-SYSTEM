@@ -4,6 +4,7 @@
  * moving them onto the shared `apiGet` pipeline is a separate change because
  * that pipeline adds headers and throws on 401.
  */
+import { readCompleteHistory } from "@/lib/readCompleteHistory";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -29,6 +30,39 @@ export async function fetchEmployeeTransactionsPayload(employeeId: number): Prom
   const res = await fetch(`/api/accounts/employee/${employeeId}/transactions`, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to fetch employee transactions");
   return res.json();
+}
+
+/**
+ * Every ledger line of one employee from the server's complete-history
+ * snapshot, or null when the server refuses the complete read (another active
+ * company, a location-assigned or POS user, or no account-balance access).
+ * Rows are published only when every page of the same snapshot has arrived and
+ * the posted count matches the snapshot.
+ */
+export async function readCompleteEmployeeTransactions(
+  employeeId: number,
+  companyId: number,
+  signal?: AbortSignal
+): Promise<unknown[] | null> {
+  type Row = { kind: "posted" | "memo"; row: Record<string, unknown> };
+  let read: { items: Row[]; metadata: { postedCount?: number } | null };
+  try {
+    read = await readCompleteHistory<Row, { postedCount?: number }>(
+      `/api/accounts/employee/${employeeId}/transactions`,
+      companyId,
+      (entry) => {
+        const id = Number(entry.row?.entryId);
+        if (entry.kind === "posted" && Number.isSafeInteger(id) && id !== 0) return "posted:" + id;
+        throw new Error("Invalid statement row");
+      },
+      signal
+    );
+  } catch (error) {
+    if (error instanceof Error && /restricted/i.test(error.message)) return null;
+    throw error;
+  }
+  if (read.metadata?.postedCount !== read.items.length) throw new Error("Incomplete employee statement");
+  return read.items.map((entry) => entry.row);
 }
 
 /** Sales total and quantity for one location (and the company whose sales count) in a period. */

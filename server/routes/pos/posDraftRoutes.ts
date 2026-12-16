@@ -70,7 +70,7 @@ export function registerPosDraftRoutes(app: Express): void {
         const assignedLocs = await db
           .select({ locationId: userLocations.locationId })
           .from(userLocations)
-          .where(and(eq(userLocations.userId, req.user.id), eq(userLocations.companyId, companyId!)));
+          .where(and(eq(userLocations.userId, req.user.id), eq(userLocations.companyId, location.companyId)));
         const allowedIds = assignedLocs.map((l) => l.locationId);
         if (!allowedIds.includes(locationId)) {
           return res.status(403).json({ message: "You can only access data for your assigned locations" });

@@ -8,6 +8,19 @@ import { stockEntryProductMatchesSearch } from "./stockEntryProductSearch";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
 import { API } from "@/lib/api/endpoints";
 
+/** A fresh one-bale cart line for a product, at its configured default weight. */
+function newCartLine(product: FactoryBaleProduct) {
+  const defaultWeight = product.weightPerBaleKg ? parseFloat(product.weightPerBaleKg) : 25;
+  return {
+    productId: product.id,
+    product,
+    qty: 1,
+    weightPerBaleKg: defaultWeight,
+    finalizedBy: null,
+    overrideLogoId: null,
+  };
+}
+
 export function useStockEntryTabScanning({
   baleProducts,
   cart,
@@ -117,7 +130,7 @@ export function useStockEntryTabScanning({
       return await response.json();
     },
     onSuccess: (newProduct: FactoryBaleProduct) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
       toast({
         title: "Product Created",
         description: `"${newProduct.name}" created with article code ${newProduct.articleCode}`,
@@ -131,7 +144,6 @@ export function useStockEntryTabScanning({
       setPendingCreateName("");
       setScanInput("");
       setShowDropdown(false);
-      const defaultWeight = newProduct.weightPerBaleKg ? parseFloat(newProduct.weightPerBaleKg) : 25;
       if (cart.length >= MAX_ITEMS_PER_ENTRY) {
         toast({
           title: tr("factory.stockEntry.baleLimitReached"),
@@ -142,17 +154,7 @@ export function useStockEntryTabScanning({
       }
       setCart((prev) => {
         if (prev.length >= MAX_ITEMS_PER_ENTRY) return prev;
-        return [
-          ...prev,
-          {
-            productId: newProduct.id,
-            product: newProduct,
-            qty: 1,
-            weightPerBaleKg: defaultWeight,
-            finalizedBy: null,
-            overrideLogoId: null,
-          },
-        ];
+        return [...prev, newCartLine(newProduct)];
       });
     },
     onError: (error: Error) => {
@@ -161,7 +163,11 @@ export function useStockEntryTabScanning({
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);
-  const { options: activeLocations } = useFactoryOperationalLocations(locations, selectedLocationId, setSelectedLocationId);
+  const { options: activeLocations } = useFactoryOperationalLocations(
+    locations,
+    selectedLocationId,
+    setSelectedLocationId
+  );
 
   useEffect(() => {
     const active = document.activeElement;
@@ -187,7 +193,6 @@ export function useStockEntryTabScanning({
       return;
     }
 
-    const defaultWeight = product.weightPerBaleKg ? parseFloat(product.weightPerBaleKg) : 25;
     const existingInCart = cart.some((item) => item.productId === product.id);
     if (!existingInCart && cart.length >= MAX_ITEMS_PER_ENTRY) {
       toast({
@@ -205,17 +210,7 @@ export function useStockEntryTabScanning({
         return prev.map((item) => (item.productId === product.id ? { ...item, qty: item.qty + 1 } : item));
       }
       if (prev.length >= MAX_ITEMS_PER_ENTRY) return prev;
-      return [
-        ...prev,
-        {
-          productId: product.id,
-          product,
-          qty: 1,
-          weightPerBaleKg: defaultWeight,
-          finalizedBy: null,
-          overrideLogoId: null,
-        },
-      ];
+      return [...prev, newCartLine(product)];
     });
 
     setScanInput("");

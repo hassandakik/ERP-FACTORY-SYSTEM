@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./components/StatusBadge";
 import { AddItemDialogForm, Field, type ProfitModel } from "./AddItemDialogForm";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SupplierProfitCheckDialogs({ model }: { model: ProfitModel }) {
   return (
@@ -103,7 +104,8 @@ function ImportDialog({ model }: { model: ProfitModel }) {
 
 function ImportPreview({ model }: { model: ProfitModel }) {
   const formatDisplayUsd = useDisplayUsdFormatter();
-  const preview = model.importPreview!;
+  const preview = model.importPreview;
+  if (!preview) return null;
   return (
     <div className="space-y-3">
       {preview.notFound.length > 0 && (
@@ -227,7 +229,11 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
           <Button variant="outline" onClick={() => model.setShowConfirmModal(false)} disabled={model.isSaving}>
             Cancel
           </Button>
-          <Button onClick={model.handleSaveProforma} disabled={model.isSaving} data-testid="button-confirm-save">
+          <Button
+            onClick={voidAsync(model.handleSaveProforma)}
+            disabled={model.isSaving}
+            data-testid="button-confirm-save"
+          >
             {model.isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Save className="w-4 h-4 me-2" />}
             {model.isSaving ? "Saving..." : "Save Proforma"}
           </Button>

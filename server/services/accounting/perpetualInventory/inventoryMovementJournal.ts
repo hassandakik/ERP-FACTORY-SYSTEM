@@ -47,6 +47,7 @@ import {
   removeLinkedJournalTx,
   systemAccountIdsTx,
 } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 export interface InventoryMovementLine {
   stockItemId?: number | null;
@@ -191,9 +192,10 @@ export async function postInventoryMovementJournalTx(
   const net = inventoryMovementNet(params.lines);
   if (net.isZero()) return null;
 
-  const offsetAccountId = (await systemAccountIdsTx(tx, params.companyId, [params.offsetAccountCode])).get(
-    params.offsetAccountCode
-  )!;
+  const offsetAccountId = defined(
+    (await systemAccountIdsTx(tx, params.companyId, [params.offsetAccountCode])).get(params.offsetAccountCode),
+    `${params.offsetAccountCode} system account`
+  );
   const { id: inventoryAccountId } = await getOrCreateInventoryControlAccount(tx, params.companyId);
   const zero = new MoneyDecimal(0);
   const amount = net.abs();

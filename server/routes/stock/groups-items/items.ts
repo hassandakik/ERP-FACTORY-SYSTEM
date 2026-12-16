@@ -30,14 +30,11 @@ import {
   wantsListPagination,
 } from "../../../lib/sqlListPage";
 import { toMoney } from "../../../lib/money";
-import {
-  finishStockItemEditCaptureTx,
-  stockItemEditRecorder,
-  updateStockItemFieldsTx,
-} from "../../../services/inventory/stockItemEditCapture";
 import { requireCreateOnlyVerifiedCreate } from "../../../services/security/createOnlyVerifiedCreates";
 import { validateRequest } from "../../../lib/validateRequest";
 import { updateNamesByCodeInput, createStockItemInput } from "./itemsHelpers";
+import { getSessionUserId } from "../../../lib/requestContext";
+import { updateStockItemNamesByCode } from "../../../services/stock/groups-items/updateStockItemNamesByCode";
 
 /**
  * No page param: read the page in SQL. A legacy caller (no pagination
@@ -132,9 +129,7 @@ async function sendStockItemHeaderValues(
 async function listStockItems(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
-    if (!companyId) {
-      return res.status(400).json({ message: "No company selected" });
-    }
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     const { page, pageSize } = req.query;
 
@@ -177,119 +172,15 @@ async function listStockItems(req: Request, res: Response) {
   }
 }
 
-async function updateStockItemNamesByCode(req: Request, res: Response) {
+async function createStockItem(req: Request, res: Response) {
   try {
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-    const inputRows = req.body?.rows as Array<{ code?: unknown; newName?: unknown }> | undefined;
-    if (!Array.isArray(inputRows) || inputRows.length === 0) {
-      return res.status(400).json({ message: "rows must be a non-empty array" });
-    }
-    if (inputRows.length > 5000) {
-      return res.status(400).json({ message: "A maximum of 5,000 rows can be updated at once" });
-    }
-
-    const rows = inputRows.map((row, index) => ({
-      row: index + 1,
-      code: String(row?.code ?? "").trim(),
-      newName: String(row?.newName ?? "").trim(),
-    }));
-    const invalidRows = rows.filter((row) => !row.code || !row.newName || row.newName.length > 500);
-    if (invalidRows.length > 0) {
-      return res.status(400).json({
-        message: "Every row requires a code and a new name of 500 characters or fewer",
-        invalidRows: invalidRows.map((row) => row.row),
-      });
-    }
-
-    const seen = new Set<string>();
-    const duplicateCodes = new Set<string>();
-    for (const row of rows) {
-      const key = row.code.toLowerCase();
-      if (seen.has(key)) duplicateCodes.add(row.code);
-      seen.add(key);
-    }
-    if (duplicateCodes.size > 0) {
-      return res.status(400).json({
-        message: "Duplicate item codes were found in the upload",
-        duplicateCodes: Array.from(duplicateCodes),
-      });
-    }
-
-    const existingItems = await db
-      .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name })
-      .from(stockItems)
-      .where(and(eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
-    const itemByCode = new Map(existingItems.map((item) => [item.code.trim().toLowerCase(), item]));
-
-    const notFoundCodes: string[] = [];
-    const changed: Array<{ id: number; code: string; oldName: string; newName: string }> = [];
-    let unchanged = 0;
-
-    const recorder = stockItemEditRecorder("POST /api/stock-items/update-names-by-code");
-    await db.transaction(async (tx) => {
-      for (const row of rows) {
-        const item = itemByCode.get(row.code.toLowerCase());
-        if (!item) {
-          notFoundCodes.push(row.code);
-          continue;
-        }
-        if (item.name === row.newName) {
-          unchanged++;
-          continue;
-        }
-
-        if (recorder.active) {
-          // Factory LAN server: recorded for the cloud (owner decision 2026-11-02).
-          await updateStockItemFieldsTx(tx, recorder, item.id, { name: row.newName });
-        } else {
-          await tx
-            .update(stockItems)
-            .set({ name: row.newName })
-            .where(and(eq(stockItems.id, item.id), eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)));
-        }
-        changed.push({ id: item.id, code: item.code, oldName: item.name, newName: row.newName });
-        // Phase 21 (B): each rename's audit row commits with the renames.
-        await logAudit(
-          {
-            userId: req.session.userId!,
-            username: req.session.username || "unknown",
-            companyId,
-            action: "update",
-            tableName: "stock_items",
-            recordId: item.id,
-            recordIdentifier: `${item.code} - ${row.newName}`,
-            changes: { name: { old: item.name, new: row.newName } },
-          },
-          tx
-        );
-      }
-      await finishStockItemEditCaptureTx(tx, req, recorder);
-    });
-
-    return res.json({
-      message: `Name update complete: ${changed.length} updated, ${unchanged} unchanged, ${notFoundCodes.length} code(s) not found`,
-      updated: changed.length,
-      unchanged,
-      notFound: notFoundCodes.length,
-      notFoundCodes,
-    });
-  } catch (error: unknown) {
-    res.status(500).json({ message: getErrorMessage(error) });
-  }
-}
-
-async function createStockItem(req: Request, res: Response) {
-  try {
-    if (!req.session.currentCompanyId) {
-      return res.status(400).json({ message: "No company selected" });
-    }
-
     // Inject companyId before schema validation
     const dataWithCompany = {
       ...req.body,
-      companyId: req.session.currentCompanyId,
+      companyId,
     };
 
     const parsed = insertStockItemSchema.parse(dataWithCompany);
@@ -300,7 +191,7 @@ async function createStockItem(req: Request, res: Response) {
     }
 
     // Check for duplicate code within the same company
-    const existing = await storage.getStockItemByCode(parsed.code, req.session.currentCompanyId);
+    const existing = await storage.getStockItemByCode(parsed.code, companyId);
     if (existing) {
       return res.status(400).json({ message: "Stock item code already exists in this company" });
     }
@@ -328,9 +219,9 @@ async function createStockItem(req: Request, res: Response) {
       if (lanCapture) await capturePhase9StockItemCreateTx(tx, stockItemCreateEvidence(req, written));
       await logAudit(
         {
-          userId: req.session.userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
-          companyId: req.session.currentCompanyId!,
+          companyId,
           action: "create",
           tableName: "stock_items",
           recordId: written.id,

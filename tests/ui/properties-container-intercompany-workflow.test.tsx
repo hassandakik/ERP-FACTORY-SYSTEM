@@ -64,6 +64,10 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 
 import PropertiesIntercompanyContainerWorkflow from "@/pages/containerdetail/PropertiesIntercompanyContainerWorkflow";
 import { ContainerErpHeader } from "@/pages/containerdetail/components/ContainerErpHeader";
+import type {
+  ContainerDetailErpViewModel,
+  ContainerErpView,
+} from "@/pages/containerdetail/components/ContainerDetailErpViewModel";
 
 const LIFECYCLE = "/api/intercompany-container-trading/lifecycle";
 
@@ -153,7 +157,9 @@ describe("Properties container panel", () => {
     mocks.company = { id: 9, companyType: "properties", role: "Owner" };
     mocks.responses.set(LIFECYCLE, { trades: [] });
     mount();
-    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent("No intercompany trade is linked");
+    expect(await screen.findByTestId("properties-no-linked-trade")).toHaveTextContent(
+      "No intercompany trade is linked"
+    );
     expect(screen.queryByRole("button", { name: "Import PO" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Import PO" })).not.toBeInTheDocument();
     cleanup();
@@ -170,18 +176,36 @@ describe("Properties container panel", () => {
   });
 });
 
+type HeaderMutations = "syncVoucherMutation" | "reverseOffloadMutation" | "deleteContainerMutation";
+/** The header's model with plain fields and spies, and only the mutation state the header reads. */
+type HeaderModelDouble = Partial<Omit<ContainerDetailErpViewModel, HeaderMutations>> & {
+  syncVoucherMutation: Pick<ContainerDetailErpViewModel["syncVoucherMutation"], "mutate" | "isPending">;
+  reverseOffloadMutation: Pick<ContainerDetailErpViewModel["reverseOffloadMutation"], "mutate" | "isPending">;
+  deleteContainerMutation: Pick<ContainerDetailErpViewModel["deleteContainerMutation"], "isPending">;
+};
+
 describe("container header actions", () => {
-  const header = (isPropertiesContainer: boolean,linked=false,received=false) => {
-    const m = {
+  const header = (isPropertiesContainer: boolean, linked = false, received = false) => {
+    const m: HeaderModelDouble = {
       isPropertiesContainer,
-      linkedTrade:linked?{id:11,version:2,sourceCompanyId:9,destinationCompanyId:24,destinationView:!isPropertiesContainer,destinationPoId:5,received:received?{id:8,postingDate:"2026-06-20",locationId:3}:null}:undefined,
+      linkedTrade: linked
+        ? {
+            id: 11,
+            version: 2,
+            sourceCompanyId: 9,
+            destinationCompanyId: 24,
+            destinationView: !isPropertiesContainer,
+            destinationPoId: 5,
+            received: received ? { id: 8, postingDate: "2026-06-20", locationId: 3 } : null,
+          }
+        : undefined,
       canChangeExistingRecords: true,
       isDeveloper: true,
-      containerSale: null,
+      containerSale: undefined,
       canCreate: () => true,
       backUrl: isPropertiesContainer ? "/properties/containers" : "/containers",
       containerId: "5",
-      formatDisplayDate: (value: string) => value,
+      formatDisplayDate: (value: string | Date) => String(value),
       setLocation: vi.fn(),
       syncVoucherMutation: { mutate: vi.fn(), isPending: false },
       reverseOffloadMutation: { mutate: vi.fn(), isPending: false },
@@ -197,10 +221,16 @@ describe("container header actions", () => {
       setPriceImportError: vi.fn(),
       setShowPriceImportDialog: vi.fn(),
     };
-    const v = { container: { id: 5, containerNumber: "MSCU1", status: received?"OFFLOADED":"OTW", importDate: "2026-06-01" } };
+    const v = {
+      container: { id: 5, containerNumber: "MSCU1", status: received ? "OFFLOADED" : "OTW", importDate: "2026-06-01" },
+    };
     render(
       <Router hook={memoryLocation({ path: "/containers/5" }).hook}>
-        <ContainerErpHeader m={m as never} v={v as never} containerData={{} as never} />
+        <ContainerErpHeader
+          m={m as ContainerDetailErpViewModel}
+          v={v as ContainerErpView}
+          containerData={{} as React.ComponentProps<typeof ContainerErpHeader>["containerData"]}
+        />
       </Router>
     );
   };
@@ -217,13 +247,14 @@ describe("container header actions", () => {
     for (const id of editActions) expect(screen.getByTestId(id), id).toBeInTheDocument();
   });
 
-  it("retains the normal initial offload action for a linked ERP container but not destructive legacy actions",()=>{
-    header(false,true);
+  it("retains the normal initial offload action for a linked ERP container but not destructive legacy actions", () => {
+    header(false, true);
     expect(screen.getByTestId("button-offload-container")).toBeInTheDocument();
-    for(const id of editActions.filter(id=>id!=="button-offload-container"))expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    for (const id of editActions.filter((id) => id !== "button-offload-container"))
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
   });
-  it("does not offer duplicate receipt or legacy offload edits after a linked receipt",()=>{
-    header(false,true,true);
+  it("does not offer duplicate receipt or legacy offload edits after a linked receipt", () => {
+    header(false, true, true);
     expect(screen.queryByTestId("button-offload-container")).not.toBeInTheDocument();
     expect(screen.queryByTestId("button-edit-offload")).not.toBeInTheDocument();
     expect(screen.queryByTestId("button-reverse-offload")).not.toBeInTheDocument();
@@ -269,7 +300,10 @@ describe("embedded editor and lifecycle", () => {
       result.current.setInvoiceKey("INV-7");
       result.current.setInvoiceEvidence("Carrier invoice 7");
       result.current.setFace("20.00");
-      result.current.setProposal({ allocations: [{ tradeId: 11, expectedVersion: 2, amount: "20.00" }] } as never);
+      result.current.setProposal({
+        faceAmount: "20.00",
+        allocations: [{ tradeId: 11, containerNumber: "MSCU1", expectedVersion: 2, suggestedAmount: "20.00" }],
+      });
       result.current.setManual({ 11: "20.00" });
     });
     act(() => result.current.confirmMutation.mutate());

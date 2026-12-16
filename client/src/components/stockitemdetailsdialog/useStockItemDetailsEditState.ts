@@ -116,9 +116,9 @@ export function useStockItemDetailsEditState(
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setIsEditingDetails(false);
       toast({
         title: "Stock Item Updated",
@@ -142,7 +142,7 @@ export function useStockItemDetailsEditState(
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/voucher-history`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/voucher-history`] });
       setEditingTransaction(null);
       toast({
         title: "Transaction Updated",
@@ -165,7 +165,7 @@ export function useStockItemDetailsEditState(
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
       setNewAliasCode("");
       setNewAliasDescription("");
       toast({
@@ -188,7 +188,7 @@ export function useStockItemDetailsEditState(
       await apiRequest("DELETE", `/api/stock-item-code-aliases/${aliasId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}/code-aliases`] });
       toast({
         title: "Alias Deleted",
         description: "Code alias deleted successfully",

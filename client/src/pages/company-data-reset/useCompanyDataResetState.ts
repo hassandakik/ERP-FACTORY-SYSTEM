@@ -43,9 +43,9 @@ export function useCompanyDataResetState() {
       toast({ title: "Reset Complete", description: "Selected data has been cleared successfully" });
       setSelectedAccountIds([]);
       setClearStockOpeningBalances(false);
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -65,9 +65,9 @@ export function useCompanyDataResetState() {
         title: "Undo Complete",
         description: `Restored ${data.vouchersRestored || 0} vouchers successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;

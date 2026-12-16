@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+
+type AuditInsertValues = {
+  action: string;
+  companyId: number;
+  changes: { metadata?: unknown; reasonCode?: string };
+};
 
 const { auditValues, auditInsert } = vi.hoisted(() => {
-  const values = vi.fn(async () => undefined);
+  const values = vi.fn(async (_values: AuditInsertValues) => undefined);
   return {
     auditValues: values,
     auditInsert: vi.fn(() => ({ values })),
@@ -20,11 +27,28 @@ import {
 } from "../server/services/security/unsafeInputEnforcementAdapter";
 import { requirePrivilegedOperation } from "../server/services/security/privilegedOperationEnforcementAdapter";
 import { detectSecurityAnomalies } from "../server/services/security/securityAuditPolicy";
+import type { SessionData } from "express-session";
 
-function responseDouble() {
+type RequestDouble = {
+  body: Record<string, unknown>;
+  session: Partial<SessionData>;
+  method: string;
+  path: string;
+  ip: string;
+  get: (header: string) => string | undefined;
+};
+
+interface ResponseDouble {
+  statusCode: number;
+  payload?: unknown;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+}
+
+function responseDouble(): ResponseDouble {
   return {
     statusCode: 200,
-    payload: undefined as unknown,
+    payload: undefined,
     status(code: number) {
       this.statusCode = code;
       return this;
@@ -36,7 +60,7 @@ function responseDouble() {
   };
 }
 
-function requestDouble(overrides: Record<string, unknown> = {}) {
+function requestDouble(overrides: Partial<RequestDouble> = {}): RequestDouble {
   return {
     body: {
       dryRun: false,
@@ -58,7 +82,7 @@ function requestDouble(overrides: Record<string, unknown> = {}) {
     ip: "127.0.0.1",
     get: (header: string) => (header.toLowerCase() === "user-agent" ? "vitest" : undefined),
     ...overrides,
-  } as any;
+  };
 }
 
 const validation = requireValidatedUnsafeInput({
@@ -76,8 +100,10 @@ const privileged = requirePrivilegedOperation({
   allowDryRun: true,
 });
 
-async function executeChain(req: any) {
+async function executeChain(requestFixture: RequestDouble) {
+  const req = requestFixture as Request;
   const res = responseDouble();
+  const response = res as Response;
   let routeReached = false;
   let forwardedError: unknown;
 
@@ -91,19 +117,19 @@ async function executeChain(req: any) {
     };
 
     Promise.resolve(
-      validation(req, res as any, (validationError?: unknown) => {
+      validation(req, response, (validationError?: unknown) => {
         if (validationError) {
           forwardedError = validationError;
           finish();
           return;
         }
         Promise.resolve(
-          privileged(req, res as any, (privilegedError?: unknown) => {
+          privileged(req, response, (privilegedError?: unknown) => {
             forwardedError = privilegedError;
             if (!privilegedError) routeReached = true;
-          }),
+          })
         ).then(finish, reject);
-      }),
+      })
     ).then(() => {
       if (res.statusCode !== 200) finish();
     }, reject);
@@ -219,7 +245,7 @@ describe("Program 4 end-to-end enforcement", () => {
     }));
 
     expect(detectSecurityAnomalies(events, { now, denialThreshold: 5 }).map((item) => item.code)).toEqual(
-      expect.arrayContaining(["REPEATED_DENIALS", "PRIVILEGED_OPERATION_FAILURE"]),
+      expect.arrayContaining(["REPEATED_DENIALS", "PRIVILEGED_OPERATION_FAILURE"])
     );
   });
 });

@@ -11,6 +11,7 @@ import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { deleteSheetInput, importSheetsInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
 import { readUploadedWorkbook, sheetRowsAsArrays } from "../../../lib/uploadedWorkbook";
 import { registerStatusBuilderSheetRoutes, getColLabel, type SRow } from "./registerStatusBuilderSheetRoutes";
+import { getSessionCompanyId } from "../../../lib/requestContext";
 
 const { utils: xlsxUtils, write: writeExcel } = xlsxStyle;
 
@@ -38,7 +39,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
     validateRequest(deleteSheetInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId!;
+        const companyId = getSessionCompanyId(req);
         const { id } = validatedInput(req, deleteSheetInput).params;
 
         const [deleted] = await db
@@ -62,7 +63,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
     validateRequest(importSheetsInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId!;
+        const companyId = getSessionCompanyId(req);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });
@@ -179,7 +180,7 @@ export function registerFactoryStatusBuilderSheetsRoutes(app: Express) {
   // ── Export all sheets as .xlsx ─────────────────────────────────────────────
   app.get("/api/factory/status-builder/sheets/export", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const sheets = await db
         .select()
         .from(statusBuilderSheets)

@@ -244,5 +244,9 @@ describe("Factory Sheets history, files and autosave", () => {
       { ...STOCK_BODY, rows: [{ ...STOCK_BODY.rows[0], cells: [100, 605, null, null] }, STOCK_BODY.rows[1]] },
     ]);
     expect(screen.queryByText("All pages saved.")).not.toBeInTheDocument();
+
+    await page.user.click(screen.getByTestId("sb-button-save"));
+    expect(await screen.findByText("All pages saved.")).toBeInTheDocument();
+    expect(page.sent("PUT", `${SHEETS}/1`)).toHaveLength(1);
   });
 });

@@ -20,6 +20,7 @@ import {
   loadingWithBales,
   postedTrip,
 } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const tripVouchers = (w: FactoryWorld) =>
   w.q(
@@ -62,7 +63,7 @@ describe("trip financial finalization", () => {
       const preview = await financialPreview(w, orderId, dispatchId);
       const res = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       });
       expect(res.status).toBe(200);
@@ -97,7 +98,7 @@ describe("trip financial finalization", () => {
       // Same signed source: an idempotent replay, no new voucher.
       const replay = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       });
       expect(replay.status).toBe(200);
@@ -133,7 +134,7 @@ describe("trip financial finalization", () => {
       expect(source.body.code).toBe("TRIP_SOURCE_CHANGED");
       const charges = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: "d".repeat(64),
       });
       expect(charges.body.code).toBe("TRIP_CHARGES_CHANGED");
@@ -150,7 +151,7 @@ describe("trip financial finalization", () => {
       const preview = await financialPreview(w, orderId, first);
       const body = {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       };
       await w.q(`UPDATE customer_orders SET invoice_number = $1 WHERE id = $2`, [`INV-${w.tag}`, orderId]);
@@ -208,7 +209,7 @@ describe("trip financial finalization", () => {
       );
       const clearing = await finalizeTrip(w, orderId, closed, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       });
       expect(clearing.status).toBe(409);
@@ -225,7 +226,7 @@ describe("trip financial finalization", () => {
       await closeBooks(w, "2100-12-31");
       const res = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       });
       expect(res.status).toBe(409);
@@ -289,7 +290,7 @@ describe("trip financial reversal", () => {
         );
         expect((await w.agent.get(dispatchBase(orderId))).body.dispatches).toEqual([]);
         expect((await w.agent.get(url)).status).toBe(404);
-        const events = await w.q(
+        const events = await w.q<{ event_data: { reason?: unknown } }>(
           `SELECT event_data FROM factory_loading_dispatch_events WHERE dispatch_id = $1 AND event_type = 'DISPATCH_CANCELLED'`,
           [dispatchId]
         );
@@ -362,7 +363,7 @@ describe("trip financial reversal", () => {
 
       const repost = await finalizeTrip(w, orderId, dispatchId, {
         confirm: true,
-        sourceFingerprint: preview.source!.sourceFingerprint,
+        sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
         chargeFingerprint: preview.chargeFingerprint,
       });
       expect(repost.status).toBe(200);

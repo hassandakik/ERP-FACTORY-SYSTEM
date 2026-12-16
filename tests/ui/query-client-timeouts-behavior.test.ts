@@ -5,7 +5,8 @@
  * AbortError while the page is still mounted, and how a mutation saved
  * offline is announced once for every page.
  */
-import { QueryObserver } from "@tanstack/react-query";
+import { defined } from "@shared/defined";
+import { QueryObserver, type QueryKey } from "@tanstack/react-query";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ toast }));
@@ -14,6 +15,8 @@ type Network = ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: Request
 type QueryClientModule = typeof import("@/lib/queryClient");
 
 const realFetch = window.fetch;
+/** The query function reads only the key (and an optional abort signal). */
+const slowKey: QueryKey = ["/api/slow"];
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -25,7 +28,7 @@ function hanging(init?: RequestInit): Promise<Response> {
 }
 
 async function loadWith(network: Network): Promise<QueryClientModule> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   return import("@/lib/queryClient");
 }
 
@@ -63,7 +66,10 @@ describe("CSRF token unavailable", () => {
     const response = await window.fetch("/api/notes", { method: "POST", body: "{}" });
 
     expect(response.ok).toBe(true);
-    const write = network.mock.calls.find(([input]) => String(input) === "/api/notes")!;
+    const write = defined(
+      network.mock.calls.find(([input]) => String(input) === "/api/notes"),
+      "...]) => String(input) === '/api/notes')"
+    );
     expect(new Headers(write[1]?.headers).has("x-csrf-token")).toBe(false);
   });
 });
@@ -90,7 +96,9 @@ describe("company-revision mutation transport", () => {
 
   it("preserves a completed server write's real response when the UI changes company before it returns", async () => {
     let finishWrite!: (response: Response) => void;
-    const pendingWrite = new Promise<Response>((resolve) => { finishWrite = resolve; });
+    const pendingWrite = new Promise<Response>((resolve) => {
+      finishWrite = resolve;
+    });
     const network: Network = vi.fn(async (input) => {
       if (String(input) === "/api/csrf-token") return json({ csrfToken: "csrf" });
       return pendingWrite;
@@ -102,7 +110,9 @@ describe("company-revision mutation transport", () => {
     scope.rememberVerifiedServerCompanyRevision(12, "revision-A");
 
     const request = window.fetch("/api/vouchers", { method: "POST", body: "{}" });
-    await vi.waitFor(() => expect(network.mock.calls.filter(([input]) => String(input) === "/api/vouchers")).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(network.mock.calls.filter(([input]) => String(input) === "/api/vouchers")).toHaveLength(1)
+    );
 
     scope.beginCompanyCacheTransition();
     scope.activateCompanyCacheScope(13);
@@ -139,7 +149,7 @@ describe("timeouts and cancellation", () => {
     vi.useFakeTimers();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"] } as never);
+    const pending = queryFn({ queryKey: slowKey } as Parameters<typeof queryFn>[0]);
     const settled = expect(pending).rejects.toThrow("Request timed out after 30 seconds: GET /api/slow");
     await vi.advanceTimersByTimeAsync(300_000);
     await settled;
@@ -150,7 +160,7 @@ describe("timeouts and cancellation", () => {
     const controller = new AbortController();
     const queryFn = client.getQueryFn({ on401: "throw" });
 
-    const pending = queryFn({ queryKey: ["/api/slow"], signal: controller.signal } as never);
+    const pending = queryFn({ queryKey: slowKey, signal: controller.signal } as Parameters<typeof queryFn>[0]);
     controller.abort();
 
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
@@ -172,7 +182,7 @@ describe("global caches", () => {
       },
       retry: false,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
 
     await vi.waitFor(() => expect(client.queryClient.getQueryData(["/api/recover"])).toEqual(["ok"]));
     expect(attempts).toBe(2);
@@ -190,7 +200,7 @@ describe("global caches", () => {
       queryFn: failing,
       retry: false,
     });
-    const unsubscribe = observer.subscribe(() => {});
+    const unsubscribe = observer.subscribe(() => undefined);
 
     await vi.waitFor(() => expect(observer.getCurrentResult().status).toBe("error"));
     await new Promise((resolve) => setTimeout(resolve, 80));
@@ -209,8 +219,12 @@ describe("global caches", () => {
       throw abortError();
     });
 
-    await client.queryClient.fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false }).catch(() => {});
-    await client.queryClient.fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false }).catch(() => {});
+    await client.queryClient
+      .fetchQuery({ queryKey: ["/api/fails"], queryFn: failing, retry: false })
+      .catch(() => undefined);
+    await client.queryClient
+      .fetchQuery({ queryKey: ["/api/aborts"], queryFn: aborting, retry: false })
+      .catch(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 80));
 
     expect(failing).toHaveBeenCalledTimes(1);
@@ -232,7 +246,7 @@ describe("global caches", () => {
           },
         })
         .execute(undefined)
-        .catch(() => {});
+        .catch(() => undefined);
     }
 
     expect(toast.mock.calls.map(([arg]) => arg.description)).toEqual([

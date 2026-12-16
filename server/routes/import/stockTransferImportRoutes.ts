@@ -34,6 +34,8 @@ import { registerStockTransferImportTemplateRoutes } from "./registerStockTransf
 import { registerStockTransferMultiSourceValidateRoutes } from "./registerStockTransferMultiSourceValidateRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importMultiSourceInput } from "./stockTransferImportRoutesHelpers";
+import { voidAsync } from "@shared/voidAsync";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerStockTransferImportRoutes(app: Express) {
   registerStockTransferImportPreviewRoutes(app);
@@ -76,8 +78,9 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           return res.status(400).json({ message: "Destination location not found or access denied" });
         }
 
+        const companyId = getSessionCompanyId(req);
         // Get all locations for this company for name lookup and validation
-        const allLocations = await storage.getAllLocations(req.session.currentCompanyId!);
+        const allLocations = await storage.getAllLocations(companyId);
         const locationsById: Record<number, string> = {};
         const validLocationIds = new Set<number>();
         allLocations.forEach((loc) => {
@@ -123,7 +126,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
             .from(inventory)
             .where(
               and(
-                eq(inventory.companyId, req.session.currentCompanyId!),
+                eq(inventory.companyId, companyId),
                 eq(inventory.locationId, item.sourceLocationId),
                 eq(inventory.stockItemId, item.stockItemId)
               )
@@ -132,10 +135,8 @@ function registerStockTransferImportCommitRoutes(app: Express) {
 
           // Server-derived rate from the source's inventory; with no source row, the
           // item's latest cost as a provisional cost (selling price only when it has none).
-          const provisional = sourceInv[0]
-            ? null
-            : await provisionalTransferImportRate(db, req.session.currentCompanyId!, stockItem);
-          const serverRate = sourceInv[0] ? toMoney(sourceInv[0].averageRate) : provisional!.rate;
+          const provisional = sourceInv[0] ? null : await provisionalTransferImportRate(db, companyId, stockItem);
+          const serverRate = provisional ? provisional.rate : toMoney(sourceInv[0].averageRate);
           const requestedQty = requestQuantity(item.quantity);
 
           processedItems.push({
@@ -156,7 +157,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
         // Factory LAN server: the import becomes an ordinary offline transfer (same code, recorded for the cloud).
         if (isPhase9LanPrimary()) {
           await importStockTransferOnLan(req, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             destinationLocationId,
             transferDate: transferDate || getClientDate(req),
             notes,
@@ -177,9 +178,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           const existingVouchers = await tx
             .select({ voucherNumber: vouchers.voucherNumber })
             .from(vouchers)
-            .where(
-              and(eq(vouchers.companyId, req.session.currentCompanyId!), eq(vouchers.voucherType, "Stock Transfer"))
-            )
+            .where(and(eq(vouchers.companyId, companyId), eq(vouchers.voucherType, "Stock Transfer")))
             .orderBy(desc(vouchers.id))
             .limit(1);
 
@@ -198,7 +197,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           const [voucher] = await tx
             .insert(vouchers)
             .values({
-              companyId: req.session.currentCompanyId!,
+              companyId,
               voucherType: "Stock Transfer",
               voucherNumber,
               voucherDate: transferDate || getClientDate(req),
@@ -229,7 +228,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
 
           // Wave 15: lines move value conserved (stockTransferImportPosting).
           await postImportedTransferLinesTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherId: voucher.id,
             transferId: transferRecord.id,
             destinationLocationId,
@@ -262,20 +261,22 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           const waDstNameMs = destLocation.name;
           const waDstIdMs = destinationLocationId;
           const waDateMs = transferDate || getClientDate(req);
-          setImmediate(async () => {
-            try {
-              await sendTransferWhatsApp({
-                destinationLocationId: waDstIdMs,
-                sourceLocationName: "Multiple Sources",
-                destLocationName: waDstNameMs,
-                items: waItemsMs,
-                voucherNumber: waVoucherMs,
-                voucherDate: waDateMs,
-              });
-            } catch (e: unknown) {
-              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-            }
-          });
+          setImmediate(
+            voidAsync(async () => {
+              try {
+                await sendTransferWhatsApp({
+                  destinationLocationId: waDstIdMs,
+                  sourceLocationName: "Multiple Sources",
+                  destLocationName: waDstNameMs,
+                  items: waItemsMs,
+                  voucherNumber: waVoucherMs,
+                  voucherDate: waDateMs,
+                });
+              } catch (e: unknown) {
+                logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+              }
+            })
+          );
         }
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;

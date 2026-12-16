@@ -22,7 +22,6 @@ const CommandPalette = lazy(() =>
 );
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
-import { PropertiesRoutes } from "@/app/PropertiesRoutes";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import { canUseAdminSearch, type ShellUser } from "./shellUser";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -33,6 +32,11 @@ import "@/styles/properties-unified-pages.css";
 import "@/styles/erp-unified-theme.css";
 // Same phone rules as the ERP (touch targets, controls, sticky voucher actions...).
 import "@/styles/mobile/erp-mobile-operations.css";
+
+// Defer the route registry and its page preload metadata to the existing route boundary.
+const PropertiesRoutes = lazy(() =>
+  import("@/app/PropertiesRoutes").then((module) => ({ default: module.PropertiesRoutes }))
+);
 
 interface PropertiesShellProps {
   user: ShellUser;

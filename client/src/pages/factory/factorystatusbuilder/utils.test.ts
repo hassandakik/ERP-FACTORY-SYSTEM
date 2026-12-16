@@ -56,7 +56,7 @@ describe("sheet loading", () => {
       name: "Loaded",
       columns: ["Opening", { id: "c2", label: "Closing" }],
       rows: [],
-    } as never);
+    });
 
     expect(loaded.columns[0].label).toBe("Opening");
     expect(loaded.columns[1]).toEqual({ id: "c2", label: "Closing" });
@@ -69,7 +69,7 @@ describe("sheet loading", () => {
       name: "Loaded",
       columns: ["A", "B", "C"],
       rows: [{ id: "r1", label: "Line", cells: [7, "text", null] }],
-    } as never);
+    });
 
     expect(loaded.rows[0].cells.map((cell) => cell.value)).toEqual([7, "text", null]);
   });
@@ -80,7 +80,7 @@ describe("sheet loading", () => {
       name: "Loaded",
       columns: ["A", "B", "C"],
       rows: [{ id: "r1", label: "Line", cells: [1] }],
-    } as never);
+    });
 
     // A row shorter than the header would otherwise put later values under the
     // wrong column as soon as one is typed.
@@ -88,7 +88,7 @@ describe("sheet loading", () => {
   });
 
   it("survives a sheet whose columns or rows are missing entirely", () => {
-    const loaded = fromApiSheet({ id: 4, name: "Empty" } as never);
+    const loaded = fromApiSheet({ id: 4, name: "Empty" });
 
     expect(loaded.columns).toEqual([]);
     expect(loaded.rows).toEqual([]);

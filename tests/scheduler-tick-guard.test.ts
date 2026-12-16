@@ -24,9 +24,9 @@ function deferred() {
 }
 
 beforeEach(() => {
-  vi.spyOn(logger, "info").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "warn").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
+  vi.spyOn(logger, "info").mockImplementation(() => undefined);
+  vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+  vi.spyOn(logger, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {

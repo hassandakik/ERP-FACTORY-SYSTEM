@@ -1,4 +1,5 @@
 /** Mount the V5 Stock Allocation overview over one allocation snapshot. */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import FactoryStockAllocationV5 from "@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5";
@@ -120,7 +121,7 @@ export async function tableRow(code: string): Promise<HTMLElement> {
 export async function expand(page: RenderedPage, code: string) {
   const row = await tableRow(code);
   await page.user.click(within(row).getByRole("button"));
-  return within(row.closest("table")!);
+  return within(defined(row.closest("table"), "row.closest('table')"));
 }
 
 /** The value shown on a summary card, found by its label. */

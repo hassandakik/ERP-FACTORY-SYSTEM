@@ -92,9 +92,9 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Account deleted" });
       setAlterSelectedAccount(null);
       editForm.reset();
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Cannot delete", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -118,8 +118,8 @@ export function useAccountsLegacyDialogsModel() {
     },
     onSuccess: () => {
       toast({ title: "Account updated successfully" });
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/parent-groups", selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Update failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -141,8 +141,8 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account updated" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Update failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -163,8 +163,8 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account deleted" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Delete failed", description: err?.message ?? "Unknown error", variant: "destructive" });
@@ -187,8 +187,8 @@ export function useAccountsLegacyDialogsModel() {
       toast({ title: "Bank account created" });
       setBankToEdit(null);
       bankForm.reset();
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Create failed", description: err?.message ?? "Unknown error", variant: "destructive" });

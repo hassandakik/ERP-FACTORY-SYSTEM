@@ -3,6 +3,7 @@
  * filters sent to the server, the figures shown per row and the CSV export of
  * the same filtered report.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { formatDate } from "@/lib/format/dates";
 import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
@@ -11,7 +12,9 @@ import type { SalesRow, StockRow } from "@/pages/retail/RetailVariantReportsPart
 import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -88,7 +91,7 @@ function openReports(options: RenderPageOptions = {}): RenderedPage {
 }
 
 function lastQuery(page: RenderedPage, url: string) {
-  return Object.fromEntries(page.api.callsTo("GET", url).at(-1)!.query);
+  return Object.fromEntries(defined(page.api.callsTo("GET", url).at(-1), "page.api.callsTo('GET', url).at(-1)").query);
 }
 
 async function choose(page: RenderedPage, label: string, option: string) {
@@ -156,7 +159,9 @@ describe("Retail variant reports", () => {
   });
 
   it("says when no variant matches, and while the report loads", async () => {
-    const page = openReports({ api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => {})) });
+    const page = openReports({
+      api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => undefined)),
+    });
     expect(await screen.findByText("No rows for these filters.")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Sales by variant" }));
     expect(await screen.findByText("Loading report…")).toBeInTheDocument();
@@ -178,7 +183,7 @@ describe("Retail variant reports", () => {
     await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
     expect(await screen.findByText("Export failed")).toBeInTheDocument();
     expect(screen.getByText("Export timed out")).toBeInTheDocument();
-    const [url, options] = mocks.downloadFromUrl.mock.calls[1] as unknown as [string, { fileName: string }];
+    const [url, options] = mocks.downloadFromUrl.mock.calls[1];
     expect(url).toMatch(new RegExp(`^${SALES_URL}\\?from=.+&to=.+&format=csv$`));
     expect(options.fileName).toMatch(/^variant-sales-report.*\.csv$/);
   });
@@ -193,17 +198,28 @@ describe("Retail variant reports", () => {
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeEnabled();
   });
 
-  it("filters complete stock rows, preserves CSV scope, and clears rules on a toolbar change", async () => {
-    const page = openReports();
-    const table = await screen.findByTestId("stock-report");
+  it("sends stock column rules to the server, keeps CSV on the toolbar scope, and clears rules on a toolbar change", async () => {
+    const page = openReports({
+      api: (api) =>
+        api.get(STOCK_URL, ({ query }) => {
+          if (query.get("headerField") === "color") return { values: ["Black", "Blue"], nextOffset: null };
+          return query.get("headerFilters") ? [stock[0]] : stock;
+        }),
+    });
+    await screen.findByTestId("stock-report");
     await page.user.click(screen.getByTestId("retail-variant-stock-desktop-color"));
     const picker = await screen.findByRole("dialog", { name: "Color column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
     await page.user.click(await within(picker).findByRole("checkbox", { name: "Blue" }));
     await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
-    expect(within(table).queryByText("Denim Skirt")).toBeNull();
-    expect(within(table).getByText("Linen Shirt")).toBeInTheDocument();
-    expect(screen.getByTestId("retail-variant-stock-filtered")).toHaveTextContent("Showing 1 of 2");
+    await waitFor(() => expect(lastQuery(page, STOCK_URL).headerFilters).toBeTruthy());
+    expect(await screen.findByText("Linen Shirt")).toBeInTheDocument();
+    expect(screen.queryByText("Denim Skirt")).toBeNull();
+    const sent = lastQuery(page, STOCK_URL);
+    expect(JSON.parse(sent.headerFilters)).toMatchObject({ filters: { color: { mode: "include", values: ["Blue"] } } });
+    expect(sent.timeZone).toBeTruthy();
+    expect(sent.status).toBe("all");
+    expect(screen.getByTestId("retail-variant-stock-filtered")).toBeInTheDocument();
     expect(screen.queryByTestId("retail-variant-stock-desktop-value")).toBeNull();
 
     await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
@@ -213,31 +229,34 @@ describe("Retail variant reports", () => {
     await choose(page, "Stock status", "Low stock");
     expect(await screen.findByText("Denim Skirt")).toBeInTheDocument();
     expect(screen.queryByTestId("retail-variant-stock-filtered")).toBeNull();
+    expect(lastQuery(page, STOCK_URL).headerFilters).toBeUndefined();
   });
 
-  it("filters the sales rows without adding monetary facets", async () => {
+  it("keeps the column menus when the server finds no rows for the rules, and offers no money menus on sales", async () => {
     const page = openReports({
       api: (api) =>
-        api.get(SALES_URL, [
-          ...sales,
-          { ...sales[0], variantId: 51, style: "Denim Skirt", color: "Black", barcode: "ZR-0002" },
-        ]),
+        api.get(SALES_URL, ({ query }) => {
+          if (query.get("headerField") === "style") return { values: ["Linen Shirt", "Skirt"], nextOffset: null };
+          return query.get("headerFilters") ? [] : sales;
+        }),
     });
     await screen.findByTestId("stock-report");
     await page.user.click(screen.getByRole("button", { name: "Sales by variant" }));
-    const table = await screen.findByTestId("sales-report");
+    await screen.findByTestId("sales-report");
+    expect(screen.queryByTestId("retail-variant-sales-desktop-profit")).toBeNull();
+    expect(screen.queryByTestId("retail-variant-sales-desktop-revenue")).toBeNull();
     await page.user.click(screen.getByTestId("retail-variant-sales-desktop-style"));
     const picker = await screen.findByRole("dialog", { name: "Style column filter" });
     await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
-    await page.user.click(await within(picker).findByRole("checkbox", { name: "Linen Shirt" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Skirt" }));
     await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
-    expect(within(table).queryByText("Denim Skirt")).toBeNull();
-    expect(screen.getByTestId("retail-variant-sales-filtered")).toHaveTextContent("Showing 1 of 2");
-    expect(screen.queryByTestId("retail-variant-sales-desktop-profit")).toBeNull();
-    expect(screen.queryByTestId("retail-variant-sales-desktop-revenue")).toBeNull();
+    expect(await screen.findByText("No rows match the column filters.")).toBeInTheDocument();
+    expect(screen.queryByText("No rows for these filters.")).toBeNull();
+    await page.user.click(within(screen.getByTestId("retail-variant-sales-filtered")).getByRole("button"));
+    expect(await screen.findByText("Linen Shirt")).toBeInTheDocument();
   });
 
-  it("does not offer incomplete facets when the report reaches its server cap", async () => {
+  it("keeps column filters usable when the report reaches its server cap", async () => {
     openReports({
       api: (api) =>
         api.get(
@@ -249,8 +268,7 @@ describe("Retail variant reports", () => {
           }))
         ),
     });
-    expect(await screen.findByTestId("retail-variant-stock-capped")).toHaveTextContent("may be incomplete");
-    expect(screen.queryByTestId("retail-variant-stock-desktop-color")).toBeNull();
-    expect(screen.queryByTestId("retail-variant-stock-mobile-filters")).toBeNull();
+    expect(await screen.findByTestId("retail-variant-stock-capped")).toHaveTextContent("first 2,000");
+    expect(screen.getByTestId("retail-variant-stock-desktop-color")).toBeInTheDocument();
   });
 });

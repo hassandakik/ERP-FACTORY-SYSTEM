@@ -12,7 +12,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq, isNull, like } from "drizzle-orm";
 
-import { db, pool } from "../server/db";
+import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import {
   classifyAccountType,
@@ -308,8 +308,9 @@ describe("ledger reports", () => {
       rowLimit: 100,
       fmt: (value: number) => value.toFixed(2),
       fmtDec: (value: number) => value.toFixed(2),
-    } as unknown as Parameters<typeof phase5ReportShard.run>[0]);
-    const rows = result.table?.rows ?? [];
+    } as Parameters<typeof phase5ReportShard.run>[0]);
+    const table = result?.table as { rows?: unknown[][] } | undefined;
+    const rows = table?.rows ?? [];
     const probe = rows.find((row) => row[1] === `${TEST_PREFIX} TBA`);
     const liability = rows.find((row) => row[1] === `${TEST_PREFIX} TBL`);
     expect(probe?.slice(3, 5)).toEqual(["7.00", "0.00"]);

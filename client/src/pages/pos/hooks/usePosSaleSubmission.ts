@@ -6,7 +6,7 @@ import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { useMutation } from "@tanstack/react-query";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
-import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
+import type { PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
 import {
   announceClosedPeriodCorrection,
@@ -23,6 +23,21 @@ export interface PosSaleSaved {
   isNew: boolean;
   /** A new sale whose shop has a WhatsApp group: what to send there. */
   whatsAppTarget: { voucherId: number; locationId: number } | null;
+}
+
+type PosSaleResult = Awaited<ReturnType<typeof submitPosSale>>;
+
+/** A new sale whose shop has a WhatsApp group: what to send there. */
+function newSaleWhatsAppTarget(
+  data: PosSaleResult,
+  activeLocation: PosSaleSubmitContext["activeLocation"]
+): PosSaleSaved["whatsAppTarget"] {
+  const waGroupId =
+    activeLocation?.whatsappGroupChatId ||
+    (data.location && "whatsappGroupChatId" in data.location ? data.location.whatsappGroupChatId : undefined);
+  return waGroupId && data.voucher?.id
+    ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
+    : null;
 }
 
 export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
@@ -87,16 +102,10 @@ export function usePosSaleSubmission({
         description: `Sale ${data.voucher?.voucherNumber} has been ${editVoucherId ? "updated" : "saved"} successfully.`,
       });
 
-      const waGroupId =
-        (activeLocation as unknown as (Location | null) & { whatsappGroupChatId: unknown })?.whatsappGroupChatId ||
-        (data.location as unknown as { whatsappGroupChatId: unknown })?.whatsappGroupChatId;
       onSaved({
         sale: data as InvoiceSale,
         isNew: !editVoucherId,
-        whatsAppTarget:
-          !editVoucherId && waGroupId && data.voucher?.id
-            ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
-            : null,
+        whatsAppTarget: editVoucherId ? null : newSaleWhatsAppTarget(data, activeLocation),
       });
     },
     onError: (error: ClientErrorLike, saleData: PosSalePayload) => {

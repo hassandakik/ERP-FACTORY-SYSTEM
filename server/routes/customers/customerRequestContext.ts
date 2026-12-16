@@ -3,6 +3,7 @@ import type { Request } from "express";
 import { requestRole } from "../../services/accounting/account/accountHistoryPolicy";
 
 import { CustomerRouteError } from "./customerErrors";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export interface CustomerAuditActor {
   userId: string;
@@ -29,7 +30,7 @@ export function parseCustomerId(value: string): number {
 
 export function getCustomerAuditActor(req: Request): CustomerAuditActor {
   return {
-    userId: req.session.userId!,
+    userId: getSessionUserId(req),
     username: req.session.username || "unknown",
     role: requestRole(req),
   };

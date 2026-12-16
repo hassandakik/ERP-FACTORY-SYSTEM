@@ -28,6 +28,38 @@ export interface AllocationReview<T extends AllocationSource> {
   unallocatedQty: string;
   valid: boolean;
 }
+interface DemandMaps {
+  sourceDemand: Map<number, Decimal>;
+  stockDemand: Map<string, Decimal>;
+  sourceCapacity: Map<number, Decimal>;
+  stockCapacity: Map<string, Decimal>;
+}
+
+function isEligibleSource(candidate: AllocationSource | undefined): boolean {
+  return (
+    !!candidate &&
+    candidate.supplierCount === 1 &&
+    candidate.supplierId !== null &&
+    candidate.currencyCount === 1 &&
+    candidate.currency === "USD"
+  );
+}
+
+/** Adds one valid allocation to the per-source and per-stock demand, tracking the tightest capacity seen. */
+function recordDemand(candidate: AllocationSource, quantity: string, maps: DemandMaps) {
+  const { sourceDemand, stockDemand, sourceCapacity, stockCapacity } = maps;
+  const qty = new Decimal(quantity);
+  const key = `${candidate.locationId}:${candidate.stockItemId}`;
+  sourceDemand.set(candidate.offloadItemId, (sourceDemand.get(candidate.offloadItemId) ?? new Decimal(0)).plus(qty));
+  stockDemand.set(key, (stockDemand.get(key) ?? new Decimal(0)).plus(qty));
+  const priorSource = sourceCapacity.get(candidate.offloadItemId);
+  const priorStock = stockCapacity.get(key);
+  const remaining = new Decimal(candidate.remainingQty);
+  const available = new Decimal(candidate.availableQty);
+  sourceCapacity.set(candidate.offloadItemId, priorSource ? Decimal.min(priorSource, remaining) : remaining);
+  stockCapacity.set(key, priorStock ? Decimal.min(priorStock, available) : available);
+}
+
 export function validateSupplierReturnAllocations<T extends AllocationSource>(
   rows: EditableReturnRow<T>[],
   allocations: Record<number, EditableAllocation[]>
@@ -44,30 +76,13 @@ export function validateSupplierReturnAllocations<T extends AllocationSource>(
     const lines = selected.map((allocation) => {
       const candidate = row.candidates.find((c) => c.offloadItemId === allocation.offloadItemId);
       const qtyValid = isValidSupplierReturnQuantity(allocation.quantity);
-      const eligible =
-        !!candidate &&
-        candidate.supplierCount === 1 &&
-        candidate.supplierId !== null &&
-        candidate.currencyCount === 1 &&
-        candidate.currency === "USD";
+      const eligible = isEligibleSource(candidate);
       const valid = !!candidate && eligible && qtyValid && !seen.has(allocation.offloadItemId);
       seen.add(allocation.offloadItemId);
-      if (eligible && candidate?.supplierId !== null) suppliers.add(candidate!.supplierId!);
+      if (eligible && candidate && candidate.supplierId !== null) suppliers.add(candidate.supplierId);
       if (qtyValid) allocated = allocated.plus(allocation.quantity);
       if (valid && candidate) {
-        const qty = new Decimal(allocation.quantity);
-        const key = `${candidate.locationId}:${candidate.stockItemId}`;
-        sourceDemand.set(
-          candidate.offloadItemId,
-          (sourceDemand.get(candidate.offloadItemId) ?? new Decimal(0)).plus(qty)
-        );
-        stockDemand.set(key, (stockDemand.get(key) ?? new Decimal(0)).plus(qty));
-        const priorSource = sourceCapacity.get(candidate.offloadItemId);
-        const priorStock = stockCapacity.get(key);
-        const remaining = new Decimal(candidate.remainingQty);
-        const available = new Decimal(candidate.availableQty);
-        sourceCapacity.set(candidate.offloadItemId, priorSource ? Decimal.min(priorSource, remaining) : remaining);
-        stockCapacity.set(key, priorStock ? Decimal.min(priorStock, available) : available);
+        recordDemand(candidate, allocation.quantity, { sourceDemand, stockDemand, sourceCapacity, stockCapacity });
       }
       return { allocation, candidate, valid };
     });

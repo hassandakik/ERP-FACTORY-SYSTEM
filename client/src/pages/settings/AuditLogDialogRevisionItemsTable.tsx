@@ -96,11 +96,11 @@ export function compareEntries(oldArr: AuditEntry[], newArr: AuditEntry[]) {
   const changed: Array<{ account: string; old: AuditEntry; new: AuditEntry }> = [];
 
   for (const [account, entry] of newMap) {
-    if (!oldMap.has(account)) {
+    const old = oldMap.get(account);
+    if (!old) {
       added.push(entry);
       continue;
     }
-    const old = oldMap.get(account)!;
     if (entryChanged(old, entry)) {
       changed.push({ account, old, new: entry });
     }

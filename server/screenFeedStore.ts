@@ -101,4 +101,4 @@ export function pruneScreenFeedStores(now = Date.now()): void {
 }
 
 const screenFeedCleanupTimer = setInterval(pruneScreenFeedStores, 60 * 1000);
-(screenFeedCleanupTimer as unknown as { unref?: () => void }).unref?.();
+screenFeedCleanupTimer.unref?.();

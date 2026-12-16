@@ -274,5 +274,5 @@ export function generateTransferImageBuffer(data: TransferImageData): Promise<Bu
   ctx.font = "600 11px sans-serif";
   ctx.fillText(uomLabel, MARGIN + CARD_W - 20, y + FOOTER_H / 2);
 
-  return Promise.resolve(canvas.toBuffer("image/png") as unknown as Buffer);
+  return Promise.resolve(canvas.toBuffer("image/png"));
 }

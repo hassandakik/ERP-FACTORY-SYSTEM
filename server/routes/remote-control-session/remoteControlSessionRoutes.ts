@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { requireAuth, requireLogin } from "../../auth";
-import { publishRemoteMouseCommandResult, subscribeRemoteMouseResults } from "../../services/remote-control-command/remoteControlCommandService";
+import {
+  publishRemoteMouseCommandResult,
+  subscribeRemoteMouseResults,
+} from "../../services/remote-control-command/remoteControlCommandService";
 import {
   getRemoteControlSession,
   isRemoteControlControllerRole,
@@ -34,7 +37,9 @@ export function registerRemoteControlSessionRoutes(app: Express): void {
 
   app.get("/api/screen-feed/control/sessions/:sessionId/results", requireAuth, mousePermission, (req, res) => {
     if (!requireController(req, res)) return;
-    let unsubscribe = () => {};
+    let unsubscribe = () => {
+      // Placeholder until the subscription below is created.
+    };
     try {
       unsubscribe = subscribeRemoteMouseResults({
         sessionId: req.params.sessionId,

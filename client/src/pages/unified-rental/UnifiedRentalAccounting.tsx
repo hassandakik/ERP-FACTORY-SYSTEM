@@ -8,6 +8,23 @@ import { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData
 import { unifiedRentalPaymentColumns } from "./UnifiedRentalPaymentRow";
 import { DataTable } from "@/components/ui/data-table";
 import { UnifiedRentalExpenseRow } from "./UnifiedRentalExpenseRow";
+import { UnifiedRentalPeriodsCard } from "./UnifiedRentalPeriodsCard";
+
+type RentalDetail = NonNullable<ReturnType<typeof useUnifiedRentalAccountingData>["detail"]["data"]>;
+
+/** Label and value of each rent total tile, in display order. */
+function rentalTotalsTiles(data: RentalDetail): Array<[string, string]> {
+  return [
+    ["Due rent (native)", data.totals.expectedDue],
+    ["Posted rent applied (native)", data.totals.postedAgainstDue],
+    [data.perspective === "LANDLORD" ? "Rent receivable" : "Rent payable", data.totals.outstanding],
+    ["Advance / overpaid rent (native)", data.totals.advanceFuturePeriods],
+    ["Scheduled, not posted (native)", data.totals.scheduledNotPosted],
+    ["Property expenses allocated (USD)", data.totals.maintenanceExpensesBaseUsd],
+    ["Contract deposit pledge (native)", data.totals.depositPledgeNative],
+    ["Deposit book evidence (USD)", data.totals.depositBalanceEvidenceUsd],
+  ] as Array<[string, string]>;
+}
 
 export default function UnifiedRentalAccounting() {
   const unifiedRentalAccountingData = useUnifiedRentalAccountingData();
@@ -30,7 +47,6 @@ export default function UnifiedRentalAccounting() {
     setVoidReason,
     setVoucher,
     showPayments,
-    totals,
     voidLink,
     voidReason,
     voucher,
@@ -64,18 +80,7 @@ export default function UnifiedRentalAccounting() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {(
-                  [
-                    ["Due rent (native)", totals!.expectedDue],
-                    ["Posted rent applied (native)", totals!.postedAgainstDue],
-                    [detail.data.perspective === "LANDLORD" ? "Rent receivable" : "Rent payable", totals!.outstanding],
-                    ["Advance / overpaid rent (native)", totals!.advanceFuturePeriods],
-                    ["Scheduled, not posted (native)", totals!.scheduledNotPosted],
-                    ["Property expenses allocated (USD)", totals!.maintenanceExpensesBaseUsd],
-                    ["Contract deposit pledge (native)", totals!.depositPledgeNative],
-                    ["Deposit book evidence (USD)", totals!.depositBalanceEvidenceUsd],
-                  ] as Array<[string, string]>
-                ).map(([label, v]) => (
+                {rentalTotalsTiles(detail.data).map(([label, v]) => (
                   <div key={label}>
                     <p className="text-xs text-muted-foreground">{label}</p>
                     <p className="font-semibold text-lg tabular-nums">{v}</p>
@@ -94,58 +99,11 @@ export default function UnifiedRentalAccounting() {
               ))}
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Monthly rent / accrual / arrears</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <DataTable
-                maxHeight="490px"
-                emptyMessage="No contractual month is due yet."
-                rows={detail.data.periods}
-                rowKey={(p) => p.year + "-" + p.month}
-                rowProps={() => ({ className: "align-top" })}
-                columns={[
-                  { id: "due", header: "Due", phone: "title", cell: (p) => p.dueDate },
-                  { id: "expected", header: "Expected", numeric: true, cell: (p) => p.expected },
-                  { id: "paid", header: "Paid", numeric: true, cell: (p) => p.paid },
-                  { id: "outstanding", header: "Outstanding", numeric: true, cell: (p) => p.outstanding },
-                  {
-                    id: "accrual",
-                    header: "Accrual evidence",
-                    cell: (p) => (
-                      <>
-                        {p.accrualVoucherId ? (
-                          <a className="underline" href={voucherLink(p.accrualVoucherId)}>
-                            Voucher #{p.accrualVoucherId}
-                          </a>
-                        ) : p.accrualStale ? (
-                          "Stale accrual link"
-                        ) : (
-                          "Not accrued"
-                        )}
-                        {(p.usedPrepaidAccount || p.usedAdvanceAccount) && (
-                          <div className="text-xs text-muted-foreground">Advance/prepaid recognition</div>
-                        )}
-                      </>
-                    ),
-                  },
-                  {
-                    id: "status",
-                    header: "Status",
-                    cell: (p) => (
-                      <>
-                        {p.status}
-                        {p.cacheDifference !== null && p.cacheDifference !== "0.00" && (
-                          <div className="text-xs text-destructive">Cached paid differs by {p.cacheDifference}</div>
-                        )}
-                      </>
-                    ),
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
+          <UnifiedRentalPeriodsCard
+            periods={detail.data.periods}
+            scope={`${detail.data.module}|${detail.data.contract.id}|${detail.data.asOfDate}`}
+            voucherLink={voucherLink}
+          />
           <Card>
             <CardHeader>
               <CardTitle>Posted / scheduled payment allocations</CardTitle>

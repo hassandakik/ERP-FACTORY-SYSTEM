@@ -47,7 +47,9 @@ async function cleanupGeneratedRequestIdentity(request) {
   if (!process.env.DATABASE_URL && !process.env.PGHOST) return;
   try {
     await pool.query("DELETE FROM accounting_posting_requests WHERE idempotency_key = $1", [generatedKey]);
-  } catch {}
+  } catch {
+    // Best-effort cleanup: a suite that closed the pool or reset the schema must not fail here.
+  }
 }
 
 // The backend test job uses one disposable database for the whole Vitest run.
@@ -64,7 +66,9 @@ afterEach(async () => {
       "DELETE FROM accounting_posting_requests WHERE source_type IS DISTINCT FROM $1 AND source_type IS DISTINCT FROM $2",
       ["phase3-test-writer", "phase2-test"]
     );
-  } catch {}
+  } catch {
+    // Best-effort cleanup: a suite that closed the pool or reset the schema must not fail here.
+  }
 });
 
 const requestPrototype = supertest.Test.prototype;

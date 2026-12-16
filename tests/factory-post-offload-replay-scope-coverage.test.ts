@@ -18,6 +18,7 @@ import {
   StalePostOffloadPhase6TokenError,
   uniqueSortedNumbers,
 } from "../server/services/factory/post-offload-safety/postOffloadSafetyImplParseReplayScope";
+import { defined } from "@shared/defined";
 
 function validScope(): Record<string, unknown> {
   return {
@@ -148,7 +149,7 @@ describe("phase 6 numeric helpers", () => {
   });
 
   it("scopeCounts totals the writable rows and supplier rate changes", () => {
-    const scope = parseReplayScope(validScope())!;
+    const scope = defined(parseReplayScope(validScope()), "parseReplayScope(validScope())");
     expect(scopeCounts(scope, 4)).toEqual({
       suppliers: 2,
       containers: 1,

@@ -17,7 +17,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("../server/auth", () => ({
-  requireAuth: (req: any, _res: any, next: any) => {
+  requireAuth: (req: { session?: unknown }, _res: unknown, next: () => void) => {
     req.session = harness.session;
     next();
   },
@@ -76,7 +76,7 @@ import { registerOrderCancelRoutes } from "../server/routes/factory/customer-ord
 
 const app = express();
 app.use(express.json());
-registerOrderCancelRoutes(app as any);
+registerOrderCancelRoutes(app);
 
 function order(overrides: Record<string, unknown> = {}) {
   return {

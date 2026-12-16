@@ -22,10 +22,10 @@ export function useFactoryPosEditSaleMutation({
     mutationFn: (data: unknown) => apiRequest("PUT", `/api/factory/pos/sales/${editSaleId}`, data),
     onSuccess: async (res) => {
       const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Sale updated", description: `${data.saleNumber || editSaleData?.saleNumber} saved` });
       navigate("/factory/daybook");
     },
@@ -44,8 +44,8 @@ export function useFactoryPosVoidSaleMutation({ locationId, sales, setVoidId, to
       return apiRequest("DELETE", `/api/factory/pos/sales/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       invalidateRefSacStock();
       void invalidateRefSacReports();
       setVoidId(null);

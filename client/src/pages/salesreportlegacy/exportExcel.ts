@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { ExcelJS } from "@/lib/excelHelper";
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import { format } from "date-fns";
@@ -23,7 +24,7 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const project = (amount: number) => (nativeZmw || !projection ? amount : projection.amount(amount));
   const columns = salesReportColumns(money);
   const rows = salesData.map((source) => {
-    const item = nativeZmw ? projectSalesReportItemToZmw(source, rate!) : source;
+    const item = nativeZmw && rate != null ? projectSalesReportItemToZmw(source, rate) : source;
     return {
       location: item.locationName || "N/A",
       itemCode: item.stockItemCode || "",
@@ -56,7 +57,10 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
     ],
   });
 
-  applyProfitColors(workbook.getWorksheet("Detailed Sales Report")!, rows.length);
+  applyProfitColors(
+    defined(workbook.getWorksheet("Detailed Sales Report"), "Detailed Sales Report worksheet"),
+    rows.length
+  );
 
   const fileName = "detailed-sales-report-" + format(new Date(), "yyyy-MM-dd") + ".xlsx";
   await writeFile(workbook, fileName);

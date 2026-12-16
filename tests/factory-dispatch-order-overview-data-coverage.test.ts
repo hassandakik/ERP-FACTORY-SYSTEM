@@ -13,6 +13,7 @@ import {
   postedTrip,
   scan,
 } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const overviewUrl = (orderId: number) => `${dispatchBase(orderId)}/order-overview`;
 
@@ -37,7 +38,7 @@ async function postedTripWithCharges(w: FactoryWorld, orderId: number, reference
   const preview = await financialPreview(w, orderId, dispatchId);
   const res = await finalizeTrip(w, orderId, dispatchId, {
     confirm: true,
-    sourceFingerprint: preview.source!.sourceFingerprint,
+    sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
     chargeFingerprint: preview.chargeFingerprint,
   });
   expect(res.status).toBe(200);

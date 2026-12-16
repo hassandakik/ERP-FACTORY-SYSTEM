@@ -11,6 +11,11 @@ import type { useBaleProductsModel } from "./useBaleProductsModel";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
+/** A stored price as a number; shown only when it is above zero. */
+function priceValue(price: string | null | undefined): number {
+  return parseFloat(price || "0");
+}
+
 export function BaleProductsCategoryManager({
   canCreateCategory,
   newCategoryName,
@@ -232,7 +237,7 @@ export function BaleProductsCategoryManager({
                                 {!hideAvgRate && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.productionPrice || "0") > 0 ? (
-                                      <ViewUsd value={parseFloat(p.productionPrice!)} precision={2} />
+                                      <ViewUsd value={priceValue(p.productionPrice)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
@@ -241,7 +246,7 @@ export function BaleProductsCategoryManager({
                                 {!hideSellingPriceBP && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.sellingPrice || "0") > 0 ? (
-                                      <ViewUsd value={parseFloat(p.sellingPrice!)} precision={2} />
+                                      <ViewUsd value={priceValue(p.sellingPrice)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}

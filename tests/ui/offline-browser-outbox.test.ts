@@ -9,6 +9,7 @@
  * Delivery: synced only on a matching receipt; per-stream order; conflicts,
  * refusals, waiting, expired sessions, dropped connections and retries.
  */
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = vi.hoisted(() => ({
@@ -298,7 +299,7 @@ describe("Browser offline delivery", () => {
     );
     let row = await box.getBrowserOperation(actor, record.id);
     expect(row).toMatchObject({ state: "waiting", attempts: 1 });
-    expect(row!.nextAttemptAt).toBeGreaterThan(Date.now());
+    expect(defined(row, "row").nextAttemptAt).toBeGreaterThan(Date.now());
 
     await box.updateBrowserOperation(actor, record.id, { nextAttemptAt: 0 });
     expect((await engine.syncBrowserOperations(cloud([new TypeError("Failed to fetch")]).transport)).stopped).toBe(

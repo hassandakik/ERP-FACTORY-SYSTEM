@@ -43,9 +43,19 @@ async function container(w: FactoryWorld, fields: { status?: string; companyId?:
   );
 }
 
+interface ContainerRow {
+  supplier_name: string;
+  invoice_number: string;
+  total: string;
+  container_number: string | null;
+  notes: string | null;
+  goods_otw_voucher_id: number | null;
+  discount: string | null;
+}
+
 const containerRow = async (w: FactoryWorld, id: number) =>
   (
-    await w.q(
+    await w.q<ContainerRow>(
       `SELECT supplier_name, invoice_number, invoice_total_usd::numeric(14,2)::text AS total, container_number, notes,
               goods_otw_voucher_id, discount_pct::numeric(14,2)::text AS discount
          FROM sp_containers WHERE id = $1`,
@@ -53,7 +63,7 @@ const containerRow = async (w: FactoryWorld, id: number) =>
     )
   )[0];
 
-const otwLines = (w: FactoryWorld, voucherId: number) =>
+const otwLines = (w: FactoryWorld, voucherId: number | null) =>
   w.q<{ account: number; debit: string; credit: string }>(
     `SELECT ledger_account_id AS account, debit_amount::text AS debit, credit_amount::text AS credit
        FROM voucher_entries WHERE voucher_id = $1 ORDER BY debit_amount DESC`,

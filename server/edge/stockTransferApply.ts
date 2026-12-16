@@ -10,15 +10,14 @@
  * (approve-override) or rejects it. Every other refusal can only be rejected.
  * The cloud allocates its own voucher number for the transfer.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import type { DbTransaction } from "../db";
 import { toMoney } from "../lib/money";
 import { createStockTransferTx } from "../services/inventory/createStockTransfer";
 import { StockTransferPolicyError } from "../storage/stock-ops/transfers-create";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_STOCK_NEGATIVE_CONFLICT, type Phase9StockTransferEvidence } from "./stockEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -94,7 +93,7 @@ async function apply(
   const allowNegative = context.overrideConflicts.includes(PHASE9_STOCK_NEGATIVE_CONFLICT);
   let created;
   try {
-    created = await createStockTransferTx(drizzle(client as PoolClient) as unknown as DbTransaction, {
+    created = await createStockTransferTx(clientTransaction(client as PoolClient), {
       companyId,
       requestId: event.operationId,
       items: p.items,

@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, FileCheck, List, Star } from "lucide-react";
+import { ExternalLink, FileCheck, List } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { PageHeader } from "@/components/PageHeader";
 
@@ -11,6 +11,8 @@ import { SummaryCards } from "./SummaryCards";
 import type { LoadedItemDraft } from "./types";
 import { useContainerVerificationData } from "./useContainerVerificationData";
 import { useContainerVerificationComparison } from "./useContainerVerificationComparison";
+import { voidAsync } from "@/lib/voidAsync";
+import { VerificationProformaOptions } from "./VerificationProformaOptions";
 
 function useContainerVerificationState() {
   const {
@@ -211,16 +213,7 @@ export default function ContainerVerification() {
                   <SelectTrigger className="flex-1" data-testid="select-proforma">
                     <SelectValue placeholder={selectedSupplierId ? "Select proforma" : "Select a supplier first"} />
                   </SelectTrigger>
-                  <SelectContent>
-                    {proformas.map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
-                        <span className="flex items-center gap-1.5">
-                          {p.isStarred && <Star className="h-3 w-3 fill-amber-400 text-amber-400 shrink-0" />}
-                          {p.reference}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
+                  <VerificationProformaOptions {...{ proformas }} />
                 </Select>
                 <Button
                   variant="outline"
@@ -241,7 +234,7 @@ export default function ContainerVerification() {
             </div>
             <div className="flex items-center gap-2">
               <Button
-                onClick={() => generateComparison()}
+                onClick={voidAsync(() => generateComparison())}
                 disabled={!selectedSupplierId || !selectedProformaId || autoPopulateMutation.isPending}
                 className="flex-1"
                 data-testid="button-generate-comparison"

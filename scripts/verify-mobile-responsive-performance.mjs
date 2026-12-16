@@ -2,6 +2,7 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const ROOT = process.cwd();
 const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
@@ -9,7 +10,7 @@ const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
 const performance = await read("client/src/lib/mobilePerformance.ts");
 const lifecycle = await read("client/src/hooks/use-mobile-performance-lifecycle.ts");
 const app = await read("client/src/app/AuthenticatedApp.tsx");
-const connectivity = await read("client/src/contexts/ConnectivityContext.tsx");
+const connectivity = readModuleFamily(path.join(ROOT, "client/src/contexts/ConnectivityContext.tsx"));
 const serviceWorker = await read("client/public/sw.js");
 const css = await read("client/src/styles/mobile-performance.css");
 const failures = [];

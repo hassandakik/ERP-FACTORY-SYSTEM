@@ -135,7 +135,7 @@ export function PageVisibilityTree({ appMode }: { appMode?: string }) {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/settings/role-permissions", selectedCompany?.id] });
     },
     onError: (error: ClientErrorLike) => {
       toast({

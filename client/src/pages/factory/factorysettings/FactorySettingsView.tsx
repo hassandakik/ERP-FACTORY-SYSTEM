@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/ui/page-state";
 import { SectionSaveBar } from "@/components/SectionSaveBar";
@@ -9,9 +9,9 @@ import { AutomaticPriorityPrintingCard } from "./AutomaticPriorityPrintingCard";
 import { RecalculateBaleCostsCard } from "./components/RecalculateBaleCostsCard";
 import { DeveloperChristmasModePanel } from "@/pages/settings/DeveloperChristmasModePanel";
 import {
-  FactorySettingsCostConfigCard,
-  FactorySettingsAttendanceWaGroupCard,
-  type Props,
+FactorySettingsCostConfigCard,
+FactorySettingsAttendanceWaGroupCard,
+type Props,
 } from "./FactorySettingsCostAndAttendanceCards";
 import { FactorySettingsWeeklyReportWaGroupCard } from "./FactorySettingsWaGroupCards";
 import { useFactorySettingsViewBindings } from "./useFactorySettingsViewBindings";
@@ -210,7 +210,7 @@ export function FactorySettingsView(props: Props) {
           </CardHeader>
           <CardContent className="divide-y">
             {toggleItem("Hide Selling Price", "hideSellingPrice")}
-            {toggleItem("Hide Avg Cost", "hideAvgCost")}
+            {toggleItem("Hide Accounting Costs", "hideAvgCost")}
           </CardContent>
         </Card>
 

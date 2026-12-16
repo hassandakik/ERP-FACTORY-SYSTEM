@@ -17,6 +17,7 @@ import { and, eq, ilike } from "drizzle-orm";
 
 import { validateRequest } from "../../../lib/validateRequest";
 import { rawStockImportInput, supplierImportInput } from "./balesImportRoutesSchemas";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerSupplierAndRawStockImportRoutes(app: Express) {
   // ───────────────────────────────────────────────
@@ -57,7 +58,7 @@ export function registerSupplierAndRawStockImportRoutes(app: Express) {
             // Wave 16 (B): each row is written and audited in its own
             // transaction under the history rules (factorySupplierWrites.ts).
             const actor = {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               role: requestRole(req),
             };

@@ -45,11 +45,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
   const costFields = useErpCostFields();
   // Both inventory and container costs contribute to every derived monetary
   // column. Until both permissions are resolved, expose quantities only.
-  const costFieldsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
+  const costFieldsAllowed =
+    costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
   const costAllowedRef = useRef(costFieldsAllowed);
   costAllowedRef.current = costFieldsAllowed;
   const exportRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]);
+  useEffect(
+    () => () => exportRequest.current?.abort(),
+    [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]
+  );
 
   const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
 
@@ -58,37 +62,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     return combinedData.filter((r) => searchAny(search, r.stockItemName, r.stockItemCode));
   }, [combinedData, search]);
 
-  const stockGroups = useMemo((): StockGroupSummary[] => {
-    const groupMap = new Map<string, StockGroupSummary>();
-    const key = (id: number | null) => (id === null ? "__null__" : String(id));
-
-    filteredAll.forEach((row) => {
-      const k = key(row.stockGroupId);
-      const existing = groupMap.get(k);
-      if (existing) {
-        existing.itemCount += 1;
-        existing.otwQty += row.otwQty;
-        existing.inHandQty += row.inHandQty;
-        existing.totalQty += row.totalQty;
-        existing.inHandValue += row.inHandValue;
-        existing.combinedValue += row.combinedValue;
-      } else {
-        groupMap.set(k, {
-          stockGroupId: row.stockGroupId,
-          stockGroupName: row.stockGroupName || "Uncategorized",
-          itemCount: 1,
-          otwQty: row.otwQty,
-          inHandQty: row.inHandQty,
-          totalQty: row.totalQty,
-          inHandValue: row.inHandValue,
-          combinedValue: row.combinedValue,
-        });
-      }
-    });
-
-    return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
-  }, [filteredAll]);
-
+  const stockGroups = useStockGroups(filteredAll);
   const groupItems = useMemo(() => {
     if (selectedGroupId === undefined) return [];
     return filteredAll.filter((r) => r.stockGroupId === selectedGroupId);
@@ -143,10 +117,12 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         "OTW Qty": row.otwQty,
         "In-Hand Qty": row.inHandQty,
         "Total Qty": row.totalQty,
-        ...(includeCosts ? {
-          "Avg Rate": Number(row.avgRate.toFixed(2)),
-          "Total Value": Number(row.combinedValue.toFixed(2)),
-        } : {}),
+        ...(includeCosts
+          ? {
+              "Avg Rate": Number(row.avgRate.toFixed(2)),
+              "Total Value": Number(row.combinedValue.toFixed(2)),
+            }
+          : {}),
       }));
       const fileName = isDrillMode
         ? "combined_inventory_" + (drillGroup?.stockGroupName || "group").replace(/\s+/g, "_") + ".xlsx"
@@ -199,9 +175,20 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       if (exportRequest.current === controller) exportRequest.current = null;
     }
   };
-  return {
+  const inventoryStatus = {
     inventoryPage,
     isInventoryError,
+    inventoryRows,
+    inventoryTotal,
+    inventoryTotalPages,
+    inventoryComplete,
+    loadingFullInventory,
+    loadAllInventory,
+    isFetchingInventory,
+    refetchInventory,
+  };
+  return {
+    ...inventoryStatus,
     drillGroup,
     filteredAll,
     formatAmount,
@@ -209,23 +196,23 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     handleExport,
     headerActions,
     includeZero,
-    inventoryRows,
-    inventoryTotal,
-    inventoryTotalPages,
     filtersReady,
-    inventoryComplete,
     filterLoadError,
-    loadingFullInventory,
-    loadAllInventory,
     costFieldsAllowed,
-    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
+    filterScope: JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      selectedGroupId,
+      includeZero,
+      viewMode,
+      search,
+      costFieldsAllowed,
+    ]),
     isDrillMode,
-    isFetchingInventory,
     isLoading,
     isLoadingOtw,
     loadedOtwCount,
     otwContainers,
-    refetchInventory,
     search,
     setIncludeZero,
     setSearch,
@@ -235,4 +222,36 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     totals,
     viewMode,
   };
+}
+function useStockGroups(filteredAll: ReturnType<ReturnType<typeof useCombinedInventoryData>["calculateCombinedData"]>) {
+  return useMemo((): StockGroupSummary[] => {
+    const groupMap = new Map<string, StockGroupSummary>();
+    const key = (id: number | null) => (id === null ? "__null__" : String(id));
+
+    filteredAll.forEach((row) => {
+      const k = key(row.stockGroupId);
+      const existing = groupMap.get(k);
+      if (existing) {
+        existing.itemCount += 1;
+        existing.otwQty += row.otwQty;
+        existing.inHandQty += row.inHandQty;
+        existing.totalQty += row.totalQty;
+        existing.inHandValue += row.inHandValue;
+        existing.combinedValue += row.combinedValue;
+      } else {
+        groupMap.set(k, {
+          stockGroupId: row.stockGroupId,
+          stockGroupName: row.stockGroupName || "Uncategorized",
+          itemCount: 1,
+          otwQty: row.otwQty,
+          inHandQty: row.inHandQty,
+          totalQty: row.totalQty,
+          inHandValue: row.inHandValue,
+          combinedValue: row.combinedValue,
+        });
+      }
+    });
+
+    return Array.from(groupMap.values()).sort((a, b) => a.stockGroupName.localeCompare(b.stockGroupName));
+  }, [filteredAll]);
 }

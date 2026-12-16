@@ -5,6 +5,7 @@
  * The mocked-hook cases in tests/ui/stock-entry-history-page-behavior.test.tsx
  * are not repeated here.
  */
+import { defined } from "@shared/defined";
 import { focusManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
@@ -52,7 +53,10 @@ describe("Stock Entry History", () => {
     await page.user.click(screen.getByText("Shirts", { exact: true }));
     await screen.findByTestId("row-bale-101");
     expect(screen.queryByTestId("row-bale-201")).toBeNull();
-    const row = screen.getByText("Shirts", { exact: true }).closest("tr")!;
+    const row = defined(
+      screen.getByText("Shirts", { exact: true }).closest("tr"),
+      "...irts', { exact: true }).closest('tr')"
+    );
     await page.user.click(within(row).getByRole("button", { name: "Reassign" }));
     await page.user.click(await screen.findByRole("option", { name: "Bob" }));
     await waitFor(() =>

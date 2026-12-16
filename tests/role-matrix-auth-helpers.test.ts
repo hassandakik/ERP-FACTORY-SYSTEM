@@ -25,7 +25,7 @@ function request(role: string, extra: Record<string, unknown> = {}) {
     path: (extra.path as string) ?? "/api/customers/5",
     body: (extra.body as object) ?? {},
     headers: {},
-  } as unknown as Request;
+  } as Request;
 }
 
 async function run(
@@ -39,7 +39,7 @@ async function run(
       return res;
     },
     json: () => res,
-  } as unknown as Response;
+  } as Response;
   let passed = false;
   await guard(req, res, () => {
     passed = true;
@@ -61,7 +61,7 @@ describe("canDelete per role", () => {
   });
 
   it("answers 401 without a user", async () => {
-    expect(await run(canDelete, { session: {} } as unknown as Request)).toBe(401);
+    expect(await run(canDelete, { session: {} } as Request)).toBe(401);
   });
 });
 
@@ -102,7 +102,7 @@ describe("requireRole and checkPOSLocation per role", () => {
       expect(await run(requireRole(...list), request(role, { method: "GET" }))).toBe(allowed ? "next" : 403);
     }
     // Only POS is bound to its assigned locations; without a location id every role passes.
-    const noLocation = { ...request(role, { method: "GET" }), params: {}, query: {} } as unknown as Request;
+    const noLocation = { ...request(role, { method: "GET" }), params: {}, query: {} } as Request;
     expect(await run(checkPOSLocation, noLocation)).toBe("next");
   });
 });

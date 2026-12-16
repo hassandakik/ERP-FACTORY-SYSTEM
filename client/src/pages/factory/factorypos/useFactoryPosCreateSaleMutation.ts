@@ -64,11 +64,11 @@ export function useFactoryPosCreateSaleMutation(params: FactoryPosSaleMutationPa
         invalidateRefSacStock();
         void invalidateRefSacReports();
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory", locationId] });
       storeSavedSale(params, data);
       resetSaleForm(params);
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
       toast({ title: "Sale recorded", description: `${data.saleNumber} – ${ccPrefix}${formatNum(total)}` });
       params.setShowPrintDialog(true);
     },

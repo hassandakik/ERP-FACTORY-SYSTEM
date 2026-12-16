@@ -7,6 +7,11 @@ import {
   useFactoryLoadingDispatchState,
 } from "./FactoryLoadingDispatchStateAndTripRows";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import type { ComponentProps } from "react";
+import type { DispatchTrip } from "./FactoryLoadingDispatchTripEditor";
+import { dispatchTripColumns } from "./dispatchTripColumns";
 export { useFactoryLoadingDispatchState } from "./FactoryLoadingDispatchStateAndTripRows";
 
 export function FactoryLoadingDispatchSection({
@@ -35,6 +40,14 @@ export function FactoryLoadingDispatchSection({
   | "tripsQuery"
   | "visibleTrips"
 >) {
+  // Rules apply inside the chosen status tab; tab counts keep the full trip list.
+  const rules = useToolbarColumnRules(
+    visibleTrips,
+    dispatchTripColumns,
+    `dispatch-trips:${orderId}:${filter}`,
+    "dispatch-trips",
+    "Truck trip column filters"
+  );
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,37 +91,68 @@ export function FactoryLoadingDispatchSection({
           )}
         </div>
       )}
+      {rules.controls}
       {visibleTrips.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <MobileCardsTable className="w-full min-w-[620px] text-start text-sm" data-testid="dispatch-trips-table">
-            <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Trip
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Created
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Scanned bales
-                </th>
-                <th scope="col" className="px-4 py-3 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-3 text-end font-medium">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <FactoryLoadingDispatchTripRows
-              visibleTrips={visibleTrips}
-              formatDisplayDateTime={formatDisplayDateTime}
-              navigate={navigate}
-              orderId={orderId}
-            />
-          </MobileCardsTable>
-        </div>
+        <TripsTable
+          rows={rules.filteredRows}
+          noMatches={rules.noMatches}
+          formatDisplayDateTime={formatDisplayDateTime}
+          navigate={navigate}
+          orderId={orderId}
+        />
       )}
+    </div>
+  );
+}
+
+/** The trip table; rows are the column-filtered trips of the chosen status tab. */
+function TripsTable({
+  rows,
+  noMatches,
+  formatDisplayDateTime,
+  navigate,
+  orderId,
+}: {
+  rows: DispatchTrip[];
+  noMatches: boolean;
+  formatDisplayDateTime: (date: Date | string) => string;
+  navigate: ComponentProps<typeof FactoryLoadingDispatchTripRows>["navigate"];
+  orderId: number;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <MobileCardsTable className="w-full min-w-[620px] text-start text-sm" data-testid="dispatch-trips-table">
+        <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Trip
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Created
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Scanned bales
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Status
+            </th>
+            <th scope="col" className="px-4 py-3 text-end font-medium">
+              Action
+            </th>
+          </tr>
+        </thead>
+        <FactoryLoadingDispatchTripRows
+          visibleTrips={rows}
+          formatDisplayDateTime={formatDisplayDateTime}
+          navigate={navigate}
+          orderId={orderId}
+        />
+        {noMatches && (
+          <tbody>
+            <NoMatches colSpan={5} />
+          </tbody>
+        )}
+      </MobileCardsTable>
     </div>
   );
 }

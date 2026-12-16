@@ -63,6 +63,8 @@ export const ENVIRONMENT_DEPENDENT = {
     "Exercises backup and restore against a database.",
   "verify-memory-stabilization.mjs":
     "Measures runtime memory against a running server.",
+  "verify-promise-lint.mjs":
+    "Builds the full type-aware program (about 10 GB heap, several minutes), beyond this audit's 120 s child limit; the blocking 'Promise lint has zero findings' PR-checks step runs it with that heap.",
   "audit-coverage-ratchet.mjs":
     "Reads coverage/ \u2014 requires a coverage run.",
   "audit-lint-warnings.mjs":
@@ -238,7 +240,8 @@ function executeScript(script, args) {
   return spawnSync(process.execPath, [path.join("scripts", script), ...args], {
     cwd: projectRoot,
     encoding: "utf8",
-    timeout: 120000,
+    // The full single-threaded test compiler can take several minutes on small runners.
+    timeout: script === "verify-test-typecheck.mjs" ? 480000 : 120000,
     maxBuffer: 64 * 1024 * 1024,
   });
 }

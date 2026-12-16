@@ -10,6 +10,7 @@ import { fmtNum } from "./utils";
 import { useFactoryPendingInvoiceVerifyState } from "./FactoryPendingInvoiceVerifyPageHeaderSection";
 import { labelled } from "../shared/factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 export { FactoryPendingInvoiceContainerForm } from "./FactoryPendingInvoiceContainerForm";
 
 export function FactoryPendingInvoiceVerifyCardSection({
@@ -78,9 +79,9 @@ export function FactoryPendingInvoiceVerifyCardSection({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={async () => {
+                      onClick={voidAsync(async () => {
                         if (await confirmDestructive("Delete")) removeChargeMutation.mutate(charge.id);
-                      }}
+                      })}
                       disabled={removeChargeMutation.isPending || !canChange}
                       title={recordChanges.reason ?? undefined}
                       {...labelled("Delete", `button-remove-charge-${charge.id}`)}
@@ -197,10 +198,7 @@ export function FactoryPendingInvoiceVerifySection({
           <Package className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
-          <div
-            className="text-2xl font-bold text-warning-soft-foreground"
-            data-testid="text-total-not-loaded-bales"
-          >
+          <div className="text-2xl font-bold text-warning-soft-foreground" data-testid="text-total-not-loaded-bales">
             {totalNotLoadedBales} bales
           </div>
         </CardContent>
@@ -211,10 +209,7 @@ export function FactoryPendingInvoiceVerifySection({
           <Truck className="h-4 w-4 text-warning-soft-foreground" />
         </CardHeader>
         <CardContent>
-          <div
-            className="text-2xl font-bold text-warning-soft-foreground"
-            data-testid="text-total-not-loaded-weight"
-          >
+          <div className="text-2xl font-bold text-warning-soft-foreground" data-testid="text-total-not-loaded-weight">
             {fmtNum(totalNotLoadedWeight)} kg
           </div>
         </CardContent>

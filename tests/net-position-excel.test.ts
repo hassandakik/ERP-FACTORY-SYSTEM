@@ -13,6 +13,8 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import ExcelJS from "exceljs";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const calculateNetPositionAsOf = vi.fn();
 const calculateIncomeStatementForPeriod = vi.fn();
@@ -144,14 +146,14 @@ describe("net position workbook", () => {
     expect(buffer.byteLength).toBeGreaterThan(0);
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
     const names = workbook.worksheets.map((sheet) => sheet.name);
     expect(names[0]).toBe("Overview");
     expect(names).toContain("Jan 2026");
     expect(names).toContain("Mar 2026");
 
-    const overview = workbook.getWorksheet("Overview")!;
+    const overview = defined(workbook.getWorksheet("Overview"), '"Overview" worksheet');
     expect(String(overview.getCell("A1").value)).toContain("Test Company");
     expect(String(overview.getCell("A2").value)).toContain("2026-01-01");
   });
@@ -162,9 +164,9 @@ describe("net position workbook", () => {
 
     const buffer = await generateNetPositionExcel(7, "Owing Company", "2026-01-01", "2026-01-31");
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
-    const overview = workbook.getWorksheet("Overview")!;
+    const overview = defined(workbook.getWorksheet("Overview"), '"Overview" worksheet');
     const values: unknown[] = [];
     overview.eachRow((row) => row.eachCell({ includeEmpty: false }, (cell) => values.push(cell.value)));
 

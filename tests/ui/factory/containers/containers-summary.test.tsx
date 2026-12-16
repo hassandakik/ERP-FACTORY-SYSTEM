@@ -78,7 +78,7 @@ describe("Factory containers on-the-way summary", () => {
   });
 
   it("shows the loading state until containers arrive", async () => {
-    openContainers({ api: (api) => api.get("/api/factory/containers", () => new Promise(() => {})) });
+    openContainers({ api: (api) => api.get("/api/factory/containers", () => new Promise(() => undefined)) });
     expect(await screen.findByText("Loading factory containers…")).toBeInTheDocument();
   });
 

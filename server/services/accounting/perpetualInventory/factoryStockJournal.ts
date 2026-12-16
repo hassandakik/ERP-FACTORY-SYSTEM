@@ -46,6 +46,7 @@ import { db } from "../../../db";
 import { isClosedPeriodError } from "../../../lib/closedPeriodError";
 import { logger } from "../../../lib/logger";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { spreadByShare } from "./factoryStockJournalShares";
 import { companyClosedThrough, isDateInClosedPeriod, runInCompanyPostingScope } from "../scheduledPostingScope";
 import { systemAccountIdsTx, type LinkedJournalLine } from "./linkedJournal";
 import {
@@ -58,12 +59,13 @@ import {
 } from "./factoryStockJournalHelpers";
 import { syncFactoryStockJournalStep1, syncFactoryStockJournalStep2 } from "./factoryStockJournalSteps";
 import type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
+import { defined } from "@shared/defined";
 
 export { factoryStockJournalNumber } from "./factoryStockJournalHelpers";
 export type { FactoryStockJournalResult } from "./factoryStockJournalTypes";
 
 async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 export function todayUtc(): string {
@@ -195,9 +197,10 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
       ? clamp(before.plus(value), carriedAmount).minus(clamp(before, carriedAmount))
       : new MoneyDecimal(0);
     if (!transit.isZero()) {
-      transitAccountId ??= (await systemAccountIdsTx(tx, companyId, ["FACTORY_GOODS_IN_TRANSIT"])).get(
-        "FACTORY_GOODS_IN_TRANSIT"
-      )!;
+      transitAccountId ??= defined(
+        (await systemAccountIdsTx(tx, companyId, ["FACTORY_GOODS_IN_TRANSIT"])).get("FACTORY_GOODS_IN_TRANSIT"),
+        "FACTORY_GOODS_IN_TRANSIT system account"
+      );
       add(transitAccountId, transit);
     }
     const rest = value.minus(transit);
@@ -218,22 +221,14 @@ async function receiptCreditsTx(tx: DbTransaction, companyId: number, through: s
     );
     const total = expensed.reduce((sum, row) => sum.plus(toMoney(row.amount)), new MoneyDecimal(0));
     if (!total.gt(0)) {
-      importCostAccountId ??= (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get(
-        "FACTORY_IMPORT_COST"
-      )!;
+      importCostAccountId ??= defined(
+        (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get("FACTORY_IMPORT_COST"),
+        "FACTORY_IMPORT_COST system account"
+      );
       add(importCostAccountId, rest);
       continue;
     }
-    // Spread by share; the last account takes the rounding remainder.
-    let allocated: Decimal = new MoneyDecimal(0);
-    expensed.forEach((row, index) => {
-      const share =
-        index === expensed.length - 1
-          ? rest.minus(allocated)
-          : rest.times(toMoney(row.amount)).dividedBy(total).toDecimalPlaces(2);
-      allocated = allocated.plus(share);
-      add(row.ledger_account_id, share);
-    });
+    spreadByShare(expensed, rest, total, add);
   }
   return receiptCreditLines(credits, transitAccountId);
 }

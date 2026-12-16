@@ -1,5 +1,269 @@
 [
   {
+    "version": "3.11.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
+    ]
+  },
+  {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+    ]
+  },
+  {
+    "version": "3.11.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+    ]
+  },
+  {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+    ]
+  },
+  {
+    "version": "3.11.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
+    ]
+  },
+  {
+    "version": "3.10.13",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+      "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
+    ]
+  },
+  {
+    "version": "3.10.11",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the optional Show 0-stock filter in Create Proforma, keeping actual in-stock items as the default."
+    ]
+  },
+  {
+    "version": "3.10.10",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the same physical stock-in-hand counts as Location Inventory in Create Proforma, excluding bales tied to current customer orders."
+    ]
+  },
+  {
+    "version": "3.10.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Restrict Create Proforma to products with positive on-hand stock in every filter mode and remove the zero-stock toggle."
+    ]
+  },
+  {
+    "version": "3.10.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Qty in Stock before Location for each item in Sales Report Detail’s By Sale view."
+    ]
+  },
+  {
+    "version": "3.10.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Show Current Stock before Available Balance when creating a proforma in Stock Allocation."
+    ]
+  },
+  {
+    "version": "3.10.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Show only in-stock variants in shared retail catalog links and remove the stock filter checkbox."
+    ]
+  },
+  {
+    "version": "3.10.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Show posted trip charges, including duties, in Factory invoice Extras totals and exports."
+    ]
+  },
+  {
+    "version": "3.10.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Hide suppliers with zero or negative remaining raw stock in Create Mix Batch and search available suppliers by name."
+    ]
+  },
+  {
+    "version": "3.10.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Use Save in Factory Sheets at any time to save pending edits or confirm that autosave has already saved them."
+    ]
+  },
+  {
+    "version": "3.10.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Show GC–LSHI only under Inter-company Credit Accounts in Net Position. Totals remain unchanged."
+    ]
+  },
+  {
+    "version": "3.10.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Hold the whole codebase to strict typing with no allowances: no type escapes or double casts in application code or tests, zero type errors in tests, zero lint findings, no unhandled promises, no stray console logging and no unchecked non-null assertions."
+    ]
+  },
+  {
+    "version": "3.10.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
+      "Return to recent workspace pages with filters, selections, expanded rows and table scroll positions intact.",
+      "Refresh affected records and totals in the background when you return to a recent page after an edit.",
+      "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes.",
+      "Limit memory used by recent pages and release abandoned visits when you open a new page after going back.",
+      "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view."
+    ]
+  },
+  {
+    "version": "3.9.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Add an ERP compatibility check for future HMD AI connector integrations."
+    ]
+  },
+  {
+    "version": "3.9.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Stop the dispatch batch scan screen from setting its scan highlight after the screen is closed.",
+      "Keep the FX valuation test companies off GC's reserved company, so the net position check passes on a fresh database.",
+      "Move the frozen architecture regression baseline to release 3.8.0, so the route list and report snapshot match current main.",
+      "Keep the Sheets & Sacks item filter warning test stable when the error toast also appears under load."
+    ]
+  },
+  {
+    "version": "3.9.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Open tracking, all stock, prepaid rent, worker advances and individual employee and supplier statements from Net Position in a new tab."
+    ]
+  },
+  {
+    "version": "3.8.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Read the complete employee running statement in Payroll and filter it by Date, Type and Particulars; balances, totals and cards keep the whole statement.",
+      "Filter Stock Entry History by date, location, worker, product and article on the server before the group count and paging; the summary cards keep the unfiltered totals.",
+      "Filter the Sheets & Sacks movement log on the server before its 500-row limit and show how many movements match.",
+      "Filter the supplier return history on the server before its 200-batch cap and show how many batches match."
+    ]
+  },
+  {
+    "version": "3.7.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter Bales History and Master Bales by column on the server before the count and paging.",
+      "Add column filters to the opened agent and Global Ledger statements; running balances, totals, print and Excel keep the whole statement.",
+      "Add column filters to the Stock OTW combined view after loading the complete inventory, and to consolidation, historical trial balance, rental accounting and cost-center reports.",
+      "Add column filters to more Factory supplier, broker, properties, rental and analytics tables, with totals and exports unchanged.",
+      "Clear column rules and stale rows when the company changes in Combined Inventory and Factory lists."
+    ]
+  },
+  {
+    "version": "3.6.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Share a read-only Online Retail catalog with product photos and automatically updated availability."
+    ]
+  },
+  {
+    "version": "3.5.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Restore the Ignore Proforma approval request button by declaring the protected Factory approval endpoints in the production access manifest."
+    ]
+  },
+  {
+    "version": "3.5.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Restrict Ignore Proforma to Factory Admins and Owners or individual, container-specific approvals, with in-app notifications and server enforcement for scanning and Excel imports."
+    ]
+  },
+  {
+    "version": "3.4.1",
+    "date": "2026-12-15",
+    "changes": [
+      "Reduce the Properties workspace startup bundle to restore production builds without changing bundle-size limits."
+    ]
+  },
+  {
+    "version": "3.4.0",
+    "date": "2026-12-15",
+    "changes": [
+      "Filter the All Daybook transaction journal by column on the server, before paging, with value pickers across all matching entries.",
+      "Filter the Retail variant stock and sales reports by column on the server before the 2,000-row cap.",
+      "Add column filters to loading dispatch trips, dispatch charges and advance repayments, which now load the complete list.",
+      "Re-read factory order lists once when the server reports an incomplete list before showing the incomplete-list notice.",
+      "Fix test and audit failures that had reached main in Retail, Properties, Global Ledger, presence and intercompany receipts, and add server tests for the Global Ledger.",
+      "Fix the Daybook error when Retail transfer and supplier receipt documents are shown alongside retired local payments."
+    ]
+  },
+  {
     "version": "3.3.8",
     "date": "2026-12-15",
     "changes": [

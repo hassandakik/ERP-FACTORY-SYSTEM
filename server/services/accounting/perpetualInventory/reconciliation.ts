@@ -83,7 +83,7 @@ export interface PerpetualInventoryReconciliation {
 }
 
 async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 /** The ERP stock sub-ledger as of a date: live for today or later, else replayed. */

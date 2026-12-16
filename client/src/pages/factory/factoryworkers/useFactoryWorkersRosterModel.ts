@@ -66,7 +66,7 @@ function useWorkerSaveMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       toast({ title: "Worker updated" });
       resetForm();
       setEditingWorker(null);

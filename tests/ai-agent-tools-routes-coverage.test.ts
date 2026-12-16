@@ -56,7 +56,13 @@ describe("runTool read tools", () => {
   it("splits item codes into valid and invalid, and answers an empty list without querying", async () => {
     await withFactoryWorld(async (w) => {
       await seedItem(w, `${w.tag}A`);
-      const res = await runTool(w.companyId, w.userId, "validateItemCodes", { codes: `${w.tag}A; NOPE-1\nNOPE-2,` }, FULL_ACCESS);
+      const res = await runTool(
+        w.companyId,
+        w.userId,
+        "validateItemCodes",
+        { codes: `${w.tag}A; NOPE-1\nNOPE-2,` },
+        FULL_ACCESS
+      );
       expect(res.ok).toBe(true);
       expect(res.data).toMatchObject({
         valid: [{ code: `${w.tag}A` }],
@@ -97,7 +103,10 @@ describe("runTool read tools", () => {
   it("points file comparison at the import page and refuses unknown tools", async () => {
     const compare = await runTool(1, "u", "compareExcelFiles", {}, FULL_ACCESS);
     expect(compare).toMatchObject({ ok: true, data: { suggestion: "/ai-import" } });
-    expect(await runTool(1, "u", "dropAllTables", {}, FULL_ACCESS)).toEqual({ ok: false, error: "Unknown tool: dropAllTables" });
+    expect(await runTool(1, "u", "dropAllTables", {}, FULL_ACCESS)).toEqual({
+      ok: false,
+      error: "Unknown tool: dropAllTables",
+    });
     expect(TOOL_REGISTRY_MAP.size).toBeGreaterThan(0);
   });
 
@@ -114,26 +123,38 @@ describe("runTool draft tools", () => {
     expect(defaults).toMatchObject({ ok: true, requiresApproval: true, actionType: "post_voucher" });
     expect(defaults.previewJson).toMatchObject({ voucherType: "Journal", amount: "0.00", debitAccountId: null });
     expect(defaults.actionLabel).toContain("No description");
-    const full = await runTool(1, "u", "prepareVoucherDraft", {
-      voucherType: "Payment",
-      date: "2026-01-02",
-      description: "Rent",
-      debitAccountId: 3,
-      creditAccountId: 4,
-      amount: "12.5",
-    }, FULL_ACCESS);
+    const full = await runTool(
+      1,
+      "u",
+      "prepareVoucherDraft",
+      {
+        voucherType: "Payment",
+        date: "2026-01-02",
+        description: "Rent",
+        debitAccountId: 3,
+        creditAccountId: 4,
+        amount: "12.5",
+      },
+      FULL_ACCESS
+    );
     expect(full.previewJson).toMatchObject({ voucherType: "Payment", date: "2026-01-02", amount: "12.50" });
     expect(full.actionLabel).toBe("Post Payment voucher — Rent (12.50)");
   });
 
   it("totals purchase order lines and tolerates a missing item list", async () => {
-    const res = await runTool(1, "u", "preparePurchaseOrderDraft", {
-      supplierId: 9,
-      items: [
-        { rate: "2.50", quantity: 4 },
-        { rate: "1", quantity: "3" },
-      ],
-    }, FULL_ACCESS);
+    const res = await runTool(
+      1,
+      "u",
+      "preparePurchaseOrderDraft",
+      {
+        supplierId: 9,
+        items: [
+          { rate: "2.50", quantity: 4 },
+          { rate: "1", quantity: "3" },
+        ],
+      },
+      FULL_ACCESS
+    );
     expect(res.previewJson).toMatchObject({ supplierId: 9, totalAmount: "13.00", itemCount: 2 });
     const empty = await runTool(1, "u", "preparePurchaseOrderDraft", { items: "x" }, FULL_ACCESS);
     expect(empty.previewJson).toMatchObject({ supplierId: null, totalAmount: "0.00", itemCount: 0 });
@@ -146,7 +167,13 @@ describe("runTool draft tools", () => {
     expect(none.previewJson).toEqual({ updates: [], count: 0 });
     const add = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "5", reason: "found" }, FULL_ACCESS);
     expect(add.actionLabel).toBe("Add 5 units — found");
-    const remove = await runTool(1, "u", "prepareStockAdjustmentDraft", { quantity: "-2", stockItemId: 7 }, FULL_ACCESS);
+    const remove = await runTool(
+      1,
+      "u",
+      "prepareStockAdjustmentDraft",
+      { quantity: "-2", stockItemId: 7 },
+      FULL_ACCESS
+    );
     expect(remove.actionLabel).toBe("Remove 2 units");
     expect(remove.previewJson).toMatchObject({ stockItemId: 7, locationId: null, quantity: -2, reason: "" });
   });
@@ -281,7 +308,10 @@ describe("AI agent task and approval routes", () => {
       const res = await w.agent.post(`/api/ai-agent/approvals/${approvalId}/reject`);
       expect(res.status).toBe(200);
       expect(res.body.taskStatus).toBe("cancelled");
-      const [task] = await w.q(`SELECT status, plan_json FROM ai_agent_tasks WHERE id = $1`, [taskId]);
+      const [task] = await w.q<{ status: string; plan_json: { steps: unknown[] } }>(
+        `SELECT status, plan_json FROM ai_agent_tasks WHERE id = $1`,
+        [taskId]
+      );
       expect(task.status).toBe("cancelled");
       expect(task.plan_json.steps[0]).toMatchObject({ status: "skipped", error: "Rejected by user" });
 

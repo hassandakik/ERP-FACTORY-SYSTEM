@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { styleUniversalFinancialWorkbook } from "../shared/universal-excel/financialWorkbookStyle";
 import { buildUniversalExcelWorkbook } from "../shared/universal-excel/engine";
+import { defined } from "@shared/defined";
 
 function ledger(): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
@@ -38,7 +39,7 @@ describe("Phase 7 financial workbook presentation", () => {
       { name: "Currency Detail", headerRow: 7 },
     ]);
     expect(wb.creator).toBe("DAKZO SYSTEMS");
-    const ws = wb.getWorksheet("Statement")!;
+    const ws = defined(wb.getWorksheet("Statement"), '"Statement" worksheet');
     expect(ws.getCell("E2").value).toBe(-120.25);
     expect(ws.getCell("D3").value).toBe(20.25);
     expect(ws.getCell("E3").value).toBe(-140.5);
@@ -50,16 +51,23 @@ describe("Phase 7 financial workbook presentation", () => {
     expect(ws.headerFooter.oddFooter).toContain("&P");
     expect(ws.views).toEqual([{ state: "frozen", ySplit: 1 }]);
     const reopened = new ExcelJS.Workbook();
-    await reopened.xlsx.load(Buffer.from(await wb.xlsx.writeBuffer()));
-    expect(reopened.getWorksheet("Statement")!.getCell("E5").value).toEqual({ formula: "E2-D3+C4", result: 9.5 });
-    expect(reopened.getWorksheet("Statement")!.getCell("E3").value).toBe(-140.5);
-    expect(reopened.getWorksheet("Currency Detail")!.getCell("C8").value).toBe(133.333333);
-    expect(reopened.getWorksheet("Currency Detail")!.getCell("B2").value).toBe("1.123456");
+    await reopened.xlsx.load(await wb.xlsx.writeBuffer());
+    expect(defined(reopened.getWorksheet("Statement"), '"Statement" worksheet').getCell("E5").value).toEqual({
+      formula: "E2-D3+C4",
+      result: 9.5,
+    });
+    expect(defined(reopened.getWorksheet("Statement"), '"Statement" worksheet').getCell("E3").value).toBe(-140.5);
+    expect(defined(reopened.getWorksheet("Currency Detail"), '"Currency Detail" worksheet').getCell("C8").value).toBe(
+      133.333333
+    );
+    expect(defined(reopened.getWorksheet("Currency Detail"), '"Currency Detail" worksheet').getCell("B2").value).toBe(
+      "1.123456"
+    );
   });
 
   it("never adds financial rows or alters conditional cost and FX status colors", () => {
     const wb = ledger();
-    const ws = wb.getWorksheet("Statement")!;
+    const ws = defined(wb.getWorksheet("Statement"), '"Statement" worksheet');
     ws.getCell("D3").fill = {
       type: "pattern",
       pattern: "solid",
@@ -136,7 +144,7 @@ describe("Phase 7 financial workbook presentation", () => {
         },
       ],
     });
-    const ws = workbook.getWorksheet("Cost Centers")!;
+    const ws = defined(workbook.getWorksheet("Cost Centers"), '"Cost Centers" worksheet');
     expect(ws.getCell("B6").value).toBe(-431.25);
     expect(ws.getCell("C6").value).toBe("1234567890123.123456");
   });

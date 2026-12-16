@@ -1,12 +1,12 @@
 /**
  * Factory Net Position (financial hub): what we have less what we owe, the
- * account sections, the stock valuation switch (saved as a user preference),
+ * account sections, selling-only stock valuation,
  * stepping back through dates, and the failed states.
  */
-import React from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
+import { screen,waitFor,within } from "@testing-library/react";
 import FactoryNetPositionDetails from "@/pages/factory/factorynetposition/FactoryNetPositionDetails";
-import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
 
 const URL = "/api/factory/net-position";
 const DATA = {
@@ -65,7 +65,7 @@ describe("Factory net position", () => {
       expect(formula).toHaveTextContent("What We Have$ 15,250.50What We Owe$ 4,000Net Position$ 11,250.50In Profit")
     );
     expect(screen.getByTestId("text-inventory-valuation-mode")).toHaveTextContent(
-      "Stock in Hand valued at Cost · Balance on Table stays at Cost"
+      "Stock in Hand valued at Selling · Balance on Table stays at Cost"
     );
     expect(screen.getByTestId("card-assets")).toHaveTextContent(
       "What We Have2 asset accounts$ 15,250.50Stock1$ 12,000Stock in Hand$ 12,000Cash1$ 3,250.50Main Cash$ 3,250.50Total Assets$ 15,250.50"
@@ -73,16 +73,19 @@ describe("Factory net position", () => {
     expect(screen.getByTestId("card-liabilities")).toHaveTextContent(
       "What We Owe1 liability accounts$ 4,000Suppliers1$ 4,000Cotton Supplier$ 4,000Total Liabilities$ 4,000"
     );
-    expect(Object.fromEntries(page.api.callsTo("GET", URL)[0].query)).toEqual({ valuationMode: "cost" });
+    expect(Object.fromEntries(page.api.callsTo("GET", URL)[0].query)).toEqual({ valuationMode: "selling" });
     expect(page.writes()).toEqual([]);
   });
 
   it("works out an adjusted subtotal with accounts hidden, without touching the real figure", async () => {
     const page = openNet();
     await screen.findByTestId("card-custom-net-position");
-    const cash = custom()
-      .getAllByTestId(/^button-toggle-/)
-      .find((button) => button.textContent?.includes("Main Cash"))!;
+    const cash = defined(
+      custom()
+        .getAllByTestId(/^button-toggle-/)
+        .find((button) => button.textContent?.includes("Main Cash")),
+      "...n.textContent?.includes('Main Cash'))"
+    );
     await page.user.click(cash);
     expect(screen.getByTestId("card-custom-net-position")).toHaveTextContent("$ 8,000");
     expect(custom().getAllByText("Visible subtotal")[0].parentElement).toHaveTextContent("Visible subtotal$ 12,000");
@@ -100,24 +103,15 @@ describe("Factory net position", () => {
     expect(page.writes()).toEqual([]);
   });
 
-  it("values stock at selling price once the user's preference is saved", async () => {
-    let mode = "cost";
+  it("ignores saved cost mode without changing user preferences", async () => {
     const page = openNet({
-      api: (api) => {
-        api.get("/api/user-preferences", () => ({ factoryNetPositionValuationMode: mode }));
-        api.put("/api/user-preferences", ({ body }) => {
-          mode = (body as { factoryNetPositionValuationMode: string }).factoryNetPositionValuationMode;
-          return {};
-        });
-      },
+      api: (api) => api.get("/api/user-preferences", { factoryNetPositionValuationMode: "cost" }),
     });
     await screen.findByTestId("card-formula");
-    await page.user.click(screen.getByTestId("button-valuation-selling"));
-    await waitFor(() =>
-      expect(page.sent("PUT", "/api/user-preferences")).toEqual([{ factoryNetPositionValuationMode: "selling" }])
-    );
-    expect(await screen.findByText(/Stock in Hand valued at Selling/)).toBeInTheDocument();
-    await waitFor(() => expect(page.api.callsTo("GET", URL).at(-1)!.query.get("valuationMode")).toBe("selling"));
+    expect(screen.queryByTestId("valuation-mode-toggle")).toBeNull();
+    expect(screen.getByText(/Stock in Hand valued at Selling/)).toBeInTheDocument();
+    expect(page.api.callsTo("GET", URL).map((call) => call.query.get("valuationMode"))).toEqual(["selling"]);
+    expect(page.writes()).toEqual([]);
   });
 
   it("steps back a day, warns about partial history and returns to today", async () => {
@@ -137,8 +131,13 @@ describe("Factory net position", () => {
     await screen.findByTestId("card-formula");
     expect(screen.getByTestId("button-date-next")).toBeDisabled();
     await page.user.click(screen.getByTestId("button-date-prev"));
-    await waitFor(() => expect(page.api.callsTo("GET", URL).at(-1)!.query.get("asOf")).toBe("2026-12-03"));
+    await waitFor(() =>
+      expect(
+        defined(page.api.callsTo("GET", URL).at(-1), "page.api.callsTo('GET', URL).at(-1)").query.get("asOf")
+      ).toBe("2026-12-03")
+    );
     const warning = await screen.findByTestId("historical-data-warning");
+    expect(page.api.callsTo("GET", URL).at(-1)?.query.get("valuationMode")).toBe("selling");
     expect(warning).toHaveTextContent("Stock before 1 Dec is estimated");
     expect(warning).toHaveTextContent("Historical data limitations (1)");
     await page.user.click(screen.getByTestId("button-date-next"));

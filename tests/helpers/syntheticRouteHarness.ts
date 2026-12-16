@@ -9,7 +9,41 @@ const EXCLUDED_MODULES =
 const EXCLUDED_ROUTES =
   /(?:whatsapp|webhook|screen-feed|remote-control|\/email(?:\/|$)|\/send(?:\/|$)|\/backup(?:\/|$))/i;
 
-type Handler = (req: Record<string, any>, res: Record<string, any>, next: (error?: unknown) => void) => unknown;
+type SyntheticRequest = {
+  params: Record<string, string>;
+  query: Record<string, string>;
+  body: Record<string, unknown>;
+  session: Record<string, unknown>;
+  user: Record<string, unknown>;
+  isAuthenticated: () => boolean;
+  [key: string]: unknown;
+};
+
+type SyntheticResponse = {
+  statusCode: number;
+  headersSent: boolean;
+  locals: Record<string, unknown>;
+  body: unknown;
+  status: (code: number) => SyntheticResponse;
+  json: (value: unknown) => SyntheticResponse;
+  send: (value: unknown) => SyntheticResponse;
+  end: (value: unknown) => SyntheticResponse;
+  sendStatus: (code: number) => SyntheticResponse;
+  write: () => boolean;
+  set: () => SyntheticResponse;
+  header: () => SyntheticResponse;
+  setHeader: () => SyntheticResponse;
+  type: () => SyntheticResponse;
+  attachment: () => SyntheticResponse;
+  cookie: () => SyntheticResponse;
+  clearCookie: () => SyntheticResponse;
+  redirect: () => SyntheticResponse;
+  render: (view: unknown, data?: unknown) => SyntheticResponse;
+  sendFile: (file: unknown, options?: unknown, callback?: unknown) => SyntheticResponse;
+  download: (file: unknown, name?: unknown, callback?: unknown) => SyntheticResponse;
+};
+
+type Handler = (req: SyntheticRequest, res: SyntheticResponse, next: (error?: unknown) => void) => unknown;
 
 type Registration = {
   method: string;
@@ -75,8 +109,8 @@ function modeFor(route: Registration): CompanyMode {
   return "erp";
 }
 
-function genericRow(state: HarnessState): Record<string, any> {
-  const base: Record<string, any> = {
+function genericRow(state: HarnessState): Record<string, unknown> {
+  const base: Record<string, unknown> = {
     id: 1,
     companyId: 1,
     company_id: 1,
@@ -153,10 +187,9 @@ function genericRow(state: HarnessState): Record<string, any> {
   });
 }
 
-function queryBuilder(state: HarnessState, rowsFactory: () => any[] = () => [genericRow(state)]): any {
-  let resultFactory = rowsFactory;
-  let proxy: any;
-  proxy = new Proxy(
+function queryBuilder(state: HarnessState, rowsFactory: () => unknown[] = () => [genericRow(state)]): unknown {
+  const resultFactory = rowsFactory;
+  const proxy: Record<string, unknown> = new Proxy(
     {},
     {
       get(_target, prop) {
@@ -179,9 +212,8 @@ function queryBuilder(state: HarnessState, rowsFactory: () => any[] = () => [gen
 }
 
 function makeDatabase(state: HarnessState) {
-  let fakeDb: any;
   const rowResult = () => (probeRowsExhausted() ? [] : [genericRow(state)]);
-  fakeDb = new Proxy(
+  const fakeDb: Record<string, unknown> = new Proxy(
     {},
     {
       get(_target, prop) {
@@ -195,7 +227,7 @@ function makeDatabase(state: HarnessState) {
             return { rows, rowCount: rows.length };
           };
         if (prop === "transaction") {
-          return async (callback: (tx: any) => unknown) => callback(fakeDb);
+          return async (callback: (tx: unknown) => unknown) => callback(fakeDb);
         }
         if (prop === "query") {
           return new Proxy(
@@ -217,7 +249,16 @@ function makeDatabase(state: HarnessState) {
     },
     release: () => undefined,
   };
-  const fakePool: any = {
+  type FakePool = {
+    query: typeof client.query;
+    connect: () => Promise<typeof client>;
+    on: () => FakePool;
+    end: () => Promise<undefined>;
+    totalCount: number;
+    idleCount: number;
+    waitingCount: number;
+  };
+  const fakePool: FakePool = {
     query: client.query,
     connect: async () => client,
     on: () => fakePool,
@@ -256,50 +297,56 @@ function fakeApp(modulePath: string, registrations: Registration[]): Record<stri
   );
 }
 
-function responseDouble(): Record<string, any> {
-  const res: Record<string, any> = { statusCode: 200, headersSent: false, locals: {}, body: undefined };
+function responseDouble(): SyntheticResponse {
   const chain = () => res;
-  res.status = (code: number) => {
-    res.statusCode = code;
-    return res;
-  };
-  res.json = (value: unknown) => {
+  const json = (value: unknown) => {
     res.body = value;
     res.headersSent = true;
     return res;
   };
-  res.send = res.json;
-  res.end = res.json;
-  res.sendStatus = (code: number) => {
-    res.statusCode = code;
-    res.headersSent = true;
-    return res;
-  };
-  res.write = () => true;
-  res.set = chain;
-  res.header = chain;
-  res.setHeader = chain;
-  res.type = chain;
-  res.attachment = chain;
-  res.cookie = chain;
-  res.clearCookie = chain;
-  res.redirect = chain;
-  res.render = (_view: unknown, data?: unknown) => res.json(data ?? {});
-  res.sendFile = (_file: unknown, options?: unknown, callback?: unknown) => {
-    const cb = typeof options === "function" ? options : callback;
-    if (typeof cb === "function") cb();
-    res.headersSent = true;
-    return res;
-  };
-  res.download = (_file: unknown, _name?: unknown, callback?: unknown) => {
-    if (typeof callback === "function") callback();
-    res.headersSent = true;
-    return res;
+  const res: SyntheticResponse = {
+    statusCode: 200,
+    headersSent: false,
+    locals: {},
+    body: undefined,
+    status: (code: number) => {
+      res.statusCode = code;
+      return res;
+    },
+    json,
+    send: json,
+    end: json,
+    sendStatus: (code: number) => {
+      res.statusCode = code;
+      res.headersSent = true;
+      return res;
+    },
+    write: () => true,
+    set: chain,
+    header: chain,
+    setHeader: chain,
+    type: chain,
+    attachment: chain,
+    cookie: chain,
+    clearCookie: chain,
+    redirect: chain,
+    render: (_view: unknown, data?: unknown) => res.json(data ?? {}),
+    sendFile: (_file: unknown, options?: unknown, callback?: unknown) => {
+      const cb = typeof options === "function" ? options : callback;
+      if (typeof cb === "function") cb();
+      res.headersSent = true;
+      return res;
+    },
+    download: (_file: unknown, _name?: unknown, callback?: unknown) => {
+      if (typeof callback === "function") callback();
+      res.headersSent = true;
+      return res;
+    },
   };
   return res;
 }
 
-function megaBody(sequence: number): Record<string, any> {
+function megaBody(sequence: number): Record<string, unknown> {
   const code = `PH33-${sequence}`;
   const item = {
     id: 1,
@@ -408,7 +455,7 @@ function megaBody(sequence: number): Record<string, any> {
   };
 }
 
-function requestDouble(route: Registration, state: HarnessState, variant: number): Record<string, any> {
+function requestDouble(route: Registration, state: HarnessState, variant: number): SyntheticRequest {
   const params: Record<string, string> = {};
   for (const match of route.routePath.matchAll(/:([A-Za-z0-9_]+)/g)) params[match[1]] = "1";
 
@@ -436,7 +483,7 @@ function requestDouble(route: Registration, state: HarnessState, variant: number
     destroy: (callback?: (error?: unknown) => void) => callback?.(),
   };
 
-  const req: Record<string, any> = {
+  const req: SyntheticRequest = {
     method: route.method,
     path: route.routePath,
     url: route.routePath,
@@ -541,7 +588,7 @@ function requestDouble(route: Registration, state: HarnessState, variant: number
   return req;
 }
 
-async function invokeWithBudget(handler: Handler, req: Record<string, any>, res: Record<string, any>, budgetMs = 15) {
+async function invokeWithBudget(handler: Handler, req: SyntheticRequest, res: SyntheticResponse, budgetMs = 15) {
   let timer: NodeJS.Timeout | undefined;
   await Promise.race([
     probeContext.run({ queries: 0 }, () =>

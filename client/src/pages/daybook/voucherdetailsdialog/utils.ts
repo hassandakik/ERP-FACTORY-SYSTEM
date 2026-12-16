@@ -60,7 +60,9 @@ export /**
  * when it differs from USD (i.e. for CFA vouchers).  Returns null for USD
  * or when multi-currency fields are not populated yet (pre-backfill rows).
  */
-function txCurrencyLabel(entry: ViewVoucherEntry): string | null {
+function txCurrencyLabel(
+  entry: Pick<ViewVoucherEntry, "transactionCurrency" | "transactionDebitAmount" | "transactionCreditAmount">
+): string | null {
   if (!entry.transactionCurrency || entry.transactionCurrency === "USD") return null;
   const debit = parseFloat(entry.transactionDebitAmount || "0");
   const credit = parseFloat(entry.transactionCreditAmount || "0");

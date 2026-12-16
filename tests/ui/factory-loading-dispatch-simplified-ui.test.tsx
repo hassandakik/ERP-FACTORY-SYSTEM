@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import Overview from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchOverview";
 import Detail from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchDetail";
+import type { DispatchList, DispatchTrip } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 
 vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner", () => ({
   default: ({ embedded }: { embedded: boolean }) => embedded && <input aria-label="Bale barcode" />,
@@ -19,9 +20,26 @@ vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel", (
 }));
 afterEach(cleanup);
 
+type DetailState = ComponentProps<typeof Detail>["state"];
+type TripDouble = Pick<DispatchTrip, "id" | "dispatchNumber" | "scannedBales" | "scannedWeightKg"> & { status: string };
+/** What the pages read; of the trips query, only the container number. */
+type DetailDouble = Partial<Omit<DetailState, "trips" | "visibleTrips" | "selectedTrip" | "tripsQuery">> & {
+  trips: TripDouble[];
+  visibleTrips: TripDouble[];
+  selectedTrip: TripDouble | null;
+  tripsQuery: { data?: Pick<DispatchList, "containerNumber"> };
+};
+
 function view(detail: boolean, privileged = false, status = "OPEN") {
-  const trip = { id: 11, dispatchNumber: 2, status, scannedBales: 3, scannedWeightKg: 120 };
-  const state = {
+  // Only the trip fields the pages read; any status string is shown as given.
+  const trip: TripDouble = {
+    id: 11,
+    dispatchNumber: 2,
+    status,
+    scannedBales: 3,
+    scannedWeightKg: 120,
+  };
+  const state: DetailDouble = {
     orderId: 7,
     dispatchId: 11,
     companyId: 1,
@@ -48,7 +66,7 @@ function view(detail: boolean, privileged = false, status = "OPEN") {
     setDeleteOpen: vi.fn(),
     setDeleteReason: vi.fn(),
   };
-  const props = state as unknown as ComponentProps<typeof Detail>["state"];
+  const props = state as DetailState;
   render(
     <QueryClientProvider client={new QueryClient()}>
       {detail ? <Detail state={props} /> : <Overview state={props} />}

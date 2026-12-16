@@ -13,6 +13,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { ContainerStatusBadge } from "./ContainerBadges";
 import { downloadContainerTemplate } from "./ContainerDialogs";
 import { useFactoryContainersState } from "./useFactoryContainersState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryContainersDialogSection({
   fileInputRef,
@@ -62,7 +63,7 @@ export function FactoryContainersDialogSection({
             <Button
               variant="outline"
               size="sm"
-              onClick={downloadContainerTemplate}
+              onClick={voidAsync(downloadContainerTemplate)}
               data-testid="button-download-template"
             >
               <Download className="h-4 w-4 me-2" /> Download Template
@@ -77,7 +78,7 @@ export function FactoryContainersDialogSection({
               ref={fileInputRef}
               type="file"
               accept=".xlsx"
-              onChange={handleFileSelect}
+              onChange={voidAsync(handleFileSelect)}
               className="block w-full text-sm file:me-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground cursor-pointer"
               data-testid="input-import-file"
             />

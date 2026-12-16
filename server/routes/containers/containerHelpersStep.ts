@@ -4,7 +4,7 @@ import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
 import { eq, and, or, sql, like, ilike, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
-import type { DatabaseOrTransaction, DbTransaction } from "../../db";
+import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
 
 export async function containerHelpersStep({
@@ -24,10 +24,16 @@ export async function containerHelpersStep({
   dbOrTx: DatabaseOrTransaction;
   verifiedSubsidiaryCompanyId: number | undefined;
   legacyPoMatch: LegacyPoJournalMatch | undefined;
-  tx: DbTransaction;
+  /** Normally the caller's transaction; only `select` is used, so the pool-bound db also serves. */
+  tx: DatabaseOrTransaction;
 }) {
   // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
-  await assertLegacyPurchasingRepairAllowed(verifiedParentCompanyId && verifiedSubsidiaryCompanyId ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId] : [], tx);
+  await assertLegacyPurchasingRepairAllowed(
+    verifiedParentCompanyId && verifiedSubsidiaryCompanyId
+      ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId]
+      : [],
+    tx
+  );
   const parentCompanyId = verifiedParentCompanyId ?? (await storage.getParentCompanyId());
   if (!parentCompanyId) return { done: true as const, value: { found: false, updated: false, amount: amountStr } };
 
@@ -112,23 +118,7 @@ export async function containerHelpersStep({
       .limit(1);
     if (subsidiary) {
       const parentCreditName = `${subsidiary.name} Credit`;
-      const matchingLegacy = await dbOrTx
-        .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-        .from(vouchers)
-        .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-        .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
-        .where(
-          and(
-            eq(vouchers.companyId, parentCompanyId),
-            isNull(vouchers.deletedAt),
-            like(vouchers.voucherNumber, "JOURNAL-%"),
-            like(vouchers.description, `%${containerNumber}%`),
-            eq(ledgerAccounts.companyId, parentCompanyId),
-            ilike(ledgerAccounts.name, parentCreditName),
-            sql`${voucherEntries.debitAmount} > 0`
-          )
-        )
-        .limit(2);
+      const matchingLegacy = await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, parentCreditName);
       if (matchingLegacy.length > 1) {
         throw new Error(
           `Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.`
@@ -244,4 +234,29 @@ export async function containerHelpersStep({
   }
 
   return { done: false as const, parentCompanyId, nums, parentVoucher, recoveredUnnamedLegacy };
+}
+
+async function loadMatchingLegacy(
+  dbOrTx: DatabaseOrTransaction,
+  parentCompanyId: number,
+  containerNumber: string,
+  parentCreditName: string
+) {
+  return await dbOrTx
+    .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
+    .from(vouchers)
+    .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
+    .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
+    .where(
+      and(
+        eq(vouchers.companyId, parentCompanyId),
+        isNull(vouchers.deletedAt),
+        like(vouchers.voucherNumber, "JOURNAL-%"),
+        like(vouchers.description, `%${containerNumber}%`),
+        eq(ledgerAccounts.companyId, parentCompanyId),
+        ilike(ledgerAccounts.name, parentCreditName),
+        sql`${voucherEntries.debitAmount} > 0`
+      )
+    )
+    .limit(2);
 }

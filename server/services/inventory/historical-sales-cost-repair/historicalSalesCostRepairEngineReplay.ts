@@ -24,6 +24,7 @@ import {
   isRecordedLiveRateObservation,
   type HistoricalReanchorResult,
 } from "./historicalSalesCostRepairEngineReplayHelpers";
+import { defined } from "@shared/defined";
 export {
   historicalSaleProposalFromState,
   replayHistoricalSalesCosts,
@@ -125,7 +126,7 @@ export function reanchorHistoricalRewindAtRecordedRate(input: {
         for (const before of befores) {
           if (
             isRecordedLiveRateObservation(movement) &&
-            !repairRate(movement.unitCost!).eq(repairRate(before.averageRate))
+            !repairRate(defined(movement.unitCost, "recorded unit cost")).eq(repairRate(before.averageRate))
           ) {
             continue;
           }

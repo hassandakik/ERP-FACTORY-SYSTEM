@@ -18,7 +18,6 @@ import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBann
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
 import type { MyAccess } from "./factoryAccessGuard";
@@ -30,6 +29,10 @@ import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { ReadOnlyRoleRouteGate } from "@/components/ReadOnlyRoleRouteGate";
 import "@/styles/mobile/factory-mobile-operations.css";
 import "@/styles/factory-unified-theme.css";
+
+const CommandPalette = lazy(() =>
+  import("@/components/CommandPalette").then((module) => ({ default: module.CommandPalette }))
+);
 
 const FactoryFrenchCatalogManager = lazy(() =>
   import("@/components/FactoryFrenchCatalogManager").then((module) => ({
@@ -77,6 +80,16 @@ const factoryWorkspaceClasses = [
   "**:data-table-scroll-region:max-w-full",
 ].join(" ");
 
+function factoryDocumentRoutes(currentLocation: string) {
+  const isRawStockRecalculateRoute =
+    currentLocation === "/factory/raw-stock/recalculate" ||
+    currentLocation.startsWith("/factory/raw-stock/recalculate?");
+  const isBilingualDocumentRoute =
+    /^\/factory\/sales\/pending-invoices\/\d+\/verify(?:\?|$)/.test(currentLocation) ||
+    /^\/factory\/invoices\/\d+\/loading-scan(?:\?|$)/.test(currentLocation);
+  return { isRawStockRecalculateRoute, isBilingualDocumentRoute };
+}
+
 export function FactoryShell({
   user,
   myAccess,
@@ -92,12 +105,7 @@ export function FactoryShell({
   useButtonClickFeedback(factoryContainerRef);
 
   const style = { "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" };
-  const isRawStockRecalculateRoute =
-    currentLocation === "/factory/raw-stock/recalculate" ||
-    currentLocation.startsWith("/factory/raw-stock/recalculate?");
-  const isBilingualDocumentRoute =
-    /^\/factory\/sales\/pending-invoices\/\d+\/verify(?:\?|$)/.test(currentLocation) ||
-    /^\/factory\/invoices\/\d+\/loading-scan(?:\?|$)/.test(currentLocation);
+  const { isRawStockRecalculateRoute, isBilingualDocumentRoute } = factoryDocumentRoutes(currentLocation);
   useMainContentFocus(currentLocation);
   // Fades the trailing edge of tab strips that still hide tabs (data-scroll-overflow).
   useScrollOverflowProbe(factoryContainerRef);
@@ -160,14 +168,16 @@ export function FactoryShell({
             </div>
           </div>
         </SidebarProvider>
-        <CommandPalette
-          open={paletteOpen}
-          onOpenChange={setPaletteOpen}
-          hasErpAccess={false}
-          hasFactoryAccess={true}
-          isAdminOwner={hasAdminSearch}
-          user={user}
-        />
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            hasErpAccess={false}
+            hasFactoryAccess={true}
+            isAdminOwner={hasAdminSearch}
+            user={user}
+          />
+        </Suspense>
         {leaveConfirmDialog}
       </AppModeProvider>
     </PhoneSheetDialogs>

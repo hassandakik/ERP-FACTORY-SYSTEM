@@ -18,25 +18,8 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import type { FiscalPeriodClosure, LedgerAccount } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
-
-const fiscalCloseSchema = z
-  .object({
-    periodStartDate: z.string().min(1, "Start date is required"),
-    periodEndDate: z.string().min(1, "End date is required"),
-    retainedEarningsAccountId: z.string().min(1, "Retained earnings account is required"),
-    notes: z.string().optional(),
-  })
-  .refine(
-    (data) => {
-      const start = new Date(data.periodStartDate);
-      const end = new Date(data.periodEndDate);
-      return start <= end;
-    },
-    {
-      message: "Start date must be before or equal to end date",
-      path: ["periodEndDate"],
-    }
-  );
+import { voidAsync } from "@/lib/voidAsync";
+import { fiscalCloseSchema } from "./fiscalCloseSchema";
 
 type FiscalCloseFormData = z.infer<typeof fiscalCloseSchema>;
 
@@ -102,9 +85,9 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
           "The fiscal period has been successfully closed. All Income and Expense accounts have been transferred to Retained Earnings.",
       });
       // Invalidate relevant queries
-      queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       form.reset();
       setIsConfirmDialogOpen(false);
       setPendingFormData(null);
@@ -132,9 +115,9 @@ export function useFiscalPeriodTabState({ currentCompanyId, userRole }: FiscalPe
     },
     onSuccess: () => {
       toast({ title: "Fiscal Period Reopened", description: "The period is open again." });
-      queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/fiscal-period/closures"] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       setReopenTarget(null);
       setReopenReason("");
     },
@@ -204,7 +187,7 @@ export function FiscalPeriodTabCardSection({
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-4">Close Fiscal Period</h3>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={voidAsync(form.handleSubmit(handleFormSubmit))} className="space-y-4" noValidate>
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}

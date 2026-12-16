@@ -3,6 +3,7 @@
  * search that opens a statement in a new tab, Find Voucher, and the
  * Edit Account dialog that alters a ledger account.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -141,7 +142,12 @@ describe("Find Voucher", () => {
     const result = await screen.findByTestId("button-voucher-result-31", {}, { timeout: 2000 });
     expect(result).toHaveTextContent("Duties refund");
     expect(result).toHaveTextContent("$ 3,967");
-    expect(page.api.callsTo("GET", "/api/vouchers/search").at(-1)!.query.get("q")).toBe("3967");
+    expect(
+      defined(
+        page.api.callsTo("GET", "/api/vouchers/search").at(-1),
+        "...'GET', '/api/vouchers/search').at(-1)"
+      ).query.get("q")
+    ).toBe("3967");
     await page.user.click(result);
     expect(page.path()).toBe("/vouchers?edit=31&tab=receipt");
   });

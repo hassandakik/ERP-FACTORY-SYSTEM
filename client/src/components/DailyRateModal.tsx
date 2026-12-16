@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
 import { markDoneToday, type DailyRateModalProps } from "./DailyRateModalHelpers";
 import { useDailyRateModalState, type RateFormData } from "./useDailyRateModalState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function DailyRateModal({ companyId }: DailyRateModalProps) {
   const dailyRateModalState = useDailyRateModalState(companyId);
@@ -132,7 +133,7 @@ export function DailyRateModal({ companyId }: DailyRateModalProps) {
         )}
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
             <FormField
               control={form.control}
               name="rate"

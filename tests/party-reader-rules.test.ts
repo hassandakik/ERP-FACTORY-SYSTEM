@@ -17,6 +17,7 @@
  *   - /api/accounts/all with a start date carries opening + earlier movements
  *     and applies the date range to suppliers too.
  */
+import type { Request, Response } from "express";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("../server/auth", async (importOriginal) => {
@@ -42,28 +43,35 @@ import { runCustomerBalanceStatement } from "../server/routes/account-transactio
 import { loadOverdueCustomerBalances } from "../server/services/scheduler/overdueCustomerQuery";
 import { getCustomerBalance } from "../server/storage/accounting/customer-balances";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 
 const PREFIX = "w10prr";
 
-type Handler = (req: unknown, res: unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-) as never;
+// The routes run on a real Express app; `call` invokes a route's own handler.
+const app = appWithRoutes((routeApp) => {
+  registerFactoryCustomerCrudRoutes(routeApp);
+  registerFactoryCustomerStatementRoutes(routeApp);
+  registerSupplierBalanceSingleRoutes(routeApp);
+  registerSupplierWithBalancesRoutes(routeApp);
+  registerAccountStatementRoutes(routeApp);
+});
+const routes = routeChains(app);
 
-async function call(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
+/** The part of Express's response the routes under test use. */
+interface ResponseDouble {
+  status(code: number): ResponseDouble;
+  json(value: unknown): ResponseDouble;
+  set(field: string, value?: string | string[]): ResponseDouble;
+  setHeader(name: string, value: string | number | readonly string[]): ResponseDouble;
+  locals: Record<string, unknown>;
+}
+
+async function call<TBody = unknown>(route: string, req: Record<string, unknown>) {
+  const handler = routes.get(route)?.at(-1);
   if (!handler) throw new Error(`route not registered: ${route}`);
   let statusCode = 200;
   let body: unknown;
-  const res = {
+  const res: ResponseDouble = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -74,10 +82,10 @@ async function call(route: string, req: Record<string, unknown>) {
     },
     set: () => res,
     setHeader: () => res,
-    locals: {} as Record<string, unknown>,
+    locals: {},
   };
-  await handler({ params: {}, query: {}, headers: {}, body: {}, ...req }, res);
-  return { statusCode, body: body as any };
+  await handler({ params: {}, query: {}, headers: {}, body: {}, ...req } as Request, res as Response, () => undefined);
+  return { statusCode, body: body as TBody };
 }
 
 let erpCompanyId: number;
@@ -349,12 +357,6 @@ beforeAll(async () => {
     "2026-09-05",
     { deleted: true }
   );
-
-  registerFactoryCustomerCrudRoutes(fakeApp);
-  registerFactoryCustomerStatementRoutes(fakeApp);
-  registerSupplierBalanceSingleRoutes(fakeApp);
-  registerSupplierWithBalancesRoutes(fakeApp);
-  registerAccountStatementRoutes(fakeApp);
 }, 60_000);
 
 afterAll(async () => {
@@ -365,13 +367,13 @@ describe("soft-deleted vouchers", () => {
   const session = () => ({ session: { factoryCompanyId, currentCompanyId: factoryCompanyId } });
 
   it("are excluded from the factory customers list", async () => {
-    const { body } = await call("GET /api/factory/customers", session());
+    const { body } = await call<Array<{ id: number }>>("GET /api/factory/customers", session());
     // 40 receipt; the deleted 25 and the 15 posted to another ledger do not count.
     expect(body.find((c: { id: number }) => c.id === fCustomer)).toMatchObject({ balance: 40, balanceSide: "Cr" });
   });
 
   it("are excluded from the factory customer statement, as are customer-tagged lines on other accounts", async () => {
-    const { body } = await call("GET /api/factory/customers/:id/statement", {
+    const { body } = await call<{ balanceHistory: unknown[] }>("GET /api/factory/customers/:id/statement", {
       ...session(),
       params: { id: String(fCustomer) },
     });
@@ -380,13 +382,13 @@ describe("soft-deleted vouchers", () => {
   });
 
   it("are excluded from factory supplier balances", async () => {
-    const single = await call("GET /api/factory/suppliers/:id/balance", {
+    const single = await call<{ outstandingUsd: unknown }>("GET /api/factory/suppliers/:id/balance", {
       ...session(),
       params: { id: String(fSupplier) },
     });
     expect(single.body.outstandingUsd).toBe(-100);
 
-    const list = await call("GET /api/factory/suppliers/with-balances", session());
+    const list = await call<Array<{ id: number }>>("GET /api/factory/suppliers/with-balances", session());
     expect(list.body.find((s: { id: number }) => s.id === fSupplier)).toMatchObject({ totalValue: "-100.00" });
   });
 });
@@ -419,7 +421,13 @@ describe("customer ledger readers", () => {
       customerId: custUnlinked,
       companyId: erpCompanyId,
       pagination: { page: 1, limit: 50, offset: 0 },
-      dates: { rawStart: "2026-09-05", effectiveEndDate: "2026-09-30", asOfDate: "2026-09-30" },
+      // The customer statement reader does not use businessDate (no future-dated flagging here).
+      dates: {
+        rawStart: "2026-09-05",
+        effectiveEndDate: "2026-09-30",
+        asOfDate: "2026-09-30",
+        businessDate: "2026-09-30",
+      },
     });
     expect(page.transactions).toHaveLength(1);
     expect(page.transactions[0]).toMatchObject({ creditAmount: "30.00" });
@@ -445,10 +453,29 @@ describe("supplier rules", () => {
   // still nets the supplier's own lines. This test used to drive the balance
   // from mocked entries.
   it("nets a legacy line that carries both a debit and a credit", async () => {
+    // Only the amounts matter: no transaction currency means the USD bucket.
+    const legacyLine = (entryId: number, debitAmount: string, creditAmount: string) => ({
+      entryId,
+      voucherId: 0,
+      debitAmount,
+      creditAmount,
+      narration: null,
+      transactionCurrency: null,
+      transactionDebitAmount: null,
+      transactionCreditAmount: null,
+      baseDebitAmount: null,
+      baseCreditAmount: null,
+      voucherNumber: null,
+      voucherType: null,
+      voucherDate: null,
+      voucherDescription: null,
+      companyId: erpCompanyId,
+      currency: null,
+    });
     vi.mocked(getVoucherEntriesBySupplierBatched).mockResolvedValueOnce([
-      { debitAmount: "60.00", creditAmount: "20.00" },
-      { debitAmount: "0", creditAmount: "100.00" },
-    ] as never);
+      legacyLine(1, "60.00", "20.00"),
+      legacyLine(2, "0", "100.00"),
+    ]);
     const result = await getSupplierBalanceForContext(
       { id: supplierDrOpening, companyId: erpCompanyId, openingBalance: "0", openingBalanceSide: null },
       erpCompanyId
@@ -463,21 +490,21 @@ describe("supplier rules", () => {
 describe("/api/accounts/all period", () => {
   it("carries opening + earlier movements and applies the date range to suppliers", async () => {
     let body: { accounts: Array<Record<string, unknown>> } = { accounts: [] };
-    const res = {
+    const res: ResponseDouble = {
       status: () => res,
-      json: (value: typeof body) => {
-        body = value;
+      json: (value) => {
+        body = value as typeof body;
         return res;
       },
+      set: () => res,
+      setHeader: () => res,
+      locals: {},
     };
-    await serveAccountListForCompany(
-      {
-        query: { startDate: "2026-09-04", endDate: "2026-09-30" },
-        headers: { "x-client-date": "2026-10-08" },
-      } as never,
-      res as never,
-      erpCompanyId
-    );
+    const req: RequestDouble = {
+      query: { startDate: "2026-09-04", endDate: "2026-09-30" },
+      headers: { "x-client-date": "2026-10-08" },
+    };
+    await serveAccountListForCompany(req as Request, res as Response, erpCompanyId);
     const cashRow = body.accounts.find((a) => a.accountId === cash && a.type === "ledger");
     // 1000 + 50 before the start; + 20 + 30 in the period.
     expect(cashRow).toMatchObject({ openingBalance: 1050, openingBalanceSide: "Dr", balance: "1100.00" });

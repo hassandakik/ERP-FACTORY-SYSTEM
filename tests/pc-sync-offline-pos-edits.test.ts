@@ -21,7 +21,8 @@ import request from "supertest";
 import express from "express";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pool, type DbTransaction } from "../server/db";
+import * as schema from "@shared/schema";
+import { pool } from "../server/db";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -34,6 +35,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcpos_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -249,11 +251,11 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_pos_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_pos_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_pos_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_pos_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -266,15 +268,14 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
   it("records an edit and a cancellation in the change's own transaction, named by the sale", async () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const pcDb = drizzle(local);
+      const pcDb = drizzle(local, { schema });
       const sale = { local: 1_000_000_601, clientSaleId: randomUUID(), date: "2026-11-19" };
       const editId = randomUUID();
       const cancelId = randomUUID();
       await pcDb.transaction(async (tx) => {
-        const t = tx as unknown as DbTransaction;
         const { kind: _edit, ...editEvidence } = editEnvelope(editId, sale);
-        await capturePhase9PosSaleEditTx(t, editEvidence as never);
-        await capturePhase9PosSaleCancelTx(t, {
+        await capturePhase9PosSaleEditTx(tx, editEvidence);
+        await capturePhase9PosSaleCancelTx(tx, {
           ...actor(cancelId, sale.date),
           localVoucherId: sale.local,
           voucherRef: { clientSaleId: sale.clientSaleId, voucherId: sale.local },
@@ -292,7 +293,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const rolledBack = randomUUID();
       await expect(
         pcDb.transaction(async (tx) => {
-          await capturePhase9PosSaleCancelTx(tx as unknown as DbTransaction, {
+          await capturePhase9PosSaleCancelTx(tx, {
             ...actor(rolledBack, sale.date),
             localVoucherId: sale.local,
             voucherRef: { clientSaleId: sale.clientSaleId, voucherId: sale.local },
@@ -325,7 +326,7 @@ describe("PC offline POS edits and cancellations: on the PC", () => {
       const app = express();
       app.use(express.json());
       app.use((req, _res, next) => {
-        (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+        Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
         next();
       });
       app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: mode }, connect));

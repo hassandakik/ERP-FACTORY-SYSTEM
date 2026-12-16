@@ -4,6 +4,7 @@
  * supplier. The opened supplier's Transactions tab filters Date, Company,
  * Destination, Type and Ref while each row keeps its own running balance.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "./pageHarness";
@@ -100,7 +101,7 @@ it("filters supplier transactions by type and keeps each row's balance", async (
 
   await keepOnly(page, "supplier-ledger-desktop-type", "Type column filter", "Purchase");
   expect(screen.queryByText("PAY-2")).toBeNull();
-  const kept = screen.getByText("PV-3").closest("tr")!;
+  const kept = defined(screen.getByText("PV-3").closest("tr"), "getByText('PV-3').closest('tr')");
   expect(kept).toHaveTextContent("$85");
   expect(screen.getByText("PV-1").closest("tr")).toHaveTextContent("$100");
 });

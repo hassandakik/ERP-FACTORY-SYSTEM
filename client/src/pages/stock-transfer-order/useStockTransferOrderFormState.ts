@@ -1,4 +1,5 @@
 // Extracted from ./useStockTransferOrderQueries.ts
+import { defined } from "@shared/defined";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -16,44 +17,60 @@ import type {
 import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
 import { API } from "@/lib/api/endpoints";
 
+function readEditVoucherId(): number | null {
+  const params = new URLSearchParams(window.location.search);
+  const value = params.get("edit");
+  return value ? parseInt(value) : null;
+}
+
+function readSavedSourceLocationIds(): number[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The new-order screen state saved for this tab, consumed once; editing never restores it. */
+function takeSessionSnapshot(editVoucherId: number | null) {
+  if (editVoucherId !== null) return null;
+  try {
+    const saved = sessionStorage.getItem(SESSION_STATE_KEY);
+    if (saved) {
+      sessionStorage.removeItem(SESSION_STATE_KEY);
+      return JSON.parse(saved) as {
+        expandedGroups?: number[];
+        destinationLocationId?: number | null;
+        orderItems?: OrderItem[];
+      };
+    }
+  } catch {
+    // Session restoration is a convenience only.
+  }
+  return null;
+}
+
+async function fetchExistingTransfer(editVoucherId: number | null) {
+  const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Failed to fetch transfer");
+  const data = (await response.json()) as ExistingStockTransfer | ExistingStockTransfer[];
+  return Array.isArray(data) ? data[0] : data;
+}
+
 export function useStockTransferOrderFormState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { formatAmount } = useCurrencyContext();
 
-  const editVoucherId = (() => {
-    const params = new URLSearchParams(window.location.search);
-    const value = params.get("edit");
-    return value ? parseInt(value) : null;
-  })();
+  const editVoucherId = readEditVoucherId();
 
-  const [selectedLocationIds, setSelectedLocationIds] = useState<number[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [selectedLocationIds, setSelectedLocationIds] = useState<number[]>(readSavedSourceLocationIds);
 
-  const sessionSnapshot = (() => {
-    if (editVoucherId !== null) return null;
-    try {
-      const saved = sessionStorage.getItem(SESSION_STATE_KEY);
-      if (saved) {
-        sessionStorage.removeItem(SESSION_STATE_KEY);
-        return JSON.parse(saved) as {
-          expandedGroups?: number[];
-          destinationLocationId?: number | null;
-          orderItems?: OrderItem[];
-        };
-      }
-    } catch {
-      // Session restoration is a convenience only.
-    }
-    return null;
-  })();
+  const sessionSnapshot = takeSessionSnapshot(editVoucherId);
 
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(
     () => new Set<number>(sessionSnapshot?.expandedGroups || [])
@@ -106,18 +123,28 @@ export function useStockTransferOrderFormState() {
 
   const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
 
-  const { data: loadedHistoryData, isLoading: historyPending, isFetching: historyFetching, isError: historyError } = useQuery<unknown>({
+  const {
+    data: loadedHistoryData,
+    isLoading: historyPending,
+    isFetching: historyFetching,
+    isError: historyError,
+  } = useQuery<unknown>({
     queryKey: [
       API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
       "monthly-summary",
-      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
+      {
+        companyId: selectedCompany?.id,
+        role: selectedCompany?.role,
+        startDate: historyPeriod.fromDate,
+        endDate: historyPeriod.toDate,
+      },
     ],
     queryFn: async ({ signal }) => {
       const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
+        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-summary?startDate=${historyPeriod.fromDate}&endDate=${historyPeriod.toDate}`,
         { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch history");
@@ -128,7 +155,12 @@ export function useStockTransferOrderFormState() {
     refetchOnMount: "always",
   });
 
-  const { data: loadedDetailData, isLoading: detailPending, isFetching: detailFetching, isError: detailError } = useQuery<unknown>({
+  const {
+    data: loadedDetailData,
+    isLoading: detailPending,
+    isFetching: detailFetching,
+    isError: detailError,
+  } = useQuery<unknown>({
     queryKey: [
       API.locations.list.path,
       historyLocation?.id,
@@ -139,7 +171,7 @@ export function useStockTransferOrderFormState() {
     ],
     queryFn: async ({ signal }) => {
       const response = await fetch(
-        `/api/locations/${historyLocation!.id}/stock-items/${historyItem!.id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
+        `/api/locations/${defined(historyLocation, "history location").id}/stock-items/${defined(historyItem, "history item").id}/monthly-detail?year=${detailYear}&month=${detailMonth}`,
         { credentials: "include", signal }
       );
       if (!response.ok) throw new Error("Failed to fetch detail");
@@ -158,14 +190,7 @@ export function useStockTransferOrderFormState() {
 
   const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
     queryKey: [API.stockTransfers.root.path, editVoucherId],
-    queryFn: async () => {
-      const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Failed to fetch transfer");
-      const data = (await response.json()) as ExistingStockTransfer | ExistingStockTransfer[];
-      return Array.isArray(data) ? data[0] : data;
-    },
+    queryFn: () => fetchExistingTransfer(editVoucherId),
     enabled: !!editVoucherId,
   });
   return {

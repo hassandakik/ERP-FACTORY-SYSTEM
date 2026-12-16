@@ -61,19 +61,23 @@ vi.mock("../server/services/accounting/balances/ledgerBalanceEngine", async (imp
   };
 });
 
+import type { Request, Response } from "express";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
+import type { RequestDouble } from "./helpers/fakeRouteApp";
 
 describe("account list balances", () => {
   async function accountList(query: Record<string, string>) {
     let body: { accounts: Array<{ type: string; balance: unknown; balanceSide?: string }> } = { accounts: [] };
-    const res = {
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof body) => {
         body = value;
         return res;
       },
     };
-    await serveAccountListForCompany({ query, headers: {} } as never, res as never, 7);
+    const res = double as Response;
+    const req: RequestDouble = { query, headers: {} };
+    await serveAccountListForCompany(req as Request, res, 7);
     return body.accounts;
   }
 

@@ -17,6 +17,7 @@ import { GuaranteePostToStatement } from "./GuaranteePostToStatement";
 import { GuaranteeMoveToCash } from "./GuaranteeMoveToCash";
 import { GuaranteeApplyAsRent } from "./GuaranteeApplyAsRent";
 import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export // ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
@@ -63,8 +64,8 @@ function GuaranteeForm({
   // ── Move to Cash state ──
   const [moveAmount, setMoveAmount] = useState(remainingGuarantee.toFixed(2));
   const [moveAccountId, setMoveAccountId] = useState<string>("");
-  const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+  const propertiesBase = apiBase === API.properties.rental.path;
+  const defaultCashboxId = propertiesBase ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (!defaultCashboxId) return;
     setPostAccountId((old) => old || String(defaultCashboxId));
@@ -83,22 +84,13 @@ function GuaranteeForm({
   const rentAmountNum = parseFloat(rentAmount || "0");
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    if (apiBase === "/api/properties/rental") {
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/ledger"] });
-    }
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+    if (propertiesBase) void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
   };
 
-  const resetGuarantee = useMutation({
-    mutationFn: () => apiRequest("DELETE", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {}),
-    onSuccess: () => {
-      toast({ title: "Guarantee status reset" });
-      invalidate();
-    },
-    onError: (e: ClientErrorLike) => toast({ title: "Reset failed", description: e.message, variant: "destructive" }),
-  });
+  const resetGuarantee = useResetGuarantee(apiBase, contract, toast, invalidate);
 
   const post = useMutation({
     mutationFn: () =>
@@ -253,7 +245,8 @@ function GuaranteeForm({
             <div className="flex items-center justify-between gap-2 flex-wrap bg-destructive/10 rounded-md p-2">
               <p className="text-xs font-medium text-destructive">
                 This will reverse {guaranteeAppliedPayments.length} payment(s) totalling $
-                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you sure?
+                {formatNumber(guaranteeAppliedTotal, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}. Are you
+                sure?
               </p>
               <div className="flex gap-2">
                 <Button
@@ -282,6 +275,21 @@ function GuaranteeForm({
   );
 }
 
+function useResetGuarantee(
+  apiBase: string,
+  contract: Contract,
+  toast: ReturnType<typeof useToast>["toast"],
+  invalidate: () => void
+) {
+  return useMutation({
+    mutationFn: () => apiRequest("DELETE", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {}),
+    onSuccess: () => {
+      toast({ title: "Guarantee status reset" });
+      invalidate();
+    },
+    onError: (e: ClientErrorLike) => toast({ title: "Reset failed", description: e.message, variant: "destructive" }),
+  });
+}
 // ──────────────────────────────────────────────────────────
 // TAB 4: END CONTRACT
 // ──────────────────────────────────────────────────────────

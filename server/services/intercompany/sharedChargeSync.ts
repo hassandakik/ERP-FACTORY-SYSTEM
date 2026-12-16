@@ -32,10 +32,31 @@ import {
   type ChargeField,
 } from "./previewSharedChargeAllocation";
 import { withGrantedInvoiceScope, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
+import { defined } from "@shared/defined";
 export { sharedInvoiceDetail, type ReviseSharedChargeInput } from "./sharedChargeSyncHelpers";
 export { previewSharedChargeAllocation } from "./previewSharedChargeAllocation";
 export type { ConfirmSharedChargeInput, SharedChargeEntry } from "./previewSharedChargeAllocation";
 export { confirmSharedCharge } from "./confirmSharedCharge";
+type SavedPoAllocation = typeof intercompanySharedChargePoAllocations.$inferSelect;
+
+function sharedChargePoDeltas(
+  allocated: ReturnType<typeof poSplit>,
+  byPo: Map<number, SavedPoAllocation>,
+  chargeField: ChargeField
+) {
+  return allocated.map((p) => {
+    const previous = byPo.get(p.poId);
+    if (!previous) rejectEdit("Missing original source PO invoice allocation");
+    const change = p.amount.minus(cents(previous.amount));
+    return {
+      poId: p.poId,
+      goods: new MoneyDecimal(0),
+      charge: change,
+      chargeField,
+    };
+  });
+}
+
 export async function reviseSharedCharge(input: ReviseSharedChargeInput, identity: EditIdentity) {
   requireInputs(input);
   const [invoice] = await db
@@ -96,7 +117,10 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
           requireUnreceived(snap);
           if (snap.trade.version !== item.expectedVersion)
             rejectEdit("Linked PO changed; reload invoice allocations", "IC_CHARGE_STALE");
-          const existing = current.find((a) => a.tradeId === item.tradeId)!;
+          const existing = defined(
+            current.find((a) => a.tradeId === item.tradeId),
+            `current allocation for trade ${item.tradeId}`
+          );
           const next = cents(item.amount),
             old = cents(existing.amount);
           if (old.eq(next)) continue;
@@ -154,20 +178,10 @@ export async function reviseSharedCharge(input: ReviseSharedChargeInput, identit
             .set({ amount: next.toFixed(2) })
             .where(eq(intercompanySharedChargeAllocations.id, existing.id));
           const byPo = new Map(savedPos.map((p) => [p.sourcePoId, p]));
-          const poDeltas = allocated.map((p) => {
-            const previous = byPo.get(p.poId);
-            if (!previous) rejectEdit("Missing original source PO invoice allocation");
-            const change = p.amount.minus(cents(previous.amount));
-            return {
-              poId: p.poId,
-              goods: new MoneyDecimal(0),
-              charge: change,
-              chargeField: invoice.chargeType as ChargeField,
-            };
-          });
+          const poDeltas = sharedChargePoDeltas(allocated, byPo, invoice.chargeType as ChargeField);
           // The source PO allocation updates must be awaited before deferred total checks.
           for (const p of allocated) {
-            const previous = byPo.get(p.poId)!;
+            const previous = defined(byPo.get(p.poId), `source PO invoice allocation ${p.poId}`);
             await tx
               .update(intercompanySharedChargePoAllocations)
               .set({ amount: p.amount.toFixed(2) })

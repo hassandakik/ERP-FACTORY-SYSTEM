@@ -1,5 +1,6 @@
 import { registerAdvanceDeductionReviewRoutes } from "./registerAdvanceDeductionReviewRoutes";
 import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
+import { getSessionUserId } from "../../lib/requestContext";
 /**
  * payrollRoutes: PayrollRun endpoints.
  *
@@ -101,7 +102,7 @@ export function registerPayrollRunRoutes(app: Express) {
 
       // Validate that the requesting user has access to this company
       if (paramCompanyId && paramCompanyId !== sessionCompanyId) {
-        const accessibleCompanyIds = await getAccessibleCompanyIds(req.session.userId!);
+        const accessibleCompanyIds = await getAccessibleCompanyIds(getSessionUserId(req));
         if (!accessibleCompanyIds.has(paramCompanyId)) {
           return res.status(403).json({ message: "Access denied to this company" });
         }

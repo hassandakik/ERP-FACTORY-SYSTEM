@@ -81,8 +81,7 @@ async function writeLocationStock(
   const before = existing.get(locationId) ?? 0;
   const after = desired.get(locationId) ?? 0;
   // Metadata/selling-price edits must not reset weighted average inventory cost.
-  let averageCost =
-    correctedPurchase || costChanged || !averageCosts.has(locationId) ? input.cost : averageCosts.get(locationId)!;
+  let averageCost = correctedPurchase || costChanged ? input.cost : (averageCosts.get(locationId) ?? input.cost);
 
   // An unchanged metadata/price edit must not rewrite exact inventory decimals.
   if (!correctedPurchase && !costChanged && existing.has(locationId) && before === after) return;

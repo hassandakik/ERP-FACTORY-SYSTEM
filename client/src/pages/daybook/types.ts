@@ -72,7 +72,8 @@ export const createVoucherSchema = z
 export type CreateVoucherForm = z.infer<typeof createVoucherSchema>;
 export type EditVoucherForm = CreateVoucherForm;
 
-export interface Voucher {
+/** A type alias (not an interface) so it is assignable to the export helpers' record rows. */
+export type Voucher = {
   sourceModule?: string | null;
   id: number;
   /** Source-backed operational transfer; display ID is never a ledger voucher ID. */
@@ -89,7 +90,7 @@ export interface Voucher {
   optional: boolean;
   createdAt: string;
   locationName?: string;
-}
+};
 
 export interface OffloadListItem {
   id: number;

@@ -13,6 +13,7 @@ import { correctClosedContainerLineTx } from "../server/services/containers/clos
 import { correctClosedOffloadCostTx } from "../server/services/containers/closedOffloadCostCorrection";
 import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
 import { companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
+import { defined } from "@shared/defined";
 
 async function containerWorld(w: FactoryWorld) {
   await w.q("UPDATE companies SET company_type='erp' WHERE id=$1", [w.companyId]);
@@ -180,9 +181,10 @@ describe("closed container purchase line corrections", () => {
       expect(await stockValue(w, c.item)).toBe(300);
       expect(await snapshot()).toEqual(original);
       expect((await companyStockValuationAsOf(db, w.companyId, "2026-01-31")).total).toBe(valuation.total);
-      const [voucher] = await w.q("SELECT voucher_date::text AS date,source_module FROM vouchers WHERE id=$1", [
-        up.voucherId,
-      ]);
+      const [voucher] = await w.q<{ date: string; source_module: string }>(
+        "SELECT voucher_date::text AS date,source_module FROM vouchers WHERE id=$1",
+        [up.voucherId]
+      );
       expect(voucher.date > "2026-01-31").toBe(true);
       expect(voucher.source_module).toBe("ERP_MANAGEMENT_SOURCE_CORRECTION");
 
@@ -263,7 +265,7 @@ describe("closed container purchase line corrections", () => {
       expect(await accountBalance(w, c.cash)).toBe(-150);
       // Duty expense is excluded from operating expenses here: sold (20) and returned (10) shares left Net Position.
       expect(
-        (await readErpNetPositionReconciliation(w.companyId, result.date!, true, false, []))
+        (await readErpNetPositionReconciliation(w.companyId, defined(result.date, "result.date"), true, false, []))
           .containerCostCorrectionEffect
       ).toBe(-30);
     });

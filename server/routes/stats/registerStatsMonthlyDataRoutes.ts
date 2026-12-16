@@ -127,6 +127,9 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
     }
   });
 
+  registerSalesReport(app);
+}
+function registerSalesReport(app: Express) {
   app.get("/api/sales-report", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
@@ -170,15 +173,7 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
           costProfit: salesItems.profit,
           isCreditSale: vouchers.isCreditSale,
           createdAt: salesItems.createdAt,
-          customerName: sql<string | null>`(
-            SELECT la.name
-            FROM voucher_entries ve
-            INNER JOIN ledger_accounts la ON ve.ledger_account_id = la.id
-            WHERE ve.voucher_id = ${vouchers.id}
-              AND cast(ve.debit_amount as numeric) > 0
-              AND ve.ledger_account_id IS NOT NULL
-            LIMIT 1
-          )`.as("customer_name"),
+          customerName: buildCustomerName(),
         })
         .from(salesItems)
         .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
@@ -195,7 +190,11 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
         .orderBy(vouchers.voucherDate);
 
       const retailRows = await loadRetailSalesReportRows(companyId, {
-        startDate, endDate, locationId, stockItemId, stockGroupId,
+        startDate,
+        endDate,
+        locationId,
+        stockItemId,
+        stockGroupId,
       });
       res.json([...(await attachSalesReportZmwAmounts(salesData)).map(enhanceSalesReportItem), ...retailRows]);
     } catch (error: unknown) {
@@ -203,4 +202,16 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error), details: String(error) });
     }
   });
+}
+
+function buildCustomerName() {
+  return sql<string | null>`(
+            SELECT la.name
+            FROM voucher_entries ve
+            INNER JOIN ledger_accounts la ON ve.ledger_account_id = la.id
+            WHERE ve.voucher_id = ${vouchers.id}
+              AND cast(ve.debit_amount as numeric) > 0
+              AND ve.ledger_account_id IS NOT NULL
+            LIMIT 1
+          )`.as("customer_name");
 }

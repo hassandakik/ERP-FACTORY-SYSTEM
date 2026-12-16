@@ -42,7 +42,7 @@ export function useOffloadDetailData() {
     mutationFn: () => apiRequest("POST", `/api/offloads/${id}/toggle-optional`, { optional: !offload?.optional }),
     onSuccess: async (res) => {
       const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: [`/api/offloads/${id}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/offloads/${id}`] });
       toast({ title: data.optional ? "Offload suspended" : "Offload restored", description: data.message });
     },
     onError: (err: ClientErrorLike) => {

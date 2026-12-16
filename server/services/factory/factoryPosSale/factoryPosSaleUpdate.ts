@@ -1,7 +1,3 @@
-// Factory POS sale edit: check the edited sale like a new one, then replace
-// its lines, bales, daybook rows, customer balance and ledger vouchers in one
-// transaction. Every refusal is thrown as a FactoryPosSaleRefusalError.
-import type { Request } from "express";
 import { db } from "../../../db";
 import { customerBalances, factoryDaybookEntries, factoryPosSales, factoryPosSaleItems } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
@@ -9,121 +5,18 @@ import { takeFactoryBalesTx } from "../factoryStockState";
 import { customerRunningBalanceTx } from "../../accounting/balances/customerRunningBalance";
 import { postFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
 import { posSaleBalesCostTx, recordPosSaleBalesTx, releasePosSaleBalesTx } from "./factoryPosSaleBales";
-import { FactoryPosSaleRefusalError, postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
+import { postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
 import { removeFactoryPosCustomerBalancesTx } from "./factoryPosSaleFinancials";
-import {
-  factoryPosSaleRateOrThrow,
-  postingInput,
-  refusedSaleBodyId,
-  saleAmounts,
-  usdAtRate,
-} from "./factoryPosSaleAmounts";
-import { refuseSale, type FactoryPosSaleBody } from "./factoryPosSaleCreate";
-
-export interface FactoryPosSaleEditRequest {
-  /** The session's factory company (or current company). */
-  companyId: number | undefined;
-  saleId: number;
-  body: FactoryPosSaleBody;
-  /** Whose locations the sale may name. */
-  session: Request["session"];
-}
-
-/** The sale being edited and the edit's fields; refuses a missing, voided or REF SAC sale. */
-export async function loadEditableFactoryPosSale({ companyId, saleId, body }: FactoryPosSaleEditRequest) {
-  if (!companyId) refuseSale("No company selected");
-  const [existingSale] = await db
-    .select()
-    .from(factoryPosSales)
-    .where(and(eq(factoryPosSales.id, saleId), eq(factoryPosSales.companyId, companyId)));
-  if (!existingSale) throw new FactoryPosSaleRefusalError(404, "Sale not found");
-  if (
-    existingSale.hasRefSacs ||
-    (Array.isArray(body?.items) &&
-      body.items.some((item: { refSacReference?: unknown }) => item.refSacReference !== undefined))
-  ) {
-    throw new FactoryPosSaleRefusalError(409, "REF SAC sales cannot be edited. Reverse the sale and create a new one.");
-  }
-  if (existingSale.status === "VOIDED") refuseSale("Cannot edit a voided sale");
-  const { locationId, customerName, customerId, notes, txDate, currencyCode, cashAccountId } = body;
-  const { paymentType, depositAmount, items, expenses } = body;
-  if (!items || !Array.isArray(items) || items.length === 0) refuseSale("At least one item is required");
-  return {
-    companyId,
-    saleId,
-    existingSale,
-    locationId,
-    customerName,
-    customerId,
-    notes,
-    txDate,
-    currencyCode,
-    cashAccountId,
-    paymentType,
-    depositAmount,
-    items,
-    expenses,
-  };
-}
+import { postingInput, usdAtRate } from "./factoryPosSaleAmounts";
+import { type FactoryPosSaleEditRequest, planFactoryPosSaleEdit } from "./planFactoryPosSaleEdit";
+export {
+  type FactoryPosSaleEditRequest,
+  loadEditableFactoryPosSale,
+  planFactoryPosSaleEdit,
+} from "./planFactoryPosSaleEdit";
 
 type FactoryPosSaleEdit = Awaited<ReturnType<typeof planFactoryPosSaleEdit>>;
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/** Every check of an edit, before any write: the sale, its new amounts and the rate. */
-export async function planFactoryPosSaleEdit(request: FactoryPosSaleEditRequest) {
-  const {
-    companyId,
-    saleId,
-    existingSale,
-    locationId,
-    customerName,
-    customerId,
-    notes,
-    txDate,
-    currencyCode,
-    cashAccountId,
-    paymentType,
-    depositAmount,
-    items,
-    expenses,
-  } = await loadEditableFactoryPosSale(request);
-
-  const parsedCustomerId = customerId ? parseInt(customerId) : null;
-  const amounts = saleAmounts({ paymentType, depositAmount, items, expenses });
-  if (!amounts) refuseSale("Invalid amount");
-  const { isCredit, depositAmt, lines, totalAmount, expenseRows, posting } = amounts;
-  const refused = await refusedSaleBodyId(request.session, companyId, locationId, cashAccountId, expenseRows);
-  if (refused) refuseSale(refused);
-  const saleDate = String(txDate || existingSale.txDate);
-  const rate = await factoryPosSaleRateOrThrow(companyId, {
-    customerId: parsedCustomerId,
-    cashAccountId,
-    currencyCode,
-    saleDate,
-    posting,
-  });
-
-  return {
-    companyId,
-    saleId,
-    existingSale,
-    locationId,
-    customerName,
-    notes,
-    txDate,
-    currencyCode,
-    cashAccountId,
-    items,
-    parsedCustomerId,
-    isCredit,
-    depositAmt,
-    lines,
-    totalAmount,
-    expenseRows,
-    posting,
-    rate,
-  };
-}
 
 /** Edits a factory POS sale; returns the updated sale row. */
 export async function updateFactoryPosSale(request: FactoryPosSaleEditRequest) {
@@ -330,17 +223,8 @@ async function rewriteSaleDaybookTx(tx: DbTx, edit: FactoryPosSaleEdit) {
 
 /** Step 6: the customer balance rows of a credit sale. */
 async function replaceCustomerBalanceTx(tx: DbTx, edit: FactoryPosSaleEdit) {
-  const {
-    companyId,
-    saleId,
-    existingSale,
-    txDate,
-    currencyCode,
-    parsedCustomerId,
-    isCredit,
-    depositAmt,
-    totalAmount,
-  } = edit;
+  const { companyId, saleId, existingSale, txDate, currencyCode, parsedCustomerId, isCredit, depositAmt, totalAmount } =
+    edit;
   // Step 6: Replace customer balance entries. The old ones always go, so an
   // edit from credit to cash (or to another customer) leaves no stale debt.
   await removeFactoryPosCustomerBalancesTx(tx, companyId, saleId);

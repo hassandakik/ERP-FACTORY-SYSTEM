@@ -1,3 +1,5 @@
+import type { Request, Response } from "express";
+import type { PoolClient } from "pg";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   ACCESS_CONTROL_ACTIONS,
@@ -51,7 +53,7 @@ function input(overrides: Partial<EffectivePermissionInput> & { role: string | n
 }
 
 function every(
-  role: string,
+  role: string | null,
   check: (resource: AccessControlResource, action: AccessControlAction, allowed: boolean) => void,
   extra: Partial<EffectivePermissionInput> = {}
 ) {
@@ -226,7 +228,10 @@ describe("effective permission evaluator", () => {
   });
 
   it("ignores malformed decisions and treats unknown pairs as no decision", () => {
-    const junk = [{ resource: "erp.suppliers", action: "create", decision: "grant" }] as unknown as V2RuleRow[];
+    const malformedDecision: string = "grant";
+    const junk: V2RuleRow[] = [
+      { resource: "erp.suppliers", action: "create", decision: malformedDecision as V2RuleRow["decision"] },
+    ];
     const matrix = computeEffectivePermissions(
       input({
         role: "Manager",
@@ -331,7 +336,7 @@ describe("permissionsV2Enforcement middleware", () => {
     const { createPermissionsV2Enforcement } = await import("../server/middleware/permissionsV2Enforcement");
     const next = vi.fn();
     const req = { method: "POST", path: "/api/suppliers", session: { userId: "u" } };
-    await createPermissionsV2Enforcement({})(req as never, {} as never, next);
+    await createPermissionsV2Enforcement({})(req as Request, {} as Response, next);
     expect(next).toHaveBeenCalledOnce();
     expect(readEffectivePermissions).not.toHaveBeenCalled();
     expect(getActiveCompanyPermissionContext).not.toHaveBeenCalled();
@@ -356,9 +361,16 @@ describe("permissionsV2Enforcement middleware", () => {
     }));
     const { createPermissionsV2Enforcement } = await import("../server/middleware/permissionsV2Enforcement");
     const next = vi.fn();
-    const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
+    const res: Pick<Response, "status" | "json"> = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
+    };
     const req = { method: "POST", path: "/api/suppliers", session: { userId: "u", currentCompanyId: 3 } };
-    await createPermissionsV2Enforcement({ PERMISSIONS_V2_ENFORCEMENT: "enabled" })(req as never, res as never, next);
+    await createPermissionsV2Enforcement({ PERMISSIONS_V2_ENFORCEMENT: "enabled" })(
+      req as Request,
+      res as Response,
+      next
+    );
     return { next, res };
   }
 
@@ -395,9 +407,9 @@ describe("V2 policy snapshot failure handling", () => {
 
   const schemaMissing = Object.assign(new Error("relation does not exist"), { code: "42P01" });
 
-  function fakeDb(mode: string | null, rulesError?: unknown, versionsError?: unknown) {
+  function fakeDb(mode: string | null, rulesError?: unknown, versionsError?: unknown): Pick<PoolClient, "query"> {
     return {
-      query: vi.fn(async (sql: string) => {
+      query: vi.fn().mockImplementation(async (sql: string) => {
         if (sql.includes("access_policy_versions")) {
           if (versionsError) throw versionsError;
           return { rows: mode ? [{ revision: "4", mode }] : [] };
@@ -411,7 +423,7 @@ describe("V2 policy snapshot failure handling", () => {
   it("treats a missing policy-version table as V2 not installed", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
     await expect(
-      loadV2PolicySnapshot(1, "Manager", "u", fakeDb(null, undefined, schemaMissing) as never)
+      loadV2PolicySnapshot(1, "Manager", "u", fakeDb(null, undefined, schemaMissing))
     ).resolves.toMatchObject({
       available: false,
       mode: "shadow",
@@ -420,19 +432,15 @@ describe("V2 policy snapshot failure handling", () => {
 
   it("fails closed when an active company's rules cannot be read", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
-    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", schemaMissing) as never)).rejects.toBe(
-      schemaMissing
-    );
+    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", schemaMissing))).rejects.toBe(schemaMissing);
     const dbDown = new Error("connection reset");
-    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", dbDown) as never)).rejects.toBe(dbDown);
+    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active", dbDown))).rejects.toBe(dbDown);
   });
 
   it("keeps a shadow or rolled-back company on legacy decisions when rules are missing", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
     for (const mode of ["shadow", "rolled_back"]) {
-      await expect(
-        loadV2PolicySnapshot(1, "Manager", "u", fakeDb(mode, schemaMissing) as never)
-      ).resolves.toMatchObject({
+      await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb(mode, schemaMissing))).resolves.toMatchObject({
         available: false,
         mode,
       });
@@ -441,7 +449,7 @@ describe("V2 policy snapshot failure handling", () => {
 
   it("reads mode, revision and rules when everything is present", async () => {
     const { loadV2PolicySnapshot } = await import("../server/services/security/effectivePermissionStore");
-    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active") as never)).resolves.toMatchObject({
+    await expect(loadV2PolicySnapshot(1, "Manager", "u", fakeDb("active"))).resolves.toMatchObject({
       available: true,
       mode: "active",
       revision: 4,

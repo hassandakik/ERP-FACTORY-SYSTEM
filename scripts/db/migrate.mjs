@@ -114,7 +114,9 @@ async function withLock(client, fn) {
   try {
     return await fn();
   } finally {
-    await client.query("SELECT pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => {});
+    await client.query("SELECT pg_advisory_unlock($1)", [LOCK_KEY]).catch(() => {
+      // Session-level lock: it is released when the connection closes anyway.
+    });
   }
 }
 
@@ -218,7 +220,9 @@ async function applyOne(client, migration, companion = null) {
     }
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      // ROLLBACK fails only if the connection is gone; the batch error is reported below.
+    });
     const ids = batch.map((entry) => entry.id).join(" + ");
     throw new Error(`Migration ${ids} failed and was rolled back: ${error instanceof Error ? error.message : error}`, {
       cause: error,
@@ -369,7 +373,9 @@ async function cmdAdopt(apply, dryRun = false) {
             }
           }
         } finally {
-          await client.query("ROLLBACK").catch(() => {});
+          await client.query("ROLLBACK").catch(() => {
+            // Read-only plan transaction; a lost connection already discarded it.
+          });
         }
         log(JSON.stringify(report, null, 2));
         log("-- Adoption DDL (review; nothing has been executed) --");
@@ -413,7 +419,9 @@ async function cmdAdopt(apply, dryRun = false) {
         });
         await client.query("COMMIT");
       } catch (error) {
-        await client.query("ROLLBACK").catch(() => {});
+        await client.query("ROLLBACK").catch(() => {
+          // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+        });
         throw new Error(
           `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`,
           { cause: error }

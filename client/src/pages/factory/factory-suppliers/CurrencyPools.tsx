@@ -100,9 +100,7 @@ export function CurrencyPools({
                   const netPay = parseFloat(group.netPayable);
                   const isOverpaid = netPay < -0.005;
                   const ccPrefix = group.currencyCode !== "USD" ? `${group.currencyCode} ` : "$";
-                  const autoSettledFreight = parseFloat(
-                    (group as unknown as { autoSettledFreight: string }).autoSettledFreight || "0"
-                  );
+                  const autoSettledFreight = parseFloat(group.autoSettledFreight || "0");
                   const isAutoSettled = autoSettledFreight > 0.005 && Math.abs(netPay) <= 0.005;
                   return (
                     <TableRow key={group.currencyCode}>
@@ -199,12 +197,12 @@ export function CurrencyPools({
                               onClick={() => {
                                 const hasBalance = netPay > 0;
                                 const netPayStr = hasBalance ? group.netPayable : "0";
-                                const toSupId = statementData.supplier.parentId || statementSupplierId!;
+                                const toSupId = statementData.supplier.parentId || statementSupplierId;
                                 let form: FxConversionForm;
                                 let sourceType: string;
                                 if (isCrossFreightPool) {
                                   form = {
-                                    fromSupplierId: statementSupplierId!,
+                                    fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
                                     amount: netPayStr,
@@ -219,7 +217,7 @@ export function CurrencyPools({
                                   sourceType = hasCommission ? "both" : "supplier";
                                 } else {
                                   form = {
-                                    fromSupplierId: statementSupplierId!,
+                                    fromSupplierId: statementSupplierId,
                                     toSupplierId: toSupId,
                                     selectedCurrency: group.currencyCode,
                                     amount: hasBalance ? group.netPayable : group.totalCommission,

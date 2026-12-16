@@ -138,7 +138,9 @@ vi.mock("../server/db", () => ({
   db: { select: harness.select, transaction: harness.transaction },
 }));
 vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
-vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
+  postErpVoucherTx: harness.postErpVoucherTx,
+}));
 // Wave 18 A: each accrual voucher is audited in its posting transaction.
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: harness.writeAuditEvent }));
 vi.mock("../server/services/rental/rentalPeriodService", async (importOriginal) => ({
@@ -177,6 +179,7 @@ import {
   postRentAccrualForContract,
 } from "../server/routes/rental/shared/accrual";
 import { postAccrualPassTx } from "../server/routes/rental/shared/accrual-posting";
+import { db } from "../server/db";
 
 describe("rental accrual positive paths", () => {
   beforeEach(() => {
@@ -429,17 +432,19 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
-        companyId: 4,
-        module: "ERP",
-        pass: "accrual",
-        voucherDate: "2026-09-21",
-        description: "September rent",
-        currency: "USD",
-        lines: [],
-        ledgerRowIds: [19],
-        options: {},
-      })
+      db.transaction((tx) =>
+        postAccrualPassTx(tx, {
+          companyId: 4,
+          module: "ERP",
+          pass: "accrual",
+          voucherDate: "2026-09-21",
+          description: "September rent",
+          currency: "USD",
+          lines: [],
+          ledgerRowIds: [19],
+          options: {},
+        })
+      )
     ).rejects.toThrow("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
     expect(harness.postErpVoucherTx).not.toHaveBeenCalled();
   });
@@ -459,17 +464,19 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
-        companyId: 4,
-        module: "ERP",
-        pass: "accrual",
-        voucherDate: "2026-09-21",
-        description: "September rent",
-        currency: "USD",
-        lines: [],
-        ledgerRowIds: [19],
-        options: {},
-      })
+      db.transaction((tx) =>
+        postAccrualPassTx(tx, {
+          companyId: 4,
+          module: "ERP",
+          pass: "accrual",
+          voucherDate: "2026-09-21",
+          description: "September rent",
+          currency: "USD",
+          lines: [],
+          ledgerRowIds: [19],
+          options: {},
+        })
+      )
     ).rejects.toThrow("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
     expect(harness.postErpVoucherTx).not.toHaveBeenCalled();
   });
@@ -490,17 +497,19 @@ describe("rental accrual positive paths", () => {
       ],
     });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
-        companyId: 12,
-        module: "FACTORY",
-        pass: "prepaid-recognition",
-        voucherDate: "2026-11-09",
-        description: "November warehouse rent",
-        currency: "USD",
-        lines: [],
-        ledgerRowIds: [889178],
-        options: {},
-      })
+      db.transaction((tx) =>
+        postAccrualPassTx(tx, {
+          companyId: 12,
+          module: "FACTORY",
+          pass: "prepaid-recognition",
+          voucherDate: "2026-11-09",
+          description: "November warehouse rent",
+          currency: "USD",
+          lines: [],
+          ledgerRowIds: [889178],
+          options: {},
+        })
+      )
     ).rejects.toThrow("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
     expect(harness.postErpVoucherTx).not.toHaveBeenCalled();
   });
@@ -508,17 +517,19 @@ describe("rental accrual positive paths", () => {
   it("refuses missing or mis-scoped monthly rows before writing a voucher", async () => {
     harness.executeResults.push({ rows: [] });
     await expect(
-      postAccrualPassTx(harness.tx as never, {
-        companyId: 4,
-        module: "FACTORY",
-        pass: "accrual",
-        voucherDate: "2026-09-21",
-        description: "September rent",
-        currency: "USD",
-        lines: [],
-        ledgerRowIds: [19],
-        options: {},
-      })
+      db.transaction((tx) =>
+        postAccrualPassTx(tx, {
+          companyId: 4,
+          module: "FACTORY",
+          pass: "accrual",
+          voucherDate: "2026-09-21",
+          description: "September rent",
+          currency: "USD",
+          lines: [],
+          ledgerRowIds: [19],
+          options: {},
+        })
+      )
     ).rejects.toThrow("RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED");
     expect(harness.postErpVoucherTx).not.toHaveBeenCalled();
   });

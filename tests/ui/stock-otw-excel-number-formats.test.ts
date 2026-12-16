@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 
@@ -36,8 +37,8 @@ describe("Stock OTW number formats", () => {
     expect(writes).toHaveBeenCalledTimes(1);
     const workbook = writes.mock.calls[0][0] as ExcelJS.Workbook;
     const restored = new ExcelJS.Workbook();
-    await restored.xlsx.load(Buffer.from(await workbook.xlsx.writeBuffer()));
-    const ws = restored.getWorksheet("Stock OTW")!;
+    await restored.xlsx.load(await workbook.xlsx.writeBuffer());
+    const ws = defined(restored.getWorksheet("Stock OTW"), "restored.getWorksheet('Stock OTW')");
     expect(ws.getCell("D9").value).toBe("00123");
     expect(ws.getCell("F9").value).toBe(600);
     expect(ws.getCell("F9").numFmt).toContain("0.0##");

@@ -5,8 +5,6 @@
  * scope, business date, system accounts, posting engine and audit log are
  * stubbed; queries are recognised by their SQL text.
  */
-import { PgDialect } from "drizzle-orm/pg-core";
-import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -36,21 +34,19 @@ import {
   recognizeRealizedFxTx,
 } from "../server/services/accounting/realized-fx/realizedFxService";
 import { MonetaryFxError } from "../server/services/accounting/monetary-fx/monetaryFxRates";
+import type { DbTransaction } from "../server/db";
+import { transactionOver } from "./helpers/fakeClientTransaction";
 
-const dialect = new PgDialect();
 type Row = Record<string, unknown>;
 
 /** A transaction that answers each query from `respond`, keyed by SQL text. */
-function fakeTx(respond: (text: string, params: unknown[]) => Row[]) {
+async function fakeTx(respond: (text: string, params: unknown[]) => Row[]) {
   const log: Array<{ text: string; params: unknown[] }> = [];
-  const tx = {
-    execute: async (query: SQL) => {
-      const { sql: text, params } = dialect.sqlToQuery(query);
-      log.push({ text, params });
-      return { rows: respond(text, params) };
-    },
-  };
-  return { tx: tx as never, log };
+  const tx = await transactionOver((text, params) => {
+    log.push({ text, params });
+    return { rows: respond(text, params) };
+  });
+  return { tx, log };
 }
 
 /** A EUR customer invoice of 100 at 1.10 settled at 1.20: +10 USD gain. */
@@ -115,7 +111,7 @@ const matchTx = (row: Row | null) =>
   fakeTx((text) => (text.includes("FROM accounting_open_item_matches m") ? (row ? [row] : []) : []));
 
 async function preview(row: Row) {
-  return previewRealizedFxTx(matchTx(row).tx, 3, 7);
+  return previewRealizedFxTx((await matchTx(row)).tx, 3, 7);
 }
 
 async function fxError(work: Promise<unknown>) {
@@ -141,14 +137,14 @@ describe("previewRealizedFxTx", () => {
       [3, 1.5],
       [Number.MAX_SAFE_INTEGER + 1, 7],
     ]) {
-      const { tx, log } = matchTx(match());
+      const { tx, log } = await matchTx(match());
       expect(await fxError(previewRealizedFxTx(tx, companyId, matchId))).toEqual([
         "FX_MATCH_INVALID",
         "Invalid match or company",
       ]);
       expect(log).toEqual([]);
     }
-    expect(await fxError(previewRealizedFxTx(matchTx(null).tx, 3, 7))).toEqual([
+    expect(await fxError(previewRealizedFxTx((await matchTx(null)).tx, 3, 7))).toEqual([
       "FX_MATCH_NOT_FOUND",
       "No matching record exists in this company",
     ]);
@@ -315,7 +311,7 @@ describe("previewRealizedFxTx", () => {
 
 describe("listRealizedFxTx", () => {
   it("previews the most recent matches up to the as-of date, filtered by domain and party", async () => {
-    const { tx, log } = fakeTx((text, params) => {
+    const { tx, log } = await fakeTx((text, params) => {
       if (text.includes("SELECT id FROM accounting_open_item_matches")) return [{ id: 7 }, { id: 8 }];
       return [match({ id: params[1] })];
     });
@@ -333,7 +329,7 @@ describe("listRealizedFxTx", () => {
     expect(log[0].text).toContain("LIMIT 300");
     expect(log[0].params).toEqual([3, "2026-10-30", "supplier", 42]);
 
-    const unfiltered = fakeTx(() => []);
+    const unfiltered = await fakeTx(() => []);
     expect((await listRealizedFxTx(unfiltered.tx, { companyId: 3, asOfDate: "2026-10-30" })).items).toEqual([]);
     expect(unfiltered.log[0].text).not.toContain("AND domain=");
     expect(unfiltered.log[0].text).not.toContain("AND party_id=");
@@ -343,11 +339,11 @@ describe("listRealizedFxTx", () => {
 
 describe("recognizeRealizedFxTx", () => {
   const actor = { userId: "u1", username: "accountant" };
-  const recognize = (tx: never, reason = "  Year-end FX review ") =>
+  const recognize = (tx: DbTransaction, reason = "  Year-end FX review ") =>
     recognizeRealizedFxTx(tx, { companyId: 3, matchId: 7, actor, reason });
 
   it("posts a gain against the party and the realized FX account, then records it", async () => {
-    const { tx, log } = matchTx(match());
+    const { tx, log } = await matchTx(match());
     expect(await recognize(tx)).toMatchObject({
       voucherId: 555,
       replayed: false,
@@ -403,7 +399,7 @@ describe("recognizeRealizedFxTx", () => {
   });
 
   it("posts a supplier loss the other way round and defaults unknown modules to ERP", async () => {
-    const { tx } = matchTx(supplierMatch({ charge_module: "pos" }));
+    const { tx } = await matchTx(supplierMatch({ charge_module: "pos" }));
     await recognize(tx);
     const voucher = h.post.mock.calls[0][1];
     expect(voucher.sourceModule).toBe("ERP");
@@ -413,37 +409,40 @@ describe("recognizeRealizedFxTx", () => {
     ]);
     for (const module of [null, "properties"]) {
       h.post.mockClear();
-      await recognize(matchTx(match({ charge_module: module })).tx);
+      await recognize((await matchTx(match({ charge_module: module }))).tx);
       expect(h.post.mock.calls[0][1].sourceModule).toBe(module ? "PROPERTIES" : "ERP");
     }
   });
 
   it("requires a reason and replays an existing recognition", async () => {
     for (const reason of ["", "   "]) {
-      expect(await fxError(recognize(matchTx(match()).tx, reason))).toEqual([
+      expect(await fxError(recognize((await matchTx(match())).tx, reason))).toEqual([
         "FX_REASON_REQUIRED",
         "State why this realized FX adjustment is being recognized",
       ]);
     }
-    expect(
-      await fxError(recognizeRealizedFxTx(matchTx(match()).tx, { companyId: 3, matchId: 7, actor } as never))
-    ).toEqual(["FX_REASON_REQUIRED", expect.any(String)]);
-    const done = await recognize(matchTx(match({ realized_record_id: 1, recognition_voucher_id: 88 })).tx);
+    // A caller that omits the reason entirely (the field is required by the type).
+    const withoutReason = { companyId: 3, matchId: 7, actor } as Parameters<typeof recognizeRealizedFxTx>[1];
+    expect(await fxError(recognizeRealizedFxTx((await matchTx(match())).tx, withoutReason))).toEqual([
+      "FX_REASON_REQUIRED",
+      expect.any(String),
+    ]);
+    const done = await recognize((await matchTx(match({ realized_record_id: 1, recognition_voucher_id: 88 }))).tx);
     expect(done).toMatchObject({ voucherId: 88, replayed: true, preview: { status: "recognized" } });
     expect(h.post).not.toHaveBeenCalled();
   });
 
   it("refuses matches that are not postable, or changed while locking", async () => {
-    expect(await fxError(recognize(matchTx(match({ voided_at: "x" })).tx))).toEqual([
+    expect(await fxError(recognize((await matchTx(match({ voided_at: "x" }))).tx))).toEqual([
       "FX_NOT_POSTABLE",
       "A source voucher or match is deleted, unposted, or cancelled",
     ]);
-    expect(await fxError(recognize(matchTx(match({ currency: "USD" })).tx))).toEqual([
+    expect(await fxError(recognize((await matchTx(match({ currency: "USD" }))).tx))).toEqual([
       "FX_NOT_POSTABLE",
       "No unrecognized realized FX adjustment is available",
     ]);
     let loads = 0;
-    const changing = fakeTx((text) => {
+    const changing = await fakeTx((text) => {
       if (!text.includes("FROM accounting_open_item_matches m")) return [];
       loads += 1;
       return [loads === 1 ? match() : match({ voided_at: "2026-10-30" })];
@@ -458,21 +457,21 @@ describe("recognizeRealizedFxTx", () => {
   it("needs a usable realized FX system account", async () => {
     for (const accounts of [[], [{ state: "conflict" }], [{ state: "created" }]]) {
       h.systemAccounts.mockResolvedValueOnce(accounts);
-      const [code] = await fxError(recognize(matchTx(match()).tx));
+      const [code] = await fxError(recognize((await matchTx(match())).tx));
       expect(code).toBe("FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE");
     }
     h.systemAccounts.mockResolvedValueOnce([{ state: "created" }]);
-    expect(await fxError(recognize(matchTx(match()).tx))).toEqual([
+    expect(await fxError(recognize((await matchTx(match())).tx))).toEqual([
       "FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE",
       "Cannot determine the FX gain/loss account",
     ]);
     h.systemAccounts.mockResolvedValueOnce([{ state: "conflict", accountId: 1 }]);
-    expect(await fxError(recognize(matchTx(match()).tx))).toEqual([
+    expect(await fxError(recognize((await matchTx(match())).tx))).toEqual([
       "FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE",
       "A valid Realized FX Gain/Loss system account is required",
     ]);
     h.systemAccounts.mockResolvedValueOnce([{ state: "created", accountId: 901 }]);
-    await recognize(matchTx(match()).tx);
+    await recognize((await matchTx(match())).tx);
     expect(h.post.mock.calls[0][1].lines[1].ledgerAccountId).toBe(901);
   });
 });

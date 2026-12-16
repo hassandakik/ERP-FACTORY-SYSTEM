@@ -49,7 +49,7 @@ describe("getClientDate", () => {
     return {
       method: "POST",
       headers: header === undefined ? {} : { "x-client-date": header },
-    } as unknown as Request;
+    } as Request;
   }
 
   it("returns a well-formed X-Client-Date header within a day of the server date verbatim", () => {
@@ -68,10 +68,14 @@ describe("getClientDate", () => {
   });
 
   it("keeps any valid date on a read, where it only sets the caller's own view", () => {
-    const read = (header: string) => ({ method: "GET", headers: { "x-client-date": header } }) as unknown as Request;
+    const read = (header: string) => {
+      const headers: Request["headers"] = { "x-client-date": header };
+      return { method: "GET", headers } as Request;
+    };
     expect(getClientDate(read("2019-01-01"))).toBe("2019-01-01");
     expect(getClientDate(read("2026-02-30"))).toBe("2026-01-15");
-    const write = { method: "POST", headers: { "x-client-date": "2019-01-01" } } as unknown as Request;
+    const writeHeaders: Request["headers"] = { "x-client-date": "2019-01-01" };
+    const write = { method: "POST", headers: writeHeaders } as Request;
     expect(getClientDate(write)).toBe("2026-01-15");
   });
 

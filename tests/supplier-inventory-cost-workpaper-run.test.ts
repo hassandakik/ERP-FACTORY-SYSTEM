@@ -57,7 +57,7 @@ describe("supplier inventory cost workpaper", () => {
       const routed = (await pool.connect()) as PoolClient;
       const sent: string[] = [];
       vi.spyOn(pool, "connect").mockImplementation(
-        (async () =>
+        async () =>
           new Proxy(routed, {
             get(target, property) {
               if (property === "query") {
@@ -69,7 +69,7 @@ describe("supplier inventory cost workpaper", () => {
               const value = Reflect.get(target, property);
               return typeof value === "function" ? value.bind(target) : value;
             },
-          })) as never
+          })
       );
 
       const report = await auditSupplierCost(company, supplier, group, repairRun);

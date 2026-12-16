@@ -83,8 +83,8 @@ export function SupplierTrackingDefaultsTab({ canManage = false }: { canManage?:
       };
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/git/containers"] });
+      void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/git/containers"] });
       toast({
         title: "Blank tracking fields backfilled",
         description: `${result.containersUpdated} container(s) updated · ${result.shopsFilled} shop name(s) · ${result.agentsFilled} agent(s) · ${result.dutiesFilled} duty fee(s).`,

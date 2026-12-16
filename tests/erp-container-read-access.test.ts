@@ -11,6 +11,9 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { registerFactoryContainerReadAccessRoutes } from "../server/routes/factory/factoryContainerReadAccessRoutes";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 async function erpCompanyWithContainer(world: FactoryWorld, code: string) {
   const companyId = await world.one(
@@ -83,22 +86,22 @@ describe("ERP container document and freight reads", () => {
       const own = await erpCompanyWithContainer(world, `EC${world.tag}`);
       // Call the route handlers directly (after requireAuth), so the session can
       // carry a Factory company the HTTP middleware would otherwise normalise.
-      type Handler = (req: unknown, res: unknown) => Promise<unknown>;
-      const handlers = new Map<string, Handler>();
-      registerFactoryContainerReadAccessRoutes({
-        get: (path: string, ...chain: Handler[]) => handlers.set(path, chain[chain.length - 1]),
-      } as never);
+      const handlers = captureRouteHandlers(registerFactoryContainerReadAccessRoutes);
 
       for (const path of ["documents", "freight"]) {
         let status = 200;
-        const res = {
+        const double: Pick<Response, "status" | "json"> = {
           status(code: number) {
             status = code;
             return res;
           },
           json: () => res,
         };
-        await handlers.get(`/api/factory/containers/:containerId/${path}`)!(
+        const res = double as Response;
+        await defined(
+          handlers.get(`GET /api/factory/containers/:containerId/${path}`),
+          "GET /api/factory/containers/:containerId/${path} handler"
+        )(
           {
             params: { containerId: String(own.containerId) },
             session: { currentCompanyId: own.companyId, factoryCompanyId: world.companyId },

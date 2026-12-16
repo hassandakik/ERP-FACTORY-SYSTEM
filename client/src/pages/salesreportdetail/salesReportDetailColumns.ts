@@ -3,7 +3,8 @@ import type { SalesReportItem } from "./types";
 
 type SaleLineField = "item" | "code" | "location" | "voucher" | "date" | "customer" | "qty" | "company";
 const text = (value: string | null | undefined) => (value && value.trim() ? value.trim() : null);
-const day = (value: string | null | undefined) => (/^\d{4}-\d{2}-\d{2}/.test(value ?? "") ? value!.slice(0, 10) : null);
+const day = (value: string | null | undefined) =>
+  value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
 
 /*
  * /sales-report/detail reads every sale line for the chosen period from

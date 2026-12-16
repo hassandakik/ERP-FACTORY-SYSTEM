@@ -19,11 +19,12 @@ import { clearERPContextCache } from "../../chatService";
 import { requireAIActionPermission, logAIAction } from "../../lib/aiActionPermission";
 import { poLineItems, purchaseOrders, supplierProformas } from "@shared/schema";
 import { supplierService } from "../suppliers/supplierService";
-import { MoneyDecimal, moneyString, parseMoneyInput } from "../../lib/money";
+import { MoneyDecimal, moneyString } from "../../lib/money";
 import { amountOrZero, registerChatbotPoParseRoutes } from "./registerChatbotPoParseRoutes";
 import { validateRequest } from "../../lib/validateRequest";
 import { confirmPoImportInput } from "./chatbotPoImportRoutesHelpers";
 import { assertLegacyContainerPurchasingAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
+import { parseImportLines } from "./chatbotPurchaseImportLines";
 
 export function registerChatbotPoImportRoutes(app: Express) {
   registerChatbotPoParseRoutes(app);
@@ -74,11 +75,8 @@ function registerChatbotPoConfirmRoutes(app: Express) {
 
         // Every line must carry a quantity and rate that parse; one that did not
         // used to be written as 'NaN', which Postgres numeric accepts.
-        const parsedLines = (lines as Array<{ qty?: unknown; rate?: unknown }>).map((line) => ({
-          qty: parseMoneyInput(line.qty),
-          rate: parseMoneyInput(line.rate),
-        }));
-        if (parsedLines.some((line) => !line.qty || !line.rate)) {
+        const parsedLines = parseImportLines(lines as Array<{ qty?: unknown; rate?: unknown }>);
+        if (!parsedLines) {
           return res.status(400).json({ message: "Invalid amount" });
         }
 
@@ -92,7 +90,7 @@ function registerChatbotPoConfirmRoutes(app: Express) {
               companyId,
               date: effectiveImportDate,
               exchangeRate: req.body.exchangeRate,
-              lines: parsedLines.map((line) => ({ quantity: line.qty!.toFixed(), rate: line.rate!.toFixed() })),
+              lines: parsedLines.map((line) => ({ quantity: line.qty.toFixed(), rate: line.rate.toFixed() })),
               charges: charges || {},
             })
           : null;
@@ -144,11 +142,11 @@ function registerChatbotPoConfirmRoutes(app: Express) {
         // Each line total is qty x rate rounded half up to cents, and the PO's
         // items total is the sum of those line totals, so the two always agree.
         const storedLines = parsedLines.map((line, index) => ({
-          qty: line.qty!,
-          rate: zwmHistorical ? new MoneyDecimal(zwmHistorical.lines[index].rate) : line.rate!,
+          qty: line.qty,
+          rate: zwmHistorical ? new MoneyDecimal(zwmHistorical.lines[index].rate) : line.rate,
           lineTotal: zwmHistorical
             ? new MoneyDecimal(zwmHistorical.lines[index].lineTotal)
-            : line.qty!.times(line.rate!).toDecimalPlaces(2),
+            : line.qty.times(line.rate).toDecimalPlaces(2),
         }));
         const itemsTotal = storedLines.reduce((sum, line) => sum.plus(line.lineTotal), new MoneyDecimal(0));
         const purchaseCharges = zwmHistorical ?? charges;

@@ -1,4 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import type { DbTransaction } from "../server/db";
+import type { containers, purchaseOrders } from "../shared/schema";
+import type { ContainerOffloadLifecycleInput } from "../server/services/containers/offload-lifecycle/types";
+
+type ContainerRow = typeof containers.$inferSelect;
+type PurchaseOrderRow = typeof purchaseOrders.$inferSelect;
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  limit: Mock<() => Promise<Array<Record<string, unknown>>>>;
+}
 
 // Phase 22 (C): the SP offload journals post through the factory door
 // (postFactoryPartyLineVoucherTx for the OTW reversal, whose clearing lines
@@ -48,28 +59,31 @@ function account(id: number, companyId: number, subType: string) {
   return { id, companyId, subType };
 }
 
-function makeTx() {
-  const tx: any = {};
-  tx.select = vi.fn(() => {
-    const builder: any = {};
-    builder.from = vi.fn(() => builder);
-    builder.where = vi.fn(() => builder);
-    builder.limit = vi.fn(async () => harness.state.selectQueue.shift() ?? []);
-    return builder;
+function makeTx(): DbTransaction {
+  const tx: Partial<DbTransaction> = {};
+  Object.assign(tx, {
+    select: vi.fn(() => {
+      const builder: SelectBuilder = {
+        from: vi.fn(() => builder),
+        where: vi.fn(() => builder),
+        limit: vi.fn(async () => harness.state.selectQueue.shift() ?? []),
+      };
+      return builder;
+    }),
   });
-  return tx;
+  return tx as DbTransaction;
 }
 
-function container(overrides: Record<string, unknown> = {}) {
+function container(overrides: Partial<ContainerRow> = {}) {
   return {
     id: 7001,
     companyId: 7,
     grandTotal: "100.00",
     ...overrides,
-  } as any;
+  } as ContainerRow;
 }
 
-function input(overrides: Record<string, unknown> = {}) {
+function input(overrides: Partial<ContainerOffloadLifecycleInput> = {}) {
   return {
     companyId: 7,
     containerId: 7001,
@@ -82,10 +96,10 @@ function input(overrides: Record<string, unknown> = {}) {
     transportFees: "0",
     agentChargeLines: [],
     ...overrides,
-  } as any;
+  } as ContainerOffloadLifecycleInput;
 }
 
-function po(overrides: Record<string, unknown> = {}) {
+function po(overrides: Partial<PurchaseOrderRow> = {}) {
   return {
     supplierId: 44,
     itemsTotal: "100.00",
@@ -96,7 +110,7 @@ function po(overrides: Record<string, unknown> = {}) {
     documentCharges: "0",
     discount: "0",
     ...overrides,
-  } as any;
+  } as PurchaseOrderRow;
 }
 
 function queueBaseAccounts(parentCompanyId: number | null = 1) {

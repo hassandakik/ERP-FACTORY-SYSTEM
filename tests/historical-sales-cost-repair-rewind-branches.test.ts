@@ -7,6 +7,7 @@ import {
 import { movementKey } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidence";
 import type { RepairCheck } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
+import { defined } from "@shared/defined";
 
 // Branch coverage for the checkpoint rewind driven through the real reverse
 // engine: rate-only recoveries, irreversible and contradicted boundaries,
@@ -65,7 +66,7 @@ function rewind(
     (check) => `${check.code}:${check.status}${check.salesItemId ? ":" + check.salesItemId : ""}`
   );
   const costs = Object.fromEntries([...proposalsBySaleId.values()].map((p) => [p.salesItemId, p.proposedCostPrice]));
-  const state = rewindStates.get(KEY)!;
+  const state = defined(rewindStates.get(KEY), "state");
   return {
     checks,
     codes,
@@ -252,12 +253,18 @@ describe("rewindCheckpointToLegacySales irreversible boundaries", () => {
     );
     expect(result.checks[0].detail).toContain("reason=MOVEMENT_INVERSE_INVALID boundary=r8");
     expect(result.codes).toContain("CHECKPOINT_REWIND_CONTRADICTED_BELOW:block:18");
-    const contradicted = result.checks.find((check) => check.code === "CHECKPOINT_REWIND_CONTRADICTED_BELOW")!;
+    const contradicted = defined(
+      result.checks.find((check) => check.code === "CHECKPOINT_REWIND_CONTRADICTED_BELOW"),
+      "contradicted"
+    );
     expect(contradicted.actual).toBe("undetermined");
     expect(contradicted.detail).toContain("(no fully determined state below)");
-    expect(result.checks.find((check) => check.code === "REWIND_CONTRADICTION_TWO_SIDED")!.detail).toContain(
-      "and from no independent forward state"
-    );
+    expect(
+      defined(
+        result.checks.find((check) => check.code === "REWIND_CONTRADICTION_TWO_SIDED"),
+        "checks.find(...)"
+      ).detail
+    ).toContain("and from no independent forward state");
   });
 });
 
@@ -431,7 +438,7 @@ describe("rewindCheckpointToLegacySales branching alternates", () => {
 
   it("branches an unpinned canonical issue into every other exact inverse", () => {
     const result = rewind(["1", "10.03", "10.03"], [unpinnedIssue("t1", 3, "-3")]);
-    const alternates = result.output.rewindAlternates.get(KEY)!;
+    const alternates = defined(result.output.rewindAlternates.get(KEY), "alternates");
     expect(alternates.map((row) => row.state.averageRate.toFixed(2))).toEqual(["10.02", "10.04", "10.05"]);
     expect(alternates.map((row) => row.state.totalValue.toFixed(2))).toEqual(["40.09", "40.15", "40.18"]);
     expect(result.output.finishedAlternates.get(KEY)).toEqual([]);
@@ -483,10 +490,12 @@ describe("rewindCheckpointToLegacySales branching alternates", () => {
       ]
     );
     expect(result.codes).toEqual([]);
-    expect(result.output.rewindAlternates.get(KEY)!.length).toBeGreaterThan(0);
-    expect(result.output.rewindAlternates.get(KEY)!.every((row) => row.state.averageRate.toFixed(2) === "10.03")).toBe(
-      true
-    );
+    expect(defined(result.output.rewindAlternates.get(KEY), "rewindAlternates.get(KEY)").length).toBeGreaterThan(0);
+    expect(
+      defined(result.output.rewindAlternates.get(KEY), "rewindAlternates.get(KEY)").every(
+        (row) => row.state.averageRate.toFixed(2) === "10.03"
+      )
+    ).toBe(true);
   });
 
   it("promotes the only alternate with an exact inverse when the primary inverse is impossible", () => {
@@ -556,7 +565,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
     );
     expect(result.codes).toEqual(["LEGACY_SALE_INVERSE_NOT_UNIQUE:block:1"]);
     expect(result.checks[0]).toMatchObject({ expected: "10.03", actual: "10.02,10.04,10.05" });
-    const ambiguity = result.output.legacyInverseAmbiguity.get(KEY)!;
+    const ambiguity = defined(result.output.legacyInverseAmbiguity.get(KEY), "ambiguity");
     expect(ambiguity.sales).toBe(1);
     expect(ambiguity.maxSpread.toFixed(2)).toBe("0.02");
     expect(result.costs).toEqual({ 1: "10.03", 2: "10.03" });
@@ -567,7 +576,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
       ["1", "10.03", "10.03"],
       [legacy("s1", 2, "-3", { sale: sale(1, "3") }), legacy("s2", 1, "-1000", { sale: sale(2, "1000") })]
     );
-    const ambiguity = result.output.legacyInverseAmbiguity.get(KEY)!;
+    const ambiguity = defined(result.output.legacyInverseAmbiguity.get(KEY), "ambiguity");
     expect(ambiguity.sales).toBe(2);
     expect(ambiguity.maxSpread.gt("0.02")).toBe(true);
     expect(result.codes.filter((code) => code.startsWith("LEGACY_SALE_INVERSE_NOT_UNIQUE"))).toHaveLength(2);
@@ -575,7 +584,10 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
 
   it("does not let a later, narrower ambiguity shrink the recorded spread", () => {
     const wide = rewind(["1", "10.03", "10.03"], [legacy("w1", 3, "-1000", { sale: sale(1, "1000") })]);
-    const wideSpread = wide.output.legacyInverseAmbiguity.get(KEY)!.maxSpread;
+    const wideSpread = defined(
+      wide.output.legacyInverseAmbiguity.get(KEY),
+      "legacyInverseAmbiguity.get(KEY)"
+    ).maxSpread;
     const result = rewind(
       ["1", "10.03", "10.03"],
       [
@@ -584,7 +596,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
         legacy("n1", 1, "-3", { sale: sale(2, "3") }),
       ]
     );
-    const ambiguity = result.output.legacyInverseAmbiguity.get(KEY)!;
+    const ambiguity = defined(result.output.legacyInverseAmbiguity.get(KEY), "ambiguity");
     expect(ambiguity.sales).toBe(2);
     expect(wideSpread.gt("0.02")).toBe(true);
     expect(ambiguity.maxSpread.toFixed(2)).toBe(wideSpread.toFixed(2));
@@ -595,7 +607,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
       forwardResetProvenSaleIds: new Set([1]),
     });
     expect(result.codes).toEqual([]);
-    expect(result.output.legacyInverseAmbiguity.get(KEY)!.sales).toBe(1);
+    expect(defined(result.output.legacyInverseAmbiguity.get(KEY), "legacyInverseAmbiguity.get(KEY)").sales).toBe(1);
     expect(result.costs).toEqual({});
   });
 
@@ -613,7 +625,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
     expect(result.checks[0].detail).toBe(
       "Sales item 23 rewound cost moves 128.00 cents per cent of checkpoint-side model error"
     );
-    const amplification = result.output.rewindAmplification.get(KEY)!;
+    const amplification = defined(result.output.rewindAmplification.get(KEY), "amplification");
     expect(amplification.max.toFixed(2)).toBe("128.00");
     expect(amplification).toMatchObject({ maxSalesItemId: 23, proposals: 1, over10: 1, over100: 1 });
     expect(result.output.REWIND_AMPLIFICATION_LIMIT.toFixed(0)).toBe("100");
@@ -630,7 +642,7 @@ describe("rewindCheckpointToLegacySales legacy ambiguity and amplification", () 
     movements.push(legacy("t", 1, "-1", { unitCost: "10", sale: sale(25, "1") }));
     const result = rewind(["2", "10", "20"], movements);
     expect(result.codes).toEqual([]);
-    const amplification = result.output.rewindAmplification.get(KEY)!;
+    const amplification = defined(result.output.rewindAmplification.get(KEY), "amplification");
     expect(amplification.max.toFixed(2)).toBe("16.00");
     expect(amplification).toMatchObject({ maxSalesItemId: 24, proposals: 2, over10: 2, over100: 0 });
   });

@@ -109,16 +109,21 @@ export function cellText(cell: ExcelJS.Cell): string {
   if (["string", "number", "boolean"].includes(typeof value)) return clean(value);
   if (value instanceof Date) return value.toISOString();
   if (typeof value !== "object") return clean(value);
+  return objectCellText(value);
+}
 
-  const objectValue = value as unknown as Record<string, unknown>;
-  if (Array.isArray(objectValue.richText)) {
-    return objectValue.richText
-      .map((part) => (typeof part === "object" && part ? clean((part as Record<string, unknown>).text) : ""))
+// Rich text, formula and hyperlink cells: their text, result or plain text.
+function objectCellText(value: Exclude<Extract<ExcelJS.CellValue, object>, Date>): string {
+  if ("richText" in value && Array.isArray(value.richText)) {
+    return value.richText
+      .map((part) => (typeof part === "object" && part ? clean(part.text) : ""))
       .join("")
       .trim();
   }
-  if (objectValue.result !== undefined && objectValue.result !== null) return clean(objectValue.result);
-  if (objectValue.text !== undefined && objectValue.text !== null) return clean(objectValue.text);
+  const result = "result" in value ? value.result : undefined;
+  if (result !== undefined && result !== null) return clean(result);
+  const text = "text" in value ? value.text : undefined;
+  if (text !== undefined && text !== null) return clean(text);
   return "";
 }
 

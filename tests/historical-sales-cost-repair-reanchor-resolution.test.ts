@@ -6,12 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // with stop, not unique, amplified) is exercised. By default the real
 // implementation runs.
 const reanchorSpy = vi.hoisted(() => ({ fn: null as null | ReturnType<typeof vi.fn> }));
-vi.mock("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay")>();
-  reanchorSpy.fn = vi.fn(actual.reanchorHistoricalRewindAtRecordedRate);
-  return { ...actual, reanchorHistoricalRewindAtRecordedRate: reanchorSpy.fn };
-});
+vi.mock(
+  "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay")
+      >();
+    reanchorSpy.fn = vi.fn(actual.reanchorHistoricalRewindAtRecordedRate);
+    return { ...actual, reanchorHistoricalRewindAtRecordedRate: reanchorSpy.fn };
+  }
+);
 
 import {
   proveForwardCostMemoryResets,
@@ -32,6 +37,7 @@ import type {
   RewindAlternate,
 } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
+import { defined } from "@shared/defined";
 
 const KEY = "1:10:100";
 
@@ -92,7 +98,7 @@ function resolve(overrides: Partial<ResolveInput> = {}) {
 }
 
 beforeEach(() => {
-  reanchorSpy.fn!.mockClear();
+  defined(reanchorSpy.fn, "reanchorSpy.fn").mockClear();
 });
 
 describe("proveForwardCostMemoryResets", () => {
@@ -281,7 +287,7 @@ describe("resolveRewindBranchesAndReanchor re-anchoring", () => {
       priorCostMemoryRateHints: hints,
       REANCHOR_MAX_CANDIDATES: new Decimal(77),
     });
-    const input = reanchorSpy.fn!.mock.calls[0][0];
+    const input = defined(reanchorSpy.fn, "reanchorSpy.fn").mock.calls[0][0];
     expect(input.earlierMovementsDescending.map((row: HistoricalSalesRepairMovement) => row.movementId)).toEqual(["e"]);
     expect(String(input.anchorQuantity)).toBe("5");
     expect(String(input.recordedRate)).toBe("10");
@@ -313,7 +319,9 @@ describe("resolveRewindBranchesAndReanchor re-anchoring", () => {
   });
 
   it("blocks every unresolved sale when the candidate range is too wide", () => {
-    reanchorSpy.fn!.mockReturnValueOnce(result({ status: "too-wide", candidateCount: 50000 }));
+    defined(reanchorSpy.fn, "reanchorSpy.fn").mockReturnValueOnce(
+      result({ status: "too-wide", candidateCount: 50000 })
+    );
     const { checks, codes } = resolve({ reanchorRequests: [request()] });
     expect(codes).toEqual([
       "LEGACY_UNRECORDED_REVALUATION_REANCHOR_AMBIGUOUS:warning",
@@ -333,7 +341,7 @@ describe("resolveRewindBranchesAndReanchor re-anchoring", () => {
   });
 
   it("reports survivors and distinct outcomes when the re-anchor is ambiguous", () => {
-    reanchorSpy.fn!.mockReturnValueOnce(
+    defined(reanchorSpy.fn, "reanchorSpy.fn").mockReturnValueOnce(
       result({ status: "ambiguous", survivorCount: 4, candidateCount: 9, distinctOutcomeCount: 2 })
     );
     const { checks } = resolve({ reanchorRequests: [request({ transition: "COLLAPSED_POS_LINES" })] });
@@ -345,7 +353,7 @@ describe("resolveRewindBranchesAndReanchor re-anchoring", () => {
 
   it("blocks each unproven sale for its own reason and prices the rest", () => {
     const sales = [saleMovement(1, 1), saleMovement(2, 2), saleMovement(3, 3), saleMovement(4, 4)];
-    reanchorSpy.fn!.mockReturnValueOnce(
+    defined(reanchorSpy.fn, "reanchorSpy.fn").mockReturnValueOnce(
       result({
         proposals: new Map([
           [2, proposal(2, "9.00")],
@@ -386,7 +394,9 @@ describe("resolveRewindBranchesAndReanchor re-anchoring", () => {
   });
 
   it("falls back to the canonical mismatch block for a sale the survivors never reached", () => {
-    reanchorSpy.fn!.mockReturnValueOnce(result({ proposals: new Map([[2, proposal(2, "9.00")]]) }));
+    defined(reanchorSpy.fn, "reanchorSpy.fn").mockReturnValueOnce(
+      result({ proposals: new Map([[2, proposal(2, "9.00")]]) })
+    );
     const { codes, proposalsBySaleId } = resolve({ reanchorRequests: [request()] });
     expect(codes).toEqual([
       "CANONICAL_SALE_COST_EVIDENCE_MISMATCH:block:1",

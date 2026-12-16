@@ -35,7 +35,21 @@ let targetInventoryId: number;
 let sourceLocationId: number;
 let targetLocationId: number;
 let managerId: string;
-const { call } = captureRouteHandlers((app) => registerSpMigrationPhase4Routes(app));
+const { call: callRoute } = captureRouteHandlers((app) => registerSpMigrationPhase4Routes(app));
+
+interface MessageBody {
+  message: string;
+}
+interface Verification {
+  overall: string;
+  blockers: unknown[];
+}
+
+/** Calls a captured route; `T` describes the JSON body this test reads. */
+async function call<T = MessageBody>(route: string, req?: Record<string, unknown>) {
+  const result = await callRoute(route, req);
+  return { status: result.status, body: result.body as T };
+}
 
 async function cutover(id: number) {
   return (await pool.query(`SELECT * FROM sp_migration_cutovers WHERE id = $1`, [id])).rows[0];
@@ -94,16 +108,23 @@ afterAll(async () => {
 
 describe("Supplier Partner cutover lifecycle", () => {
   it("prepares, finalizes, rolls back and releases the target hold", async () => {
-    const prepared = await call("POST /api/sp/migration/cutover", {
-      body: pairBody(pair, { action: "prepare", confirmation: "PREPARE CUTOVER", rollbackWindowHours: 24 }),
-    });
+    const prepared = await call<{ verification: Verification; cutover: { id: number | string } }>(
+      "POST /api/sp/migration/cutover",
+      {
+        body: pairBody(pair, { action: "prepare", confirmation: "PREPARE CUTOVER", rollbackWindowHours: 24 }),
+      }
+    );
     expect(prepared.status).toBe(200);
     expect(prepared.body.verification.blockers).toEqual([]);
     expect(prepared.body.verification.overall).toBe("WARN");
     const id = Number(prepared.body.cutover.id);
     expect(prepared.body.cutover).toMatchObject({ status: "prepared", rollback_window_hours: 24 });
 
-    const finalized = await call("POST /api/sp/migration/cutover/finalize", {
+    const finalized = await call<{
+      verification: Verification;
+      roleSummary: unknown;
+      deltaSummary: { stockDelta: unknown };
+    }>("POST /api/sp/migration/cutover/finalize", {
       body: pairBody(pair, { confirmation: "FINALIZE CUTOVER" }),
     });
     expect(finalized.status).toBe(200);
@@ -122,10 +143,12 @@ describe("Supplier Partner cutover lifecycle", () => {
       Number(await scalar(`SELECT sess->>'currentCompanyId' FROM session WHERE sid = $1`, [`${PREFIX}-sid`]))
     ).toBe(pair.targetId);
 
-    const status = await call("GET /api/sp/migration/cutover", { query: pairBody(pair) });
+    const status = await call<{ liveCutover: { status: string } }>("GET /api/sp/migration/cutover", {
+      query: pairBody(pair),
+    });
     expect(status.body.liveCutover.status).toBe("active");
 
-    const rolledBack = await call("POST /api/sp/migration/cutover", {
+    const rolledBack = await call<{ users: unknown; stock: unknown }>("POST /api/sp/migration/cutover", {
       body: {
         action: "rollback",
         cutoverId: id,

@@ -88,7 +88,7 @@ export async function replayPostOffloadHistoricalCosts(
     try {
       await prepareClient.query("BEGIN");
       await prepareClient.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      const executor = prepareClient as unknown as ReplayQueryExecutor;
+      const executor: ReplayQueryExecutor = prepareClient;
 
       const selectionPreview = await previewHistoricalCostReplayWithExecutor(executor, companyId);
       const supplierPreview = selectionPreview.supplierRows.find((row) => row.supplierId === supplierId);

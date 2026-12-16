@@ -7,6 +7,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AccountDialogsProps } from "./accountTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AccountDialogsContent({
   bankForm,
@@ -42,7 +43,7 @@ export function AccountDialogsContent({
           <DialogDescription>{bankToEdit ? "Update bank account details" : "Add a new bank account"}</DialogDescription>
         </DialogHeader>
         <Form {...bankForm}>
-          <form onSubmit={bankForm.handleSubmit(onBankSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(bankForm.handleSubmit(onBankSubmit))} className="space-y-4" noValidate>
             <FormField
               control={bankForm.control}
               name="code"

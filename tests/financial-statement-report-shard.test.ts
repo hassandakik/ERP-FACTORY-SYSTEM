@@ -13,9 +13,22 @@ import {
 } from "../server/chat/reports/implementations/financialStatementReportShard";
 import { findReportImplementation } from "../server/chat/reports/implementations/reportImplementationRegistry";
 import { schemaCompatibilityReportShard } from "../server/chat/reports/implementations/schemaCompatibilityReportShard";
+import type { DataQueryContext } from "../server/chat/reports/types";
 
-function ctx(queryType: string, extraParams: Record<string, unknown> = {}) {
-  return {
+type ShardResult = {
+  queryType?: string;
+  noData?: boolean;
+  summary?: string;
+  table?: { rows: unknown[][] };
+  stats?: unknown;
+};
+
+async function runShard(context: DataQueryContext): Promise<ShardResult> {
+  return (await phase5ReportShard.run(context)) as ShardResult;
+}
+
+function ctx(queryType: string, extraParams: Record<string, unknown> = {}): DataQueryContext {
+  const context: Partial<DataQueryContext> = {
     companyId: 7,
     params: { queryType, ...extraParams },
     dateFrom: "2026-09-01",
@@ -25,7 +38,8 @@ function ctx(queryType: string, extraParams: Record<string, unknown> = {}) {
     rowLimit: 50,
     fmt: (value: number) => `$${value.toFixed(2)}`,
     fmtDec: (value: number) => value.toFixed(2),
-  } as any;
+  };
+  return context as DataQueryContext;
 }
 
 describe("Phase 33F phase 5 report shard", () => {
@@ -76,7 +90,7 @@ describe("Phase 33F phase 5 report shard", () => {
       ],
     });
 
-    const result = await phase5ReportShard.run(ctx("trial_balance"));
+    const result = await runShard(ctx("trial_balance"));
     expect(result.queryType).toBe("trial_balance");
     expect(result.noData).toBe(false);
     expect(result.table?.rows).toHaveLength(3);
@@ -92,7 +106,7 @@ describe("Phase 33F phase 5 report shard", () => {
 
   it("reports a clean no-match result for unknown purchase orders", async () => {
     harness.execute.mockResolvedValueOnce({ rows: [] });
-    const result = await phase5ReportShard.run(ctx("purchase_order_detail", { containerNumber: "PO-MISSING" }));
+    const result = await runShard(ctx("purchase_order_detail", { containerNumber: "PO-MISSING" }));
     expect(result.summary).toBe('No PO found matching "PO-MISSING".');
     expect(harness.execute).toHaveBeenCalledOnce();
   });

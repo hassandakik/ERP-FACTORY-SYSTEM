@@ -149,7 +149,7 @@ describe("Intercompany voucher history", () => {
   });
 
   it("says it is loading while the history is fetched", async () => {
-    const page = openHistory({ api: (api) => api.get(HISTORY, () => new Promise<object>(() => {})) });
+    const page = openHistory({ api: (api) => api.get(HISTORY, () => new Promise<object>(() => undefined)) });
     await expand(page);
     expect(await screen.findByText("Loading linked vouchers…")).toBeInTheDocument();
   });

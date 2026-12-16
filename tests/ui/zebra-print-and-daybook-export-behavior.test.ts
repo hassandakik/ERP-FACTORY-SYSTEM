@@ -32,10 +32,10 @@ type QzWindow = Window & { qz?: Qz };
 function fakeQz(active = true): Qz {
   return {
     security: { setCertificatePromise: vi.fn(), setSignaturePromise: vi.fn() },
-    websocket: { isActive: vi.fn(() => active), connect: vi.fn(async () => {}) },
+    websocket: { isActive: vi.fn(() => active), connect: vi.fn(async () => undefined) },
     printers: { find: vi.fn(async () => ["ZD420", "Office"]) },
     configs: { create: vi.fn((printer: string) => ({ printer })) },
-    print: vi.fn(async () => {}),
+    print: vi.fn(async () => undefined),
   };
 }
 

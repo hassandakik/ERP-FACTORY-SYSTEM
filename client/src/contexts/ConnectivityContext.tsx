@@ -12,16 +12,11 @@ import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { offlineWritesBlocked } from "@/lib/offline/coldStartState";
 import { isKnownOffline, setKnownOffline } from "@/lib/offline/connectivityState";
-import { queryClient } from "@/lib/queryClient";
-import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
-import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import { invalidateBandwidthReadCaches } from "@/lib/bandwidthInvalidationPolicy";
 import {
   getBrowserConnection,
   getConnectivityPollDelay,
   getQueueRefreshDelay,
   isDocumentVisible,
-  runWhenIdle,
 } from "@/lib/mobilePerformance";
 import {
   pingServer,
@@ -29,9 +24,10 @@ import {
   type ConnectivityContextValue,
   type Props,
 } from "./ConnectivityContextHelpers";
-export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 import { loadOfflineQueueCounts } from "./offlineQueueCounts";
 import { loadInitialSyncState, logConnectivityChange } from "./connectivitySyncState";
+import { watchSyncEvents } from "./watchSyncEvents";
+export type { ConnectivityStatus } from "./ConnectivityContextHelpers";
 
 const ConnectivityContext = createContext<ConnectivityContextValue>({
   status: "online",
@@ -41,8 +37,12 @@ const ConnectivityContext = createContext<ConnectivityContextValue>({
   pendingCount: 0,
   failedCount: 0,
   conflictCount: 0,
-  triggerSync: () => {},
-  refreshCounts: async () => {},
+  triggerSync: () => {
+    // Default before ConnectivityProvider mounts: no sync engine to trigger.
+  },
+  refreshCounts: async () => {
+    // Default before ConnectivityProvider mounts: no offline queue to count.
+  },
 });
 
 export function useConnectivity(): ConnectivityContextValue {
@@ -57,8 +57,12 @@ const STUB_CONNECTIVITY_VALUE: ConnectivityContextValue = {
   pendingCount: 0,
   failedCount: 0,
   conflictCount: 0,
-  triggerSync: () => {},
-  refreshCounts: async () => {},
+  triggerSync: () => {
+    // Fallback outside ConnectivityProvider: no sync engine to trigger.
+  },
+  refreshCounts: async () => {
+    // Fallback outside ConnectivityProvider: no offline queue to count.
+  },
 };
 
 function StubConnectivityProvider({ children }: Props) {
@@ -173,58 +177,6 @@ function watchQueueCounts(refreshCounts: () => Promise<void>): () => void {
   };
 }
 
-interface SyncEventWatch {
-  isMountedRef: MutableRefObject<boolean>;
-  setIsSyncing: (syncing: boolean) => void;
-  setLastSyncedAt: (at: number) => void;
-  refreshCounts: () => Promise<void>;
-}
-
-/** Follow sync-engine progress; a completed sync refetches active queries once the tab is idle. */
-function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshCounts }: SyncEventWatch): () => void {
-  const handler = async (event: Event) => {
-    const evt = event as CustomEvent<{
-      syncing?: boolean;
-      lastSyncedAt?: number;
-      error?: string;
-      conflictDetected?: boolean;
-    }>;
-    if (!isMountedRef.current) return;
-    if (evt.detail.syncing !== undefined) setIsSyncing(evt.detail.syncing);
-    if (evt.detail.lastSyncedAt) {
-      setLastSyncedAt(evt.detail.lastSyncedAt);
-      const { upsertGlobalSyncState } = await import("@/lib/db");
-      void upsertGlobalSyncState({ lastSyncedAt: evt.detail.lastSyncedAt });
-      runWhenIdle(() => {
-        // Let in-flight requests land rather than aborting and restarting
-        // them; the queued writes have just been flushed, so a refetch of
-        // everything not already loading is enough.
-        void queryClient.invalidateQueries({ refetchType: "active" }, { cancelRefetch: false });
-      });
-    }
-    void refreshCounts();
-  };
-  // A durable sale receipt can arrive before the socket reconnects. Refresh
-  // this till ourselves rather than depending on the WebSocket echo.
-  const onPosSaleSynced = (event: Event) => {
-    const detail = (event as CustomEvent<{ companyId: number; locationId: number }>).detail;
-    const scope = captureCompanyReadSnapshot();
-    if (!isMountedRef.current || scope.transitioning || scope.companyId !== detail?.companyId) return;
-    invalidateBandwidthReadCaches("live");
-    void invalidateLocationInventoryQueries(detail.locationId);
-  };
-  window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
-  // Records saved on, or delivered from, this laptop change the counters.
-  const browserChanged = () => void refreshCounts();
-  window.addEventListener("erp:sync", handler);
-  window.addEventListener("erp:browser-sync-changed", browserChanged);
-  return () => {
-    window.removeEventListener("erp:sync", handler);
-    window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
-    window.removeEventListener("erp:browser-sync-changed", browserChanged);
-  };
-}
-
 function FullConnectivityProvider({ children }: Props) {
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [isSyncing, setIsSyncing] = useState(false);
@@ -262,7 +214,11 @@ function FullConnectivityProvider({ children }: Props) {
 
   const triggerSync = useCallback(() => {
     if (!SHOW_BROWSER_OFFLINE_CONTROLS || offlineWritesBlocked() || isKnownOffline()) return;
-    import("@/lib/syncEngine").then(({ runSync }) => runSync()).catch(() => {});
+    import("@/lib/syncEngine")
+      .then(({ runSync }) => runSync())
+      .catch(() => {
+        // A failed sync leaves the queue intact; the next trigger or reconnect retries it.
+      });
   }, []);
 
   useEffect(() => watchConnectivity({ onlineRef, isMountedRef, setIsOnline, triggerSync }), [triggerSync]);

@@ -18,9 +18,85 @@ import type { FactoryWorker } from "@shared/schema";
 import type { RepaymentRecord } from "../types";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { API } from "@/lib/api/endpoints";
+import { useCompany } from "@/contexts/CompanyContext";
+import { fetchContinuousJson } from "@/lib/continuousListClient";
+import { loadCompleteStructuredList } from "@/lib/completeStructuredList";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { repaymentColumns } from "./repaymentColumns";
+
+const NO_REPAYMENTS: RepaymentRecord[] = [];
+
+/** Every repayment of the worker selection, read page by page (the legacy array is cut at a ceiling). */
+function readAllRepayments(filterWorker: string, signal?: AbortSignal) {
+  return loadCompleteStructuredList<RepaymentRecord>(
+    (page, limit) => {
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (filterWorker !== "all") params.set("workerId", filterWorker);
+      return fetchContinuousJson(`${API.factory.advanceRepayments.path}?${params}`, {
+        signal,
+        fallbackError: "Failed to load repayments",
+      });
+    },
+    { signal }
+  );
+}
+
+/** All rows, the rows column rules may use (only a complete chain), and whether the chain is incomplete. */
+function repaymentRows(result: { rows: RepaymentRecord[]; complete: boolean } | undefined) {
+  if (!result) return { list: NO_REPAYMENTS, filterable: NO_REPAYMENTS, incomplete: false };
+  return { list: result.rows, filterable: result.complete ? result.rows : NO_REPAYMENTS, incomplete: !result.complete };
+}
+
+function RepaymentsSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[1, 2].map((i) => (
+          <Skeleton key={i} className="h-24 rounded-md" />
+        ))}
+      </div>
+      <Skeleton className="h-64 rounded-md" />
+    </div>
+  );
+}
+
+function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: number }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <Card>
+        <CardContent className="p-4 flex items-center gap-3">
+          <div className="p-2 rounded-md bg-success-soft">
+            <RotateCcw className="h-5 w-5 text-success-soft-foreground" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Total Repaid</p>
+            <p className="text-lg font-bold" data-testid="text-repayments-total">
+              <ViewUsd value={totalRepaid} />
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-4 flex items-center gap-3">
+          <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/30">
+            <Banknote className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Total Repayments</p>
+            <p className="text-lg font-bold" data-testid="text-repayments-count">
+              {count}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 export function RepaymentsView() {
   const { formatDisplayDate } = useDateFormat();
+  const { selectedCompany } = useCompany();
   const [filterWorker, setFilterWorker] = useState("all");
 
   const { data: workers } = useQuery<FactoryWorker[]>({
@@ -38,26 +114,23 @@ export function RepaymentsView() {
     isLoading,
     isError,
     refetch,
-  } = useQuery<RepaymentRecord[]>({
-    queryKey: ["/api/factory/advance-repayments", filterWorker],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filterWorker !== "all") params.set("workerId", filterWorker);
-      const url = `/api/factory/advance-repayments${params.toString() ? `?${params}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to load repayments");
-      }
-      return res.json();
-    },
+  } = useQuery({
+    queryKey: ["/api/factory/advance-repayments", filterWorker, selectedCompany?.id],
+    queryFn: ({ signal }) => readAllRepayments(filterWorker, signal),
   });
+  const { list, filterable, incomplete } = repaymentRows(repayments);
+  const rules = useToolbarColumnRules(
+    filterable,
+    repaymentColumns,
+    `advance-repayments:${selectedCompany?.id}:${filterWorker}`,
+    "advance-repayments",
+    "Repayment column filters"
+  );
 
   const stats = useMemo(() => {
-    const all = Array.isArray(repayments) ? repayments : [];
-    const totalRepaid = all.reduce((s, r) => s + parseFloat(r.amount || "0"), 0);
-    return { totalRepaid, count: all.length };
-  }, [repayments]);
+    const totalRepaid = list.reduce((s, r) => s + parseFloat(r.amount || "0"), 0);
+    return { totalRepaid, count: list.length };
+  }, [list]);
 
   const formatDate = (val: string | null | undefined) => {
     if (!val) return "\u2014";
@@ -68,59 +141,18 @@ export function RepaymentsView() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-md" />
-          ))}
-        </div>
-        <Skeleton className="h-64 rounded-md" />
-      </div>
-    );
-  }
+  if (isLoading) return <RepaymentsSkeleton />;
 
   if (isError && !repayments) {
     return <ErrorState onAction={() => void refetch()} actionLabel="Try again" />;
   }
 
-  const list = Array.isArray(repayments) ? repayments : [];
-
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-md bg-success-soft">
-              <RotateCcw className="h-5 w-5 text-success-soft-foreground" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Repaid</p>
-              <p className="text-lg font-bold" data-testid="text-repayments-total">
-                <ViewUsd value={stats.totalRepaid} />
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/30">
-              <Banknote className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Total Repayments</p>
-              <p className="text-lg font-bold" data-testid="text-repayments-count">
-                {stats.count}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+      <RepaymentStats totalRepaid={stats.totalRepaid} count={stats.count} />
       <div className="flex flex-wrap items-center gap-3">
         <Select value={filterWorker} onValueChange={setFilterWorker}>
-          <SelectTrigger className="w-48" data-testid="select-repayments-filter-worker">
+          <SelectTrigger className="w-48" aria-label="Worker" data-testid="select-repayments-filter-worker">
             <SelectValue placeholder="All Workers" />
           </SelectTrigger>
           <SelectContent>
@@ -149,6 +181,12 @@ export function RepaymentsView() {
         />
       </div>
 
+      {rules.controls}
+      {incomplete && (
+        <p className="text-xs text-muted-foreground" data-testid="advance-repayments-incomplete">
+          Column filters unavailable until the complete report is loaded.
+        </p>
+      )}
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -164,14 +202,16 @@ export function RepaymentsView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.length === 0 ? (
+                {rules.noMatches ? (
+                  <NoMatches colSpan={6} />
+                ) : list.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
                       No repayments found
                     </TableCell>
                   </TableRow>
                 ) : (
-                  list.map((r) => (
+                  rules.filteredRows.map((r) => (
                     <TableRow key={r.id} data-testid={`row-repayment-${r.id}`}>
                       <TableCell className="font-medium" data-testid={`text-repayment-worker-${r.id}`}>
                         {r.workerName}

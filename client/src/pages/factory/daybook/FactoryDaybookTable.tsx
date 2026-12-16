@@ -9,7 +9,7 @@
  * daybook amounts.
  */
 import { Fragment, useEffect, useMemo } from "react";
-import { ChevronDown, ChevronRight, Eye } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { DaybookResults, DaybookTableState } from "@/components/daybook/DaybookFrame";
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -18,88 +18,16 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
-import {
-  formatDaybookOriginal,
-  formatDaybookViewAmount,
-  sumDaybookViewAmounts,
-  type DaybookMoney,
-} from "./daybookViewMoney";
-import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import type { UsdReportProjection } from "@/lib/usdReportProjection";
-import { formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
+import { formatDaybookOriginal } from "./daybookViewMoney";
+import { formatTxType, getFactoryTxTypeBadge } from "./daybookUtils";
 import { FactoryDaybookEntryRow } from "./FactoryDaybookEntryRow";
 import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel";
+import { ViewingEquivalent, BaleSummaryRow } from "./BaleSummaryRow";
 
 /** Groups shown per page; one group is one transaction type on one day. */
 const GROUPS_PER_PAGE = 100;
 // Groups render as several table bodies; each carries the table body styling.
 const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
-
-function groupMoney(row: CondensedRow): DaybookMoney[] {
-  return row.entries?.length
-    ? row.entries
-    : [
-        {
-          currencyCode: row.currencyCode,
-          amountCurrency: row.totalAmountCurrency,
-          amountUsd: row.totalAmountUsd,
-        },
-      ];
-}
-
-function ViewingEquivalent({ rows, projection }: { rows: readonly CondensedRow[]; projection?: UsdReportProjection }) {
-  if (
-    !projection ||
-    rows.every((row) => normalizeAccountingCurrencyAlias(row.currencyCode) === projection.currencyCode)
-  )
-    return null;
-  const value = sumDaybookViewAmounts(rows.flatMap(groupMoney), projection);
-  return (
-    <span
-      className="block text-xs text-muted-foreground whitespace-nowrap tabular-nums"
-      data-testid="daybook-view-equivalent"
-    >
-      View: {formatDaybookViewAmount(value, projection)}
-    </span>
-  );
-}
-
-function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
-  return (
-    <TableRow className="bg-muted/20">
-      <TableCell className="sticky start-0 z-10 bg-inherit ps-16 text-sm">
-        {row.count} bale{row.count !== 1 ? "s" : ""}
-      </TableCell>
-      <TableCell />
-      <TableCell className="text-end">
-        <div className="flex items-center justify-end gap-1">
-          {model.showAmounts && (
-            <span className="whitespace-nowrap font-mono text-sm font-medium tabular-nums">
-              {formatDaybookOriginal(row.totalAmountCurrency, row.currencyCode)}
-              <ViewingEquivalent rows={[row]} projection={model.exportProjection} />
-            </span>
-          )}
-          {row.entries.length > 0 && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-6 w-6"
-              title="View details"
-              aria-label="View details"
-              onClick={(e) => {
-                e.stopPropagation();
-                model.setViewEntry(mergeBaleEntries(row.entries));
-              }}
-              data-testid="button-view-bale-summary"
-            >
-              <Eye className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-      </TableCell>
-    </TableRow>
-  );
-}
 
 function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   const isExpanded = model.expandedRowKey === row.key;
@@ -175,8 +103,12 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
 function groupsByDate(rows: CondensedRow[]) {
   const dateGroups = new Map<string, CondensedRow[]>();
   for (const row of rows) {
-    if (!dateGroups.has(row.date)) dateGroups.set(row.date, []);
-    dateGroups.get(row.date)!.push(row);
+    let dayRows = dateGroups.get(row.date);
+    if (!dayRows) {
+      dayRows = [];
+      dateGroups.set(row.date, dayRows);
+    }
+    dayRows.push(row);
   }
   return dateGroups;
 }
@@ -305,7 +237,7 @@ function DaybookDateSummary({
         <TableCell className="text-end font-mono font-semibold tabular-nums">
           {showAmounts && (
             <div className="space-y-0.5">
-              {dayTotals.get(date)!.map(([currency, total]) => (
+              {(dayTotals.get(date) ?? []).map(([currency, total]) => (
                 <div key={currency} className="whitespace-nowrap">
                   {formatDaybookOriginal(total, currency)}
                   {currency !== "USD" && <span className="ms-1 text-xs text-muted-foreground">{currency}</span>}

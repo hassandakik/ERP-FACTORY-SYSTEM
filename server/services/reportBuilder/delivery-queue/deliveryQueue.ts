@@ -18,6 +18,7 @@ import {
   type Recipient,
 } from "../automation-grant/deliveryAccess";
 import { assertDeliveryRunLocked } from "./deliveryEligibility";
+import { defined } from "@shared/defined";
 export { assertDeliveryRunLocked } from "./deliveryEligibility";
 
 function assertCapturedRecipients(run: DeliveryRun, recipients: Recipient[]): void {
@@ -66,7 +67,10 @@ async function persistQueuedRecipients(
       metadata: {
         runId: run.id,
         recipientId: row.recipientId,
-        recipientRevision: recipients.find((r) => r.id === row.recipientId)!.updatedAt.toISOString(),
+        recipientRevision: defined(
+          recipients.find((r) => r.id === row.recipientId),
+          `queued recipient ${row.recipientId}`
+        ).updatedAt.toISOString(),
         artifactSha256: run.snapshotMetadata.artifactSha256,
       },
     });

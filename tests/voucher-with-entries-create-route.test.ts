@@ -37,6 +37,7 @@ import { eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "vwithentries";
 
@@ -52,7 +53,7 @@ function voucherNumber(): string {
   return `${TEST_PREFIX}-V${seq}`;
 }
 
-async function postWithEntries(body: unknown) {
+async function postWithEntries(body: string | object) {
   return agent.post("/api/vouchers/with-entries").send(body);
 }
 
@@ -430,7 +431,10 @@ describe("POST /api/vouchers/with-entries", () => {
     expect(response.body.voucher.currency).toBe("EUR");
 
     const entries = await entriesFor(response.body.voucher.id);
-    const debitEntry = entries.find((e) => Number(e.debitAmount) > 0)!;
+    const debitEntry = defined(
+      entries.find((e) => Number(e.debitAmount) > 0),
+      "debitEntry"
+    );
     expect(debitEntry.transactionCurrency).toBe("EUR");
     expect(Number(debitEntry.transactionDebitAmount)).toBeCloseTo(100, 2);
     expect(Number(debitEntry.historicalExchangeRate)).toBeCloseTo(1.25, 6);
@@ -440,7 +444,10 @@ describe("POST /api/vouchers/with-entries", () => {
     expect(debitEntry.rateConvention).toBe("TRANSACTION_PER_BASE");
     expect(Number(debitEntry.baseDebitAmount)).toBeCloseTo(80, 2);
 
-    const creditEntry = entries.find((e) => Number(e.creditAmount) > 0)!;
+    const creditEntry = defined(
+      entries.find((e) => Number(e.creditAmount) > 0),
+      "creditEntry"
+    );
     expect(Number(creditEntry.baseCreditAmount)).toBeCloseTo(80, 2);
     // Balanced in the base currency as well as the transaction currency.
     expect(Number(debitEntry.baseDebitAmount)).toBeCloseTo(Number(creditEntry.baseCreditAmount), 2);
@@ -490,7 +497,10 @@ describe("POST /api/vouchers/with-entries", () => {
 
     expect(response.status).toBe(200);
     const entries = await entriesFor(response.body.voucher.id);
-    const supplied = entries.find((e) => e.transactionCurrency === "GBP")!;
+    const supplied = defined(
+      entries.find((e) => e.transactionCurrency === "GBP"),
+      "supplied"
+    );
     expect(Number(supplied.baseDebitAmount)).toBeCloseTo(117, 2);
     expect(Number(supplied.historicalExchangeRate)).toBeCloseTo(1.3, 6);
   });

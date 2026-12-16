@@ -17,7 +17,10 @@ import {
 } from "../server/storage/inventory/stockMovementStorage";
 import { updateInventoryTx } from "../server/storage/inventory/locationInventoryStorage";
 import { updateCostPricesByBarcode } from "../server/storage/stock-ops/cost-prices";
-import { mergeInventoryItemRowsTx, restoreInventoryRowsTx } from "../server/services/inventory/inventory-balance-writes/inventoryBalanceWrites";
+import {
+  mergeInventoryItemRowsTx,
+  restoreInventoryRowsTx,
+} from "../server/services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { db } from "../server/db";
 
 let seq = 0;
@@ -127,7 +130,7 @@ describe("direct overwrites go through setInventoryValuationTx with their eviden
     withFactoryWorld(async (w) => {
       const a = await item(w);
       await stock(w, w.locationId, a, "3", "1", "3");
-      const [{ code }] = await w.q(`SELECT code FROM stock_items WHERE id = $1`, [a]);
+      const [{ code }] = await w.q<{ code: string }>(`SELECT code FROM stock_items WHERE id = $1`, [a]);
       const result = await updateCostPricesByBarcode(w.locationId, w.companyId, [
         { barcode: code, costPrice: "1.115" },
       ]);
@@ -154,6 +157,13 @@ describe("stock-item merge and unmerge", () => {
            FROM inventory WHERE stock_item_id IN ($1, $2) ORDER BY id`,
         [kept, dup]
       );
+      const snapshot = before.map((r) => ({
+        stockItemId: Number(r.stockItemId),
+        locationId: Number(r.locationId),
+        quantity: String(r.quantity),
+        averageRate: String(r.averageRate),
+        totalValue: String(r.totalValue),
+      }));
 
       const locked = await db.transaction((tx) =>
         mergeInventoryItemRowsTx(tx, { companyId: w.companyId, keptId: kept, duplicateId: dup })
@@ -170,7 +180,7 @@ describe("stock-item merge and unmerge", () => {
       expect(await row(w, second, dup)).toBeNull();
 
       await db.transaction((tx) =>
-        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot: before as never })
+        restoreInventoryRowsTx(tx, { companyId: w.companyId, stockItemIds: [kept, dup], snapshot })
       );
       expect(await row(w, w.locationId, kept)).toEqual({ q: 2, rate: 2, value: 4 });
       expect(await row(w, w.locationId, dup)).toEqual({ q: 3, rate: 3, value: 9 });

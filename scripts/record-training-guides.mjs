@@ -730,7 +730,9 @@ async function recordOne(page, id, tour) {
         requiresReview: true, source: "disposable Phase 7 fixture",
       };
     } finally {
-      await page.evaluate(() => document.getElementById("training-recording-layer")?.remove()).catch(() => {});
+      await page.evaluate(() => document.getElementById("training-recording-layer")?.remove()).catch(() => {
+        // The page may already be closed; the overlay goes with it.
+      });
       await fs.rm(framesDir, { recursive: true, force: true });
       await fs.rm(clipsDir, { recursive: true, force: true });
     }

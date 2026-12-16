@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
 import { REVIEWED_IMPORT_PAYABLES } from "../scripts/reclassify-factory-import-payables-20261015";
 import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
+import { defined } from "@shared/defined";
 
 // The repair script itself runs in tests/repair-abo-jaber-script.test.ts and the
 // operational views' exclusion of its journals in
@@ -27,7 +28,10 @@ describe("ABO JABER: zero balance by source-verified attribution, not by masking
   });
 
   it("produces a balanced EUR voucher and leaves source liabilities untouched", () => {
-    const row = jaber.find((x) => x.container === 153)!;
+    const row = defined(
+      jaber.find((x) => x.container === 153),
+      "jaber entry with container === 153"
+    );
     const request = buildFactoryVoucherRequest({
       companyId: 12,
       voucherType: "Journal",

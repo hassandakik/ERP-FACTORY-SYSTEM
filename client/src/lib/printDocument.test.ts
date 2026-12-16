@@ -7,7 +7,10 @@ import { printDocument } from "./printDocument";
 
 function fakeWindow(readyState: DocumentReadyState = "loading") {
   const listeners: Record<string, () => void> = {};
-  const win = {
+  // The members printDocument reads from the opened window.
+  const win: Pick<Window, "focus" | "print" | "close" | "addEventListener"> & {
+    document: Pick<Document, "write" | "close" | "readyState">;
+  } = {
     document: { write: vi.fn(), close: vi.fn(), readyState },
     focus: vi.fn(),
     print: vi.fn(),
@@ -31,7 +34,7 @@ describe("printDocument", () => {
 
   it("writes the HTML unchanged and prints once the window has loaded", () => {
     const { win, fireLoad } = fakeWindow();
-    const open = vi.spyOn(window, "open").mockReturnValue(win as never);
+    const open = vi.spyOn(window, "open").mockReturnValue(win as Window);
 
     const result = printDocument("<html><body>Report</body></html>", { features: "width=900,height=700" });
 
@@ -51,7 +54,7 @@ describe("printDocument", () => {
 
   it("prints after the fallback delay when no load event arrives", () => {
     const { win } = fakeWindow();
-    vi.spyOn(window, "open").mockReturnValue(win as never);
+    vi.spyOn(window, "open").mockReturnValue(win as Window);
 
     printDocument("<p>Statement</p>", { fallbackMs: 600 });
     vi.advanceTimersByTime(599);
@@ -62,7 +65,7 @@ describe("printDocument", () => {
 
   it("prints straight away when the written document is already complete", () => {
     const { win } = fakeWindow("complete");
-    vi.spyOn(window, "open").mockReturnValue(win as never);
+    vi.spyOn(window, "open").mockReturnValue(win as Window);
 
     printDocument("<p>Done</p>");
     vi.advanceTimersByTime(0);
@@ -71,7 +74,7 @@ describe("printDocument", () => {
 
   it("closes a one-off document once the print dialog returns", () => {
     const { win, fireLoad } = fakeWindow();
-    vi.spyOn(window, "open").mockReturnValue(win as never);
+    vi.spyOn(window, "open").mockReturnValue(win as Window);
 
     printDocument("<p>Waste Disposal Record</p>", { closeAfterPrint: true });
     expect(win.close).not.toHaveBeenCalled();
@@ -82,7 +85,7 @@ describe("printDocument", () => {
 
   it("only opens the window when the HTML prints itself", () => {
     const { win, fireLoad } = fakeWindow();
-    vi.spyOn(window, "open").mockReturnValue(win as never);
+    vi.spyOn(window, "open").mockReturnValue(win as Window);
 
     printDocument("<script>window.onload=()=>window.print();</script>", { print: false });
     fireLoad();

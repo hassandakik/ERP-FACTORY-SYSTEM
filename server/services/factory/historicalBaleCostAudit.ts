@@ -127,6 +127,16 @@ type DetailRow = {
   review_group: HistoricalBaleAuditGroup;
 };
 
+type OrderRow = {
+  order_id: number;
+  order_status: string;
+  invoice_number: string | null;
+  container_number: string | null;
+  review_group: HistoricalBaleAuditGroup;
+  bale_count: number;
+  nominal_difference: string;
+};
+
 export async function historicalBaleCostAuditPreview(
   companyId: number,
   options: { group?: HistoricalBaleAuditGroup; orderId?: number; limit?: number; offset?: number } = {}
@@ -137,7 +147,7 @@ export async function historicalBaleCostAuditPreview(
   const orderId = options.orderId ?? null;
 
   const [summaryRows, detailRows, ordersRows] = await Promise.all([
-    db.execute(sql`
+    db.execute<SummaryRow>(sql`
       ${candidateSet(companyId)}
       SELECT review_group,
              COUNT(*)::int AS bale_count,
@@ -147,7 +157,7 @@ export async function historicalBaleCostAuditPreview(
              SUM(current_catalogue_price)::text AS current_catalogue_basis
         FROM classified GROUP BY review_group ORDER BY review_group
     `),
-    db.execute(sql`
+    db.execute<DetailRow>(sql`
       ${candidateSet(companyId)}
       SELECT id, reference_number, article_code, status,
              weight_kg::text AS weight_kg,
@@ -164,7 +174,7 @@ export async function historicalBaleCostAuditPreview(
        ORDER BY order_id NULLS LAST, id
        LIMIT ${limit} OFFSET ${offset}
     `),
-    db.execute(sql`
+    db.execute<OrderRow>(sql`
       ${candidateSet(companyId)}
       SELECT order_id, order_status, invoice_number, container_number,
              review_group, COUNT(*)::int AS bale_count,
@@ -182,17 +192,9 @@ export async function historicalBaleCostAuditPreview(
     readOnly: true,
     valuationBasis: "current-catalogue-only-NOT-historical-price-at-sale",
     warning: "Nominal differences are screening estimates, not approved historical cost or journal adjustments.",
-    summary: summaryRows.rows as unknown as SummaryRow[],
-    orders: ordersRows.rows as unknown as Array<{
-      order_id: number;
-      order_status: string;
-      invoice_number: string | null;
-      container_number: string | null;
-      review_group: HistoricalBaleAuditGroup;
-      bale_count: number;
-      nominal_difference: string;
-    }>,
-    details: detailRows.rows as unknown as DetailRow[],
+    summary: summaryRows.rows,
+    orders: ordersRows.rows,
+    details: detailRows.rows,
     limit,
     offset,
     group,

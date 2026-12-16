@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const dbStub = vi.hoisted(() => ({
+  /** The `db.select(fields)` builder the helper's reads go through. */
+  select: vi.fn<(fields?: Record<string, unknown>) => unknown>(),
+}));
+
 vi.mock("../server/db", () => ({
   db: {
-    select: vi.fn(),
+    select: (fields?: Record<string, unknown>) => dbStub.select(fields),
   },
 }));
 
@@ -21,7 +26,6 @@ vi.mock("../server/lib/logger", () => ({
 
 import { companies, locations, stockItems } from "@shared/schema";
 
-import { db } from "../server/db";
 import { generateTransferImageBuffer } from "../server/helpers/generateTransferImage";
 import { sendTransferWhatsApp } from "../server/helpers/sendTransferWhatsApp";
 import { sendWhatsAppFileToChatIdPos, sendWhatsAppTextToChatIdPos } from "../server/services/whatsappService";
@@ -46,32 +50,29 @@ function stubDatabase(options: {
 }) {
   const requestedLocationIds: number[] = [];
 
-  vi.mocked(db.select).mockImplementation(
-    (fields?: Record<string, unknown>) =>
-      ({
-        from: (table: unknown) => ({
-          where: (condition: unknown) => {
-            if (table === locations) {
-              // Drizzle hides the bound id inside the condition, so recover it
-              // from the serialized comparison rather than guessing.
-              const id = extractComparedId(condition);
-              requestedLocationIds.push(id);
-              const row = options.locationRows[id];
-              return Promise.resolve(row ? [row] : []);
-            }
-            if (table === companies) {
-              return Promise.resolve([{ transferWaGroupChatId: options.companyGroupChatId ?? null }]);
-            }
-            if (table === stockItems) {
-              return Promise.resolve([{ id: 5, name: "Bale Wrap", uom: "kg" }]);
-            }
-            throw new Error(`Unexpected table read in sendTransferWhatsApp: ${String(table)}`);
-          },
-        }),
-        // `fields` is unused by the stub but kept so the call shape matches.
-        _fields: fields,
-      }) as never
-  );
+  dbStub.select.mockImplementation((fields?: Record<string, unknown>) => ({
+    from: (table: unknown) => ({
+      where: (condition: unknown) => {
+        if (table === locations) {
+          // Drizzle hides the bound id inside the condition, so recover it
+          // from the serialized comparison rather than guessing.
+          const id = extractComparedId(condition);
+          requestedLocationIds.push(id);
+          const row = options.locationRows[id];
+          return Promise.resolve(row ? [row] : []);
+        }
+        if (table === companies) {
+          return Promise.resolve([{ transferWaGroupChatId: options.companyGroupChatId ?? null }]);
+        }
+        if (table === stockItems) {
+          return Promise.resolve([{ id: 5, name: "Bale Wrap", uom: "kg" }]);
+        }
+        throw new Error(`Unexpected table read in sendTransferWhatsApp: ${String(table)}`);
+      },
+    }),
+    // `fields` is unused by the stub but kept so the call shape matches.
+    _fields: fields,
+  }));
 
   return { requestedLocationIds };
 }
@@ -102,8 +103,8 @@ function transferOptions(overrides: Partial<Parameters<typeof sendTransferWhatsA
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(generateTransferImageBuffer).mockResolvedValue(Buffer.from("png"));
-  vi.mocked(sendWhatsAppFileToChatIdPos).mockResolvedValue({ success: true } as never);
-  vi.mocked(sendWhatsAppTextToChatIdPos).mockResolvedValue({ success: true } as never);
+  vi.mocked(sendWhatsAppFileToChatIdPos).mockResolvedValue({ success: true });
+  vi.mocked(sendWhatsAppTextToChatIdPos).mockResolvedValue({ success: true });
 });
 
 describe("POS transfer WhatsApp routing", () => {

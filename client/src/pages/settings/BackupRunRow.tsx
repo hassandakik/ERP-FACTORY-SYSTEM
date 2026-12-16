@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { BackupRun } from "./ExportCenterTypes";
 import { fmtBytes, fmtTime, runTypeLabel, runTypeBadgeClass } from "./ExportCenterHelpers";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RunRow({ run }: { run: BackupRun }) {
   const { toast } = useToast();
@@ -15,7 +16,7 @@ export function RunRow({ run }: { run: BackupRun }) {
     try {
       await apiRequest("POST", `/api/export/retry-email/${run.id}`);
       toast({ title: "Retry requested", description: "System will attempt to re-send the email shortly." });
-      qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
     } catch (e) {
       toast({ variant: "destructive", title: "Retry failed", description: getErrorDetails(e).message });
     }
@@ -25,7 +26,7 @@ export function RunRow({ run }: { run: BackupRun }) {
     try {
       await apiRequest("POST", `/api/export/retry-whatsapp/${run.id}`);
       toast({ title: "Retry requested", description: "System will attempt to re-send via WhatsApp shortly." });
-      qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
     } catch (e) {
       toast({ variant: "destructive", title: "Retry failed", description: getErrorDetails(e).message });
     }
@@ -77,7 +78,7 @@ export function RunRow({ run }: { run: BackupRun }) {
             <Mail className={`h-3 w-3 ${run.emailSuccess ? "text-success-soft-foreground" : "text-destructive"}`} />
             <span>Email: {run.emailSuccess ? "Sent" : "Failed"}</span>
             {!run.emailSuccess && !isRunning && (
-              <button onClick={retryEmail} className="text-primary hover:underline font-medium ms-1">
+              <button onClick={voidAsync(retryEmail)} className="text-primary hover:underline font-medium ms-1">
                 Retry
               </button>
             )}
@@ -92,7 +93,7 @@ export function RunRow({ run }: { run: BackupRun }) {
             />
             <span>WhatsApp: {run.whatsappSuccess ? "Sent" : "Failed"}</span>
             {!run.whatsappSuccess && !isRunning && (
-              <button onClick={retryWhatsApp} className="text-primary hover:underline font-medium ms-1">
+              <button onClick={voidAsync(retryWhatsApp)} className="text-primary hover:underline font-medium ms-1">
                 Retry
               </button>
             )}

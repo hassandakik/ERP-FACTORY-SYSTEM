@@ -115,6 +115,21 @@ function sortedDemandByCustomer(demand: OptimizerDemandRow[]) {
   );
 }
 
+/** Free stock per article code, summing rows of the same article. */
+function freeStockByArticle(stock: OptimizerStockRow[]): Map<string, { productName: string; qty: number }> {
+  const available = new Map<string, { productName: string; qty: number }>();
+  for (const row of stock) {
+    const qty = asNonNegativeInteger(row.availableQty);
+    if (qty <= 0 || !row.articleCode) continue;
+    const existing = available.get(row.articleCode);
+    available.set(row.articleCode, {
+      productName: row.productName || existing?.productName || row.articleCode,
+      qty: (existing?.qty ?? 0) + qty,
+    });
+  }
+  return available;
+}
+
 /**
  * Builds the recommended container layout from current free stock and open
  * customer demand. Returns a suggestion only - no plan is written.
@@ -126,16 +141,7 @@ export function buildContainerOptimizationPlan(input: {
 }): ContainerOptimizationPlan {
   const capacity = normalizeContainerCapacity(input.capacityBales);
 
-  const available = new Map<string, { productName: string; qty: number }>();
-  for (const row of input.stock) {
-    const qty = asNonNegativeInteger(row.availableQty);
-    if (qty <= 0 || !row.articleCode) continue;
-    const existing = available.get(row.articleCode);
-    available.set(row.articleCode, {
-      productName: row.productName || existing?.productName || row.articleCode,
-      qty: (existing?.qty ?? 0) + qty,
-    });
-  }
+  const available = freeStockByArticle(input.stock);
 
   const containers: SuggestedContainer[] = [];
   const tails: SuggestedLine[] = [];
@@ -150,11 +156,11 @@ export function buildContainerOptimizationPlan(input: {
     for (const line of customer.lines) {
       const stock = available.get(line.articleCode);
       const take = Math.min(line.qty, stock?.qty ?? 0);
-      if (take > 0) {
+      if (take > 0 && stock) {
         servable.push({ articleCode: line.articleCode, productName: line.productName, qty: take });
         available.set(line.articleCode, {
-          productName: stock!.productName,
-          qty: stock!.qty - take,
+          productName: stock.productName,
+          qty: stock.qty - take,
         });
       }
       if (take < line.qty) {

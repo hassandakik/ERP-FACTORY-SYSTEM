@@ -61,8 +61,8 @@ export default function HistoricalAccounting() {
                 className="w-full"
                 disabled={report.isFetching}
                 onClick={() => {
-                  report.refetch();
-                  if (section === "stock" && asOf) stock.refetch();
+                  void report.refetch();
+                  if (section === "stock" && asOf) void stock.refetch();
                 }}
               >
                 Refresh historical evidence
@@ -164,7 +164,7 @@ export default function HistoricalAccounting() {
                   posted vouchers effective by the selected date; retired vouchers are excluded under the canonical
                   ledger policy.
                 </p>
-                <HistoricalTrialBalanceTable accounts={accounts} />
+                <HistoricalTrialBalanceTable accounts={accounts} scope={selected.companyId + "|" + from + "|" + asOf} />
               </CardContent>
             </Card>
           )}

@@ -7,11 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import type { RecordedCostSummary } from "@/lib/recordedMixBatchCost";
-import type { FactoryMixBatch } from "@shared/schema";
-import type { StoredMixBatchSource } from "./editMixBatchSources";
+import type { EditableMixBatch, StoredMixBatchSource } from "./editMixBatchSources";
 
 interface MixBatchRecordedDetailsDialogProps {
-  batch: FactoryMixBatch | null;
+  batch: EditableMixBatch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   hideCosts: boolean;

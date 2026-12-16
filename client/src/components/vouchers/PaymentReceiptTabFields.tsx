@@ -11,6 +11,26 @@ import type { PaymentReceiptTabProps } from "./PaymentReceiptTab";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { PaymentReceiptSourceAccountFields } from "./PaymentReceiptSourceAccountFields";
 
+function PaymentReceiptValidationMessages({ m }: { m: PaymentReceiptTabModel }) {
+  if (!m.showValidation || !(m.missingAccount || m.missingEntries)) return null;
+  return (
+    <div className="flex flex-col gap-1" data-testid="voucher-validation">
+      {m.missingAccount && (
+        <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>{m.accountLabel} account is required</span>
+        </div>
+      )}
+      {!m.missingAccount && m.missingEntries && (
+        <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>Add at least one entry with an amount</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PaymentReceiptTabFields({
   m,
   paymentAccountId,
@@ -117,9 +137,9 @@ export function PaymentReceiptTabFields({
         )}
       />
 
-      {m.isFxPayment && (
+      {m.isFxPayment && fxWallet && (
         <FxWalletPaymentSection
-          fxWallet={fxWallet!}
+          fxWallet={fxWallet}
           directEurPayment={m.directEurPayment}
           showPayoutToggle={entries[0]?.accountType === "factorySupplier"}
           fxPayoutCurrency={fxPayoutCurrency}
@@ -170,22 +190,7 @@ export function PaymentReceiptTabFields({
         isAutoCreating={isAutoCreating}
       />
       {/* ── Validation — held back until the form has been touched or submitted ── */}
-      {m.showValidation && (m.missingAccount || m.missingEntries) && (
-        <div className="flex flex-col gap-1" data-testid="voucher-validation">
-          {m.missingAccount && (
-            <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>{m.accountLabel} account is required</span>
-            </div>
-          )}
-          {!m.missingAccount && m.missingEntries && (
-            <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Add at least one entry with an amount</span>
-            </div>
-          )}
-        </div>
-      )}
+      <PaymentReceiptValidationMessages m={m} />
       {/* ── Notes (collapsible) ── */}
       <Collapsible open={m.notesOpen} onOpenChange={m.setNotesOpen}>
         <div className="flex items-center justify-between gap-2">

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -144,7 +145,9 @@ describe("FormDialog pattern", () => {
     expect(screen.getByTestId("button-save-item").textContent).toContain("Saving…");
     expect((screen.getByTestId("button-cancel-item") as HTMLButtonElement).disabled).toBe(true);
     // A second click while pending does nothing.
-    fireEvent.submit(screen.getByTestId("button-save-item").closest("form")!);
+    fireEvent.submit(
+      defined(screen.getByTestId("button-save-item").closest("form"), "...d('button-save-item').closest('form')")
+    );
     await act(async () => release());
     expect(onSubmit).toHaveBeenCalledTimes(1);
 

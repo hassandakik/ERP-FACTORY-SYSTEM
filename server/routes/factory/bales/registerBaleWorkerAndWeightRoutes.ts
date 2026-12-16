@@ -18,6 +18,7 @@ import {
   factoryBaleProductionAttributions,
 } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerBaleWorkerAndWeightRoutes(app: Express) {
   app.patch(
@@ -213,8 +214,8 @@ export function registerBaleWorkerAndWeightRoutes(app: Express) {
           };
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_bales",

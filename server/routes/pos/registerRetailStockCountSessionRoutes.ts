@@ -1,8 +1,9 @@
+import { scanSchema } from "./scanSchema";
 // Extracted from ./retailStockCountRoutes.ts
-import type { Express, Request, Response } from "express";
-import { and, eq, inArray } from "drizzle-orm";
+import type { Express, Request } from "express";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { retailProductVariants, retailProducts, retailStockCountSessions } from "@shared/schema";
+import { retailProductVariants, retailProducts } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -15,13 +16,19 @@ import {
   loadRetailStockCountSession,
   loadRetailStockCountVarianceReport,
   recordRetailStockCountEntry,
-  RetailStockCountConflictError,
-  RetailStockCountValidationError,
   startRetailStockCountSession,
 } from "../../services/retail/retail-stock-count/retailStockCount";
 import { retailStockCountHistoryContract } from "@shared/retailStockCountHistoryHeaders";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
+import {
+  respondStockCountError,
+  requireStockCountSessionCompany,
+} from "../../services/pos/requireStockCountSessionCompany";
+export {
+  respondStockCountError,
+  requireStockCountSessionCompany,
+} from "../../services/pos/requireStockCountSessionCompany";
 
 const createSchema = z.strictObject({
   locationId: z.coerce.number().int().positive(),
@@ -29,18 +36,6 @@ const createSchema = z.strictObject({
   includeAllVariants: z.boolean().optional(),
   startNow: z.boolean().optional(),
 });
-
-const scanSchema = z
-  .strictObject({
-    barcode: z.string().trim().min(1).max(191).optional(),
-    variantId: z.coerce.number().int().positive().optional(),
-    quantity: z.coerce.number().finite().positive().optional(),
-    mode: z.enum(["increment", "set"]).optional(),
-    note: z.string().trim().max(1000).nullable().optional(),
-  })
-  .refine((value) => Boolean(value.barcode) || Boolean(value.variantId), {
-    message: "A barcode or variant is required",
-  });
 
 // Transitions with no required field may be posted with no body at all.
 export const sessionInput = <T extends z.ZodType>(body: T) =>
@@ -71,51 +66,6 @@ function sendCsv(res: Parameters<Parameters<Express["get"]>[1]>[1], name: string
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(csv);
-}
-
-export function respondStockCountError(res: Parameters<Parameters<Express["post"]>[1]>[1], error: unknown): void {
-  if (error instanceof RetailStockCountConflictError) {
-    res.status(409).json({ message: error.message, code: error.code, details: error.details });
-    return;
-  }
-  if (error instanceof RetailStockCountValidationError) {
-    res.status(400).json({ message: error.message });
-    return;
-  }
-  const message = getErrorMessage(error);
-  res.status(message.includes("not found") ? 404 : 400).json({ message });
-}
-
-// A session's location is fixed at creation. Check its stored identity before any
-// detail, scan, review, cancellation, or finalization uses a caller-supplied session ID.
-export async function requireStockCountSessionCompany(req: Request, res: Response) {
-  const companyId = await requireRetailCompany(req, res);
-  if (!companyId) return null;
-  const scope = await requireRetailLocationScope(req, res, companyId);
-  if (!scope) return null;
-  const sessionId = Number(req.params.id);
-  if (!Number.isSafeInteger(sessionId) || sessionId <= 0 || sessionId > 2147483647) {
-    res.status(400).json({ message: "Invalid session" });
-    return null;
-  }
-  if (scope.locations) {
-    const [session] = await db
-      .select({ id: retailStockCountSessions.id })
-      .from(retailStockCountSessions)
-      .where(
-        and(
-          eq(retailStockCountSessions.companyId, companyId),
-          eq(retailStockCountSessions.id, sessionId),
-          inArray(retailStockCountSessions.locationId, scope.locations)
-        )
-      )
-      .limit(1);
-    if (!session) {
-      res.status(404).json({ message: "Stock count session not found" });
-      return null;
-    }
-  }
-  return companyId;
 }
 
 export function registerRetailStockCountSessionRoutes(app: Express) {
@@ -200,11 +150,7 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       if (!scope) return;
       const sessions = await loadCountReportSessions(companyId, locationId, scope.locations, req, 200);
       if (req.query.format === "csv") {
-        return sendCsv(
-          res,
-          "retail-stock-counts",
-          toCsv(sessions as unknown as Array<Record<string, unknown>>, SESSION_COUNT_COLUMNS)
-        );
+        return sendCsv(res, "retail-stock-counts", toCsv(sessions, SESSION_COUNT_COLUMNS));
       }
       res.json({
         sessions,

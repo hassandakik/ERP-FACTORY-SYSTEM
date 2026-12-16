@@ -18,6 +18,7 @@ import { registerVoucherPurchaseEditRoutes, parseItemAmounts } from "./registerV
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { optionalNumeric, optionalText } from "./voucherWriteInputSchemas";
+import { getSessionUserId, getSessionCompanyId } from "../../lib/requestContext";
 
 /** adjustmentType is read by the exact stock adjustment layer on this path. */
 const updateAdjustmentInput = {
@@ -149,9 +150,9 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
           );
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId: getSessionCompanyId(req),
               action: "update",
               tableName: "vouchers",
               recordId: updatedRow.id,

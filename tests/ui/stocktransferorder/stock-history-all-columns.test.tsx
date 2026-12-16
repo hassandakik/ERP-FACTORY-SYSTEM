@@ -1,5 +1,6 @@
 /** Qualify each explicitly eligible field on the actual stock-history renderers.
  * Filters must not replace original financial totals or revision evidence. */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, within, waitFor, fireEvent } from "@testing-library/react";
 import { renderPage, type RenderedPage } from "../pageHarness";
@@ -115,7 +116,7 @@ async function history(costVisible: boolean) {
         }),
   });
   await expandGroup(page, "Clothing");
-  const grid = screen.getByRole("table").parentElement!;
+  const grid = defined(screen.getByRole("table").parentElement, "getByRole('table').parentElement");
   fireEvent.keyDown(grid, { key: "ArrowDown" });
   fireEvent.keyDown(grid, { key: "ArrowDown" });
   fireEvent.keyDown(grid, { key: "Enter" });
@@ -125,7 +126,7 @@ async function history(costVisible: boolean) {
 }
 it("qualifies all 13 monthly fields and all six incoming transaction fields without changing original totals", async () => {
   const { page, dialog } = await history(true);
-  const total = within(dialog).getByText("Total").closest("tr")!;
+  const total = defined(within(dialog).getByText("Total").closest("tr"), "...log).getByText('Total').closest('tr')");
   const originalTotal = total.textContent;
   for (const field of monthlyFields) {
     await choose(page, "transfer-movement-monthly", field);
@@ -135,10 +136,13 @@ it("qualifies all 13 monthly fields and all six incoming transaction fields with
     await clear(page, dialog);
     expect(within(dialog).getByText("January")).toBeInTheDocument();
   }
-  const row = within(dialog).getByText("February").closest("tr")!;
+  const row = defined(within(dialog).getByText("February").closest("tr"), "...).getByText('February').closest('tr')");
   await page.user.click(within(row).getAllByRole("cell")[4]);
   const detail = await screen.findByRole("dialog", { name: /Stock In.*February/ });
-  const footer = (await within(detail).findByText(/2 transactions/)).closest("tr")!;
+  const footer = defined(
+    (await within(detail).findByText(/2 transactions/)).closest("tr"),
+    "...Text(/2 transactions/)).closest('tr')"
+  );
   const originalDetail = footer.textContent;
   for (const field of detailFields) {
     await choose(page, "transfer-movement-detail", field);
@@ -152,10 +156,13 @@ it("qualifies all 13 monthly fields and all six incoming transaction fields with
 }, 60000);
 it("qualifies all outgoing fields using sales selling values rather than purchase cost", async () => {
   const { page, dialog } = await history(true);
-  const row = within(dialog).getByText("February").closest("tr")!;
+  const row = defined(within(dialog).getByText("February").closest("tr"), "...).getByText('February').closest('tr')");
   await page.user.click(within(row).getAllByRole("cell")[7]);
   const detail = await screen.findByRole("dialog", { name: /Stock Out.*February/ });
-  const footer = (await within(detail).findByText(/2 transactions/)).closest("tr")!;
+  const footer = defined(
+    (await within(detail).findByText(/2 transactions/)).closest("tr"),
+    "...Text(/2 transactions/)).closest('tr')"
+  );
   const original = footer.textContent;
   expect(screen.queryByTestId("transfer-movement-detail-desktop-reference")).toBeNull();
   const fields: Field[] = [
@@ -182,7 +189,7 @@ it("does not offer redacted cost facets in either stock-history dialog", async (
     else expect(control).toBeInTheDocument();
   }
   await choose(page, "transfer-movement-monthly", ["inwardQty", "Stock In Qty", "30"]);
-  const row = within(dialog).getByText("February").closest("tr")!;
+  const row = defined(within(dialog).getByText("February").closest("tr"), "...).getByText('February').closest('tr')");
   await page.user.click(within(row).getAllByRole("cell")[4]);
   const detail = await screen.findByRole("dialog", { name: /Stock In.*February/ });
   await within(detail).findByText("ST-9");

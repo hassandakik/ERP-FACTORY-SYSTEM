@@ -49,8 +49,8 @@ export interface FactoryCostingConsistencyReport {
 
 function totalsEqual(left: unknown, right: unknown): boolean {
   return (
-    formatFactoryTotal(left as unknown as Parameters<typeof formatFactoryTotal>[0]) ===
-    formatFactoryTotal(right as unknown as Parameters<typeof formatFactoryTotal>[0])
+    formatFactoryTotal(left as Parameters<typeof formatFactoryTotal>[0]) ===
+    formatFactoryTotal(right as Parameters<typeof formatFactoryTotal>[0])
   );
 }
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => {
   const release = vi.fn();
   const query = vi.fn(async (text: string) => ({
-    rows: [] as any[],
+    rows: [] as unknown[],
     rowCount: text === "ROLLBACK" ? null : 0,
   }));
   const connect = vi.fn(async () => ({ query, release }));
@@ -201,7 +201,7 @@ describe("Failure-Mode Suite: Container Offload / Reverse / Re-offload Lifecycle
     beforeEach(() => {
       vi.clearAllMocks();
       harness.query.mockImplementation(async (text: string) => ({
-        rows: [] as any[],
+        rows: [] as unknown[],
         rowCount: text === "ROLLBACK" ? null : 0,
       }));
     });

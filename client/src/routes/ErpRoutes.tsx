@@ -1,15 +1,6 @@
 import { Switch, Route, Redirect } from "wouter";
 import { legacyErpIntercompanyPaymentDestination } from "@/pages/intercompany/intercompanyLegacyNavigation";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
-const LinkedTradesEditor = lazy(() => import("@/pages/intercompany/LinkedTradesEditor"));
-const IntercompanyLifecycle = lazy(() => import("@/pages/intercompany/IntercompanyLifecycle"));
-const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
-const ErpHelpTraining = lazy(() =>
-  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
-);
-const TicketManagement = lazy(() => import("@/pages/ticket-management/TicketManagement"));
-const BulkStockCorrection = lazy(() => import("@/pages/bulk-stock-correction/BulkStockCorrection"));
-const ErpSupplierReturns = lazy(() => import("@/pages/factory/supplier-returns/FactorySupplierReturns"));
 import { useErpRouteGuards, type ErpRouteUser, type RouteComponent } from "./useErpRouteGuards";
 import {
   AICommandCenter,
@@ -65,6 +56,16 @@ import {
   Vouchers,
 } from "@/lazyPages";
 import { erpStockReportAndAdminRoutes } from "./erpStockReportAndAdminRoutes";
+import { renderRoute } from "./posTrackingRedirect";
+const LinkedTradesEditor = lazy(() => import("@/pages/intercompany/LinkedTradesEditor"));
+const IntercompanyLifecycle = lazy(() => import("@/pages/intercompany/IntercompanyLifecycle"));
+const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
+const ErpHelpTraining = lazy(() =>
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.ErpHelpTraining }))
+);
+const TicketManagement = lazy(() => import("@/pages/ticket-management/TicketManagement"));
+const BulkStockCorrection = lazy(() => import("@/pages/bulk-stock-correction/BulkStockCorrection"));
+const ErpSupplierReturns = lazy(() => import("@/pages/factory/supplier-returns/FactorySupplierReturns"));
 
 interface ErpRoutesProps {
   user: ErpRouteUser;
@@ -88,13 +89,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {R("/supplier-returns", canAccess("suppliers"), ErpSupplierReturns)}
       {R("/bulk-stock-correction", canAccess("vouchers"), BulkStockCorrection)}
 
-      {canAccess("pos") ? (
-        <Route path="/pos">{() => <POSPage />}</Route>
-      ) : (
-        <Route path="/pos">
-          <Redirect replace to="/tracking" />
-        </Route>
-      )}
+      {canAccess("pos") ? <Route path="/pos">{() => <POSPage />}</Route> : renderRoute()}
       {canAccess("pos") ? (
         <Route path="/pos/edit/:id">{(params) => <POS editVoucherId={params.id} />}</Route>
       ) : (
@@ -194,7 +189,7 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
       {R("/ai-command-center", true, AICommandCenter)}
       {G("/pos-import", "pos", POSImport)}
       <Route path="/agents" component={Agents} />
-      {canAccess("accounts") && effectiveRole !== "POS" && <Route path="/global-ledger" component={GlobalLedger} />}
+      {G("/global-ledger", "accounts", GlobalLedger)}
       {G("/analytics", "analytics", Analytics)}
 
       {R("/accounts/historical-openings", canAccess("accounts"), HistoricalOpenings)}

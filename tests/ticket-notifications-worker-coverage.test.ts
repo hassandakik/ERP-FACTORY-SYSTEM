@@ -9,9 +9,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const providers = vi.hoisted(() => ({
-  sendMail: vi.fn(async () => ({ messageId: "m-1" })),
+  sendMail: vi.fn<(mail: { subject: string; text?: string }) => Promise<{ messageId: string }>>(async () => ({
+    messageId: "m-1",
+  })),
   close: vi.fn(),
-  sendWhatsAppTextToChatId: vi.fn(async () => ({ success: true }) as { success: boolean; error?: string }),
+  sendWhatsAppTextToChatId: vi.fn<(chatId: string, text: string) => Promise<{ success: boolean; error?: string }>>(
+    async () => ({ success: true })
+  ),
   failNextQuery: false,
 }));
 
@@ -40,7 +44,10 @@ vi.mock("../server/db", async (importOriginal) => {
 });
 
 import { pool } from "../server/db";
-import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/scheduler/ticketNotifications";
+import {
+  enqueueTicketOverdueReminders,
+  runTicketNotificationTick,
+} from "../server/services/scheduler/ticketNotifications";
 import { ticketDestinationUrl } from "../server/services/scheduler/ticketNotificationPolicy";
 
 const TAG = `tnc${Date.now().toString(36)}`;
@@ -221,7 +228,7 @@ describe("ticket notification worker", () => {
     ]);
     expect(inbox.rows[0]).toMatchObject({ event_type: "TICKET_CREATED" });
     expect(providers.sendMail).toHaveBeenCalledTimes(1);
-    const [chatId, text] = providers.sendWhatsAppTextToChatId.mock.calls[0] as unknown as [string, string];
+    const [chatId, text] = providers.sendWhatsAppTextToChatId.mock.calls[0];
     expect(chatId).toBe("243810000001@c.us");
     expect(text).toContain("assigned to you");
     // support_tickets.id comes back from node-postgres as a bigint string; the deep link
@@ -240,10 +247,10 @@ describe("ticket notification worker", () => {
       await addEvent(ticketId, "ticket_created", users.creator);
       await tick();
       const number = `${TAG}-${ticketSeq}`;
-      const [, text] = providers.sendWhatsAppTextToChatId.mock.calls[0] as unknown as [string, string];
+      const [, text] = providers.sendWhatsAppTextToChatId.mock.calls[0];
       expect(text).toContain(`تم إسناد التذكرة ${number} إليك.`);
       expect(text).toContain(`https://erp.example.test/tickets?ticketId=${ticketId}`);
-      const mail = (providers.sendMail.mock.calls[0] as unknown as [{ subject: string; text?: string }])[0];
+      const mail = providers.sendMail.mock.calls[0][0];
       expect(mail.subject).toBe(`التذكرة ${number}`);
       // The in-app row stays English: it is stored once and read later.
       const inbox = await pool.query("SELECT title FROM notifications WHERE entity_id=$1 AND company_id=$2", [

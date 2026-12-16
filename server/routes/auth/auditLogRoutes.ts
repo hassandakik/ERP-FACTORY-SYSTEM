@@ -11,6 +11,7 @@ import { auditLog, companies, factoryUserProfiles, stockTransferRevisionItems, u
 import { and, desc, eq, gte, lte, or, sql } from "drizzle-orm";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { formatAuditRow, type FormattedAuditRow } from "./auditLogRoutesHelpers";
+import { defined } from "@shared/defined";
 
 function summarizeChanges(changes: unknown): string | null {
   if (!changes || typeof changes !== "object" || Array.isArray(changes)) return null;
@@ -87,6 +88,19 @@ async function enrichHistoricalAuditDetail(detail: FormattedAuditRow): Promise<F
   };
 }
 
+/** Matches the search text against reference, user, module and action, ignoring punctuation. */
+function auditSearchCondition(search: string) {
+  return defined(
+    or(
+      punctuationInsensitiveSearch(auditLog.recordIdentifier, search),
+      punctuationInsensitiveSearch(auditLog.username, search),
+      punctuationInsensitiveSearch(auditLog.tableName, search),
+      punctuationInsensitiveSearch(auditLog.action, search)
+    ),
+    "search condition"
+  );
+}
+
 export function registerAuthAuditLogRoutes(app: Express) {
   app.get("/api/audit-log", requireAuth, requireExportAccess("exp_audit_log"), async (req, res) => {
     try {
@@ -138,14 +152,7 @@ export function registerAuthAuditLogRoutes(app: Express) {
       }
       if (query.search?.trim()) {
         const search = query.search.trim();
-        filterConditions.push(
-          or(
-            punctuationInsensitiveSearch(auditLog.recordIdentifier, search),
-            punctuationInsensitiveSearch(auditLog.username, search),
-            punctuationInsensitiveSearch(auditLog.tableName, search),
-            punctuationInsensitiveSearch(auditLog.action, search)
-          )!
-        );
+        filterConditions.push(auditSearchCondition(search));
       }
 
       const selection = {

@@ -9,9 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-// @ts-expect-error -- plain .mjs module without type declarations
 import { scanSource } from "../scripts/lib/raw-sql-scanner.mjs";
-// @ts-expect-error -- plain .mjs module without type declarations
 import { validateAllowlist, SCAN_ROOTS } from "../scripts/lib/raw-sql-allowlist.mjs";
 
 type Finding = {

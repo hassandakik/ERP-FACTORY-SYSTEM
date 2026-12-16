@@ -202,7 +202,7 @@ function topicsIntersect(
 }
 
 export function entryMatchesInvalidation(
-  entry: ReadMicrocacheEntry,
+  entry: Pick<ReadMicrocacheEntry, "scope">,
   invalidation: ReadMicrocacheInvalidation
 ): boolean {
   if (invalidation.companyIds?.length) {

@@ -8,7 +8,7 @@ export const ADMIN_ROLES = ["Admin", "Developer"] as const;
 
 export const APPLY_AUTHORIZATION_KIND = "HISTORICAL_REPLAY_V8_APPLY_AUTHORIZATION" as const;
 
-export interface HistoricalReplayApplyAuthorizationPayload {
+export type HistoricalReplayApplyAuthorizationPayload = {
   kind: typeof APPLY_AUTHORIZATION_KIND;
   companyId: number;
   userId: string;
@@ -18,7 +18,7 @@ export interface HistoricalReplayApplyAuthorizationPayload {
   confirmationTokenHash: string;
   issuedAt: number;
   expiresAt: number;
-}
+};
 
 export interface LatestReplayRow {
   id: number;

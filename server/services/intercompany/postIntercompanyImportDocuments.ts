@@ -24,6 +24,7 @@ import {
   sourcePurchaseNarration,
   type PostIntercompanyImportDocumentsArgs,
 } from "./intercompanyImportVoucherLines";
+import { defined } from "@shared/defined";
 
 export async function postIntercompanyImportDocuments(
   {
@@ -133,7 +134,7 @@ export async function postIntercompanyImportDocuments(
       description: destinationPurchaseNarration(plan.containerNumber, external.code),
       lines: destinationContainerGitPostingLines({
         goodsInTransitLedgerAccountId: acct.git,
-        propertiesSupplierId: policy.destinationSupplierId!,
+        propertiesSupplierId: defined(policy.destinationSupplierId, "policy destinationSupplierId"),
         confirmedLandedCost: plan.landedTotal,
         sourceCompanyName: source.name,
       }),
@@ -146,7 +147,7 @@ export async function postIntercompanyImportDocuments(
         companyId: policy.destinationCompanyId,
         poNumber: targetPoNumber,
         containerId: physical.id,
-        supplierId: policy.destinationSupplierId!,
+        supplierId: defined(policy.destinationSupplierId, "policy destinationSupplierId"),
         voucherId: destVoucher.voucher.id,
         currency: "USD",
         itemsTotal: plan.goodsTotal,

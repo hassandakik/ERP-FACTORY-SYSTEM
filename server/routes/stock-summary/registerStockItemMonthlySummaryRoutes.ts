@@ -21,6 +21,7 @@ import {
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, sumMoney, toMoney } from "../../lib/money";
+import { buildMonthNames } from "./buildMonthNames";
 
 export const ZERO = new MoneyDecimal(0);
 
@@ -46,34 +47,9 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
       }
 
       // Initialize monthly data
-      const monthlyData: Array<{
-        month: number;
-        monthName: string;
-        inwardQty: number;
-        inwardValue: number;
-        outwardQty: number;
-        outwardValue: number;
-        soldQty: number;
-        soldValue: number;
-        soldRate: number;
-        closingQty: number;
-        closingValue: number;
-      }> = [];
+      const monthlyData: MonthlyStockSummary[] = [];
 
-      const monthNames = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-      ];
+      const monthNames = buildMonthNames();
 
       // Query all relevant transactions for this stock item in the year
       // 1. Container Offloads (Inwards) — use containerOffloadItems.totalValue (exact inventory value).
@@ -301,3 +277,17 @@ export function registerStockItemMonthlySummaryRoutes(app: Express) {
   });
   return {};
 }
+
+type MonthlyStockSummary = {
+  month: number;
+  monthName: string;
+  inwardQty: number;
+  inwardValue: number;
+  outwardQty: number;
+  outwardValue: number;
+  soldQty: number;
+  soldValue: number;
+  soldRate: number;
+  closingQty: number;
+  closingValue: number;
+};

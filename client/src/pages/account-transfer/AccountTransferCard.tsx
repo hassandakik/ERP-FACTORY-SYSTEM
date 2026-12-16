@@ -99,9 +99,8 @@ export function AccountTransferCard({
                       aria-label="Select all"
                       data-testid="checkbox-select-all"
                       ref={(el) => {
-                        if (el)
-                          (el as unknown as HTMLButtonElement & { indeterminate: boolean }).indeterminate =
-                            someChecked && !allChecked;
+                        // Radix renders a button; `indeterminate` is set as a plain expando property.
+                        if (el) Reflect.set(el, "indeterminate", someChecked && !allChecked);
                       }}
                     />
                   </th>

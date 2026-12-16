@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -46,7 +47,7 @@ function HeaderHarness({ total }: { total: number }) {
         isPosRole={false}
         locations={[]}
         selectedLocation={null}
-        setSelectedLocation={() => {}}
+        setSelectedLocation={() => undefined}
         paymentAccounts={accounts}
         settlementAccount={selection}
         setSettlementAccount={setSelection}
@@ -109,19 +110,25 @@ describe("retail POS single settlement", () => {
     expect(screen.getByText("Choose a customer to post credit")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose test customer" }));
     expect(submit.disabled).toBe(false);
-    expect(JSON.parse(screen.getByTestId("settlement").textContent!)).toEqual({
+    expect(
+      JSON.parse(defined(screen.getByTestId("settlement").textContent, "getByTestId('settlement').textContent"))
+    ).toEqual({
       method: "credit",
       amount: 135,
       tenderedAmount: null,
     });
     rerender(<HeaderHarness total={95} />);
-    expect(JSON.parse(screen.getByTestId("settlement").textContent!).amount).toBe(95);
+    expect(
+      JSON.parse(defined(screen.getByTestId("settlement").textContent, "getByTestId('settlement').textContent")).amount
+    ).toBe(95);
     fireEvent.click(screen.getByRole("button", { name: "Clear customer" }));
     expect(submit.disabled).toBe(true);
     fireEvent.click(account);
     fireEvent.click(screen.getByRole("option", { name: "Main Cash" }));
     expect(submit.disabled).toBe(false);
-    expect(JSON.parse(screen.getByTestId("settlement").textContent!)).toEqual({
+    expect(
+      JSON.parse(defined(screen.getByTestId("settlement").textContent, "getByTestId('settlement').textContent"))
+    ).toEqual({
       method: "cash",
       amount: 95,
       tenderedAmount: 95,

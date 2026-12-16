@@ -32,6 +32,8 @@ import { customerService } from "../server/routes/customers/customerService";
 import { registerStatsNetProfitRoutes } from "../server/routes/stats/statsNetProfitRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import express, { type Request, type Response } from "express";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -50,25 +52,40 @@ function asCompany<T>(companyId: number, read: () => Promise<T>): Promise<T> {
   return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), read);
 }
 
-type Handler = (req: unknown, res: unknown, next?: () => void) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers.at(-1)!);
-      },
-  }
-) as never;
+const app = express();
 
-async function call(route: string, req: Record<string, unknown>) {
-  const handler = routes.get(route);
-  if (!handler) throw new Error(`route not registered: ${route}`);
+/** The part of Express's response the net position routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+  set(field: string, value?: string | string[]): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+}
+
+interface NetPositionAccount {
+  id?: number;
+  name: string;
+  code: string;
+  value: number;
+}
+/** The net position JSON the dashboard and factory net position routes answer with. */
+interface NetPositionBody {
+  forUs: { accounts: NetPositionAccount[] };
+  onUs: { accounts: NetPositionAccount[] };
+  notInLedger: { lines: unknown };
+  equity: unknown;
+  netPosition: number;
+  forUsTotal: number;
+  onUsTotal: number;
+  pendingTotal: number;
+  pendingOrders: unknown;
+}
+
+async function call(route: string, req: RequestDouble & { session: { currentCompanyId: number } }) {
+  const handler = routeHandler(app, route);
   let statusCode = 200;
-  let body: any;
-  const res = {
+  let body: unknown;
+  const res: JsonResponse = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -80,11 +97,16 @@ async function call(route: string, req: Record<string, unknown>) {
     set: () => res,
     setHeader: () => res,
   };
-  const { currentCompanyId } = req.session as { currentCompanyId: number };
-  await asCompany(currentCompanyId, async () =>
-    handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res)
-  );
-  return { statusCode, body };
+  const { currentCompanyId } = req.session;
+  const request: RequestDouble = {
+    params: {},
+    query: {},
+    headers: { "x-client-date": "2026-10-08" },
+    body: {},
+    ...req,
+  };
+  await asCompany(currentCompanyId, async () => handler(request as Request, res as Response, () => undefined));
+  return { statusCode, body: body as NetPositionBody };
 }
 
 let erp: number;
@@ -252,8 +274,11 @@ beforeAll(async () => {
     "2026-09-04"
   );
 
-  await pool.query(`INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
-    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`, [erp, workerId, advanceVoucher]);
+  await pool.query(
+    `INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
+    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`,
+    [erp, workerId, advanceVoucher]
+  );
 
   // ── Factory: a customer with an unposted invoice, a POS credit sale and a pending order ──
   const fCash = await ledger(factory, "FCASH", "Asset");
@@ -321,8 +346,8 @@ beforeAll(async () => {
     "2026-09-02"
   );
 
-  registerStatsNetProfitRoutes(fakeApp);
-  registerEmployeeNetPositionRoutes(fakeApp);
+  registerStatsNetProfitRoutes(app);
+  registerEmployeeNetPositionRoutes(app);
 }, 120_000);
 
 afterAll(async () => {
@@ -386,7 +411,8 @@ describe("net position party lines equal the engine", () => {
     // The CUST ledger is rolled into the customer, never listed on its own.
     expect(
       body.forUs.accounts.some(
-        (account: { id?: number }) => account.id === customerLedgerId && account.name.includes("Customer Account")
+        (account: { id?: number; name: string }) =>
+          account.id === customerLedgerId && account.name.includes("Customer Account")
       )
     ).toBe(false);
     // A current cache cannot be a historical memo either.
@@ -411,9 +437,10 @@ describe("net position party lines equal the engine", () => {
     expect(dashboard.statusCode).toBe(200);
     const excel = await asCompany(sp, () =>
       computeNetPositionFigures(
-        { session: { currentCompanyId: sp }, query: { toDate: AS_OF } } as Parameters<
-          typeof computeNetPositionFigures
-        >[0],
+        {
+          session: { currentCompanyId: sp } as NetPositionRequest["session"],
+          query: { toDate: AS_OF } as NetPositionRequest["query"],
+        } as NetPositionRequest,
         {} as Parameters<typeof computeNetPositionFigures>[1]
       )
     );
@@ -429,6 +456,8 @@ describe("net position party lines equal the engine", () => {
     }
   });
 });
+
+type NetPositionRequest = Parameters<typeof computeNetPositionFigures>[0];
 
 describe("the factory net position", () => {
   it("takes customers at their operational balance and factory suppliers from the engine, orders apart", async () => {

@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Printer } from "lucide-react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PrintBarcodesDialog({
   handleDoPrint,
@@ -109,7 +110,7 @@ export function PrintBarcodesDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleDoPrint}
+            onClick={voidAsync(handleDoPrint)}
             disabled={reprintLoading || reprintBales.length === 0}
             data-testid="button-reprint-confirm"
           >

@@ -147,7 +147,7 @@ export function registerWasteDispatchSubmitRoute(app: Express) {
                   .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
                 if (existing) {
                   erpStockItemId = existing.id;
-                  stockItemCache.set(itemCode, erpStockItemId!);
+                  stockItemCache.set(itemCode, erpStockItemId);
                 }
               }
               if (erpStockItemId) {

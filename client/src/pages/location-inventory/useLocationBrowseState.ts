@@ -59,7 +59,10 @@ export function useLocationSelection(companyId: number | undefined, filters: Fil
   const [location, setLocation] = useState<InventoryLocation | null>(null);
   const [group, setGroup] = useState<StockGroupSummary | null>(null);
   const [viewAllItems, setViewAllItems] = useLocationInventoryView<boolean>("viewAllItems", false);
-  const [showAllStock, setShowAllStock] = useLocationInventoryView("showAllStock", false);
+  const [showAllStock, setShowAllStock] = useLocationInventoryView(
+    "showAllStock",
+    () => new URLSearchParams(window.location.search).get("view") === "all-stock"
+  );
   const [showNegativeStock, setShowNegativeStock] = useLocationInventoryView("showNegativeStock", false);
   const [locationSearchTerm, setLocationSearchTerm] = useLocationInventoryView("locationSearchTerm", "");
 

@@ -80,12 +80,14 @@ export function useRenameLocationDialog(onLocationUpdated: (updated: InventoryLo
       setName,
       deduction,
       setDeduction,
-      onSave: () =>
+      onSave: () => {
+        if (!location) return;
         mutation.mutate({
-          id: location!.id,
+          id: location.id,
           name,
           supplierPartnerPayableDeductionPerQty: parseFloat(deduction),
-        }),
+        });
+      },
       isPending: mutation.isPending,
     },
   };

@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ProductTranslation {
   id: number;
@@ -99,9 +100,7 @@ export function BaleProductArabicEditBridge() {
       if (!target) {
         target = document.createElement("div");
         target.dataset.bilingualPencilFields = "true";
-        const footer = Array.from(nextDialog.querySelectorAll<HTMLElement>("div")).find(
-          (element) => element.className.includes("justify-end") && element.querySelector("button")
-        );
+        const footer = findDialogFooter(nextDialog);
         if (footer?.parentElement) footer.parentElement.insertBefore(target, footer);
         else nextDialog.appendChild(target);
       }
@@ -191,8 +190,9 @@ export function BaleProductArabicEditBridge() {
         savingRef.current = false;
       }
     };
-    document.addEventListener("click", captureSave, true);
-    return () => document.removeEventListener("click", captureSave, true);
+    const onClick = voidAsync(captureSave);
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
   }, [dialog, toast, canChangeExistingRecords]);
 
   if (!mountNode || !canChangeExistingRecords) return null;
@@ -226,5 +226,11 @@ export function BaleProductArabicEditBridge() {
       </div>
     </div>,
     mountNode
+  );
+}
+
+function findDialogFooter(nextDialog: HTMLElement) {
+  return Array.from(nextDialog.querySelectorAll<HTMLElement>("div")).find(
+    (element) => element.className.includes("justify-end") && element.querySelector("button")
   );
 }

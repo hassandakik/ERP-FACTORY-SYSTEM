@@ -23,6 +23,7 @@ import { getFactoryCompanyId, writeDaybookEntry } from "./advanceRouteHelpers";
 import { z } from "zod";
 import { emptyBody, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { registerAdvanceReconcileRoutes } from "./registerAdvanceReconcileRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const deleteAdvanceInput = {
   params: idParams,
@@ -166,8 +167,8 @@ export function registerAdvanceDeleteRoutes(app: Express) {
           });
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "delete",
               tableName: "factory_worker_advances",

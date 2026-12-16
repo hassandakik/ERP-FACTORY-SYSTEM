@@ -153,11 +153,11 @@ export function usePOSItemReplacementState() {
         description: `${displayQty(result.replacedQuantity)} qty replaced across ${result.updatedVoucherIds.length} sale${result.updatedVoucherIds.length === 1 ? "" : "s"}.`,
       });
       setReplaceQuantities({});
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/item-replacements/candidates"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/item-replacements/last-sold-price"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-query"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sales-report"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/item-replacements/candidates"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/item-replacements/last-sold-price"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-query"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sales-report"] });
       void refetchCandidates();
     },
     onError: (error: ClientErrorLike) => {

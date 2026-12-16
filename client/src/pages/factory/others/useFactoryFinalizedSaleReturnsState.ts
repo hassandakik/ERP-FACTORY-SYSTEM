@@ -1,4 +1,5 @@
 // Extracted from ./FactoryFinalizedSaleReturns.tsx
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -6,7 +7,7 @@ import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getFinalizedSaleReturnCopy, finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 
@@ -76,6 +77,37 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   return value as T;
 }
 
+async function readReturnHistory(companyId: number, signal: AbortSignal) {
+  const history = await readCompleteHistory<ReturnHistory>(
+    api + "/history",
+    companyId,
+    (row) =>
+      JSON.stringify([
+        row.returnBatch,
+        row.orderId,
+        row.invoiceNumber,
+        row.containerNumber,
+        row.articleCode,
+        row.productName,
+      ]),
+    signal
+  );
+  return history.items;
+}
+
+function groupBalesByArticle(bales: Bale[] | undefined, noArticle: string) {
+  const byArticle = new Map<string, { name: string; code: string; bales: Bale[] }>();
+  for (const bale of bales ?? []) {
+    const code = bale.articleCode || noArticle;
+    const name = bale.productName || code;
+    const key = code + ":" + name;
+    const group = byArticle.get(key) || { code, name, bales: [] };
+    group.bales.push(bale);
+    byArticle.set(key, group);
+  }
+  return [...byArticle.values()];
+}
+
 export function useFactoryFinalizedSaleReturnsState() {
   const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
@@ -109,22 +141,11 @@ export function useFactoryFinalizedSaleReturnsState() {
   });
   const historyQuery = useQuery<ReturnHistory[]>({
     queryKey: companyQueryKey(api + "/history", selectedCompany?.id, "complete-history"),
-    queryFn: async ({ signal }) => (await readCompleteHistory<ReturnHistory>(api + "/history", selectedCompany!.id, row => JSON.stringify([row.returnBatch, row.orderId, row.invoiceNumber, row.containerNumber, row.articleCode, row.productName]), signal)).items,
+    queryFn: ({ signal }) => readReturnHistory(defined(selectedCompany, "selected company").id, signal),
     enabled: !!selectedCompany?.id,
   });
 
-  const groups = useMemo(() => {
-    const byArticle = new Map<string, { name: string; code: string; bales: Bale[] }>();
-    for (const bale of detail?.bales ?? []) {
-      const code = bale.articleCode || copy.noArticle;
-      const name = bale.productName || code;
-      const key = code + ":" + name;
-      const group = byArticle.get(key) || { code, name, bales: [] };
-      group.bales.push(bale);
-      byArticle.set(key, group);
-    }
-    return [...byArticle.values()];
-  }, [detail?.bales, copy.noArticle]);
+  const groups = useMemo(() => groupBalesByArticle(detail?.bales, copy.noArticle), [detail?.bales, copy.noArticle]);
   const chosen = detail?.bales.filter((b) => selected.includes(b.baleId)) ?? [];
   const priced = chosen.reduce((value, bale) => value + Number(bale.priceUsed || 0), 0);
 
@@ -145,11 +166,11 @@ export function useFactoryFinalizedSaleReturnsState() {
       setSelected([]);
       setReason("");
       setConfirmed(false);
-      queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
-      queryClient.invalidateQueries({ queryKey: [api + "/history"] });
-      queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: [api + "/orders"] });
+      void queryClient.invalidateQueries({ queryKey: [api + "/history"] });
+      void queryClient.invalidateQueries({ queryKey: [api + "/orders/" + orderId] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       toast({ title: copy.postedToast, description: response.quantity + " " + copy.postedToastDetail });
     },
     onError: (e: Error) => toast({ title: copy.blockedToast, description: e.message, variant: "destructive" }),
@@ -172,7 +193,7 @@ export function useFactoryFinalizedSaleReturnsState() {
     result,
     invoices,
     detail,
-    history: historyQuery.isError ? [] : historyQuery.data ?? [],
+    history: historyQuery.isError ? [] : (historyQuery.data ?? []),
     historyQuery,
     groups,
     chosen,

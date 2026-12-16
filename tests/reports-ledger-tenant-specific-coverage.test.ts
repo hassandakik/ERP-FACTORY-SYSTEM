@@ -42,30 +42,45 @@ vi.mock("../server/db", () => {
 });
 
 import { registerReportsLedgerRoutes } from "../server/routes/reports/reportsLedgerRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
-type Handler = (req: unknown, res: unknown) => Promise<void>;
+function handler(path: string) {
+  return routeHandler(appWithRoutes(registerReportsLedgerRoutes), `GET ${path}`);
+}
 
-function handler(path: string): Handler {
-  const handlers = new Map<string, Handler>();
-  registerReportsLedgerRoutes({ get: (p: string, _auth: unknown, h: Handler) => handlers.set(p, h) } as never);
-  return handlers.get(path)!;
+/** The part of Express's response the ledger routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
+/** The ledger report fields these assertions read. */
+interface LedgerReportBody {
+  vouchers?: unknown[];
+  totals?: unknown;
+  openingBalance?: unknown;
+  rentServiceMonthPreview?: unknown;
+  grandTotal?: unknown;
+  message?: unknown;
 }
 
 async function call(path: string, companyId: number, params: Record<string, string>, query = {}) {
   let status = 200;
-  let body: any;
-  const res = {
+  let body: LedgerReportBody | undefined;
+  const res: JsonResponse = {
     status: (code: number) => {
       status = code;
       return res;
     },
     json: (value: unknown) => {
-      body = value;
+      body = value as LedgerReportBody;
       return res;
     },
   };
-  await handler(path)({ params, query, session: { currentCompanyId: companyId } }, res);
-  return { status, body };
+  const req: RequestDouble = { params, query, session: { currentCompanyId: companyId } };
+  await handler(path)(req as Request, res as Response, () => undefined);
+  return { status, body: body as LedgerReportBody };
 }
 
 const SUMMARY = "/api/reports/ledger-monthly-summary/:accountId";

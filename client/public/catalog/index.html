@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Product catalog</title>
+  <link rel="stylesheet" href="catalog.css?v=2">
+  <script defer src="catalog.js?v=2"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><small>ONLINE RETAIL</small><h1>Product catalog</h1></div>
+      <p id="status" role="status">Checking availability…</p>
+    </header>
+    <section aria-label="Filters">
+      <input id="search" type="search" aria-label="Search products" placeholder="Search by name, category, color or size">
+    </section>
+    <p id="count" aria-live="polite"></p>
+    <div id="grid"></div>
+    <nav aria-label="Pages">
+      <button id="prev" disabled>Previous</button>
+      <span id="page"></span>
+      <button id="next" disabled>Next</button>
+    </nav>
+  </main>
+</body>
+</html>

@@ -18,12 +18,13 @@
  *   refusal of the posting code can only be rejected.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { applyPaymentReceiptEditTx, paymentReceiptEditPlan } from "../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
+import {
+  applyPaymentReceiptEditTx,
+  paymentReceiptEditPlan,
+} from "../services/accounting/payment-receipt/paymentReceiptVoucherEdit";
 import { deleteVoucherTx } from "../routes/voucher-entries/delete";
 import { intercompanyTransferOfVoucher } from "../services/accounting/intercompanyTransferLegGuard";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
@@ -36,6 +37,7 @@ import {
 } from "./paymentEnvelope.mjs";
 import { phase9PaymentReconciledTx, phase9PaymentSnapshotTx } from "./paymentSnapshot";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -62,7 +64,7 @@ interface Result {
 const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
 
 function txOf(client: Queryable): DbTransaction {
-  return drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  return clientTransaction(client as PoolClient);
 }
 
 /**

@@ -211,10 +211,8 @@ export async function parsePoImportSheetRows(
     const container = acc[row.containerNumber];
     container.items.push(row);
 
-    if (!container.pos.has(row.poNumber)) {
-      container.pos.set(row.poNumber, []);
-    }
-    container.pos.get(row.poNumber)!.push(row);
+    if (!container.pos.has(row.poNumber)) container.pos.set(row.poNumber, []);
+    container.pos.get(row.poNumber)?.push(row);
 
     return acc;
   }, {});

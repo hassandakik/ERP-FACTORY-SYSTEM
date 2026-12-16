@@ -9,6 +9,7 @@ export function EditMixBatchSourceRateCell({
   historicalSourcesLocked,
   originalSupplierRates,
 }: Pick<State, "historicalSourcesLocked" | "originalSupplierRates"> & { sel: State["selectedSources"][number] }) {
+  const recordedRate = originalSupplierRates.get(sel.sourceId);
   return (
     <TableCell className="text-end">
       {sel.type === "supplier" ? (
@@ -24,12 +25,12 @@ export function EditMixBatchSourceRateCell({
           >
             <ViewUsd value={sel.costPerKg} precision={4} />
           </span>
-          {!historicalSourcesLocked && originalSupplierRates.has(sel.sourceId) && (
+          {!historicalSourcesLocked && recordedRate !== undefined && (
             <div
               className="text-[11px] text-muted-foreground"
               title="Saved weighted-average supplier cost in this batch"
             >
-              Recorded: <ViewUsd value={originalSupplierRates.get(sel.sourceId)!} precision={4} />
+              Recorded: <ViewUsd value={recordedRate} precision={4} />
             </div>
           )}
         </div>

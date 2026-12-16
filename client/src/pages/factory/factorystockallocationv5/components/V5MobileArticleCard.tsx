@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "../utils";
 import { openAllocationContainers, openAllocationQuantities } from "../openAllocationDetails";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 type Row = Model["rows"][number];
@@ -62,11 +63,7 @@ function V5MobileStats({ row, isShortage }: { row: Row; isShortage: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-2 text-xs">
       <V5MobileStat label="Stock Available" value={row.stockAvailable} className="text-success-soft-foreground" />
-      <V5MobileStat
-        label="Expected to Load"
-        value={row.expectedToLoad}
-        className="text-warning-soft-foreground"
-      />
+      <V5MobileStat label="Expected to Load" value={row.expectedToLoad} className="text-warning-soft-foreground" />
       <V5MobileStat label="Total Loaded" value={row.totalLoaded} className="text-blue-600 dark:text-blue-400" />
       <V5MobileStat
         label="Available Balance"
@@ -132,7 +129,7 @@ function V5MobileProformaActions({
           size="sm"
           variant="outline"
           data-testid={`button-v5-mobile-edit-draft-${proforma.proformaId}`}
-          onClick={() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows)}
+          onClick={voidAsync(() => model.openEditDraft(proforma.proformaId, proforma.proformaName, model.rows))}
         >
           <Pencil className="h-3.5 w-3.5 me-1" />
           Edit Draft Qty
@@ -146,8 +143,12 @@ function V5MobileContainerProgress({ container }: { container: OpenContainer }) 
   return (
     <span className="tabular-nums">
       {container.loadedQty}/{container.expectedQty}
-      {container.remainingQty > 0 && <span className="ms-1 text-warning-soft-foreground">-{container.remainingQty}</span>}
-      {container.remainingQty === 0 && container.expectedQty > 0 && <span className="ms-1 text-success-soft-foreground">✓</span>}
+      {container.remainingQty > 0 && (
+        <span className="ms-1 text-warning-soft-foreground">-{container.remainingQty}</span>
+      )}
+      {container.remainingQty === 0 && container.expectedQty > 0 && (
+        <span className="ms-1 text-success-soft-foreground">✓</span>
+      )}
     </span>
   );
 }

@@ -16,7 +16,7 @@ function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
       await settingsApi.deleteSession(sid);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       toast({ title: "Session revoked" });
     },
     onError: (err: ClientErrorLike) => {
@@ -29,7 +29,7 @@ function useSessionMutations(toast: ReturnType<typeof useToast>["toast"]) {
       await settingsApi.deleteAllSessions();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
       toast({ title: "All other sessions signed out" });
     },
     onError: (err: ClientErrorLike) => {

@@ -24,9 +24,28 @@ import { readStockTransferCreateBody } from "./readStockTransferCreateBody";
 import { validateRequest } from "../../lib/validateRequest";
 import { createStockTransferInput } from "./createSchemas";
 import { executeStockTransferCreate, resolvePosTransferRecipientLocationId } from "./executeStockTransferCreate";
+import { voidAsync } from "@shared/voidAsync";
 
 // Built once; mounted after requireAuth on both create paths.
 const validateCreate = validateRequest(createStockTransferInput);
+
+/** The 400 message for an invalid transfer line, or null when its fields are acceptable. */
+function transferItemRefusal(
+  item: { sourceLocationId?: unknown; stockItemId?: unknown; quantity?: unknown; rate?: unknown },
+  destinationLocationId: unknown
+): string | null {
+  if (!item.sourceLocationId) return "Source location is required for all items";
+  if (!item.stockItemId) return "Stock item ID is required for all items";
+  if (!item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false)) {
+    return "Quantity must be positive for all items";
+  }
+  if (!item.rate || (parseMoneyInput(item.rate)?.lt(0) ?? true)) return "Rate must be non-negative for all items";
+  // Validate that source and destination are different for each item
+  if (item.sourceLocationId === destinationLocationId) {
+    return "Source and destination locations must be different for each item";
+  }
+  return null;
+}
 
 export function registerStockTransferCreateRoutes(app: Express) {
   // Stock Transfers - POST endpoint (supports both creating new and using existing voucher)
@@ -102,25 +121,8 @@ export function registerStockTransferCreateRoutes(app: Express) {
 
       // Validate items and their source locations
       for (const item of items) {
-        if (!item.sourceLocationId) {
-          return res.status(400).json({ message: "Source location is required for all items" });
-        }
-        if (!item.stockItemId) {
-          return res.status(400).json({ message: "Stock item ID is required for all items" });
-        }
-        if (!item.quantity || !(parseMoneyInput(item.quantity)?.gt(0) ?? false)) {
-          return res.status(400).json({ message: "Quantity must be positive for all items" });
-        }
-        if (!item.rate || (parseMoneyInput(item.rate)?.lt(0) ?? true)) {
-          return res.status(400).json({ message: "Rate must be non-negative for all items" });
-        }
-
-        // Validate that source and destination are different for each item
-        if (item.sourceLocationId === destinationLocationId) {
-          return res.status(400).json({
-            message: "Source and destination locations must be different for each item",
-          });
-        }
+        const itemRefusal = transferItemRefusal(item, destinationLocationId);
+        if (itemRefusal) return res.status(400).json({ message: itemRefusal });
 
         // Validate that source location exists
         const sourceLocation = await storage.getLocationById(item.sourceLocationId);
@@ -173,41 +175,43 @@ export function registerStockTransferCreateRoutes(app: Express) {
       // Fire-and-forget: POS notifications go to the group configured for the
       // POS user's assigned location, not the transfer destination.
       if (hasRolePermission(req.user?.role, "pos.terminal"))
-        setImmediate(async () => {
-          try {
-            const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-            if (!recipientLocationId) {
-              logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-                userId: req.session.userId,
-                companyId: req.session.currentCompanyId,
+        setImmediate(
+          voidAsync(async () => {
+            try {
+              const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+              if (!recipientLocationId) {
+                logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                  userId: req.session.userId,
+                  companyId: req.session.currentCompanyId,
+                });
+                return;
+              }
+              const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
+              let sourceName = "Multiple Sources";
+              if (uniqueSrcIds.length === 1) {
+                const [srcLoc] = await db
+                  .select({ name: locations.name })
+                  .from(locations)
+                  .where(eq(locations.id, uniqueSrcIds[0]));
+                if (srcLoc?.name) sourceName = srcLoc.name;
+              }
+              await sendTransferWhatsApp({
+                destinationLocationId,
+                recipientLocationId,
+                sourceLocationName: sourceName,
+                destLocationName: destLocation.name,
+                items: transfer.items.map((i) => ({
+                  stockItemId: i.stockItemId,
+                  quantity: toMoney(i.quantity).toNumber(),
+                })),
+                voucherNumber: voucher.voucherNumber,
+                voucherDate: voucher.voucherDate,
               });
-              return;
+            } catch (e: unknown) {
+              logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
             }
-            const uniqueSrcIds = [...new Set(itemsWithRate.map((i) => Number(i.sourceLocationId)).filter(Boolean))];
-            let sourceName = "Multiple Sources";
-            if (uniqueSrcIds.length === 1) {
-              const [srcLoc] = await db
-                .select({ name: locations.name })
-                .from(locations)
-                .where(eq(locations.id, uniqueSrcIds[0]));
-              if (srcLoc?.name) sourceName = srcLoc.name;
-            }
-            await sendTransferWhatsApp({
-              destinationLocationId,
-              recipientLocationId,
-              sourceLocationName: sourceName,
-              destLocationName: destLocation.name,
-              items: transfer.items.map((i) => ({
-                stockItemId: i.stockItemId,
-                quantity: toMoney(i.quantity).toNumber(),
-              })),
-              voucherNumber: voucher.voucherNumber,
-              voucherDate: voucher.voucherDate,
-            });
-          } catch (e: unknown) {
-            logger.error("[TransferWA] Failed to send (original-flow):", { error: getErrorMessage(e) });
-          }
-        });
+          })
+        );
     } catch (error: unknown) {
       if (sendBaleMirrorMovementRefusal(res, error)) return;
       if (error instanceof StockTransferPolicyError) {

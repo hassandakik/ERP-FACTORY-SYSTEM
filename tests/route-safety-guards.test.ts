@@ -1,12 +1,20 @@
+import express, { type Request, type Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { registeredRoutes, type RegisteredRoute, type RequestDouble } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
-  registrations: [] as Array<{
-    method: string;
-    path: string;
-    handlers: Array<(...args: any[]) => any>;
-  }>,
+  registrations: [] as RegisteredRoute[],
 }));
+
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  status?: (statusCode: number) => ResponseDouble;
+  json?: (body: unknown) => ResponseDouble;
+  send?: (body: unknown) => ResponseDouble;
+  set?: (field: string, value?: string | string[]) => ResponseDouble;
+  header?: (field: string, value?: string | string[]) => ResponseDouble;
+}
 
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -28,23 +36,8 @@ import { registerContainerFreightWriteRoutes } from "../server/routes/containers
 import { registerContainerCostingRoutes } from "../server/routes/containers/accounting/costing";
 import { registerFactoryLocationInventoryRoutes } from "../server/routes/factory/stock/locationInventoryRoutes";
 
-function fakeApp() {
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: Array<(...args: any[]) => any>) => {
-      harness.registrations.push({ method, path, handlers });
-    };
-  return {
-    get: register("GET"),
-    post: register("POST"),
-    patch: register("PATCH"),
-    put: register("PUT"),
-    delete: register("DELETE"),
-  } as any;
-}
-
 function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined };
+  const res: ResponseDouble = { statusCode: 200, body: undefined };
   res.status = vi.fn((statusCode: number) => {
     res.statusCode = statusCode;
     return res;
@@ -59,11 +52,13 @@ function responseDouble() {
   return res;
 }
 
-async function invoke(method: string, path: string, req: any) {
+async function invoke(method: string, path: string, req: RequestDouble) {
   const route = harness.registrations.find((entry) => entry.method === method && entry.path === path);
   expect(route, `${method} ${path} must be registered`).toBeTruthy();
+  const handler = route?.handlers.at(-1);
+  if (!handler) throw new Error(`${method} ${path} has no handler`);
   const res = responseDouble();
-  await route!.handlers.at(-1)!(req, res, () => undefined);
+  await handler(req as Request, res as Response, () => undefined);
   await Promise.resolve();
   await Promise.resolve();
   return res;
@@ -72,12 +67,12 @@ async function invoke(method: string, path: string, req: any) {
 describe("Phase 33 3C route safety guards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    harness.registrations.splice(0);
-    const app = fakeApp();
+    const app = express();
     registerBalesReimportRoutes(app);
     registerContainerFreightWriteRoutes(app);
     registerContainerCostingRoutes(app);
     registerFactoryLocationInventoryRoutes(app);
+    harness.registrations = registeredRoutes(app);
   });
 
   it("rejects bale reimport before parsing when no file is uploaded", async () => {

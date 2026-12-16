@@ -31,7 +31,10 @@ beforeEach(() => {
     configurable: true,
     value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })) },
   });
-  Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: vi.fn(async () => {}) });
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    value: vi.fn(async () => undefined),
+  });
   Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 2 });
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
 });
@@ -106,5 +109,4 @@ describe("MobileBarcodeScanner", () => {
     fireEvent.click(screen.getByTestId("button-mobile-camera-retry"));
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2));
   });
-
 });

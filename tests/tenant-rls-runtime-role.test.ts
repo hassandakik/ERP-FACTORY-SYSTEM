@@ -86,7 +86,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
 
   afterAll(async () => {
     if (!client) return;
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => undefined);
     await client.end();
   });
 

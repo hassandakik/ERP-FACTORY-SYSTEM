@@ -1,3 +1,4 @@
+import { useInventoryScope } from "@/hooks/useInventoryScope";
 // Extracted from ./useCombinedInventoryState.ts
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -16,71 +17,13 @@ import { API } from "@/lib/api/endpoints";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
-
-const idKey = (id: number | null | undefined) => (id != null && id !== 0 ? `id:${id}` : null);
-const nameKey = (name: string) => `name:${(name || "").toLowerCase().trim()}`;
-
-/** Add one OTW container's PO lines to the combined rows, keyed by stock item id, or by name for legacy rows. */
-function addContainerItems(map: Map<string, CombinedRow>, containerData: ContainerDetailPayload | undefined) {
-  containerData?.pos?.forEach((po) => {
-    po.items?.forEach((item) => {
-      const qty = parseFloat(item.quantity || "0");
-      const rate = parseFloat(item.rate || "0");
-      const itemName = item.stockItemName || item.itemName || "";
-      const key = idKey(item.stockItemId) ?? nameKey(itemName);
-
-      const existing = map.get(key);
-      if (existing) {
-        existing.otwQty += qty;
-        existing.totalQty += qty;
-        existing.otwWeightedCostSum += qty * rate;
-      } else {
-        map.set(key, {
-          stockItemId: item.stockItemId ?? null,
-          stockItemName: itemName,
-          stockGroupId: item.stockGroupId ?? null,
-          stockGroupName: item.stockGroupName || "",
-          otwQty: qty,
-          inHandQty: 0,
-          totalQty: qty,
-          inHandValue: 0,
-          otwWeightedCostSum: qty * rate,
-          avgRate: 0,
-          combinedValue: 0,
-        });
-      }
-    });
-  });
-}
-
-/** A container's detail query has settled on a fresh answer whose POs all carry item lists. */
-function isContainerDetailComplete(q: {
-  data: unknown;
-  isSuccess: boolean;
-  isError: boolean;
-  isFetching: boolean;
-  isPlaceholderData: boolean;
-}) {
-  const details = q.data as ContainerDetailPayload | undefined;
-  if (!q.isSuccess || q.isError || q.isFetching || q.isPlaceholderData) return false;
-  return Array.isArray(details?.pos) && details.pos.every((po) => Array.isArray(po.items));
-}
+import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
 
 export function useCombinedInventoryData() {
-  const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("groups");
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
-  const [includeZero, setIncludeZero] = useState(false);
+  const inventoryFilters = useInventoryFilters();
+  const { includeZero } = inventoryFilters;
   const { formatAmount } = useCurrencyContext();
-  const {
-    selectedCompany,
-    isLoading: companyLoading,
-    isSyncingCompany,
-    isCheckingCompanySession,
-    error: companyError,
-  } = useCompany();
-  const scopeReady =
-    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const { selectedCompany, scopeReady } = useInventoryScope();
   const { toast } = useToast();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, scopeReady]);
   const [fullScope, setFullScope] = useState<string | null>(null);
@@ -133,25 +76,19 @@ export function useCombinedInventoryData() {
     retry: false,
   });
 
-  const fullInventory = useQuery({
-    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
-    queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
-    enabled: fullRequested && scopeReady,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false,
-  });
+  const fullInventory = useFullInventory(selectedCompany, scope, fullRequested, scopeReady);
   const activeInventoryPage = fullRequested && fullInventory.isSuccess ? fullInventory.data : inventoryPage;
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
-  const inventoryComplete =
-    scopeReady &&
-    !!activeInventoryPage &&
-    Array.isArray(activeInventoryPage.data) &&
-    activeInventoryPage.data.length === activeInventoryPage.total &&
-    (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory);
+  const inventoryComplete = buildInventoryComplete({
+    scopeReady,
+    activeInventoryPage,
+    fullRequested,
+    fullInventory,
+    isInventoryError,
+    isFetchingInventory,
+  });
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();
     else setFullScope(scope);
@@ -185,14 +122,16 @@ export function useCombinedInventoryData() {
     !containersError &&
     !containersFetching &&
     containerDetailsQueries.every(isContainerDetailComplete);
-  const exportSourcesReady =
+  const canLoadInventory = () =>
     scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
+  const exportSourcesReady = canLoadInventory();
   const filtersReady = inventoryComplete && exportSourcesReady;
-  const filterLoadError =
+  const inventoryFailed = () =>
     containersError ||
     (fullRequested ? fullInventory.isError : isInventoryError) ||
     containerDetailsQueries.some((q) => q.isError) ||
     (includeZero && stockItemsError);
+  const filterLoadError = inventoryFailed();
 
   const calculateCombinedData = useCallback(
     (inventoryRowsForExport: readonly InventoryRow[]): CombinedRow[] => {
@@ -214,9 +153,9 @@ export function useCombinedInventoryData() {
         const fallbackKey = nameKey(inv.stockItemName);
         let key = primaryKey ?? fallbackKey;
 
-        if (primaryKey && !map.has(primaryKey) && map.has(fallbackKey)) {
+        const otwEntry = primaryKey && !map.has(primaryKey) ? map.get(fallbackKey) : undefined;
+        if (primaryKey && otwEntry) {
           // The OTW entry exists under the name key — promote it to the ID key.
-          const otwEntry = map.get(fallbackKey)!;
           otwEntry.stockItemId = inv.stockItemId;
           if (!otwEntry.stockGroupId && inv.stockGroupId) {
             otwEntry.stockGroupId = inv.stockGroupId;
@@ -229,18 +168,7 @@ export function useCombinedInventoryData() {
 
         const existing = map.get(key);
         if (existing) {
-          existing.inHandQty += qty;
-          existing.totalQty += qty;
-          existing.inHandValue += value;
-          // Backfill group info if the OTW entry lacked it
-          if (!existing.stockGroupId && inv.stockGroupId) {
-            existing.stockGroupId = inv.stockGroupId;
-            existing.stockGroupName = inv.stockGroupName;
-          }
-          // Prefer the canonical name from inventory (from stockItems.name join)
-          if (!existing.stockItemName && inv.stockItemName) {
-            existing.stockItemName = inv.stockItemName;
-          }
+          addInHandToRow(existing, inv, qty, value);
         } else {
           map.set(key, {
             stockItemId: inv.stockItemId,
@@ -295,14 +223,7 @@ export function useCombinedInventoryData() {
     [containerDetailsQueries, allStockItems, includeZero]
   );
   return {
-    search,
-    setSearch,
-    viewMode,
-    setViewMode,
-    selectedGroupId,
-    setSelectedGroupId,
-    includeZero,
-    setIncludeZero,
+    ...inventoryFilters,
     formatAmount,
     selectedCompany,
     toast,
@@ -327,4 +248,57 @@ export function useCombinedInventoryData() {
     loadedOtwCount,
     calculateCombinedData,
   };
+}
+
+function useFullInventory(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  scope: string,
+  fullRequested: boolean,
+  scopeReady: boolean
+) {
+  return useQuery({
+    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
+    queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
+    enabled: fullRequested && scopeReady,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+}
+
+function buildInventoryComplete({
+  scopeReady,
+  activeInventoryPage,
+  fullRequested,
+  fullInventory,
+  isInventoryError,
+  isFetchingInventory,
+}: {
+  scopeReady: boolean;
+  activeInventoryPage:
+    { data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number } | undefined;
+  fullRequested: boolean;
+  fullInventory: import("@tanstack/react-query").UseQueryResult<
+    import("./loadCompleteCombinedInventory").CompleteInventoryPage,
+    Error
+  >;
+  isInventoryError: boolean;
+  isFetchingInventory: boolean;
+}) {
+  return (
+    scopeReady &&
+    !!activeInventoryPage &&
+    Array.isArray(activeInventoryPage.data) &&
+    activeInventoryPage.data.length === activeInventoryPage.total &&
+    (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory)
+  );
+}
+
+function useInventoryFilters() {
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("groups");
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
+  const [includeZero, setIncludeZero] = useState(false);
+  return { search, setSearch, viewMode, setViewMode, selectedGroupId, setSelectedGroupId, includeZero, setIncludeZero };
 }

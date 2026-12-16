@@ -15,7 +15,7 @@ import { hashEvidence } from "./edgeSyncStageProtocol.mjs";
 
 /** The voucher's digest, with the voucher row locked; null if it is not a Payment/Receipt of this company. */
 export function phase9PaymentSnapshotTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   companyId: number,
   voucherId: number
 ): Promise<string | null> {
@@ -27,7 +27,7 @@ export function phase9PaymentSnapshotTx(
  * offline), with the voucher row locked; null if it is not one of this company.
  */
 export async function phase9VoucherSnapshotTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   companyId: number,
   voucherId: number,
   types: readonly string[]
@@ -75,7 +75,7 @@ export async function phase9PaymentReconciledTx(
 
 /** The same digest for a voucher of any type of this company (Phase D2: a reversal's original); null if none. */
 export async function phase9AnyVoucherSnapshotTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   companyId: number,
   voucherId: number
 ): Promise<string | null> {

@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 
-import type { Express, NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
+import type { SessionData } from "express-session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { classifyRealtimeWrite } from "../../shared/realtimeInvalidation";
@@ -14,7 +15,7 @@ type Middleware = (req: Request, res: Response, next: NextFunction) => void;
 
 function mountedMiddleware(): Middleware {
   const use = vi.fn();
-  registerWriteInvalidationSignal({ use } as unknown as Express);
+  registerWriteInvalidationSignal({ use });
   expect(use).toHaveBeenCalledTimes(1);
   return use.mock.calls[0][0] as Middleware;
 }
@@ -34,18 +35,19 @@ function respond(
     url: string;
     statusCode?: number;
     body?: unknown;
-    headers?: Record<string, string>;
-    session?: Record<string, unknown> | undefined;
-    onRequest?: (session: Record<string, unknown> | undefined) => void;
+    headers?: Request["headers"];
+    session?: Partial<SessionData> | undefined;
+    onRequest?: (session: Partial<SessionData> | undefined) => void;
   }
 ) {
-  const req = { method, originalUrl: url, url, body, headers, session } as unknown as Request;
-  const res = Object.assign(new EventEmitter(), { statusCode }) as unknown as Response;
+  const req = { method, originalUrl: url, url, body, headers, session } as Request;
+  const response = Object.assign(new EventEmitter(), { statusCode });
+  const res = response as Response;
   const next = vi.fn();
   middleware(req, res, next);
   expect(next).toHaveBeenCalledOnce();
   onRequest?.(session);
-  (res as unknown as EventEmitter).emit("finish");
+  response.emit("finish");
 }
 
 describe("registerWriteInvalidationSignal", () => {

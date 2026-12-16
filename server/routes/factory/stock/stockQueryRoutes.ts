@@ -14,6 +14,7 @@ import { eq, and, asc, desc, sql, inArray, isNull } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { getAuthoritativeAvailableStockSnapshot } from "../../../services/factory/authoritativeAvailableStock";
 import { buildArticleCodeStockCountRecord } from "../../../services/factory/authoritativeStockPatch";
+import { availableBaleStockRows, parseArticleCodesQuery, parseLocationIdQuery } from "./stockQueryRouteHelpers";
 
 export function registerFactoryStockQueryRoutes(app: Express) {
   app.get("/api/factory/stock-entry/in-stock", requireAuth, async (req: Request, res: Response) => {
@@ -54,7 +55,7 @@ export function registerFactoryStockQueryRoutes(app: Express) {
               AND cpb.company_id = ${companyId}
               AND cpc.company_id = ${companyId}
               AND cpc.lifecycle_status IN ('LOADING', 'LOADED', 'SHIPPED', 'ARRIVED', 'DELIVERED')
-          )`,
+          )`
         );
       }
 
@@ -81,7 +82,14 @@ export function registerFactoryStockQueryRoutes(app: Express) {
           .select({ baleId: customerOrderBales.baleId })
           .from(customerOrderBales)
           .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-          .where(and(eq(customerOrders.companyId, companyId), isNull(customerOrders.deletedAt), eq(customerOrders.status, "LOADING"), inArray(customerOrderBales.baleId, allIds)));
+          .where(
+            and(
+              eq(customerOrders.companyId, companyId),
+              isNull(customerOrders.deletedAt),
+              eq(customerOrders.status, "LOADING"),
+              inArray(customerOrderBales.baleId, allIds)
+            )
+          );
         for (const r of loadingRows) loadingBaleIds.add(r.baleId);
       }
 
@@ -101,7 +109,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const groundScan = req.query.groundScan === "1";
-      const groundScanFilter = groundScan ? sql`
+      const groundScanFilter = groundScan
+        ? sql`
         AND fb.deleted_at IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM customer_order_bales cob
@@ -123,7 +132,8 @@ export function registerFactoryStockQueryRoutes(app: Express) {
             AND cpb.company_id = ${companyId}
             AND cpc.company_id = ${companyId}
             AND cpc.lifecycle_status IN ('LOADING', 'LOADED', 'SHIPPED', 'ARRIVED', 'DELIVERED')
-        )` : sql``;
+        )`
+        : sql``;
 
       const rows = await db.execute(
         sql`SELECT l.id, l.name, COUNT(fb.id)::int AS count
@@ -211,33 +221,28 @@ export function registerFactoryStockQueryRoutes(app: Express) {
           .select({ baleId: customerOrderBales.baleId, status: customerOrders.status })
           .from(customerOrderBales)
           .innerJoin(customerOrders, eq(customerOrderBales.orderId, customerOrders.id))
-          .where(and(
-            eq(customerOrders.companyId, companyId),
-            isNull(customerOrders.deletedAt),
-            inArray(customerOrders.status, [
-              "LOADING", "PENDING_VERIFICATION", "VERIFIED", "FINALIZED", "DISPATCHED", "SOLD",
-            ]),
-            inArray(customerOrderBales.baleId, baleIds),
-          ));
+          .where(
+            and(
+              eq(customerOrders.companyId, companyId),
+              isNull(customerOrders.deletedAt),
+              inArray(customerOrders.status, [
+                "LOADING",
+                "PENDING_VERIFICATION",
+                "VERIFIED",
+                "FINALIZED",
+                "DISPATCHED",
+                "SOLD",
+              ]),
+              inArray(customerOrderBales.baleId, baleIds)
+            )
+          );
         for (const { baleId, status } of linkedOrders) {
           if (!orderStatuses.has(baleId)) orderStatuses.set(baleId, new Set());
-          orderStatuses.get(baleId)!.add(status);
+          orderStatuses.get(baleId)?.add(status);
         }
       }
 
-      const completedStatuses = ["FINALIZED", "DISPATCHED", "SOLD"];
-      const result = bales
-        .filter((bale) => !completedStatuses.some((status) => orderStatuses.get(bale.id)?.has(status)))
-        .map((bale) => {
-          const linkedStatuses = orderStatuses.get(bale.id);
-          return {
-            ...bale,
-            lockedInLoading: linkedStatuses?.has("LOADING") ?? false,
-            blockedByOrder: Boolean(linkedStatuses?.size),
-          };
-        });
-
-      res.json(result);
+      res.json(availableBaleStockRows(bales, orderStatuses));
     } catch (error: unknown) {
       logger.error("Error fetching bale stock list:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -253,16 +258,10 @@ export function registerFactoryStockQueryRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const rawCodes = (req.query.articleCodes as string) || "";
-      const articleCodes = rawCodes
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const articleCodes = parseArticleCodesQuery(req.query.articleCodes);
       if (articleCodes.length === 0) return res.json({});
 
-      const rawLocationId = req.query.locationId;
-      const parsedLocationId = rawLocationId ? parseInt(rawLocationId as string) : null;
-      const locationId = parsedLocationId != null && !isNaN(parsedLocationId) ? parsedLocationId : null;
+      const locationId = parseLocationIdQuery(req.query.locationId);
       const snapshot = await getAuthoritativeAvailableStockSnapshot(Number(companyId), locationId);
 
       res.json(buildArticleCodeStockCountRecord(articleCodes, snapshot));

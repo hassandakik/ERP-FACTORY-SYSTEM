@@ -1,10 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
+import type { DbTransaction } from "../server/db";
 import {
   postBalancedVoucherTx,
   PostingValidationError,
   validateCentralPostingRequest,
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
+
+/** A transaction double that only runs statements through the given execute mock. */
+function transactionWith(execute: Mock<() => Promise<{ rows: unknown[] }>>): DbTransaction {
+  const tx: Partial<DbTransaction> = {};
+  Object.assign(tx, { execute });
+  return tx as DbTransaction;
+}
 
 function request(overrides: Partial<CentralPostingRequest> = {}): CentralPostingRequest {
   return {
@@ -64,7 +72,7 @@ describe("validateCentralPostingRequest", () => {
       ],
     });
     expect(() => validateCentralPostingRequest(input)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_UNBALANCED" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_UNBALANCED" })
     );
   });
 
@@ -81,14 +89,14 @@ describe("validateCentralPostingRequest", () => {
       ],
     });
     expect(() => validateCentralPostingRequest(input)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_TARGET_INVALID" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_TARGET_INVALID" })
     );
   });
 
   it("rejects a declared total that differs from the balanced debit total", () => {
     const input = request({ voucher: { ...request().voucher, totalAmount: "90" } });
     expect(() => validateCentralPostingRequest(input)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_TOTAL_MISMATCH" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_TOTAL_MISMATCH" })
     );
   });
 });
@@ -98,7 +106,8 @@ describe("postBalancedVoucherTx", () => {
     const existing = { voucher: { id: 77 }, entries: [{ id: 88 }] };
     // The engine asserts the transaction-local company scope before it looks
     // for an existing posting, so the stub transaction has to run statements.
-    const tx = { execute: vi.fn(async () => ({ rows: [] })) };
+    const execute = vi.fn(async (): Promise<{ rows: unknown[] }> => ({ rows: [] }));
+    const tx = transactionWith(execute);
     const dependencies = {
       ownership: { validateVoucherOwnership: vi.fn() },
       idempotency: {
@@ -112,7 +121,7 @@ describe("postBalancedVoucherTx", () => {
       ...existing,
       replayed: true,
     });
-    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(1);
     expect(dependencies.ownership.validateVoucherOwnership).not.toHaveBeenCalled();
     expect(dependencies.idempotency.record).not.toHaveBeenCalled();
     expect(dependencies.audit.recordPosting).not.toHaveBeenCalled();
@@ -121,12 +130,12 @@ describe("postBalancedVoucherTx", () => {
   it("rejects a posting into a month the Golden Coast monthly close finalized", async () => {
     // execute() is called twice before ownership: the transaction-scope
     // assertion, then the finalized-period probe. Only the second returns a row.
-    const tx = {
-      execute: vi
-        .fn()
+    const tx = transactionWith(
+      vi
+        .fn<() => Promise<{ rows: unknown[] }>>()
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [{ finalized: 1 }] }),
-    };
+        .mockResolvedValueOnce({ rows: [{ finalized: 1 }] })
+    );
     const dependencies = {
       ownership: { validateVoucherOwnership: vi.fn() },
       idempotency: { findExisting: vi.fn().mockResolvedValue(null), record: vi.fn() },
@@ -134,7 +143,7 @@ describe("postBalancedVoucherTx", () => {
     };
 
     await expect(postBalancedVoucherTx(tx, request(), dependencies)).rejects.toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_PERIOD_FINALIZED" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_PERIOD_FINALIZED" })
     );
     // A frozen period must stop before anything is written or audited.
     expect(dependencies.ownership.validateVoucherOwnership).not.toHaveBeenCalled();
@@ -143,7 +152,8 @@ describe("postBalancedVoucherTx", () => {
   });
 
   it("skips the finalized-period probe when the voucher date carries no YYYY-MM", async () => {
-    const tx = { execute: vi.fn(async () => ({ rows: [] })) };
+    const execute = vi.fn(async (): Promise<{ rows: unknown[] }> => ({ rows: [] }));
+    const tx = transactionWith(execute);
     const ownershipReached = new Error("ownership reached");
     const dependencies = {
       ownership: { validateVoucherOwnership: vi.fn().mockRejectedValue(ownershipReached) },
@@ -156,7 +166,7 @@ describe("postBalancedVoucherTx", () => {
     await expect(postBalancedVoucherTx(tx, input, dependencies)).rejects.toBe(ownershipReached);
     // Only the transaction-scope assertion ran: with no month to check, the
     // guard returns before querying rather than treating it as finalized.
-    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -177,7 +187,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
         ],
       });
       expect(() => validateCentralPostingRequest(input)).toThrowError(
-        expect.objectContaining<PostingValidationError>({ code })
+        expect.objectContaining<Pick<PostingValidationError, "code">>({ code })
       );
     }
   );
@@ -188,7 +198,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
     ["missing source type", { sourceType: " ", sourceId: "doc-1", idempotencyKey: "test-document:doc-1:v1" }],
   ])("refuses %s before any financial write", (_label, source) => {
     expect(() => validateCentralPostingRequest(request({ source }))).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_SOURCE_REQUIRED" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_SOURCE_REQUIRED" })
     );
   });
 
@@ -196,7 +206,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
     for (const companyId of [0, -1, 1.5, Number.NaN]) {
       const input = request({ voucher: { ...request().voucher, companyId } });
       expect(() => validateCentralPostingRequest(input)).toThrowError(
-        expect.objectContaining<PostingValidationError>({ code: "POSTING_COMPANY_INVALID" })
+        expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_COMPANY_INVALID" })
       );
     }
   });
@@ -204,7 +214,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
   it("does not allow a lone debit or a zero-valued journal", () => {
     const singleEntry = request({ entries: [{ ledgerAccountId: 10, debitAmount: "100", creditAmount: "0" }] });
     expect(() => validateCentralPostingRequest(singleEntry)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_ENTRIES_REQUIRED" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_ENTRIES_REQUIRED" })
     );
     const allZero = request({
       voucher: { ...request().voucher, totalAmount: "0" },
@@ -214,7 +224,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
       ],
     });
     expect(() => validateCentralPostingRequest(allZero)).toThrowError(
-      expect.objectContaining<PostingValidationError>({ code: "POSTING_ENTRY_SIDE_INVALID" })
+      expect.objectContaining<Pick<PostingValidationError, "code">>({ code: "POSTING_ENTRY_SIDE_INVALID" })
     );
   });
 
@@ -222,7 +232,7 @@ describe("Phase 2 — financial posting validation safety contract", () => {
     for (const totalAmount of ["NaN", "Infinity", "-100", "99.99", "100 USD"]) {
       const input = request({ voucher: { ...request().voucher, totalAmount } });
       expect(() => validateCentralPostingRequest(input)).toThrowError(
-        expect.objectContaining<PostingValidationError>({
+        expect.objectContaining<Pick<PostingValidationError, "code">>({
           code: totalAmount === "100 USD" ? "POSTING_TOTAL_INVALID" : "POSTING_TOTAL_MISMATCH",
         })
       );

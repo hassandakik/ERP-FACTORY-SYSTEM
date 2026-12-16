@@ -14,6 +14,7 @@ import {
   reanchorCodePrefix,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { compareMovementMutationAscending, movementKey } from "./historicalSalesCostRepairEvidence";
+import { defined } from "@shared/defined";
 export { proveForwardCostMemoryResets } from "./historicalSalesCostRepairReanchorHelpers";
 
 /** Settles rewind branches and re-anchors keys below unrecorded revaluations or cost-memory resets. */
@@ -85,7 +86,7 @@ export function resolveRewindBranchesAndReanchor({
         code: "CHECKPOINT_REWIND_COST_NOT_UNIQUE",
         status: "block",
         expected: proposal.proposedCostPrice,
-        actual: overflow ? "branch limit" : (disagreeing!.history.get(salesItemId)?.proposedCostPrice ?? "unreached"),
+        actual: overflow ? "branch limit" : (disagreeing?.history.get(salesItemId)?.proposedCostPrice ?? "unreached"),
         detail: `Sales item ${salesItemId} has a different cost on another exact rewind branch`,
       });
     }
@@ -120,12 +121,12 @@ export function resolveRewindBranchesAndReanchor({
           companyId,
           locationId: saleMovement.locationId,
           stockItemId: saleMovement.stockItemId,
-          salesItemId: saleMovement.sale!.salesItemId,
+          salesItemId: defined(saleMovement.sale, "legacy sale").salesItemId,
           code: "CANONICAL_SALE_COST_EVIDENCE_MISMATCH",
           status: "block",
           expected: request.recorded.toFixed(2),
           actual: request.inferred.toFixed(2),
-          detail: `Sales item ${saleMovement.sale!.salesItemId} predates canonical cost boundary ${request.anchor.movementId}`,
+          detail: `Sales item ${defined(saleMovement.sale, "legacy sale").salesItemId} predates canonical cost boundary ${request.anchor.movementId}`,
         });
       }
     };
@@ -139,7 +140,7 @@ export function resolveRewindBranchesAndReanchor({
       anchorQuantity: request.beforeQuantity,
       recordedRate: request.recorded,
       earlierMovementsDescending: earlier,
-      targetSaleIds: new Set(request.unresolvedSales.map((sale) => sale.sale!.salesItemId)),
+      targetSaleIds: new Set(request.unresolvedSales.map((sale) => defined(sale.sale, "legacy sale").salesItemId)),
       priorCostMemoryRateHints,
       maxCandidates: REANCHOR_MAX_CANDIDATES.toNumber(),
     });
@@ -163,7 +164,7 @@ export function resolveRewindBranchesAndReanchor({
 
     let proven = 0;
     for (const saleMovement of request.unresolvedSales) {
-      const salesItemId = saleMovement.sale!.salesItemId;
+      const salesItemId = defined(saleMovement.sale, "legacy sale").salesItemId;
       const proposal = result.proposals.get(salesItemId);
       if (!proposal) {
         if (result.stoppedAt) {

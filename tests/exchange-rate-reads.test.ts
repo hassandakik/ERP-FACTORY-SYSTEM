@@ -418,7 +418,7 @@ describe("wave 6 repair apply (decision 4)", () => {
     const without = await agent.post("/api/accounting/factory-fx-repair/apply").send({ confirm: true });
     expect(without.status).toBe(400);
     expect(without.body.code).toBe("FACTORY_FX_REPAIR_PLAN_HASH_REQUIRED");
-    await expect(applyFactoryFxLegacyRepair(ctx.companyId, { expectedPlanHash: "" } as never)).rejects.toBeInstanceOf(
+    await expect(applyFactoryFxLegacyRepair(ctx.companyId, { expectedPlanHash: "" })).rejects.toBeInstanceOf(
       FactoryFxRepairPlanHashRequiredError
     );
 

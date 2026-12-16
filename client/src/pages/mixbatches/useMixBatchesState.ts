@@ -87,8 +87,8 @@ export function useMixBatchesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       setAssignDialogOpen(false);
       setSourceBatchId("");
       setSelectedBaleIds(new Set());
@@ -110,8 +110,8 @@ export function useMixBatchesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/unlinked"] });
       setDeleteId(null);
       toast({ title: "Deleted", description: "Batch deleted. Bales have been unlinked and are preserved." });
     },

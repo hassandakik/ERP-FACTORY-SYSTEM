@@ -21,7 +21,7 @@ export function errorMessage(error: unknown) {
 export function sortCenters(centers: CostCenter[]) {
   const map = new Map<number, CostCenter[]>();
   centers.forEach((center) => {
-    const key = centers.some((c) => c.id === center.parentId) ? center.parentId! : 0;
+    const key = center.parentId != null && centers.some((c) => c.id === center.parentId) ? center.parentId : 0;
     map.set(key, [...(map.get(key) || []), center]);
   });
   const result: Array<{ center: CostCenter; depth: number }> = [];

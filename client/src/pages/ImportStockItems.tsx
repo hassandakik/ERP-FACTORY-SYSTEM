@@ -12,6 +12,7 @@ import { UpdateCategoriesTab } from "./import-stock-items/UpdateCategoriesTab";
 import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
 type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
@@ -19,6 +20,50 @@ type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
 // ═════════════════════════════════════════════════════════════════════════════
 // Barcodes tab
 // ═════════════════════════════════════════════════════════════════════════════
+
+function BarcodeColumnsHelp() {
+  return (
+    <div className="rounded-md border bg-muted/40 p-4 text-sm space-y-1">
+      <p className="font-medium">Required columns</p>
+      <p className="text-muted-foreground">
+        <span className="font-mono bg-background px-1 rounded-sm">Item Code</span> — must match the primary code of an
+        existing item exactly
+      </p>
+      <p className="text-muted-foreground">
+        <span className="font-mono bg-background px-1 rounded-sm">Barcode</span> — the barcode/alias to register (e.g.
+        EAN-13, UPC)
+      </p>
+      <p className="text-muted-foreground">
+        One item can have many barcodes — just add multiple rows with the same Item Code.
+      </p>
+    </div>
+  );
+}
+
+type BarcodeImportResult = NonNullable<ReturnType<typeof useBarcodesTabState>["result"]>;
+
+function BarcodeImportResultAlert({ result }: { result: BarcodeImportResult }) {
+  return (
+    <Alert variant={result.notFound > 0 ? "destructive" : "default"}>
+      <CheckCircle2 className="h-4 w-4" />
+      <AlertDescription className="space-y-1">
+        <p>
+          <strong>{result.imported}</strong> barcodes imported successfully
+        </p>
+        {result.skipped > 0 && <p className="text-muted-foreground">{result.skipped} skipped (already assigned)</p>}
+        {result.notFound > 0 && (
+          <div>
+            <p>{result.notFound} item code(s) not found:</p>
+            <p className="font-mono text-xs mt-1">
+              {result.notFoundCodes.slice(0, 10).join(", ")}
+              {result.notFoundCodes.length > 10 ? ` +${result.notFoundCodes.length - 10} more` : ""}
+            </p>
+          </div>
+        )}
+      </AlertDescription>
+    </Alert>
+  );
+}
 
 function BarcodesTab() {
   const {
@@ -47,22 +92,13 @@ function BarcodesTab() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="rounded-md border bg-muted/40 p-4 text-sm space-y-1">
-            <p className="font-medium">Required columns</p>
-            <p className="text-muted-foreground">
-              <span className="font-mono bg-background px-1 rounded-sm">Item Code</span> — must match the primary code
-              of an existing item exactly
-            </p>
-            <p className="text-muted-foreground">
-              <span className="font-mono bg-background px-1 rounded-sm">Barcode</span> — the barcode/alias to register
-              (e.g. EAN-13, UPC)
-            </p>
-            <p className="text-muted-foreground">
-              One item can have many barcodes — just add multiple rows with the same Item Code.
-            </p>
-          </div>
+          <BarcodeColumnsHelp />
 
-          <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-barcode-template">
+          <Button
+            variant="outline"
+            onClick={voidAsync(downloadTemplate)}
+            data-testid="button-download-barcode-template"
+          >
             <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
@@ -74,35 +110,14 @@ function BarcodesTab() {
               ref={fileInputRef}
               type="file"
               accept=".xlsx,.xls"
-              onChange={handleFileChange}
+              onChange={voidAsync(handleFileChange)}
               disabled={isProcessing}
               data-testid="input-barcode-file-upload"
             />
             {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
           </div>
 
-          {result && (
-            <Alert variant={result.notFound > 0 ? "destructive" : "default"}>
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertDescription className="space-y-1">
-                <p>
-                  <strong>{result.imported}</strong> barcodes imported successfully
-                </p>
-                {result.skipped > 0 && (
-                  <p className="text-muted-foreground">{result.skipped} skipped (already assigned)</p>
-                )}
-                {result.notFound > 0 && (
-                  <div>
-                    <p>{result.notFound} item code(s) not found:</p>
-                    <p className="font-mono text-xs mt-1">
-                      {result.notFoundCodes.slice(0, 10).join(", ")}
-                      {result.notFoundCodes.length > 10 ? ` +${result.notFoundCodes.length - 10} more` : ""}
-                    </p>
-                  </div>
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
+          {result && <BarcodeImportResultAlert result={result} />}
         </CardContent>
       </Card>
 
@@ -170,7 +185,7 @@ function BarcodesTab() {
 
             <div className="flex gap-4 mt-4">
               <Button
-                onClick={handleImport}
+                onClick={voidAsync(handleImport)}
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-import-barcodes"
               >

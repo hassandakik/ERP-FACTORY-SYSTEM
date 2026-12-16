@@ -71,7 +71,7 @@ export async function assertApprovedZmwVoucherRate(
  * The caller must fetch the original voucher under the active company scope.
  */
 export function assertLockedZmwVoucherEdit(
-  original: { currency?: string | null; voucherDate: string; exchangeRate?: string | number | null },
+  original: { currency?: string | null; voucherDate?: unknown; exchangeRate?: unknown },
   update: { currency?: unknown; voucherDate?: unknown; exchangeRate?: unknown }
 ): void {
   const wasZmw = String(original.currency ?? "USD").toUpperCase() === "ZMW";

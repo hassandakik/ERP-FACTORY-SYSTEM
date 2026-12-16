@@ -1,3 +1,4 @@
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -22,6 +23,43 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
+
+/** Brands, locations and catalog colors/sizes offered by the report toolbar. */
+function useReportPickerOptions(companyKey: number) {
+  const { data: brands = [] } = useQuery<Brand[]>({
+    queryKey: ["retail-brands", companyKey],
+    queryFn: () => getJson(erpEndpoints.brands),
+  });
+  const { data: locations = [] } = useQuery<Location[]>({
+    queryKey: ["retail-locations", companyKey],
+    queryFn: () => getJson(API.locations.list.path),
+  });
+  const { data: facets } = useQuery<RetailCatalogFacets>({
+    queryKey: ["retail-catalog-facets", companyKey],
+    queryFn: () => getJson(erpEndpoints.catalogFacets),
+    staleTime: 60_000,
+  });
+  return { brands, locations, facets };
+}
+
+/**
+ * Column rules belong to one report scope: changing the toolbar (or the report
+ * kind) starts again with no rules. `queryUrl` carries the browser zone so
+ * Last sale rules and facets compare local calendar days.
+ */
+function useReportHeaderState(scope: string, endpoint: string, reportQuery: string) {
+  const [stored, setStored] = useState({ scope, query: "" });
+  const query = stored.scope === scope ? stored.query : "";
+  const params = new URLSearchParams(reportQuery);
+  params.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+  if (query) params.set("headerFilters", query);
+  return {
+    query,
+    setQuery: (next: string) => setStored({ scope, query: next }),
+    queryUrl: `${endpoint}?${params}`,
+  };
+}
 
 /** Exact-variant stock and sales reports by brand, style, color, size, barcode, SKU and location. */
 export function RetailVariantReports({
@@ -54,19 +92,7 @@ export function RetailVariantReports({
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const { data: brands = [] } = useQuery<Brand[]>({
-    queryKey: ["retail-brands", companyKey],
-    queryFn: () => getJson("/api/retail/brands"),
-  });
-  const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["retail-locations", companyKey],
-    queryFn: () => getJson(API.locations.list.path),
-  });
-  const { data: facets } = useQuery<RetailCatalogFacets>({
-    queryKey: ["retail-catalog-facets", companyKey],
-    queryFn: () => getJson("/api/retail/catalog-facets"),
-    staleTime: 60_000,
-  });
+  const { brands, locations, facets } = useReportPickerOptions(companyKey);
 
   const query = useMemo(() => {
     const params = new URLSearchParams();
@@ -83,33 +109,21 @@ export function RetailVariantReports({
     return params.toString();
   }, [debounced, brandId, color, size, locationId, status, kind, from, to]);
 
-  const endpoint = kind === "stock" ? "/api/retail/reporting/stock" : "/api/retail/reporting/variant-sales";
+  const endpoint = kind === "stock" ? API.retailReporting.stock.path : API.retailReporting.variantSales.path;
   const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
-  const { data: rows = [], isLoading, isError, isPlaceholderData } = useQuery<Array<StockRow | SalesRow>>({
-    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null],
-    queryFn: ({ signal }) => getJson(`${endpoint}?${query}`, signal),
+  const headerState = useReportHeaderState(reportScope, endpoint, query);
+  const {
+    data: rows = [],
+    isLoading,
+    isError,
+    isPlaceholderData,
+  } = useQuery<Array<StockRow | SalesRow>>({
+    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null, headerState.query],
+    queryFn: ({ signal }) => getJson(headerState.query ? headerState.queryUrl : `${endpoint}?${query}`, signal),
     placeholderData: () => undefined,
   });
 
-  const exportCsv = async () => {
-    setExporting(true);
-    try {
-      await downloadFromUrl(`${endpoint}?${query}&format=csv`, {
-        fileName:
-          kind === "stock"
-            ? exportFileName("variant stock report", "csv")
-            : exportFileName("variant sales report", "csv", { from, to }),
-      });
-    } catch (error) {
-      toast({
-        title: t("retail.retailVariantReports.exportFailed"),
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const exportCsv = loadExportCsv({ setExporting, endpoint, query, kind, from, to, toast, t });
 
   const currentRows = isError || isPlaceholderData ? [] : rows;
   const stockRows = kind === "stock" ? (currentRows as StockRow[]) : [];
@@ -179,13 +193,7 @@ export function RetailVariantReports({
               <SelectTrigger className={selectClass} aria-label={t("retail.retailVariantReports.stockStatus")}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
+              {renderSelectContent()}
             </Select>
           ) : (
             <>
@@ -203,12 +211,12 @@ export function RetailVariantReports({
               />
             </>
           )}
-          <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
+          <ExportButton kind="csv" busy={exporting} onClick={voidAsync(exportCsv)} />
         </div>
       </CardHeader>
       <VariantReportRows
         key={reportScope}
-        scope={reportScope}
+        headerState={headerState}
         kind={kind}
         isLoading={isLoading || isPlaceholderData}
         isError={isError}
@@ -219,3 +227,58 @@ export function RetailVariantReports({
   );
 }
 
+function loadExportCsv({
+  setExporting,
+  endpoint,
+  query,
+  kind,
+  from,
+  to,
+  toast,
+  t,
+}: {
+  setExporting: React.Dispatch<React.SetStateAction<boolean>>;
+  endpoint: "/api/retail/reporting/stock" | "/api/retail/reporting/variant-sales";
+  query: string;
+  kind: ReportKind;
+  from: string;
+  to: string;
+  toast: ReturnType<typeof useToast>["toast"];
+  t: ReturnType<
+    typeof useModuleTranslation<
+      typeof retailCatalog extends import("@/i18n/moduleCatalog").ModuleCatalog<infer K extends string> ? K : never
+    >
+  >["t"];
+}) {
+  return async () => {
+    setExporting(true);
+    try {
+      await downloadFromUrl(`${endpoint}?${query}&format=csv`, {
+        fileName:
+          kind === "stock"
+            ? exportFileName("variant stock report", "csv")
+            : exportFileName("variant sales report", "csv", { from, to }),
+      });
+    } catch (error) {
+      toast({
+        title: t("retail.retailVariantReports.exportFailed"),
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+}
+
+function renderSelectContent() {
+  return (
+    <SelectContent>
+      {STATUS_OPTIONS.map((option) => (
+        <SelectItem key={option.value} value={option.value}>
+          {option.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+}

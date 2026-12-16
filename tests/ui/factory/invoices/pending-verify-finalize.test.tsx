@@ -3,6 +3,7 @@
  * unpriced items, and posts the chosen invoice date; Return to Loading posts
  * once. Each sends exactly one request, or none when the user backs out.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { ORDER, openVerify, verification, verifyAction } from "./pendingVerifyPage";
@@ -116,7 +117,7 @@ describe("Pending invoice finalize", () => {
   it("lets developers mark the bales of an invoiced order as sold", async () => {
     const page = openVerify({
       role: "Developer",
-      order: { ...verification().order!, invoiceNumber: "INV-88", charges: [] },
+      order: { ...defined(verification().order, "verification().order"), invoiceNumber: "INV-88", charges: [] },
       api: (api) => api.post(`${ORDER}/force-sync-bale-status`, { ok: true }),
     });
     await page.user.click(await screen.findByTestId("button-fix-bale-status"));

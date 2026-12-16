@@ -47,6 +47,8 @@ export const API = {
   },
   accounts: {
     all: list("/api/accounts/all"),
+    /** Ledger account balances (query-key prefix). */
+    ledger: resource("/api/accounts/ledger"),
   },
   bankAccounts: {
     list: list("/api/bank-accounts"),
@@ -59,6 +61,8 @@ export const API = {
   },
   containers: {
     list: list("/api/containers"),
+    active: resource("/api/containers/active"),
+    otwItems: resource("/api/containers/otw-items"),
   },
   containerSales: {
     root: resource("/api/container-sales"),
@@ -71,6 +75,17 @@ export const API = {
   },
   daybook: {
     root: resource("/api/daybook"),
+  },
+  globalTransactions: {
+    root: resource("/api/global/transactions"),
+  },
+  retailReporting: {
+    stock: resource("/api/retail/reporting/stock"),
+    variantSales: resource("/api/retail/reporting/variant-sales"),
+  },
+  retailCatalog: {
+    /** Issues the signed read-only catalog link token for the company in X-Share-Catalog. */
+    shareLink: resource("/api/retail/products?shareCatalog=1"),
   },
   debug: {
     importCycle: resource("/api/debug/import-cycle"),
@@ -87,6 +102,10 @@ export const API = {
     managementClosures: resource("/api/fiscal-period/closures?management=1"),
     close: resource("/api/fiscal-period/close"),
   },
+  intercompanyRequests: {
+    root: resource("/api/intercompany-requests"),
+    pendingCount: resource("/api/intercompany-requests/pending-count"),
+  },
   intercompanyContainerTrading: {
     lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
   },
@@ -101,8 +120,28 @@ export const API = {
     /** The POS user's assigned shops. */
     mine: endpoint<ApiRow<Location>[]>()("/api/my-locations"),
   },
+  notifications: {
+    root: resource("/api/notifications"),
+    unreadCount: resource("/api/notifications/unread-count"),
+  },
   offloads: {
     root: resource("/api/offloads"),
+  },
+  properties: {
+    /** Properties rental API base; also the apiBase that marks the Properties workspace. */
+    rental: resource("/api/properties/rental"),
+    rentalPayments: resource("/api/properties/rental/payments"),
+    rentalBalanceSummary: resource("/api/properties/rental/payments?view=warehouse-balance-summary"),
+  },
+  globalLedger: {
+    /** Prefix of the per-company account catalog and statement reads. */
+    root: resource("/api/global-ledger"),
+    companies: resource("/api/global-ledger/companies"),
+    pins: resource("/api/global-ledger/pins"),
+    groups: resource("/api/global-ledger/groups"),
+  },
+  userPresence: {
+    globalSummary: resource("/api/user-presence?view=global-summary"),
   },
   pendingBarcodes: {
     root: resource("/api/pending-barcodes"),
@@ -135,28 +174,46 @@ export const API = {
     list: list("/api/stock-items"),
     light: list("/api/stock-items/light"),
   },
+  stockTransferOrder: {
+    /** Base of the WhatsApp approval delivery review reads and reconcile writes. */
+    waApproval: resource("/api/stock-transfer-order/wa-approval"),
+  },
   stockTransfers: {
     root: resource("/api/stock-transfers"),
   },
   suppliers: {
     list: list("/api/suppliers"),
+    returnHistory: resource("/api/erp/supplier-returns/history"),
   },
   vouchers: {
     root: resource("/api/vouchers"),
   },
   reports: {
+    ledgerMonthlySummary: resource("/api/reports/ledger-monthly-summary"),
+    ledgerVouchers: resource("/api/reports/ledger-vouchers"),
     netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
+  },
+  /** Read families a cost revaluation can change; invalidation prefixes only. */
+  revaluedReadFamilies: {
+    reports: resource("/api/reports"),
+    stats: resource("/api/stats"),
+    stock: resource("/api/stock"),
+    sales: resource("/api/sales"),
+    dashboard: resource("/api/dashboard"),
+    accounts: resource("/api/accounts"),
   },
   salesReport: {
     summary: resource("/api/sales-report/summary"),
   },
   factory: {
+    advanceRepayments: resource("/api/factory/advance-repayments"),
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),
     containers: resource("/api/factory/containers"),
     contacts: resource("/api/factory/contacts"),
     customerOrders: resource("/api/factory/customer-orders"),
+    customerProformaLines: resource("/api/factory/customer-proforma-lines"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
@@ -165,9 +222,13 @@ export const API = {
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     posSales: resource("/api/factory/pos/sales"),
+    productionTargetBonusCategoryRates: resource("/api/factory/production-target-bonuses/category-rates"),
+    productionTargetBonusCategoryPreview: resource("/api/factory/production-target-bonuses/category-preview"),
+    productionTargetBonusCheckout: resource("/api/factory/production-target-bonuses/checkout"),
     pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
+    sheetsSacksLog: resource("/api/factory/sheets-sacks/log"),
     suppliers: list("/api/factory/suppliers"),
     workerDeductions: resource("/api/factory/worker-deductions"),
     workers: list("/api/factory/workers"),

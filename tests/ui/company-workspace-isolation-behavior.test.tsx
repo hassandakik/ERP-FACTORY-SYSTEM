@@ -123,7 +123,7 @@ describe("company selector", () => {
 });
 
 describe("company workspace boundary", () => {
-  const user = { id: "u1", username: "owner", role: "Admin" } as never;
+  const user = { id: "u1", username: "owner", role: "Admin" };
   const boundary = () => <CompanyWorkspaceBoundary user={user} handleLogout={vi.fn()} />;
 
   it("hides the workspace while a switch loads and covers it while the session is re-checked", () => {
@@ -135,7 +135,9 @@ describe("company workspace boundary", () => {
     h.company = { selectedCompany: companies[0], isLoading: true, isCheckingCompanySession: true };
     rerender(boundary());
     expect(screen.getByTestId("workspace")).toBeInTheDocument();
-    expect(screen.getByTestId("company-session-verification-cover")).toBeInTheDocument();
+    const cover = screen.getByTestId("company-session-verification-cover");
+    expect(cover).toBeInTheDocument();
+    expect(cover).toHaveFocus();
   });
 
   it("remounts company-specific providers for a new company only", () => {

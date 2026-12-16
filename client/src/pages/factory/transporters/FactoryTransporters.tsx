@@ -54,7 +54,7 @@ function AddTransporterDialog({ open, onClose }: { open: boolean; onClose: () =>
     mutationFn: () => apiRequest("POST", API, { name, phone, notes }),
     onSuccess: () => {
       toast({ title: "Transporter created" });
-      queryClient.invalidateQueries({ queryKey: [API] });
+      void queryClient.invalidateQueries({ queryKey: [API] });
       setName("");
       setPhone("");
       setNotes("");

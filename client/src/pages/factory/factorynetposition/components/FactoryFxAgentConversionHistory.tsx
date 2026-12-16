@@ -6,6 +6,7 @@ import { fmt } from "./useFactoryFxAgentWalletCardState";
 import type { useFactoryFxAgentWalletCardState } from "./useFactoryFxAgentWalletCardState";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryFxAgentConversionHistory({
   reversalHistory,
@@ -72,7 +73,7 @@ export function FactoryFxAgentConversionHistory({
                   variant="destructive"
                   size="sm"
                   disabled={write.isPending || !reversalReason.trim()}
-                  onClick={async () => {
+                  onClick={voidAsync(async () => {
                     if (
                       await confirmAction({
                         title: "Reverse this conversion?",
@@ -95,7 +96,7 @@ export function FactoryFxAgentConversionHistory({
                         },
                       });
                     }
-                  }}
+                  })}
                 >
                   Reverse to USD
                 </Button>

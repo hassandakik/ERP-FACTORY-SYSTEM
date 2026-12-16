@@ -15,16 +15,16 @@ vi.mock("wouter", () => ({
   useRoute: () => [false, {}],
   useSearch: () => "",
   useParams: () => ({}),
-  Link: ({ children, ...props }: any) => <a {...props}>{children}</a>,
-  Route: ({ component: Component }: any) => (Component ? <Component /> : null),
-  Switch: ({ children }: any) => <>{children}</>,
+  Link: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a>,
+  Route: ({ component: Component }: { component?: React.ComponentType }) => (Component ? <Component /> : null),
+  Switch: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   Redirect: () => null,
 }));
 
 vi.mock("@/contexts/AppModeContext", () => ({
   useAppMode: () => "erp",
   useModePrefix: () => "",
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   getModePrefix: () => "",
 }));
 
@@ -42,7 +42,7 @@ vi.mock("@/contexts/CompanyContext", () => {
     useCompany: companyState,
     // Read by useExistingRecordChangeAccess for role-based control gating.
     useOptionalCompany: companyState,
-    CompanyProvider: ({ children }: any) => <>{children}</>,
+    CompanyProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   };
 });
 
@@ -55,9 +55,9 @@ vi.mock("@/contexts/CurrencyContext", () => ({
     baseCurrency: "USD",
     displayCurrency: "USD",
     isMultiCurrency: false,
-    formatAmount: (value: any) => `$${Number(value ?? 0).toFixed(2)}`,
-    formatAmountRaw: (value: any) => `$${Number(value ?? 0).toFixed(2)}`,
-    formatCashAmount: (value: any) => `$${Number(value ?? 0).toFixed(2)}`,
+    formatAmount: (value: unknown) => `$${Number(value ?? 0).toFixed(2)}`,
+    formatAmountRaw: (value: unknown) => `$${Number(value ?? 0).toFixed(2)}`,
+    formatCashAmount: (value: unknown) => `$${Number(value ?? 0).toFixed(2)}`,
     convertToDisplay: (value: number) => value,
     convertToUSD: (value: number) => value,
     setCurrency: vi.fn(),
@@ -69,10 +69,10 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (date: any) => String(date),
-    formatShortDate: (date: any) => String(date),
-    formatDisplayTime: (date: any) => String(date),
-    formatDisplayDateTime: (date: any) => String(date),
+    formatDisplayDate: (date: unknown) => String(date),
+    formatShortDate: (date: unknown) => String(date),
+    formatDisplayTime: (date: unknown) => String(date),
+    formatDisplayDateTime: (date: unknown) => String(date),
     isLoading: false,
     isPending: false,
   }),
@@ -94,12 +94,12 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 
 vi.mock("@/contexts/LocationContext", () => ({
   useLocation: () => ({ selectedLocation: null, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CursorNavContext", () => ({
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn(), config: {} }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));

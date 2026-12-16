@@ -18,6 +18,7 @@ vi.mock("@/pages/factory/loading-dispatch/FactoryDispatchOrderDashboard", () => 
 }));
 
 import { useFactoryDispatchOrderDashboardState } from "@/pages/factory/loading-dispatch/useFactoryDispatchOrderDashboardState";
+import type { DispatchList } from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchTripEditor";
 import FactoryLoadingDispatchOverview from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchOverview";
 
 const BASE = "/api/factory/customer-orders/7/loading-dispatches";
@@ -27,7 +28,7 @@ const reply = (body: unknown) =>
     ok: true,
     headers: new Headers({ "content-type": "application/json" }),
     json: async () => body,
-  }) as unknown as Response;
+  }) as Response;
 
 function stubFetch() {
   urls.length = 0;
@@ -103,8 +104,13 @@ describe("dispatch order dashboard", () => {
   });
 
   it("shows financial tabs and loads the order overview only for supervisors", async () => {
-    const state = (canViewFinancialDashboard: boolean) =>
-      ({
+    type OverviewState = React.ComponentProps<typeof FactoryLoadingDispatchOverview>["state"];
+    // What the overview reads; of the trips query, only the container number.
+    type OverviewDouble = Partial<Omit<OverviewState, "tripsQuery">> & {
+      tripsQuery: { data?: Pick<DispatchList, "containerNumber"> };
+    };
+    const state = (canViewFinancialDashboard: boolean): OverviewState => {
+      const double: OverviewDouble = {
         canCreate: true,
         canViewFinancialDashboard,
         companyId: 1,
@@ -124,7 +130,9 @@ describe("dispatch order dashboard", () => {
         verifiedQty: 0,
         verifiedWeight: 0,
         visibleTrips: [],
-      }) as unknown as React.ComponentProps<typeof FactoryLoadingDispatchOverview>["state"];
+      };
+      return double as OverviewState;
+    };
 
     stubFetch();
     render(<FactoryLoadingDispatchOverview state={state(false)} />, { wrapper: wrapper(new QueryClient()) });

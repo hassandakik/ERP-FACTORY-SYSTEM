@@ -47,7 +47,7 @@ describe("ERP navigation history", () => {
   it("persists the current scroll position before going back", () => {
     window.history.pushState({}, "", "/stock-query/77");
     main.scrollTop = 265;
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
 
     expect(goBackToPreviousErpLocation()).toBe(true);
     expect(back).toHaveBeenCalledTimes(1);
@@ -98,7 +98,7 @@ describe("ERP navigation history", () => {
     "upgrades legacy ERP Back control %s to exact browser history",
     (testId) => {
       window.history.pushState({}, "", "/closing-stock/12?name=GROUP-A");
-      const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+      const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
       const button = document.createElement("button");
       button.dataset.testid = testId;
       document.body.appendChild(button);
@@ -134,16 +134,17 @@ describe("ERP navigation history", () => {
       mode: "factory",
       from: "/factory/invoices/42",
     });
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     expect(goBackToPreviousErpLocation()).toBe(true);
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it("does not treat an ERP-to-Factory switch as an eligible Back entry", () => {
+  it("links an ERP-to-Factory switch inside one company session", () => {
     cleanup?.();
     cleanup = installErpNavigationHistory("user:company");
     window.history.pushState({}, "", "/factory/daybook");
-    expect(canGoBackToPreviousErpLocation()).toBe(false);
+    expect(canGoBackToPreviousErpLocation()).toBe(true);
+    expect(window.history.state.__erpNavigation.from).toBe("/stock?tab=items&page=3#inventory");
     window.history.pushState({}, "", "/factory/invoices");
     expect(canGoBackToPreviousErpLocation()).toBe(true);
   });
@@ -166,7 +167,7 @@ describe("ERP navigation history", () => {
     window.history.replaceState({}, "", "/factory/daybook?date=2026-11-25");
     cleanup = installErpNavigationHistory("user:company");
     window.history.pushState({}, "", "/factory/voucher/42");
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     const button = document.createElement("button");
     button.dataset.testid = "button-back";
     document.body.appendChild(button);

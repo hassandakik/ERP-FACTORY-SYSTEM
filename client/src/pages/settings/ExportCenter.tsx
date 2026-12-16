@@ -1,8 +1,7 @@
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -31,9 +30,19 @@ import { TransferWhatsAppSection } from "./TransferWhatsAppSection";
 import { StockTransferExportWhatsAppSection } from "./StockTransferExportWhatsAppSection";
 import { AgentDutyWhatsAppSection } from "./AgentDutyWhatsAppSection";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
+import { useSendViaWhatsApp } from "./useSendViaWhatsApp";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
+
+function runMatchesHistoryFilter(status: string, historyFilter: string): boolean {
+  if (historyFilter === "all") return true;
+  if (historyFilter === "success") return status === "success";
+  if (historyFilter === "failed") return status === "failed" || status === "partial_failed";
+  if (historyFilter === "running") return status === "running";
+  return true;
+}
 
 export function ExportCenter() {
   const { toast } = useToast();
@@ -42,11 +51,7 @@ export function ExportCenter() {
   const canSendWa = canSendAllCompanyExportToWhatsApp(currentUser?.role);
 
   // Shared UI state
-  const [tab, setTab] = useHubQueryState<ExportCenterTab>({
-    key: "tab",
-    allowedValues: EXPORT_CENTER_TABS,
-    defaultValue: "daily",
-  });
+  const [tab, setTab] = useExportTab();
   const [progressOpen, setProgressOpen] = useState(false);
   const [activeJobId, setActiveJobId] = useState("");
   const [activeMode, setActiveMode] = useState<"download" | "email">("download");
@@ -75,10 +80,12 @@ export function ExportCenter() {
   const exportSettings = exportSettingsQuery.data;
   const dailyReady = tab === "daily" && exportSettingsQuery.isSuccess;
   const { data: emailRecipients = [] } = useQuery<Recipient[]>({
-    queryKey: ["/api/export/recipients"], enabled: dailyReady,
+    queryKey: ["/api/export/recipients"],
+    enabled: dailyReady,
   });
   const { data: companies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/export/companies"], enabled: dailyReady,
+    queryKey: ["/api/export/companies"],
+    enabled: dailyReady,
   });
   const {
     data: backupStatus,
@@ -90,7 +97,10 @@ export function ExportCenter() {
     refetchInterval: dailyReady ? visibleTabInterval(60_000) : false,
   });
   const { data: waSettings } = useQuery<WaSettings>({ queryKey: ["/api/whatsapp/settings"], enabled: dailyReady });
-  const { data: waRecipients = [] } = useQuery<WaRecipient[]>({ queryKey: ["/api/whatsapp/recipients"], enabled: dailyReady });
+  const { data: waRecipients = [] } = useQuery<WaRecipient[]>({
+    queryKey: ["/api/whatsapp/recipients"],
+    enabled: dailyReady,
+  });
   const { data: npSettings } = useQuery<NpSettings>({ queryKey: ["/api/whatsapp/np-settings"], enabled: dailyReady });
 
   // Computed
@@ -98,46 +108,18 @@ export function ExportCenter() {
   const waReady = !!(waSettings?.enabled && waSettings?.dailyRecipientId);
   const dailyWaGroup = waRecipients.find((r) => r.id === waSettings?.dailyRecipientId);
   const npWaGroup = waRecipients.find((r) => r.id === npSettings?.recipientId);
-  const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => {
-    if (historyFilter === "all") return true;
-    if (historyFilter === "success") return r.status === "success";
-    if (historyFilter === "failed") return r.status === "failed" || r.status === "partial_failed";
-    if (historyFilter === "running") return r.status === "running";
-    return true;
-  });
+  const filteredRuns = (backupStatus?.recentRuns ?? []).filter((r) => runMatchesHistoryFilter(r.status, historyFilter));
 
   // Handlers
-  const startExport = async (mode: "download" | "email") => {
-    try {
-      const body: { mode: "download" | "email"; fromDate?: string; toDate?: string } = { mode };
-      if (fromDate) body.fromDate = fromDate;
-      if (toDate) body.toDate = toDate;
-      const result = await (await apiRequest("POST", "/api/export/start", body)).json();
-      setActiveJobId(result.jobId);
-      setActiveMode(mode);
-      setProgressOpen(true);
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not start export", description: getErrorDetails(e).message });
-    }
-  };
-
-  const sendViaWaMutation = useMutation({
-    mutationFn: async () => {
-      const body: { fromDate?: string; toDate?: string } = {};
-      if (fromDate) body.fromDate = fromDate;
-      if (toDate) body.toDate = toDate;
-      return (await apiRequest("POST", "/api/daily-export/trigger-whatsapp", body)).json();
-    },
-    onSuccess: (data) => {
-      toast({ title: "WhatsApp export started", description: data.message });
-      [5, 20, 45, 75, 120].forEach((s) => setTimeout(() => refetchBackup(), s * 1000));
-    },
-    onError: (e: ClientErrorLike) => {
-      toast({ variant: "destructive", title: "WhatsApp send failed", description: e.message });
-    },
+  const { startExport, sendViaWaMutation, sendViaWhatsApp } = useSendViaWhatsApp({
+    fromDate,
+    toDate,
+    setActiveJobId,
+    setActiveMode,
+    setProgressOpen,
+    toast,
+    refetchBackup,
   });
-
-  const sendViaWhatsApp = () => sendViaWaMutation.mutate();
 
   const saveGmailSettings = async () => {
     setSavingGmail(true);
@@ -148,7 +130,7 @@ export function ExportCenter() {
       if (gmailUser) body.gmailUser = gmailUser;
       if (gmailPassword) body.gmailAppPassword = gmailPassword;
       await apiRequest("PUT", "/api/export/settings", body);
-      qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
+      void qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
       setGmailUser("");
       setGmailPassword("");
       toast({ title: "Settings saved" });
@@ -186,62 +168,64 @@ export function ExportCenter() {
             <div className="space-y-3 rounded-lg border p-5" role="alert">
               <p className="font-medium">Daily Export unavailable</p>
               <p className="text-sm text-muted-foreground">{getErrorDetails(exportSettingsQuery.error).message}</p>
-              <Button variant="outline" size="sm" onClick={() => void exportSettingsQuery.refetch()}>Retry</Button>
+              <Button variant="outline" size="sm" onClick={() => void exportSettingsQuery.refetch()}>
+                Retry
+              </Button>
             </div>
           ) : !dailyReady ? (
             <p className="py-6 text-sm text-muted-foreground">Loading export settings…</p>
           ) : (
             <>
-          <DailyExportTab
-            backupStatus={backupStatus}
-            backupFetching={backupFetching}
-            refetchBackup={refetchBackup}
-            companies={companies}
-            fromDate={fromDate}
-            setFromDate={setFromDate}
-            toDate={toDate}
-            setToDate={setToDate}
-            startExport={startExport}
-            recipients={emailRecipients}
-            settings={exportSettings}
-            waReady={waReady}
-            sendingWa={sendViaWaMutation.isPending}
-            sendViaWhatsApp={sendViaWhatsApp}
-            canSendWa={canSendWa}
-            showCompanies={showCompanies}
-            setShowCompanies={setShowCompanies}
-            showHistory={showHistory}
-            setShowHistory={setShowHistory}
-            historyFilter={historyFilter}
-            setHistoryFilter={setHistoryFilter}
-            filteredRuns={filteredRuns}
-          />
-          <section className="mt-8 border-t pt-6" aria-labelledby="recipients-settings-heading">
-            <div className="mb-1 flex items-center gap-2">
-              <h3 id="recipients-settings-heading" className="text-base font-semibold">
-                Recipients &amp; delivery settings
-              </h3>
-            </div>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Manage email recipients, WhatsApp groups, Gmail, and advanced delivery options.
-            </p>
-            <RecipientsTab
-              emailRecipients={emailRecipients}
-              waGroups={waGroups}
-              waRecipients={waRecipients}
-              dailyWaGroup={dailyWaGroup}
-              npWaGroup={npWaGroup}
-              exportSettings={exportSettings}
-              gmailUser={gmailUser}
-              setGmailUser={setGmailUser}
-              gmailPassword={gmailPassword}
-              setGmailPassword={setGmailPassword}
-              showPassword={showPassword}
-              setShowPassword={setShowPassword}
-              savingGmail={savingGmail}
-              saveGmailSettings={saveGmailSettings}
-            />
-          </section>
+              <DailyExportTab
+                backupStatus={backupStatus}
+                backupFetching={backupFetching}
+                refetchBackup={voidAsync(refetchBackup)}
+                companies={companies}
+                fromDate={fromDate}
+                setFromDate={setFromDate}
+                toDate={toDate}
+                setToDate={setToDate}
+                startExport={voidAsync(startExport)}
+                recipients={emailRecipients}
+                settings={exportSettings}
+                waReady={waReady}
+                sendingWa={sendViaWaMutation.isPending}
+                sendViaWhatsApp={sendViaWhatsApp}
+                canSendWa={canSendWa}
+                showCompanies={showCompanies}
+                setShowCompanies={setShowCompanies}
+                showHistory={showHistory}
+                setShowHistory={setShowHistory}
+                historyFilter={historyFilter}
+                setHistoryFilter={setHistoryFilter}
+                filteredRuns={filteredRuns}
+              />
+              <section className="mt-8 border-t pt-6" aria-labelledby="recipients-settings-heading">
+                <div className="mb-1 flex items-center gap-2">
+                  <h3 id="recipients-settings-heading" className="text-base font-semibold">
+                    Recipients &amp; delivery settings
+                  </h3>
+                </div>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Manage email recipients, WhatsApp groups, Gmail, and advanced delivery options.
+                </p>
+                <RecipientsTab
+                  emailRecipients={emailRecipients}
+                  waGroups={waGroups}
+                  waRecipients={waRecipients}
+                  dailyWaGroup={dailyWaGroup}
+                  npWaGroup={npWaGroup}
+                  exportSettings={exportSettings}
+                  gmailUser={gmailUser}
+                  setGmailUser={setGmailUser}
+                  gmailPassword={gmailPassword}
+                  setGmailPassword={setGmailPassword}
+                  showPassword={showPassword}
+                  setShowPassword={setShowPassword}
+                  savingGmail={savingGmail}
+                  saveGmailSettings={voidAsync(saveGmailSettings)}
+                />
+              </section>
             </>
           )}
         </TabsContent>
@@ -269,10 +253,18 @@ export function ExportCenter() {
           onClose={() => {
             setProgressOpen(false);
             setActiveJobId("");
-            refetchBackup();
+            void refetchBackup();
           }}
         />
       )}
     </div>
   );
+}
+
+function useExportTab() {
+  return useHubQueryState<ExportCenterTab>({
+    key: "tab",
+    allowedValues: EXPORT_CENTER_TABS,
+    defaultValue: "daily",
+  });
 }

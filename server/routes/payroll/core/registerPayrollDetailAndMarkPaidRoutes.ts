@@ -27,6 +27,7 @@ import {
   withDurableFinancialOperation,
 } from "../../../services/accounting/durableFinancialOperation";
 import { toMoney } from "../../../lib/money";
+import { defined } from "@shared/defined";
 
 export async function ensureNoPendingProductionBonuses(companyId: number, payrollIds: number[]) {
   if (payrollIds.length === 0) return { ok: true as const };
@@ -209,7 +210,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
 
             let paymentReplayed = false;
             if (netAmt.gt(0)) {
-              const payableAcc = payableAccSingle!;
+              const payableAcc = defined(payableAccSingle, "payroll payable account");
               const narration = `Payroll payment: ${workerName} (${payroll.periodStart} – ${payroll.periodEnd})`;
               const { replayed } = await postPayrollPaymentVoucherTx(tx, {
                 companyId: Number(companyId),
@@ -218,7 +219,7 @@ export function registerPayrollDetailAndMarkPaidRoutes(app: Express) {
                 narration,
                 amount: netAmt,
                 payableAccountId: payableAcc.id,
-                cashAccountId: cashAccountId!,
+                cashAccountId: defined(cashAccountId, "payroll cash account"),
               });
               paymentReplayed = replayed;
             }

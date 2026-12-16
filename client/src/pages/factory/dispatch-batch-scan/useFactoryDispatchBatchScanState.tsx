@@ -48,6 +48,23 @@ export function deriveDispatchRideScanView(auditScans: AuditScan[], rideId: numb
   return { rideScans, totalWeight, totalAmount, proformaProgress };
 }
 
+type ScanFlash = "success" | "error" | "warn";
+
+/** Shows scan feedback for 2.2 seconds; the timer is cleared on unmount. */
+function useScanFlash() {
+  const [flash, setFlash] = useState<ScanFlash | null>(null);
+  const [flashMsg, setFlashMsg] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const flashFeedback = useCallback((type: ScanFlash, msg: string) => {
+    setFlash(type);
+    setFlashMsg(msg);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setFlash(null), 2200);
+  }, []);
+  return { flash, flashMsg, flashFeedback };
+}
+
 export function useFactoryDispatchBatchScanState() {
   const [, navigate] = useLocation();
   const [, params] = useRoute("/factory/dispatch-batches/:batchId/rides/:rideId/scan");
@@ -57,8 +74,7 @@ export function useFactoryDispatchBatchScanState() {
 
   const scanRef = useRef<HTMLInputElement>(null);
   const [scanInput, setScanInput] = useState("");
-  const [flash, setFlash] = useState<"success" | "error" | "warn" | null>(null);
-  const [flashMsg, setFlashMsg] = useState("");
+  const { flash, flashMsg, flashFeedback } = useScanFlash();
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [removeScanId, setRemoveScanId] = useState<number | null>(null);
 
@@ -94,12 +110,6 @@ export function useFactoryDispatchBatchScanState() {
   const isCancelled = thisRide?.status === "CANCELLED";
   const canScan = !isDispatched && !isCancelled && batch?.status !== "INVOICED" && batch?.status !== "CANCELLED";
 
-  const flashFeedback = useCallback((type: "success" | "error" | "warn", msg: string) => {
-    setFlash(type);
-    setFlashMsg(msg);
-    setTimeout(() => setFlash(null), 2200);
-  }, []);
-
   useEffect(() => {
     if (canScan && scanRef.current) scanRef.current.focus();
   }, [canScan, rideScans.length]);
@@ -122,8 +132,8 @@ export function useFactoryDispatchBatchScanState() {
     },
     onSuccess: (data) => {
       setScanInput("");
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       if (data.overageWarning) {
         flashFeedback("warn", `⚠ ${data.message}`);
       } else {
@@ -149,8 +159,8 @@ export function useFactoryDispatchBatchScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Bale removed", description: "Bale returned to IN_STOCK." });
       setRemoveScanId(null);
       setTimeout(() => scanRef.current?.focus(), 40);
@@ -170,8 +180,8 @@ export function useFactoryDispatchBatchScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
       toast({ title: "Truck dispatched", description: "Ride is now marked as DISPATCHED." });
       setDispatchOpen(false);
       navigate(`/factory/dispatch-batches/${batchId}`);

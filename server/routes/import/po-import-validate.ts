@@ -19,6 +19,7 @@ import { applyExplicitImportCurrency } from "./poImportCurrency";
 import { validateZmwContainerPreview } from "./poImportZambia";
 import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
 import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerPoImportValidateRoute(app: Express) {
   app.post("/api/po-import/validate", requireAuth, validateRequest(poImportRequestInput), async (req, res) => {
@@ -70,8 +71,9 @@ export function registerPoImportValidateRoute(app: Express) {
         }
       }
 
+      const companyId = getSessionCompanyId(req);
       // Get all stock items for validation
-      const allStockItems = await storage.getAllStockItems(req.session.currentCompanyId!);
+      const allStockItems = await storage.getAllStockItems(companyId);
 
       // Validate all items in the preview
       const parsedPreview = findPreviewContainer(preview, containerNumber);
@@ -82,28 +84,23 @@ export function registerPoImportValidateRoute(app: Express) {
         // The stated invoice currency is applied to every line before the
         // Kwacha checks below, so a sheet without a Currency column can never
         // be read as USD for a Kwacha-enabled company.
-        const importCompany = await storage.getCompanyById(req.session.currentCompanyId!);
+        const importCompany = await storage.getCompanyById(companyId);
         errors.push(...applyExplicitImportCurrency(containerPreview.items, req.body.currency, importCompany));
         errors.push(
           ...(await validateZmwContainerPreview(containerPreview, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             date: req.body.importDate,
             exchangeRate: req.body.exchangeRate,
           }))
         );
         errors.push(
-          ...(await collectPreviewItemErrors(
-            containerPreview.items,
-            req.session.currentCompanyId!,
-            allStockItems,
-            resolvedItems
-          ))
+          ...(await collectPreviewItemErrors(containerPreview.items, companyId, allStockItems, resolvedItems))
         );
         // FD- trip workbooks have stricter rules than ordinary supplier POs:
         // company-owned stock CODE/ALIAS must match exactly; similar item
         // names are not permitted to silently substitute another article.
         const factoryTripCheck = await validateFactoryDispatchPoImport(
-          req.session.currentCompanyId!,
+          companyId,
           containerPreview,
           supplier,
           allStockItems
@@ -111,7 +108,7 @@ export function registerPoImportValidateRoute(app: Express) {
         errors.push(...factoryTripCheck.errors);
         if (factoryTripCheck.identity) {
           resolvedItems.splice(0, resolvedItems.length, ...factoryTripCheck.resolvedItems);
-          const previous = await inspectFactoryTripPoReceipt(req.session.currentCompanyId!, factoryTripCheck.identity);
+          const previous = await inspectFactoryTripPoReceipt(companyId, factoryTripCheck.identity);
           if (previous) {
             errors.push(
               previous.status === "IMPORTED"

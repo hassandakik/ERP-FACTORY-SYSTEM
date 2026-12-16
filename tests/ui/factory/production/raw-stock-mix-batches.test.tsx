@@ -3,6 +3,7 @@
  * batch, the daily category report sent to WhatsApp (only html2canvas is
  * mocked) and the cost-analysis Excel workbook (only the file save mocked).
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
@@ -57,11 +58,14 @@ describe("Mix batch list", () => {
     const row = await screen.findByTestId(`row-mix-batch-${MIX_BATCHES[0].id}`);
     expect(screen.getByText(/^1 batch · Used:/)).toBeInTheDocument();
     await page.user.click(within(row).getByTestId(`link-mix-batch-detail-${MIX_BATCHES[0].id}`));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // The dialog is re-rendered once its batch sources load: query it afresh.
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
     await page.user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await page.user.click(within(row).getAllByRole("cell")[1]);
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // Closing refreshes the list, so read the row again.
+    const refreshed = await screen.findByTestId(`row-mix-batch-${MIX_BATCHES[0].id}`);
+    await page.user.click(within(refreshed).getAllByRole("cell")[1]);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
   });
 
   it("previews 15 batches and reveals the rest on request", async () => {
@@ -214,15 +218,17 @@ describe("Mix cost Excel export", () => {
       "Source Details",
       "Mix Batch Details",
     ]);
-    const details = values(book.getWorksheet("Mix Batch Details")!).filter((row) => /^MB-/.test(String(row[2])));
+    const details = values(
+      defined(book.getWorksheet("Mix Batch Details"), "book.getWorksheet('Mix Batch Details')")
+    ).filter((row) => /^MB-/.test(String(row[2])));
     // Carried-forward remainders are not original production.
     expect(details.map((row) => [row[2], row[3], row[4], row[5], result(row[6]), row[7], row[8] ?? ""])).toEqual([
       ["MB-2026-022", "", 1000, 1200, 1.2, "COMPLETED", ""],
       ["MB-2026-021", "Morning blend", 2000, 1800, 0.9, "ACTIVE", ""],
     ]);
-    const suppliers = values(book.getWorksheet("Daily Supplier Costs")!).filter((row) =>
-      ["Atlas Rags", "Local Sweep", "DAILY TOTAL"].includes(String(row[1]))
-    );
+    const suppliers = values(
+      defined(book.getWorksheet("Daily Supplier Costs"), "....getWorksheet('Daily Supplier Costs')")
+    ).filter((row) => ["Atlas Rags", "Local Sweep", "DAILY TOTAL"].includes(String(row[1])));
     // 2 Dec has a batch without saved sources; 1 Dec splits into its two suppliers.
     expect(suppliers.map((row) => [row[1], row[2]])).toEqual([
       ["DAILY TOTAL", ""],
@@ -230,7 +236,12 @@ describe("Mix cost Excel export", () => {
       ["Local Sweep", "Uncategorized"],
       ["DAILY TOTAL", ""],
     ]);
-    const monthly = values(book.getWorksheet("Monthly Average")!).find((row) => row[0] === "2026-12")!;
+    const monthly = defined(
+      values(defined(book.getWorksheet("Monthly Average"), "book.getWorksheet('Monthly Average')")).find(
+        (row) => row[0] === "2026-12"
+      ),
+      "...).find((row) => row[0] === '2026-12')"
+    );
     expect(monthly.slice(1, 5).map(result)).toEqual([2, 3000, 3000, 1]);
     expect(await screen.findByText(/Supplier-by-day costs, daily totals/)).toBeInTheDocument();
   });
@@ -238,7 +249,9 @@ describe("Mix cost Excel export", () => {
   it("names an all-time workbook accordingly", async () => {
     const { name, book } = await exportWorkbook("all-time");
     expect(name).toBe("Raw_Materials_Cost_Analysis_All_Time.xlsx");
-    expect(String(book.getWorksheet("Dashboard")!.getCell("A9").value)).toBe("DAILY COST BREAKDOWN  ·  ALL TIME");
+    expect(String(defined(book.getWorksheet("Dashboard"), "book.getWorksheet('Dashboard')").getCell("A9").value)).toBe(
+      "DAILY COST BREAKDOWN  ·  ALL TIME"
+    );
   });
 
   it("explains an export that fails without an error message", async () => {

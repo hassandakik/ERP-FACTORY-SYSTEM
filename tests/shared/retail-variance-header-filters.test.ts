@@ -7,6 +7,7 @@ import {
   varianceKinds,
   varianceValues,
 } from "../../client/src/pages/retail/retailVarianceColumnModel";
+import { defined } from "@shared/defined";
 
 const session = { id: 77, locationId: 4, status: "finalized", lineCount: 3 };
 const base = {
@@ -42,7 +43,7 @@ const contract = createColumnHeaderContract(varianceFields, varianceKinds);
 
 describe("Finalized Retail variance filters", () => {
   it("projects only the report fields already displayed, using the actual server product name", () => {
-    const rows = readFinalizedVarianceRows({ session, lines: source }, session)!;
+    const rows = defined(readFinalizedVarianceRows({ session, lines: source }, session), "rows");
     expect(rows.map((row) => row.name)).toEqual(["Actual archive label", "Legacy name", "Zero variance"]);
     expect(rows[0]).not.toHaveProperty("cost");
     expect(rows[0]).not.toHaveProperty("sellingPrice");
@@ -51,11 +52,15 @@ describe("Finalized Retail variance filters", () => {
   });
 
   it("keeps blank, zero and negative values distinct and leaves movement quantities unchanged", () => {
-    const rows = readFinalizedVarianceRows({ session, lines: source }, session)!;
-    const blanks = contract.parse('{"filters":{"countedQuantity":{"mode":"include","values":[null]}}}')!;
-    const negative = contract.parse(
-      '{"filters":{},"conditions":{"movementDuringCount":{"operator":"lte","value":"-1"}}}'
-    )!;
+    const rows = defined(readFinalizedVarianceRows({ session, lines: source }, session), "rows");
+    const blanks = defined(
+      contract.parse('{"filters":{"countedQuantity":{"mode":"include","values":[null]}}}'),
+      "blanks"
+    );
+    const negative = defined(
+      contract.parse('{"filters":{},"conditions":{"movementDuringCount":{"operator":"lte","value":"-1"}}}'),
+      "negative"
+    );
     expect(applyLoadedColumnHeaders(rows, blanks, varianceValues, varianceKinds).map((row) => row.id)).toEqual([2]);
     expect(applyLoadedColumnHeaders(rows, negative, varianceValues, varianceKinds).map((row) => row.id)).toEqual([1]);
     expect(loadedColumnFacet(rows, negative, varianceValues, "movementDuringCount", varianceKinds)).toEqual([

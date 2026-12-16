@@ -10,6 +10,7 @@ import { writeAuditEvent } from "../../services/audit";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
+import { defined } from "@shared/defined";
 
 type ViewRow = { articleCode: string; itemName: string; sortOrder: number };
 type ViewSnapshot = { revision: number; rows: ViewRow[]; updatedAt: string };
@@ -163,7 +164,7 @@ export function registerFactoryMhdViewRoutes(app: Express, requireAuth: AuthMidd
             articleCodes: unknown.slice(0, 50).map((row) => row.articleCode),
           });
         const rows: ViewRow[] = requested.map((item, index) => ({
-          articleCode: known.get(item.articleCode)!.articleCode,
+          articleCode: defined(known.get(item.articleCode), "known MHD product").articleCode,
           itemName: item.itemName,
           sortOrder: index,
         }));

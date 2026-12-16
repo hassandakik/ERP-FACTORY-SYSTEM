@@ -1,22 +1,25 @@
-import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
+import { sendManagementBaselineOpening } from "./sendManagementBaselineOpening";
 import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
 import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
-import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { type NetPositionAccount } from "../../netPositionHelper";
 
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
-import { expenseCategory } from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
+import {
+  rebuildBreakdown,
+  readNetProfitErpReconciliation,
+  buildSpPosProfitPeriodStartDate,
+  mergeStockAccounts,
+} from "./netProfitReconciliationRows";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 
@@ -71,64 +74,20 @@ function sendNetProfitError(res: Response, error: unknown): void {
   logger.error("[/api/stats/net-profit] Unhandled error:", { error });
   res.status(500).json({ message: getErrorMessage(error) });
 }
-
-/** The locked management baseline answers its own opening read exactly;
- * returns whether the response was sent. */
-async function sendManagementBaselineOpening(req: Request, res: Response): Promise<boolean> {
-  if (req.query.baselineOpening !== "1" || !req.session.currentCompanyId || typeof req.query.toDate !== "string")
-    return false;
-  const lock = await readManagementLockState(req.session.currentCompanyId);
-  if (lock?.lockedThrough !== req.query.toDate || !lock.baseline) return false;
-  res.setHeader?.("Cache-Control", "private, no-store");
-  res.json({
-    ...lock.baseline,
-    managementBaseline: { date: lock.lockedThrough, revision: lock.revision },
-  });
-  return true;
-}
-
-/** Use the same final rows in dashboard breakdowns and exported subtotals. */
-function rebuildBreakdown(
-  accounts: NetPositionAccount[],
-  breakdown: { name: string; value: number }[],
-  round2: (value: number) => number
+function calculateOwnersCapital(
+  companyAccounts: ReadonlyArray<{ id: number; accountType: string | null; openingBalance: string | number | null }>,
+  accountBalances: ReadonlyMap<number, { debit: number; credit: number }>
 ) {
-  const sums = new Map<string, number>();
-  for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
-  breakdown.splice(
-    0,
-    breakdown.length,
-    ...[...sums]
-      .filter(([, value]) => value !== 0)
-      .map(([name, value]) => ({ name, value: round2(value) }))
-      .sort((a, b) => b.value - a.value)
-  );
-}
+  // Owner's Capital for backward compatibility
+  const profitAccounts = companyAccounts.filter((acc) => acc.accountType === "Profit");
+  let ownersCapital = 0;
+  for (const acc of profitAccounts) {
+    const opening = toMoney(acc.openingBalance);
+    const balance = accountBalances.get(acc.id) || { debit: 0, credit: 0 };
+    ownersCapital = plusMoney(ownersCapital, opening.plus(balance.credit).minus(balance.debit));
+  }
 
-/** Show source-backed operating/mixing evidence, without adding a second
- * inventory adjustment to the balance sheet. */
-async function readNetProfitErpReconciliation(p: {
-  companyId: number;
-  toDate: string | null | undefined;
-  businessToday: string;
-  ledgerStock: boolean;
-  companyAccounts: { id: number; accountType: string; subType: string | null }[];
-  excludedFromExpenses: Set<number>;
-  inventoryExcludedAnomalyValue: number | undefined;
-}) {
-  const { companyId, toDate } = p;
-  return {
-    ...(await readErpNetPositionReconciliation(
-      companyId,
-      toDate || p.businessToday,
-      !p.ledgerStock,
-      !toDate,
-      p.companyAccounts
-        .filter((acc) => expenseCategory(acc.accountType, acc.subType) && !p.excludedFromExpenses.has(acc.id))
-        .map((acc) => acc.id)
-    )),
-    inventoryExcludedAnomalyValue: toDate ? p.inventoryExcludedAnomalyValue : undefined,
-  };
+  return ownersCapital;
 }
 
 export function registerStatsNetProfitRoutes(app: Express) {
@@ -152,12 +111,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
 async function sendNetPositionResult(req: Request, res: Response, project?: NetPositionProjector) {
     try {
       if (req.query.inventoryReconciliation === "1") {
-        try {
-          return await sendInventoryReconciliation(req, res);
-        } catch (error: unknown) {
-          logger.warn("Inventory reconciliation evidence unavailable", { error });
-          return res.status(503).json({ message: "Inventory reconciliation unavailable" });
-        }
+        return sendInventoryEvidence(req, res);
       }
       if (!project && await sendManagementBaselineOpening(req, res)) return;
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res, project);
@@ -213,34 +167,7 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
       });
       const { isSpCompany } = netProfitBalancesResult;
 
-      // ── Merge stock accounts into one combined Inventory line ────────────────
-      // "Stock In Hand (Inventory)" (computed from inventory table) and ledger
-      // accounts like "Stock on Floor" (accountType: Asset) represent the same
-      // physical stock and should appear as a single line in the breakdown.
-      {
-        const isStockEntry = (a: NetPositionAccount) => {
-          const nl = (a.name || "").toLowerCase();
-          const cat = (a.category || "").toLowerCase();
-          return cat === "inventory" || nl.includes("stock in hand") || nl.includes("stock on floor");
-        };
-        const stockEntries = forUsAccounts.filter(isStockEntry);
-        if (stockEntries.length > 1) {
-          const combined = round2(stockEntries.reduce((s: number, a) => plusMoney(s, a.value), 0));
-          for (let i = forUsAccounts.length - 1; i >= 0; i--) {
-            if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
-          }
-          if (combined !== 0) {
-            forUsAccounts.push({
-              name: "Stock In Hand / Stock on Floor",
-              code: "COMPUTED",
-              value: combined,
-              category: "Inventory",
-            });
-          }
-        } else if (stockEntries.length === 1 && stockEntries[0].name !== "Stock In Hand / Stock on Floor") {
-          stockEntries[0].name = "Stock In Hand / Stock on Floor";
-        }
-      }
+      mergeStockAccounts(forUsAccounts, round2);
 
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
@@ -288,24 +215,18 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
       // The tile is a month-to-date measure, never an accumulated balance.
       // Selecting an historical as-of date shows that month's profit without
       // deleting or rewriting any earlier sales or accounting records.
-      const spPosProfitAsOfDate = toDate || businessToday;
-      const monthStart = `${spPosProfitAsOfDate.slice(0, 7)}-01`;
-      const spPosProfitPeriodStartDate =
-        spPosProfitBaselineDate && spPosProfitBaselineDate > monthStart ? spPosProfitBaselineDate : monthStart;
+      const { spPosProfitPeriodStartDate, spPosProfitAsOfDate } = buildSpPosProfitPeriodStartDate(
+        toDate,
+        businessToday,
+        spPosProfitBaselineDate
+      );
       if (isSpCompany) {
         spPosProfit = round2(
           await getSupplierPartnerPosProfit(companyId, spPosProfitPeriodStartDate, spPosProfitAsOfDate)
         );
       }
 
-      // Owner's Capital for backward compatibility
-      const profitAccounts = companyAccounts.filter((acc) => acc.accountType === "Profit");
-      let ownersCapital = 0;
-      for (const acc of profitAccounts) {
-        const opening = toMoney(acc.openingBalance);
-        const balance = accountBalances.get(acc.id) || { debit: 0, credit: 0 };
-        ownersCapital = plusMoney(ownersCapital, opening.plus(balance.credit).minus(balance.debit));
-      }
+      const ownersCapital = calculateOwnersCapital(companyAccounts, accountBalances);
 
       // Net Worth and Profit for backward compatibility
       const netWorth = netPosition;
@@ -412,4 +333,13 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
     } catch (error: unknown) {
       sendNetProfitError(res, error);
     }
+}
+
+async function sendInventoryEvidence(req: import("express").Request, res: Response) {
+  try {
+    return await sendInventoryReconciliation(req, res);
+  } catch (error: unknown) {
+    logger.warn("Inventory reconciliation evidence unavailable", { error });
+    return res.status(503).json({ message: "Inventory reconciliation unavailable" });
+  }
 }

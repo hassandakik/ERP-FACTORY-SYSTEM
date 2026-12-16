@@ -29,6 +29,7 @@ import { getSharedBrowser, invalidateSharedBrowser, scheduleBrowserIdleShutdown 
 import { deepScanForEta, extractFromJson } from "./maerskDirectParsing";
 import { acquireMaerskScraperSlot, emptyResult } from "./acquireMaerskScraperSlot";
 import { readMaerskEtaFromDom } from "./readMaerskEtaFromDom";
+import { voidAsync } from "@shared/voidAsync";
 
 export { isMaerskDirectScraperAvailable } from "./maerskDirectBrowser";
 export { deepScanForEta, extractFromJson, formatEtaDate } from "./maerskDirectParsing";
@@ -36,6 +37,41 @@ export { deepScanForEta, extractFromJson, formatEtaDate } from "./maerskDirectPa
 const SCRAPER_TIMEOUT_MS = 90_000;
 const NAV_TIMEOUT_MS = 30_000;
 const API_WAIT_MS = 20_000;
+
+/** Logs and keeps every Maersk JSON response the page receives (for ETA extraction and diagnosis). */
+async function captureMaerskJson(
+  response: HTTPResponse,
+  containerNumber: string,
+  capturedPayloads: Array<{ url: string; data: unknown }>
+) {
+  try {
+    const url: string = response.url();
+    if (!/maersk\.com/i.test(url) || /\.(png|jpg|gif|svg|woff|woff2|ttf|ico|css|js)(\?|$)/i.test(url)) return;
+
+    const status: number = response.status();
+    const ct: string = response.headers()?.["content-type"] ?? "";
+    if (!ct.includes("json")) return;
+
+    const json = await response.json().catch(() => null);
+    if (!json || typeof json !== "object") return;
+
+    const topKeys =
+      typeof json === "object" && !Array.isArray(json)
+        ? Object.keys(json as object)
+            .slice(0, 10)
+            .join(",")
+        : "[array]";
+    const etaScan = deepScanForEta(json);
+    logger.info(
+      `[MaerskDirect] ${containerNumber} JSON captured: ${url.slice(0, 110)}` +
+        ` status=${status} keys=[${topKeys}]` +
+        (etaScan ? ` ETA_FOUND: path=${etaScan.path} val=${etaScan.value}` : "")
+    );
+    capturedPayloads.push({ url, data: json });
+  } catch {
+    /* ignore */
+  }
+}
 
 export async function scrapeMaerskDirect(containerNumber: string): Promise<CarrierTrackResult> {
   const maerskScraperSlot = await acquireMaerskScraperSlot(containerNumber);
@@ -46,7 +82,7 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
   const hardStop = setTimeout(() => {
     logger.warn(`[MaerskDirect] ${containerNumber}: hard timeout — closing page`);
     try {
-      page?.close();
+      void page?.close();
     } catch {
       /* ignore */
     }
@@ -70,35 +106,10 @@ export async function scrapeMaerskDirect(containerNumber: string): Promise<Carri
     // lets us diagnose what Maersk's SPA is actually calling.
     const capturedPayloads: Array<{ url: string; data: unknown }> = [];
 
-    page.on("response", async (response: HTTPResponse) => {
-      try {
-        const url: string = response.url();
-        if (!/maersk\.com/i.test(url) || /\.(png|jpg|gif|svg|woff|woff2|ttf|ico|css|js)(\?|$)/i.test(url)) return;
-
-        const status: number = response.status();
-        const ct: string = response.headers()?.["content-type"] ?? "";
-        if (!ct.includes("json")) return;
-
-        const json = await response.json().catch(() => null);
-        if (!json || typeof json !== "object") return;
-
-        const topKeys =
-          typeof json === "object" && !Array.isArray(json)
-            ? Object.keys(json as object)
-                .slice(0, 10)
-                .join(",")
-            : "[array]";
-        const etaScan = deepScanForEta(json);
-        logger.info(
-          `[MaerskDirect] ${containerNumber} JSON captured: ${url.slice(0, 110)}` +
-            ` status=${status} keys=[${topKeys}]` +
-            (etaScan ? ` ETA_FOUND: path=${etaScan.path} val=${etaScan.value}` : "")
-        );
-        capturedPayloads.push({ url, data: json });
-      } catch {
-        /* ignore */
-      }
-    });
+    page.on(
+      "response",
+      voidAsync((response: HTTPResponse) => captureMaerskJson(response, containerNumber, capturedPayloads))
+    );
 
     // ── Step 1: Warm up session on Maersk homepage ────────────────────────────
     // Visiting the homepage first establishes Akamai/bot-protection cookies so

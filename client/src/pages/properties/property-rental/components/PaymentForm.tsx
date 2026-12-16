@@ -58,7 +58,7 @@ export function PaymentForm({
   const [scheduleFuturePayment, setScheduleFuturePayment] = useState(false);
   // Use the new zero-opening Properties cashbox by default; manual selections win.
   const defaultCashboxId =
-    apiBase === "/api/properties/rental" ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
+    apiBase === API.properties.rental.path ? cashAccounts.find((a) => a.code === "PROP-RENT-CASH")?.id : undefined;
   useEffect(() => {
     if (defaultCashboxId) {
       setForm((old) => (old.cashAccountId ? old : { ...old, cashAccountId: String(defaultCashboxId) }));
@@ -113,9 +113,9 @@ export function PaymentForm({
       } else {
         toast({ title: "Payment recorded" });
       }
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
       await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
       setForm((f) => ({ ...f, amount: "", notes: "" }));
     },
@@ -143,12 +143,12 @@ export function PaymentForm({
     <div className="space-y-3 pt-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <Label>{apiBase === "/api/properties/rental" ? "Received into (Properties account)" : "Account"}</Label>
+          <Label>{apiBase === API.properties.rental.path ? "Received into (Properties account)" : "Account"}</Label>
           <AccountSearchSelect
             accounts={cashAccounts}
             value={form.cashAccountId}
             onChange={(v) => setForm((f) => ({ ...f, cashAccountId: v }))}
-            placeholder={apiBase === "/api/properties/rental" ? "Select account…" : "Choose cash/bank account…"}
+            placeholder={apiBase === API.properties.rental.path ? "Select account…" : "Choose cash/bank account…"}
             testId={`select-${testIdPrefix}-cash-box`}
           />
         </div>
@@ -173,15 +173,9 @@ export function PaymentForm({
               }))
             }
           >
-            <SelectTrigger
-              className="h-9 w-full text-sm"
-              data-testid={`select-${testIdPrefix}-payment-currency`}
-              aria-label="Currency"
-            >
-              <SelectValue />
-            </SelectTrigger>
+            {renderCurrency(testIdPrefix)}
             <SelectContent>
-              {CURRENCIES.filter((c) => contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW").map((c) => (
+              {CURRENCIES.filter((c) => (contract.currency === "ZMW" ? c === "ZMW" : c !== "ZMW")).map((c) => (
                 <SelectItem key={c} value={c}>
                   {c}
                 </SelectItem>
@@ -255,7 +249,7 @@ export function PaymentForm({
 
       {!form.cashAccountId && (
         <p className="text-xs text-warning-soft-foreground">
-          {apiBase === "/api/properties/rental"
+          {apiBase === API.properties.rental.path
             ? "Select a Properties account. This receipt stays in Properties."
             : "Select a cash/bank account so this payment is posted to the Daybook."}
         </p>
@@ -276,6 +270,17 @@ export function PaymentForm({
   );
 }
 
+function renderCurrency(testIdPrefix: string) {
+  return (
+    <SelectTrigger
+      className="h-9 w-full text-sm"
+      data-testid={`select-${testIdPrefix}-payment-currency`}
+      aria-label="Currency"
+    >
+      <SelectValue />
+    </SelectTrigger>
+  );
+}
 // ──────────────────────────────────────────────────────────
 // TAB 2: MODIFY RENT
 // ──────────────────────────────────────────────────────────

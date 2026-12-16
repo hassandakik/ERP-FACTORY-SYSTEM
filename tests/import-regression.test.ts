@@ -17,6 +17,15 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 import { db } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
+
+/** The stock-item / location fields these API assertions read. */
+interface ListedRow {
+  id: number;
+  code?: string;
+  name?: string | null;
+  companyId?: number;
+}
 
 const TEST_PREFIX = "imptest";
 
@@ -154,7 +163,7 @@ describe("Import — Company isolation", () => {
       })
       .returning();
 
-    let res: any;
+    let res: request.Response | undefined;
     try {
       res = await agent.get("/api/stock-items");
     } finally {
@@ -162,8 +171,8 @@ describe("Import — Company isolation", () => {
       await db.delete(schema.companies).where(eq(schema.companies.id, otherCompany.id));
     }
 
-    const itemIds = (res.body as any[]).map((i: any) => i.id);
-    expect(res.status).toBe(200);
+    const itemIds = (defined(res, "res").body as ListedRow[]).map((i) => i.id);
+    expect(defined(res, "res").status).toBe(200);
     expect(itemIds).not.toContain(otherItem.id);
     for (const id of ctx.stockItemIds) {
       expect(itemIds).toContain(id);
@@ -173,7 +182,7 @@ describe("Import — Company isolation", () => {
   it("GET /api/stock-items includes all seeded items for this company", async () => {
     const res = await agent.get("/api/stock-items");
     expect(res.status).toBe(200);
-    const ids = (res.body as any[]).map((i) => i.id);
+    const ids = (res.body as ListedRow[]).map((i) => i.id);
     for (const id of ctx.stockItemIds) {
       expect(ids).toContain(id);
     }
@@ -182,7 +191,7 @@ describe("Import — Company isolation", () => {
   it("GET /api/locations returns only this company's locations", async () => {
     const res = await agent.get("/api/locations");
     expect(res.status).toBe(200);
-    const companyIds = (res.body as any[]).filter((l) => l.companyId !== undefined).map((l) => l.companyId);
+    const companyIds = (res.body as ListedRow[]).filter((l) => l.companyId !== undefined).map((l) => l.companyId);
     // If companyId is exposed, all must match; if not exposed, just verify 200
     const allMatch = companyIds.every((id) => id === ctx.companyId);
     expect(allMatch).toBe(true);
@@ -198,7 +207,7 @@ describe("Import — Stock item naming and search data", () => {
   it("GET /api/stock-items returns items with name and code fields", async () => {
     const res = await agent.get("/api/stock-items");
     expect(res.status).toBe(200);
-    const items: any[] = res.body;
+    const items: ListedRow[] = res.body;
     expect(items.length).toBeGreaterThan(0);
     for (const item of items.slice(0, 3)) {
       expect(item).toHaveProperty("name");
@@ -218,7 +227,7 @@ describe("Import — Stock item naming and search data", () => {
     const res = await agent.get("/api/stock-items");
     expect(res.status).toBe(200);
     // The seeded items are named "Test Item 1", "Test Item 2", "Test Item 3"
-    const testItems = (res.body as any[]).filter((i) => i.name?.startsWith("Test Item"));
+    const testItems = (res.body as ListedRow[]).filter((i) => i.name?.startsWith("Test Item"));
     expect(testItems.length).toBeGreaterThanOrEqual(3);
   });
 });
@@ -232,7 +241,10 @@ describe("Import — POS import item validation logic", () => {
     // Get the code for the first seeded item
     const itemsRes = await agent.get("/api/stock-items");
     expect(itemsRes.status).toBe(200);
-    const seededItem = (itemsRes.body as any[]).find((i) => i.id === ctx.stockItemIds[0]);
+    const seededItem = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "seededItem"
+    );
     expect(seededItem).toBeDefined();
     expect(seededItem.code).toBeDefined();
 
@@ -277,8 +289,14 @@ describe("Import — POS import item validation logic", () => {
   it("two valid different item codes in one batch — each resolves independently", async () => {
     // Verify that multiple valid barcodes in one request all get matched
     const itemsRes = await agent.get("/api/stock-items");
-    const item1 = (itemsRes.body as any[]).find((i) => i.id === ctx.stockItemIds[0]);
-    const item2 = (itemsRes.body as any[]).find((i) => i.id === ctx.stockItemIds[1]);
+    const item1 = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "item1"
+    );
+    const item2 = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[1]),
+      "item2"
+    );
     expect(item1).toBeDefined();
     expect(item2).toBeDefined();
 
@@ -336,7 +354,10 @@ describe("Import — PO import validate logic", () => {
   it("known stock item code in preview resolves (no 'not found' error for it)", async () => {
     // Get the code for seeded item 1
     const itemsRes = await agent.get("/api/stock-items");
-    const seededItem = (itemsRes.body as any[]).find((i) => i.id === ctx.stockItemIds[0]);
+    const seededItem = defined(
+      (itemsRes.body as ListedRow[]).find((i) => i.id === ctx.stockItemIds[0]),
+      "seededItem"
+    );
     expect(seededItem).toBeDefined();
 
     const res = await agent.post("/api/po-import/validate").send({
@@ -376,11 +397,11 @@ describe("Import — XLSX fixture: in-memory creation with ExcelJS", () => {
 
     const buffer = await wb.xlsx.writeBuffer();
     expect(buffer).toBeInstanceOf(Buffer);
-    expect((buffer as Buffer).length).toBeGreaterThan(100);
+    expect(buffer.byteLength).toBeGreaterThan(100);
 
     // Reload and verify it round-trips correctly
     const wb2 = new ExcelJS.Workbook();
-    await wb2.xlsx.load(buffer as Buffer);
+    await wb2.xlsx.load(buffer);
     const ws2 = wb2.worksheets[0];
     expect(ws2).toBeDefined();
     const headers: string[] = [];
@@ -405,7 +426,7 @@ describe("Import — XLSX fixture: in-memory creation with ExcelJS", () => {
 
     // Reload and verify row count
     const wb2 = new ExcelJS.Workbook();
-    await wb2.xlsx.load(buffer as Buffer);
+    await wb2.xlsx.load(buffer);
     const ws2 = wb2.worksheets[0];
     expect(ws2.rowCount).toBe(3); // 1 header + 2 data rows
   });
@@ -417,8 +438,8 @@ describe("Import — XLSX fixture: in-memory creation with ExcelJS", () => {
       .buffer(true)
       .parse((_res, fn) => {
         const chunks: Buffer[] = [];
-        (_res as any).on("data", (c: Buffer) => chunks.push(c));
-        (_res as any).on("end", () => fn(null, Buffer.concat(chunks)));
+        _res.on("data", (c: Buffer) => chunks.push(c));
+        _res.on("end", () => fn(null, Buffer.concat(chunks)));
       });
     expect(templateRes.status).toBe(200);
     expect(templateRes.headers["content-type"] ?? "").toMatch(/spreadsheet|excel|octet-stream/i);

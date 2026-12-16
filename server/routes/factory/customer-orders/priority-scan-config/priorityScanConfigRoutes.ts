@@ -8,7 +8,11 @@ import { logger } from "../../../../lib/logger";
 import { parseId } from "../../../../lib/parseId";
 import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { loadActivePriorityRows, PRIORITY_SCAN_LOCK_NAMESPACE, rewriteActivePriorityQueue } from "../priority-scan-queue/priorityScanQueue";
+import {
+  loadActivePriorityRows,
+  PRIORITY_SCAN_LOCK_NAMESPACE,
+  rewriteActivePriorityQueue,
+} from "../priority-scan-queue/priorityScanQueue";
 import { customerOrderPriorityScanConfigs, customerOrders } from "@shared/schema";
 import {
   PRIORITY_SCAN_ORDER_PATH,
@@ -23,6 +27,7 @@ import {
 import { registerPriorityPrintPreflightRoutes } from "./registerPriorityPrintPreflightRoutes";
 import { z } from "zod";
 import { emptyBody, emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { effectivePriorityScanPosition, priorityScanColor } from "./priorityScanConfigChoice";
 
 // The Priority Scan control sends { color?, enabled: true, priority? }. The
 // handler keeps its approved-colour, priority-range and admin-only checks.
@@ -156,9 +161,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
               "Only an existing active priority can be moved without choosing a new color."
             );
           }
-          const normalizedColor = moveOnly
-            ? { color: existing[0]!.color, colorKey: existing[0]!.colorKey }
-            : normalizedRequestedColor!;
+          const normalizedColor = priorityScanColor(moveOnly, existing[0], normalizedRequestedColor);
 
           const activeRows = await loadActivePriorityRows(tx, companyId);
           if (
@@ -172,11 +175,12 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
           }
 
           const remainingActiveIds = activeRows.filter((row) => row.orderId !== orderId).map((row) => row.id);
-          const effectivePriority = canManagePriority
-            ? requestedPriority!
-            : existing[0]?.enabled
-              ? existing[0].priority
-              : remainingActiveIds.length + 1;
+          const effectivePriority = effectivePriorityScanPosition({
+            canManagePriority,
+            requestedPriority,
+            existing: existing[0],
+            remainingActiveCount: remainingActiveIds.length,
+          });
 
           // Temporarily keep the target disabled while the active queue is rewritten.
           // This releases the partial unique indexes so moving #2 to #1 can be done

@@ -658,49 +658,57 @@ try {
     }
   });
 
-  await runCase("Desktop journal voucher through the form UI", devPage, async () => {
-    await selectCompany(devPage, "PHASE7-ERP");
-    const lastVoucher = await queryOne(`SELECT COALESCE(MAX(id), 0) AS id FROM vouchers WHERE company_id = $1`, [
-      fixture.companies.erp,
-    ]);
+  // Keep the authenticated control tab available for later company switches.
+  // The journal form may still be processing its save response when the DB assertions finish.
+  const journalPage = await browser.newPage();
+  try {
+    await journalPage.setViewport({ width: 1440, height: 900 });
+    await runCase("Desktop journal voucher through the form UI", journalPage, async () => {
+      await selectCompany(devPage, "PHASE7-ERP");
+      const lastVoucher = await queryOne(`SELECT COALESCE(MAX(id), 0) AS id FROM vouchers WHERE company_id = $1`, [
+        fixture.companies.erp,
+      ]);
 
-    await openRoute(devPage, "/vouchers");
-    await tapTestId(devPage, "tab-journal");
-    await pickJournalAccount(devPage, 0, "Phase 7 Cash");
-    await typeTestId(devPage, "input-journal-amount-0", "60");
-    await tapTestId(devPage, "button-journal-add-row");
-    await tapTestId(devPage, "input-journal-type-1");
-    await pickOption(devPage, "CR");
-    await pickJournalAccount(devPage, 1, "Phase 7 Sales");
-    // Switching to CR pre-fills the balancing amount; replace it explicitly.
-    await replaceTestIdValue(devPage, "input-journal-amount-1", "60");
-    await typeTestId(devPage, "input-journal-notes", "Wave 4 browser UI journal");
-    await tapTestId(devPage, "button-save-journal-voucher");
+      await openRoute(journalPage, "/vouchers");
+      await tapTestId(journalPage, "tab-journal");
+      await pickJournalAccount(journalPage, 0, "Phase 7 Cash");
+      await typeTestId(journalPage, "input-journal-amount-0", "60");
+      await tapTestId(journalPage, "button-journal-add-row");
+      await tapTestId(journalPage, "input-journal-type-1");
+      await pickOption(journalPage, "CR");
+      await pickJournalAccount(journalPage, 1, "Phase 7 Sales");
+      // Switching to CR pre-fills the balancing amount; replace it explicitly.
+      await replaceTestIdValue(journalPage, "input-journal-amount-1", "60");
+      await typeTestId(journalPage, "input-journal-notes", "Wave 4 browser UI journal");
+      await tapTestId(journalPage, "button-save-journal-voucher");
 
-    let voucher;
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const result = await pool.query(
-        `SELECT id, voucher_type, total_amount FROM vouchers
-         WHERE company_id = $1 AND id > $2 AND description = 'Wave 4 browser UI journal'`,
-        [fixture.companies.erp, lastVoucher.id],
+      let voucher;
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const result = await pool.query(
+          `SELECT id, voucher_type, total_amount FROM vouchers
+           WHERE company_id = $1 AND id > $2 AND description = 'Wave 4 browser UI journal'`,
+          [fixture.companies.erp, lastVoucher.id],
+        );
+        voucher = result.rows[0];
+        if (voucher) break;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      if (!voucher) throw new Error("Journal saved through the UI was not found");
+      const entries = await pool.query(
+        `SELECT ledger_account_id, debit_amount::numeric AS debit, credit_amount::numeric AS credit
+         FROM voucher_entries WHERE voucher_id = $1 ORDER BY id`,
+        [voucher.id],
       );
-      voucher = result.rows[0];
-      if (voucher) break;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
-    if (!voucher) throw new Error("Journal saved through the UI was not found");
-    const entries = await pool.query(
-      `SELECT ledger_account_id, debit_amount::numeric AS debit, credit_amount::numeric AS credit
-       FROM voucher_entries WHERE voucher_id = $1 ORDER BY id`,
-      [voucher.id],
-    );
-    const debit = entries.rows.find((row) => Number(row.ledger_account_id) === fixture.erp.cashAccountId);
-    const credit = entries.rows.find((row) => Number(row.ledger_account_id) === fixture.erp.salesAccountId);
-    if (voucher.voucher_type !== "Journal" || Number(debit?.debit) !== 60 || Number(credit?.credit) !== 60) {
-      throw new Error(`UI journal mismatch: ${JSON.stringify({ voucher, entries: entries.rows })}`);
-    }
-    return { voucherId: voucher.id, debit: Number(debit.debit), credit: Number(credit.credit) };
-  });
+      const debit = entries.rows.find((row) => Number(row.ledger_account_id) === fixture.erp.cashAccountId);
+      const credit = entries.rows.find((row) => Number(row.ledger_account_id) === fixture.erp.salesAccountId);
+      if (voucher.voucher_type !== "Journal" || Number(debit?.debit) !== 60 || Number(credit?.credit) !== 60) {
+        throw new Error(`UI journal mismatch: ${JSON.stringify({ voucher, entries: entries.rows })}`);
+      }
+      return { voucherId: voucher.id, debit: Number(debit.debit), credit: Number(credit.credit) };
+    });
+  } finally {
+    await journalPage.close();
+  }
 
   await runCase("Phone sidebar navigation reaches live location inventory", devPage, async () => {
     await selectCompany(devPage, "PHASE7-ERP");

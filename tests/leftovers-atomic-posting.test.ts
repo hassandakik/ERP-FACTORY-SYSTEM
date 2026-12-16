@@ -23,6 +23,7 @@ import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w7left";
 
@@ -491,7 +492,10 @@ describe("4. Factory payroll generation posts Dr salary expense / Cr Payroll Pay
       .send({ companyId: ctx.companyId, startDate: "2026-07-01", endDate: "2026-07-03" });
     expect(await accrual("2026-07-01", "2026-07-03")).toHaveLength(1);
 
-    const removed = payrolls.find((row) => row.worker_id === second.rows[0].id)!;
+    const removed = defined(
+      payrolls.find((row) => row.worker_id === second.rows[0].id),
+      "removed"
+    );
     const del = await agent.delete(`/api/factory/payroll/${removed.id}`);
     expect(del.status, JSON.stringify(del.body)).toBe(200);
     const [rebuilt] = await accrual("2026-07-01", "2026-07-03");
@@ -595,7 +599,11 @@ describe("integrity diagnostic lists the pre-wave rows", () => {
       { accountId: advancesAccountId, debit: "0", credit: "5.00" },
     ]);
     const report = await runAccountingIntegrityDiagnostic(ctx.companyId);
-    const byKey = (key: string) => report.checks.find((c) => c.key === key)!;
+    const byKey = (key: string) =>
+      defined(
+        report.checks.find((c) => c.key === key),
+        "checks.find(...)"
+      );
 
     const paid = byKey("factory_payroll_paid_without_payment_voucher");
     expect(paid.status).toBe("warn");

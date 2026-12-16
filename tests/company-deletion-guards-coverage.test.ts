@@ -44,6 +44,11 @@ const failure = (work: Promise<unknown>) =>
     (error: Error) => error.message
   );
 
+interface AuditRow {
+  username: string;
+  changes: { forcedHistoryDeletion?: unknown };
+}
+
 describe("deleteCompany guards", () => {
   it("rejects ids that are not positive integers", async () => {
     for (const bad of [0, -1, 1.5, Number.NaN]) {
@@ -76,7 +81,7 @@ describe("deleteCompany guards", () => {
 
       await deleteCompany(target, force);
       expect(await w.exists(target)).toBe(false);
-      const [audit] = await w.q(
+      const [audit] = await w.q<AuditRow>(
         `SELECT user_id, username, record_identifier, changes FROM audit_log
           WHERE company_id = $1 AND table_name = 'companies' AND action = 'delete'`,
         [target]
@@ -110,7 +115,7 @@ describe("deleteCompany references", () => {
       expect(childRow.parent_company_id).toBeNull();
       const [employee] = await w.q(`SELECT sales_bonus_pct_location_id FROM employees WHERE id = $1`, [otherEmployee]);
       expect(employee.sales_bonus_pct_location_id).toBeNull();
-      const [audit] = await w.q(
+      const [audit] = await w.q<AuditRow>(
         `SELECT username, changes FROM audit_log WHERE company_id = $1 AND table_name = 'companies'`,
         [target]
       );

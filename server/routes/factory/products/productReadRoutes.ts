@@ -26,7 +26,9 @@ export function registerFactoryProductReadRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: req.query.comparisonKind });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, {
+        comparisonKind: req.query.comparisonKind,
+      });
       if (!reportAccess) return;
       const where = and(eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt));
       if (req.query.profile === "picker" || req.query.profile === "price-comparison") {
@@ -47,11 +49,11 @@ export function registerFactoryProductReadRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(where)
           .orderBy(factoryBaleProducts.id);
-        return res.json(results.map(row => maskCatalogPrices(row, reportAccess.visibility)));
+        return res.json(results.map((row) => maskCatalogPrices(row, reportAccess.visibility)));
       }
 
       const results = await db.select().from(factoryBaleProducts).where(where).orderBy(factoryBaleProducts.id);
-      res.json(results.map(row => maskCatalogPrices(row, reportAccess.visibility)));
+      res.json(results.map((row) => maskCatalogPrices(row, reportAccess.visibility)));
     } catch (error: unknown) {
       logger.error("Error fetching factory bale products:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -127,23 +129,7 @@ export function registerFactoryProductReadRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const rows = await db.execute(sql`
-        SELECT
-          fbp.id,
-          fbp.code,
-          fbp.article_code AS "articleCode",
-          fbp.name,
-          fbp.name_ar AS "nameAr",
-          fbp.active,
-          fbp.category_id AS "categoryId",
-          COUNT(fb.id) FILTER (WHERE fb.status NOT IN ('REMOVED','DELETED')) AS "totalBales",
-          COUNT(fb.id) FILTER (WHERE fb.status = 'IN_STOCK') AS "inStockBales"
-        FROM factory_bale_products fbp
-        LEFT JOIN factory_bales fb ON fb.product_id = fbp.id AND fb.company_id = ${companyId}
-        WHERE fbp.company_id = ${companyId}
-        GROUP BY fbp.id, fbp.code, fbp.article_code, fbp.name, fbp.name_ar, fbp.active, fbp.category_id
-        ORDER BY fbp.id ASC
-      `);
+      const rows = await loadRows(companyId);
 
       res.json(rows.rows);
     } catch (error: unknown) {
@@ -176,4 +162,24 @@ export function registerFactoryProductReadRoutes(app: Express) {
   });
 
   registerProductDetailRoute(app);
+}
+
+async function loadRows(companyId: number) {
+  return await db.execute(sql`
+        SELECT
+          fbp.id,
+          fbp.code,
+          fbp.article_code AS "articleCode",
+          fbp.name,
+          fbp.name_ar AS "nameAr",
+          fbp.active,
+          fbp.category_id AS "categoryId",
+          COUNT(fb.id) FILTER (WHERE fb.status NOT IN ('REMOVED','DELETED')) AS "totalBales",
+          COUNT(fb.id) FILTER (WHERE fb.status = 'IN_STOCK') AS "inStockBales"
+        FROM factory_bale_products fbp
+        LEFT JOIN factory_bales fb ON fb.product_id = fbp.id AND fb.company_id = ${companyId}
+        WHERE fbp.company_id = ${companyId}
+        GROUP BY fbp.id, fbp.code, fbp.article_code, fbp.name, fbp.name_ar, fbp.active, fbp.category_id
+        ORDER BY fbp.id ASC
+      `);
 }

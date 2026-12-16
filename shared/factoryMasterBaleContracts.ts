@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { MAX_COLUMN_HEADER_QUERY } from "./columnHeaderFilters";
 
 const id = z.number().int().positive().max(2147483647);
-const queryId = z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(id);
+const queryId = z
+  .string()
+  .regex(/^[1-9]\d{0,9}$/)
+  .transform(Number)
+  .pipe(id);
 export const masterBaleWeight = z
   .string()
   .trim()
@@ -32,6 +37,11 @@ export const masterBaleListQuery = z
     from: businessDate.optional(),
     to: businessDate.optional(),
     page: queryId.pipe(z.number().max(100000)).optional(),
+    // Column rules and facet requests; parsed by masterBaleHeaderContract in the service.
+    headerFilters: z.string().max(MAX_COLUMN_HEADER_QUERY).optional(),
+    headerField: z.string().max(40).optional(),
+    headerSearch: z.string().max(500).optional(),
+    headerOffset: z.string().max(7).optional(),
   })
   .refine((value) => !value.from || !value.to || value.from <= value.to, "From date must be before to date");
 
@@ -53,7 +63,14 @@ export type MasterBaleRow = {
   businessDate: string;
   notes: string | null;
 };
-export type MasterBalePage = { rows: MasterBaleRow[]; page: number; hasMore: boolean };
+/** `matchingRows`/`totalRows` are present only while column rules are active. */
+export type MasterBalePage = {
+  rows: MasterBaleRow[];
+  page: number;
+  hasMore: boolean;
+  matchingRows?: number;
+  totalRows?: number;
+};
 export type MasterBaleOptions = {
   products: { id: number; name: string; code: string }[];
   locations: { id: number; name: string }[];

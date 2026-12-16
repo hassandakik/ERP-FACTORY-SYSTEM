@@ -45,7 +45,7 @@ function fakeRead(...batches: Array<Record<string, unknown>[]>) {
       parameters.push(query.params);
       return { rows: batches.shift() ?? [] };
     },
-  } as unknown as DatabaseOrTransaction;
+  } as DatabaseOrTransaction;
   return { executor, sqlStatements, parameters };
 }
 

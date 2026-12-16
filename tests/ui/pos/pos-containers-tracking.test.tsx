@@ -3,6 +3,7 @@
  * on-the-way containers for the cashier's shop, KPIs, filters and the
  * "left port" date a cashier records.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import POSContainerTracking from "@/pages/pos/POSContainerTracking";
@@ -61,7 +62,7 @@ function openTracking(options: RenderPageOptions = {}) {
 }
 
 function kpi(label: string) {
-  return screen.getByText(label).parentElement!;
+  return defined(screen.getByText(label).parentElement, "getByText(label).parentElement");
 }
 
 describe("POS container tracking", () => {
@@ -77,7 +78,7 @@ describe("POS container tracking", () => {
   });
 
   it("shows placeholders while loading", () => {
-    openTracking({ api: (api) => api.get("/api/pos/containers-otw", () => new Promise(() => {})) });
+    openTracking({ api: (api) => api.get("/api/pos/containers-otw", () => new Promise(() => undefined)) });
     expect(kpi("Active")).toHaveTextContent("—");
     expect(screen.queryByTestId("row-pos-container-1")).toBeNull();
   });
@@ -96,7 +97,7 @@ describe("POS container tracking", () => {
     await page.user.type(screen.getByTestId("input-pos-container-search"), "delta");
     expect(screen.getByTestId("row-pos-container-3")).toBeInTheDocument();
     expect(screen.queryByTestId("row-pos-container-1")).toBeNull();
-    await page.user.click(screen.getByText("Clear").closest("button")!);
+    await page.user.click(defined(screen.getByText("Clear").closest("button"), "getByText('Clear').closest('button')"));
     await page.user.click(screen.getByTestId("select-pos-container-docs"));
     await page.user.click(await screen.findByRole("option", { name: "Received, not sent" }));
     expect(screen.getByTestId("row-pos-container-1")).toBeInTheDocument();

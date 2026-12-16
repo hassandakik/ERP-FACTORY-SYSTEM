@@ -4,6 +4,7 @@
  * tender account and save. Assertions are on what the cashier sees and on the
  * exact checkout request.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { completedSale, JEANS, SHIRT, STORE } from "./retailPosFixtures";
@@ -42,7 +43,10 @@ describe("Retail POS sale", () => {
     await addToSale(page, /Add Slim Jeans/);
     await waitFor(() => expect(screen.getByTestId("cart-total")).toHaveTextContent("90"));
     expect(screen.getByTestId("pos-cart-quantity")).toHaveTextContent("3");
-    const preview = page.api.callsTo("POST", "/api/pos/retail/cart-preview").at(-1)!;
+    const preview = defined(
+      page.api.callsTo("POST", "/api/pos/retail/cart-preview").at(-1),
+      ".../api/pos/retail/cart-preview').at(-1)"
+    );
     expect(preview.body).toEqual({
       locationId: STORE.id,
       items: [

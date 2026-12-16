@@ -94,7 +94,7 @@ export function useContainerDetailDataModel({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "freight"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "freight"] });
       setShowFreightDialog(false);
       freightForm.reset();
       toast({ title: "Freight charge added" });

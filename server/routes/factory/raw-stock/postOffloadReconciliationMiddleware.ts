@@ -76,8 +76,8 @@ export function postOffloadReconciliationMiddleware(req: Request, res: Response,
   const pathMatch = POST_OFFLOAD_PATH.exec(req.originalUrl);
   if (!action || !pathMatch) return next();
 
-  if ((req as unknown as Record<PropertyKey, unknown>)[INTERCEPTED]) return next();
-  (req as unknown as Record<PropertyKey, unknown>)[INTERCEPTED] = true;
+  if (Reflect.get(req, INTERCEPTED)) return next();
+  Reflect.set(req, INTERCEPTED, true);
 
   const containerId = Number.parseInt(pathMatch[1], 10);
   const originalJson = res.json.bind(res);

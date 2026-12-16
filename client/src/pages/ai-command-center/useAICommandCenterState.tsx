@@ -135,7 +135,7 @@ export function useAICommandCenterState() {
       setInstruction("");
       setUploadedFile(null);
       setTab("task");
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
       toast({ title: "Task created", description: `Plan ready — ${task.plan?.steps?.length ?? 0} step(s) generated` });
     },
     onError: (e: ClientErrorLike) =>
@@ -145,8 +145,8 @@ export function useAICommandCenterState() {
   const runTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("POST", `/api/ai-agent/tasks/${taskId}/run`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
   });
@@ -154,16 +154,16 @@ export function useAICommandCenterState() {
   const cancelTask = useMutation({
     mutationFn: (taskId: number) => apiRequest("DELETE", `/api/ai-agent/tasks/${taskId}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
     },
   });
 
   const approveAction = useMutation({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/approve`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
       toast({ title: "Approved", description: "Action approved and continuing task" });
     },
     onError: (e: ClientErrorLike) =>
@@ -173,8 +173,8 @@ export function useAICommandCenterState() {
   const rejectAction = useMutation({
     mutationFn: (approvalId: number) => apiRequest("POST", `/api/ai-agent/approvals/${approvalId}/reject`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks", activeTaskId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ai-agent/tasks"] });
       toast({ title: "Rejected", description: "Action rejected. Task cancelled." });
     },
   });

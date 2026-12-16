@@ -1,3 +1,4 @@
+import { finishExportRunWithError } from "./finishExportRunWithError";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { fetchAllCompanies } from "../export-data";
@@ -109,16 +110,7 @@ export async function runDailyExport(): Promise<boolean> {
 
   logger.info(`[DailyExport] Email enabled: ${emailEnabled} | WhatsApp ready: ${whatsappReady}`);
 
-  if (!emailEnabled && !whatsappReady) {
-    logger.info("[DailyExport] Email schedule and WhatsApp daily auto-send are both disabled. Nothing to send.");
-    const rid = await createExportRun("scheduled");
-    await finishExportRun(rid, {
-      status: "skipped",
-      skippedReason: "Email schedule and WhatsApp daily auto-send are both disabled.",
-    });
-    return true;
-  }
-
+  if (!emailEnabled && !whatsappReady) return recordDisabledSchedule();
   const runId = await createExportRun("scheduled");
   logger.info(`[DailyExport] Run id=${runId} started.`);
 
@@ -194,7 +186,9 @@ export async function runDailyExport(): Promise<boolean> {
 
         if (emailSuccess) {
           logger.info(`[DailyExport] Email sent successfully (attempt ${emailAttempts}).`);
-          await pool.query(`UPDATE export_settings SET last_run_at = now() WHERE id = 1`).catch(() => {});
+          await pool.query(`UPDATE export_settings SET last_run_at = now() WHERE id = 1`).catch(() => {
+            // The email was sent; a missed last_run_at update only affects the settings display.
+          });
         } else {
           logger.error(`[DailyExport] Email failed after ${emailAttempts} attempt(s): ${emailError}`);
         }
@@ -248,14 +242,15 @@ export async function runDailyExport(): Promise<boolean> {
           ` | wa: ${whatsappReady ? (waSuccess ? "ok" : "failed") : "n/a"}`
       );
 
-      await finishExportRun(runId, {
-        status: finalStatus,
+      await finishExportRunWithError({
+        runId,
+        finalStatus,
         emailSuccess,
-        emailError: emailError ?? null,
+        emailError,
         emailAttempts,
-        whatsappSuccess: waSuccess,
-        whatsappError: waError ?? null,
-        whatsappAttempts: waAttempts,
+        waSuccess,
+        waError,
+        waAttempts,
       });
 
       return finalStatus !== "failed";
@@ -269,9 +264,20 @@ export async function runDailyExport(): Promise<boolean> {
     await finishExportRun(runId, {
       status: "failed",
       skippedReason: getErrorMessage(err) || "Unexpected error",
-    }).catch(() => {});
+    }).catch(() => {
+      // The failure is already logged; a missing run-history row must not mask it.
+    });
     return false;
   }
 }
-
 // ─── Daily WhatsApp send (6 PM) ───────────────────────────────────────────────
+
+async function recordDisabledSchedule() {
+  logger.info("[DailyExport] Email schedule and WhatsApp daily auto-send are both disabled. Nothing to send.");
+  const rid = await createExportRun("scheduled");
+  await finishExportRun(rid, {
+    status: "skipped",
+    skippedReason: "Email schedule and WhatsApp daily auto-send are both disabled.",
+  });
+  return true;
+}

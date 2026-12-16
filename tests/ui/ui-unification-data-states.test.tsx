@@ -145,15 +145,27 @@ function openAgentLedger(
     .get("/api/agent-accounts", [
       { id: 1, companyId: 1, accountId: account.id, accountType: account.type, accountName: account.name },
     ])
-    .get("/api/accounts/customer/101/transactions", async req => {
+    .get("/api/accounts/customer/101/transactions", async (req) => {
       const reply = typeof transactions === "function" ? await transactions(req) : transactions;
-      const rowsReply = reply && typeof reply === "object" && "__fakeResponse" in reply ? reply as ReturnType<typeof respond> : respond(200, reply);
-      if (rowsReply.status !== 200) return respond(rowsReply.status, { message: "Could not load statement transactions" });
+      const rowsReply =
+        reply && typeof reply === "object" && "__fakeResponse" in reply
+          ? (reply as ReturnType<typeof respond>)
+          : respond(200, reply);
+      if (rowsReply.status !== 200)
+        return respond(rowsReply.status, { message: "Could not load statement transactions" });
       const opening = openingReply();
       if (opening.status !== 200) return respond(opening.status, { message: "Could not load the opening balance" });
       if (!Array.isArray(rowsReply.body)) throw new Error("Invalid statement test fixture");
-      const items = rowsReply.body.map(row => ({ kind: "posted", row, memoIndex: null }));
-      return { companyId: 1, snapshotToken: "agent-test", offset: 0, total: items.length, items, nextOffset: null, metadata: { opening: opening.body, postedCount: items.length, memoCount: 0 } };
+      const items = rowsReply.body.map((row) => ({ kind: "posted", row, memoIndex: null }));
+      return {
+        companyId: 1,
+        snapshotToken: "agent-test",
+        offset: 0,
+        total: items.length,
+        items,
+        nextOffset: null,
+        metadata: { opening: opening.body, postedCount: items.length, memoCount: 0 },
+      };
     });
 }
 
@@ -361,7 +373,7 @@ it("withholds stock-on-the-way empty copy and partial totals when item loading f
   installFakeApi()
     .get("/api/containers", [{ id: 1, status: "OTW", containerNumber: "ONE", grandTotal: "50" }])
     .get("/api/containers/otw-items", () => reply);
-  mount(<StockOTWContent showCombined={false} onToggleCombined={() => {}} />);
+  mount(<StockOTWContent showCombined={false} onToggleCombined={() => undefined} />);
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Failed to load stock items");

@@ -4,6 +4,7 @@
  * dispose of them with the exact request, and review, reprint or delete past
  * dispatches. Only the print window is replaced.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import WasteDispatchOptimized from "@/pages/factory/WasteDispatchOptimized";
@@ -16,8 +17,8 @@ class OnScreenObserver {
   observe() {
     this.callback([{ isIntersecting: true }]);
   }
-  disconnect() {}
-  unobserve() {}
+  disconnect = vi.fn();
+  unobserve = vi.fn();
 }
 
 beforeEach(() => {
@@ -51,7 +52,10 @@ describe("Waste Dispatch", () => {
     openWaste();
     expect(await screen.findByText("Wipers")).toBeInTheDocument();
     expect(screen.getByText("3 bales · 2 products")).toBeInTheDocument();
-    const total = screen.getByText("TOTAL — 2 products").closest("tr")!;
+    const total = defined(
+      screen.getByText("TOTAL — 2 products").closest("tr"),
+      "...t('TOTAL — 2 products').closest('tr')"
+    );
     expect(
       within(total)
         .getAllByRole("cell")

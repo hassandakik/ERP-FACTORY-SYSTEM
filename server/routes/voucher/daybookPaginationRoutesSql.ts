@@ -1,5 +1,5 @@
 // Extracted from ./daybookPaginationRoutes.ts
-import { linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
+import { groupedLinkedOffloadDaybookRows, linkedOffloadDaybookCte } from "./linkedOffloadDaybookSql";
 
 /**
  * The voucher and container-offload CTEs the daybook page and chunk queries share.
@@ -137,5 +137,5 @@ export function daybookBaseCtes(
           ${includeLinkedOffloads ? "UNION ALL SELECT * FROM linked_offload_rows" : ""}
           ${retailTransferCte ? "UNION ALL SELECT * FROM retail_transfer_rows" : ""}
           ${retailReceiptCte ? "UNION ALL SELECT * FROM retail_receipt_rows" : ""}
-        )`;
+        )${includeLinkedOffloads ? `, display_rows AS (${groupedLinkedOffloadDaybookRows})` : ""}`;
 }

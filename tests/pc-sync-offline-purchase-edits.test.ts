@@ -18,7 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9PurchaseEditEnvelope, type Phase9PurchaseEditItem } from "../server/edge/purchaseEditEnvelope.mjs";
 import { phase9PurchaseSnapshotTx } from "../server/edge/purchaseSnapshot";
 import { capturePcPurchaseEditTx, pcPurchaseEditSnapshotTx } from "../server/routes/vouchers/purchasePcCapture";
@@ -27,6 +27,7 @@ import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcpedit_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -92,13 +93,12 @@ async function digest(voucherId: number): Promise<string> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9PurchaseSnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
-      ctx.companyId,
-      voucherId
+    const value = defined(
+      await phase9PurchaseSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId),
+      "value"
     );
     await client.query("ROLLBACK");
-    return value!;
+    return value;
   } finally {
     client.release();
   }
@@ -260,11 +260,11 @@ describe("PC offline container purchase edits: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_purchase_edit_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_purchase_edit_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_purchase_edit_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_purchase_edit_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -296,8 +296,7 @@ describe("PC offline container purchase edits: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcPurchaseEditSnapshotTx(tx, 7, 601);
         await capturePcPurchaseEditTx(tx, {
           companyId: 7,
@@ -325,9 +324,9 @@ describe("PC offline container purchase edits: on the PC", () => {
           items: [{ stockItemId: 4, itemName: "bale", quantity: "3", rate: "2.5" }],
         },
       });
-      await expect(
-        pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t as unknown as DbTransaction, 7, 1_000_000_009))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcPurchaseEditSnapshotTx(t, 7, 1_000_000_009))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

@@ -16,7 +16,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import {
   phase9VoucherReversalEnvelope,
   type Phase9VoucherReversalEvidence,
@@ -27,6 +27,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcrev_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -59,13 +60,12 @@ async function digest(voucherId: number) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9AnyVoucherSnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
-      ctx.companyId,
-      voucherId
+    const value = defined(
+      await phase9AnyVoucherSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId),
+      "value"
     );
     await client.query("ROLLBACK");
-    return value!;
+    return value;
   } finally {
     client.release();
   }
@@ -194,11 +194,11 @@ describe("PC offline reversals: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_reversal_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_reversal_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_reversal_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_reversal_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -217,8 +217,7 @@ describe("PC offline reversals: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcReversalSnapshotTx(tx, 7, 701);
         await capturePcReversalTx(tx, {
           companyId: 7,
@@ -242,9 +241,9 @@ describe("PC offline reversals: on the PC", () => {
         mode: "reverse",
         reversal: { reversalDate: today(), reason: "duplicate", description: null },
       });
-      await expect(
-        pcDb.transaction((t) => pcReversalSnapshotTx(t as unknown as DbTransaction, 7, 999))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcReversalSnapshotTx(t, 7, 999))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { applyReferenceMutationResponse } from "@/lib/referenceMutationCache";
 
 describe("stock transfer mutation cache refresh", () => {
   it("resets the exact transfer and voucher detail caches after an edit save", async () => {
-    const resetQueries = vi.fn().mockResolvedValue(undefined);
-    const client = { resetQueries } as unknown as QueryClient;
+    const client = new QueryClient();
+    const resetQueries = vi.spyOn(client, "resetQueries").mockResolvedValue(undefined);
     const response = new Response(
       JSON.stringify({
         transfer: { id: 9, voucherId: 90, inventoryApplied: true },

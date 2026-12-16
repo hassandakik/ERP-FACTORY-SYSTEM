@@ -249,5 +249,5 @@ export function generateRevisedTransferImageBuffer(data: RevisedTransferImageDat
     y + FOOTER_H / 2
   );
 
-  return Promise.resolve(canvas.toBuffer("image/png") as unknown as Buffer);
+  return Promise.resolve(canvas.toBuffer("image/png"));
 }

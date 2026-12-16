@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { pool } from "../server/db";
 import { runWithPinnedDbClient } from "../server/lib/pinnedDbClient";
 import { runVoucherEntryStatement } from "../server/routes/account-transaction-pagination/voucherEntryStatement";
+import { defined } from "@shared/defined";
 
 async function seedStatement(client: PoolClient) {
   await client.query(`
@@ -81,7 +82,10 @@ it("groups only matching current and retired ledger lines across equal-date curs
         currencySummary: { totalsProvisional: true, unresolvedEntryCount: 1 },
       });
       expect(first.closingNetBalance).toBeCloseTo(6.32);
-      const next = await runVoucherEntryStatement({ ...options, continuous: { limit: 1, token: first.nextCursor! } });
+      const next = await runVoucherEntryStatement({
+        ...options,
+        continuous: { limit: 1, token: defined(first.nextCursor, "first.nextCursor") },
+      });
       expect(next).toMatchObject({
         total: 2,
         hasMore: false,

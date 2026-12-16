@@ -136,8 +136,8 @@ function useWasteDispatchMutations({
       return res.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/bales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/bales"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history"] });
       setSelected(new Set());
       setNotes("");
       setConfirming(false);
@@ -161,8 +161,8 @@ function useWasteDispatchMutations({
       return res.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/bales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/bales"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history"] });
       setDeleteDispatchId(null);
       toast({
         title: "Dispatch deleted",

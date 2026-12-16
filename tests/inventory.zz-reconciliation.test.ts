@@ -12,6 +12,11 @@ import { db } from "../server/db";
 import { eq, and, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 
+interface ReconciliationIssue {
+  type: string;
+  severity: string;
+}
+
 const TEST_PREFIX = "invtest2";
 
 let ctx: TestContext;
@@ -30,7 +35,7 @@ async function loginAsTestUser() {
   const switchRes = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
 
   if (switchRes.status !== 200) {
-    console.warn("Switch company response:", switchRes.status, switchRes.body);
+    throw new Error(`Switch company failed: ${switchRes.status} ${JSON.stringify(switchRes.body)}`);
   }
 }
 
@@ -103,7 +108,9 @@ describe("Inventory Reconciliation Endpoint Tests", () => {
     expect(res.body.summary).toBeDefined();
     expect(res.body.summary.totalRecords).toBeGreaterThan(0);
 
-    const criticalOrError = res.body.issues.filter((i: any) => i.severity === "critical" || i.severity === "error");
+    const criticalOrError = res.body.issues.filter(
+      (i: ReconciliationIssue) => i.severity === "critical" || i.severity === "error"
+    );
     expect(criticalOrError.length).toBe(0);
   });
 
@@ -118,7 +125,7 @@ describe("Inventory Reconciliation Endpoint Tests", () => {
     const res = await agent.get("/api/inventory/reconcile");
 
     expect(res.status).toBe(200);
-    const valueMismatches = res.body.issues.filter((i: any) => i.type === "value_mismatch");
+    const valueMismatches = res.body.issues.filter((i: ReconciliationIssue) => i.type === "value_mismatch");
     expect(valueMismatches.length).toBeGreaterThan(0);
     expect(valueMismatches[0].severity).toBe("error");
   });
@@ -134,7 +141,7 @@ describe("Inventory Reconciliation Endpoint Tests", () => {
     const res = await agent.get("/api/inventory/reconcile");
 
     expect(res.status).toBe(200);
-    const negIssues = res.body.issues.filter((i: any) => i.type === "negative_inventory");
+    const negIssues = res.body.issues.filter((i: ReconciliationIssue) => i.type === "negative_inventory");
     expect(negIssues.length).toBeGreaterThan(0);
     expect(negIssues[0].severity).toBe("info");
   });
@@ -150,7 +157,7 @@ describe("Inventory Reconciliation Endpoint Tests", () => {
     const res = await agent.get("/api/inventory/reconcile");
 
     expect(res.status).toBe(200);
-    const zeroQtyIssues = res.body.issues.filter((i: any) => i.type === "zero_qty_nonzero_value");
+    const zeroQtyIssues = res.body.issues.filter((i: ReconciliationIssue) => i.type === "zero_qty_nonzero_value");
     expect(zeroQtyIssues.length).toBeGreaterThan(0);
   });
 

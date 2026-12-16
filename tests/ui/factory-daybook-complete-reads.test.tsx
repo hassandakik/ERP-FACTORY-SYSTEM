@@ -1,6 +1,6 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { renderPage } from "./pageHarness";
 
@@ -125,3 +125,69 @@ it("hides the full-date subtotals when Daybook amounts are restricted", async ()
   const day = await screen.findByTestId(`row-date-${date}`);
   await waitFor(() => expect(within(day).getAllByRole("cell")[2]).toBeEmptyDOMElement());
 });
+
+/** Chunks below the first screenful never intersect, as in a browser that has not scrolled. */
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
+          isIntersecting: target.hasAttribute("data-rendered"),
+          target,
+          boundingClientRect: { height: 0 },
+        } as IntersectionObserverEntry,
+      ],
+      this
+    );
+  }
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
+it("applies a Type rule to all 301 loaded entries, keeps the expanded group chunked and its currency totals separate", async () => {
+  vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver);
+  const payments = Array.from({ length: 300 }, (_, i) => ({ ...entry, id: 1000 + i, amountCurrency: "2.5" }));
+  const items = [...payments, { ...entry, id: 2000, txType: "RECEIPT", amountCurrency: "9", currencyCode: "EUR" }];
+  const page = renderPage(<FactoryDaybook />, {
+    route,
+    appMode: "factory",
+    factoryAccess: access,
+    api: (api) => {
+      api.get("/api/my-erp-pages", { hiddenErpCostFields: [] });
+      api.get("/api/factory/daybook", { items, total: items.length, page: 1, totalPages: 1, limit: 250 });
+    },
+  });
+  const totals = () => within(screen.getByTestId(`row-date-${date}`));
+  expect(await screen.findByTestId(`row-condensed-${date}-RECEIPT`)).toBeVisible();
+  expect(totals().getByText("$750")).toBeVisible();
+  expect(totals().getByText("€9")).toBeVisible();
+
+  await page.user.click(screen.getByTestId("factory-daybook-desktop-type"));
+  const filter = within(await screen.findByRole("dialog", { name: "Type column filter" }));
+  await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+  await page.user.click(await filter.findByRole("checkbox", { name: "Payment" }));
+  await page.user.click(filter.getByRole("button", { name: "Apply" }));
+
+  await waitFor(() => expect(screen.queryByTestId(`row-condensed-${date}-RECEIPT`)).toBeNull());
+  expect(totals().getByText("$750")).toBeVisible();
+  expect(totals().queryByText("€9")).toBeNull();
+  const group = within(screen.getByTestId(`row-condensed-${date}-PAYMENT`));
+  expect(group.getByText("300")).toBeVisible();
+
+  await page.user.click(screen.getByTestId(`button-toggle-condensed-${date}-PAYMENT`));
+  const expanded = () => document.querySelectorAll('[data-testid^="row-expanded-"]').length;
+  await waitFor(() => expect(expanded()).toBe(40));
+  await page.user.click(screen.getByRole("button", { name: "Show all 300 rows" }));
+  expect(expanded()).toBe(300);
+  expect(screen.getByTestId("row-expanded-1000")).toBeVisible();
+  expect(screen.getByTestId("row-expanded-1299")).toBeVisible();
+  vi.unstubAllGlobals();
+}, 60_000);

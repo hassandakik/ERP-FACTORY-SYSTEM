@@ -29,16 +29,16 @@ vi.mock("wouter", () => ({
   useRoute: () => [false, {}],
   useSearch: () => "",
   useParams: () => ({}),
-  Link: ({ children, ...p }: any) => <a {...p}>{children}</a>,
-  Route: ({ component: C }: any) => (C ? <C /> : null),
-  Switch: ({ children }: any) => <>{children}</>,
+  Link: ({ children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...p}>{children}</a>,
+  Route: ({ component: C }: { component?: React.ComponentType }) => (C ? <C /> : null),
+  Switch: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   Redirect: () => null,
 }));
 
 vi.mock("@/contexts/AppModeContext", () => ({
   useAppMode: () => "erp",
   useModePrefix: () => "",
-  AppModeProvider: ({ children }: any) => <>{children}</>,
+  AppModeProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   getModePrefix: () => "",
 }));
 
@@ -50,7 +50,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
     isLoading: false,
     selectCompany: vi.fn(),
   }),
-  CompanyProvider: ({ children }: any) => <>{children}</>,
+  CompanyProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CurrencyContext", () => ({
@@ -62,9 +62,9 @@ vi.mock("@/contexts/CurrencyContext", () => ({
     baseCurrency: "USD",
     displayCurrency: "USD",
     isMultiCurrency: false,
-    formatAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatAmountRaw: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
-    formatCashAmount: (v: any) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatAmountRaw: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
+    formatCashAmount: (v: unknown) => `$${Number(v ?? 0).toFixed(2)}`,
     convertToDisplay: (v: number) => v,
     convertToUSD: (v: number) => v,
     setCurrency: vi.fn(),
@@ -76,10 +76,10 @@ vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
     dateFormat: "MM/DD/YYYY",
     setDateFormat: vi.fn(),
-    formatDisplayDate: (d: any) => String(d),
-    formatShortDate: (d: any) => String(d),
-    formatDisplayTime: (d: any) => String(d),
-    formatDisplayDateTime: (d: any) => String(d),
+    formatDisplayDate: (d: unknown) => String(d),
+    formatShortDate: (d: unknown) => String(d),
+    formatDisplayTime: (d: unknown) => String(d),
+    formatDisplayDateTime: (d: unknown) => String(d),
     isLoading: false,
     isPending: false,
   }),
@@ -101,12 +101,12 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 
 vi.mock("@/contexts/LocationContext", () => ({
   useLocation: () => ({ selectedLocation: null, setSelectedLocation: vi.fn() }),
-  LocationProvider: ({ children }: any) => <>{children}</>,
+  LocationProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("@/contexts/CursorNavContext", () => ({
   useCursorNav: () => ({ register: vi.fn(), unregister: vi.fn(), config: {} }),
-  CursorNavProvider: ({ children }: any) => <>{children}</>,
+  CursorNavProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
 /**
@@ -115,7 +115,7 @@ vi.mock("@/contexts/CursorNavContext", () => ({
  * Deliberately not `text-page-title`: half these pages render one, and a
  * landmark shared by every page proves only that PageHeader still works.
  */
-const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }> = [
+const PAGES: Array<{ name: string; load: () => Promise<Record<string, unknown>>; landmark: string }> = [
   // Stock documents. These two forms are how inventory is adjusted and moved
   // between locations, and neither had been imported by any test.
   {
@@ -128,8 +128,16 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/vouchers/StockTransferForm"),
     landmark: "select-destination-location",
   },
-  { name: "StockTransferOrder", load: () => import("@/pages/stock-transfer-order/StockTransferOrder"), landmark: "select-destination" },
-  { name: "StockEntryHistory", load: () => import("@/pages/stockentryhistory/StockEntryHistory"), landmark: "input-search" },
+  {
+    name: "StockTransferOrder",
+    load: () => import("@/pages/stock-transfer-order/StockTransferOrder"),
+    landmark: "select-destination",
+  },
+  {
+    name: "StockEntryHistory",
+    load: () => import("@/pages/stockentryhistory/StockEntryHistory"),
+    landmark: "input-search",
+  },
   { name: "StockItems", load: () => import("@/pages/stock-hub/StockItems"), landmark: "button-add-item" },
   { name: "StockOTW", load: () => import("@/pages/stockotw/StockOTW"), landmark: "button-export-excel" },
   { name: "ImportStockItems", load: () => import("@/pages/ImportStockItems"), landmark: "button-back" },
@@ -141,7 +149,11 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/salesreportdetail/SalesReportDetail"),
     landmark: "button-back-to-sales-report",
   },
-  { name: "SpreadsheetEditor", load: () => import("@/pages/spreadsheet-editor/SpreadsheetEditor"), landmark: "input-upload-xlsx" },
+  {
+    name: "SpreadsheetEditor",
+    load: () => import("@/pages/spreadsheet-editor/SpreadsheetEditor"),
+    landmark: "input-upload-xlsx",
+  },
 
   // Factory.
   {
@@ -159,7 +171,11 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/factory/factorylocationinventory/FactoryLocationInventory"),
     landmark: "button-export-all-locations",
   },
-  { name: "GroundScan", load: () => import("@/pages/factory/bale-stock-entry/GroundScan"), landmark: "input-ground-scan" },
+  {
+    name: "GroundScan",
+    load: () => import("@/pages/factory/bale-stock-entry/GroundScan"),
+    landmark: "input-ground-scan",
+  },
   {
     name: "BalesHistory",
     load: () => import("@/pages/factory/baleshistory/BalesHistory"),
@@ -170,9 +186,21 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/factory/dailyproductionreport/FactoryStatusBuilder"),
     landmark: "sb-button-export-excel",
   },
-  { name: "FactoryProformas", load: () => import("@/pages/factory/factory-proformas/FactoryProformas"), landmark: "select-customer" },
-  { name: "FactorySettings", load: () => import("@/pages/factory/factorysettings/FactorySettings"), landmark: "button-enable-all" },
-  { name: "WipersReEntry", load: () => import("@/pages/factory/wipersreentry/WipersReEntry"), landmark: "tab-wipers-re-entry" },
+  {
+    name: "FactoryProformas",
+    load: () => import("@/pages/factory/factory-proformas/FactoryProformas"),
+    landmark: "select-customer",
+  },
+  {
+    name: "FactorySettings",
+    load: () => import("@/pages/factory/factorysettings/FactorySettings"),
+    landmark: "button-enable-all",
+  },
+  {
+    name: "WipersReEntry",
+    load: () => import("@/pages/factory/wipersreentry/WipersReEntry"),
+    landmark: "tab-wipers-re-entry",
+  },
   { name: "BaleProducts", load: () => import("@/pages/baleproducts/BaleProducts"), landmark: "button-create-product" },
   {
     name: "FactoryInvoiceCreate",
@@ -189,8 +217,16 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/factory/dailyproductionreport/FactoryShippingContainers"),
     landmark: "input-search",
   },
-  { name: "FactoryInvoices", load: () => import("@/pages/factory/factoryinvoices/FactoryInvoices"), landmark: "filter-tabs" },
-  { name: "WasteDispatch", load: () => import("@/pages/factory/wastedispatch/WasteDispatch"), landmark: "input-scan-ref" },
+  {
+    name: "FactoryInvoices",
+    load: () => import("@/pages/factory/factoryinvoices/FactoryInvoices"),
+    landmark: "filter-tabs",
+  },
+  {
+    name: "WasteDispatch",
+    load: () => import("@/pages/factory/wastedispatch/WasteDispatch"),
+    landmark: "input-scan-ref",
+  },
   {
     name: "StockEntryTab",
     load: () => import("@/pages/factory/bale-stock-entry/StockEntryTab"),
@@ -205,7 +241,11 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
     load: () => import("@/pages/containerverification/ContainerVerification"),
     landmark: "button-import-loaded",
   },
-  { name: "SupplierProformas", load: () => import("@/pages/supplier-proformas/SupplierProformas"), landmark: "button-create-proforma" },
+  {
+    name: "SupplierProformas",
+    load: () => import("@/pages/supplier-proformas/SupplierProformas"),
+    landmark: "button-create-proforma",
+  },
 
   // Settings tabs. DataToolsTab in particular exposes stock import, cost-price
   // repair and silent transfer — three controls that write.
@@ -217,10 +257,18 @@ const PAGES: Array<{ name: string; load: () => Promise<any>; landmark: string }>
   { name: "FileStorageTab", load: () => import("@/pages/settings/FileStorageTab"), landmark: "button-upload-file" },
 
   // ERP listings and dashboards.
-  { name: "CombinedInventory", load: () => import("@/pages/stockotw/CombinedInventory"), landmark: "button-refresh-inventory" },
+  {
+    name: "CombinedInventory",
+    load: () => import("@/pages/stockotw/CombinedInventory"),
+    landmark: "button-refresh-inventory",
+  },
   { name: "Agents", load: () => import("@/pages/agents/Agents"), landmark: "button-add-agent" },
   { name: "Suppliers", load: () => import("@/pages/suppliers/Suppliers"), landmark: "text-active-suppliers" },
-  { name: "FactoryInsurance", load: () => import("@/pages/factory/payroll-hub/FactoryInsurance"), landmark: "button-add-member" },
+  {
+    name: "FactoryInsurance",
+    load: () => import("@/pages/factory/payroll-hub/FactoryInsurance"),
+    landmark: "button-add-member",
+  },
   {
     name: "FactoryReprintLabels",
     load: () => import("@/pages/factory/reprint-labels/FactoryReprintLabels"),

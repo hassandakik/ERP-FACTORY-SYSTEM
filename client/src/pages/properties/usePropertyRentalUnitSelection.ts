@@ -22,14 +22,12 @@ export function usePropertyRentalUnitSelection({
   units,
   groups,
   scope,
-  usePropertiesFilters,
   canFilter,
   testIdPrefix,
 }: {
   units: Unit[];
   groups: Array<[string, Unit[]]>;
   scope: string;
-  usePropertiesFilters: boolean;
   canFilter: boolean;
   testIdPrefix: string;
 }) {
@@ -39,11 +37,11 @@ export function usePropertyRentalUnitSelection({
     setSelectedContractIds(new Set());
     setBulkPayOpen(false);
   };
+  // Every module: a company, module or unit-type change clears the selection.
   useEffect(() => {
-    if (!usePropertiesFilters) return;
     setSelectedContractIds(new Set());
     setBulkPayOpen(false);
-  }, [scope, usePropertiesFilters]);
+  }, [scope]);
 
   const headerMenus = useLoadedTableColumnMenus(
     canFilter ? units : noRows,
@@ -59,18 +57,17 @@ export function usePropertyRentalUnitSelection({
     [groups, units, visible]
   );
   const contractedUnits = useMemo(() => eligibleRentalContracts(visible), [visible]);
-  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract!.id)), [contractedUnits]);
+  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract.id)), [contractedUnits]);
+  // Bulk payment acts only on displayed, manageable contracts: shared and reference rows are never
+  // eligible, and a column rule drops hidden contracts from the selection.
   const visibleSelectedIds = useMemo(
-    () =>
-      usePropertiesFilters
-        ? new Set([...selectedContractIds].filter((id) => eligibleIds.has(id)))
-        : selectedContractIds,
-    [eligibleIds, selectedContractIds, usePropertiesFilters]
+    () => new Set([...selectedContractIds].filter((id) => eligibleIds.has(id))),
+    [eligibleIds, selectedContractIds]
   );
 
-  const toggleSelect = (contractId: number, event: MouseEvent) => {
-    event.stopPropagation();
-    if (usePropertiesFilters && !eligibleIds.has(contractId)) return;
+  const toggleSelect = (contractId: number, event?: MouseEvent) => {
+    event?.stopPropagation();
+    if (!eligibleIds.has(contractId)) return;
     setSelectedContractIds((prev) => {
       const next = new Set(prev);
       if (next.has(contractId)) next.delete(contractId);
@@ -84,11 +81,8 @@ export function usePropertyRentalUnitSelection({
   };
 
   const selectedUnits = useMemo(
-    () =>
-      (usePropertiesFilters ? contractedUnits : units).filter(
-        (u) => u.contract && visibleSelectedIds.has(u.contract.id)
-      ),
-    [contractedUnits, units, visibleSelectedIds, usePropertiesFilters]
+    () => contractedUnits.filter((u) => visibleSelectedIds.has(u.contract.id)),
+    [contractedUnits, visibleSelectedIds]
   );
 
   return {

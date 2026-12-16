@@ -31,6 +31,8 @@ import {
 } from "./agentStatementMath";
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
+import { voidAsync } from "@/lib/voidAsync";
+import { buildStatementError } from "./buildStatementError";
 const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
@@ -139,11 +141,7 @@ export default function Agents() {
   ]);
 
   const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
-  const statementError = transactionsQuery.isError
-    ? (transactionsQuery.error?.message ?? "Could not load statement transactions")
-    : openingBalanceFailed
-      ? "Could not load the opening balance"
-      : undefined;
+  const statementError = buildStatementError(transactionsQuery, openingBalanceFailed);
   const retryStatement = () => {
     if (transactionsQuery.isError) void transactionsQuery.refetch();
     else if (openingBalanceFailed) void openingBalanceQuery.refetch();
@@ -229,7 +227,7 @@ export default function Agents() {
         statementError={statementError}
         retryStatement={retryStatement}
         retryingStatement={transactionsQuery.isFetching || (openingBalanceRequired && openingBalanceQuery.isFetching)}
-        onExportExcel={handleExportExcel}
+        onExportExcel={voidAsync(handleExportExcel)}
         onClearAccount={() => setSelectedAccount(null)}
         formatAmount={formatAmount}
         formatDisplayDate={formatDisplayDate}

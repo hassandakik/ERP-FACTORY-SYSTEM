@@ -2,10 +2,11 @@
  * Factory Import → bales inventory, opening raw stock and the supplier opening
  * balance editor: previews with matched product prices, exact confirm bodies.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
-import { csvFile, openImport, previewRows, upload, workbookFile } from "./importFixtures";
+import { csvFile,openImport,previewRows,upload,workbookFile } from "./importFixtures";
 
 const BALES_URL = "/api/factory/import/bales";
 const OPENING_URL = "/api/factory/import/opening-raw-stock";
@@ -37,8 +38,8 @@ describe("Factory import: bales", () => {
     );
     expect(await screen.findByText("Preview Bale Data (2 rows)")).toBeInTheDocument();
     expect(previewRows()).toEqual([
-      ["B-001", "lt-1", "Ladies Tops", "Tops", "A", "45.5", "0", "1,250.5", "1,800", "FINALIZED"],
-      ["B-002", "RG-9", "Rag mix", "Rags", "C", "50", "0.2", "—", "—", "PENDING_PRESSING"],
+      ["B-001", "lt-1", "Ladies Tops", "Tops", "A", "45.5", "0", "1,800", "FINALIZED"],
+      ["B-002", "RG-9", "Rag mix", "Rags", "C", "50", "0.2", "—", "PENDING_PRESSING"],
     ]);
     await page.user.click(screen.getByTestId("button-confirm-import-bales"));
     await waitFor(() => expect(page.sent("POST", BALES_URL)).toHaveLength(1));
@@ -83,7 +84,7 @@ describe("Factory import: bales", () => {
       ])
     );
     expect(await screen.findByText("Preview Bale Data (1 rows)")).toBeInTheDocument();
-    expect(previewRows()).toEqual([["X-9", "ZZ", "Mixed", "Misc", "B", "40", "0.5", "—", "—", "FINALIZED"]]);
+    expect(previewRows()).toEqual([["X-9", "ZZ", "Mixed", "Misc", "B", "40", "0.5", "—", "FINALIZED"]]);
     await page.user.click(screen.getByTestId("button-back-csv-bales"));
     expect(await screen.findByTestId("card-manual-bales")).toBeInTheDocument();
   });
@@ -257,7 +258,7 @@ describe("Factory import: supplier opening balance", () => {
       ])
     );
     const toast = await screen.findByText("Opening balance for Acme North updated to 2500.75");
-    expect(within(toast.parentElement!).getByText("Saved")).toBeInTheDocument();
+    expect(within(defined(toast.parentElement, "toast.parentElement")).getByText("Saved")).toBeInTheDocument();
   });
 
   it("reports a refused opening balance", async () => {

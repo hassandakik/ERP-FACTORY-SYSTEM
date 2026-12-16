@@ -68,7 +68,10 @@ export function publishCompanySessionCommit(companyId: number): void {
 export type CompanySessionSignal = "selection" | "resume";
 
 export function subscribeToCompanySessionChanges(onChange: (signal: CompanySessionSignal) => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined")
+    return () => {
+      // Server render: no listeners were registered, so there is nothing to unsubscribe.
+    };
 
   const onStorage = (event: StorageEvent) => {
     if (event.key === "selectedCompanyId") {

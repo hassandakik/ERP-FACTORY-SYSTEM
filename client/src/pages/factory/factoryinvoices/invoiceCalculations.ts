@@ -133,10 +133,12 @@ export interface CustomerOrderGroup {
 export function groupOrdersByCustomer(orders: CustomerOrder[]): CustomerOrderGroup[] {
   const seen = new Map<number, CustomerOrderGroup>();
   for (const order of orders) {
-    if (!seen.has(order.customerId)) {
-      seen.set(order.customerId, { customerId: order.customerId, customerName: order.customerName, orders: [] });
+    let group = seen.get(order.customerId);
+    if (!group) {
+      group = { customerId: order.customerId, customerName: order.customerName, orders: [] };
+      seen.set(order.customerId, group);
     }
-    seen.get(order.customerId)!.orders.push(order);
+    group.orders.push(order);
   }
   return Array.from(seen.values());
 }
@@ -175,4 +177,15 @@ export function computeGroupTotals(orders: CustomerOrder[]): CustomerGroupTotals
     totalOverloaded: orders.reduce((s, o) => s + getOverloadedBales(o), 0),
     totalAmount: orders.reduce((s, o) => s + parseFloat(o.grandTotal || "0"), 0),
   };
+}
+
+type InvoiceExtras = Pick<CustomerOrder, "freightAmount" | "otherChargesTotal" | "tripChargesTotal">;
+
+/** Sum visible charges in cents, including each order's posted trips once. */
+export function invoiceExtrasTotal(orders: InvoiceExtras[]): number {
+  const cents = (value?: string) => Math.round((Number(value) || 0) * 100);
+  return orders.reduce(
+    (total, order) => total + cents(order.freightAmount) + cents(order.otherChargesTotal) + cents(order.tripChargesTotal),
+    0
+  ) / 100;
 }

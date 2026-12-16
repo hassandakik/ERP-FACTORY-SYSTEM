@@ -11,6 +11,7 @@
  * and its downstream bale/GL safeguards (Phases 4–5).
  */
 import Decimal from "decimal.js";
+import { datedOnOrBefore } from "./historicalMixBatchEvidenceDates";
 import {
   ZERO,
   KG_TOLERANCE,
@@ -151,9 +152,7 @@ export function classifyHistoricalMixBatch(
     const priorAdjustments =
       source.supplier_id == null || businessDate == null
         ? []
-        : (adjustmentBySupplier.get(source.supplier_id) ?? []).filter(
-            (adj) => adj.date != null && datePrefix(adj.date)! <= businessDate
-          );
+        : (adjustmentBySupplier.get(source.supplier_id) ?? []).filter((adj) => datedOnOrBefore(adj.date, businessDate));
     const unclassified = priorAdjustments.filter(
       (adj) =>
         String(adj.adjustment_type ?? "").toUpperCase() === "ADD" && dec(adj.cost_per_kg).gt(0) && !adj.valuation_basis

@@ -1,4 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { postManualVoucherTx as PostManualVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  innerJoin: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => SelectBuilder;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface InsertBuilder {
+  values: (values: unknown) => InsertBuilder;
+  returning: () => Promise<Array<Record<string, unknown>>>;
+}
+interface InsertTx {
+  insert: (table: unknown) => InsertBuilder;
+}
+type ManualVoucherInput = Parameters<typeof PostManualVoucherTx>[1];
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -31,7 +50,7 @@ const harness = vi.hoisted(() => {
   };
 
   const makeSelectBuilder = (result: unknown[]) => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),
@@ -42,8 +61,8 @@ const harness = vi.hoisted(() => {
     return builder;
   };
 
-  const db: any = {
-    transaction: vi.fn(),
+  const db = {
+    transaction: vi.fn<(callback: (tx: InsertTx) => Promise<unknown>) => Promise<unknown>>(),
     select: vi.fn(() => makeSelectBuilder(selectResults.shift() ?? [])),
     insert: vi.fn((table: unknown) => ({
       values: vi.fn(async (values: unknown) => {
@@ -72,8 +91,8 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: any) => next(),
-  requireNonPOS: (_req: any, _res: any, next: any) => next(),
+  requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
+  requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
@@ -94,7 +113,7 @@ vi.mock("../server/routes/helpers/voucherAuditTrail", () => ({
 vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   erpRequestSourceId: () => "once-test",
   sessionPostingActor: () => ({}),
-  postManualVoucherTx: async (tx: any, input: any) => {
+  postManualVoucherTx: async (tx: InsertTx, input: ManualVoucherInput) => {
     const [voucher] = await tx
       .insert(harness.tables.vouchers)
       .values({
@@ -111,7 +130,7 @@ vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", (
       .returning();
     const entries = await tx
       .insert(harness.tables.voucherEntries)
-      .values(input.entries.map((entry: any) => ({ voucherId: voucher.id, ...entry })))
+      .values(input.entries.map((entry) => ({ voucherId: voucher.id, ...entry })))
       .returning();
     return { voucher, entries, replayed: false };
   },
@@ -138,12 +157,16 @@ vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
 vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
   checkAccountWhatsAppRule: harness.checkAccountWhatsAppRule,
 }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: harness.recalculateOrderTotals }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
+  recalculateOrderTotals: harness.recalculateOrderTotals,
+}));
 vi.mock("../server/lib/migratedVoucherGuard", () => ({
   isReadonlyMigratedVoucher: () => false,
   READONLY_MIGRATED_VOUCHER_MESSAGE: "read only",
 }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/services/accounting/currencyAmounts", () => ({
   normalizeVoucherEntryAmounts: ({
@@ -151,7 +174,12 @@ vi.mock("../server/services/accounting/currencyAmounts", () => ({
     transactionDebitAmount,
     transactionCreditAmount,
     historicalRate,
-  }: any) => {
+  }: {
+    transactionCurrency: string;
+    transactionDebitAmount?: string | number | null;
+    transactionCreditAmount?: string | number | null;
+    historicalRate?: string | number | null;
+  }) => {
     const rate = transactionCurrency === "USD" ? 1 : Number(historicalRate || 1);
     const debit = Number(transactionDebitAmount || 0) / rate;
     const credit = Number(transactionCreditAmount || 0) / rate;
@@ -189,30 +217,31 @@ vi.mock("@shared/schema", () => ({
 
 import { registerVoucherJournalRoutes } from "../server/routes/vouchers/voucherJournalRoutes";
 
-type Handler = (req: any, res: any) => unknown;
-
-function routesHarness() {
-  const routes = new Map<string, Handler>();
-  const register =
-    (method: string) =>
-    (path: string, ...handlers: any[]) =>
-      routes.set(`${method} ${path}`, handlers.at(-1));
-  const app: any = { post: register("POST"), patch: register("PATCH") };
-  registerVoucherJournalRoutes(app);
-  return routes;
+/** A recorded response: the status and JSON body a handler produced. */
+interface ResDouble {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
 }
 
-function req(overrides: Record<string, unknown> = {}) {
+const app = appWithRoutes(registerVoucherJournalRoutes);
+
+async function invoke(key: string, request: RequestDouble, res: ResDouble) {
+  await routeHandler(app, key)(request as Request, res as Response, vi.fn());
+}
+
+function req(overrides: RequestDouble = {}): RequestDouble {
   return {
     session: { currentCompanyId: 4, userId: "admin-1", username: "admin" },
     body: {},
     params: {},
     ...overrides,
-  } as any;
+  };
 }
 
 function resHarness() {
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -228,8 +257,6 @@ function resHarness() {
 }
 
 describe("journal voucher route behavior", () => {
-  const routes = routesHarness();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.selectResults.splice(0);
@@ -239,12 +266,13 @@ describe("journal voucher route behavior", () => {
 
   it("rejects missing fields and unbalanced non-optional journals before opening a transaction", async () => {
     const missing = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(req({ body: { voucherDate: "2026-08-12" } }), missing);
+    await invoke("POST /api/vouchers/journal", req({ body: { voucherDate: "2026-08-12" } }), missing);
     expect(missing.statusCode).toBe(400);
     expect(missing.body).toEqual({ message: "Missing required fields" });
 
     const unbalanced = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",
@@ -300,7 +328,7 @@ describe("journal voucher route behavior", () => {
     const tx = {
       insert: vi.fn((table: unknown) => {
         const isVoucher = table === harness.tables.vouchers;
-        const builder: any = {
+        const builder: InsertBuilder = {
           values: vi.fn((values: unknown) => {
             (isVoucher ? voucherValues : entryValues).push(values);
             return builder;
@@ -310,11 +338,12 @@ describe("journal voucher route behavior", () => {
         return builder;
       }),
     };
-    harness.db.transaction.mockImplementationOnce(async (callback: any) => callback(tx));
+    harness.db.transaction.mockImplementationOnce(async (callback) => callback(tx));
     harness.selectResults.push([{ id: 1 }]);
 
     const res = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",
@@ -389,7 +418,7 @@ describe("journal voucher route behavior", () => {
     const tx = {
       insert: vi.fn((table: unknown) => {
         const isVoucher = table === harness.tables.vouchers;
-        const builder: any = {
+        const builder: InsertBuilder = {
           values: vi.fn(() => builder),
           returning: vi.fn(async () =>
             isVoucher
@@ -409,10 +438,11 @@ describe("journal voucher route behavior", () => {
         return builder;
       }),
     };
-    harness.db.transaction.mockImplementationOnce(async (callback: any) => callback(tx));
+    harness.db.transaction.mockImplementationOnce(async (callback) => callback(tx));
     harness.selectResults.push([]);
     const res = resHarness();
-    await routes.get("POST /api/vouchers/journal")!(
+    await invoke(
+      "POST /api/vouchers/journal",
       req({
         body: {
           voucherDate: "2026-08-12",

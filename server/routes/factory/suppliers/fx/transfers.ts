@@ -1,3 +1,4 @@
+import { deleteFxTransferInput } from "./deleteFxTransferInput";
 /**
  * supplierFxRoutes: SupplierFxTransfer endpoints.
  *
@@ -12,14 +13,7 @@ import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { sendBoundedList } from "../../../../lib/sqlListPage";
 import { requireAuth } from "../../../../auth";
-import { z } from "zod";
-import {
-  emptyBody,
-  emptyQuery,
-  stringParam,
-  validateRequest,
-  type RequestSchemas,
-} from "../../../../lib/validateRequest";
+import { validateRequest } from "../../../../lib/validateRequest";
 import { writeDaybookEntry } from "../../helpers/_helpers";
 import {
   factorySuppliers,
@@ -37,37 +31,17 @@ import {
   assertCommissionAllocationCoveredTx,
   postSupplierFxTransferJournalTx,
 } from "../../../../services/factory/supplierFxTransferJournal";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { withOptionalDurableFinancialOperation } from "../../../../services/accounting/durableFinancialOperation";
 import {
   financialOperationErrorStatus,
   financialOperationRequestPayload,
   optionalFinancialOperationInput,
 } from "../../../../services/accounting/financialOperationRequest";
-
-// Field types follow insertFactorySupplierFxTransferSchema, which the handler still parses.
-const createFxTransferInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    fromSupplierId: z.number(),
-    toSupplierId: z.number(),
-    fromCurrencyCode: z.string(),
-    fromAmount: z.string(),
-    fxRateToUsd: z.string(),
-    toAmountUsd: z.string(),
-    date: z.string(),
-    notes: z.string().nullable().optional(),
-    sourceType: z.string().nullable().optional(),
-    effectiveDate: z.string().nullable().optional(),
-    clientRequestId: z.string().max(180).optional(),
-  }),
-} satisfies RequestSchemas;
-
-const deleteFxTransferInput = {
-  params: z.strictObject({ id: stringParam }),
-  query: emptyQuery,
-  body: emptyBody,
-} satisfies RequestSchemas;
+import { createFxTransferInput } from "./createFxTransferInput";
 
 export function registerSupplierFxTransferRoutes(app: Express) {
   app.get("/api/factory/supplier-fx-transfers", requireAuth, async (req: Request, res: Response) => {

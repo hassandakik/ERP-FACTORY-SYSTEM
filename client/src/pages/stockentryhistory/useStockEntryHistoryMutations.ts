@@ -35,13 +35,13 @@ export function useStockEntryHistoryMutations({
     onSuccess: (_, variables) => {
       toast({ title: "Date updated", description: `Updated date for ${variables.ids.length} bale(s).` });
       setEditingDateKey(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
     },
     onError: (error: unknown) => {
       toast({ title: "Update failed", description: errorMessage(error, "Update failed"), variant: "destructive" });
@@ -55,10 +55,10 @@ export function useStockEntryHistoryMutations({
     },
     onSuccess: (_, variables) => {
       toast({ title: "Worker assigned", description: `Worker updated for ${variables.baleIds.length} bale(s).` });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/stock-entry-history/group"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-value-report"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
     },
     onError: (error: unknown) => {
       toast({

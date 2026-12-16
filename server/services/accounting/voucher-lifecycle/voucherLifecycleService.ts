@@ -8,6 +8,7 @@ import {
   required,
   VoucherLifecycleError,
 } from "./voucherLifecycleEvidence";
+import { defined } from "@shared/defined";
 
 export { VoucherLifecycleError } from "./voucherLifecycleEvidence";
 
@@ -191,7 +192,7 @@ export async function reverseVoucherTx(
 ): Promise<LifecycleResult> {
   const started = await beginOperation(adapter, request, "REVERSED");
   if (started.existing) return started.existing;
-  const original = started.original!;
+  const original = defined(started.original, "locked original voucher");
   const actor = request.actor ?? {};
   const reversal = await createLifecycleReversal(adapter, request, original, actor);
   await adapter.markReversed({
@@ -227,7 +228,7 @@ export async function replaceVoucherTx(
   }
   const started = await beginOperation(adapter, request, "REPLACED");
   if (started.existing) return started.existing;
-  const original = started.original!;
+  const original = defined(started.original, "locked original voucher");
   const actor = request.actor ?? {};
   const reversal = await createLifecycleReversal(adapter, request, original, actor);
   const replacement = await adapter.createReplacement({ tx: request.tx, original, reversal, request });

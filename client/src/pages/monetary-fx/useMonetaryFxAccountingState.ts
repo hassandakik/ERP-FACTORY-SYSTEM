@@ -1,4 +1,5 @@
 // Extracted from ./MonetaryFxAccounting.tsx
+import { defined } from "@shared/defined";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function useMonetaryFxAccountingState() {
     : null;
   const valuation = useQuery<Valuation>({
     queryKey: ["/api/accounting/monetary-fx/cash-bank", valuationUrl],
-    queryFn: () => load(valuationUrl!),
+    queryFn: () => load(defined(valuationUrl, "valuation URL")),
     enabled: !!valuationUrl,
     retry: false,
   });

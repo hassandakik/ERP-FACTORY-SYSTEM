@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -21,6 +22,44 @@ export interface DisplayLayout {
 
 function sort(a: DisplayNode, b: DisplayNode): number {
   return a.order - b.order || a.key.localeCompare(b.key);
+}
+
+function withOrders(nodes: DisplayNode[], orders: Map<string, number>): DisplayNode[] {
+  return nodes.map((n) => {
+    const order = orders.get(n.key);
+    return order === undefined ? n : { ...n, order };
+  });
+}
+
+function resolveMove(nodes: DisplayNode[], key: string, targetKey: string) {
+  const source = nodes.find((n) => n.key === key);
+  const target = nodes.find((n) => n.key === targetKey);
+  if (!source || !target || (source.type === "group" && target.type !== "group")) return null;
+  const intoGroup = target.type === "group" && source.type === "ledger";
+  const nextParent = intoGroup ? target.key : target.parentKey;
+  if (source.type === "group" && nextParent !== null) return null;
+  return { source, nextParent, intoGroup };
+}
+
+/** The layout after moving `key` onto `targetKey`, or null when that move is not allowed. */
+function movedLayout(nodes: DisplayNode[], key: string, targetKey: string): DisplayNode[] | null {
+  const resolved = resolveMove(nodes, key, targetKey);
+  if (!resolved) return null;
+  const { source, nextParent, intoGroup } = resolved;
+  const remaining = nodes.filter((n) => n.key !== key);
+  const siblings = remaining.filter((n) => n.parentKey === nextParent).sort(sort);
+  const before = intoGroup ? -1 : siblings.findIndex((n) => n.key === targetKey);
+  siblings.splice(before < 0 ? siblings.length : before, 0, { ...source, parentKey: nextParent });
+  const indices = new Map(siblings.map((n, i) => [n.key, i]));
+  const next = withOrders(remaining, indices);
+  const appended = defined(
+    siblings.find((n) => n.key === key),
+    "moved account node"
+  );
+  next.push({ ...appended, order: defined(indices.get(key), "moved account position") });
+  if (source.parentKey === nextParent) return next;
+  const oldSiblings = next.filter((n) => n.parentKey === source.parentKey).sort(sort);
+  return withOrders(next, new Map(oldSiblings.map((n, i) => [n.key, i])));
 }
 
 export function useAccountDisplayOrder(enabled = true) {
@@ -77,26 +116,8 @@ export function useAccountDisplayOrder(enabled = true) {
   // onto another account places it immediately above that account.
   const move = (key: string, targetKey: string) => {
     if (!canArrange || save.isPending || !layout || key === targetKey) return;
-    const source = layout.nodes.find((n) => n.key === key);
-    const target = layout.nodes.find((n) => n.key === targetKey);
-    if (!source || !target || (source.type === "group" && target.type !== "group")) return;
-    const nextParent = target.type === "group" && source.type === "ledger" ? target.key : target.parentKey;
-    if (source.type === "group" && nextParent !== null) return;
-    const remaining = layout.nodes.filter((n) => n.key !== key);
-    const siblings = remaining.filter((n) => n.parentKey === nextParent).sort(sort);
-    const before =
-      target.type === "group" && source.type === "ledger" ? -1 : siblings.findIndex((n) => n.key === targetKey);
-    siblings.splice(before < 0 ? siblings.length : before, 0, { ...source, parentKey: nextParent });
-    const indices = new Map(siblings.map((n, i) => [n.key, i]));
-    let next = remaining.map((n) => (indices.has(n.key) ? { ...n, order: indices.get(n.key)! } : n));
-    const appended = siblings.find((n) => n.key === key)!;
-    next.push({ ...appended, order: indices.get(key)! });
-    if (source.parentKey !== nextParent) {
-      const oldSiblings = next.filter((n) => n.parentKey === source.parentKey).sort(sort);
-      const oldOrder = new Map(oldSiblings.map((n, i) => [n.key, i]));
-      next = next.map((n) => (oldOrder.has(n.key) ? { ...n, order: oldOrder.get(n.key)! } : n));
-    }
-    save.mutate(next);
+    const next = movedLayout(layout.nodes, key, targetKey);
+    if (next) save.mutate(next);
   };
 
   return { layout, canArrange, arranging, setArranging, isSaving: save.isPending, swap, move };

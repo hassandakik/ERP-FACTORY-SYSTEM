@@ -18,8 +18,12 @@ export async function groupBalesByWorker(
   const byWorker = new Map<string, BaleDetail[]>();
   for (const b of allBales) {
     const w = b.workerName || "Unassigned";
-    if (!byWorker.has(w)) byWorker.set(w, []);
-    byWorker.get(w)!.push(b);
+    let workerBales = byWorker.get(w);
+    if (!workerBales) {
+      workerBales = [];
+      byWorker.set(w, workerBales);
+    }
+    workerBales.push(b);
   }
 
   // Sort workers alphabetically

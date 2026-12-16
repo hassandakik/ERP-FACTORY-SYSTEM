@@ -37,6 +37,7 @@ import { randomUUID } from "node:crypto";
 
 import pg from "pg";
 import puppeteer from "puppeteer";
+import { printLine, printError } from "../cliOutput.mjs";
 
 const baseUrl = `http://127.0.0.1:${process.env.PORT || 5000}`;
 const username = process.env.ERP_JOURNEYS_USERNAME || "";
@@ -151,14 +152,14 @@ async function step(page, name, fn) {
   try {
     const evidence = await fn();
     report.steps.push({ name, status: "passed", startedAt, evidence });
-    console.log(`PASS ${name}`);
+    printLine(`PASS ${name}`);
   } catch (error) {
     const message = error instanceof Error ? error.stack || error.message : String(error);
     const screenshot = path.join(outputDir, `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`);
     await page.screenshot({ path: screenshot, fullPage: true }).catch(() => undefined);
     report.steps.push({ name, status: "failed", startedAt, error: message, screenshot });
     report.failures.push({ name, error: message });
-    console.error(`FAIL ${name}: ${message}`);
+    printError(`FAIL ${name}: ${message}`);
   }
 }
 
@@ -770,7 +771,7 @@ try {
 }
 
 if (report.failures.length > 0) {
-  console.error(`${report.failures.length} business journey step(s) failed`);
+  printError(`${report.failures.length} business journey step(s) failed`);
   process.exit(1);
 }
-console.log(`All ${report.steps.length} business journey steps passed`);
+printLine(`All ${report.steps.length} business journey steps passed`);

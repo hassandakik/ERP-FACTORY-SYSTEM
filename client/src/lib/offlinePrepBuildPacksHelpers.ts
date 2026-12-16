@@ -1,13 +1,21 @@
 // Extracted from ./offlinePrepBuildPacks.ts
+import type { Table } from "dexie";
 import { asRecord, isRecord } from "@shared/typeGuards";
 import { type CachedEntity, db } from "./db";
+
+type OfflineDatabase = typeof db;
+
+/** Keys of the `db` tables that hold CachedEntity rows (the only tables a dataset can bulk-save into). */
+export type CachedEntityTableKey = {
+  [K in keyof OfflineDatabase]: OfflineDatabase[K] extends Table<CachedEntity, string | number> ? K : never;
+}[keyof OfflineDatabase];
 
 export interface DatasetSpec {
   id: string;
   label: string;
   endpoint: string;
   /** Dexie table key on `db` to bulk-save CachedEntities into, or null = offlinePackages */
-  tableKey: keyof typeof db | null;
+  tableKey: CachedEntityTableKey | null;
   /**
    * Extract the cacheable items from an API response.
    *

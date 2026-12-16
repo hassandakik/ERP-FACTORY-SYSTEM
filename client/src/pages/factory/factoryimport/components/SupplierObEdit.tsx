@@ -47,7 +47,7 @@ export function SupplierObEdit() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       toast({ title: "Saved", description: `Opening balance for ${selectedSupplier?.name} updated to ${obValue}` });
       setSelectedSupplierId("");
       setObValue("");

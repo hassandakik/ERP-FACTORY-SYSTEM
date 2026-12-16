@@ -41,8 +41,36 @@ type ChargeMoneyFields = {
   fxRateConfirmed?: boolean | null;
 };
 
+/** The container columns the landed-cost computation reads. */
+export type LandedCostContainer = Pick<
+  typeof factoryContainers.$inferSelect,
+  | "actualReceivedKg"
+  | "commissionAmount"
+  | "currencyCode"
+  | "declaredKg"
+  | "dutyAmount"
+  | "dutyStatus"
+  | "freight"
+  | "freightCurrencyCode"
+  | "freightFxRateConfirmed"
+  | "freightFxRateToUsd"
+  | "fxRateConfirmed"
+  | "fxRateToUsd"
+  | "fxRateToUsdOffload"
+  | "otherCharges"
+  | "ratePerKg"
+  | "totalKg"
+> &
+  // Synthesised offload snapshots omit these; an absent value reads as unset.
+  Partial<
+    Pick<
+      typeof factoryContainers.$inferSelect,
+      "commissionCurrencyCode" | "commissionFxRateConfirmed" | "commissionFxRateToUsd" | "otherChargesCurrencyCode"
+    >
+  >;
+
 export function computeContainerLandedCost(
-  container: typeof factoryContainers.$inferSelect,
+  container: LandedCostContainer,
   additionalCharges: ChargeMoneyFields[],
   commissionRecord: (ChargeMoneyFields & { commissionTotal?: string | null }) | null,
   otherChargesRows?: ChargeMoneyFields[]

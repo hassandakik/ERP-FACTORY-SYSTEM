@@ -76,6 +76,29 @@ async function customerLedgerAccountId(companyId: number, customerId: number): P
   return accountId;
 }
 
+/** Reports how many charges were linked and which could not be matched to a ledger account. */
+function sendRelinkOutcome(res: Response, outcome: { linked: number; skipped: string[]; nothing: boolean }): void {
+  if (outcome.nothing) {
+    res.json({ linked: 0, message: "All charges already have ledger entries — nothing to relink." });
+    return;
+  }
+  const { linked } = outcome;
+  if (linked === 0) {
+    const skippedMsg = outcome.skipped.length
+      ? ` Could not auto-match: ${outcome.skipped.join(", ")}. Link a ledger account to each charge first.`
+      : "";
+    res.json({ linked: 0, message: `No charges could be linked.${skippedMsg}` });
+    return;
+  }
+  const skippedMsg = outcome.skipped.length
+    ? ` ${outcome.skipped.length} skipped (no matching account): ${outcome.skipped.join(", ")}.`
+    : "";
+  res.json({
+    linked,
+    message: `${linked} charge${linked !== 1 ? "s" : ""} successfully linked to the ledger.${skippedMsg}`,
+  });
+}
+
 export function registerOrderChargeCreateRoutes(app: Express) {
   app.post(
     "/api/factory/customer-orders/:id/charges",
@@ -212,9 +235,10 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           const voucherRef = order.invoiceNumber || `ORD-${orderId}`;
           for (const charge of actionableCharges) {
             let resolvedId = charge.ledgerAccountId ?? null;
-            if (!resolvedId && charge.name) {
+            const chargeName = charge.name;
+            if (!resolvedId && chargeName) {
               const match = allLedgerAccounts.find(
-                (a) => a.name.trim().toLowerCase() === charge.name!.trim().toLowerCase()
+                (a) => a.name.trim().toLowerCase() === chargeName.trim().toLowerCase()
               );
               if (match) {
                 resolvedId = match.id;
@@ -248,23 +272,7 @@ export function registerOrderChargeCreateRoutes(app: Express) {
           return { linked, skipped, nothing: false };
         });
 
-        if (outcome.nothing) {
-          return res.json({ linked: 0, message: "All charges already have ledger entries — nothing to relink." });
-        }
-        const { linked } = outcome;
-        if (linked === 0) {
-          const skippedMsg = outcome.skipped.length
-            ? ` Could not auto-match: ${outcome.skipped.join(", ")}. Link a ledger account to each charge first.`
-            : "";
-          return res.json({ linked: 0, message: `No charges could be linked.${skippedMsg}` });
-        }
-        const skippedMsg = outcome.skipped.length
-          ? ` ${outcome.skipped.length} skipped (no matching account): ${outcome.skipped.join(", ")}.`
-          : "";
-        res.json({
-          linked,
-          message: `${linked} charge${linked !== 1 ? "s" : ""} successfully linked to the ledger.${skippedMsg}`,
-        });
+        sendRelinkOutcome(res, outcome);
       } catch (error: unknown) {
         chargeErrorResponse(res, error, "Error relinking charge vouchers:");
       }

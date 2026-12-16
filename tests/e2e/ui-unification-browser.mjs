@@ -4,6 +4,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import puppeteer from "puppeteer";
 import { preview } from "vite";
+import { printLine } from "./cliOutput.mjs";
 
 const output = path.resolve(
   process.env.UI_UNIFICATION_BROWSER_OUTPUT ?? "artifacts/ux-regression-browser/ui-unification"
@@ -299,12 +300,14 @@ async function runScenario(browser, baseUrl, scenario, viewport, theme) {
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (url.origin !== baseUrl) {
-      void request.abort().catch(() => {});
+      void request.abort().catch(() => undefined);
     } else if (url.pathname.startsWith("/api/")) {
       const { status = 200, data } = apiFixture(url, request, scenario, fixture);
-      void request.respond({ status, contentType: "application/json", body: JSON.stringify(data) }).catch(() => {});
+      void request
+        .respond({ status, contentType: "application/json", body: JSON.stringify(data) })
+        .catch(() => undefined);
     } else {
-      void request.continue().catch(() => {});
+      void request.continue().catch(() => undefined);
     }
   });
 
@@ -356,7 +359,7 @@ try {
         for (const scenario of scenarios) {
           const result = await runScenario(browser, baseUrl, scenario, viewport, theme);
           results.push(result);
-          console.log(JSON.stringify(result));
+          printLine(JSON.stringify(result));
         }
       }
     }

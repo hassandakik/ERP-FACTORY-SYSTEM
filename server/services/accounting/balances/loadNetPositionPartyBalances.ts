@@ -3,7 +3,6 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
-import { readErpWorkerAdvanceBalance } from "./readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
 import {
   getPartyBalances,
@@ -23,6 +22,9 @@ import {
   type NotInLedgerLine,
   type NetPositionPartyOptions,
 } from "./netPositionPartiesHelpers";
+
+import { erpPayrollBalance } from "./netPositionPayrollBalance";
+import { loadWorkers } from "./loadWorkers";
 
 export async function loadNetPositionPartyBalances(companyId: number, options: NetPositionPartyOptions) {
   const { asOf, codes } = options;
@@ -127,12 +129,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       const owed = round2(-netPositionPartyValue(party) + restoredOpening);
       if (Math.abs(owed) < 0.01) continue;
       const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
-      const base = {
-        name: shared?.name ?? party.name,
-        code: shared?.code ?? party.code ?? "",
-        partyKind: "supplier" as const,
-        partyId: party.id,
-      };
+      const base = buildBase(shared, party);
       if (owed > 0) onUs.push({ ...base, value: owed, category: "Supplier" });
       else forUs.push({ ...base, value: -owed, category: "Supplier Overpayment" });
     }
@@ -185,9 +182,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       } else {
         // A dated report must never use today's mutable payroll cache.
         // The balance engine has already applied the voucher cutoff and opening side.
-        const payrollBalance = options.canonicalErpPayroll
-          ? round2(value.negated().toNumber())
-          : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
+        const payrollBalance = erpPayrollBalance(options.canonicalErpPayroll, value, types, party.id);
         if (payrollBalance > 0) {
           onUs.push({
             name: party.name,
@@ -236,22 +231,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     // ERP Payroll's Advances tab is the authoritative current outstanding balance:
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
-    const workers =
-      options.canonicalErpPayroll && options.employees === "erp"
-        ? await readErpWorkerAdvanceBalance(companyId, asOf)
-        : options.employees === "erp" && !asOf
-        ? round2(
-            Number(
-              (
-                await db.execute(sql`
-          SELECT COALESCE(SUM(remaining_balance::numeric), 0) AS outstanding
-          FROM salary_advances
-          WHERE company_id = ${companyId} AND fully_paid = false
-        `)
-              ).rows[0]?.outstanding ?? 0
-            )
-          )
-        : round2(workersDr.toNumber());
+    const workers = await loadWorkers(options, companyId, asOf, workersDr);
     if (workers > 0) {
       forUs.push({
         name: "Worker Advances (Prepaid)",
@@ -301,4 +281,13 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     }
   }
   return { forUs, onUs, memo, customerLedgerIds, payrollSigned };
+}
+
+function buildBase(shared: { name: string; code: string } | undefined, party: PartyBalance) {
+  return {
+    name: shared?.name ?? party.name,
+    code: shared?.code ?? party.code ?? "",
+    partyKind: "supplier" as const,
+    partyId: party.id,
+  };
 }

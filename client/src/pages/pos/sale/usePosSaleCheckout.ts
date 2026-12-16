@@ -11,6 +11,7 @@ import {
   isClosedPeriodEdit,
 } from "./closedPosSaleCorrection";
 import { useCurrentPosShift } from "./useCurrentPosShift";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface PosSaleCheckout {
   /** The Save / Update button. */
@@ -86,7 +87,7 @@ export function usePosSaleCheckout(input: {
   const editNotReady = Boolean(editVoucherId && (!editVoucher || activeLocation?.id !== editVoucher.locationId));
   return {
     action: {
-      onSave: save,
+      onSave: voidAsync(save),
       pending: saveMutation.isPending,
       blocked: goldenCoast.saveDisabled || session.writesDisabled || editNotReady || closedSaleCancelled(editVoucher),
       hasValidItems: cart.hasValidItems,

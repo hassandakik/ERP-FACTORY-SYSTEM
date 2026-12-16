@@ -23,8 +23,12 @@ function groupByUser(result: unknown): (userId: unknown) => AssignmentRow[] {
   const grouped = new Map<string, AssignmentRow[]>();
   for (const row of resultRows(result)) {
     const key = String(row.user_id);
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(row);
+    let bucket = grouped.get(key);
+    if (!bucket) {
+      bucket = [];
+      grouped.set(key, bucket);
+    }
+    bucket.push(row);
   }
   return (userId) => grouped.get(String(userId)) ?? [];
 }

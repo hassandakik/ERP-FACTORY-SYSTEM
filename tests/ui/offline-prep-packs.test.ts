@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -101,9 +102,12 @@ describe("offline preparation data packs", () => {
   });
 
   it("supports wrapper arrays, flat arrays, and single-object endpoints", () => {
-    const locations = buildPacks()
-      .flatMap((pack) => pack.datasets)
-      .find((dataset) => dataset.id === "locations")!;
+    const locations = defined(
+      buildPacks()
+        .flatMap((pack) => pack.datasets)
+        .find((dataset) => dataset.id === "locations"),
+      "...taset) => dataset.id === 'locations')"
+    );
 
     expect(locations.extractItems([{ id: 1 }], 4)).toHaveLength(1);
     expect(locations.extractItems({ records: [{ id: 2 }, { id: 3 }] }, 4)).toHaveLength(2);

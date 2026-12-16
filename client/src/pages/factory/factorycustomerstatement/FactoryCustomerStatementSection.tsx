@@ -8,6 +8,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useFactoryCustomerStatementState } from "./useFactoryCustomerStatementState";
 import { labelled } from "../shared/factoryA11yProps";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 export { FactoryCustomerPriceListTab } from "./FactoryCustomerPriceListTab";
 
 /** Header of the row-actions column, named for screen readers. */
@@ -138,13 +139,13 @@ export function FactoryCustomerStatementSection({
                       variant="ghost"
                       size="icon"
                       className="text-destructive"
-                      onClick={async () => {
+                      onClick={voidAsync(async () => {
                         if (await confirmDestructive("Delete"))
                           deletePriceMutation.mutate({
                             articleCode: entry.article_code,
                             destination: priceDestination,
                           });
-                      }}
+                      })}
                       disabled={!priceDestination || deletePriceMutation.isPending || savePricesMutation.isPending}
                       {...labelled(`Delete ${entry.article_code}`, `button-delete-price-${entry.article_code}`)}
                     >

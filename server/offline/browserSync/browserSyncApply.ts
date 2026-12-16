@@ -1,3 +1,4 @@
+import type { Phase9KindHandler } from "./Phase9KindHandler";
 /**
  * Standalone browser offline mode (Phase 14): applies one operation a laptop's
  * browser recorded while offline, directly in the cloud, exactly once.
@@ -29,8 +30,6 @@ import { Phase9StockItemNotYetSynced, translatePhase9LanStockItems } from "../..
 import { Phase9PcRecordNotYetSynced, translatePhase9PcRecords } from "../../edge/pcRecordMap.mjs";
 import { pcRequestExtras } from "./pcRequestExtras";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
-
-export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
 import { checkPosCashReplayAccess, inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
@@ -58,6 +57,10 @@ import {
   type BrowserReceipt,
   type PreparedOperation,
 } from "./browserSyncApplyTypes";
+
+export { PC_ENVELOPE_KINDS };
+
+const PHASE9_KIND_HANDLERS: Readonly<Partial<Record<string, Phase9KindHandler>>> = PHASE9_HANDLERS;
 
 export { BrowserSyncRefusal, prepareBrowserOperation };
 export type { BrowserApplyOptions, BrowserApplyResult, BrowserOperationRequest, BrowserReceipt };
@@ -201,11 +204,11 @@ export async function applyBrowserOperation(
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
       }
-      const handler = !pcRoute && prepared.event.kind === BROWSER_RENT_RECEIPT_KIND
+      const handler: Phase9KindHandler | undefined = !pcRoute && prepared.event.kind === BROWSER_RENT_RECEIPT_KIND
         ? browserRentalReceiptHandler
         : !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
         ? browserFactoryScanHandler
-        : (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[prepared.event.kind];
+        : PHASE9_KIND_HANDLERS[prepared.event.kind];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
@@ -214,29 +217,19 @@ export async function applyBrowserOperation(
         extras.recordSite,
         await translatePhase9LanStockItems(client, deviceId, prepared.event)
       );
-      await handler.authorize(client, handled as never);
-      const result = (await handler.apply(
-        client,
-        handled as never,
-        {
-          overrideConflicts: override ? [override] : [],
-          siteId: deviceId,
-          pcRecordSite: extras.recordSite,
-          ...(!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND ? { browserReceiving: true } : {}),
-          ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
-        } as never
-      )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
-      if (
-        !result ||
-        !["cloud-applied", "already-present"].includes(result.outcome) ||
-        !Number.isSafeInteger(result.cloudRef) ||
-        result.cloudRef < 1 ||
-        typeof result.businessDate !== "string"
-      ) {
+      await handler.authorize(client, handled);
+      const result = (await handler.apply(client, handled, {
+        overrideConflicts: override ? [override] : [],
+        ...(!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND ? { browserReceiving: true } : {}),
+        siteId: deviceId,
+        pcRecordSite: extras.recordSite,
+        ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
+      })) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
+      if (matchesResult(result)) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_APPLY_RESULT_INVALID", 500);
       }
       // Never trust the write: read it back before the receipt commits.
-      if (!(await handler.verify(client, handled as never, result as never))) {
+      if (!(await handler.verify(client, handled, result))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
       if (!pcRoute) {
@@ -258,7 +251,7 @@ export async function applyBrowserOperation(
         code: error.message,
         overridable: !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
           phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
-        detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
+        detail: error.detail ?? {},
       };
     }
     if (error instanceof Phase9StockItemNotYetSynced || error instanceof Phase9PcRecordNotYetSynced) {
@@ -271,6 +264,20 @@ export async function applyBrowserOperation(
     }
     throw error;
   }
+}
+
+function matchesResult(result: {
+  outcome: "cloud-applied" | "already-present";
+  cloudRef: number;
+  businessDate: string;
+}) {
+  return (
+    !result ||
+    !["cloud-applied", "already-present"].includes(result.outcome) ||
+    !Number.isSafeInteger(result.cloudRef) ||
+    result.cloudRef < 1 ||
+    typeof result.businessDate !== "string"
+  );
 }
 
 /**

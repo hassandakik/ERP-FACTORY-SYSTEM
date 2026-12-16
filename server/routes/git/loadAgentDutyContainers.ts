@@ -21,35 +21,7 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
   // allocation. In-transit rows are previews, from Tracking's lifecycle-aware
   // read model (including authorized Properties-to-destination links).
   const active = activeRows ?? (await fetchActiveContainers([cid]));
-  const rawContainers = await db
-    .select({
-      id: containers.id,
-      containerNumber: containers.containerNumber,
-      companyId: containers.companyId,
-      numberPlate: containers.numberPlate,
-      offloadDate: containers.offloadDate,
-      borderDate: containers.borderDate,
-      createdAt: containers.createdAt,
-      transporter: containers.transporter,
-      location: containers.trackingLocation,
-      dutyFee: containers.dutyFee,
-      agent: containers.agent,
-      status: containers.status,
-      supplierName: suppliers.legalName,
-      supplierCode: suppliers.code,
-    })
-    .from(containers)
-    .leftJoin(suppliers, eq(containers.supplierId, suppliers.id))
-    .where(
-      and(
-        eq(containers.companyId, cid),
-        inArray(containers.status, [...OFFLOADED_STATUSES]),
-        isNotNull(containers.agent),
-        isNotNull(containers.dutyFee),
-        sql`${containers.agent} <> ''`,
-        sql`CAST(${containers.dutyFee} AS NUMERIC) > 0`
-      )
-    );
+  const rawContainers = await loadRawContainers(cid);
 
   // Use the same GIT source projection for Supplier Partner companies.
   // These duty fees are logistics estimates, not voucher entries. Existing
@@ -239,6 +211,38 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
     );
   }
   const allAgentContainers = [...baseAgentContainers, ...linkedById.values()];
-  const uniqueAgents = [...new Set(allAgentContainers.map((row) => row.agent!.trim()).filter(Boolean))];
+  const uniqueAgents = [...new Set(allAgentContainers.map((row) => (row.agent ?? "").trim()).filter(Boolean))];
   return { done: false as const, allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance, trackingOnlyIds };
+}
+
+async function loadRawContainers(cid: number) {
+  return await db
+    .select({
+      id: containers.id,
+      containerNumber: containers.containerNumber,
+      companyId: containers.companyId,
+      numberPlate: containers.numberPlate,
+      offloadDate: containers.offloadDate,
+      borderDate: containers.borderDate,
+      createdAt: containers.createdAt,
+      transporter: containers.transporter,
+      location: containers.trackingLocation,
+      dutyFee: containers.dutyFee,
+      agent: containers.agent,
+      status: containers.status,
+      supplierName: suppliers.legalName,
+      supplierCode: suppliers.code,
+    })
+    .from(containers)
+    .leftJoin(suppliers, eq(containers.supplierId, suppliers.id))
+    .where(
+      and(
+        eq(containers.companyId, cid),
+        inArray(containers.status, [...OFFLOADED_STATUSES]),
+        isNotNull(containers.agent),
+        isNotNull(containers.dutyFee),
+        sql`${containers.agent} <> ''`,
+        sql`CAST(${containers.dutyFee} AS NUMERIC) > 0`
+      )
+    );
 }

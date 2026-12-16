@@ -3,12 +3,16 @@
  * manage categories and grades, and the Excel exports (only the workbook writer
  * is replaced; the rows it receives are the ones the page built).
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import type { OperationalExcelExportInput } from "@/lib/operationalExcelExport";
 import { respond } from "../pageHarness";
 import { choose, manage, openStockItems, waitForItems } from "./stockItemsPage";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
+const excel = vi.hoisted(() => ({
+  exportOperationalWorkbook: vi.fn<(input: OperationalExcelExportInput) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/operationalExcelExport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/operationalExcelExport")>()),
   exportOperationalWorkbook: excel.exportOperationalWorkbook,
@@ -16,12 +20,8 @@ vi.mock("@/lib/operationalExcelExport", async (importOriginal) => ({
 
 beforeEach(() => excel.exportOperationalWorkbook.mockClear());
 
-interface Workbook {
-  title: string;
-  sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>;
-}
-function lastWorkbook(): Workbook {
-  return excel.exportOperationalWorkbook.mock.calls.at(-1)?.[0 as never] as unknown as Workbook;
+function lastWorkbook(): OperationalExcelExportInput {
+  return defined(excel.exportOperationalWorkbook.mock.lastCall, "...portOperationalWorkbook.mock.lastCall")[0];
 }
 
 describe("Stock Items – actions", () => {

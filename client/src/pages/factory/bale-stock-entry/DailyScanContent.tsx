@@ -65,6 +65,49 @@ function baleColumns<Row extends Bale>(muted: boolean): DataTableColumn<Row>[] {
   ];
 }
 
+function scannedBaleColumns({
+  scannedRefMap,
+  removeScan,
+  removePending,
+}: { removePending: boolean } & Pick<DailyScanState, "scannedRefMap" | "removeScan">): DataTableColumn<ScannedBale>[] {
+  return [
+    ...baleColumns<ScannedBale>(true),
+    {
+      id: "scannedAt",
+      header: "Scanned At",
+      align: "end",
+      className: "text-sm text-muted-foreground",
+      cell: (b) => {
+        const scan = scannedRefMap.get(b.reference_number);
+        return scan ? formatDatePattern(scan.scanned_at, "HH:mm:ss") : "—";
+      },
+    },
+    {
+      id: "actions",
+      header: <span className="sr-only">Actions</span>,
+      label: "Actions",
+      phone: "actions",
+      className: "w-10",
+      cell: (b) => {
+        const scanRow = scannedRefMap.get(b.reference_number);
+        if (!scanRow) return null;
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove scan ${b.reference_number}`}
+            onClick={() => removeScan(scanRow.id)}
+            disabled={removePending}
+            data-testid={`button-remove-scan-${scanRow.id}`}
+          >
+            <X className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        );
+      },
+    },
+  ];
+}
+
 export const DailyScanContent = memo(function DailyScanContent({
   allDone,
   removePending,
@@ -136,38 +179,7 @@ export const DailyScanContent = memo(function DailyScanContent({
           {showScanned && (
             <DataTable
               wrapperClassName="daily-scan-table daily-scan-table-completed opacity-80"
-              columns={[
-                ...baleColumns<ScannedBale>(true),
-                {
-                  id: "scannedAt",
-                  header: "Scanned At",
-                  align: "end",
-                  className: "text-sm text-muted-foreground",
-                  cell: (b) => formatDatePattern(scannedRefMap.get(b.reference_number)!.scanned_at, "HH:mm:ss"),
-                },
-                {
-                  id: "actions",
-                  header: <span className="sr-only">Actions</span>,
-                  label: "Actions",
-                  phone: "actions",
-                  className: "w-10",
-                  cell: (b) => {
-                    const scanRow = scannedRefMap.get(b.reference_number)!;
-                    return (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Remove scan ${b.reference_number}`}
-                        onClick={() => removeScan(scanRow.id)}
-                        disabled={removePending}
-                        data-testid={`button-remove-scan-${scanRow.id}`}
-                      >
-                        <X className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                    );
-                  },
-                },
-              ]}
+              columns={scannedBaleColumns({ scannedRefMap, removeScan, removePending })}
               rows={scanned}
               rowKey={(b) => b.id}
               rowProps={(b) => ({ "data-testid": `row-scanned-bale-${b.id}` })}

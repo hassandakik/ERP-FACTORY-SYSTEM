@@ -11,9 +11,11 @@ import {
   planGoldenCoastFreshStartHadiPayment,
   type GoldenCoastFreshStartHadiPaymentAccounts,
 } from "./golden-coast/goldenCoastFreshStartHadiPayment";
+import type { VoucherEntryInsertFields } from "./account/accountingTypes";
+import { defined } from "@shared/defined";
 
 function netDebit(
-  entries: ReadonlyArray<{ ledgerAccountId?: number | null; debitAmount: string; creditAmount: string }>,
+  entries: ReadonlyArray<Pick<VoucherEntryInsertFields, "ledgerAccountId" | "debitAmount" | "creditAmount">>,
   accountId: number
 ): number {
   return entries
@@ -74,7 +76,10 @@ describe("Golden Coast Phase 16 HADI credit-payable settlement", () => {
       goldenCoastExchangeRate: null,
       hadiExchangeRate: null,
     });
-    const gcPayment = postings.find((posting) => posting.role === "golden_coast")!.request;
+    const gcPayment = defined(
+      postings.find((posting) => posting.role === "golden_coast"),
+      "matching entry"
+    ).request;
 
     expect(netDebit(gcPayment.entries, gcSalesCashAccountId)).toBe(1000);
     expect(netDebit(gcPayment.entries, gcHadiIntercompanyAccountId)).toBe(-1000);

@@ -261,7 +261,7 @@ describe("compact bale scans", () => {
 describe("Factory endpoint guard", () => {
   it("refuses an ERP-only endpoint in Factory mode during development", async () => {
     const api = installFakeApi();
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(factoryApiRequest("GET", "/api/retail/products")).rejects.toThrow(/BLOCKED/);
     expect(api.calls.filter((call) => call.path === "/api/retail/products")).toHaveLength(0);

@@ -67,7 +67,7 @@ it("preserves both original costs through a shared barcode, store transfer, part
     expect(await f.balance("RETAIL-SALES")).toBe(-15);
     const undoTransfer = () =>
       db.transaction((tx) =>
-        deleteRetailTransferDocumentTx(tx, w.companyId, transfer.operationId, 0, f.actor, () => {})
+        deleteRetailTransferDocumentTx(tx, w.companyId, transfer.operationId, 0, f.actor, () => undefined)
       );
     await expect(undoTransfer()).rejects.toThrow(/insufficient stock to correct transfer/i);
     const refund = await w.agent.post(`/api/pos/retail/sales/${sale.id}/returns`).send({

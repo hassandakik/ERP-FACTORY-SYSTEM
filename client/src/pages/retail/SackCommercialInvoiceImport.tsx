@@ -1,3 +1,4 @@
+import { SackProductionCost } from "./SackProductionCost";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +17,12 @@ type SackField = "sackReference" | "name";
 
 /** Editable barcode and name per physical sack; cost and article come from the invoice. */
 function SackInvoiceTable({
+  model,
   sacks,
   disabled,
   onEdit,
 }: {
+  model: SackInvoiceImportModel;
   sacks: SackInvoiceBatch["sacks"];
   disabled: boolean;
   onEdit: (index: number, field: SackField, value: string) => void;
@@ -43,8 +46,16 @@ function SackInvoiceTable({
           { id: "name", header: "Sack item name", className: "p-1", cell: field("name", "Name", 240) },
           { id: "article", header: "Article", value: (sack) => sack.articleCode },
           {
+            id: "productionCost",
+            header: "Factory cost + charges",
+            cell: (sack, index) => <SackProductionCost index={index + 1} model={model} reference={model.invoiceBatch?.invoice.reference}
+              date={model.invoiceBatch?.invoice.date ?? ""} article={sack.articleCode} barcode={sack.sackReference}
+              totalCents={Math.round((model.invoiceBatch?.invoice.total ?? 0) * 100)}
+              quantity={model.invoiceBatch?.invoice.quantity} />,
+          },
+          {
             id: "cost",
-            header: "Landed cost",
+            header: "Invoice landed cost",
             numeric: true,
             value: (sack) => sack.allocatedCents,
             format: (cents) => usd(Number(cents) / 100),
@@ -57,7 +68,13 @@ function SackInvoiceTable({
   );
 }
 
-export function SackCommercialInvoiceImport({ model }: { model: SackManagementModel }) {
+/** The slice of the sack management model the invoice import reads and updates. */
+export type SackInvoiceImportModel = Pick<
+  SackManagementModel,
+  "disabled" | "source" | "invoiceBatch" | "setInvoiceBatch" | "setContentsBusy"
+> & Partial<Pick<SackManagementModel, "companyId" | "companies">>;
+
+export function SackCommercialInvoiceImport({ model }: { model: SackInvoiceImportModel }) {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const { disabled, source, invoiceBatch, setInvoiceBatch, setContentsBusy } = model;
@@ -140,15 +157,15 @@ export function SackCommercialInvoiceImport({ model }: { model: SackManagementMo
             </p>
           ) : (
             <>
-              <SackInvoiceTable sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
+              <SackInvoiceTable model={model} sacks={invoiceBatch.sacks} disabled={disabled} onEdit={editSack} />
               {!validSackInvoiceBatch(invoiceBatch) && (
                 <p role="alert" className="text-sm text-destructive">
                   Enter a valid name and a unique barcode for each sack.
                 </p>
               )}
               <p className="text-sm text-muted-foreground">
-                Edit the generated barcodes to match your physical sacks if needed. Additional charges are allocated by
-                goods value. Importing posts the supplier payable and pending inventory immediately. No products are
+                Edit the generated barcodes to match your physical sacks if needed. Additional charges are split equally
+                across physical sacks. Importing posts the supplier payable and pending inventory immediately. No products are
                 added until you enter and submit the actual contents.
               </p>
             </>

@@ -3,6 +3,7 @@
  * product-line limit, quantity/weight edits and the totals they produce, and
  * the checks that keep an entry from being sent.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { choose } from "../invoices/factoryTestKit";
 import { cartRows, openStockEntry, scanProduct } from "./stockEntryFixtures";
@@ -137,7 +138,7 @@ describe("Bale stock entry cart", () => {
     await page.user.click(await screen.findByTestId("bale-logo-option-1-61"));
     const logo = await screen.findByRole("img", { name: "Logo" });
     expect(logo).toHaveAttribute("src", "/api/factory/customer-logos/61/image");
-    const assigned = logo.closest("button")!;
+    const assigned = defined(logo.closest("button"), "logo.closest('button')");
     expect(assigned).toHaveAttribute("title", "Custom logo assigned — click to change");
     await page.user.click(assigned);
     await page.user.click(await screen.findByTestId("bale-logo-clear-1"));

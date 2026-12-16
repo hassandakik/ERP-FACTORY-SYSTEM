@@ -121,7 +121,7 @@ export function RepayByMonthDialog({
           return (
             <div className="space-y-3">
               {sortedKeys.map((monthKey) => {
-                const items = groups.get(monthKey)!;
+                const items = groups.get(monthKey) ?? [];
                 const total = items.reduce((s, a) => s + parseFloat(a.remainingBalance || "0"), 0);
                 const [year, mon] = monthKey.split("-");
                 const monthLabel = new Date(parseInt(year), parseInt(mon) - 1, 1).toLocaleString("default", {

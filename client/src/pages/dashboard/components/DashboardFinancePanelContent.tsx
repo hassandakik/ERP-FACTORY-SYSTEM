@@ -55,30 +55,7 @@ export function DashboardFinancePanelContent({
       </div>
 
       {/* What We Spent — ERP only */}
-      {!isFactoryMode && (
-        <div className="rounded-md bg-warning-soft border border-warning-soft-border p-4">
-          <h4 className="text-sm font-semibold text-warning-soft-foreground mb-3 flex items-center gap-2">
-            <Wallet className="h-3.5 w-3.5" />
-            What We Spent
-          </h4>
-          <div className="space-y-1.5 text-sm">
-            {(profitData?.expenses?.breakdown ?? []).map((item, idx) => (
-              <div key={idx} className="flex justify-between gap-2">
-                <span className="text-muted-foreground truncate">{item.name}</span>
-                <span className="font-mono shrink-0 text-warning-soft-foreground">
-                  {formatAmount(item.value)}
-                </span>
-              </div>
-            ))}
-            <div className="border-t border-warning-soft-border pt-2 mt-2 flex justify-between font-semibold">
-              <span>Total Expenses</span>
-              <span className="font-mono text-warning-soft-foreground">
-                {formatAmount(profitData?.expensesTotal ?? 0)}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+      {isFactoryModeSelected(isFactoryMode, profitData, formatAmount)}
 
       {/* Net Position result */}
       <div
@@ -131,5 +108,39 @@ export function DashboardFinancePanelContent({
         )}
       </div>
     </div>
+  );
+}
+
+function isFactoryModeSelected(
+  isFactoryMode: boolean,
+  profitData: import("../types").ProfitData | undefined,
+  formatAmount: (
+    amount: number | string | null | undefined,
+    currency?: import("../../../contexts/CurrencyContextValueProvider").Currency
+  ) => string
+) {
+  return (
+    !isFactoryMode && (
+      <div className="rounded-md bg-warning-soft border border-warning-soft-border p-4">
+        <h4 className="text-sm font-semibold text-warning-soft-foreground mb-3 flex items-center gap-2">
+          <Wallet className="h-3.5 w-3.5" />
+          What We Spent
+        </h4>
+        <div className="space-y-1.5 text-sm">
+          {(profitData?.expenses?.breakdown ?? []).map((item, idx) => (
+            <div key={idx} className="flex justify-between gap-2">
+              <span className="text-muted-foreground truncate">{item.name}</span>
+              <span className="font-mono shrink-0 text-warning-soft-foreground">{formatAmount(item.value)}</span>
+            </div>
+          ))}
+          <div className="border-t border-warning-soft-border pt-2 mt-2 flex justify-between font-semibold">
+            <span>Total Expenses</span>
+            <span className="font-mono text-warning-soft-foreground">
+              {formatAmount(profitData?.expensesTotal ?? 0)}
+            </span>
+          </div>
+        </div>
+      </div>
+    )
   );
 }

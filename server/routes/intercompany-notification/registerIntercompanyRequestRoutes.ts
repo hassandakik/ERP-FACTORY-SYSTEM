@@ -16,6 +16,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { registerIntercompanyApprovalRoutes } from "./registerIntercompanyApprovalRoutes";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const dismissRequestInput = {
   params: z.strictObject({ id: stringParam }),
@@ -115,7 +116,7 @@ export function registerIntercompanyRequestRoutes(app: Express) {
         const requestId = parseInt(req.params.id);
         if (isNaN(requestId)) return res.status(400).json({ message: "Invalid ID" });
 
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         const { note } = req.body ?? {};
 
         const [request] = await db

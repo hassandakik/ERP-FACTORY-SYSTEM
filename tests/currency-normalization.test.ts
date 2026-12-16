@@ -36,6 +36,7 @@ import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { functionDefinition, triggerDefinition } from "./helpers/schemaManifest";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "wave14cur";
 let ctx: TestContext;
@@ -99,10 +100,10 @@ describe("currency normalization trigger (decision 4)", () => {
   it("is defined by the schema migrations with the reviewed v2 definition, versioned", async () => {
     const definition = functionDefinition(CURRENCY_NORMALIZATION_FUNCTION);
     expect(definition).toBeDefined();
-    const body = /AS \$function\$([\s\S]*)\$function\$/.exec(definition!)?.[1];
+    const body = /AS \$function\$([\s\S]*)\$function\$/.exec(defined(definition, "definition"))?.[1];
     expect(body).toBeDefined();
     const migration = fs.readFileSync(path.join(process.cwd(), CURRENCY_NORMALIZATION_LEGACY_MIGRATION), "utf8");
-    expect(squash(migration)).toContain(squash(body!));
+    expect(squash(migration)).toContain(squash(defined(body, "body")));
     expect(triggerDefinition("voucher_entries", CURRENCY_NORMALIZATION_TRIGGER)).toBe(
       "CREATE TRIGGER voucher_entries_normalize_currency_before_write BEFORE INSERT OR UPDATE OF voucher_id, " +
         "debit_amount, credit_amount, transaction_currency, transaction_debit_amount, transaction_credit_amount, " +

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import type { AccountDialogsProps } from "./accountTypes";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function EditAccountDialog({
   accountToEdit,
@@ -63,7 +64,7 @@ export function EditAccountDialog({
           <DialogDescription>Update account details</DialogDescription>
         </DialogHeader>
         <Form {...editForm}>
-          <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={voidAsync(editForm.handleSubmit(onEditSubmit))} className="space-y-4" noValidate>
             <FormField
               control={editForm.control}
               name="code"

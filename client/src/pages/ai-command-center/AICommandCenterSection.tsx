@@ -15,6 +15,7 @@ import {
   useAICommandCenterState,
 } from "./useAICommandCenterState";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AICommandCenterSection({
   activeTask,
@@ -135,9 +136,9 @@ export function AICommandCenterSection({
                       aria-label="Cancel"
                       size="sm"
                       variant="outline"
-                      onClick={async () => {
+                      onClick={voidAsync(async () => {
                         if (await confirmDestructive("Confirm")) cancelTask.mutate(activeTask.id);
-                      }}
+                      })}
                       disabled={cancelTask.isPending}
                       data-testid="button-cancel-task"
                     >

@@ -52,6 +52,7 @@ import {
   NET_POSITION_NOT_IN_LEDGER_LABEL,
   notInLedgerSection,
 } from "../server/services/accounting/balances/netPositionParties";
+import type { NotInLedgerLine } from "../server/services/accounting/balances/netPositionPartiesHelpers";
 
 type Row = Record<string, unknown>;
 const party = (id: number | null, closing: string, over: Row = {}): Row => ({
@@ -94,14 +95,14 @@ beforeEach(() => {
 
 describe("notInLedgerSection", () => {
   it("keeps lines with a value or a count and totals them", () => {
-    expect(
-      notInLedgerSection([
-        { label: "a", code: "A", value: 1.005, category: "x", count: 0 },
-        { label: "b", code: "B", value: 0, category: "x", count: 2 },
-        { label: "c", code: "C", value: 0, category: "x", count: 0 },
-        { label: "d", code: "D", value: 2, category: "x", count: 1 },
-      ])
-    ).toEqual({
+    // The section only filters and totals: any category label passes through unchanged.
+    const lines: Array<Omit<NotInLedgerLine, "category"> & { category: string }> = [
+      { label: "a", code: "A", value: 1.005, category: "x", count: 0 },
+      { label: "b", code: "B", value: 0, category: "x", count: 2 },
+      { label: "c", code: "C", value: 0, category: "x", count: 0 },
+      { label: "d", code: "D", value: 2, category: "x", count: 1 },
+    ];
+    expect(notInLedgerSection(lines as NotInLedgerLine[])).toEqual({
       label: NET_POSITION_NOT_IN_LEDGER_LABEL,
       total: 3.01,
       lines: [

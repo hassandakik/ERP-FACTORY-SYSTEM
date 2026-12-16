@@ -7,6 +7,7 @@ import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function TicketAdminDashboard({
   onBack,
@@ -34,7 +35,7 @@ export default function TicketAdminDashboard({
           <Button variant="outline" onClick={onBack}>
             {mt("tickets.ticketAdminDashboard.backToTickets")}
           </Button>
-          {canExport && <ExportButton kind="csv" disabled={!report.data} onClick={download} />}
+          {canExport && <ExportButton kind="csv" disabled={!report.data} onClick={voidAsync(download)} />}
         </div>
       </header>
       <TicketAdminDashboardContent

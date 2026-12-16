@@ -7,6 +7,7 @@ import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import type { StockGrade } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -111,9 +112,9 @@ export function ManageGradesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={async () => {
+                    onClick={voidAsync(async () => {
                       if (await confirmDestructive("Delete")) deleteGradeMutation.mutate(grade.id);
-                    }}
+                    })}
                     disabled={deleteGradeMutation.isPending}
                     aria-label="Delete"
                     data-testid={`button-delete-grade-${grade.id}`}

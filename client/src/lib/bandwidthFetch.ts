@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { companyReadCacheIdentity, assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
 import {
   resolveFetchUrl as resolveUrl,
@@ -83,7 +84,7 @@ async function fetchAllPages(
   const rows: DailyScanRow[] = [];
   let page = 1;
   let totalPages: number;
-  let lastResponse: Response;
+  let lastResponse: Response | undefined;
 
   do {
     const url = new URL(sourceUrl.toString());
@@ -107,7 +108,7 @@ async function fetchAllPages(
     page += 1;
   } while (page <= totalPages);
 
-  return { rows, response: lastResponse! };
+  return { rows, response: defined(lastResponse, "last page response") };
 }
 
 async function handleDailyList(

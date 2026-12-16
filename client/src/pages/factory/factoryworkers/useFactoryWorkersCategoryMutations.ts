@@ -13,7 +13,7 @@ export function useFactoryWorkersCategoryMutations({
     mutationFn: (data: { name: string; workerIds: number[] }) =>
       factoryApiRequest("POST", "/api/factory/worker-categories", data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       setCategoryDialogOpen(false);
       toast({ title: "Category created" });
     },
@@ -29,7 +29,7 @@ export function useFactoryWorkersCategoryMutations({
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       setCategoryDialogOpen(false);
       toast({ title: "Category updated" });
     },
@@ -42,7 +42,7 @@ export function useFactoryWorkersCategoryMutations({
       return factoryApiRequest("DELETE", `/api/factory/worker-categories/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
       toast({ title: "Category deleted" });
     },
     onError: (e: Error) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),

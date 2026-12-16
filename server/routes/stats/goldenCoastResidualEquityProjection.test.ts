@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountBalance } from "../../netPositionHelper";
 import { projectGoldenCoastResidualEquity } from "./goldenCoastResidualEquityProjection";
+import type { DisplayAccount, NetProfitResponse, NetProfitSection } from "./separateGoldenCoastSalesCash";
 
 const EXCEL_STOCK = 305158.3;
 const EXCEL_GC_SALES_CASH = 104328.5;
@@ -173,10 +174,27 @@ function baseBody(input: { tracker: number; cash?: number; stock?: number; hadiD
   };
 }
 
+type ProjectedSection = NetProfitSection & {
+  total: number;
+  accounts: DisplayAccount[];
+  breakdown: Array<{ name: string; value: number }>;
+};
+
+type ProjectedResponse = NetProfitResponse & {
+  forUs: ProjectedSection;
+  onUs: ProjectedSection;
+  equity: Record<string, unknown> & { accounts: DisplayAccount[] };
+};
+
+/** The projection always fills both sections and the equity block for Golden Coast. */
+function project(input: Parameters<typeof projectGoldenCoastResidualEquity>[0]): ProjectedResponse {
+  return projectGoldenCoastResidualEquity(input) as ProjectedResponse;
+}
+
 describe("Golden Coast Excel-style Net Position projection", () => {
   it("matches the 1-Sep balance sheet by showing GC Sales Cash as Cash and Fresh Start as the residual", () => {
     const fixture = accounts({ hadi: EXCEL_GC_SALES_CASH });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: EXCEL_GC_SALES_CASH }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -207,7 +225,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
 
   it("removes a generic HADI Intercompany row so sales cash is never double-counted", () => {
     const fixture = accounts({ hadi: 5000 });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: EXCEL_GC_SALES_CASH, hadiDisplayed: 5000 }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -225,7 +243,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
       freshDebit: 1000,
       gcSalesCredit: 1000,
     });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({
         tracker: EXCEL_GC_SALES_CASH + 1000,
         stock: EXCEL_STOCK - 600,
@@ -256,7 +274,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
       },
     });
 
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body,
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -282,7 +300,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
     });
     fixture.balances.set(6, { debit: 1928.22, credit: 1968.58 });
 
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: EXCEL_GC_SALES_CASH, stock: 163847.58 }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -297,7 +315,6 @@ describe("Golden Coast Excel-style Net Position projection", () => {
     );
     expect(result.forUs.accounts.some((account: { id?: number }) => account.id === 6)).toBe(false);
   });
-
 
   it("excludes correction suspense from GC net position and matches the user's Excel partner balances", () => {
     const fixture = accounts({ gcSalesOpening: 83378 });
@@ -315,7 +332,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
       deletedAt: null,
     });
     fixture.balances.set(7, { debit: 9026.41, credit: 0 });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: 83378, stock: 163807.22 }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -333,10 +350,12 @@ describe("Golden Coast Excel-style Net Position projection", () => {
     expect(result.netPositionBreakdown?.netPosition).toBe(247185.22);
     expect(result.equity?.hassanClaim).toBe(228603.43);
     expect(result.equity?.freshStartResidual).toBe(18581.79);
-    expect(result.equity?.accounts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 1, value: 18581.79, balanceSide: "Cr" }),
-      expect.objectContaining({ id: 2, value: 228603.43, balanceSide: "Cr" }),
-    ]));
+    expect(result.equity?.accounts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 1, value: 18581.79, balanceSide: "Cr" }),
+        expect.objectContaining({ id: 2, value: 228603.43, balanceSide: "Cr" }),
+      ])
+    );
     expect(JSON.stringify(result.forUs?.accounts)).not.toContain("Profit Correction Suspense");
     expect(JSON.stringify(result.forUs?.breakdown)).not.toContain("Profit Correction Suspense");
     expect(JSON.stringify(result.netPositionBreakdown?.assets)).not.toContain("Profit Correction Suspense");
@@ -357,15 +376,22 @@ describe("Golden Coast Excel-style Net Position projection", () => {
     });
     fixture.balances.set(7, { debit: 9026.41, credit: 0 });
     const body = baseBody({ tracker: 83378, stock: 163807.22 });
-    (body.forUs.accounts as Array<{ id?: number; name: string; code: string; value: number; category: string }>)
-      .push({ id: 7, name: "SP Profit Correction Suspense", code: "SP-PROFIT-ADJ-SUSPENSE", value: 9026.41, category: "Asset" });
+    (body.forUs.accounts as Array<{ id?: number; name: string; code: string; value: number; category: string }>).push({
+      id: 7,
+      name: "SP Profit Correction Suspense",
+      code: "SP-PROFIT-ADJ-SUSPENSE",
+      value: 9026.41,
+      category: "Asset",
+    });
     body.forUs.total += 9026.41;
-    const result = projectGoldenCoastResidualEquity({
-      body, companyAccounts: fixture.rows, accountBalances: fixture.balances,
+    const result = project({
+      body,
+      companyAccounts: fixture.rows,
+      accountBalances: fixture.balances,
     });
     expect(result.forUs?.total).toBe(247185.22);
     expect(result.netPosition).toBe(247185.22);
-    expect((result.forUs?.accounts as Array<{id?:number}>).some(row => row.id === 7)).toBe(false);
+    expect((result.forUs?.accounts as Array<{ id?: number }>).some((row) => row.id === 7)).toBe(false);
     expect(JSON.stringify(result.forUs?.breakdown)).not.toContain("Profit Correction Suspense");
   });
 
@@ -397,7 +423,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
     fixture.balances.set(8, { debit: 34498.2, credit: 0 });
     fixture.balances.set(9, { debit: 0, credit: 34498.2 });
 
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: 83378, stock: 163807.22 }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -439,8 +465,10 @@ describe("Golden Coast Excel-style Net Position projection", () => {
       value: 34498.2,
     });
     body.forUs.total += 34498.2;
-    const result = projectGoldenCoastResidualEquity({
-      body, companyAccounts: fixture.rows, accountBalances: fixture.balances,
+    const result = project({
+      body,
+      companyAccounts: fixture.rows,
+      accountBalances: fixture.balances,
     });
     expect(result.forUs.total).toBe(281683.42);
     expect(result.netPosition).toBe(281683.42);
@@ -461,7 +489,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
       deletedAt: null,
     });
     fixture.balances.set(8, { debit: 34498.2, credit: 34498.2 });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body: baseBody({ tracker: 83378, stock: 198305.42 }),
       companyAccounts: fixture.rows,
       accountBalances: fixture.balances,
@@ -473,7 +501,7 @@ describe("Golden Coast Excel-style Net Position projection", () => {
 
   it("does nothing to an ordinary Supplier Partner without Golden Coast equity roles", () => {
     const body = baseBody({ tracker: 100 });
-    const result = projectGoldenCoastResidualEquity({
+    const result = project({
       body,
       companyAccounts: [
         {

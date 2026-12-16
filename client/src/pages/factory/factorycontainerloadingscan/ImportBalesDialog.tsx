@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 function RefNumberPreview({ refNumbers }: { refNumbers: string[] }) {
   return (
@@ -98,7 +99,7 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
             <Button
               size="sm"
               variant="outline"
-              onClick={() => model.downloadTemplate("ref")}
+              onClick={voidAsync(() => model.downloadTemplate("ref"))}
               data-testid="button-download-ref-template"
             >
               <Download className="h-3 w-3 me-1" />
@@ -107,7 +108,7 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
             <Button
               size="sm"
               variant="outline"
-              onClick={() => model.downloadTemplate("articleCode")}
+              onClick={voidAsync(() => model.downloadTemplate("articleCode"))}
               data-testid="button-download-article-template"
             >
               <Download className="h-3 w-3 me-1" />

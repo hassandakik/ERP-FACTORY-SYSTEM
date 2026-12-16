@@ -6,7 +6,7 @@ import { requireAuth } from "../../../auth";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { buildContainerPlannerPreview, MAX_CONTAINER_CAPACITY } from "@shared/containerPlanner";
-import { loadContainerPlannerSource, type PlannerQueryable as Queryable } from "./container-planner-source";
+import { loadContainerPlannerSource } from "./container-planner-source";
 import {
   cleanPlanName,
   defaultPlanName,
@@ -71,7 +71,7 @@ export function registerV5ContainerPlanCrudRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       if (!planId) return res.status(400).json({ message: "Invalid plan id" });
 
-      const plan = await loadPlanDetail(pool as unknown as Queryable, companyId, planId);
+      const plan = await loadPlanDetail(pool, companyId, planId);
       if (!plan) return res.status(404).json({ message: "Container plan not found" });
       return res.json({ plan });
     } catch (error: unknown) {

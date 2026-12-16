@@ -14,14 +14,66 @@ import { RentalPaymentsLogRow } from "./RentalPaymentsLogRow";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export type { PaymentRow } from "./RentalPaymentsLogModel";
 
+/** Count, amount and tenant cards of the Factory/ERP Payments Log; they follow the visible rows. */
+function PaymentsLogSummary({
+  testIdPrefix,
+  unavailable,
+  count,
+  total,
+  uniqueTenants,
+}: {
+  testIdPrefix: string;
+  unavailable: boolean;
+  count: number;
+  total: number;
+  uniqueTenants: number;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAYMENTS</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
+            {unavailable ? "Unavailable" : count}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL AMOUNT RECEIVED</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div
+            className="text-2xl font-bold text-success-soft-foreground"
+            data-testid={`stat-${testIdPrefix}-total-amount`}
+          >
+            {unavailable ? "Unavailable" : formatMoneyNumber(total)}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs text-muted-foreground font-normal">UNIQUE TENANTS</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{unavailable ? "Unavailable" : uniqueTenants}</div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props) {
+  const state = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
   const {
     selectedCompany,
     recordChanges,
     cardTableProps,
     setDeleteTarget,
     deleteTarget,
-    reconciliation,
+
     setReconciliation,
     isPropertiesPayments,
     isHassanProperties,
@@ -29,6 +81,8 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     payments,
     isLoading,
     filtered,
+    columnRuleControls,
+    columnRulesActive,
     search,
     setSearch,
     period,
@@ -41,25 +95,25 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
     tenantOptions,
     deleteMutation,
     isFullHistory,
-    reconciliationReady,
+
     total,
     clipboardIsUsd,
-    fullHistoryIsUsd,
-    displayedFigure,
+
     SectionIcon,
     header,
-  } = useRentalPaymentsLogState({ rentalModule, testIdPrefix });
-
+  } = state;
   if (isPropertiesPayments) {
-    const amountDisplay = paymentsError
-      ? "Unavailable"
-      : !clipboardIsUsd
-        ? "Mixed or unverified currencies — see entries"
-        : isFullHistory
-          ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
-            ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
-            : "Verifying…"
-          : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+    const amountDisplay = paymentDisplay(state);
+    const paymentFilters = {
+      search,
+      onSearchChange: setSearch,
+      period,
+      onPeriodChange: setPeriod,
+      selectedUnit,
+      onUnitChange: setSelectedUnit,
+      selectedTenant,
+      onTenantChange: setSelectedTenant,
+    };
     return (
       <div className="space-y-4" data-testid={`page-${testIdPrefix}-payments-log`}>
         {header}
@@ -77,19 +131,14 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
           totalRecords={payments.length}
           isLoading={isLoading}
           isError={paymentsError}
-          search={search}
-          onSearchChange={setSearch}
-          period={period}
-          onPeriodChange={setPeriod}
-          selectedUnit={selectedUnit}
-          onUnitChange={setSelectedUnit}
-          selectedTenant={selectedTenant}
-          onTenantChange={setSelectedTenant}
+          {...paymentFilters}
           unitOptions={unitOptions}
           tenantOptions={tenantOptions}
           totalAmount={amountDisplay}
           amountLabel={isFullHistory ? "Reconciled account balances (USD)" : "Voucher-backed cash received (USD)"}
           onDelete={recordChanges.allowed ? setDeleteTarget : undefined}
+          columnRuleControls={columnRuleControls}
+          columnRulesActive={columnRulesActive}
         />
         {!clipboardIsUsd && (
           <p className="text-xs text-warning-soft-foreground">
@@ -118,6 +167,7 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         searchTestId={`input-${testIdPrefix}-payments-search`}
         className="mb-0"
       />
+      {columnRuleControls}
 
       {paymentsError && (
         <div className="rounded-md border border-destructive p-3 text-sm text-destructive" role="alert">
@@ -125,42 +175,13 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
         </div>
       )}
 
-      {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL PAYMENTS</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold" data-testid={`stat-${testIdPrefix}-total-payments`}>
-              {paymentsError ? "Unavailable" : filtered.length}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">TOTAL AMOUNT RECEIVED</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-success-soft-foreground"
-              data-testid={`stat-${testIdPrefix}-total-amount`}
-            >
-              {paymentsError ? "Unavailable" : formatMoneyNumber(total)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs text-muted-foreground font-normal">UNIQUE TENANTS</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {paymentsError ? "Unavailable" : new Set(filtered.map((p) => p.tenantName).filter(Boolean)).size}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <PaymentsLogSummary
+        testIdPrefix={testIdPrefix}
+        unavailable={paymentsError}
+        count={filtered.length}
+        total={total}
+        uniqueTenants={new Set(filtered.map((p) => p.tenantName).filter(Boolean)).size}
+      />
 
       {/* Payments table */}
       <Card>
@@ -243,4 +264,24 @@ export default function RentalPaymentsLog({ rentalModule, testIdPrefix }: Props)
       />
     </div>
   );
+}
+function paymentDisplay({
+  paymentsError,
+  clipboardIsUsd,
+  isFullHistory,
+  reconciliationReady,
+  fullHistoryIsUsd,
+  reconciliation,
+  displayedFigure,
+}: ReturnType<typeof useRentalPaymentsLogState>) {
+  const amountDisplay = paymentsError
+    ? "Unavailable"
+    : !clipboardIsUsd
+      ? "Mixed or unverified currencies — see entries"
+      : isFullHistory
+        ? reconciliationReady && fullHistoryIsUsd && reconciliation?.reconciled != null
+          ? formatMoneyDisplay(reconciliation.reconciled / 100, { currency: "USD" })
+          : "Verifying…"
+        : formatMoneyDisplay(displayedFigure.amount, { currency: displayedFigure.currency });
+  return amountDisplay;
 }

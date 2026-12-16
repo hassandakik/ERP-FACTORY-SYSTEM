@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./ExcelAppearanceSettingsTab.tsx
 import { useState, type ChangeEvent, type SetStateAction } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ export function useExcelAppearanceSettingsTabState({ company }: Pick<Props, "com
   });
   const saved = data?.appearance ?? DEFAULT_EXCEL_APPEARANCE_SETTINGS;
   const draft = editedDraft ?? saved;
-  const isDirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const isDirty = useUnsavedEdits(JSON.stringify(draft) !== JSON.stringify(saved), isSaving);
   const setDraft = (value: SetStateAction<ExcelAppearanceSettings>) => {
     setEditedDraft((previous) => {
       const next = typeof value === "function" ? value(previous ?? saved) : value;

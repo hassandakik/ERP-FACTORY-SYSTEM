@@ -11,6 +11,7 @@ import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/use
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface PosContainerItem {
   itemName: string;
@@ -95,7 +96,7 @@ export function POSContainerDetailView({
           kind="excel"
           label={t("pos.pOSContainerDetailView.exportExcelNoCostNoFreight")}
           variant="default"
-          onClick={exportNoCostNoFreight}
+          onClick={voidAsync(exportNoCostNoFreight)}
           data-testid="button-pos-container-no-cost-export"
         />
       </PageHeader>

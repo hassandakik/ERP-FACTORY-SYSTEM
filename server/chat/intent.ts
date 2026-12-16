@@ -110,8 +110,7 @@ const RE_STOCK_TRANSFER_ANALYSIS_STRICT =
 // from Hadi 1,2,3,4, only stock groups Kolwezi already has". No explicit item
 // list is given, so this must go through the deterministic quantity-target
 // builder instead of the naive single-item extraction prompt.
-const RE_MULTI_SOURCE_LOCATIONS =
-  /\b[a-z][a-z\s]*\d+\s*(?:,\s*\d+)+\b|\b[a-z][a-z\s]*\d+\s*-\s*\d+\b/i;
+const RE_MULTI_SOURCE_LOCATIONS = /\b[a-z][a-z\s]*\d+\s*(?:,\s*\d+)+\b|\b[a-z][a-z\s]*\d+\s*-\s*\d+\b/i;
 const RE_TARGET_QTY_HINT = /\b\d+\s*(bales?|items?|units?|pcs?|pieces?|cartons?|bags?)\b/i;
 // Only treat a bare quantity hint (without an explicit multi-source location
 // pattern) as this new flow when the message also signals the "auto-select by
@@ -174,7 +173,8 @@ function extractExcludedLocationIds(
   locations: { id: number; name: string; code: string | null }[]
 ): Set<number> {
   const excluded = new Set<number>();
-  const re = /\b(?:do not use|don'?t use|exclude|excluding|never use)\s+([a-z0-9][\w\s]*?)(?=\s*(?:\.|,|$|\bfrom\b|\bto\b))/gi;
+  const re =
+    /\b(?:do not use|don'?t use|exclude|excluding|never use)\s+([a-z0-9][\w\s]*?)(?=\s*(?:\.|,|$|\bfrom\b|\bto\b))/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(msg))) {
     const phrase = m[1].trim().toLowerCase();
@@ -237,7 +237,7 @@ function deterministicParseMultiSourceTransfer(
   const excludedIds = extractExcludedLocationIds(msg, locations);
   const mentions = findKnownLocationMentions(msg, locations).filter((m) => !excludedIds.has(m.id));
   const fromMatchObj = msg.match(/\bfrom\b/i);
-  const fromIdx = fromMatchObj ? fromMatchObj.index! : -1;
+  const fromIdx = fromMatchObj?.index ?? -1;
 
   let destinationName: string | undefined;
   let sourceNames: string[] = [];

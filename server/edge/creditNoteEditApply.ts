@@ -10,10 +10,7 @@
  * (updateCreditNoteTx) on the receipt's transaction. A removed note, a closed
  * period or any other refusal of that code can only be rejected.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { updateCreditNoteTx } from "../services/inventory/credit-note-update/creditNoteUpdate";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
@@ -25,6 +22,7 @@ import {
 } from "./creditNoteEnvelope.mjs";
 import { phase9VoucherSnapshotTx } from "./paymentSnapshot";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[]; readonly siteId: string };
@@ -109,7 +107,7 @@ function refusal(error: unknown): never {
 async function apply(client: Queryable, event: Phase9CreditNoteEditEvent, context: Context): Promise<Result> {
   const p = event.payload;
   const voucherId = await cloudVoucherId(client, context.siteId, event.companyId, p.voucherRef);
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const current = await phase9VoucherSnapshotTx(tx, event.companyId, voucherId, NOTE_TYPES);
   const row = await noteRow(client, event.companyId, voucherId);
   if (current === null || !row || row.deletedAt !== null) {

@@ -11,7 +11,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { companies, ledgerAccounts, propertyContracts, propertyPayments, propertyUnits } from "@shared/schema";
-import { readPropertiesRentCashBalance } from "../../services/rental/propertiesRentCashBalance";
+import { readPropertiesRentCashBalance } from "../../services/accounting/balances/propertiesRentCashBalance";
 import { getClientDate } from "../../lib/dateUtils";
 import { isRentalAccountPickerTypeAllowed } from "../../services/rental/rentalCashboxPolicy";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
@@ -143,7 +143,48 @@ export function registerRentalPaymentLogRoutes(
       // Exclude voucher IDs already represented in property_payments.
       let combinedPayments: Array<Record<string, unknown>> = payments;
       if (warehouseReconciliation && (!statusFilter || statusFilter === "POSTED")) {
-        const receiptResult = await db.execute(sql`
+        const receiptResult = await loadReceiptResult(companyId);
+        const receiptRows = receiptResult.rows as Array<Record<string, unknown>>;
+        combinedPayments = [...payments, ...receiptRows].sort(
+          (left, right) =>
+            String(right.paymentDate).localeCompare(String(left.paymentDate)) || Number(right.id) - Number(left.id)
+        );
+      }
+      res.json(combinedPayments);
+    } catch (e: unknown) {
+      logger.error(`${tag} payments-log:`, { error: e });
+      res.status(500).json({ message: getErrorMessage(e) });
+    }
+  });
+
+  // ── MANUAL MONTHLY ROLLOVER ──
+  // Phase 19 (B), PE2: Admin/Owner, the company's business date, its tenant
+  // scope (monthly rows only, no voucher).
+  app.post(
+    `${urlPrefix}/run-monthly`,
+    requireAuth,
+    requireRole("Admin", "Owner"),
+    validateRequest(rentalActionInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = getCompanyId(req);
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const asOf = await runInCompanyPostingScope(companyId, async () => {
+          const businessDate = await companyBusinessDate(companyId);
+          await ensureMonthlyForCompany(companyId, module, businessDate);
+          return businessDate;
+        });
+        res.json({ ok: true, asOf });
+      } catch (e: unknown) {
+        res.status(500).json({ message: getErrorMessage(e) });
+      }
+    }
+  );
+  return {};
+}
+
+async function loadReceiptResult(companyId: number) {
+  return await db.execute(sql`
           WITH guarantee_vouchers AS MATERIALIZED (
             SELECT id, company_id, voucher_date, voucher_number, currency
             FROM vouchers
@@ -214,41 +255,4 @@ export function registerRentalPaymentLogRoutes(
           )
           ORDER BY v.id, cash_line.ledger_account_id
         `);
-        const receiptRows = receiptResult.rows as Array<Record<string, unknown>>;
-        combinedPayments = [...payments, ...receiptRows].sort(
-          (left, right) =>
-            String(right.paymentDate).localeCompare(String(left.paymentDate)) || Number(right.id) - Number(left.id)
-        );
-      }
-      res.json(combinedPayments);
-    } catch (e: unknown) {
-      logger.error(`${tag} payments-log:`, { error: e });
-      res.status(500).json({ message: getErrorMessage(e) });
-    }
-  });
-
-  // ── MANUAL MONTHLY ROLLOVER ──
-  // Phase 19 (B), PE2: Admin/Owner, the company's business date, its tenant
-  // scope (monthly rows only, no voucher).
-  app.post(
-    `${urlPrefix}/run-monthly`,
-    requireAuth,
-    requireRole("Admin", "Owner"),
-    validateRequest(rentalActionInput),
-    async (req: Request, res: Response) => {
-      try {
-        const companyId = getCompanyId(req);
-        if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const asOf = await runInCompanyPostingScope(companyId, async () => {
-          const businessDate = await companyBusinessDate(companyId);
-          await ensureMonthlyForCompany(companyId, module, businessDate);
-          return businessDate;
-        });
-        res.json({ ok: true, asOf });
-      } catch (e: unknown) {
-        res.status(500).json({ message: getErrorMessage(e) });
-      }
-    }
-  );
-  return {};
 }

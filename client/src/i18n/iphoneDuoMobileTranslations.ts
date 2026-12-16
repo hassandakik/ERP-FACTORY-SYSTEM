@@ -5,6 +5,7 @@ const messages = {
   createLines: { en: "Create proforma item lines", ar: "بنود إنشاء الفاتورة الأولية", fr: "Lignes du nouveau proforma" },
   editLines: { en: "Edit proforma item lines", ar: "بنود تعديل الفاتورة الأولية", fr: "Lignes du proforma à modifier" },
   removeLine: { en: "Remove item from proforma", ar: "إزالة الصنف من الفاتورة الأولية", fr: "Retirer l’article du proforma" },
+  currentStock: { en: "Current Stock", ar: "المخزون الحالي", fr: "Stock actuel" },
   availableBalance: { en: "Available balance", ar: "الرصيد المتاح", fr: "Solde disponible" },
   totalWeight: { en: "Total weight", ar: "الوزن الإجمالي", fr: "Poids total" },
   expectedAcrossContainers: { en: "Expected across containers", ar: "المتوقع لجميع الحاويات", fr: "Prévu pour les conteneurs" },

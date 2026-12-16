@@ -24,6 +24,15 @@ import { AccountsConfirmDialogs } from "../accountslegacy/AccountsConfirmDialogs
 import { useAccountsState } from "./useAccountsState";
 import { AccountsTabs } from "./AccountsTabs";
 import { FactoryHubAccessState } from "../factory/FactoryHubAccessState";
+import { voidAsync } from "@/lib/voidAsync";
+
+function ignoreLegacyEditSubmit() {
+  // The legacy view does not wire ledger editing; submitting the edit form is inert here.
+}
+
+function ignoreLegacyDeleteAccount() {
+  // The legacy view does not wire account deletion from this dialog.
+}
 
 export default function Accounts() {
   const {
@@ -158,9 +167,9 @@ export default function Accounts() {
           employeeToEdit={model.employeeToEdit}
           setEmployeeToEdit={model.setEmployeeToEdit}
           editForm={model.editForm}
-          onEditSubmit={() => {}}
+          onEditSubmit={ignoreLegacyEditSubmit}
           updateLedgerMutation={{}}
-          handleDeleteAccount={() => {}}
+          handleDeleteAccount={ignoreLegacyDeleteAccount}
           pendingDelete={model.pendingDelete}
           setPendingDelete={model.setPendingDelete}
           waRuleDialogOpen={model.waRuleDialogOpen}
@@ -173,7 +182,7 @@ export default function Accounts() {
           saveWaRuleMutation={model.saveWaRuleMutation}
           waChatsLoading={model.waChatsLoading}
           waChatsError={model.waChatsError}
-          refetchWaChats={model.refetchWaChats}
+          refetchWaChats={voidAsync(model.refetchWaChats)}
         />
       )}
 

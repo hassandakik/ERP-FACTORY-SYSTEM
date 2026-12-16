@@ -22,6 +22,7 @@ import {
   factorySupplierHistoryCountsTx,
 } from "./suppliersHelpers";
 import { registerSupplierRecordRoutes, supplierActionInput } from "./registerSupplierRecordRoutes";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 const setBrokerInput = {
   params: stringIdParams,
@@ -140,7 +141,7 @@ export function registerFactorySupplierCrudRoutes(app: Express) {
             .where(and(eq(factorySuppliers.id, id), eq(factorySuppliers.companyId, companyId)));
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",

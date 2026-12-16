@@ -24,6 +24,8 @@ import {
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
 const PREFIX = "np38par";
 const PIN_PATH = path.join(process.cwd(), "tests/snapshots/net-position-rules-parity.json");
@@ -190,9 +192,17 @@ async function seedCompany(type: string, suffix: string) {
   return companyId;
 }
 
+/** The part of Express's response the net position routes write to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+  set(field: string, value?: string | string[]): JsonResponse;
+  setHeader(name: string, value: number | string | readonly string[]): JsonResponse;
+}
+
 function fakeRes() {
   const out: { status: number; body: unknown } = { status: 200, body: undefined };
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       out.status = code;
       return res;
@@ -204,14 +214,15 @@ function fakeRes() {
     set: () => res,
     setHeader: () => res,
   };
-  return { res, out };
+  return { res: res as Response, out };
 }
 
 /** Drop ids and generated values that differ per seed. */
 function normalize(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value, (key, v) => {
-      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId", "periodMovement"].includes(key)) return undefined;
+      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId", "periodMovement"].includes(key))
+        return undefined;
       if (typeof v === "string") return v.replace(new RegExp(`${PREFIX.toUpperCase()}[A-Z]+`, "g"), "<code>");
       return v;
     })
@@ -220,8 +231,8 @@ function normalize(value: unknown): unknown {
 
 async function excelFigures(companyId: number, toDate: string | null) {
   const { res } = fakeRes();
-  const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {} };
-  const figures = await computeNetPositionFigures(req as never, res as never);
+  const req: RequestDouble = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {} };
+  const figures = await computeNetPositionFigures(req as Request, res);
   if (figures.done) throw new Error("excel figures stopped early");
   const { parties: _parties, companyId: _id, ...rest } = figures;
   return rest;
@@ -229,21 +240,19 @@ async function excelFigures(companyId: number, toDate: string | null) {
 
 /** The route's own handler (the last one registered); auth middleware is not under test here. */
 function liveHandler() {
-  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
-  const app = {
-    get: (path: string, ...handlers: Array<(req: unknown, res: unknown) => Promise<unknown>>) => {
-      if (path === "/api/stats/net-profit") handler = handlers.at(-1);
-    },
-  };
-  registerStatsNetProfitRoutes(app as never);
-  if (!handler) throw new Error("net-profit route not registered");
-  return handler;
+  return routeHandler(appWithRoutes(registerStatsNetProfitRoutes), "GET /api/stats/net-profit");
 }
 
 async function liveFigures(companyId: number, toDate: string | null) {
   const { res, out } = fakeRes();
-  const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {}, headers: {}, params: {}, body: {} };
-  await liveHandler()(req, res);
+  const req: RequestDouble = {
+    session: { currentCompanyId: companyId },
+    query: toDate ? { toDate } : {},
+    headers: {},
+    params: {},
+    body: {},
+  };
+  await liveHandler()(req as Request, res, () => undefined);
   const body = out.body as Record<string, unknown> | undefined;
   if (!body) throw new Error("live net profit gave no body");
   const { forUs, onUs, equity, netPosition, netWorth, totalIncome, totalExpenses } = body;
@@ -269,20 +278,26 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
         if (label === "erp") {
           // Include insurance in every ERP profile, not only live.
           // Verify independently pinned financial amounts and all report paths.
-          for (const [date, assets, liabilities] of [["2026-03-31", 1680.65, 465], ["2026-04-30", 1800.65, 585], [null, 1800.65, 585]] as const) {
+          for (const [date, assets, liabilities] of [
+            ["2026-03-31", 1680.65, 465],
+            ["2026-04-30", 1800.65, 585],
+            [null, 1800.65, 585],
+          ] as const) {
             const live = await liveFigures(companyId, date);
             const excel = await excelFigures(companyId, date);
             expect(live.forUs).toMatchObject({ total: assets });
             expect(live.onUs).toMatchObject({ total: liabilities });
             expect(live.netPosition).toBe(1215.65);
             expect(excel).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, equityContribution: 0 });
-            const sides = live as unknown as { forUs: { accounts: unknown[] }; onUs: { accounts: unknown[] } };
+            const sides = live as { forUs: { accounts: unknown[] }; onUs: { accounts: unknown[] } };
             expect(normalize(excel.forUsAccounts)).toEqual(normalize(sides.forUs.accounts));
             expect(normalize(excel.onUsAccounts)).toEqual(normalize(sides.onUs.accounts));
             if (date) {
               const historical = await calculateNetPositionAsOf(companyId, date);
               expect(historical).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, netPosition: 1215.65 });
-              expect(historical.onUsLines).toEqual(expect.arrayContaining([expect.objectContaining({ label: "Insurance payable", value: 35 })]));
+              expect(historical.onUsLines).toEqual(
+                expect.arrayContaining([expect.objectContaining({ label: "Insurance payable", value: 35 })])
+              );
             }
           }
           return;
@@ -297,9 +312,16 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
     const normalized = normalize(actual);
     const pinned = JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>;
     if (shouldUpdate) {
-      fs.writeFileSync(PIN_PATH, `${JSON.stringify({ ...pinned, ...(normalized as Record<string, unknown>) }, null, 2)}\n`);
+      fs.writeFileSync(
+        PIN_PATH,
+        `${JSON.stringify({ ...pinned, ...(normalized as Record<string, unknown>) }, null, 2)}\n`
+      );
     }
-    const nonErp = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>).filter(([key]) => !key.startsWith("erp:")));
+    const nonErp = Object.fromEntries(
+      Object.entries(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>).filter(
+        ([key]) => !key.startsWith("erp:")
+      )
+    );
     expect(normalized).toEqual(nonErp);
   }, 60_000);
 });

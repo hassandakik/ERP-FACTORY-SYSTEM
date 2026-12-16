@@ -11,7 +11,7 @@ let seq = 0;
 
 export async function createBonusWorld(client: PoolClient, existingCompanyId?: number) {
   const tag = `PB${process.pid}${Date.now().toString(36)}${++seq}`.toUpperCase().slice(0, 18);
-  const q = async <T = Record<string, any>>(text: string, params: unknown[] = []) =>
+  const q = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as T[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
 

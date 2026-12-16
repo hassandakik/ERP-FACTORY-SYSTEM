@@ -9,6 +9,7 @@ import { Check, Columns3, RefreshCw } from "lucide-react";
 import { TYPES } from "./utils";
 import { OPTIONAL_COLUMNS, useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { SearchField } from "@/components/ui/search-field";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactorySheetsAndSacksSection({
   columnVisible,
@@ -46,10 +47,7 @@ export function FactorySheetsAndSacksSection({
           className="h-9 rounded-xl border-border bg-background"
         />
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger
-            aria-label="Filter item type"
-            className="h-9 w-36 rounded-xl border-border bg-background"
-          >
+          <SelectTrigger aria-label="Filter item type" className="h-9 w-36 rounded-xl border-border bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -133,7 +131,7 @@ export function FactorySheetsAndSacksSection({
           className="h-9 w-9 rounded-xl"
           title="Refresh stock"
           aria-label="Refresh stock"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] })}
+          onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] }))}
         >
           <RefreshCw className="h-4 w-4" />
         </Button>

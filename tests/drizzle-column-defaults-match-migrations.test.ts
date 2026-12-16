@@ -70,7 +70,8 @@ describe("Drizzle column defaults", () => {
     if (entry.kind !== "column") continue;
     migrated.set(entry.identity, normalise((entry.def as { default?: string | null }).default));
   }
-  const tables = Object.values(schema).filter((value): value is PgTable => is(value, PgTable));
+  const schemaExports: unknown[] = Object.values(schema);
+  const tables = schemaExports.filter((value): value is PgTable => is(value, PgTable));
 
   it("finds the declared tables and the migrated columns", () => {
     expect(tables.length).toBeGreaterThan(100);
@@ -82,7 +83,7 @@ describe("Drizzle column defaults", () => {
     let compared = 0;
     for (const table of tables) {
       const config = getTableConfig(table);
-      for (const column of config.columns as unknown as DrizzleColumn[]) {
+      for (const column of config.columns) {
         const identity = `${config.schema ?? "public"}.${config.name}.${/^[a-z_][a-z0-9_]*$/.test(column.name) ? column.name : `"${column.name}"`}`;
         if (!migrated.has(identity)) continue;
         const declared = declaredDefault(column);

@@ -23,12 +23,28 @@ import {
 const PREFIX = "spmigcov_stock";
 let pair: SpMigrationPair;
 const ids: Record<string, number> = {};
-const { call } = captureRouteHandlers((app) => registerSpMigrationStockRoutes(app));
+const { call: callRoute } = captureRouteHandlers((app) => registerSpMigrationStockRoutes(app));
+
+interface MessageBody {
+  message: string;
+}
+interface StockRunBody extends MessageBody {
+  runId: string;
+  summary: unknown;
+  rowsCreated: unknown;
+  perLocationRecon: unknown;
+}
+
+/** Calls a captured route; `T` describes the JSON body this test reads. */
+async function call<T = MessageBody>(route: string, req?: Record<string, unknown>) {
+  const result = await callRoute(route, req);
+  return { status: result.status, body: result.body as T };
+}
 
 const MASTER = "POST /api/sp/migration/gc-stock-master";
 const OPENING = "POST /api/sp/migration/gc-stock-opening";
 const run = (route: string, extra: Record<string, unknown> = {}) =>
-  call(route, { body: pairBody(pair, { confirmation: "MIGRATE", ...extra }) });
+  call<StockRunBody>(route, { body: pairBody(pair, { confirmation: "MIGRATE", ...extra }) });
 
 beforeAll(async () => {
   pair = await createSpMigrationPair(PREFIX);

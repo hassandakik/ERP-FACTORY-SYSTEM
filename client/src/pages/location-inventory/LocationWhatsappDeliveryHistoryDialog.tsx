@@ -10,6 +10,7 @@ import {
   type Props,
 } from "./LocationWhatsappDeliveryHistoryDialogHelpers";
 import { useLocationWhatsappDeliveryHistoryDialogState } from "./useLocationWhatsappDeliveryHistoryDialogState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, canSendWithCost }: Props) {
   const { setOpen, open, retryingId, recordChanges, historyQuery, retryMutation, handleRetry, summary, deliveries } =
@@ -44,7 +45,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                 variant="ghost"
                 size="sm"
                 className="gap-2 shrink-0"
-                onClick={() => historyQuery.refetch()}
+                onClick={voidAsync(() => historyQuery.refetch())}
                 disabled={historyQuery.isFetching}
                 data-testid="button-refresh-location-stock-history"
               >
@@ -72,7 +73,7 @@ export function LocationWhatsappDeliveryHistoryDialog({ location, companyId, can
                     ? historyQuery.error.message
                     : releaseDebtEnglish("Unknown error")}
                 </p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => historyQuery.refetch()}>
+                <Button variant="outline" size="sm" className="mt-3" onClick={voidAsync(() => historyQuery.refetch())}>
                   {releaseDebtEnglish("Retry loading")}
                 </Button>
               </div>

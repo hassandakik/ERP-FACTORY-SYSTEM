@@ -1,16 +1,15 @@
+import type { DbTransaction } from "../../db";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, or, sql } from "drizzle-orm";
 import {
   interCompanyTransfers,
   intercompanyPaymentRequests,
   propertyPayments,
-  salesItems,
   voucherEntries,
   vouchers,
 } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
-import { removeRetiredLocalChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
-import { db, pool } from "../../db";
+import { db } from "../../db";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -29,21 +28,12 @@ import {
 } from "../../services/accounting/payment-receipt/paymentReceiptDeletionPolicy";
 import { softDeleteInterCompanyCounterpartTx } from "../voucher-entries/delete";
 import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
-import type { DatabaseOrTransaction } from "../../db";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
+import { getSessionUserId } from "../../lib/requestContext";
+import { removeRetiredDaybookPayment } from "./centralPaymentReceiptRetiredDaybook";
+import { countSalesItems } from "../../services/vouchers/countSalesItems";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
-
-// Called with both the pool handle and a transaction handle, which share the
-// select surface this probe uses.
-async function countSalesItems(connection: DatabaseOrTransaction, voucherId: number): Promise<number> {
-  const rows = await connection
-    .select({ id: salesItems.id })
-    .from(salesItems)
-    .where(eq(salesItems.voucherId, voucherId))
-    .limit(1);
-  return rows.length;
-}
 
 async function deleteActivePaymentReceipt(req: Request, res: Response, next: NextFunction): Promise<void> {
   const startedAt = Date.now();
@@ -72,17 +62,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     }
     const blockedVoucherReason = voucherMutationBlockReason(voucher);
     if (req.query.daybook === "1") {
-      if (!userId || !voucher.optional || voucher.voucherType !== "Payment" ||
-          voucher.sourceModule !== "INTERCOMPANY_CONTAINER" || phase9PaymentFollowUpCaptureActive()) {
-        res.status(409).json({ message: "Payment unavailable for Daybook removal. Refresh and review." });
-        return;
-      }
-      const removed = await pool.query(removeRetiredLocalChargeSql, [companyId, voucherId, userId]);
-      if (removed.rows.length) {
-        res.json({ removedFromDaybook: true });
-        return;
-      }
-      res.status(409).json({ message: "No removable reversed payment found. Refresh Daybook and check the original offload or transfer." });
+      await removeRetiredDaybookPayment(res, { voucher, companyId, voucherId, userId });
       return;
     }
     if (blockedVoucherReason) {
@@ -213,14 +193,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
         }
       }
 
-      await tx
-        .delete(intercompanyPaymentRequests)
-        .where(
-          and(
-            eq(intercompanyPaymentRequests.fromVoucherId, voucherId),
-            eq(intercompanyPaymentRequests.status, "pending")
-          )
-        );
+      await loadTxDelete(tx, voucherId);
 
       // The Daybook mirror is written inside the posting transaction; it is
       // withdrawn inside the cancelling one, or the Daybook keeps reporting the
@@ -237,7 +210,7 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
       const entrySnapshot = await snapshotVoucherEntries(entries, tx);
       await logAudit(
         {
-          userId: userId!,
+          userId: getSessionUserId(req),
           username: req.session.username || "unknown",
           companyId,
           action: "delete",
@@ -298,6 +271,14 @@ async function deleteActivePaymentReceipt(req: Request, res: Response, next: Nex
     });
     res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
+}
+
+async function loadTxDelete(tx: DbTransaction, voucherId: number) {
+  await tx
+    .delete(intercompanyPaymentRequests)
+    .where(
+      and(eq(intercompanyPaymentRequests.fromVoucherId, voucherId), eq(intercompanyPaymentRequests.status, "pending"))
+    );
 }
 
 export function registerCentralPaymentReceiptDeleteRoute(app: Express): void {

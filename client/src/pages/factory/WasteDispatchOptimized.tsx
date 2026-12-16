@@ -51,29 +51,7 @@ export default function WasteDispatchOptimized() {
       <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:p-5 lg:p-6">
         <FactorySalesDispatchSwitcher />
         {/* Presentation only: all dispatch state, permissions, scanning, and accounting remain in the existing model. */}
-        <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card  ">
-          <div
-            className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-orange-400/15 text-orange-500/15 dark:text-orange-300/10 md:flex"
-            aria-hidden="true"
-          >
-            <Boxes className="h-40 w-40 stroke-[0.7]" />
-          </div>
-          <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
-            <div
-              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground shadow-sm sm:flex"
-              aria-hidden="true"
-            >
-              <Trash2 className="h-6 w-6" />
-            </div>
-            <div className="min-w-0 flex-1 [&_[data-testid=page-header]]:mb-0 [&_[data-testid=page-header]]:border-0 [&_[data-testid=page-header]]:pb-0 [&_[data-testid=text-page-title]]:text-xl sm:[&_[data-testid=text-page-title]]:text-2xl">
-              <PageHeader
-                title="Waste Dispatch"
-                subtitle="Select and dispatch Garbage or Wiper bales from factory stock"
-                icon={<Trash2 className="h-5 w-5 sm:hidden" />}
-              />
-            </div>
-          </div>
-        </section>
+        {renderWasteDispatch()}
 
         <section
           className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
@@ -206,5 +184,33 @@ export default function WasteDispatchOptimized() {
 
       <PrintDispatchDialog printData={printData} onClose={() => setPrintData(null)} />
     </div>
+  );
+}
+
+function renderWasteDispatch() {
+  return (
+    <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card  ">
+      <div
+        className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-orange-400/15 text-orange-500/15 dark:text-orange-300/10 md:flex"
+        aria-hidden="true"
+      >
+        <Boxes className="h-40 w-40 stroke-[0.7]" />
+      </div>
+      <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
+        <div
+          className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground shadow-sm sm:flex"
+          aria-hidden="true"
+        >
+          <Trash2 className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1 [&_[data-testid=page-header]]:mb-0 [&_[data-testid=page-header]]:border-0 [&_[data-testid=page-header]]:pb-0 [&_[data-testid=text-page-title]]:text-xl sm:[&_[data-testid=text-page-title]]:text-2xl">
+          <PageHeader
+            title="Waste Dispatch"
+            subtitle="Select and dispatch Garbage or Wiper bales from factory stock"
+            icon={<Trash2 className="h-5 w-5 sm:hidden" />}
+          />
+        </div>
+      </div>
+    </section>
   );
 }

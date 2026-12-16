@@ -1,8 +1,9 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { createHash, webcrypto } from "node:crypto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@/lib/queryClient", () => ({
   apiRequest: async (method: string, url: string, body: unknown) => {
@@ -10,12 +11,12 @@ vi.mock("@/lib/queryClient", () => ({
     if (!response.ok) throw new Error("Request failed");
     return response;
   },
-  queryClient: { cancelQueries: async () => {}, clear: () => {} },
-  resetCsrfToken: () => {},
+  queryClient: { cancelQueries: async () => undefined, clear: () => undefined },
+  resetCsrfToken: () => undefined,
 }));
 vi.mock("@/lib/offline/offlineReadCache", () => ({
-  wipeColdStartAccess: async () => {},
-  revokeOfflineReadScope: () => {},
+  wipeColdStartAccess: async () => undefined,
+  revokeOfflineReadScope: () => undefined,
 }));
 vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 1 } }) }));
 
@@ -35,7 +36,8 @@ let client: QueryClient;
 let browserSubscription: PushSubscription | null;
 let deviceHashes: string[];
 let subscribeResponse: number;
-let network: ReturnType<typeof vi.fn>;
+type NetworkFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+let network: Mock<NetworkFn>;
 let subscribe: ReturnType<typeof vi.fn>;
 let permissionPrompt: ReturnType<typeof vi.fn>;
 
@@ -44,7 +46,7 @@ function json(body: unknown, status = 200) {
 }
 
 function makeSubscription(subscriptionEndpoint = endpoint): PushSubscription {
-  const subscription = {
+  const subscription: Partial<PushSubscription> = {
     endpoint: subscriptionEndpoint,
     unsubscribe: async () => {
       if (browserSubscription === subscription) browserSubscription = null;
@@ -54,8 +56,8 @@ function makeSubscription(subscriptionEndpoint = endpoint): PushSubscription {
       endpoint: subscriptionEndpoint,
       keys: { p256dh: vapidKey, auth: Buffer.alloc(16, 1).toString("base64url") },
     }),
-  } as PushSubscription;
-  return subscription;
+  };
+  return subscription as PushSubscription;
 }
 
 function signIn(id: string) {
@@ -113,7 +115,7 @@ beforeEach(() => {
     configurable: true,
     value: { getRegistration: async () => registration, ready: Promise.resolve(registration) },
   });
-  network = vi.fn(async (input: RequestInfo | URL) => {
+  network = vi.fn<NetworkFn>(async (input) => {
     const url = String(input);
     if (url === "/api/notifications/push/config") return json({ enabled: true, publicKey: vapidKey });
     if (url === "/api/notifications/push/devices") {
@@ -131,7 +133,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   client.clear();
-  delete (navigator as Partial<Navigator>).serviceWorker;
+  Reflect.deleteProperty(navigator, "serviceWorker");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -159,7 +161,7 @@ describe("browser push account ownership", () => {
     const owner = renderHook(() => useAuthenticatedUser({ managePushAccount: true }), { wrapper });
     renderHook(() => useAuthenticatedUser(), { wrapper });
     await waitFor(() => expect(getBrowserPushAccount()?.userId).toBe("user-a"));
-    const rootAccount = getBrowserPushAccount()!;
+    const rootAccount = defined(getBrowserPushAccount(), "getBrowserPushAccount()");
 
     owner.unmount();
 
@@ -189,7 +191,7 @@ describe("browser push account ownership", () => {
     act(() => signIn("user-b"));
     await screen.findByRole("button", { name: "Disable" });
     await act(async () => {
-      grant!("granted");
+      defined(grant, "grant")("granted");
     });
     await waitFor(() => expect(screen.getByRole("button", { name: "Disable" })).toBeEnabled());
 
@@ -200,7 +202,7 @@ describe("browser push account ownership", () => {
 
   it("does not reconcile A after A's cancelled config response arrives during B's session", async () => {
     browserSubscription = null;
-    const respond = network.getMockImplementation()!;
+    const respond = defined(network.getMockImplementation(), "network.getMockImplementation()");
     let releaseConfig: ((response: Response) => void) | undefined;
     let pendingConfig = true;
     network.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -223,7 +225,7 @@ describe("browser push account ownership", () => {
     const readsBefore = network.mock.calls.filter(([url]) => url === "/api/notifications/push/devices").length;
 
     await act(async () => {
-      releaseConfig!(json({ enabled: true, publicKey: vapidKey }));
+      defined(releaseConfig, "releaseConfig")(json({ enabled: true, publicKey: vapidKey }));
     });
 
     expect(browserSubscription).toBe(nextSubscription);
@@ -253,7 +255,7 @@ describe("browser push account ownership", () => {
 
   it("does not revoke a subscription on a server-reported account mismatch", async () => {
     const subscription = browserSubscription;
-    const respond = network.getMockImplementation()!;
+    const respond = defined(network.getMockImplementation(), "network.getMockImplementation()");
     network.mockImplementation((input: RequestInfo | URL, init?: RequestInit) =>
       String(input) === "/api/notifications/push/devices"
         ? Promise.resolve(json({ code: "PUSH_ACCOUNT_CHANGED", message: "Could not check push settings" }, 409))
@@ -268,7 +270,10 @@ describe("browser push account ownership", () => {
 
   it("does not let a late previous-account registration overwrite the new account's binding", async () => {
     browserSubscription = null;
-    const previousAccount = setAuthenticatedBrowserPushAccount("late-user-a")!;
+    const previousAccount = defined(
+      setAuthenticatedBrowserPushAccount("late-user-a"),
+      "...atedBrowserPushAccount('late-user-a')"
+    );
     await reconcileBrowserPushAccount(previousAccount);
     const previousSubscription = makeSubscription();
     browserSubscription = previousSubscription;
@@ -288,13 +293,16 @@ describe("browser push account ownership", () => {
     const previousRegistration = rememberBrowserPushSubscription(previousAccount, previousSubscription);
     await waitFor(() => expect(held).toBe(true));
 
-    const nextAccount = setAuthenticatedBrowserPushAccount("late-user-b")!;
+    const nextAccount = defined(
+      setAuthenticatedBrowserPushAccount("late-user-b"),
+      "...atedBrowserPushAccount('late-user-b')"
+    );
     await reconcileBrowserPushAccount(nextAccount);
     const nextEndpoint = "https://fcm.googleapis.com/fcm/send/browser-two";
     const nextSubscription = makeSubscription(nextEndpoint);
     browserSubscription = nextSubscription;
     await rememberBrowserPushSubscription(nextAccount, nextSubscription);
-    release!();
+    defined(release, "release")();
     await expect(previousRegistration).rejects.toMatchObject({ code: "PUSH_ACCOUNT_CHANGED" });
     deviceHashes = [createHash("sha256").update(nextEndpoint).digest("hex")];
 

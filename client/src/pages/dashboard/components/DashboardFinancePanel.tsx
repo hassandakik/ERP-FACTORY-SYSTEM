@@ -53,25 +53,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
     <div className={cn("grid gap-4 sm:gap-6", !isFactoryMode ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1")}>
       {/* ── Net Position Breakdown ── */}
       <Card className="p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
-          <button
-            onClick={() =>
-              setLocation(
-                modePrefix === ""
-                  ? "/net-position-details"
-                  : appMode === "properties"
-                    ? "/properties/net-position-details"
-                    : `${modePrefix}/net-position`
-              )
-            }
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-            data-testid="button-net-position-detail"
-          >
-            Full Breakdown
-            <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
-          </button>
-        </div>
+        {renderButtonNetPositionDetail(setLocation, modePrefix, appMode)}
 
         {!isLoading &&
           !props.dashboard.isError &&
@@ -214,6 +196,34 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
           />
         </Card>
       )}
+    </div>
+  );
+}
+
+function renderButtonNetPositionDetail(
+  setLocation: ReturnType<typeof useDashboardFinancePanelState>["setLocation"],
+  modePrefix: string,
+  appMode: ReturnType<typeof useDashboardFinancePanelState>["appMode"]
+) {
+  return (
+    <div className="flex items-center justify-between mb-5">
+      <h3 className="text-base font-semibold ps-3 border-s-[3px] border-primary">Net Position Breakdown</h3>
+      <button
+        onClick={() =>
+          setLocation(
+            modePrefix === ""
+              ? "/net-position-details"
+              : appMode === "properties"
+                ? "/properties/net-position-details"
+                : `${modePrefix}/net-position`
+          )
+        }
+        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+        data-testid="button-net-position-detail"
+      >
+        Full Breakdown
+        <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
+      </button>
     </div>
   );
 }

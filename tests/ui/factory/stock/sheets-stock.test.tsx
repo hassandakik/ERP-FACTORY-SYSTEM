@@ -2,6 +2,7 @@
  * Sheets & Sacks → current stock: packaging counts and values, the filtered
  * totals, column choice, CSV export, delete, and the load / empty / read-only states.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
@@ -14,7 +15,10 @@ vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
 afterEach(() => downloadBlob.mockReset());
 
 function footer(): string[] {
-  const foot = screen.getByTestId("factory-sheets-sacks-table").querySelector("tfoot tr")!;
+  const foot = defined(
+    screen.getByTestId("factory-sheets-sacks-table").querySelector("tfoot tr"),
+    "...cks-table').querySelector('tfoot tr')"
+  );
   return Array.from(foot.querySelectorAll("td")).map((cell) => cell.textContent ?? "");
 }
 
@@ -137,7 +141,9 @@ describe("Sheets and sacks stock", () => {
   it("offers to add the first item on an empty stock", async () => {
     const page = openSheets({ api: (api) => api.get(SHEETS_URL, []) });
     expect(await screen.findByText("No items yet. Add your first sheet or sack.")).toBeInTheDocument();
-    await page.user.click(screen.getAllByRole("button", { name: "Add Item" }).at(-1)!);
+    await page.user.click(
+      defined(screen.getAllByRole("button", { name: "Add Item" }).at(-1), "...button', { name: 'Add Item' }).at(-1)")
+    );
     expect(await screen.findByRole("dialog", { name: "Add Item" })).toBeInTheDocument();
   });
 

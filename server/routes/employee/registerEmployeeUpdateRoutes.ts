@@ -132,13 +132,17 @@ function registerEmployeeBaleRateRoutes(app: Express) {
       const employeeId = parseInt(req.params.id);
       const { rates } = req.body;
       if (!Array.isArray(rates)) return res.status(400).json({ message: "rates must be an array" });
-      const valid = rates
-        .filter((r) => r.locationId && (parseMoneyInput(r.rate)?.gt(0) ?? false))
-        .map((r) => ({
-          locationId: parseInt(r.locationId),
-          rate: parseMoneyInput(r.rate)!.toFixed(),
-          sourceCompanyId: r.sourceCompanyId ? parseInt(r.sourceCompanyId) : null,
-        }));
+      const valid = rates.flatMap((r) => {
+        const rate = parseMoneyInput(r.rate);
+        if (!r.locationId || !rate?.gt(0)) return [];
+        return [
+          {
+            locationId: parseInt(r.locationId),
+            rate: rate.toFixed(),
+            sourceCompanyId: r.sourceCompanyId ? parseInt(r.sourceCompanyId) : null,
+          },
+        ];
+      });
       await storage.setEmployeeBaleRates(employeeId, companyId, valid);
       return res.json({ ok: true });
     } catch (e: unknown) {
@@ -165,13 +169,17 @@ function registerEmployeeBaleRateRoutes(app: Express) {
       const employeeId = parseInt(req.params.id);
       const { rates } = req.body;
       if (!Array.isArray(rates)) return res.status(400).json({ message: "rates must be an array" });
-      const valid = rates
-        .filter((r) => r.locationId && (parseMoneyInput(r.pct)?.gt(0) ?? false))
-        .map((r) => ({
-          locationId: parseInt(r.locationId),
-          pct: parseMoneyInput(r.pct)!.toFixed(),
-          sourceCompanyId: r.sourceCompanyId ? parseInt(r.sourceCompanyId) : null,
-        }));
+      const valid = rates.flatMap((r) => {
+        const pct = parseMoneyInput(r.pct);
+        if (!r.locationId || !pct?.gt(0)) return [];
+        return [
+          {
+            locationId: parseInt(r.locationId),
+            pct: pct.toFixed(),
+            sourceCompanyId: r.sourceCompanyId ? parseInt(r.sourceCompanyId) : null,
+          },
+        ];
+      });
       await storage.setEmployeeBalePctRates(employeeId, companyId, valid);
       return res.json({ ok: true });
     } catch (e: unknown) {

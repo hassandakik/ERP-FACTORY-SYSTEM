@@ -10,6 +10,7 @@
  * - installForcedApiRefresh: a click on a refresh control makes the next API
  *   GETs bypass every cache.
  */
+import { defined } from "@shared/defined";
 import { normalizeRetailImageUrl, normalizeRetailImageUrls, retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { formatMoneyDisplay, formatMoneyNumber, formatNativeMoney, formatUsd } from "@/lib/moneyDisplay";
 import { findScopedTestId, focusScopedTestId } from "@/lib/scopedFocus";
@@ -114,6 +115,12 @@ describe("formatUsd", () => {
   });
 });
 
+/** A client-rect list of `count` empty rects (jsdom computes no layout; callers read only its length). */
+function clientRects(count: number): DOMRectList {
+  const rects = Array.from({ length: count }, () => new DOMRect());
+  return Object.assign(rects, { item: (index: number) => rects[index] ?? null });
+}
+
 describe("scoped focus", () => {
   afterEach(() => {
     document.body.innerHTML = "";
@@ -122,7 +129,7 @@ describe("scoped focus", () => {
   });
 
   function visible(el: HTMLElement) {
-    vi.spyOn(el, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(el, "getClientRects").mockReturnValue(clientRects(1));
     return el;
   }
 
@@ -130,14 +137,14 @@ describe("scoped focus", () => {
     document.body.innerHTML = `
       <form id="a"><input data-testid="qty" id="qa" /><button id="anchor"></button></form>
       <form id="b"><input data-testid="qty" id="qb" /></form>`;
-    visible(document.getElementById("qb")!);
+    visible(defined(document.getElementById("qb"), "#qb"));
 
     expect(findScopedTestId("qty", document.getElementById("anchor"))?.id).toBe("qa");
   });
 
   it("falls back to the document, preferring a visible match", () => {
     document.body.innerHTML = `<input data-testid="qty" id="hidden" /><input data-testid="qty" id="shown" />`;
-    visible(document.getElementById("shown")!);
+    visible(defined(document.getElementById("shown"), "#shown"));
 
     expect(findScopedTestId("qty")?.id).toBe("shown");
   });
@@ -159,7 +166,10 @@ describe("scoped focus", () => {
 
   it("focuses and selects on the next frame, or after a delay", () => {
     document.body.innerHTML = `<input data-testid="qty" value="12" /><div data-testid="box" tabindex="0"></div>`;
-    const input = document.querySelector<HTMLInputElement>("input")!;
+    const input = defined(
+      document.querySelector<HTMLInputElement>("input"),
+      "...rySelector<HTMLInputElement>('input')"
+    );
     const select = vi.spyOn(input, "select");
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
       callback(0);
@@ -191,8 +201,8 @@ describe("installForcedApiRefresh", () => {
   });
 
   function install() {
-    const inner = vi.fn(async () => new Response("{}"));
-    window.fetch = inner as typeof fetch;
+    const inner = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response("{}"));
+    window.fetch = inner;
     delete (window as Flagged).__forcedApiRefreshInstalled;
     installForcedApiRefresh();
     return inner;
@@ -220,13 +230,13 @@ describe("installForcedApiRefresh", () => {
     await window.fetch("/api/items", { method: "POST" });
     await window.fetch("/assets/app.js");
 
-    const calls = inner.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit]>;
+    const calls = inner.mock.calls;
     expect(String(calls[0][0])).toMatch(/\/api\/items\?page=2&__refresh=1$/);
-    expect(calls[0][1].cache).toBe("reload");
+    expect(defined(calls[0][1], "calls[0][1]").cache).toBe("reload");
     expect(calls[1][0]).toBeInstanceOf(URL);
     expect((calls[1][0] as URL).searchParams.get("__refresh")).toBe("1");
     expect((calls[2][0] as Request).url).toMatch(/__refresh=1$/);
-    expect(new Headers(calls[2][1].headers).get("b")).toBe("2");
+    expect(new Headers(defined(calls[2][1], "calls[2][1]").headers).get("b")).toBe("2");
     expect(calls[3][1]).toEqual({ method: "POST" });
     expect(calls[4][1]).toBeUndefined();
 

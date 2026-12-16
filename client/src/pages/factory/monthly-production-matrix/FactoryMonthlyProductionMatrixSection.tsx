@@ -78,7 +78,10 @@ export function FactoryMonthlyProductionMatrixSection({
                 key={product.id}
                 draggable={canReorder}
                 onDragStart={(event) => {
-                  if (!canReorder) { event.preventDefault(); return; }
+                  if (!canReorder) {
+                    event.preventDefault();
+                    return;
+                  }
                   setDraggingId(product.id);
                   event.dataTransfer.effectAllowed = "move";
                 }}
@@ -99,12 +102,7 @@ export function FactoryMonthlyProductionMatrixSection({
               >
                 <td className="sticky start-0 z-10 border-e border-b bg-card p-1.5 group-hover:bg-accent/30">
                   <div className="flex items-center gap-1.5">
-                    <GripVertical
-                      className={
-                        "h-4 w-4 shrink-0 " +
-                        (canReorder ? "cursor-grab text-muted-foreground" : "text-muted-foreground/30")
-                      }
-                    />
+                    {renderGripVertical(canReorder)}
                     <div className="min-w-0 flex-1">
                       <div className="font-medium leading-tight">{mhd.nameFor(product.articleCode, product.name)}</div>
                       <div className="text-[11px] text-muted-foreground">
@@ -240,5 +238,13 @@ export function FactoryMonthlyProductionMatrixSection({
         </tfoot>
       </table>
     </div>
+  );
+}
+
+function renderGripVertical(canReorder: boolean) {
+  return (
+    <GripVertical
+      className={"h-4 w-4 shrink-0 " + (canReorder ? "cursor-grab text-muted-foreground" : "text-muted-foreground/30")}
+    />
   );
 }

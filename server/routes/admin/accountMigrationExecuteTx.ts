@@ -14,6 +14,7 @@ import {
 } from "./registerAccountMigrationPendingRoutes";
 import type { AccountMigrationTransaction } from "./accountMigrationTypes";
 import { loadMigrationAccountBalances } from "../../services/accounting/accountMigration/customerLinks";
+import { defined } from "@shared/defined";
 
 /** Loads and checks the accounts being migrated, inside the migration transaction. */
 export async function loadAccountMigrationExecutePlanTx(
@@ -27,8 +28,14 @@ export async function loadAccountMigrationExecutePlanTx(
   if (companyRows.length !== 2) {
     throw new AccountMigrationConflict("Source or destination company no longer exists.", 404);
   }
-  const sourceCompany = companyRows.find((company) => company.id === srcCompanyId)!;
-  const destinationCompany = companyRows.find((company) => company.id === destCompanyId)!;
+  const sourceCompany = defined(
+    companyRows.find((company) => company.id === srcCompanyId),
+    "source company row"
+  );
+  const destinationCompany = defined(
+    companyRows.find((company) => company.id === destCompanyId),
+    "destination company row"
+  );
 
   const sourceAccounts = await tx
     .select()
@@ -70,7 +77,7 @@ export async function loadAccountMigrationExecutePlanTx(
   }
 
   const accountPlans = accountIds.map((accountId) => {
-    const account = sourceById.get(accountId)!;
+    const account = defined(sourceById.get(accountId), "source account");
     return {
       account,
       originalCode: account.code,
@@ -124,7 +131,7 @@ export async function finishAccountMigrationExecuteTx(
   });
   const destinationClosingById = new Map(destinationPartyBalances.parties.map((party) => [party.id, party.closing]));
   for (const accountId of accountIds) {
-    const expected = sourceClosingById.get(accountId)!;
+    const expected = defined(sourceClosingById.get(accountId), "source closing balance");
     const actual = destinationClosingById.get(accountId);
     if (actual === undefined || !toMoney(expected).eq(toMoney(actual))) {
       throw new AccountMigrationConflict(
@@ -170,8 +177,8 @@ export async function finishAccountMigrationExecuteTx(
     splitVoucherCount: splitSnapshots.length,
     balances: accountIds.map((accountId) => ({
       accountId,
-      sourceClosing: sourceClosingById.get(accountId)!,
-      destinationClosing: destinationClosingById.get(accountId)!,
+      sourceClosing: defined(sourceClosingById.get(accountId), "source closing balance"),
+      destinationClosing: defined(destinationClosingById.get(accountId), "destination closing balance"),
     })),
     detachedRoleCashAccountCount: controls.roleCashAccounts.length,
     detachedLocationCashAccountCount: controls.locationCashAccounts.length,

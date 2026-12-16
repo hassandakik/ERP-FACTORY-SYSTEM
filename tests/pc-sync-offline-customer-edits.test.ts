@@ -18,7 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import {
   phase9CustomerUpdateEnvelope,
@@ -30,6 +30,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pccedit_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -202,7 +203,7 @@ describe("PC offline customer edits: in the cloud", () => {
     expect(() =>
       editEnvelope(5, {
         openingBalance: { before: "0", after: "10" },
-      } as unknown as Phase9CustomerUpdateEvidence["changes"])
+      } as Phase9CustomerUpdateEvidence["changes"])
     ).toThrow("PHASE9_CUSTOMER_UPDATE_EVIDENCE_INVALID");
     const envelope = editEnvelope(5, { phone: { before: null, after: "1" } });
     const res = await agent.post("/api/offline/browser-sync/operations").send({
@@ -227,11 +228,11 @@ describe("PC offline customer edits: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_customer_edit_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_customer_edit_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_customer_edit_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_customer_edit_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -247,13 +248,13 @@ describe("PC offline customer edits: on the PC", () => {
     const actor = { userId: "pc-user", username: "pc.clerk" };
     // A customer the PC copied from the cloud (a cloud id).
     const customer = await pcDb.transaction((tx) =>
-      createCustomerTx(tx as unknown as DbTransaction, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
+      createCustomerTx(tx, 7, { legalName: "Copied Customer", phone: "0977 1" }, actor)
     );
     await local.query("DELETE FROM pc_local.outbox");
     const edit = (patch: Record<string, unknown>) =>
       pcDb.transaction(async (tx) => {
-        const { before, row } = await updateCustomerTx(tx as unknown as DbTransaction, customer.id, 7, patch, actor);
-        await capturePcCustomerUpdateTx(tx as unknown as DbTransaction, before, row, patch, actor);
+        const { before, row } = await updateCustomerTx(tx, customer.id, 7, patch, actor);
+        await capturePcCustomerUpdateTx(tx, before, row, patch, actor);
       });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {

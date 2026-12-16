@@ -22,7 +22,7 @@ export function applyMigrations(databaseUrl) {
     });
   } catch (error) {
     const output = `${error?.stdout ?? ""}${error?.stderr ?? ""}`.trim();
-    throw new Error(`MIGRATIONS_FAILED for ${new URL(databaseUrl).pathname}: ${output || error}`);
+    throw new Error(`MIGRATIONS_FAILED for ${new URL(databaseUrl).pathname}: ${output || error}`, { cause: error });
   }
 }
 

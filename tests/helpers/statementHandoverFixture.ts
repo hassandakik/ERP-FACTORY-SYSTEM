@@ -128,7 +128,7 @@ export function createStatementHandoverFixture(P: string, destCode: string) {
     db.insert(schema.propertiesCutoverVoucherHistory).values({ voucherId, companyId, cutoverDigest: DIGEST });
 
   const balance = async (companyId: number, kind: "ledger" | "customer", id: number) =>
-    (await getPartyBalance(db as never, { companyId, kind, id }))?.closing;
+    (await getPartyBalance(db, { companyId, kind, id }))?.closing;
 
   async function entriesOf(voucherIds: number[]) {
     return db

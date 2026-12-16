@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Product = { id: number; code: string; articleCode: string | null; name: string; weightKg: string | null };
 type Selection = { selectedIds: number[]; products: Product[]; canEdit: boolean };
@@ -146,7 +147,7 @@ export function NonBalePriorityManager() {
           <DialogFooter>
             <Button
               disabled={!dirty || saving || !data?.canEdit}
-              onClick={async () => {
+              onClick={voidAsync(async () => {
                 setSaving(true);
                 try {
                   const response = await factoryApiRequest("PUT", URL, { selectedIds: selected });
@@ -162,7 +163,7 @@ export function NonBalePriorityManager() {
                 } finally {
                   setSaving(false);
                 }
-              }}
+              })}
             >
               {saving ? "Saving…" : "Save"}
             </Button>

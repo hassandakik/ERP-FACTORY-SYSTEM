@@ -157,7 +157,9 @@ async function saveReport(path, report) {
     await rename(temp, path);
   } catch (error) {
     const { unlink } = await import("node:fs/promises");
-    await unlink(temp).catch(() => {});
+    await unlink(temp).catch(() => {
+      // The temp file may not exist; the original error is rethrown.
+    });
     throw error;
   }
 }

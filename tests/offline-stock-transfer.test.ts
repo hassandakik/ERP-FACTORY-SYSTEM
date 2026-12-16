@@ -69,7 +69,7 @@ function transferEvent(
     payloadSha256: hashEvidence(payload),
   };
   validatePhase9Event("stock", event);
-  return event as unknown as Phase9StockTransferEvent;
+  return event as Phase9StockTransferEvent;
 }
 
 async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -179,7 +179,7 @@ describe("Phase 9 offline stock transfers (POST /api/stock-transfers)", () => {
       };
       validatePhase9Event("stock", event);
       await inRolledBackTx(async (client) => {
-        const result = await replay(client, event as unknown as Phase9StockTransferEvent);
+        const result = await replay(client, event as Phase9StockTransferEvent);
         expect(result).toMatchObject({ outcome: "already-present", cloudRef: created.body.transfer.id });
       });
     } finally {

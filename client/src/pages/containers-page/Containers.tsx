@@ -21,31 +21,9 @@ import { ContainerSpView } from "../containers/ContainerSpView";
 import { ContainerConfirmDialogs } from "../containers/ContainerConfirmDialogs";
 import { getContainerTotalCost } from "../containers/containerTotalCost";
 import { useMemo } from "react";
-import type { Container } from "@shared/schema";
-import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-
-const containerListFields = ["container", "supplier", "status", "importDate", "offloadDate"] as const;
-
-function containerListColumns(supplierNames: ReadonlyMap<number, string>) {
-  return defineLoadedTableColumns(
-    containerListFields,
-    {
-      container: "Container",
-      supplier: "Supplier",
-      status: "Status",
-      importDate: "Import Date",
-      offloadDate: "Offloaded Date",
-    },
-    { container: "text", supplier: "text", status: "text", importDate: "date", offloadDate: "date" },
-    {
-      container: (row: Container) => row.containerNumber || null,
-      supplier: (row: Container) => supplierNames.get(row.supplierId) ?? "Unknown",
-      status: (row: Container) => row.status || null,
-      importDate: (row: Container) => row.importDate || null,
-      offloadDate: (row: Container) => row.offloadDate || null,
-    }
-  );
-}
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { voidAsync } from "@/lib/voidAsync";
+import { containerListFields, containerListColumns } from "./containerListColumns";
 
 export default function Containers() {
   const { formatDisplayDate } = useDateFormat();
@@ -160,8 +138,8 @@ export default function Containers() {
         subtitle="Track containers and manage offloading"
       >
         <ContainerToolbar
-          onExportExcel={importExport.exportToExcel}
-          onExportAllFull={importExport.exportAllContainersFull}
+          onExportExcel={voidAsync(importExport.exportToExcel)}
+          onExportAllFull={voidAsync(importExport.exportAllContainersFull)}
           propertiesMode={isProperties}
           canImport={!isProperties || canUsePropertiesCapability("inventory", null, selectedCompany)}
           canExportFiltered={columnRulesReady}
@@ -230,7 +208,7 @@ export default function Containers() {
         onSupplierFilterChange={setSupplierFilter}
         suppliers={suppliers}
         getSupplierName={getSupplierName}
-        onClearFilters={clearFilters}
+        onClearFilters={voidAsync(clearFilters)}
         destinationFilter={destinationFilter}
         onDestinationFilterChange={setDestinationFilter}
         destinationNames={destinationNames}
@@ -306,7 +284,7 @@ export default function Containers() {
         type="file"
         accept=".xlsx,.xls"
         className="hidden"
-        onChange={importExport.handleFileImport}
+        onChange={voidAsync(importExport.handleFileImport)}
       />
     </div>
   );

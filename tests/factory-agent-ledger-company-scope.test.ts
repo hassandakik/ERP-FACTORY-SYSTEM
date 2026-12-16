@@ -28,25 +28,27 @@ import { requireFactoryAgentStatementAccount } from "../server/middleware/factor
 import { resolveFactoryBackendAccessRequirement } from "../server/middleware/factoryBackendAccessBoundary";
 
 function makeRequest(path: string, id = "12", factoryCompanyId = 9): Request {
+  const params: Request["params"] = { id };
   return {
     path,
-    params: { id },
+    params,
     session: { userId: "test-user", currentCompanyId: 2, factoryCompanyId },
-  } as unknown as Request;
+  } as Request;
 }
 
 function makeResponse() {
   const result: { status?: number; body?: unknown } = {};
-  const res = {
-    status: vi.fn((status: number) => {
+  const double: Pick<Response, "status" | "json"> = {
+    status: vi.fn().mockImplementation((status: number) => {
       result.status = status;
       return res;
     }),
-    json: vi.fn((body: unknown) => {
+    json: vi.fn().mockImplementation((body: unknown) => {
       result.body = body;
       return res;
     }),
-  } as unknown as Response;
+  };
+  const res = double as Response;
   return { res, result };
 }
 
@@ -111,7 +113,7 @@ describe("Factory Agent Ledger statement company scope", () => {
       method: "GET",
       query: {},
       body: {},
-    } as unknown as Request;
+    } as Request;
     expect(resolveFactoryBackendAccessRequirement(req)).toEqual({ pageKey: "factory/accounts" });
   });
 
@@ -122,7 +124,7 @@ describe("Factory Agent Ledger statement company scope", () => {
       "/api/factory/agents/fixed-asset/12/transactions",
       "/api/factory/agents/ledger/12/pre-period-balance?endDate=2026-01-01",
     ]) {
-      const req = { originalUrl: url, path: url, method: "GET", query: {}, body: {} } as unknown as Request;
+      const req = { originalUrl: url, path: url, method: "GET", query: {}, body: {} } as Request;
       expect(resolveFactoryBackendAccessRequirement(req)).toEqual({ pageKey: "factory/agents" });
     }
   });

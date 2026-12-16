@@ -45,20 +45,22 @@ import { PERPETUAL_INVENTORY_POSTING_READY } from "../server/services/accounting
 import { factoryStockJournalNumber } from "../server/services/accounting/perpetualInventory/factoryStockJournal";
 
 type Row = Record<string, unknown>;
+type AuditTx = Parameters<typeof factoryProductionAccountingAuditTx>[0];
 const dialect = new PgDialect();
 let containers: Row[];
 let invoices: Row[];
 let journal: Row[];
 let log: Array<{ text: string; params: unknown[] }>;
-const tx = {
-  execute: async (query: SQL) => {
+const txDouble: Pick<AuditTx, "execute"> = {
+  execute: vi.fn().mockImplementation(async (query: SQL) => {
     const { sql: text, params } = dialect.sqlToQuery(query);
     log.push({ text, params });
     if (text.includes("FROM factory_containers c")) return { rows: containers };
     if (text.includes("FROM customer_orders co")) return { rows: invoices };
     return { rows: journal };
-  },
-} as never;
+  }),
+};
+const tx = txDouble as AuditTx;
 
 const container = (over: Row = {}): Row => ({
   id: 1,

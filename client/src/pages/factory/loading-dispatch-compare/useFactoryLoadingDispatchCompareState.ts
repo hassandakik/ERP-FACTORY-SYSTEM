@@ -9,6 +9,25 @@ import type { DispatchOrderReconciliation } from "./FactoryDispatchOrderFinancia
 import { Comparison, Filter, getComparison, PAGE_SIZE } from "./FactoryLoadingDispatchCompareParts";
 import { API } from "@/lib/api/endpoints";
 
+type ComparisonArticle = Comparison["articles"][number];
+
+async function fetchFinancialReconciliation(reconciliationUrl: string) {
+  const response = await fetch(reconciliationUrl, { credentials: "include", cache: "no-store" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "Unable to read financial reconciliation");
+  return data as DispatchOrderReconciliation;
+}
+
+function articleMatchesFilter(article: ComparisonArticle, filter: Filter, query: string) {
+  if (filter === "missing" && !((article.missingQty ?? 0) > 0)) return false;
+  if (filter === "extra" && article.extraQty <= 0) return false;
+  if (filter === "match" && article.status !== "MATCH") return false;
+  if (filter === "unplanned" && article.status !== "UNPLANNED") return false;
+  return (
+    !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
+  );
+}
+
 export function useFactoryLoadingDispatchCompareState() {
   const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
   const orderId = Number(orderIdText);
@@ -48,12 +67,7 @@ export function useFactoryLoadingDispatchCompareState() {
   const reconciliationUrl = "/api/factory/customer-orders/" + orderId + "/loading-dispatches/order-reconciliation";
   const financialReconciliation = useQuery<DispatchOrderReconciliation>({
     queryKey: companyQueryKey(reconciliationUrl, companyId),
-    queryFn: async () => {
-      const response = await fetch(reconciliationUrl, { credentials: "include", cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "Unable to read financial reconciliation");
-      return data as DispatchOrderReconciliation;
-    },
+    queryFn: () => fetchFinancialReconciliation(reconciliationUrl),
     enabled: valid && Boolean(companyId) && dispatchId === null,
     refetchInterval: removeOpen ? false : 10000,
   });
@@ -84,11 +98,15 @@ export function useFactoryLoadingDispatchCompareState() {
     financialReconciliation.data?.summary.duplicateScans === 0 &&
     financialReconciliation.data?.summary.unexpectedScans === 0;
   const selectedCurrent = selectedMissing.filter((id) => missingFromLoading.some((bale) => bale.orderBaleId === id));
-  const selectedBales = missingFromLoading.filter((bale) => selectedCurrent.includes(bale.orderBaleId!));
+  const selectedBales = missingFromLoading.filter(
+    (bale) => bale.orderBaleId !== undefined && selectedCurrent.includes(bale.orderBaleId)
+  );
   const selectedKg = selectedBales.reduce((sum, bale) => sum + (Number(bale.weightKg) || 0), 0);
   const selectAllMissing = () => {
     setSelectedMissing(
-      selectedCurrent.length === missingFromLoading.length ? [] : missingFromLoading.map((bale) => bale.orderBaleId!)
+      selectedCurrent.length === missingFromLoading.length
+        ? []
+        : missingFromLoading.flatMap((bale) => (bale.orderBaleId === undefined ? [] : [bale.orderBaleId]))
     );
   };
   const removeSelected = async () => {
@@ -142,15 +160,7 @@ export function useFactoryLoadingDispatchCompareState() {
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return articles.filter((article) => {
-      if (filter === "missing" && !((article.missingQty ?? 0) > 0)) return false;
-      if (filter === "extra" && article.extraQty <= 0) return false;
-      if (filter === "match" && article.status !== "MATCH") return false;
-      if (filter === "unplanned" && article.status !== "UNPLANNED") return false;
-      return (
-        !query || article.articleCode.toLowerCase().includes(query) || article.productName.toLowerCase().includes(query)
-      );
-    });
+    return articles.filter((article) => articleMatchesFilter(article, filter, query));
   }, [articles, filter, search]);
   return {
     allTripsEnded,

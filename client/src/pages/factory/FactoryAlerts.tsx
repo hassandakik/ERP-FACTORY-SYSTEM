@@ -50,7 +50,7 @@ export default function FactoryAlerts() {
       await factoryApiRequest("POST", "/api/factory/alerts/generate");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
     },
   });
 
@@ -60,7 +60,7 @@ export default function FactoryAlerts() {
       await factoryApiRequest("POST", `/api/factory/alerts/${id}/read`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
     },
   });
 

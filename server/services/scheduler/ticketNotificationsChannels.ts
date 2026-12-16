@@ -26,7 +26,7 @@ export async function sendTicketEmail(address: string, title: string, message: s
     host: process.env.TICKET_SMTP_HOST,
     port: Number(process.env.TICKET_SMTP_PORT || 587),
     secure: process.env.TICKET_SMTP_SECURE === "true",
-    auth: { user: process.env.TICKET_SMTP_USER!, pass: process.env.TICKET_SMTP_PASS! },
+    auth: { user: process.env.TICKET_SMTP_USER, pass: process.env.TICKET_SMTP_PASS },
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
@@ -35,7 +35,7 @@ export async function sendTicketEmail(address: string, title: string, message: s
   });
   try {
     await transport.sendMail({
-      from: process.env.TICKET_SMTP_FROM!,
+      from: process.env.TICKET_SMTP_FROM,
       to: address,
       subject: title,
       text: message,

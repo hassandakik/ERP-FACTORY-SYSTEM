@@ -11,6 +11,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
+import { defined } from "@shared/defined";
 
 const run = promisify(execFile);
 const SCRIPT = "scripts/backfill-voucher-entry-currency-amounts.mjs";
@@ -122,7 +123,7 @@ describe("historical currency backfill", () => {
     expect(await legacyLines()).toEqual([{ transaction_currency: null, native: null, base: null, rate: null }]);
     expect((await backfill("--apply")).code).not.toBe(0);
 
-    const applied = await backfill("--apply", "--confirm", token!);
+    const applied = await backfill("--apply", "--confirm", defined(token, "token"));
     expect(applied.code, applied.out).toBe(0);
     expect(await legacyLines()).toEqual([
       { transaction_currency: "CFA", native: "600000.000000", base: "1000.000000", rate: "600.0000000000" },

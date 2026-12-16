@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (req: unknown, res: unknown) => unknown>(),
+  handlers: new Map<string, RouteTestHandler>(),
   assignedLocations: [{ locationId: 17 }, { locationId: 18 }],
   poolQuery: vi.fn(),
   // hasLinkedOffloadReadSchema (0ad4ea33): non-POS pages without a cost-center
@@ -26,6 +26,8 @@ vi.mock("../server/middleware/costCenterErpPageAccess", () => ({
 }));
 
 import { registerDaybookPaginationRoutes } from "../server/routes/voucher/daybookPaginationRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("ERP Daybook pagination route", () => {
   beforeEach(() => {
@@ -43,11 +45,9 @@ describe("ERP Daybook pagination route", () => {
         },
       ],
     });
-    registerDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: Array<(req: unknown, res: unknown) => unknown>) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    for (const [key, handler] of captureRouteHandlers(registerDaybookPaginationRoutes)) {
+      if (key.startsWith("GET ")) harness.handlers.set(key.slice("GET ".length), handler);
+    }
   });
 
   it("returns a server-filtered POS page with scoped filters and stable pagination metadata", async () => {
@@ -71,11 +71,11 @@ describe("ERP Daybook pagination route", () => {
     const res = {
       status: vi.fn(),
       json: vi.fn(),
-      setHeader: vi.fn((name: string, value: string) => headers.set(name, value)),
+      setHeader: vi.fn().mockImplementation((name: string, value: string) => headers.set(name, value)),
     };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
 
     expect(res.json).toHaveBeenCalledWith({
       items: [
@@ -108,7 +108,7 @@ describe("ERP Daybook pagination route", () => {
   });
 
   it("excludes historical transfer postings only when requested and before paging", async () => {
-    const handler = harness.handlers.get("/api/daybook")!;
+    const handler = defined(harness.handlers.get("/api/daybook"), "/api/daybook handler");
     for (const enabled of [false, true]) {
       const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
       res.status.mockReturnValue(res);
@@ -118,7 +118,7 @@ describe("ERP Daybook pagination route", () => {
         query: { startDate: "2026-12-08", endDate: "2026-12-08", hideHistoricalOtw: enabled ? "1" : undefined },
       };
       await handler(req, res);
-      const [sql] = harness.poolQuery.mock.calls.at(-1)!;
+      const [sql] = defined(harness.poolQuery.mock.calls.at(-1), "harness.poolQuery.mock.calls.at(-1)");
       if (enabled) {
         expect(sql).toContain("otw.company_id = v.company_id AND otw.voucher_id = v.id");
         expect(sql).toContain("properties-historical-otw-release-old-git");
@@ -160,7 +160,7 @@ describe("ERP Daybook pagination route", () => {
     const firstRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     firstRes.status.mockReturnValue(firstRes);
 
-    await harness.handlers.get("/api/daybook")!(firstReq, firstRes);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(firstReq, firstRes);
 
     const firstPayload = firstRes.json.mock.calls[0][0];
     expect(firstPayload).toMatchObject({ total: 3, limit: 2, hasMore: true });
@@ -180,7 +180,7 @@ describe("ERP Daybook pagination route", () => {
     const secondRes = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     secondRes.status.mockReturnValue(secondRes);
 
-    await harness.handlers.get("/api/daybook")!(secondReq, secondRes);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(secondReq, secondRes);
 
     const [secondSql, secondValues] = harness.poolQuery.mock.calls[1];
     expect(secondSql).toContain("sort_date >");
@@ -199,7 +199,7 @@ describe("ERP Daybook pagination route", () => {
     const res = { status: vi.fn(), json: vi.fn() };
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ message: "No company selected" });
@@ -272,9 +272,9 @@ describe("ERP Daybook pagination route", () => {
     };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE");
     expect(sql).toContain("payload->>'voucherType'");
     expect(sql).toContain("payload->>'containerNumber'");
     expect(sql).toContain("::numeric >=");
@@ -283,6 +283,10 @@ describe("ERP Daybook pagination route", () => {
     expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     // Admin without a cost-center filter: linked destination offloads are in the
     // combined rows, so the column rules and paging apply to them too.
+    expect(sql).toContain("'receiptJournalId', r.receipt_voucher_id");
+    expect(sql).toContain("receipt_journal.payload->>'receiptJournalId'");
+    expect(sql).toContain("receipt_journal.payload->>'companyId' = candidate.payload->>'companyId'");
+    expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     expect(sql).toContain("UNION ALL SELECT * FROM linked_offload_rows");
     expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
   });
@@ -303,7 +307,7 @@ describe("ERP Daybook pagination route", () => {
     };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
     expect(sql).toContain("LIKE");
     expect(sql).toContain("ESCAPE '\\'");
@@ -326,10 +330,10 @@ describe("ERP Daybook pagination route", () => {
     };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
     expect(sql).toContain("distinct_values AS");
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE TRUE)");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE TRUE)");
     expect(values).not.toContainEqual(["Receipt"]);
     expect(res.json).toHaveBeenCalledWith({ values: ["Offload", "Receipt", null], nextOffset: null });
   });
@@ -349,7 +353,7 @@ describe("ERP Daybook pagination route", () => {
     };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
     expect(sql).toContain("cost_center_allocations");
     expect(sql).toContain("LOWER(COALESCE(CASE WHEN row_type = 'offload'");

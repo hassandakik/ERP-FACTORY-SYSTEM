@@ -4,11 +4,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Plus, Users, DollarSign } from "lucide-react";
-import { drCrClass } from "@/lib/formatNumber";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { POSCustomersDialogSection } from "./POSCustomersDialogSection";
@@ -18,6 +16,8 @@ import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/use
 import type { POSCustomer } from "./usePOSCustomersState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { voidAsync } from "@/lib/voidAsync";
+import { CustomerBalanceRow } from "./CustomerBalanceRow";
 
 const customerColumns = defineLoadedTableColumns(
   ["name", "phone"] as const,
@@ -91,7 +91,7 @@ export default function POSCustomers() {
               <DialogTitle>{t("pos.pOSCustomers.createNewCustomer")}</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
                 <FormField
                   control={form.control}
                   name="legalName"
@@ -244,31 +244,7 @@ export default function POSCustomers() {
                   </TableHeader>
                   <TableBody>
                     {displayedCustomers.map((customer) => (
-                      <TableRow
-                        key={customer.id}
-                        className="cursor-pointer hover-elevate"
-                        onClick={() => setStatementCustomer(customer)}
-                        data-testid={`row-customer-${customer.id}`}
-                      >
-                        <TableCell className="font-medium text-sm">
-                          <span className="underline decoration-dotted underline-offset-2">{customer.legalName}</span>
-                        </TableCell>
-                        <TableCell className="text-sm hidden sm:table-cell text-muted-foreground">
-                          {customer.phone || "—"}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">
-                          {formatCashAmount(customer.balance || 0)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="secondary"
-                            className={drCrClass(customer.balanceSide || "Dr")}
-                            data-testid={`badge-balance-side-${customer.id}`}
-                          >
-                            {customer.balanceSide || "Dr"}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
+                      <CustomerBalanceRow key={customer.id} {...{ customer, setStatementCustomer, formatCashAmount }} />
                     ))}
                     {displayedCustomers.length === 0 && (
                       <TableRow>

@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { purgeUnsafeFactoryLoadingScans } from "../client/src/lib/factoryOfflineQueueSafety";
 
 describe("unsafe offline loading scan cleanup", () => {
-  const originalWindow = (globalThis as any).window;
-  const originalCustomEvent = (globalThis as any).CustomEvent;
+  const originalWindow: unknown = Reflect.get(globalThis, "window");
+  const originalCustomEvent: unknown = Reflect.get(globalThis, "CustomEvent");
 
   afterEach(() => {
-    if (originalWindow === undefined) delete (globalThis as any).window;
-    else (globalThis as any).window = originalWindow;
+    if (originalWindow === undefined) Reflect.deleteProperty(globalThis, "window");
+    else Reflect.set(globalThis, "window", originalWindow);
 
-    if (originalCustomEvent === undefined) delete (globalThis as any).CustomEvent;
-    else (globalThis as any).CustomEvent = originalCustomEvent;
+    if (originalCustomEvent === undefined) Reflect.deleteProperty(globalThis, "CustomEvent");
+    else Reflect.set(globalThis, "CustomEvent", originalCustomEvent);
   });
 
   it("removes deferred bale-allocation POSTs but preserves unrelated actions", () => {
@@ -20,16 +20,20 @@ describe("unsafe offline loading scan cleanup", () => {
       setItem: (key: string, value: string) => values.set(key, value),
     };
 
-    (globalThis as any).CustomEvent = class {
-      constructor(
-        public type: string,
-        public init?: unknown
-      ) {}
-    };
-    (globalThis as any).window = {
+    Reflect.set(
+      globalThis,
+      "CustomEvent",
+      class {
+        constructor(
+          public type: string,
+          public init?: unknown
+        ) {}
+      }
+    );
+    Reflect.set(globalThis, "window", {
       localStorage,
       dispatchEvent: () => true,
-    };
+    });
 
     localStorage.setItem(
       "erp_offline_queue",
@@ -60,7 +64,7 @@ describe("unsafe offline loading scan cleanup", () => {
 
     expect(purgeUnsafeFactoryLoadingScans()).toBe(1);
 
-    const remaining = JSON.parse(localStorage.getItem("erp_offline_queue") || "[]");
-    expect(remaining.map((item: any) => item.id)).toEqual(["safe-delete", "safe-voucher"]);
+    const remaining = JSON.parse(localStorage.getItem("erp_offline_queue") || "[]") as Array<{ id: string }>;
+    expect(remaining.map((item) => item.id)).toEqual(["safe-delete", "safe-voucher"]);
   });
 });

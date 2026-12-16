@@ -4,9 +4,11 @@ import {
   reconcileConvergenceTx,
   type ConvergenceReconciliationAdapter,
 } from "../server/services/accounting/convergence/convergenceReconciliation";
+import type { CompanyScopedReadTransaction } from "../server/services/security/transactionCompanyScope";
 
-function txStub() {
-  return { execute: vi.fn().mockResolvedValue(undefined) };
+function txStub(): CompanyScopedReadTransaction {
+  // The reconciliation itself only runs the scope statement; reads belong to the adapters.
+  return { execute: vi.fn().mockResolvedValue(undefined), select: vi.fn() };
 }
 
 function adapter(input?: Partial<ConvergenceReconciliationAdapter>): ConvergenceReconciliationAdapter {

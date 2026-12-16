@@ -10,6 +10,24 @@ import {
   type SupplierRawStock,
 } from "./CreateMixBatchDialogTypes";
 
+function supplierSourceSelection(stock: SupplierRawStock, supplierId: number, weight: number): SourceSelection {
+  const available = parseFloat(stock.remainingKg);
+  // Over-use allowed: no guard on weight > available
+
+  // Preview the persisted supplier USD rate. Negative stock must not
+  // create a zero-rate or client-supplied historical cost.
+  const costPerKg = getSupplierRate(stock);
+  return {
+    type: "supplier",
+    sourceId: supplierId,
+    label: stock.supplierName,
+    weightKg: weight,
+    costPerKg,
+    totalCost: weight * costPerKg,
+    availableKg: available,
+  };
+}
+
 export function buildCreateMixBatchDialogSourceHandlers({
   addSourceType,
   existingBatches,
@@ -72,25 +90,8 @@ export function buildCreateMixBatchDialogSourceHandlers({
     if (addSourceType === "supplier") {
       const stock = supplierStock?.find((s) => s.supplierId?.toString() === selectedSourceId);
       if (!stock || !stock.supplierId) return;
-
-      const available = parseFloat(stock.remainingKg);
-      // Over-use allowed: no guard on weight > available
-
-      // Preview the persisted supplier USD rate. Negative stock must not
-      // create a zero-rate or client-supplied historical cost.
-      const costPerKg = getSupplierRate(stock);
-      setSelectedSources((prev) => [
-        ...prev,
-        {
-          type: "supplier",
-          sourceId: stock.supplierId!,
-          label: stock.supplierName,
-          weightKg: weight,
-          costPerKg,
-          totalCost: weight * costPerKg,
-          availableKg: available,
-        },
-      ]);
+      const selection = supplierSourceSelection(stock, stock.supplierId, weight);
+      setSelectedSources((prev) => [...prev, selection]);
     } else {
       const batch = existingBatches?.find((b) => b.id.toString() === selectedSourceId);
       if (!batch) return;

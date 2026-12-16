@@ -164,7 +164,7 @@ describe("Factory invoice detail", () => {
   });
 
   it("shows the loading skeleton until the invoice arrives", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     openDetail({ api: (api) => api.get(ORDER_URL, async () => (await gate, invoice())) });
     expect(screen.queryByTestId("text-invoice-number")).toBeNull();

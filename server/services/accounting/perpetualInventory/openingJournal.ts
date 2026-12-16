@@ -17,6 +17,7 @@ import {
   rows,
   type OpeningInventoryPlan,
 } from "./planOpeningInventoryJournal";
+import { defined } from "@shared/defined";
 export {
   OpeningJournalRefusal,
   factoryGoodsInTransitAtEve,
@@ -104,6 +105,36 @@ async function assertInventoryReadyTx(tx: DbTransaction, companyId: number) {
   }
 }
 
+/** The opening journal's lines: one per planned account, then the equity balancing line. */
+function openingJournalEntries(plan: OpeningInventoryPlan, accountId: Map<string, number>, voucherId: number) {
+  // A line whose ledger balance exceeds its target credits the account.
+  const sides = (amount: string) => {
+    const value = toMoney(amount);
+    return value.isNegative()
+      ? { debitAmount: "0.00", creditAmount: value.negated().toFixed(2) }
+      : { debitAmount: value.toFixed(2), creditAmount: "0.00" };
+  };
+  const equity = toMoney(plan.total).negated().toFixed(2);
+  return [
+    ...plan.lines.map((line) => ({
+      voucherId,
+      ledgerAccountId: defined(accountId.get(line.accountCode), `${line.accountCode} system account`),
+      ...sides(line.amount),
+      narration: line.basis,
+    })),
+    ...(toMoney(equity).isZero()
+      ? []
+      : [
+          {
+            voucherId,
+            ledgerAccountId: defined(accountId.get("OPENING_BALANCE_EQUITY"), "OPENING_BALANCE_EQUITY system account"),
+            ...sides(equity),
+            narration: "Stock on hand capitalised at the cut-over",
+          },
+        ]),
+  ];
+}
+
 /**
  * Posts the opening journal and records the cut-over, in one transaction.
  * `postingReady` exists for tests; the route always passes the real flag.
@@ -180,33 +211,9 @@ export async function applyOpeningInventoryJournal(
             },
             infrastructurePostingIdentity("perpetual-inventory-opening", companyId)
           );
-          id = voucher.id;
-          // A line whose ledger balance exceeds its target credits the account.
-          const sides = (amount: string) => {
-            const value = toMoney(amount);
-            return value.isNegative()
-              ? { debitAmount: "0.00", creditAmount: value.negated().toFixed(2) }
-              : { debitAmount: value.toFixed(2), creditAmount: "0.00" };
-          };
-          const equity = toMoney(plan.total).negated().toFixed(2);
-          await tx.insert(voucherEntries).values([
-            ...plan.lines.map((line) => ({
-              voucherId: id!,
-              ledgerAccountId: accountId.get(line.accountCode)!,
-              ...sides(line.amount),
-              narration: line.basis,
-            })),
-            ...(toMoney(equity).isZero()
-              ? []
-              : [
-                  {
-                    voucherId: id,
-                    ledgerAccountId: accountId.get("OPENING_BALANCE_EQUITY")!,
-                    ...sides(equity),
-                    narration: "Stock on hand capitalised at the cut-over",
-                  },
-                ]),
-          ]);
+          const voucherId = voucher.id;
+          id = voucherId;
+          await tx.insert(voucherEntries).values(openingJournalEntries(plan, accountId, voucherId));
         }
         await tx.execute(sql`
       INSERT INTO gl_inventory_cutovers (company_id, effective_from, opening_voucher_id, opening_plan, applied_by)

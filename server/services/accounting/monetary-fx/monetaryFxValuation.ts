@@ -91,6 +91,23 @@ function openingRow(
   b.issues.push(`Opening amount on account #${row.id} has no verified native currency/base basis`);
   buckets.set(k, b);
 }
+/** Whether a line carries its native and base columns in a known original currency. */
+function entryHasCurrencyColumns(e: MonetaryEntryRow, original: string | null) {
+  return (
+    e.native_debit !== null && e.native_credit !== null && e.base_debit !== null && e.base_credit !== null && !!original
+  );
+}
+/** The bucket currency of a line and whether it is read from its native columns; null when unresolved. */
+function entryCurrencyBasis(e: MonetaryEntryRow): { complete: boolean; code: string } | null {
+  const original = e.transaction_currency ? fxCurrency(e.transaction_currency) : null;
+  const voucher = fxCurrency(e.voucher_currency || "USD");
+  const complete = entryHasCurrencyColumns(e, original);
+  // A USD voucher header is not sufficient evidence for a partially
+  // populated foreign-currency line. Mark it unresolved rather than
+  // silently treating mixed columns as a historical USD transaction.
+  if (!complete && (voucher !== "USD" || (original !== null && original !== "USD"))) return null;
+  return { complete, code: complete && original ? original : "USD" };
+}
 export async function monetaryAccountValuationTx(
   tx: DbTransaction,
   input: {
@@ -147,18 +164,8 @@ export async function monetaryAccountValuationTx(
   const buckets = new Map<string, { native: Decimal; historical: Decimal; issues: string[] }>();
   for (const a of accounts) openingRow(a, buckets);
   for (const e of entries) {
-    const original = e.transaction_currency ? fxCurrency(e.transaction_currency) : null;
-    const voucher = fxCurrency(e.voucher_currency || "USD");
-    const complete =
-      e.native_debit !== null &&
-      e.native_credit !== null &&
-      e.base_debit !== null &&
-      e.base_credit !== null &&
-      !!original;
-    // A USD voucher header is not sufficient evidence for a partially
-    // populated foreign-currency line. Mark it unresolved rather than
-    // silently treating mixed columns as a historical USD transaction.
-    if (!complete && (voucher !== "USD" || (original !== null && original !== "USD"))) {
+    const basis = entryCurrencyBasis(e);
+    if (!basis) {
       const b = buckets.get("UNRESOLVED") ?? {
         native: new Decimal(0),
         historical: new Decimal(0),
@@ -168,7 +175,7 @@ export async function monetaryAccountValuationTx(
       buckets.set("UNRESOLVED", b);
       continue;
     }
-    const code = complete ? original! : "USD";
+    const { complete, code } = basis;
     const b = buckets.get(code) ?? { native: new Decimal(0), historical: new Decimal(0), issues: [] };
     const native = complete
       ? dec(e.native_debit).minus(dec(e.native_credit))
@@ -189,7 +196,7 @@ export async function monetaryAccountValuationTx(
     const verified = !!rate && issues.length === 0;
     // Preserve the exact stored USD->foreign rate: never multiply by a
     // presentation-rounded reciprocal for large CFA/CDF balances.
-    const translated = verified ? dec(translateMonetaryAmount(entry.native.toFixed(), rate!)) : null;
+    const translated = verified && rate ? dec(translateMonetaryAmount(entry.native.toFixed(), rate)) : null;
     result.push({
       currency: code,
       nativeBalance: fmt(entry.native),

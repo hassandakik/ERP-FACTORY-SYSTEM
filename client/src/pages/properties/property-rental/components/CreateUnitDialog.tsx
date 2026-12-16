@@ -47,7 +47,7 @@ export function CreateUnitDialog({
     mutationFn: (values: UnitValues) => apiRequest("POST", apiBase + "/units", { ...values, unitType }),
     onSuccess: () => {
       toast({ title: "Unit created" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
       onClose();
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),

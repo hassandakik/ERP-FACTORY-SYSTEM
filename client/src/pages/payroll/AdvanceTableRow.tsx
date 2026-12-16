@@ -10,6 +10,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AdvanceTableRow({
   advance,
@@ -96,13 +97,13 @@ export function AdvanceTableRow({
               size="icon"
               variant="ghost"
               className="text-destructive"
-              onClick={async () => {
+              onClick={voidAsync(async () => {
                 if (
                   await confirmAction({ title: "Are you sure you want to delete this advance?", tone: "destructive" })
                 ) {
                   deleteAdvanceMutation.mutate(advance.id);
                 }
-              }}
+              })}
               disabled={deleteAdvanceMutation.isPending}
               data-testid={`button-delete-advance-${advance.id}`}
             >

@@ -20,16 +20,15 @@
  * The map is filed under the PC's record key when the PC sends one, so an
  * entry one person makes on a PC can name a customer another made there.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createCustomerTx } from "../routes/customers/customerService";
 import { CustomerRouteError } from "../routes/customers/customerErrors";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_CUSTOMER_DUPLICATE_CONFLICT, type Phase9CustomerCreateFields } from "./customerCreateEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -150,7 +149,7 @@ async function apply(
     }
   }
 
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   const { ledgerAccountId, ...fields } = p.customer;
   let created: schema.Customer;
   try {

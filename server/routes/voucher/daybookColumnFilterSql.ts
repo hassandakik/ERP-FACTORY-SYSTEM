@@ -7,6 +7,7 @@ import {
   type DaybookColumnField,
 } from "@shared/daybookColumnHeaders";
 import type { DaybookBind } from "./daybookPaginationQueries";
+import { defined } from "@shared/defined";
 
 const expressions: Record<DaybookColumnField, string> = {
   date: "sort_date::text",
@@ -49,7 +50,8 @@ function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bin
   }
   const cast = daybookColumnKinds[field] === "number" ? `NULLIF(${expression}, '')::numeric` : expression;
   const first = bind(condition.value);
-  if (condition.operator === "between") return `${cast} BETWEEN ${first} AND ${bind(condition.end!)}`;
+  if (condition.operator === "between")
+    return `${cast} BETWEEN ${first} AND ${bind(defined(condition.end, "between upper bound"))}`;
   const operators = { equals: "=", gte: ">=", lte: "<=", gt: ">", lt: "<" } as const;
   if (condition.operator === "contains") throw new Error("Invalid numeric or date condition");
   const operator = operators[condition.operator];

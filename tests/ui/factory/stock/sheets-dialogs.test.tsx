@@ -10,7 +10,7 @@ import { SHEETS_URL, openSheets, stockRow } from "./sheetsFixtures";
 
 /** Pack and piece counts are numeric text fields; the notes field is a plain textbox. */
 function numberFields(box: ReturnType<typeof within>) {
-  return box.getAllByRole("textbox").filter((element) => element.hasAttribute("inputmode"));
+  return box.getAllByRole("textbox").filter((element: HTMLElement) => element.hasAttribute("inputmode"));
 }
 
 async function openDialog(page: RenderedPage, button: string) {

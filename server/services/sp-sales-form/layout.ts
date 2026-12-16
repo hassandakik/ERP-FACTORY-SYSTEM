@@ -54,7 +54,7 @@ export function dateStr(d: Date): string {
 export function isFormula(cell: ExcelJS.Cell): boolean {
   if (cell.value === null || cell.value === undefined) return false;
   if (typeof cell.value !== "object") return false;
-  const v = cell.value as unknown as Record<string, unknown>;
+  const v = cell.value;
   return "formula" in v || "sharedFormula" in v;
 }
 

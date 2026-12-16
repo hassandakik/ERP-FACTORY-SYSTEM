@@ -4,7 +4,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { salesReportDetailColumns } from "./salesReportDetailColumns";
 import { useQuery } from "@tanstack/react-query";
-import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -12,23 +11,7 @@ import type { PLBasis, PLFilter, SalesReportItem } from "./types";
 import { LOCATION_PALETTE } from "./utils";
 import { projectSalesReportItemToZmw } from "./projectSalesReportItemToZmw";
 import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
-import { apiGetFresh } from "@/lib/api/request";
-
-/** The company's sales report rows, read through the pipeline and checked against the company it was asked for. */
-async function loadSalesReport(apiUrl: string, signal: AbortSignal): Promise<SalesReportItem[]> {
-  const scope = captureCompanyReadSnapshot();
-  const result = await apiGetFresh(
-    apiUrl,
-    (status) =>
-      status === 403
-        ? "Sales financial report is restricted for your account or location."
-        : "Failed to load sales report",
-    { signal }
-  );
-  assertCompanyReadSnapshot(scope);
-  if (!Array.isArray(result)) throw new Error("Invalid sales report response");
-  return result;
-}
+import { loadSalesReport } from "./loadSalesReport";
 
 /**
  * A failed refresh withholds the report (an authorization refusal, a company
@@ -129,7 +112,8 @@ export function useSalesReportDetailModel() {
         Number.isFinite(Number(item.voucherExchangeRate)) &&
         Number(item.voucherExchangeRate) > 0
     );
-  const showZmw = selectedCurrency === "ZMW" && (validRate || allLocked);
+  const canConvertZmw = () => selectedCurrency === "ZMW" && (validRate || allLocked);
+  const showZmw = canConvertZmw();
   const formatAmount = showZmw ? formatAmountRaw : formatBaseAmount;
   const items = showZmw ? baseItems.map((item) => projectSalesReportItemToZmw(item, rate)) : baseItems;
   const hasUnverifiedZmw =
@@ -197,23 +181,8 @@ export function useSalesReportDetailModel() {
   };
 
   // Compute unique customer name(s) for credit sale badge
-  const creditCustomerNames =
-    isCreditSaleParam === "true"
-      ? [
-          ...new Set(
-            filteredItems
-              .map((item) => item.customerName)
-              .filter((n): n is string => !!n)
-              .map((n) => n.replace(/ - Customer Account$/i, "").trim())
-          ),
-        ]
-      : [];
-  const creditCustomerLabel =
-    creditCustomerNames.length === 1
-      ? creditCustomerNames[0]
-      : creditCustomerNames.length > 1
-        ? `${creditCustomerNames.length} customers`
-        : null;
+  const creditCustomerNames = buildCreditCustomerNames(isCreditSaleParam, filteredItems);
+  const creditCustomerLabel = buildCreditCustomerLabel(creditCustomerNames);
 
   const totalQty = filteredItems.reduce((sum, item) => sum + parseFloat(item.quantity), 0);
   const totalSales = filteredItems.reduce((sum, item) => sum + parseFloat(item.totalSales || "0"), 0);
@@ -242,14 +211,12 @@ export function useSalesReportDetailModel() {
     });
   };
 
+  const profitFilters = { plFilter, setPlFilter, plBasis, setPlBasis };
   return {
     handleBack,
     formatAmount,
     hasUnverifiedZmw,
-    plFilter,
-    setPlFilter,
-    plBasis,
-    setPlBasis,
+    ...profitFilters,
     expandedItems,
     setExpandedItems,
     expandedLocations,
@@ -293,4 +260,25 @@ export function useSalesReportDetailModel() {
     lineRules,
     toggleVoucher,
   };
+}
+
+function buildCreditCustomerNames(isCreditSaleParam: string | null, filteredItems: SalesReportItem[]) {
+  return isCreditSaleParam === "true"
+    ? [
+        ...new Set(
+          filteredItems
+            .map((item) => item.customerName)
+            .filter((n): n is string => !!n)
+            .map((n) => n.replace(/ - Customer Account$/i, "").trim())
+        ),
+      ]
+    : [];
+}
+
+function buildCreditCustomerLabel(creditCustomerNames: string[]) {
+  return creditCustomerNames.length === 1
+    ? creditCustomerNames[0]
+    : creditCustomerNames.length > 1
+      ? `${creditCustomerNames.length} customers`
+      : null;
 }

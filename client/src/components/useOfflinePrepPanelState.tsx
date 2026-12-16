@@ -16,6 +16,7 @@ import {
   unlockVerifiedOfflineReadVault,
 } from "@/lib/offline/offlineReadCache";
 import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/scopedOfflinePrep";
+import { voidAsync } from "@/lib/voidAsync";
 
 import { prepareSavedWorkspaceAssets } from "@/lib/offline/prepareSavedWorkspaceAssets";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
@@ -73,13 +74,14 @@ export function useOfflinePrepPanelState() {
 
   useEffect(() => {
     void loadReadiness();
-    window.addEventListener("erp:offline-read-scope-verified", loadReadiness);
-    window.addEventListener("erp:offline-core-refreshed", loadReadiness);
-    window.addEventListener("erp:offline-vault-state-changed", loadReadiness);
+    const onScopeVerified = voidAsync(loadReadiness);
+    window.addEventListener("erp:offline-read-scope-verified", onScopeVerified);
+    window.addEventListener("erp:offline-core-refreshed", onScopeVerified);
+    window.addEventListener("erp:offline-vault-state-changed", onScopeVerified);
     return () => {
-      window.removeEventListener("erp:offline-read-scope-verified", loadReadiness);
-      window.removeEventListener("erp:offline-core-refreshed", loadReadiness);
-      window.removeEventListener("erp:offline-vault-state-changed", loadReadiness);
+      window.removeEventListener("erp:offline-read-scope-verified", onScopeVerified);
+      window.removeEventListener("erp:offline-core-refreshed", onScopeVerified);
+      window.removeEventListener("erp:offline-vault-state-changed", onScopeVerified);
     };
   }, [loadReadiness]);
 
@@ -168,13 +170,7 @@ export function useOfflinePrepPanelState() {
 
   // Summarise readiness
   const statusBadge = () => {
-    if (running)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          Preparing…
-        </Badge>
-      );
+    if (running) return renderBadge();
     if (!readiness || readiness.preparedAt === null)
       return (
         <Badge variant="outline" className="gap-1 text-muted-foreground">
@@ -230,4 +226,13 @@ export function useOfflinePrepPanelState() {
     preparationLedger,
     statusBadge,
   };
+}
+
+function renderBadge() {
+  return (
+    <Badge variant="outline" className="gap-1">
+      <Loader2 className="h-3 w-3 animate-spin" />
+      Preparing…
+    </Badge>
+  );
 }

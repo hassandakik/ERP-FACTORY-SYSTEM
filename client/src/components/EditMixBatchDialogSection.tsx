@@ -9,6 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import type { SupplierRawStock } from "./CreateMixBatchDialogTypes";
+
+function hasSupplierId(stock: SupplierRawStock): stock is SupplierRawStock & { supplierId: number } {
+  return stock.supplierId !== null;
+}
 
 export function EditMixBatchDialogSection({
   addSourceType,
@@ -84,8 +89,8 @@ export function EditMixBatchDialogSection({
               <SelectValue placeholder="Select supplier" />
             </SelectTrigger>
             <SelectContent>
-              {availableSuppliers?.map((stock) => (
-                <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
+              {availableSuppliers?.filter(hasSupplierId).map((stock) => (
+                <SelectItem key={stock.supplierId} value={stock.supplierId.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
                   {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}/kg)
                 </SelectItem>

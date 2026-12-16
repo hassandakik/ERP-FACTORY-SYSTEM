@@ -3,8 +3,12 @@ import type Decimal from "decimal.js";
 
 import type { DbTransaction } from "../../../db";
 import type { findFactoryFxRateOnOrBefore } from "../../factory/factoryFxRateOnDate";
-import { postFactoryVoucherTx, type FactoryVoucherLine } from "../../factory/factory-voucher-posting/factoryVoucherPosting";
+import {
+  postFactoryVoucherTx,
+  type FactoryVoucherLine,
+} from "../../factory/factory-voucher-posting/factoryVoucherPosting";
 import { postLinkedJournalTx, type LinkedJournalLine } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 export const FACTORY_INVOICE_SOURCE = "perpetual-factory-invoice";
 
@@ -50,13 +54,13 @@ export async function postFactoryInvoiceJournalTx(
   const costLines: LinkedJournalLine[] = postInventoryCost
     ? [
         {
-          ledgerAccountId: accounts.get("COGS")!,
+          ledgerAccountId: defined(accounts.get("COGS"), "COGS system account"),
           debit: cogs,
           credit: zero,
           narration: ["Cost of bales sold", invoice].join(" - "),
         },
         {
-          ledgerAccountId: accounts.get("FACTORY_FINISHED_GOODS")!,
+          ledgerAccountId: defined(accounts.get("FACTORY_FINISHED_GOODS"), "FACTORY_FINISHED_GOODS system account"),
           debit: zero,
           credit: cogs,
           narration: ["Bales invoiced", invoice].join(" - "),

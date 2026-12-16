@@ -19,6 +19,7 @@ import type {
   StockInSalesReportMetrics,
   StockInSalesReportRow,
 } from "./stockInSalesReportService";
+import { defined } from "@shared/defined";
 
 export interface StockInSalesComparisonSideFilters {
   locationId: number;
@@ -174,13 +175,16 @@ export function addItemFilters(
   }
   if (filters.search) {
     conditions.push(
-      or(
-        punctuationInsensitiveSearch(stockItems.code, filters.search),
-        punctuationInsensitiveSearch(stockItems.name, filters.search),
-        punctuationInsensitiveSearch(stockGroups.name, filters.search),
-        punctuationInsensitiveSearch(locations.name, filters.search),
-        ...extraSearchConditions
-      )!
+      defined(
+        or(
+          punctuationInsensitiveSearch(stockItems.code, filters.search),
+          punctuationInsensitiveSearch(stockItems.name, filters.search),
+          punctuationInsensitiveSearch(stockGroups.name, filters.search),
+          punctuationInsensitiveSearch(locations.name, filters.search),
+          ...extraSearchConditions
+        ),
+        "search condition"
+      )
     );
   }
 }

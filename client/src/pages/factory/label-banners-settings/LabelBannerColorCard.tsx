@@ -3,52 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Upload, Download, RotateCcw, CheckCircle, Pencil, Trash2, X, Check } from "lucide-react";
+import { Loader2, Upload, Download, RotateCcw, CheckCircle, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getLabelBannerImageUrl } from "@/lib/labelHtmlHelpers";
 import { fetchLabelBannerImage } from "@/lib/labelBannerDownload";
-import type { useLabelBannersSettingsState } from "./useLabelBannersSettingsState";
-
-type BannerState = ReturnType<typeof useLabelBannersSettingsState>;
-type BannerColor = BannerState["colors"][number];
-
-function BannerEditActions({
-  c,
-  state,
-}: {
-  c: BannerColor;
-  state: Pick<BannerState, "editMutation" | "editLabel" | "editColorHex" | "setEditingSlug">;
-}) {
-  const { editMutation, editLabel, editColorHex, setEditingSlug } = state;
-  return (
-    <>
-      <Button
-        aria-label="Save"
-        size="icon"
-        variant="ghost"
-        className="h-7 w-7"
-        onClick={() => editMutation.mutate({ slug: c.slug, label: editLabel, colorHex: editColorHex })}
-        disabled={editMutation.isPending}
-        data-testid={`button-save-edit-${c.slug}`}
-      >
-        {editMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-      </Button>
-      <Button
-        aria-label="Cancel"
-        size="icon"
-        variant="ghost"
-        className="h-7 w-7"
-        onClick={() => setEditingSlug(null)}
-        data-testid={`button-cancel-edit-${c.slug}`}
-      >
-        <X className="h-3.5 w-3.5" />
-      </Button>
-    </>
-  );
-}
+import { voidAsync } from "@/lib/voidAsync";
+import { type BannerState, type BannerColor, BannerEditActions } from "./BannerEditActions";
 
 function BannerViewActions({ c, state }: { c: BannerColor; state: Pick<BannerState, "startEdit" | "deleteMutation"> }) {
   const { startEdit, deleteMutation } = state;
@@ -70,14 +33,14 @@ function BannerViewActions({ c, state }: { c: BannerColor; state: Pick<BannerSta
           size="icon"
           variant="ghost"
           className="h-7 w-7 text-destructive"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             const confirmed = await confirmAction({
               title: "Delete this label banner?",
               confirmText: "Delete",
               tone: "destructive",
             });
             if (confirmed) deleteMutation.mutate(c.slug);
-          }}
+          })}
           disabled={deleteMutation.isPending}
           data-testid={`button-delete-${c.slug}`}
         >
@@ -194,7 +157,7 @@ function BannerDownloadButton({ c, disabled }: { c: BannerColor; disabled: boole
       size="sm"
       variant="outline"
       disabled={disabled || downloading || !c.hasCustom}
-      onClick={handleDownload}
+      onClick={voidAsync(handleDownload)}
       data-testid={`button-download-banner-${c.slug}`}
     >
       {downloading ? (
@@ -257,7 +220,7 @@ function BannerUploadControls({
           size="sm"
           variant="ghost"
           disabled={isBusy}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               await confirmAction({
                 title: "Remove uploaded banner image?",
@@ -267,7 +230,7 @@ function BannerUploadControls({
             ) {
               revertMutation.mutate(c.slug);
             }
-          }}
+          })}
           data-testid={`button-revert-banner-${c.slug}`}
         >
           {isReverting ? (

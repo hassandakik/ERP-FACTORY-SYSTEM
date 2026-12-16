@@ -23,8 +23,17 @@ const sale = (id: number, customerName: string | null, status = "POSTED", curren
   currencyCode,
 });
 
-const modelWith = (sales: PosSale[], salesComplete: boolean) =>
-  ({ showHistory: true, sales, salesComplete, salesLoading: false, setVoidId: vi.fn() }) as unknown as FactoryPosModel;
+const modelWith = (sales: PosSale[], salesComplete: boolean) => {
+  // Only what the history table reads.
+  const model: Pick<FactoryPosModel, "showHistory" | "sales" | "salesComplete" | "salesLoading" | "setVoidId"> = {
+    showHistory: true,
+    sales,
+    salesComplete,
+    salesLoading: false,
+    setVoidId: vi.fn(),
+  };
+  return model as FactoryPosModel;
+};
 
 describe("loadFactoryPosSalesHistory", () => {
   it("reads pages until hasMore is false and drops rows repeated across pages", async () => {

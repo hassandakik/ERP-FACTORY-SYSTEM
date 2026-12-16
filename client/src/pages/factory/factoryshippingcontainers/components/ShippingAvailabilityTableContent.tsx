@@ -6,6 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Archive, Check, Trash2, X } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** Accessible name and test id of an availability input or button. */
 const named = (label: string, testId: string) => ({ "aria-label": label, "data-testid": testId });
@@ -154,10 +155,10 @@ export function ShippingAvailabilityTableContent({
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={async (e) => {
+                    onClick={voidAsync(async (e) => {
                       e.stopPropagation();
                       if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
-                    }}
+                    })}
                     disabled={deleteMutation.isPending}
                     {...named("Delete", `button-avail-delete-${row.id}`)}
                   >

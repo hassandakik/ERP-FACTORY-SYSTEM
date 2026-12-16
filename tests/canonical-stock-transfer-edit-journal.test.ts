@@ -19,6 +19,7 @@ import request from "supertest";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "cantxedit";
 
@@ -49,7 +50,7 @@ async function transferJournalRows(transferId: number): Promise<JournalRow[]> {
 function revisionOf(key: string): number {
   const match = key.match(/:rev(\d+):/);
   expect(match, `${key} carries no revision`).not.toBeNull();
-  return Number(match![1]);
+  return Number(defined(match, "match")[1]);
 }
 
 async function inventoryQuantity(locationId: number, stockItemId: number): Promise<number> {
@@ -248,7 +249,7 @@ describe("stock transfer edit journal", () => {
 
     // Both halves of one edit carry the same revision, so the pair reads back as
     // a single event rather than two movements that happen to be adjacent.
-    expect(revisionOf(reverseKey!)).toBe(revisionOf(issueKey!));
+    expect(revisionOf(defined(reverseKey, "reverseKey"))).toBe(revisionOf(defined(issueKey, "issueKey")));
   });
 
   it("reverses the quantity the transfer originally moved, not the edited one", async () => {

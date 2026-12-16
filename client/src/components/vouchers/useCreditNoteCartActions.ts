@@ -126,7 +126,7 @@ export function useCreditNoteCartActions({
     onSuccess: (data) => {
       toast({ title: "Created", description: data.message || "Credit/Debit note created successfully" });
       resetForm();
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
     },
     onError: (error: ClientErrorLike) => {
@@ -160,9 +160,9 @@ export function useCreditNoteCartActions({
       toast({ title: "Updated", description: data.message || "Credit/Debit note updated successfully" });
       resetForm();
       window.history.pushState({}, "", "/vouchers?tab=credit-note");
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       invalidateLocationInventoryQueries(selectedLocationId);
-      queryClient.invalidateQueries({ queryKey: [`/api/credit-notes/${editingVoucherId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/credit-notes/${editingVoucherId}`] });
     },
     onError: (error: ClientErrorLike) => {
       if (error?._handledGlobally) return;

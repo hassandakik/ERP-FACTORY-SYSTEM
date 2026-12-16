@@ -3,6 +3,7 @@
  * against the saved order and posts it with the updated lines, and the
  * Revision History panel lists, flags and deletes recorded revisions.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { FakeApi } from "../fakeApi";
 import { respond } from "../pageHarness";
@@ -150,19 +151,19 @@ describe("Revision History", () => {
     await page.user.click(await screen.findByText("Revision History"));
     expect(await screen.findByText("Rev 1")).toBeInTheDocument();
     expect(screen.getByText('"Shop sold 2 bales"')).toBeInTheDocument();
-    const shirts = screen
-      .getAllByText("Shirts")
-      .find((cell) => cell.tagName === "TD")!
-      .closest("tr") as HTMLElement;
+    const shirts = defined(
+      screen.getAllByText("Shirts").find((cell) => cell.tagName === "TD"),
+      "...find((cell) => cell.tagName === 'TD')"
+    ).closest("tr") as HTMLElement;
     expect(
       within(shirts)
         .getAllByRole("cell")
         .map((cell) => cell.textContent)
     ).toEqual(["Shirts", "Yard", "12", "-2", "10"]);
-    const shoes = screen
-      .getAllByText("Shoes")
-      .find((cell) => cell.tagName === "TD")!
-      .closest("tr") as HTMLElement;
+    const shoes = defined(
+      screen.getAllByText("Shoes").find((cell) => cell.tagName === "TD"),
+      "...find((cell) => cell.tagName === 'TD')"
+    ).closest("tr") as HTMLElement;
     expect(
       within(shoes)
         .getAllByRole("cell")

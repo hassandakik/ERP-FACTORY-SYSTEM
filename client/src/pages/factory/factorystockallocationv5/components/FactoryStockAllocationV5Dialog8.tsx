@@ -10,6 +10,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import type { useFactoryStockAllocationV5Model } from "../useFactoryStockAllocationV5Model";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useFactoryStockAllocationV5Model>;
 export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
@@ -111,7 +112,7 @@ export function FactoryStockAllocationV5Dialog8({ model }: { model: Model }) {
             Cancel
           </Button>
           <Button
-            onClick={handleExportExcel}
+            onClick={voidAsync(handleExportExcel)}
             disabled={!exportIncludePositive && !exportIncludeNegative && !exportIncludeZero}
             data-testid="button-export-confirm"
           >

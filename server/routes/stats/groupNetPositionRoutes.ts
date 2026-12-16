@@ -5,12 +5,10 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { _getCached, _setCached } from "../../services/shared/ttlCache";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import {
-  calculateGroupNetPosition,
-  GroupHistoricalCurrencyError,
-} from "../../helpers/groupNetPosition";
+import { calculateGroupNetPosition, GroupHistoricalCurrencyError } from "../../helpers/groupNetPosition";
 import { generateGroupNetPositionExcel } from "../../helpers/generateGroupNetPositionExcel";
 import { describeExportJob, ExportJobLimitError, startExportJob } from "../../lib/exportWorker/exportJobs";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -104,7 +102,7 @@ export function registerGroupNetPositionRoutes(app: Express) {
       // open while every member company is calculated.
       if (String(req.query.async || "") === "1") {
         const job = startExportJob({
-          userId: req.session.userId!,
+          userId: getSessionUserId(req),
           label: "group-net-position",
           fileName,
           contentType: XLSX_CONTENT_TYPE,

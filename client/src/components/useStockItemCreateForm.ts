@@ -93,8 +93,8 @@ export function useStockItemCreateForm(
       return await apiRequest("POST", API.stockItems.list.path, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Stock Item Created",
         description: "The stock item has been created successfully.",

@@ -1,3 +1,4 @@
+import { usePositionStatement } from "@/hooks/use-position-statement";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { historicalLedgerExportColumns } from "@/lib/historicalLedgerExportColumns";
 // Extracted from ./Suppliers.tsx to keep that module under the source-size cap.
@@ -30,6 +31,13 @@ import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabFo
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";
+
+function useSupplierDirectory(companyId: number | undefined) {
+  return useQuery<SupplierWithStats[]>({
+    queryKey: erpCompanyDataKey("/api/suppliers/stats", companyId),
+    enabled: companyId != null,
+  });
+}
 
 export function useSuppliersState() {
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierWithStats | null>(null);
@@ -103,15 +111,7 @@ export function useSuppliersState() {
     const path = tabName ? `/vouchers?edit=${txn.voucherId}&tab=${tabName}` : `/voucher-detail/${txn.voucherId}`;
     await navigateToCompanyRecord(txn.companyId, path);
   };
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<SupplierWithStats[]>({
-    queryKey: erpCompanyDataKey("/api/suppliers/stats", selectedCompany?.id),
-    enabled: selectedCompany?.id != null,
-  });
+  const { data: suppliers = [], isLoading, isError, refetch } = useSupplierDirectory(selectedCompany?.id);
 
   const { data: companies = [] } = useQuery<Company[]>({
     queryKey: [API.companies.list.path],
@@ -153,6 +153,12 @@ export function useSuppliersState() {
     setDialogTab("transactions");
     setDateFilter("all");
   };
+
+  usePositionStatement(selectedCompany?.id, suppliers, (supplier) => {
+    handleSupplierClick(supplier);
+    setCompanyFilter(String(selectedCompany?.id));
+    setHidePayments(false);
+  });
 
   const handleCloseDialog = () => {
     setSelectedSupplier(null);

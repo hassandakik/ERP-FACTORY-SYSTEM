@@ -1,6 +1,27 @@
 import { fetchSalesData } from "./dataFetchers";
 import { InvEntry, ItemRow } from "./types";
 
+function emptyItemRow(id: number, code: string, name: string, group: string, uom: string): ItemRow {
+  return {
+    stockItemId: id,
+    itemCode: code,
+    itemName: name,
+    groupName: group,
+    itemUom: uom,
+    openQty: 0,
+    openRate: 0,
+    openValue: 0,
+    salesByDate: new Map(),
+    closeQty: 0,
+    closeRate: 0,
+    closeValue: 0,
+    totalQty: 0,
+    totalSales: 0,
+    totalCost: 0,
+    avgMonthlyQty: 0,
+  };
+}
+
 // ── Build item registry ───────────────────────────────────────────────────────
 export function buildItemRegistry(
   openMap: Map<number, InvEntry>,
@@ -11,27 +32,11 @@ export function buildItemRegistry(
   const registry = new Map<number, ItemRow>();
 
   function ensure(id: number, code: string, name: string, group: string, uom: string): ItemRow {
-    if (!registry.has(id)) {
-      registry.set(id, {
-        stockItemId: id,
-        itemCode: code,
-        itemName: name,
-        groupName: group,
-        itemUom: uom,
-        openQty: 0,
-        openRate: 0,
-        openValue: 0,
-        salesByDate: new Map(),
-        closeQty: 0,
-        closeRate: 0,
-        closeValue: 0,
-        totalQty: 0,
-        totalSales: 0,
-        totalCost: 0,
-        avgMonthlyQty: 0,
-      });
+    let row = registry.get(id);
+    if (!row) {
+      row = emptyItemRow(id, code, name, group, uom);
+      registry.set(id, row);
     }
-    const row = registry.get(id)!;
     if (!row.itemCode && code) row.itemCode = code;
     if (!row.itemName && name) row.itemName = name;
     if (!row.groupName && group) row.groupName = group;

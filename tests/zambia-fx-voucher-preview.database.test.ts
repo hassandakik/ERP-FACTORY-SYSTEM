@@ -14,6 +14,7 @@ import { runInCompanyPostingScope } from "../server/services/accounting/schedule
 import { getManualFxCorrectionPreflight } from "../server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight";
 import { postFxRevaluation } from "../server/services/accounting/fxRevaluationPosting";
 import { findLegacyManualFxConflicts } from "../server/services/accounting/shared/legacyManualFxGuard";
+import { defined } from "@shared/defined";
 
 const databaseDescribe = process.env.CI === "true" && Boolean(process.env.DATABASE_URL) ? describe : describe.skip;
 const unique = `fxp3${process.pid}${Date.now().toString(36)}`;
@@ -77,8 +78,8 @@ async function createVoucher(
           foreign ? "ZMW" : "USD",
           foreign ? (line.nativeDebit ?? "0") : line.debit,
           foreign ? (line.nativeCredit ?? "0") : line.credit,
-          foreign ? new Decimal(line.nativeDebit ?? "0").div(line.rate!).toFixed(6) : line.debit,
-          foreign ? new Decimal(line.nativeCredit ?? "0").div(line.rate!).toFixed(6) : line.credit,
+          foreign ? new Decimal(line.nativeDebit ?? "0").div(defined(line.rate, "line.rate")).toFixed(6) : line.debit,
+          foreign ? new Decimal(line.nativeCredit ?? "0").div(defined(line.rate, "line.rate")).toFixed(6) : line.credit,
           foreign ? line.rate : "1",
           foreign ? "TRANSACTION_PER_BASE" : "IDENTITY",
         ]

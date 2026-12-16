@@ -8,7 +8,7 @@ import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/
  * All matched payments use confirmMirroredPayment's existing atomic, audited,
  * idempotent two-company journal (never post the ordinary voucher first).
  */
-import type { Express, Response, NextFunction } from "express";
+import type { Express, NextFunction, Response } from "express";
 import {
   DUPLICATE_TRANSFER_REFERENCE,
   isDuplicateTransferReference,
@@ -19,14 +19,16 @@ import { vouchers } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { db } from "../../db";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
+import type { HttpErrorResponse } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
 import { NormalVoucherMirrorError } from "../../services/intercompany/normalVoucherMatching";
 import { confirmMirroredPayment } from "../../services/intercompany/paymentSync";
 import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
-import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
+import { voucherPreviewInput } from "./voucherPreviewInput";
 
 const cash = z.object({ type: z.enum(["bank", "cash"]), id: z.number().int().positive() }).strict();
 const allocation = z
@@ -66,28 +68,7 @@ const ordinary = z
   })
   .passthrough();
 
-// The strict form of `ordinary`: what the voucher form's live match check sends.
-const voucherPreviewInput = {
-  query: emptyQuery,
-  body: z.strictObject({
-    voucherType: z.enum(["Payment", "Receipt"]),
-    // The posting body's date may come along with a preview; the match ignores it.
-    voucherDate: z.string().optional(),
-    paymentAccountType: z.string().min(1),
-    paymentAccountId: z.number().int().positive(),
-    entries: z
-      .array(
-        z.strictObject({
-          accountType: z.string().min(1),
-          accountId: z.number().int().positive(),
-          amount: z.union([z.string(), z.number()]).optional(),
-        })
-      )
-      .min(1),
-  }),
-} satisfies RequestSchemas;
-
-export function fail(res: Response, error: unknown) {
+export function fail(res: HttpErrorResponse, error: unknown) {
   if (error instanceof NormalVoucherMirrorError || error instanceof IntercompanyEditError) {
     return res.status(error.status).json({ code: error.code, message: error.message });
   }
@@ -110,33 +91,26 @@ export function fail(res: Response, error: unknown) {
   });
 }
 
+/** Saves a linked transport edit; an unexpected failure is a reconciliation refusal with nothing saved. */
+async function respondToTransportEdit(res: Response, edit: () => Promise<unknown>, voucherId: number) {
+  try {
+    return res.json(await edit());
+  } catch (error) {
+    if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error))
+      throw error;
+    logger.error("Transport revaluation failed", { voucherId, error });
+    return res.status(409).json({
+      code: "TRANSPORT_RECONCILIATION",
+      message:
+        "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
+    });
+  }
+}
+
 export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
   // Read-only match resolves the partner automatically from the selected
   // account, never from an editable client relationship selector.
-  app.post(
-    "/api/intercompany-container-trading/payments/voucher-preview",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(voucherPreviewInput),
-    async (req, res) => {
-      try {
-        const { identity, match } = await inspect(req, "preview");
-        if (!match) return res.json({ matched: false });
-        const setup = await getPairPaymentSetup(match.relationshipId, identity);
-        const counterpartCompanyId =
-          match.role === "source-receipt" ? match.destinationCompanyId : match.sourceCompanyId;
-        return res.json({
-          matched: true,
-          match,
-          counterpartCashAccounts: setup.cashAccounts.filter((account) => account.companyId === counterpartCompanyId),
-          purchaseOrders: setup.purchaseOrders,
-          creditTotal: setup.credits,
-        });
-      } catch (error) {
-        return fail(res, error);
-      }
-    }
-  );
+  registerTradePaymentPreview(app);
 
   // This middleware must be registered before both ordinary create handlers.
   app.post("/api/vouchers/payment-receipt", requireAuth, requireNonPOS, async (req, res, next: NextFunction) => {
@@ -264,16 +238,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
               "Edit this receipt in its receiving company online.",
               403
             );
-          try {
-            return res.json(await editLinkedTransport(access, voucherId, req.body));
-          } catch (error) {
-            if (error instanceof NormalVoucherMirrorError || error instanceof z.ZodError || closedPeriodErrorResponse(error)) throw error;
-            logger.error("Transport revaluation failed", { voucherId, error });
-            return res.status(409).json({
-              code: "TRANSPORT_RECONCILIATION",
-              message: "Could not reconcile this offload with its stock history. Check for reversed sales, adjustments or shortages. No changes were saved.",
-            });
-          }
+          return respondToTransportEdit(res, () => editLinkedTransport(access, voucherId, req.body), voucherId);
         }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_IMMUTABLE",
@@ -295,4 +260,31 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       return fail(res, error);
     }
   });
+}
+
+function registerTradePaymentPreview(app: Express) {
+  app.post(
+    "/api/intercompany-container-trading/payments/voucher-preview",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(voucherPreviewInput),
+    async (req, res) => {
+      try {
+        const { identity, match } = await inspect(req, "preview");
+        if (!match) return res.json({ matched: false });
+        const setup = await getPairPaymentSetup(match.relationshipId, identity);
+        const counterpartCompanyId =
+          match.role === "source-receipt" ? match.destinationCompanyId : match.sourceCompanyId;
+        return res.json({
+          matched: true,
+          match,
+          counterpartCashAccounts: setup.cashAccounts.filter((account) => account.companyId === counterpartCompanyId),
+          purchaseOrders: setup.purchaseOrders,
+          creditTotal: setup.credits,
+        });
+      } catch (error) {
+        return fail(res, error);
+      }
+    }
+  );
 }

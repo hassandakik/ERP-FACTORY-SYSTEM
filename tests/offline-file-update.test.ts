@@ -32,7 +32,10 @@ import {
   phase9AttachmentUpdateEnvelope,
   type Phase9AttachmentPlacement,
 } from "../server/edge/attachmentEnvelope.mjs";
-import { phase9AttachmentUpdateApplyHandler } from "../server/edge/attachmentUpdateApply";
+import {
+  type Phase9AttachmentUpdateEvent,
+  phase9AttachmentUpdateApplyHandler,
+} from "../server/edge/attachmentUpdateApply";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -101,13 +104,13 @@ async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promi
   });
 }
 
-async function replay(client: PoolClient, event: unknown, overrideConflicts: string[] = []) {
-  await phase9AttachmentUpdateApplyHandler.authorize(client, event as never);
-  const result = await phase9AttachmentUpdateApplyHandler.apply(client, event as never, {
+async function replay(client: PoolClient, event: Phase9AttachmentUpdateEvent, overrideConflicts: string[] = []) {
+  await phase9AttachmentUpdateApplyHandler.authorize(client, event);
+  const result = await phase9AttachmentUpdateApplyHandler.apply(client, event, {
     overrideConflicts,
     siteId: SITE,
   });
-  expect(await phase9AttachmentUpdateApplyHandler.verify(client, event as never, result)).toBe(true);
+  expect(await phase9AttachmentUpdateApplyHandler.verify(client, event, result)).toBe(true);
   return result;
 }
 

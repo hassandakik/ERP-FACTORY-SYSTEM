@@ -25,7 +25,7 @@ import {
 import { hashEvidence } from "../server/edge/edgeSyncStageProtocol.mjs";
 import { validatePhase9Event } from "../server/edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../server/edge/cloudEventStore.mjs";
-import { phase9ReceivingLineDigest } from "../server/edge/receivingEnvelope.mjs";
+import { phase9ReceivingLineDigest, type Phase9ReceivingOffloadInputs } from "../server/edge/receivingEnvelope.mjs";
 import { phase9ReceivingApplyHandler, type Phase9ReceivingEvent } from "../server/edge/receivingApply";
 import {
   createTenantDatabaseScope,
@@ -59,7 +59,7 @@ async function container(quantity = "10.000"): Promise<number> {
   return Number(c.rows[0].id);
 }
 
-const NO_CHARGES = {
+const NO_CHARGES: Phase9ReceivingOffloadInputs = {
   duties: "0",
   dutiesAccountId: null,
   officeCharges: "0",
@@ -77,7 +77,7 @@ function receivingEvent(
   containerId: number,
   lineDigest: string,
   mode: "create" | "edit" = "create",
-  offload: Record<string, unknown> = NO_CHARGES
+  offload: Phase9ReceivingOffloadInputs = NO_CHARGES
 ): Phase9ReceivingEvent {
   const requestId = randomUUID();
   const payload = {

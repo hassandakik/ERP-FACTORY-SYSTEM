@@ -250,8 +250,8 @@ export function UnifiedRentalAccountingCardSection({
           <Button
             variant="outline"
             onClick={() => {
-              detail.refetch();
-              list.refetch();
+              void detail.refetch();
+              void list.refetch();
             }}
             disabled={detail.isFetching}
           >

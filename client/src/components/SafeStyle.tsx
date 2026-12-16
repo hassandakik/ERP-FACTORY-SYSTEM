@@ -8,11 +8,13 @@
  * break out. Do not reintroduce `dangerouslySetInnerHTML` for style tags;
  * an ESLint rule (`no-restricted-syntax`) fails the build if it returns.
  */
+import { clientLog } from "@/lib/clientLog";
+
 export function SafeStyle({ css }: { css: string }) {
   if (import.meta.env.DEV && css.includes("</style")) {
     // Harmless at runtime (text nodes cannot break out), but almost certainly
     // a bug in the caller — surface it loudly during development.
-    console.warn("[SafeStyle] CSS contains a literal </style> sequence; it will be rendered as inert text.");
+    clientLog.warn("[SafeStyle] CSS contains a literal </style> sequence; it will be rendered as inert text.");
   }
   return <style>{css}</style>;
 }

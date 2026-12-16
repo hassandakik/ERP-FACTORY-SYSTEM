@@ -1,7 +1,7 @@
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -11,8 +11,6 @@ import {
   customers,
   locations,
   retailBrands,
-  retailPosReturnItems,
-  retailPosReturns,
   retailPosSaleItems,
   retailPosSales,
   retailProductVariants,
@@ -22,11 +20,17 @@ import {
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
-import { historyHeaderExpression, historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
+import {
+  historyHeaderExpression,
+  historyHeaderPredicate,
+  historyHeaderOrder,
+  validHistoryTimeZone,
+} from "./retailSalesHistoryHeaderQuery";
+import { retailItemSearchCondition } from "./retailItemSearchCondition";
+import { loadCustomerReturns, searchSalesByItem } from "../../services/pos/loadCustomerReturns";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -220,18 +224,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
           eq(retailPosSaleItems.saleId, retailPosSales.id),
         ];
         if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
-        if (query.search)
-          itemConditions.push(
-            or(
-              punctuationInsensitiveSearch(retailProducts.name, query.search),
-              punctuationInsensitiveSearch(retailProducts.code, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-              punctuationInsensitiveSearch(retailBrands.name, query.search)
-            )!
-          );
+        if (query.search) itemConditions.push(retailItemSearchCondition(query.search));
         conditions.push(
           exists(
             db
@@ -285,7 +278,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const total = Number(totalRow?.value ?? 0);
       const totalPages = total ? Math.ceil(total / pageSize) : 0;
       const safePage = totalPages ? Math.min(page, totalPages) : 1;
-       const rows = await db
+      const rows = await db
         .select({ id: retailPosSales.id })
         .from(retailPosSales)
         .leftJoin(customers, customerJoin)
@@ -299,84 +292,4 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       res.status(400).json({ message: getErrorMessage(error) });
     }
   });
-}
-
-async function loadCustomerReturns(saleIds: number[], companyId: number) {
-  const returnRows = saleIds.length
-    ? await db
-        .select({
-          id: retailPosReturns.id,
-          saleId: retailPosReturns.saleId,
-          refundAmount: retailPosReturns.refundAmount,
-          refundTaxAmount: retailPosReturns.refundTaxAmount,
-          notes: retailPosReturns.notes,
-          createdAt: retailPosReturns.createdAt,
-          itemId: retailPosReturnItems.id,
-          variantId: retailPosReturnItems.variantId,
-          quantity: retailPosReturnItems.quantity,
-          grossUnitPrice: retailPosReturnItems.grossUnitPrice,
-          productName: retailProducts.name,
-          color: retailProductVariants.color,
-          size: retailProductVariants.size,
-        })
-        .from(retailPosReturns)
-        .leftJoin(retailPosReturnItems, eq(retailPosReturnItems.returnId, retailPosReturns.id))
-        .leftJoin(retailProductVariants, eq(retailProductVariants.id, retailPosReturnItems.variantId))
-        .leftJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-        .where(and(eq(retailPosReturns.companyId, companyId), inArray(retailPosReturns.saleId, saleIds)))
-        .orderBy(desc(retailPosReturns.createdAt))
-    : [];
-  const returnsById = new Map<number, Record<string, unknown>>();
-  for (const row of returnRows) {
-    const entry = returnsById.get(row.id) ?? {
-      id: row.id,
-      saleId: row.saleId,
-      refundAmount: Number(row.refundAmount ?? 0),
-      refundTaxAmount: Number(row.refundTaxAmount ?? 0),
-      notes: row.notes ?? null,
-      createdAt: row.createdAt,
-      items: [] as Array<Record<string, unknown>>,
-    };
-    if (row.itemId) {
-      (entry.items as Array<Record<string, unknown>>).push({
-        id: row.itemId,
-        variantId: row.variantId,
-        productName: row.productName,
-        color: row.color,
-        size: row.size,
-        quantity: Number(row.quantity ?? 0),
-        grossUnitPrice: Number(row.grossUnitPrice ?? 0),
-      });
-    }
-    returnsById.set(row.id, entry);
-  }
-  return returnsById;
-}
-
-async function searchSalesByItem(companyId: number, query: { barcode?: string; search?: string }) {
-  const itemConditions = [eq(retailPosSaleItems.companyId, companyId)];
-  if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
-  if (query.search) {
-    itemConditions.push(
-      or(
-        punctuationInsensitiveSearch(retailProducts.name, query.search),
-        punctuationInsensitiveSearch(retailProducts.code, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-        punctuationInsensitiveSearch(retailBrands.name, query.search)
-      )!
-    );
-  }
-  const matchingSales = await db
-    .selectDistinct({ saleId: retailPosSaleItems.saleId })
-    .from(retailPosSaleItems)
-    .innerJoin(retailProductVariants, eq(retailProductVariants.id, retailPosSaleItems.variantId))
-    .innerJoin(retailProducts, eq(retailProducts.id, retailProductVariants.productId))
-    .leftJoin(retailBrands, eq(retailBrands.id, retailProducts.brandId))
-    .where(and(...itemConditions))
-    .limit(500);
-  const saleIds = matchingSales.map((row) => row.saleId);
-  return saleIds;
 }

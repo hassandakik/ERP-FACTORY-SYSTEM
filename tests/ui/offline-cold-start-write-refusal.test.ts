@@ -20,13 +20,13 @@ function json(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/dashboard");
 });
 
 afterEach(() => {
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  Reflect.deleteProperty(window, "__csrfFetchPatched");
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });
@@ -38,7 +38,7 @@ describe("Read-only cold start: every write is refused locally", () => {
       if (path === "/api/csrf-token") return json({ csrfToken: "t" });
       return json({ ok: true });
     });
-    window.fetch = network as unknown as typeof fetch;
+    window.fetch = network as typeof fetch;
     await import("@/lib/queryClient");
     const state = await import("@/lib/offline/coldStartState");
     state.setColdStartReadOnlyUntil(Date.now() + 60_000);

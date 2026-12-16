@@ -22,6 +22,7 @@ import {
   type findMatchingMigration,
   type lockCompanies,
 } from "./getOrCreateMigrationClearingAccount";
+import { defined } from "@shared/defined";
 
 type RoundTripTransaction = Parameters<typeof lockCompanies>[0];
 type SavedRoundTripMigration = NonNullable<Awaited<ReturnType<typeof findMatchingMigration>>>;
@@ -62,8 +63,14 @@ export async function loadRoundTripReturnTx(
   if (companyRows.length !== 2) {
     throw new AccountMigrationRoundTripConflict("Source or destination company no longer exists.", 404);
   }
-  const originalCompany = companyRows.find((company) => company.id === srcCompanyId)!;
-  const temporaryCompany = companyRows.find((company) => company.id === destCompanyId)!;
+  const originalCompany = defined(
+    companyRows.find((company) => company.id === srcCompanyId),
+    "original company row"
+  );
+  const temporaryCompany = defined(
+    companyRows.find((company) => company.id === destCompanyId),
+    "temporary company row"
+  );
 
   const beforeReturn = await getPartyBalances(tx, {
     companyId: destCompanyId,
@@ -144,7 +151,7 @@ export async function planRoundTripVouchersTx(
   const voucherById = new Map(voucherRows.map((voucher) => [voucher.id, voucher]));
   const voucherPlans = touchedVoucherIds.map((voucherId) => {
     const plan = buildMigrationVoucherPlan(voucherId, entriesByVoucher.get(voucherId) ?? [], selectedAccountSet);
-    const sourceVoucher = voucherById.get(voucherId)!;
+    const sourceVoucher = defined(voucherById.get(voucherId), "touched voucher");
     const mutationReason = voucherMutationBlockReason(sourceVoucher);
     return {
       plan,
@@ -200,7 +207,7 @@ export async function finishRoundTripReturnTx(
   });
   const afterClosingById = new Map(afterReturn.parties.map((party) => [party.id, party.closing]));
   for (const accountId of accountIds) {
-    const expected = beforeClosingById.get(accountId)!;
+    const expected = defined(beforeClosingById.get(accountId), "closing balance before return");
     const actual = afterClosingById.get(accountId);
     if (actual === undefined || !toMoney(expected).eq(toMoney(actual))) {
       throw new AccountMigrationRoundTripConflict(

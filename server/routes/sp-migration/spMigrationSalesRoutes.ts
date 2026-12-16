@@ -47,6 +47,14 @@ function splitProfitCents(profit: number, ourPct: number, manual: [number, numbe
   return { profitCents, ourShare, supplierShare: toMoney(profitCents).minus(ourShare).toNumber() };
 }
 
+/** Validates a manual [ourShare, supplierShare] split; returns the 400 message, or null when valid. */
+function manualSplitValidationError(manualSplit: [number, number], profit: number): string | null {
+  const [ourShareAmount, supplierShareAmount] = manualSplit;
+  if (isNaN(ourShareAmount) || ourShareAmount < 0) return "ourShareAmount must be a non-negative number";
+  if (isNaN(supplierShareAmount) || supplierShareAmount < 0) return "supplierShareAmount must be a non-negative number";
+  return manualSplitError(ourShareAmount, supplierShareAmount, profit);
+}
+
 export function registerSpMigrationSalesRoutes(app: Express) {
   // The Phase 2 migration registrar owns gc-sales-readonly and gc-containers
   // earlier in application startup. Retain only the unique profit-opening route.
@@ -87,7 +95,9 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           supplierShareAmountRaw !== undefined && supplierShareAmountRaw !== null && supplierShareAmountRaw !== ""
             ? (parseMoneyInput(supplierShareAmountRaw)?.toNumber() ?? NaN)
             : null;
-        const usingManualSplit = manualOurShare !== null && manualSupplierShare !== null;
+        const manualSplit: [number, number] | null =
+          manualOurShare !== null && manualSupplierShare !== null ? [manualOurShare, manualSupplierShare] : null;
+        const usingManualSplit = manualSplit !== null;
 
         if (!targetId) return res.status(400).json({ message: "targetCompanyId is required" });
         if (!cutoffDate) return res.status(400).json({ message: "cutoffDate is required" });
@@ -95,14 +105,8 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           return res.status(400).json({ message: "accumulatedProfit must be a non-negative number" });
         if (!usingManualSplit && (isNaN(ourPct) || ourPct < 0 || ourPct > 100))
           return res.status(400).json({ message: "ourSplitPct must be between 0 and 100" });
-        if (usingManualSplit) {
-          if (isNaN(manualOurShare!) || manualOurShare! < 0)
-            return res.status(400).json({ message: "ourShareAmount must be a non-negative number" });
-          if (isNaN(manualSupplierShare!) || manualSupplierShare! < 0)
-            return res.status(400).json({ message: "supplierShareAmount must be a non-negative number" });
-          const splitError = manualSplitError(manualOurShare!, manualSupplierShare!, profit);
-          if (splitError) return res.status(400).json({ message: splitError });
-        }
+        const manualSplitMessage = manualSplit ? manualSplitValidationError(manualSplit, profit) : null;
+        if (manualSplitMessage) return res.status(400).json({ message: manualSplitMessage });
 
         const targetComp = await getCompanyRow(targetId);
         if (!targetComp) return res.status(404).json({ message: "Target company not found" });
@@ -136,7 +140,6 @@ export function registerSpMigrationSalesRoutes(app: Express) {
           `User: ${req.session?.userId ?? "unknown"} | Target: ${targetComp.name}`
         );
 
-        const manualSplit: [number, number] | null = usingManualSplit ? [manualOurShare!, manualSupplierShare!] : null;
         const { profitCents, ourShare, supplierShare } = splitProfitCents(profit, ourPct, manualSplit);
         const splitDescLabel = usingManualSplit ? "manual split" : `${ourPct}% / ${100 - ourPct}% split`;
 
@@ -153,7 +156,7 @@ export function registerSpMigrationSalesRoutes(app: Express) {
             .execute(
               sql`UPDATE sp_migration_rehearsal_runs SET status = 'failed', error_message = 'Duplicate — already posted', completed_at = now() WHERE id = ${runId}`
             )
-            .catch(() => {});
+            .catch(() => undefined); // Best-effort; the duplicate is still reported as 409 below.
           return res.status(409).json({
             message: `A profit-share opening balance for ${cutoffDate} has already been posted (voucher ${voucherNumber}). Roll it back first if you need to re-post with different figures.`,
             voucherId: pn(existing.id),

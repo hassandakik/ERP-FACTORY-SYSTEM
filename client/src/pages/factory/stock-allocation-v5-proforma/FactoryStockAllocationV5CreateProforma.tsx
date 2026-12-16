@@ -10,6 +10,18 @@ import { fetchAllV5AllocationData, type V5AllocationData } from "@/lib/v5Allocat
 import { toFactoryProformaAllocationArticles, FACTORY_V5_CREATE_SNAPSHOT } from "@/lib/factoryAllocationReadModel";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
+import { voidAsync } from "@/lib/voidAsync";
+
+function CreateProformaBackHeader({ back }: { back: () => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Button variant="outline" size="sm" onClick={back}>
+        <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
+      </Button>
+      <PageHeader title="Create Proforma" />
+    </div>
+  );
+}
 
 /**
  * Full-page proforma creation reuses the exact V5 stock allocation figures,
@@ -24,27 +36,20 @@ export default function FactoryStockAllocationV5CreateProforma() {
 
   const query = useQuery<V5AllocationData>({
     queryKey: companyQueryKey(FACTORY_V5_CREATE_SNAPSHOT, selectedCompany?.id),
-    queryFn: () => fetchAllV5AllocationData(),
+    queryFn: () => fetchAllV5AllocationData(new URLSearchParams({ includeCurrentStock: "1" })),
     enabled: !isCreateOnly && Boolean(selectedCompany?.id),
-    staleTime: 2 * 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
     retry: 1,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   });
 
-  const articleRows = useMemo(
-    () => toFactoryProformaAllocationArticles(query.data?.rows ?? []),
-    [query.data?.rows]
-  );
+  const articleRows = useMemo(() => toFactoryProformaAllocationArticles(query.data?.rows ?? []), [query.data?.rows]);
 
   if (isCreateOnly) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-denied">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
-          </Button>
-          <PageHeader title="Create Proforma" />
-        </div>
+        <CreateProformaBackHeader back={back} />
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <AlertTriangle className="h-4 w-4" />
           Your role can create bale batches and customer order drafts, but not proformas.
@@ -64,17 +69,17 @@ export default function FactoryStockAllocationV5CreateProforma() {
   if (query.isError) {
     return (
       <div className="flex h-full flex-col gap-4 p-4" data-testid="page-v5-create-error">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={back}>
-            <ArrowLeft className="me-2 h-4 w-4 rtl:-scale-x-100" /> Back to Stock Allocation
-          </Button>
-          <PageHeader title="Create Proforma" />
-        </div>
+        <CreateProformaBackHeader back={back} />
         <p className="flex items-center gap-2 text-sm text-destructive">
           <AlertTriangle className="h-4 w-4" />
           {query.error.message}
         </p>
-        <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching} className="w-fit">
+        <Button
+          variant="outline"
+          onClick={voidAsync(() => query.refetch())}
+          disabled={query.isFetching}
+          className="w-fit"
+        >
           <RefreshCw className="me-2 h-4 w-4" /> Retry
         </Button>
       </div>

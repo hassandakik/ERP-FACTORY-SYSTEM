@@ -48,13 +48,16 @@ export interface RouteManifest {
 }
 
 /** Express layers expose no public type; these are the fields we rely on. */
+/** A middleware or route handler as Express keeps it on a layer. */
+type LayerHandle = (...args: never[]) => unknown;
+
 interface ExpressLayer {
   name?: string;
   mountPath?: string;
   regexp?: RegExp & { fast_slash?: boolean };
   slash?: boolean;
   matchers?: Array<(input: string) => false | { path?: string }>;
-  handle?: { name?: string };
+  handle?: LayerHandle;
   route?: {
     path?: unknown;
     methods?: Record<string, boolean>;
@@ -63,7 +66,7 @@ interface ExpressLayer {
      * path. Each layer carries the method it belongs to; `undefined` means the
      * handler applies to all methods (as produced by `route.all()`).
      */
-    stack?: Array<{ name?: string; method?: string; handle?: { name?: string } }>;
+    stack?: Array<{ name?: string; method?: string; handle?: LayerHandle }>;
   };
 }
 
@@ -76,8 +79,8 @@ const ANONYMOUS = "<anonymous>";
  */
 const IGNORED_MIDDLEWARE = new Set(["query", "expressInit", "router", "bound dispatch"]);
 
-function handlerName(candidate: { name?: string; handle?: { name?: string } } | undefined): string {
-  const name = candidate?.name || candidate?.handle?.name;
+function handlerName(candidate: { name?: string; handle?: LayerHandle } | LayerHandle | undefined): string {
+  const name = typeof candidate === "function" ? candidate.name : candidate?.name || candidate?.handle?.name;
   if (!name || name === "<anonymous>") return ANONYMOUS;
   // Express prefixes bound handlers; the underlying identity is what matters.
   return name.startsWith("bound ") ? name.slice("bound ".length) : name;
@@ -131,14 +134,8 @@ export function decodeMountPath(regexp: (RegExp & { fast_slash?: boolean }) | un
  * being protected, not an incidental detail.
  */
 export function extractRouteManifest(app: Express): RouteManifest {
-  const expressApp = app as unknown as {
-    router?: { stack?: ExpressLayer[] };
-    _router?: { stack?: ExpressLayer[] };
-  };
-  const stack = expressApp.router?.stack ?? expressApp._router?.stack;
-  if (!stack) {
-    throw new Error("Express router stack unavailable - the app was not configured before manifest extraction.");
-  }
+  // Express 5 keeps the registered layers on the app's router.
+  const stack: ExpressLayer[] = app.router.stack;
 
   const routePaths = stack.flatMap((layer) => {
     if (!layer.route) return [];

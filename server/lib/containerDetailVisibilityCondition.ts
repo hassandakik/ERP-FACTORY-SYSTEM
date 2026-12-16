@@ -1,5 +1,6 @@
 import { and, eq, or, sql, type SQL } from "drizzle-orm";
 import { containers } from "@shared/schema";
+import { defined } from "@shared/defined";
 
 /**
  * Permit the active company to read its own container. A linked destination
@@ -28,10 +29,10 @@ export function containerDetailVisibilityCondition(
       )
     : ownedByCompany;
 
-  return and(eq(containers.id, containerId), visibleToCompany)!;
+  return defined(and(eq(containers.id, containerId), visibleToCompany), "container visibility condition");
 }
 
 /** Only this exact read can use verified destination visibility. */
-export function isLinkedContainerDetailRead(method:string,path:string,resourceType:string):boolean {
-  return method.toUpperCase()==="GET" && resourceType==="container" && /^\/api\/containers\/[1-9]\d*$/.test(path);
+export function isLinkedContainerDetailRead(method: string, path: string, resourceType: string): boolean {
+  return method.toUpperCase() === "GET" && resourceType === "container" && /^\/api\/containers\/[1-9]\d*$/.test(path);
 }

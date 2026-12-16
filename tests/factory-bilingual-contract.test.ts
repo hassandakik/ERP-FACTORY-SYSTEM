@@ -73,6 +73,7 @@ describe("factory bilingual bale catalog contract", () => {
         articleCode: "HMD10014",
         productNameEn: "HISTORICAL ENGLISH NAME",
         productNameAr: null,
+        productNameFr: null,
       },
       catalog: bilingualProduct,
     });
@@ -87,6 +88,7 @@ describe("factory bilingual bale catalog contract", () => {
         articleCode: "HMD10014",
         productNameEn: null,
         productNameAr: null,
+        productNameFr: null,
       },
       catalog: bilingualProduct,
     });

@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  mutationConfigs: [] as Array<Record<string, (...args: any[]) => any>>,
+  mutationConfigs: [] as Array<Record<string, (...args: unknown[]) => unknown>>,
   toast: vi.fn(),
   invalidateQueries: vi.fn(),
   apiRequest: vi.fn(),
@@ -70,7 +70,7 @@ vi.mock("@tanstack/react-query", () => ({
     if (key === "/api/payroll/runs") return { data: [], isLoading: false };
     return { data: [] };
   },
-  useMutation: (config: Record<string, (...args: any[]) => any>) => {
+  useMutation: (config: Record<string, (...args: unknown[]) => unknown>) => {
     harness.mutationConfigs.push(config);
     return { mutate: vi.fn(), isPending: false };
   },
@@ -100,6 +100,7 @@ vi.mock("xlsx-js-style", () => ({
 }));
 
 import { useERPRunPayrollModel } from "../../client/src/components/erprunpayroll/useERPRunPayrollModel";
+import type { PayrollRun } from "../../client/src/components/erprunpayroll/types";
 
 const payrollRun = {
   id: 70,
@@ -126,7 +127,7 @@ const payrollRun = {
       netPay: "800",
     },
   ],
-};
+} as PayrollRun;
 
 describe("ERP payroll model positive paths", () => {
   beforeEach(() => {
@@ -139,9 +140,10 @@ describe("ERP payroll model positive paths", () => {
           headers: { "Content-Type": "application/json" },
         })
     );
-    vi.spyOn(window, "open").mockReturnValue({
-      document: { write: harness.write, close: harness.close },
-    } as never);
+    const printWindow = {
+      document: { write: (...markup: string[]) => harness.write(...markup), close: () => harness.close() },
+    };
+    vi.spyOn(window, "open").mockReturnValue(printWindow as Window);
   });
 
   it("selects grouped and ungrouped workers, applies advances/deductions, and edits a balanced preview", () => {
@@ -206,12 +208,12 @@ describe("ERP payroll model positive paths", () => {
       "06-Sep",
       "07-Sep",
     ]);
-    expect(result.current.getRunTemplateRows(payrollRun as never)).toEqual([
+    expect(result.current.getRunTemplateRows(payrollRun)).toEqual([
       { code: "W-1", name: "Ada Mensah", days: Array(10).fill("") },
       { code: "W-2", name: "Benoit Kossi", days: Array(10).fill("") },
     ]);
 
-    result.current.printRun(payrollRun as never);
+    result.current.printRun(payrollRun);
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("Worker Salaries"));
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("USD\u00a01,520.00"));
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("Payroll Deduction"));
@@ -219,7 +221,7 @@ describe("ERP payroll model positive paths", () => {
     expect(harness.write).toHaveBeenCalledWith(expect.stringContaining("August payroll"));
     expect(harness.close).toHaveBeenCalledOnce();
 
-    await result.current.exportRunExcel(payrollRun as never);
+    await result.current.exportRunExcel(payrollRun);
     expect(harness.aoaToSheet).toHaveBeenCalled();
     expect(harness.bookAppendSheet).toHaveBeenCalledWith(expect.anything(), expect.anything(), "Payroll");
     expect(harness.writeFile).toHaveBeenCalledWith(expect.anything(), "payroll-70_2026-08-11.xlsx");

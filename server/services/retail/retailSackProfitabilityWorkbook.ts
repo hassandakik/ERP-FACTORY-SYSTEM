@@ -7,6 +7,7 @@ import {
   type UniversalExcelTableSheet,
 } from "@shared/universal-excel/engine";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import { defined } from "@shared/defined";
 
 type Measure = {
   key: keyof SackProfitMetrics;
@@ -190,8 +191,8 @@ export function buildRetailSackProfitabilityWorkbook(report: SackProfitReport, s
     exportedAt: new Date(report.asOf),
     sheets: [summary, sackSheet(report, metricColumns, totals), suppliers, baleTypes, itemSheet(report, metricColumns)],
   });
-  const summaryHeaderRow = results[0].headerRow!;
-  const summarySheet = workbook.getWorksheet(summary.name)!;
+  const summaryHeaderRow = defined(results[0].headerRow, "summary header row");
+  const summarySheet = defined(workbook.getWorksheet(summary.name), "summary worksheet");
   measures.forEach((m, index) => {
     summarySheet.getCell(summaryHeaderRow + index + 1, 2).numFmt = measureFormat(m, report.currency);
   });

@@ -31,6 +31,11 @@ import {
   type RequestCompletionKind,
   type RequestOutcome,
 } from "./requestOutcome";
+
+/** requestLogger assigns the id it logs and returns as X-Request-Id. */
+interface RequestWithId extends Request {
+  requestId?: string;
+}
 export { resetRequestMetricsForTests, getRequestMetricsSnapshot } from "./requestLoggerHelpers";
 
 export function requestLogger(req: Request, res: Response, next: NextFunction): void {
@@ -38,7 +43,8 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
   const requestId = normaliseRequestId(req.headers["x-request-id"]) || randomUUID();
   const traceContext = initialTraceContext(req, requestId);
 
-  (req as unknown as { requestId: string }).requestId = requestId;
+  const taggedRequest: RequestWithId = req;
+  taggedRequest.requestId = requestId;
   res.setHeader("X-Request-Id", requestId);
   const tracking = trackResponse(res);
 

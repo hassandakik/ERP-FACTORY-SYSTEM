@@ -28,8 +28,8 @@ describe("Factory mounted routes", () => {
   it("resolves every mounted Factory route through the access registry", () => {
     render(
       <FactoryRoutes
-        user={{ id: "u1", role: "Developer" } as never}
-        myAccess={{ fullAccess: true, pageKeys: [], hiddenCostFields: [] } as never}
+        user={{ id: "u1", username: "developer", role: "Developer" }}
+        myAccess={{ fullAccess: true, pageKeys: [], hiddenCostFields: [] }}
         factoryDefaultPage="/factory/dashboard"
       />
     );

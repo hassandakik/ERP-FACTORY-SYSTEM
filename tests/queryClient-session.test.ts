@@ -31,7 +31,7 @@ function mockAuthMeFetch(authMeStatus: number | "network-error"): typeof window.
       return makeResponse(authMeStatus);
     }
     throw new Error(`Unexpected fetch call to ${url}`);
-  }) as unknown as typeof window.fetch;
+  }) as typeof window.fetch;
 }
 
 // ---------------------------------------------------------------------------

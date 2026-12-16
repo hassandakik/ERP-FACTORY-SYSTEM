@@ -80,7 +80,7 @@ export function registerOrderReconciliationReadRoute(app: Express): void {
         // POSTED -> CONSOLIDATED in Phase 8, intentionally changing the live
         // Phase 7 preview fingerprint. Its original signed fingerprint and
         // immutable finalization are the authority after finalizing.
-        ...(snapshot.finalized?{blockingReasons:[],fingerprint:snapshot.stored!.fingerprint}:{ }),
+        ...(snapshot.finalized&&snapshot.stored?{blockingReasons:[],fingerprint:snapshot.stored.fingerprint}:{ }),
         approval:snapshot.stored,
         approvalCurrent:Boolean(snapshot.stored &&
           (snapshot.finalized || snapshot.stored.fingerprint===snapshot.result.fingerprint)),

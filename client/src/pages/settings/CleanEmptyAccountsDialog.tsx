@@ -46,8 +46,8 @@ export function CleanEmptyAccountsDialog({ open, onOpenChange, companyId }: Clea
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/empty", companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts/empty", companyId] });
       setSelected([]);
       toast({
         title: "Accounts deleted",

@@ -1,9 +1,10 @@
+import type { FactoryWorkerRecord } from "./FactoryWorkerRecord";
 import { useMemo } from "react";
 import { useFactoryWorkersColumnMenus } from "./useFactoryWorkersColumnMenus";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { exportFileName } from "@/lib/exportFile";
 import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
-import type { FactoryWorker } from "@shared/schema";
+export type { FactoryWorkerRecord } from "./FactoryWorkerRecord";
 
 import { useFactoryWorkersHandlers } from "./useFactoryWorkersHandlers";
 import { getErrorMessage } from "./factoryWorkerErrors";
@@ -11,23 +12,6 @@ export { getErrorMessage, isHandledGlobally } from "./factoryWorkerErrors";
 export interface FactoryWorkerSettings {
   workersTabCategoriesEnabled?: boolean;
 }
-
-export type FactoryWorkerRecord = FactoryWorker & {
-  payFrequency?: string | null;
-  hourlyRate?: string | null;
-  weeklySalary?: string | null;
-  biWeeklySalary?: string | null;
-  transportAllowance?: string | null;
-  visaNumber?: string | null;
-  visaExpiry?: string | null;
-  workPermitNumber?: string | null;
-  workPermitExpiry?: string | null;
-  residentialPermit?: string | null;
-  residentialPermitExpiry?: string | null;
-  city?: string | null;
-  country?: string | null;
-  pendingAdvanceBalance?: string | null;
-};
 
 function summarizeWorkers(workers: FactoryWorkerRecord[]) {
   let activeCount = 0;
@@ -76,7 +60,9 @@ export function useFactoryWorkersModel() {
   } = factoryWorkersHandlers;
 
   const { columnMenus, filteredWorkers, rosterRowNumbers } = useFactoryWorkersColumnMenus(
-    baseFilteredWorkers, r.amountDue, r.statusFilter
+    baseFilteredWorkers,
+    r.amountDue,
+    r.statusFilter
   );
   const clearAllFilters = () => {
     clearRosterFilters();
@@ -103,8 +89,12 @@ export function useFactoryWorkersModel() {
       assertCompanyReadSnapshot(scope);
       exportAmountDue = data as typeof r.amountDue;
       // Do not mix a freshly changed payable with a previously selected/sorted row set.
-      if (columnMenus.active && baseFilteredWorkers.some((worker) =>
-        (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null))) {
+      if (
+        columnMenus.active &&
+        baseFilteredWorkers.some(
+          (worker) => (r.amountDue[worker.id]?.net ?? null) !== (exportAmountDue[worker.id]?.net ?? null)
+        )
+      ) {
         throw new Error("Due Today amounts changed. Refresh the roster and reapply your filters before exporting.");
       }
     } catch (error: unknown) {
@@ -133,36 +123,13 @@ export function useFactoryWorkersModel() {
     try {
       const { exportOperationalWorkbook } = await loadExcelExportModule(() => import("@/lib/operationalExcelExport"));
       assertCompanyReadSnapshot(scope);
-      await exportOperationalWorkbook({
-        title: "Factory Workers — Salaries",
-        fileName: exportFileName("workers salaries", "xlsx"),
-        sheets: [
-          {
-            name: "Workers Salaries",
-            columns: [
-              { key: "no", header: "#", type: "integer", width: 6 },
-              { key: "code", header: "Code", width: 14 },
-              { key: "name", header: "Name", width: 30 },
-              { key: "position", header: "Position", width: 20 },
-              { key: "department", header: "Department", width: 18 },
-              { key: "salaryType", header: "Salary Type", width: 14 },
-              { key: "salary", header: "Base Salary", type: "money", width: 16 },
-              { key: "dueToday", header: "Due Today", type: "money", width: 16 },
-            ],
-            rows,
-            footer: {
-              no: null,
-              code: "",
-              name: "Total Workers: " + filteredWorkers.length,
-              position: "",
-              department: "",
-              salaryType: "TOTAL",
-              salary: totalSalary,
-              dueToday: totalDueToday,
-            },
-          },
-        ],
-      });
+      await loadExportOperationalWorkbookTitle(
+        exportOperationalWorkbook,
+        rows,
+        filteredWorkers,
+        totalSalary,
+        totalDueToday
+      );
     } catch (error: unknown) {
       r.toast({ title: "Export failed", description: getErrorMessage(error), variant: "destructive" });
     }
@@ -272,4 +239,54 @@ export function useFactoryWorkersModel() {
     totalDueToday,
     totalRemainingToBePaid: totalDueToday,
   };
+}
+
+async function loadExportOperationalWorkbookTitle(
+  exportOperationalWorkbook: (
+    input: import("@/lib/operationalExcelExport").OperationalExcelExportInput
+  ) => Promise<import("../../../../../shared/universal-excel/engineAsCell").UniversalExcelSheetResult[]>,
+  rows: {
+    no: number;
+    code: string;
+    name: string;
+    position: string;
+    department: string;
+    salaryType: string;
+    salary: number;
+    dueToday: number | null;
+  }[],
+  filteredWorkers: FactoryWorkerRecord[],
+  totalSalary: number,
+  totalDueToday: number
+) {
+  await exportOperationalWorkbook({
+    title: "Factory Workers — Salaries",
+    fileName: exportFileName("workers salaries", "xlsx"),
+    sheets: [
+      {
+        name: "Workers Salaries",
+        columns: [
+          { key: "no", header: "#", type: "integer", width: 6 },
+          { key: "code", header: "Code", width: 14 },
+          { key: "name", header: "Name", width: 30 },
+          { key: "position", header: "Position", width: 20 },
+          { key: "department", header: "Department", width: 18 },
+          { key: "salaryType", header: "Salary Type", width: 14 },
+          { key: "salary", header: "Base Salary", type: "money", width: 16 },
+          { key: "dueToday", header: "Due Today", type: "money", width: 16 },
+        ],
+        rows,
+        footer: {
+          no: null,
+          code: "",
+          name: "Total Workers: " + filteredWorkers.length,
+          position: "",
+          department: "",
+          salaryType: "TOTAL",
+          salary: totalSalary,
+          dueToday: totalDueToday,
+        },
+      },
+    ],
+  });
 }

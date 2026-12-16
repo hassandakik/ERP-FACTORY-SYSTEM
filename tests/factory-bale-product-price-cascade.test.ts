@@ -1,4 +1,6 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeChains, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
 
 const harness = vi.hoisted(() => ({
   existing: {
@@ -57,32 +59,48 @@ vi.mock("@shared/schema", () => ({
 }));
 
 import { registerFactoryProductCascadeRoutes } from "../server/routes/factory/products/productCascadeRoutes";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => Promise<unknown>;
-const routes = new Map<string, Handler>();
-registerFactoryProductCascadeRoutes({
-  post: (path: string, ...handlers: Handler[]) => routes.set(path, handlers.at(-1)!),
-} as any);
+interface CascadeResponseBody {
+  balesUpdated?: number;
+  message?: string;
+  [key: string]: unknown;
+}
+
+interface ResponseDouble {
+  statusCode: number;
+  body?: CascadeResponseBody;
+  status(code: number): ResponseDouble;
+  json(payload: unknown): ResponseDouble;
+}
+
+const routes = new Map<string, RouteHandle>();
+for (const [key, handlers] of routeChains(appWithRoutes(registerFactoryProductCascadeRoutes))) {
+  const handler = handlers.at(-1);
+  if (handler) routes.set(key.slice(key.indexOf(" ") + 1), handler);
+}
 
 function invoke(body: unknown, role = "Worker") {
-  const res: any = {
+  const res: ResponseDouble = {
     statusCode: 200,
     status(code: number) {
       this.statusCode = code;
       return this;
     },
     json(payload: unknown) {
-      this.body = payload;
+      this.body = payload as CascadeResponseBody;
       return this;
     },
   };
-  const req = {
+  const req: RequestDouble = {
     params: { id: "7" },
     session: { factoryCompanyId: 3 },
     user: { role },
     body,
   };
-  return routes.get("/api/factory/bale-products/:id/cascade-update")!(req, res).then(() => res);
+  const handler = routes.get("/api/factory/bale-products/:id/cascade-update");
+  if (!handler) throw new Error("cascade-update route not registered");
+  return Promise.resolve(handler(req as Request, res as Response, vi.fn())).then(() => res);
 }
 
 describe("Factory Bale Explorer price cascade", () => {
@@ -111,14 +129,14 @@ describe("Factory Bale Explorer price cascade", () => {
       productionPrice: "25",
     });
     expect(response.statusCode).toBe(200);
-    expect(response.body.balesUpdated).toBe(0);
+    expect(defined(response.body, "response.body").balesUpdated).toBe(0);
     expect(harness.writes).toHaveLength(1);
   });
 
   it("reports a validation error instead of throwing when the incoming name is null", async () => {
     const response = await invoke({ name: null, productionPrice: "23" });
     expect(response.statusCode).toBe(400);
-    expect(response.body.message).toMatch(/product name/i);
+    expect(defined(response.body, "response.body").message).toMatch(/product name/i);
     expect(harness.writes).toHaveLength(0);
   });
 

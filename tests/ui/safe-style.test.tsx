@@ -14,7 +14,7 @@ describe("SafeStyle", () => {
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(container.querySelectorAll("style")).toHaveLength(1);
     expect(container.querySelector("style")?.textContent).toBe(hostile);
-    expect((window as unknown as { __xss?: string }).__xss).toBeUndefined();
+    expect((window as { __xss?: string }).__xss).toBeUndefined();
   });
 
   it("renders ordinary print CSS unchanged", () => {

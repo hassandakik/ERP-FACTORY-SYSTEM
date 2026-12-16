@@ -9,6 +9,7 @@ import {
   type PriorityScanTransaction,
 } from "../priority-scan-queue/priorityScanQueue";
 import { allocateAutomaticPriorityBaleTx, type AutomaticPriorityAllocation } from "./allocateAutomaticPriorityBaleTx";
+import { defined } from "@shared/defined";
 export {
   allocateAutomaticPriorityBaleTx,
   automaticPriorityModeEnabled,
@@ -187,7 +188,7 @@ export async function prepareAutomaticPriorityPrintBatchTx(
           isNull(factoryBales.deletedAt),
           ...(baleId !== undefined
             ? [eq(factoryBales.id, baleId)]
-            : [sql`LOWER(${factoryBales.referenceNumber}) = ${ref!.toLowerCase()}`])
+            : [sql`LOWER(${factoryBales.referenceNumber}) = ${defined(ref, "bale reference").toLowerCase()}`])
         )
       )
       .limit(1);

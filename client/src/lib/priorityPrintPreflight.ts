@@ -110,8 +110,9 @@ export async function preparePriorityPrintLabels(
   const { byId, byRef } = await preflightPriorityRows(items, request);
 
   return labels.map((label, index) => {
-    const byBaleId = baleIds?.[index] != null;
-    const matched = byBaleId ? byId.get(baleIds[index]!) : byRef.get(label.referenceNumber.toLowerCase());
+    const baleId = baleIds?.[index];
+    const byBaleId = baleId != null;
+    const matched = baleId != null ? byId.get(baleId) : byRef.get(label.referenceNumber.toLowerCase());
     if (!matched || (!byBaleId && matched.referenceNumber.toLowerCase() !== label.referenceNumber.toLowerCase())) {
       throw new Error(`Priority preparation missing bale ${label.referenceNumber}`);
     }

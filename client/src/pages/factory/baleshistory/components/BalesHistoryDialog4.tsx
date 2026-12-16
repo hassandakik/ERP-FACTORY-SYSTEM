@@ -11,6 +11,7 @@ import {
 import type { useBalesHistoryModel } from "../useBalesHistoryModel";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { EXPORT_FROM_INPUT, EXPORT_TO_INPUT } from "../balesHistoryA11y";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useBalesHistoryModel>;
 
@@ -58,7 +59,7 @@ export function BalesHistoryDialog4({ model }: { model: Model }) {
           </Button>
           <ExportButton
             variant="default"
-            onClick={handleExport}
+            onClick={voidAsync(handleExport)}
             disabled={exportLoading}
             busy={exportLoading}
             data-testid="button-confirm-export"

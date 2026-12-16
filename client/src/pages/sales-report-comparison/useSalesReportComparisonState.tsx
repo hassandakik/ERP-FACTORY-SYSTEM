@@ -99,16 +99,16 @@ export function useSalesReportComparisonModel() {
 
       const groupKey = item.stockItemCode.trim();
 
-      if (!codeMap.has(groupKey)) {
-        codeMap.set(groupKey, {
+      let row = codeMap.get(groupKey);
+      if (!row) {
+        row = {
           stockItemCode: groupKey,
           stockItemName: item.stockItemName,
           stockGroupName: item.stockGroupName || "",
           byCompany: {},
-        });
+        };
+        codeMap.set(groupKey, row);
       }
-
-      const row = codeMap.get(groupKey)!;
       const compCode = item.companyCode;
 
       if (!row.byCompany[compCode]) {
@@ -128,10 +128,10 @@ export function useSalesReportComparisonModel() {
 
     for (const row of codeMap.values()) {
       const key = normName(row.stockItemName);
-      if (!nameMap.has(key)) {
+      const existing = nameMap.get(key);
+      if (!existing) {
         nameMap.set(key, { ...row, byCompany: { ...row.byCompany } });
       } else {
-        const existing = nameMap.get(key)!;
         for (const [compCode, entry] of Object.entries(row.byCompany)) {
           if (!existing.byCompany[compCode]) {
             existing.byCompany[compCode] = { ...entry };
@@ -177,23 +177,7 @@ export function useSalesReportComparisonModel() {
 
   const fmtQty = (n: number) => (n % 1 === 0 ? n.toFixed(0) : n.toFixed(2));
 
-  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
-    if (!totalQty) return "—";
-    return fmt(totalSales / totalQty);
-  };
-
-  const profitCell = (profit: number) => {
-    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
-    const sign = profit > 0 ? "+" : "";
-    return (
-      <span
-        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-      >
-        {sign}
-        {fmt(profit)}
-      </span>
-    );
-  };
+  const { fmtAvgPrice, profitCell } = buildProfitCell(fmt);
 
   const aiResultCell = (row: ItemRow) => {
     const verdict = getAiResult(row, displayCompanies);
@@ -207,13 +191,11 @@ export function useSalesReportComparisonModel() {
     );
   };
 
+  const dateRange = { startDate, setStartDate, endDate, setEndDate };
   return {
     navigate,
     allCompanies,
-    startDate,
-    setStartDate,
-    endDate,
-    setEndDate,
+    ...dateRange,
     selectedCodes,
     stockGroupFilter,
     setStockGroupFilter,
@@ -243,3 +225,24 @@ export function useSalesReportComparisonModel() {
 }
 
 export type SalesReportComparisonModel = ReturnType<typeof useSalesReportComparisonModel>;
+
+function buildProfitCell(fmt: (n: number) => string) {
+  const fmtAvgPrice = (totalSales: number, totalQty: number) => {
+    if (!totalQty) return "—";
+    return fmt(totalSales / totalQty);
+  };
+
+  const profitCell = (profit: number) => {
+    if (profit === 0) return <span className="text-muted-foreground text-xs font-mono">—</span>;
+    const sign = profit > 0 ? "+" : "";
+    return (
+      <span
+        className={`font-mono text-xs font-semibold ${profit > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
+      >
+        {sign}
+        {fmt(profit)}
+      </span>
+    );
+  };
+  return { fmtAvgPrice, profitCell };
+}

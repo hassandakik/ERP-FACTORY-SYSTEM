@@ -146,10 +146,14 @@ async function main() {
     }
     if(!result.ok) process.exitCode=1;
   } catch(error) {
-    await client.query("ROLLBACK").catch(()=>{});
+    await client.query("ROLLBACK").catch(()=>{
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
-    await client.end().catch(()=>{});
+    await client.end().catch(()=>{
+      // Disconnect errors do not change the audit result.
+    });
   }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]) {

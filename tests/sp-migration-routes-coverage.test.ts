@@ -25,7 +25,33 @@ import {
 
 const PREFIX = "spmigcov_p4routes";
 let pair: SpMigrationPair;
-const { call } = captureRouteHandlers((app) => registerSpMigrationPhase4Routes(app));
+const { call: callRoute } = captureRouteHandlers((app) => registerSpMigrationPhase4Routes(app));
+
+interface MessageBody {
+  message: string;
+}
+interface Verification {
+  overall: string;
+  canPrepare: boolean;
+  canFinalize: boolean;
+  counts: Record<string, number>;
+  blockers: { code: string }[];
+  areas: { area: string }[];
+}
+interface CutoverRef {
+  id: number | string;
+}
+interface StatusBody<Cutover> {
+  liveCutover: Cutover;
+  latestCutover: Cutover;
+  verification: Verification;
+}
+
+/** Calls a captured route; `T` describes the JSON body this test reads. */
+async function call<T = MessageBody>(route: string, req?: Record<string, unknown>) {
+  const result = await callRoute(route, req);
+  return { status: result.status, body: result.body as T };
+}
 
 async function cutoverRow(id: number) {
   const result = await pool.query(`SELECT * FROM sp_migration_cutovers WHERE id = $1`, [id]);
@@ -113,19 +139,23 @@ describe("company pair validation (status endpoint)", () => {
   });
 
   it("reports status and a failing final verification for an unprepared pair", async () => {
-    const status = await call("GET /api/sp/migration/cutover", { query: pairBody(pair) });
+    const status = await call<StatusBody<CutoverRef | null>>("GET /api/sp/migration/cutover", {
+      query: pairBody(pair),
+    });
     expect(status.status).toBe(200);
     expect(status.body.liveCutover).toBeNull();
     expect(status.body.latestCutover).toBeNull();
     expect(status.body.verification).toMatchObject({ overall: "FAIL", canPrepare: false, canFinalize: false });
 
-    const verification = await call("GET /api/sp/migration/final-verification", { query: pairBody(pair) });
+    const verification = await call<Verification>("GET /api/sp/migration/final-verification", {
+      query: pairBody(pair),
+    });
     expect(verification.status).toBe(200);
-    const codes = verification.body.blockers.map((issue: { code: string }) => issue.code);
+    const codes = verification.body.blockers.map((issue) => issue.code);
     expect(codes).toEqual(
       expect.arrayContaining(["MISSING_GC_STOCK_MASTER", "MISSING_TARGET_ACCOUNTS", "PROFIT_OPENING_MISSING"])
     );
-    expect(verification.body.areas.map((area: { area: string }) => area.area)).toEqual([
+    expect(verification.body.areas.map((area) => area.area)).toEqual([
       "Inventory by location",
       "Historical sales copy",
       "Containers and Goods-OTW",
@@ -142,11 +172,13 @@ describe("company pair validation (status endpoint)", () => {
       type: "Journal",
       sourceModule: "ERP",
     });
-    const status = await call("GET /api/sp/migration/cutover/status", { query: pairBody(pair) });
+    const status = await call<StatusBody<CutoverRef>>("GET /api/sp/migration/cutover/status", {
+      query: pairBody(pair),
+    });
     expect(Number(status.body.liveCutover.id)).toBe(id);
     expect(Number(status.body.latestCutover.id)).toBe(id);
     expect(status.body.verification.counts.targetLiveActivity).toBe(1);
-    const codes = status.body.verification.blockers.map((issue: { code: string }) => issue.code);
+    const codes = status.body.verification.blockers.map((issue) => issue.code);
     expect(codes).not.toContain("TARGET_ALREADY_LIVE");
   });
 });
@@ -174,7 +206,7 @@ describe("prepare and finalize refusals", () => {
     expect(duplicate.body.message).toBe(`Cutover ${liveId} is already prepared.`);
 
     await pool.query(`DELETE FROM sp_migration_cutovers WHERE id = $1`, [liveId]);
-    const blocked = await call("POST /api/sp/migration/cutover/prepare", {
+    const blocked = await call<MessageBody & { verification: Verification }>("POST /api/sp/migration/cutover/prepare", {
       body: pairBody(pair, { confirmation: "PREPARE CUTOVER" }),
     });
     expect(blocked.status).toBe(409);
@@ -229,7 +261,7 @@ describe("prepare and finalize refusals", () => {
 
 describe("rollback", () => {
   const rollback = (cutoverId: unknown, extra: Record<string, unknown> = {}) =>
-    call("POST /api/sp/migration/cutover/rollback", {
+    call<MessageBody & { activity: Record<string, number> }>("POST /api/sp/migration/cutover/rollback", {
       body: { cutoverId, confirmation: "ROLLBACK CUTOVER", companyNameConfirm: pair.sourceName, ...extra },
     });
 
@@ -285,7 +317,7 @@ describe("rollback", () => {
 
 describe("cancel prepared cutover", () => {
   const cancel = (cutoverId: unknown, extra: Record<string, unknown> = {}) =>
-    call("POST /api/sp/migration/cutover/cancel", {
+    call<MessageBody & { stock: unknown }>("POST /api/sp/migration/cutover/cancel", {
       body: { cutoverId, confirmation: "CANCEL CUTOVER", companyNameConfirm: pair.sourceName, ...extra },
     });
 
@@ -340,9 +372,12 @@ describe("cancel prepared cutover", () => {
 
 describe("release target hold", () => {
   const release = (cutoverId: unknown, extra: Record<string, unknown> = {}) =>
-    call("POST /api/sp/migration/cutover/release-target-hold", {
-      body: { cutoverId, confirmation: "RELEASE TARGET HOLD", companyNameConfirm: pair.sourceName, ...extra },
-    });
+    call<MessageBody & { activity: Record<string, number>; cutover: { target_write_hold: boolean } }>(
+      "POST /api/sp/migration/cutover/release-target-hold",
+      {
+        body: { cutoverId, confirmation: "RELEASE TARGET HOLD", companyNameConfirm: pair.sourceName, ...extra },
+      }
+    );
 
   it("refuses unknown, unconfirmed and unheld cutovers", async () => {
     expect((await release(2147480001)).status).toBe(404);

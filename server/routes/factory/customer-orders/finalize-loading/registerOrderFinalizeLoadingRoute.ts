@@ -88,7 +88,9 @@ function sendFinalizedLoadingResponse(
     entityId: orderId,
     triggeredByUserId: req.session?.userId ?? null,
     companyId,
-  }).catch(() => {});
+  }).catch(() => {
+    // Notifications are best-effort; the loading is already finalized.
+  });
 
   if (finalized.nextLoading) {
     dispatchNotification({
@@ -99,7 +101,9 @@ function sendFinalizedLoadingResponse(
       entityId: finalized.nextLoading.id,
       triggeredByUserId: req.session?.userId ?? null,
       companyId,
-    }).catch(() => {});
+    }).catch(() => {
+      // Notifications are best-effort; the continuation loading already exists.
+    });
   }
 
   res.json({

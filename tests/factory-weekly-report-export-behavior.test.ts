@@ -1,4 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { defined } from "@shared/defined";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { appWithRoutes, routeHandler } from "./helpers/routeCapture";
+
+interface QueryBuilder {
+  from: Mock<() => QueryBuilder>;
+  innerJoin: Mock<() => QueryBuilder>;
+  leftJoin: Mock<() => QueryBuilder>;
+  where: Mock<() => QueryBuilder>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const harness = vi.hoisted(() => {
   const selectResults: unknown[][] = [];
@@ -17,16 +28,16 @@ const harness = vi.hoisted(() => {
     cells = new Map<number, FakeCell>();
     getCell(index: number) {
       if (!this.cells.has(index)) this.cells.set(index, new FakeCell());
-      return this.cells.get(index)!;
+      return defined(this.cells.get(index), "this.cells.get(index)");
     }
   }
   class FakeWorksheet {
     rows = new Map<number, FakeRow>();
-    columns = new Map<number, any>();
+    columns = new Map<number, Record<string, unknown>>();
     merges: unknown[] = [];
     getRow(index: number) {
       if (!this.rows.has(index)) this.rows.set(index, new FakeRow());
-      return this.rows.get(index)!;
+      return defined(this.rows.get(index), "this.rows.get(index)");
     }
     getColumn(index: number) {
       if (!this.columns.has(index)) this.columns.set(index, {});
@@ -53,7 +64,7 @@ const harness = vi.hoisted(() => {
   }
 
   const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       leftJoin: vi.fn(() => builder),
@@ -63,14 +74,16 @@ const harness = vi.hoisted(() => {
     };
     return builder;
   };
-  const db: any = { select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])) };
+  const db = { select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])) };
 
   return { db, selectResults, worksheets, FakeWorkbook };
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null | undefined)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("exceljs", () => ({ default: { Workbook: harness.FakeWorkbook } }));
 vi.mock("pdfkit", () => ({ default: class FakePdf {} }));
@@ -111,18 +124,32 @@ vi.mock("@shared/schema", () => ({
 
 import { registerFactoryWeeklyReportExportRoutes } from "../server/routes/factory/bale-exports/weekly-report";
 
-type Handler = (req: any, res: any) => unknown;
+interface RequestDouble {
+  session: { currentCompanyId?: number; factoryCompanyId?: number };
+  query: Record<string, unknown>;
+}
 
-function handler() {
-  let route: Handler | undefined;
-  const app: any = { get: (_path: string, ...handlers: any[]) => (route = handlers.at(-1)) };
-  registerFactoryWeeklyReportExportRoutes(app);
-  return route!;
+interface ResponseDouble {
+  statusCode: number;
+  body?: unknown;
+  headers?: Map<string, unknown>;
+  status: (code: number) => ResponseDouble;
+  json: (body: unknown) => ResponseDouble;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
+  end: (body?: unknown) => ResponseDouble;
+}
+
+async function invoke(req: RequestDouble, res: ResponseDouble) {
+  const handler = routeHandler(
+    appWithRoutes(registerFactoryWeeklyReportExportRoutes),
+    "GET /api/factory/weekly-report/export"
+  );
+  await handler(req as Request, res as Response, vi.fn());
 }
 
 function responseHarness() {
   const headers = new Map<string, unknown>();
-  const res: any = {
+  const res: ResponseDouble = {
     statusCode: 200,
     body: undefined,
     headers,
@@ -134,7 +161,7 @@ function responseHarness() {
       res.body = body;
       return res;
     }),
-    setHeader: vi.fn((name: string, value: unknown) => headers.set(name, value)),
+    setHeader: vi.fn((name: string, value: string | number | readonly string[]) => headers.set(name, value)),
     end: vi.fn((body?: unknown) => {
       res.body = body;
       return res;
@@ -179,9 +206,9 @@ describe("factory weekly report export behavior", () => {
     );
 
     const res = responseHarness();
-    await handler()({ session: { currentCompanyId: 4 }, query: { format: "excel", period: "all" } }, res);
+    await invoke({ session: { currentCompanyId: 4 }, query: { format: "excel", period: "all" } }, res);
 
-    expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.headers?.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(res.body).toEqual(Buffer.from("xlsx-report"));
 
     const sheet = harness.worksheets[0];
@@ -202,7 +229,7 @@ describe("factory weekly report export behavior", () => {
 
   it("returns a clear company-selection error without executing report queries", async () => {
     const res = responseHarness();
-    await handler()({ session: {}, query: {} }, res);
+    await invoke({ session: {}, query: {} }, res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "No company selected" });
     expect(harness.db.select).not.toHaveBeenCalled();
@@ -211,7 +238,7 @@ describe("factory weekly report export behavior", () => {
   it("returns a no-data JSON response when a non-export format has no activity", async () => {
     harness.selectResults.push([], [], [], []);
     const res = responseHarness();
-    await handler()({ session: { factoryCompanyId: 9 }, query: { format: "json", period: "month" } }, res);
+    await invoke({ session: { factoryCompanyId: 9 }, query: { format: "json", period: "month" } }, res);
     expect(res.body).toEqual({ message: "No data" });
   });
 });

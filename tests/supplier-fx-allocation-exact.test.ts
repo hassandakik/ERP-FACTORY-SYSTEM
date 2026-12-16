@@ -46,23 +46,26 @@ vi.mock("../server/db", async () => {
   return { db };
 });
 
+import type { Express } from "express";
 import { registerSupplierFxTransferRoutes } from "../server/routes/factory/suppliers/fx/transfers";
+import { defined } from "@shared/defined";
 
 describe("supplier FX transfer allocation", () => {
   it("allocates the exact container value", async () => {
     const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();
     const register =
       (method: string) =>
-      (path: string, ...chain: unknown[]) =>
+      (path: string, ...chain: unknown[]) => {
         // The terminal handler; guards and validateRequest come before it.
         handlers.set(`${method} ${path}`, chain[chain.length - 1] as (req: unknown, res: unknown) => Promise<void>);
+      };
     registerSupplierFxTransferRoutes({
       get: register("GET"),
       post: register("POST"),
       delete: register("DELETE"),
-    } as never);
+    } as Express);
     const res = { status: () => res, json: () => res };
-    await handlers.get("POST /api/factory/supplier-fx-transfers")!(
+    await defined(handlers.get("POST /api/factory/supplier-fx-transfers"), "handlers.get(...)")(
       {
         session: { currentCompanyId: 7 },
         // No request identity: the create runs in a plain transaction.

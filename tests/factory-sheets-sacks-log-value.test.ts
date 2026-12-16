@@ -8,15 +8,16 @@ import { describe, expect, it, vi } from "vitest";
 import { insertLog } from "../server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes";
 
 function fakeClient() {
-  const query = vi.fn(async () => ({ rows: [] }));
-  return { client: { query } as unknown as import("pg").PoolClient, query };
+  const query = vi.fn().mockImplementation(async () => ({ rows: [] }));
+  const client: Pick<import("pg").PoolClient, "query"> = { query };
+  return { client: client as import("pg").PoolClient, query };
 }
 
 describe("Sheets & Sacks log value", () => {
   it("logs pieces x unit price as an exact decimal string", async () => {
     const { client, query } = fakeClient();
     await insertLog(client, 1, 2, "Sack", "SACK", "IN", 3, null, "0.155", null);
-    const params = (query.mock.calls[0] as unknown as [string, unknown[]])[1];
+    const [, params] = query.mock.calls[0];
     expect(params[7]).toBe("0.155");
     expect(params[8]).toBe("0.465");
   });
@@ -24,7 +25,7 @@ describe("Sheets & Sacks log value", () => {
   it("treats a missing unit price as zero", async () => {
     const { client, query } = fakeClient();
     await insertLog(client, 1, 2, "Sack", "SACK", "OUT", 4, 1, null, "note");
-    const params = (query.mock.calls[0] as unknown as [string, unknown[]])[1];
+    const [, params] = query.mock.calls[0];
     expect(params[7]).toBe("0");
     expect(params[8]).toBe("0");
   });

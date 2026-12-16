@@ -171,7 +171,7 @@ export function useGroundScanModel() {
       const { inserted, skipped } = await res.json();
       localStorage.removeItem(STORAGE_KEY);
       setLocalBales([]);
-      invalidate();
+      void invalidate();
       toast({
         title: "Upload complete",
         description: `${inserted} bales uploaded${skipped > 0 ? `, ${skipped} skipped (duplicates)` : ""}.`,

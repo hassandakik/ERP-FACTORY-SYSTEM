@@ -22,6 +22,8 @@ import { importStockTransferOnLan } from "../../services/inventory/stockTransfer
 import { provisionalRatesOf, sendStockTransferImportRefusal } from "./registerStockTransferImportPreviewRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { voidAsync } from "@shared/voidAsync";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 const numberLike = z.union([z.number(), z.string()]);
 
@@ -60,9 +62,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
     validateRequest(importTransferInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
 
         const { sourceLocationId, destinationLocationId, transferDate, items, notes } = req.body;
 
@@ -90,6 +90,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         }
 
         let totalValue = new MoneyDecimal(0);
+        const companyId = getSessionCompanyId(req);
         const transferItems: Array<{
           stockItemId: number;
           quantity: Decimal;
@@ -99,7 +100,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
 
         // Prepare items with rates from inventory
         for (const item of items) {
-          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+          const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
 
           if (!stockItem) {
             return res.status(400).json({ message: `Stock item not found: ${item.barcode}` });
@@ -111,7 +112,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
             .from(inventory)
             .where(
               and(
-                eq(inventory.companyId, req.session.currentCompanyId!),
+                eq(inventory.companyId, companyId),
                 eq(inventory.stockItemId, stockItem.id),
                 eq(inventory.locationId, sourceLocationId)
               )
@@ -120,10 +121,8 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
 
           // The source's average rate; with no source row, the item's latest cost as a
           // provisional cost (selling price only when it has none; wave 17 B).
-          const provisional = inventoryItem
-            ? null
-            : await provisionalTransferImportRate(db, req.session.currentCompanyId!, stockItem);
-          const rate = inventoryItem ? toMoney(inventoryItem.averageRate) : provisional!.rate;
+          const provisional = inventoryItem ? null : await provisionalTransferImportRate(db, companyId, stockItem);
+          const rate = provisional ? provisional.rate : toMoney(inventoryItem.averageRate);
           const quantity = requestQuantity(item.quantity);
 
           totalValue = totalValue.plus(rate.times(quantity));
@@ -139,7 +138,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         // Factory LAN server: the import becomes an ordinary offline transfer (same code, recorded for the cloud).
         if (isPhase9LanPrimary()) {
           await importStockTransferOnLan(req, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             destinationLocationId,
             transferDate,
             notes,
@@ -160,7 +159,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
           const [voucher] = await tx
             .insert(vouchers)
             .values({
-              companyId: req.session.currentCompanyId!,
+              companyId,
               locationId: sourceLocationId,
               locationName: sourceLocation.name,
               voucherNumber,
@@ -187,7 +186,7 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
 
           // Wave 15: lines move value conserved (stockTransferImportPosting).
           await postImportedTransferLinesTx(tx, {
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherId: voucher.id,
             transferId: transferRecord.id,
             destinationLocationId,
@@ -220,20 +219,22 @@ export function registerStockTransferImportCommitRoutes(app: Express) {
         const waDstName = destLocation.name;
         const waDstId = destinationLocationId;
         const waDate = transferDate;
-        setImmediate(async () => {
-          try {
-            await sendTransferWhatsApp({
-              destinationLocationId: waDstId,
-              sourceLocationName: waSrcName,
-              destLocationName: waDstName,
-              items: waItems,
-              voucherNumber: waVoucher,
-              voucherDate: waDate,
-            });
-          } catch (e: unknown) {
-            logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-          }
-        });
+        setImmediate(
+          voidAsync(async () => {
+            try {
+              await sendTransferWhatsApp({
+                destinationLocationId: waDstId,
+                sourceLocationName: waSrcName,
+                destLocationName: waDstName,
+                items: waItems,
+                voucherNumber: waVoucher,
+                voucherDate: waDate,
+              });
+            } catch (e: unknown) {
+              logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
+            }
+          })
+        );
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
         logger.error("Stock Transfer Import error:", { error: error });
