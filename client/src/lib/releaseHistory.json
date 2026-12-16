@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.11.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+    ]
+  },
+  {
     "version": "3.11.3",
     "date": "2026-12-16",
     "changes": [
