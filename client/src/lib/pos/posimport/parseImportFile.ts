@@ -1,4 +1,3 @@
-// Extracted from ./usePosImportState.ts
 export const parseImportFile = async (formData: FormData) => {
   const res = await fetch("/api/pos-import/parse", {
     method: "POST",

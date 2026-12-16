@@ -1,3 +1,4 @@
+import { readDispatchBalePrices } from "./dispatchBalePrices";
 import { amendJnahSource, isJnah27, jnah27 } from "./jnahDispatch27PriceAmendment";
 /**
  * Phase 2 — signed physical dispatch -> immutable financial source snapshot.
@@ -198,7 +199,7 @@ export async function loadDispatchTripFinancialSource(
   companyId: number,
   orderId: number,
   dispatchId: number
-): Promise<DispatchFinancialSourceSnapshot> {
+): Promise<DispatchFinancialSourceSnapshot & { sellingPriceBaleIds?: number[] }> {
   const contextRows = resultRows(
     await tx.execute(sql`
     SELECT o.id, o.customer_id AS "customerId",
@@ -234,16 +235,7 @@ export async function loadDispatchTripFinancialSource(
   if (!context.closureId) refuse("MANIFEST_UNAVAILABLE", "This trip has no saved close revision");
   if (context.reopenedAt) refuse("CLOSURE_REOPENED", "This signed closure was reopened and cannot be posted");
 
-  const orderBalesRows = resultRows(
-    await tx.execute(sql`
-    SELECT cob.bale_id AS "baleId", cob.bale_reference AS "baleReference",
-           cob.article_code AS "articleCode", cob.bale_name AS "productName",
-           cob.weight::text AS "weightKg", cob.price_used::text AS "priceUsed"
-      FROM customer_order_bales cob
-      JOIN customer_orders o ON o.id = cob.order_id
-     WHERE o.company_id = ${companyId} AND o.id = ${orderId}
-  `)
-  );
+  const orderBalesRows = await readDispatchBalePrices(tx, companyId, orderId);
   const activeScanRows = resultRows(
     await tx.execute(sql`
     SELECT id::text AS "scanId", bale_id AS "baleId", dispatch_id::text AS "dispatchId"
@@ -276,7 +268,13 @@ export async function loadDispatchTripFinancialSource(
       dispatchId: String(row.dispatchId ?? ""),
     })),
   });
-  if (!isJnah27(source)) return source;
+  // Keep the fingerprint stable after the reviewed amounts are saved to the loading.
+  const missing = new Set(orderBalesRows.filter((row) => Number(row.savedPrice) === 0)
+    .map((row) => Number(row.baleId)));
+  const sellingPriceBaleIds = source.bales.filter((b) => missing.has(b.baleId) && Number(b.lineTotal) > 0)
+    .map((b) => b.baleId);
+  const resolved = sellingPriceBaleIds.length ? { ...source, sellingPriceBaleIds } : source;
+  if (!isJnah27(source)) return resolved;
   const amendments = resultRows(await tx.execute(sql`
     SELECT e.details->>'original' AS original, e.details->>'amended' AS amended
       FROM factory_dispatch_financial_events e
@@ -288,7 +286,7 @@ export async function loadDispatchTripFinancialSource(
        AND ((f.status='REVERSED' AND f.posting_revision=1)
          OR (f.status IN ('POSTED','CONSOLIDATED') AND f.posting_revision=2))
   `));
-  if (!amendments.length) return source;
+  if (!amendments.length) return resolved;
   const amended = amendJnahSource(source);
   if (amendments.length !== 1 || amendments[0].original !== source.sourceFingerprint ||
       amendments[0].amended !== amended.sourceFingerprint) {

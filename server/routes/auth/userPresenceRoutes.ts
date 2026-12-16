@@ -17,7 +17,7 @@ import { broadcast } from "../../wsServer";
 import { companies, userActivityLog, userPresence, updatePresenceSchema } from "@shared/schema";
 import { installPresenceMaintenance } from "../../services/presenceMaintenance";
 import { assertScreenFeedTenantAccess } from "../../services/screenFeedTenantGate";
-import { loadDbInsert, loadActiveUsers, loadRows } from "./activeUserQueries";
+import { loadDbInsert, loadActiveUsers, loadRows } from "../../services/auth/activeUserQueries";
 
 const PRESENCE_ROLES = new Set(["Admin", "Owner", "Manager", "Developer"]);
 

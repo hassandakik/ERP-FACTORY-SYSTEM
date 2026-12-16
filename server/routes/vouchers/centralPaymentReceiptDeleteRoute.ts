@@ -31,7 +31,7 @@ import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
 import { getSessionUserId } from "../../lib/requestContext";
 import { removeRetiredDaybookPayment } from "./centralPaymentReceiptRetiredDaybook";
-import { countSalesItems } from "./countSalesItems";
+import { countSalesItems } from "../../services/vouchers/countSalesItems";
 
 class LegacyPaymentReceiptDeleteRequired extends Error {}
 

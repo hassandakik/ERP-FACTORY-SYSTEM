@@ -24,7 +24,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
-import { parseImportFile } from "./parseImportFile";
+import { parseImportFile } from "../../../lib/pos/posimport/parseImportFile";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;

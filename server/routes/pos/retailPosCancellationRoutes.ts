@@ -33,7 +33,7 @@ import {
   refundRetailPaymentsTx,
   validateRetailShiftTx,
 } from "../../services/retail/retail-financial/retailFinancialService";
-import { loadCanceledSaleItems } from "./loadCanceledSaleItems";
+import { loadCanceledSaleItems } from "../../services/pos/loadCanceledSaleItems";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 

@@ -1,4 +1,3 @@
-// Extracted from ./bulk-import.ts
 import { db } from "../../../../db";
 import { sql } from "drizzle-orm";
 

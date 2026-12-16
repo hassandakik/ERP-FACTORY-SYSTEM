@@ -1,4 +1,3 @@
-// Extracted from ./retailPosCancellationRoutes.ts
 import { and, eq } from "drizzle-orm";
 import { retailPosSaleItems } from "@shared/schema";
 import { type DbTransaction } from "../../db";

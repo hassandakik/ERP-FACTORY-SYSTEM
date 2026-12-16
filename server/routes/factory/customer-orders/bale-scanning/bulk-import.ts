@@ -22,7 +22,7 @@ import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scanne
 import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
-import { loadBlockedRows } from "./loadBlockedRows";
+import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(

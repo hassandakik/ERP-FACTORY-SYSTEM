@@ -1,4 +1,3 @@
-// Extracted from ./userPresenceRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { eq, and, desc, gt, ne, notExists, sql } from "drizzle-orm";
 import { db } from "../../db";

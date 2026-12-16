@@ -18,7 +18,7 @@ import {
 } from "./pressingOfflineQueue";
 import { requestPersistentPressingStorage, type PressingStoragePersistence } from "./pressingPersistentStorage";
 import { INITIAL, outcomeFromRow, type PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
-import { actorStillAuthenticated } from "./actorStillAuthenticated";
+import { actorStillAuthenticated } from "../../../lib/factory/pressing-scanner/actorStillAuthenticated";
 export type { PressingQueueSnapshot } from "./usePressingOfflineSyncOutcomeFromRow";
 
 function summarize(items: PressingQueuedScan[], error: string | null): PressingQueueSnapshot {

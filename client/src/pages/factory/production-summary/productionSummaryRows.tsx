@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 // Extracted from ./ProductionSummary.tsx
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -20,7 +21,7 @@ export function renderTableRow(row: RawStockRow, remaining: number) {
         <Badge variant={remaining <= 0 ? "secondary" : "default"}>{formatNumber(remaining)}</Badge>
       </TableCell>
       <TableCell className="text-end font-mono text-muted-foreground">
-        ${parseFloat(row.costPerKg || "0").toFixed(4)}
+        {formatUsd(row.costPerKg || "0", 4)}
       </TableCell>
     </TableRow>
   );

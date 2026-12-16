@@ -29,7 +29,7 @@ import {
 } from "../../services/retail/retail-sale/retailSaleService";
 import { registerRetailItemRoutes } from "./registerRetailItemRoutes";
 import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
-import { findRetailBarcode } from "./findRetailBarcode";
+import { findRetailBarcode } from "../../services/pos/findRetailBarcode";
 
 const idempotencyKeySchema = z.string().trim().min(8).max(191);
 

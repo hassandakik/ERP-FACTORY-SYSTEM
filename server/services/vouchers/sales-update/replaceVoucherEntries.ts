@@ -1,5 +1,4 @@
-// Extracted from ./update.ts
-import { assertPostingLedgerLeavesTx } from "../../../services/accounting/postableLedgerAccountPolicy";
+import { assertPostingLedgerLeavesTx } from "../../accounting/postableLedgerAccountPolicy";
 import { type DbTransaction } from "../../../db";
 import { voucherEntries } from "@shared/schema";
 import { eq } from "drizzle-orm";
@@ -7,7 +6,7 @@ import {
   linkCustomerLedgerTargets,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-} from "../../../services/accounting/voucher/voucherEntryReplacement";
+} from "../../accounting/voucher/voucherEntryReplacement";
 
 export async function replaceVoucherEntries(
   tx: DbTransaction,

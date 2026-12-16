@@ -1,6 +1,6 @@
 // Extracted from ./excelHelper.ts
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 function isNoCostContainerItemsSheet(worksheet: ExcelJS.Worksheet): boolean {
   return (

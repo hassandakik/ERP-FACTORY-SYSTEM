@@ -1,4 +1,3 @@
-// Extracted from ./useFactorySettingsMaintenanceTools.ts
 export const uploadBaleProducts = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);

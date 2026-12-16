@@ -42,7 +42,7 @@ import {
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../../services/accounting/engineRounding";
-import { replaceVoucherEntries } from "./replaceVoucherEntries";
+import { replaceVoucherEntries } from "../../../services/vouchers/sales-update/replaceVoucherEntries";
 
 /** The columns a voucher edit may set, checked against the vouchers table. */
 type VoucherUpdate = PgUpdateSetSource<typeof vouchers>;

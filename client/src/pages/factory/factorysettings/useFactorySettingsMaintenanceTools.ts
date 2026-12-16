@@ -11,7 +11,7 @@ import { factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { OcContainer, BaleValidationResult } from "./factorySettingsMaintenanceTypes";
 import { API } from "@/lib/api/endpoints";
-import { uploadBaleProducts } from "./uploadBaleProducts";
+import { uploadBaleProducts } from "../../../lib/factory/factorysettings/uploadBaleProducts";
 
 export function useFactorySettingsMaintenanceTools() {
   const { toast } = useToast();

@@ -1,4 +1,3 @@
-// Extracted from ./centralPaymentReceiptDeleteRoute.ts
 import { eq } from "drizzle-orm";
 import { salesItems } from "@shared/schema";
 import type { DatabaseOrTransaction } from "../../db";

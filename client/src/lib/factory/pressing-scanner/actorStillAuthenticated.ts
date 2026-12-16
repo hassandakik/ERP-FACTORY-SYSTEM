@@ -1,5 +1,7 @@
-// Extracted from ./usePressingOfflineSync.ts
-import { type PressingActor } from "./pressingOfflineQueue";
+interface PressingActor {
+  companyId: number;
+  userId: string;
+}
 
 export async function actorStillAuthenticated(actor: PressingActor): Promise<boolean> {
   try {

@@ -34,7 +34,7 @@ import {
 } from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { parentFreightOptions } from "./costingParentFreight";
-import { readContainerTotals } from "./readContainerTotals";
+import { readContainerTotals } from "../../../services/containers/accounting/readContainerTotals";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 

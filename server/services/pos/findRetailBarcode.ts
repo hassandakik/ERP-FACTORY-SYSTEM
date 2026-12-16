@@ -1,8 +1,7 @@
-// Extracted from ./registerRetailCartRoutes.ts
 import { and, eq, sql } from "drizzle-orm";
 import { retailBrands, retailProducts, retailProductVariants, retailVariantInventory } from "@shared/schema";
 import { db } from "../../db";
-import { retailSellableQuantitySql } from "../../services/retail/retailSackPosAvailability";
+import { retailSellableQuantitySql } from "../retail/retailSackPosAvailability";
 
 export async function findRetailBarcode(companyId: number, locationId: number, barcode: string) {
   const sellable = retailSellableQuantitySql(

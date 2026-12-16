@@ -1,4 +1,3 @@
-// Extracted from ./costing.ts
 import { db } from "../../../db";
 import { containers } from "@shared/schema";
 import { eq } from "drizzle-orm";
