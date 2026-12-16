@@ -14,7 +14,10 @@ import {
   startRemoteControlSession,
 } from "../server/services/remote-control-session/remoteControlSessionService";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
+import {
+  restoreRemoteSupportBootDefaults,
+  updateRemoteSupportFlags,
+} from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 function buildSession(targetUserId = "22", tabId = "erp-tab-1") {
   const now = Date.now();
@@ -35,7 +38,6 @@ function buildSession(targetUserId = "22", tabId = "erp-tab-1") {
     controllerRole: "Developer",
     controllerCompanyId: 7,
     durationMs: 10 * 60 * 1000,
-    now,
   });
   authorizeRemoteMouseControl({
     sessionId: session.id,

@@ -15,6 +15,7 @@ import {
 } from "../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue";
 import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "autoque7";
 const ARTICLE = "AUTOQUEUE-JOGGER";
@@ -229,8 +230,14 @@ describe("Phase 7: auto-advance and front-of-queue recovery", () => {
 
     await reverse(replacement);
     const configs = await queue();
-    const redConfig = configs.find((row) => row.orderId === red)!;
-    const greenConfig = configs.find((row) => row.orderId === green)!;
+    const redConfig = defined(
+      configs.find((row) => row.orderId === red),
+      "configs entry with orderId === red"
+    );
+    const greenConfig = defined(
+      configs.find((row) => row.orderId === green),
+      "configs entry with orderId === green"
+    );
     expect(await activeOrderIds()).toEqual([red, blue, green]);
     expect(redConfig).toMatchObject({ enabled: true, priority: 1 });
     expect(redConfig.color).not.toBe("#B22222");

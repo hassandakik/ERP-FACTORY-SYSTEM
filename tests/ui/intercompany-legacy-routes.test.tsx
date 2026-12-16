@@ -59,7 +59,7 @@ function mountAt(path: string, ui: React.ReactElement, erpPages?: { fullAccess: 
   // The legacy redirects read the browser's query string.
   window.history.replaceState(null, "", path);
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   if (erpPages) client.setQueryData(["/api/my-erp-pages", 7], erpPages);
   const memory = memoryLocation({ path: pathname + (search ? `?${search}` : ""), record: true });
@@ -78,7 +78,7 @@ const lastPath = (memory: ReturnType<typeof memoryLocation>) => memory.history.a
 describe("retired Properties trading URLs", () => {
   const asProperties = (role: string) => {
     companyState.current = { selectedCompany: { id: 9, companyType: "properties", role } };
-    return <PropertiesRoutes user={{ role } as never} />;
+    return <PropertiesRoutes user={{ role }} />;
   };
 
   it("redirect a trading user to the container, keeping a verified physical id", async () => {

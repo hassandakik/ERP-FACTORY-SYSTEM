@@ -2,7 +2,7 @@
 import type { Request } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { factoryBaleProducts, factoryCategories } from "@shared/schema";
-import { db, type DbTransaction } from "../../../db";
+import type { DbTransaction } from "../../../db";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import type {
   TranslationImportMode,
@@ -157,7 +157,7 @@ export async function applyArabicTranslationImport(tx: DbTransaction, input: Ara
     companyId,
     buffer,
     mode,
-    executor: tx as unknown as Pick<typeof db, "select">,
+    executor: tx,
   });
 
   assertPreviewApplicable(preview, suppliedPreviewToken);

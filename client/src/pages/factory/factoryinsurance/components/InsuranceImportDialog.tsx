@@ -68,7 +68,7 @@ export function InsuranceImportDialog({ open, onClose }: InsuranceImportDialogPr
       return response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] });
       toast({
         title: "Insurance workbook imported",
         description: `${result.createdMembers} member(s) created, ${result.updatedMembers} updated, ${result.monthlyAmountsUpserted} monthly amount(s) saved.`,

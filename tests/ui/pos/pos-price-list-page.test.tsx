@@ -3,6 +3,7 @@
  * harness: real queries, real editor, real toasts. Complements
  * tests/ui/pos-price-list-page-behavior.test.tsx, which mocks the UI kit.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSPriceList from "@/pages/pos/POSPriceList";
@@ -52,7 +53,10 @@ describe("POS price list page", () => {
     expect(within(row).getByTestId(`text-qty-sold-${BLUE.stockItemId}`)).toHaveTextContent("7");
     expect(screen.getByTestId(`cell-price-${RED.stockItemId}`)).toHaveTextContent("—");
     expect(screen.getByTestId("text-item-count")).toHaveTextContent("Showing 2 of 2 items");
-    const unpricedStat = screen.getAllByText("Unpriced").find((element) => element.tagName === "P")!;
+    const unpricedStat = defined(
+      screen.getAllByText("Unpriced").find((element) => element.tagName === "P"),
+      "...(element) => element.tagName === 'P')"
+    );
     expect(unpricedStat.nextElementSibling).toHaveTextContent("1");
   });
 

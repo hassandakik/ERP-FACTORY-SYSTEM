@@ -179,7 +179,9 @@ describe("Phase 5 server company mutation scope", () => {
         "x-expected-company-id": "2",
         "x-expected-company-revision": "different",
       },
-      session: { currentCompanyId: 2, companyRevision: revision },
+      session: { currentCompanyId: 2, companyRevision: revision } as Parameters<
+        typeof verifyExpectedCompanyMutation
+      >[0]["session"],
     } as Parameters<typeof verifyExpectedCompanyMutation>[0]);
     expect(result).toEqual({ allowed: false, code: "COMPANY_SESSION_CHANGED" });
   });

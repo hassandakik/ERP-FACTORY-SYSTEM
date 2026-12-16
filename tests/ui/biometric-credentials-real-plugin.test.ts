@@ -40,14 +40,14 @@ describe("biometric credentials on the real Capacitor plugins", () => {
     const preferences = await settles(loadNativePreferences());
 
     expect(Object.keys(preferences).sort()).toEqual(["get", "remove", "set"]);
-    expect((preferences as unknown as { then?: unknown }).then).toBeUndefined();
+    expect((preferences as { then?: unknown }).then).toBeUndefined();
   });
 
   it("resolves the secure store handle instead of hanging on the plugin proxy", async () => {
     const store = await settles(loadSecureStore());
 
     expect(Object.keys(store).sort()).toEqual(["get", "remove", "set"]);
-    expect((store as unknown as { then?: unknown }).then).toBeUndefined();
+    expect((store as { then?: unknown }).then).toBeUndefined();
   });
 
   it("saves the credentials in the secure store, never in plain preferences, and clears them", async () => {

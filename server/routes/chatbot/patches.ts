@@ -146,7 +146,9 @@ export function registerChatbotPatchRoutes(app: Express) {
         const gitPushCompanyId = req.session.currentCompanyId;
         if (result.commitHash && gitPushCompanyId) {
           for (const fp of files) {
-            await updatePatchCommitHash(gitPushCompanyId, fp, result.commitHash).catch(() => {});
+            await updatePatchCommitHash(gitPushCompanyId, fp, result.commitHash).catch(() => {
+              // The push already succeeded; linking the commit hash to history is optional metadata.
+            });
           }
         }
 

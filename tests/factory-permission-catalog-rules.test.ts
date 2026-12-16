@@ -23,16 +23,26 @@ import {
   resolveFactoryEffectiveHiddenFields,
   setFactoryTabVisibleInProfile,
 } from "../shared/factoryPermissionCatalog";
+import { defined } from "@shared/defined";
 
-const optIn = FACTORY_TAB_REGISTRY.find((tab) => tab.grantKey)!;
-const plain = FACTORY_TAB_REGISTRY.find((tab) => !tab.grantKey)!;
+const optIn = defined(
+  FACTORY_TAB_REGISTRY.find((tab) => tab.grantKey),
+  "FACTORY_TAB_REGISTRY entry with grantKey"
+);
+const plain = defined(
+  FACTORY_TAB_REGISTRY.find((tab) => !tab.grantKey),
+  "FACTORY_TAB_REGISTRY entry with !grantKey"
+);
 const assignable = FACTORY_SETTINGS_PAGES[0];
-const notAssignable = FACTORY_ACCESS_REGISTRY.find((page) => !FACTORY_SETTINGS_PAGES.includes(page))!;
+const notAssignable = defined(
+  FACTORY_ACCESS_REGISTRY.find((page) => !FACTORY_SETTINGS_PAGES.includes(page)),
+  "FACTORY_ACCESS_REGISTRY entry with !FACTORY_SETTINGS_PAGES.includes(page)"
+);
 
 describe("factory tab permissions", () => {
   it("has unique keys and lists every opt-in grant", () => {
     expect(FACTORY_TAB_KEYS.size).toBe(FACTORY_TAB_REGISTRY.length);
-    expect(FACTORY_TAB_GRANT_KEYS.has(optIn.grantKey!)).toBe(true);
+    expect(FACTORY_TAB_GRANT_KEYS.has(defined(optIn.grantKey, "optIn.grantKey"))).toBe(true);
     expect(FACTORY_TAB_GRANT_KEYS.size).toBe(FACTORY_TAB_REGISTRY.filter((tab) => tab.grantKey).length);
   });
 
@@ -40,22 +50,25 @@ describe("factory tab permissions", () => {
     expect(isFactoryTabVisibleInProfile(plain, [])).toBe(true);
     expect(isFactoryTabVisibleInProfile(plain, [plain.key])).toBe(false);
     expect(isFactoryTabVisibleInProfile(optIn, [])).toBe(false);
-    expect(isFactoryTabVisibleInProfile(optIn, [optIn.grantKey!])).toBe(true);
-    expect(isFactoryTabVisibleInProfile(optIn, [optIn.grantKey!, optIn.key])).toBe(false);
+    expect(isFactoryTabVisibleInProfile(optIn, [defined(optIn.grantKey, "optIn.grantKey")])).toBe(true);
+    expect(isFactoryTabVisibleInProfile(optIn, [defined(optIn.grantKey, "optIn.grantKey"), optIn.key])).toBe(false);
   });
 
   it("toggles a tab by storing its hide key or its grant", () => {
     expect(setFactoryTabVisibleInProfile(["cost", plain.key], plain, true)).toEqual(["cost"]);
     expect(setFactoryTabVisibleInProfile(["cost"], plain, false)).toEqual(["cost", plain.key]);
     expect(setFactoryTabVisibleInProfile([optIn.key], optIn, true)).toEqual([optIn.grantKey]);
-    expect(setFactoryTabVisibleInProfile([optIn.grantKey!, "cost"], optIn, false)).toEqual(["cost", optIn.key]);
+    expect(setFactoryTabVisibleInProfile([defined(optIn.grantKey, "optIn.grantKey"), "cost"], optIn, false)).toEqual([
+      "cost",
+      optIn.key,
+    ]);
   });
 
   it("hides every opt-in tab not explicitly granted", () => {
     const hidden = resolveFactoryEffectiveHiddenFields([plain.key]);
     expect(hidden).toContain(plain.key);
     expect(hidden).toContain(optIn.key);
-    expect(resolveFactoryEffectiveHiddenFields([optIn.grantKey!])).not.toContain(optIn.key);
+    expect(resolveFactoryEffectiveHiddenFields([defined(optIn.grantKey, "optIn.grantKey")])).not.toContain(optIn.key);
   });
 });
 

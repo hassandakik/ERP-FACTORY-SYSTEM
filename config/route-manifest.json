@@ -1579,7 +1579,7 @@
     "GET /api/containers/sold [requireAuth > requireNonPOS > <anonymous>]",
     "POST /api/containers [requireAuth > requireNonPOS > requireNonSP > validateRequest > <anonymous>]",
     "GET /api/containers/otw-items [requireAuth > requireNonPOS > <anonymous>]",
-    "GET /api/containers/:id [requireAuth > requireNonPOS > <anonymous>]",
+    "GET /api/containers/:id [requireAuth > requireNonPOS > getContainerDetail]",
     "DELETE /api/containers/:id [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "PATCH /api/containers/:id/number [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "POST /api/containers/:id/sync-voucher [requireAuth > requireNonPOS > validateRequest > <anonymous>]",

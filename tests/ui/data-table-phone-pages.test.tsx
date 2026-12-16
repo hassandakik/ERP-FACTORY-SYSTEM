@@ -3,6 +3,7 @@
  * the primary field as the title, the other columns as labelled values, and
  * row actions or links still reachable. On a desktop the same rows stay a table.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
@@ -37,7 +38,7 @@ function fieldPairs(card: HTMLElement) {
 /** The card list inside the Card whose heading is `title`. */
 function cardListUnder(title: string) {
   let node: HTMLElement = screen.getByText(title);
-  while (!node.querySelector('[data-data-table="cards"]')) node = node.parentElement!;
+  while (!node.querySelector('[data-data-table="cards"]')) node = defined(node.parentElement, "node.parentElement");
   return node.querySelector('[data-data-table="cards"]') as HTMLElement;
 }
 
@@ -47,7 +48,7 @@ describe("DataTable pages on a phone", () => {
     openDashboard();
     await screen.findAllByText("Linen Shirt", { selector: "[data-card-title] *" });
     const list = cardListUnder("Best-selling products");
-    expect(within(list.parentElement!).queryByRole("table")).toBeNull();
+    expect(within(defined(list.parentElement, "list.parentElement")).queryByRole("table")).toBeNull();
     const cards = within(list).getAllByRole("listitem");
     expect(cards.map((card) => card.querySelector("[data-card-title]")?.textContent)).toEqual([
       "Linen Shirt",

@@ -38,7 +38,7 @@ export function useFormDraft({
   useEffect(() => {
     if (!effectiveEnabled || companyId === null) return;
     let cancelled = false;
-    loadDraft(entityType, mode, companyId, locationId).then((d) => {
+    void loadDraft(entityType, mode, companyId, locationId).then((d) => {
       if (!cancelled) setDraft(d);
     });
     return () => {
@@ -65,7 +65,7 @@ export function useFormDraft({
       latestDataRef.current = data;
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
-        saveNow(latestDataRef.current);
+        void saveNow(latestDataRef.current);
       }, debounceMs);
     },
     [saveNow, debounceMs, effectiveEnabled, companyId]

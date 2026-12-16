@@ -79,7 +79,7 @@ describe("ERP test company access policy", () => {
   });
 
   it("hides All Daybook for ERP Tester without blocking ordinary Daybook", () => {
-    const decide = (currentLocation: string, userRole = ERP_TESTER_ROLE) =>
+    const decide = (currentLocation: string, userRole: string = ERP_TESTER_ROLE) =>
       resolveAuthenticatedAppRoute({
         currentLocation,
         companyType: "erp",

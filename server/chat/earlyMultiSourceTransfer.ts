@@ -9,7 +9,11 @@ import {
   RE_STOCK_TRANSFER_ANALYSIS_STRICT,
   RE_TARGET_QTY_HINT,
 } from "./intent";
-import { buildStockTransferByTargetQuantityContext, matchLocationByName } from "../services/stock-transfer-analysis/stockTransferAnalysis";
+import {
+  buildStockTransferByTargetQuantityContext,
+  matchLocationByName,
+} from "../services/stock-transfer-analysis/stockTransferAnalysis";
+import { multiSourceDraftsPayload, resolveMultiSourceLocations } from "./multiSourceTargetTransfer";
 
 // ── Early hard-return route: deterministic multi-source, target-quantity
 // stock transfer (e.g. "410 bales to Kolwezi from Hadi 1, Hadi 2, Hadi 3, and
@@ -117,16 +121,12 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     };
   }
 
-  const sourceMatches = await Promise.all(sourceNames.map((n) => matchLocationByName(companyId, n)));
-  const matchedSources: { id: number; name: string }[] = [];
-  const unresolvedSources: string[] = [];
-  sourceMatches.forEach((m, idx) => {
-    if (m.matched) matchedSources.push(m.matched);
-    else unresolvedSources.push(sourceNames[idx]);
-  });
-
-  const usableSources = matchedSources.filter((s) => s.id !== destMatch.matched!.id);
-  const sameAsDestination = matchedSources.filter((s) => s.id === destMatch.matched!.id);
+  const destination = destMatch.matched;
+  const { matchedSources, unresolvedSources, usableSources, sameAsDestination } = await resolveMultiSourceLocations(
+    companyId,
+    sourceNames,
+    destination.id
+  );
 
   if (matchedSources.length === 0) {
     return {
@@ -163,31 +163,14 @@ export async function tryBuildEarlyMultiSourceTargetTransfer(
     };
   }
 
-  const draftsPayload = ctx.drafts.map((d) => ({
-    date: dateStr,
-    sourceLocationId: d.sourceLocationId,
-    sourceLocationName: d.sourceLocationName,
-    destinationLocationId: d.destinationLocationId,
-    destinationLocationName: d.destinationLocationName,
-    notes: onlyDestinationStockGroups
-      ? `Auto-selected using stock groups already carried at ${destMatch.matched!.name}.`
-      : undefined,
+  const draftsPayload = multiSourceDraftsPayload(ctx, {
+    dateStr,
+    destinationName: destination.name,
+    onlyDestinationStockGroups,
     optional,
-    analysisSummary: ctx.shortfall
-      ? `Only ${ctx.achievedQty} eligible bale(s)/item(s) found out of requested ${targetQty}${missingNote}.`
-      : missingNote
-        ? `Note:${missingNote}.`
-        : undefined,
-    items: d.items.map((i) => ({
-      stockItemId: i.stockItemId,
-      stockItemName: i.stockItemName,
-      stockItemCode: i.stockItemCode,
-      quantity: i.quantity,
-      currentStock: i.currentStock,
-      destinationQty: i.destinationQty,
-      reason: i.reason,
-    })),
-  }));
+    targetQty,
+    missingNote,
+  });
 
   const sourcesLabel = usableSources.map((s) => s.name).join("/");
   const draftWord = draftsPayload.length > 1 ? "drafts" : "draft";

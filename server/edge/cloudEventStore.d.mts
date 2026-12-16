@@ -90,10 +90,11 @@ export function summarizePhase9CloudStreams(
   queryable: Queryable,
   siteId: string
 ): Promise<{ stream: string; stagedThrough: string; appliedThrough: string; openConflicts: number }[]>;
+/** `sha256` and `bytes` come from a signed but untrusted HTTP request and are validated here. */
 export function stagePhase9AttachmentFile(
   queryable: Queryable,
   siteId: string,
-  sha256: string,
-  bytes: Buffer
+  sha256: unknown,
+  bytes: unknown
 ): Promise<{ siteId: string; sha256: string; byteSize: number; state: "file-staged" }>;
 export function readPhase9StagedFile(queryable: Queryable, siteId: string, sha256: string): Promise<Buffer | null>;

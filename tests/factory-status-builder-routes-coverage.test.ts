@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const BASE = "/api/factory/status-builder";
 
@@ -129,13 +130,13 @@ describe("factory status builder", () => {
       expect(refreshed.status).toBe(200);
       const value = (id: number) =>
         refreshed.body.values.find((v: { metricId: number }) => v.metricId === id) as Record<string, unknown>;
-      const production = value(byName.get("Production")!);
+      const production = value(defined(byName.get("Production"), "byName.get('Production')"));
       expect(Number(production.manualAdjustment)).toBe(2);
       expect(Number(production.finalTotal)).toBe(10 + Number(production.linkedValue) + 2);
       expect(production.warningsJson).toEqual(["Source integration pending — showing estimated data for this date"]);
-      expect(Number(value(byName.get("Manual count")!).linkedValue)).toBe(0);
+      expect(Number(value(defined(byName.get("Manual count"), "byName.get('Manual count')")).linkedValue)).toBe(0);
       expect(value(late.body.id)).toBeDefined();
-      const gate = Number(value(byName.get("In / Out Gate")!).linkedValue);
+      const gate = Number(value(defined(byName.get("In / Out Gate"), "byName.get('In / Out Gate')")).linkedValue);
       expect(gate).toBeGreaterThan(-120);
 
       // Values for a metric that has none yet are inserted.

@@ -18,6 +18,7 @@ import { db, pool } from "../server/db";
 import { eq } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { cascadeContainerCostChange } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "lcrtest";
 
@@ -35,7 +36,7 @@ async function loginAsTestUser() {
   }
   const switchRes = await agent.post("/api/auth/set-company").send({ companyId: ctx.companyId });
   if (switchRes.status !== 200) {
-    console.warn("Switch company response:", switchRes.status, switchRes.body);
+    throw new Error(`Switch company failed: ${switchRes.status} ${JSON.stringify(switchRes.body)}`);
   }
 }
 
@@ -184,7 +185,7 @@ describe("cascadeContainerCostChange", () => {
       .from(schema.factoryRawStock)
       .where(eq(schema.factoryRawStock.containerId, container.id));
     expect(parseFloat(updatedRawStock.costPerKg)).toBeCloseTo(0.6, 4);
-    expect(parseFloat(updatedRawStock.costPerKgUsd!)).toBeCloseTo(0.6, 4);
+    expect(parseFloat(defined(updatedRawStock.costPerKgUsd, "updatedRawStock.costPerKgUsd"))).toBeCloseTo(0.6, 4);
 
     const [srcA] = await db
       .select()
@@ -262,8 +263,10 @@ describe("GET /api/factory/raw-stock/history/:supplierId", () => {
     const res = await agent.get(`/api/factory/raw-stock/history/${supplierAId}`);
     expect(res.status).toBe(200);
     const batchEntry =
-      (res.body.entries || res.body.timeline || res.body).find?.((entry: any) => entry.batchId === batch.id) ??
-      (Array.isArray(res.body) ? res.body.find((entry: any) => entry.batchId === batch.id) : undefined);
+      (res.body.entries || res.body.timeline || res.body).find?.(
+        (entry: { batchId: number }) => entry.batchId === batch.id
+      ) ??
+      (Array.isArray(res.body) ? res.body.find((entry: { batchId: number }) => entry.batchId === batch.id) : undefined);
     expect(batchEntry).toBeTruthy();
     expect(batchEntry.costPerKg).toBeCloseTo(0.4, 4);
   });

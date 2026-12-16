@@ -63,7 +63,12 @@ export async function selectItemMarketCompanies(
     return { status: 404, message: "One or more selected companies could not be found" };
   }
 
-  const selectedCompanies = companyIds.map((id) => companiesById.get(id)!);
+  const selectedCompanies: ItemMarketCompany[] = [];
+  for (const id of companyIds) {
+    const company = companiesById.get(id);
+    if (!company) return { status: 404, message: "One or more selected companies could not be found" };
+    selectedCompanies.push(company);
+  }
   if (selectedCompanies.some((company) => company.companyType !== "erp")) {
     return { status: 403, message: "Item Market Analysis can only compare ERP companies" };
   }

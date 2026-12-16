@@ -6,8 +6,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { db, pool } from "../server/db";
-import * as schema from "../shared/schema";
+import { pool } from "../server/db";
 import { closeTestServer } from "./setup";
 import {
   setupGoldenCoastNormalPosFixture,

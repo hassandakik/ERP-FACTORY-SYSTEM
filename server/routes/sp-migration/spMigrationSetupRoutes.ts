@@ -122,11 +122,11 @@ export function registerSpMigrationSetupRoutes(app: Express) {
 
         // Verify the selected cash account belongs to target company
         const cashAcctRow = (
-          await db.execute(sql`
+          await db.execute<{ id: unknown; name: unknown; account_type: string }>(sql`
         SELECT id, name, account_type FROM ledger_accounts
         WHERE id = ${cashId} AND company_id = ${targetId} AND deleted_at IS NULL LIMIT 1
       `)
-        ).rows[0] as unknown as { account_type: string } & { name: unknown } & { account_type: unknown };
+        ).rows[0];
         if (!cashAcctRow) {
           return res.status(400).json({ message: "Selected cash account not found in target company" });
         }

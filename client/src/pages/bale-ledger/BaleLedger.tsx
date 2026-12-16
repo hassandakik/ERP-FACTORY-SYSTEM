@@ -17,6 +17,7 @@ import {
   type SectionKey,
   type SectionTotal,
 } from "./BaleLedgerSectionTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface LedgerData {
   currentStock: BucketRow[];
@@ -98,7 +99,7 @@ export default function BaleLedger() {
         >
           <Button
             variant="outline"
-            onClick={() => refetch()}
+            onClick={voidAsync(() => refetch())}
             disabled={isFetching}
             data-testid="button-refresh"
             className="gap-2"

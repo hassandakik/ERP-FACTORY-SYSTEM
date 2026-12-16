@@ -65,8 +65,8 @@ export function useAdvancesMutations({
     },
     onSuccess: (data) => {
       toast({ title: "Repayment entries posted", description: data.message });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/repayment-audit"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/repayment-audit"] });
       setRepayAuditOpen(false);
     },
     onError: (err: Error) => {
@@ -113,9 +113,9 @@ export function useAdvancesMutations({
       return json;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/reconcile/preview"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/reconcile/preview"] });
       toast({ title: "Reconciliation complete", description: data.message });
       setReconcileOpen(false);
     },
@@ -140,8 +140,8 @@ export function useAdvancesMutations({
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       toast({ title: "Advance recorded" });
       setAddOpen(false);
       setForm({
@@ -170,8 +170,8 @@ export function useAdvancesMutations({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       toast({ title: "Advance deleted" });
       setDeleteTarget(null);
     },
@@ -190,8 +190,8 @@ export function useAdvancesMutations({
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       toast({ title: "Advance reversed", description: "Advance restored to outstanding — repayments removed." });
       setReverseTarget(null);
     },
@@ -219,8 +219,8 @@ export function useAdvancesMutations({
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
       toast({ title: "Bulk advances recorded", description: `${data.created} advance(s) created` });
       setBulkOpen(false);
       setBulkAmounts({});
@@ -250,7 +250,7 @@ export function useAdvancesMutations({
       return data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
       toast({ title: "Cash accounts updated", description: data.message });
       setSelectedIds(new Set());
       setBulkCashAccountId("");

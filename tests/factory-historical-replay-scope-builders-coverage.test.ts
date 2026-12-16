@@ -26,7 +26,7 @@ async function world(client: PoolClient, options: StaleReplayOptions = {}) {
     ).rows[0].id
   );
   const seeded = await seedStaleReplaySupplier(client, companyId, options);
-  return { companyId, seeded, executor: client as unknown as ReplayQueryExecutor };
+  return { companyId, seeded, executor: client as ReplayQueryExecutor };
 }
 
 /** A downstream batch fed only by the seeded batch (BATCH-priced source). */

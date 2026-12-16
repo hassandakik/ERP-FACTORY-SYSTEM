@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, CheckCircle, XCircle, Download, FileSpreadsheet } from "lucide-react";
 import { ImportTransferPreviewTable } from "./ImportTransferPreviewTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function ImportTransferExcelDialog({
   downloadImportTemplate,
@@ -95,7 +96,7 @@ export function ImportTransferExcelDialog({
             <Button
               variant="outline"
               size="sm"
-              onClick={downloadImportTemplate}
+              onClick={voidAsync(downloadImportTemplate)}
               className="mt-6"
               data-testid="button-download-import-template"
             >

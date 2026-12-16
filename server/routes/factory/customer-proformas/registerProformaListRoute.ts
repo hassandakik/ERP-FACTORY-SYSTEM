@@ -11,19 +11,7 @@ import { requireAuth } from "../../../auth";
 import { factoryBaleProducts } from "@shared/schema";
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { registerFactoryCustomerProformaCreateRoute } from "./createProforma";
-
-/** Row shape returned by the raw `customer_proformas` queries below. */
-type ProformaRow = {
-  id: number;
-  company_id: number;
-  customer_id: number;
-  name: string | null;
-  destination: string | null;
-  is_active: boolean | null;
-  deleted_at: string | Date | null;
-  created_at: string | Date | null;
-  updated_at: string | Date | null;
-};
+import { maskProformaLine, proformaFromRow, withCatalogueDetails, type ProformaRow } from "./proformaReadModel";
 
 /** Row shape returned by the raw `customer_proforma_lines` queries below. */
 export type ProformaLineRow = {
@@ -110,7 +98,7 @@ export function registerProformaListRoute(app: Express) {
           GROUP BY cp.id, cp.company_id, cp.customer_id, cp.name, cp.is_active, cp.created_at
           ORDER BY cp.name ASC
         `);
-        const summaryRows = rawSummary.rows ?? (rawSummary as unknown as unknown[]);
+        const summaryRows = resultRows(rawSummary);
         const summaries = summaryRows.map((row) => ({
           id: row.id,
           companyId: row.company_id,
@@ -128,7 +116,7 @@ export function registerProformaListRoute(app: Express) {
         }));
         res.set("X-ERP-Payload-Profile", "customer-proforma-summary-v2");
         res.set("Cache-Control", "private, no-store");
-        return res.json(summaries.map(row => maskReportFields(row, reportAccess.visibility.totals, ["totalAmount"])));
+        return res.json(summaries.map((row) => maskReportFields(row, reportAccess.visibility.totals, ["totalAmount"])));
       }
 
       const rawProformasRes = await db.execute(
@@ -140,17 +128,7 @@ export function registerProformaListRoute(app: Express) {
               AND deleted_at IS NULL
             ORDER BY name ASC`
       );
-      const proformas = resultRows<ProformaRow>(rawProformasRes).map((r) => ({
-        id: r.id,
-        companyId: r.company_id,
-        customerId: r.customer_id,
-        name: r.name ?? "",
-        destination: r.destination ?? null,
-        isActive: r.is_active ?? false,
-        deletedAt: r.deleted_at ?? null,
-        createdAt: r.created_at,
-        updatedAt: r.updated_at ?? r.created_at,
-      }));
+      const proformas = resultRows<ProformaRow>(rawProformasRes).map(proformaFromRow);
 
       const proformaIds = proformas.map((p) => p.id);
       let lines: ProformaLine[] = [];
@@ -184,8 +162,8 @@ export function registerProformaListRoute(app: Express) {
       }
 
       const articleCodes = [...new Set(lines.map((l) => l.articleCode).filter(Boolean))];
-      const weightMap = new Map<string, string>();
-      const nameMap = new Map<string, string>();
+      const catalogueProducts: { articleCode: string | null; weightPerBaleKg: string | null; name: string | null }[] =
+        [];
       if (articleCodes.length > 0) {
         const baleProds = await db
           .select({
@@ -201,19 +179,10 @@ export function registerProformaListRoute(app: Express) {
               isNull(factoryBaleProducts.deletedAt)
             )
           );
-        baleProds.forEach((p) => {
-          if (p.articleCode) {
-            weightMap.set(p.articleCode, p.weightPerBaleKg || "0");
-            if (p.name) nameMap.set(p.articleCode, p.name);
-          }
-        });
+        catalogueProducts.push(...baleProds);
       }
 
-      const enrichedLines = lines.map((l) => ({
-        ...l,
-        weightPerBaleKg: weightMap.get(l.articleCode) || "0",
-        productName: nameMap.get(l.articleCode) || l.productName,
-      }));
+      const enrichedLines = withCatalogueDetails(lines, catalogueProducts);
 
       const linesByProforma = new Map<number, (typeof enrichedLines)[number][]>();
       for (const line of enrichedLines) {
@@ -227,7 +196,12 @@ export function registerProformaListRoute(app: Express) {
       }));
 
       res.set("X-ERP-Payload-Profile", "customer-proforma-full-v2");
-      res.json(result.map(row => ({ ...row, lines: row.lines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) })));
+      res.json(
+        result.map((row) => ({
+          ...row,
+          lines: row.lines.map((line) => maskProformaLine(line, reportAccess.visibility)),
+        }))
+      );
     } catch (error: unknown) {
       logger.error("Error fetching customer proformas:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

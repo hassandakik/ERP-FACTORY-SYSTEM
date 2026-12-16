@@ -29,8 +29,13 @@ const categories: Record<string, { prefix: string; expenseCode: string }> = {
  * Never mutate a PO, receipt or original payment or infer a charge by narration.
  * GIT, reversed, suspended, re-dated and multiple receipts need separate plans.
  */
-async function readReceipt(executor: DatabaseOrTransaction, companyId: number, receiptId: number, lock: boolean) {
-  const result = await executor.execute(sql`
+async function readReceipt(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  receiptId: number,
+  lock: boolean
+): Promise<Receipt | undefined> {
+  const result = await executor.execute<Receipt>(sql`
  SELECT c.id AS "containerId",c.container_number AS "containerNumber",t.id AS "tradeId",
  r.posting_date::text AS date,r.accounting_basis AS basis,effective.state,effective.version,
  r.local_charge_voucher_id AS "localVoucherId",r.local_charge_total::text AS "localTotal",r.landed_cost::text AS "landedCost",
@@ -44,7 +49,7 @@ async function readReceipt(executor: DatabaseOrTransaction, companyId: number, r
  CROSS JOIN LATERAL (${sql.raw(linkedReceiptEffectiveSql)}) effective
  WHERE r.id=${receiptId} AND r.destination_company_id=${companyId}
  ${lock ? sql`FOR UPDATE OF t,r` : sql``}`);
-  return result.rows[0] as unknown as Receipt | undefined;
+  return result.rows[0];
 }
 function eligible(r: Receipt | undefined, through: string | null): r is Receipt {
   return (
@@ -58,7 +63,7 @@ function eligible(r: Receipt | undefined, through: string | null): r is Receipt 
   );
 }
 async function readCharges(executor: DatabaseOrTransaction, companyId: number, r: Receipt, through: string) {
-  const result = await executor.execute(sql`
+  const result = await executor.execute<Charge>(sql`
  SELECT v.id,v.voucher_number AS number,v.total_amount::text AS amount,m.kind,m.position
  FROM intercompany_receipt_local_charge_vouchers m
  JOIN vouchers v ON v.id=m.voucher_id AND v.company_id=m.destination_company_id
@@ -68,7 +73,7 @@ async function readCharges(executor: DatabaseOrTransaction, companyId: number, r
  AND NOT EXISTS(SELECT 1 FROM vouchers x WHERE x.company_id=v.company_id AND x.reversal_of_voucher_id=v.id AND x.deleted_at IS NULL)
  AND COALESCE(v.effective_date,v.voucher_date)<=${through}::date AND v.total_amount=m.amount
  ORDER BY m.position`);
-  const rows = result.rows as unknown as Charge[];
+  const rows = result.rows;
   if (
     !rows.length ||
     rows[0].id !== r.localVoucherId ||
@@ -89,11 +94,11 @@ export async function readLinkedChargeSource(
     sourceRefuse("Only a single active closed periodic linked receipt with unchanged lifecycle is supported.");
   const charge = (await readCharges(executor, companyId, r, through)).find((c) => c.id === voucherId);
   if (!charge) sourceRefuse("Exact original linked charge payment mapping is unavailable.");
-  const result = await executor.execute(sql`
+  const result = await executor.execute<{ stockItemId: number; quantity: string; valueMoved: string | null }>(sql`
  SELECT i.stock_item_id AS "stockItemId",i.quantity::text AS quantity,i.value_moved::text AS "valueMoved"
  FROM intercompany_destination_receipt_items i JOIN stock_items s ON s.id=i.stock_item_id AND s.company_id=${companyId}
  WHERE i.receipt_id=${receiptId} ORDER BY i.stock_item_id`);
-  const items = result.rows as unknown as { stockItemId: number; quantity: string; valueMoved: string | null }[];
+  const items = result.rows;
   if (
     !items.length ||
     items.some((i) => i.valueMoved == null || !toMoney(i.quantity).gt(0)) ||

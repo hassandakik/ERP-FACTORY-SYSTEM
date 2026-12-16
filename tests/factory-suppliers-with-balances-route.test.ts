@@ -30,6 +30,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
+
+/** A NULL text column, which the declared type does not admit. */
+const missingText: unknown = null;
 
 const TEST_PREFIX = "fswb";
 
@@ -148,7 +152,7 @@ async function fetchBalances(query = ""): Promise<SupplierBalance[]> {
 function findSupplier(rows: SupplierBalance[], id: number): SupplierBalance {
   const row = rows.find((entry) => entry.id === id);
   expect(row, `supplier ${id} missing from the balance list`).toBeDefined();
-  return row!;
+  return defined(row, "row");
 }
 
 beforeAll(async () => {
@@ -267,7 +271,7 @@ describe("GET /api/factory/suppliers/with-balances", () => {
       amount: "100",
       voucherNumber: "AUDPAY",
       currency: "AUD",
-      exchangeRate: null as unknown as string,
+      exchangeRate: missingText as string,
     });
 
     const supplier = findSupplier(await fetchBalances(), supplierId);

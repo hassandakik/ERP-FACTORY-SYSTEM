@@ -81,7 +81,7 @@ export interface FactoryPosSaleCreateRequest {
   userId: number | null;
   body: FactoryPosSaleBody;
   /** Whose locations the sale may name. */
-  session: Request["session"];
+  session: Pick<Request["session"], "factoryCompanyId" | "currentCompanyId">;
   /** The client's calendar date, for a sale without a date. */
   clientDate: string;
   /** REF SAC lines need the factory POS page and the active company's permission context. */

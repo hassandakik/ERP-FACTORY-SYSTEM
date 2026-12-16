@@ -99,13 +99,13 @@ function createEvent(code: string, name: string): Phase9StockItemCreateEvent {
       active: true,
     },
   });
-  return wrap(lanSeq, payload, payload.localStockItemId) as unknown as Phase9StockItemCreateEvent;
+  return wrap(lanSeq, payload, payload.localStockItemId) as Phase9StockItemCreateEvent;
 }
 
 function deleteEvent(stockItemId: number, code: string): Phase9StockItemDeleteEvent {
   lanSeq += 1;
   const payload = phase9StockItemDeleteEnvelope({ ...actor(), stockItemId, code });
-  return wrap(lanSeq, payload, stockItemId) as unknown as Phase9StockItemDeleteEvent;
+  return wrap(lanSeq, payload, stockItemId) as Phase9StockItemDeleteEvent;
 }
 
 async function inRolledBackTx<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {

@@ -1,4 +1,5 @@
 // Extracted from ./ProductionBonusCheckoutPanel.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -23,6 +24,29 @@ import {
   type PaymentRow,
   type Preview,
 } from "./ProductionBonusCheckoutPanelSummarizeByWorker";
+
+type WorkerBonusGroup = ReturnType<typeof summarizeByWorker>[number];
+
+/** Groups shown in the checkout list. A name search retains linked teammates so the relationship stays visible. */
+function filterVisibleBonusGroups(
+  groups: WorkerBonusGroup[],
+  search: string,
+  mode: { manualMode: boolean; showAll: boolean }
+) {
+  const includeUnpayable = mode.manualMode || mode.showAll;
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const matchingGroups = groups.filter((group) => group.workerName.toLocaleLowerCase().includes(searchTerm));
+  const matchingLinkIds = new Set(
+    matchingGroups.flatMap((group) => group.days.map((day) => day.linkGroupId).filter((id): id is number => id != null))
+  );
+  return groups.filter(
+    (group) =>
+      (includeUnpayable || group.readyDays > 0) &&
+      (group.workerName.toLocaleLowerCase().includes(searchTerm) ||
+        (searchTerm !== "" &&
+          group.days.some((day) => day.linkGroupId != null && matchingLinkIds.has(day.linkGroupId))))
+  );
+}
 
 export function useProductionBonusCheckoutPanelState({ initialDate }: { initialDate: string }) {
   const { toast } = useToast();
@@ -113,19 +137,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
   const payableGroups = groups.filter((group) => group.readyDays > 0);
   const includesWeeklyBonuses = groups.some((group) => group.weeklyDays > 0);
   const projectedWeeklyWorkers = groups.filter((group) => group.weeklyProjected).length;
-  const searchTerm = search.trim().toLocaleLowerCase();
-  const matchingGroups = groups.filter((group) => group.workerName.toLocaleLowerCase().includes(searchTerm));
-  const matchingLinkIds = new Set(
-    matchingGroups.flatMap((group) => group.days.map((day) => day.linkGroupId).filter((id): id is number => id != null))
-  );
-  // A name search retains linked teammates so the relationship stays visible.
-  const visibleGroups = groups.filter(
-    (group) =>
-      (manualMode || showAll || group.readyDays > 0) &&
-      (group.workerName.toLocaleLowerCase().includes(searchTerm) ||
-        (searchTerm !== "" &&
-          group.days.some((day) => day.linkGroupId != null && matchingLinkIds.has(day.linkGroupId))))
-  );
+  const visibleGroups = filterVisibleBonusGroups(groups, search, { manualMode, showAll });
   const visiblePayableGroups = visibleGroups.filter((group) => group.readyDays > 0);
   const manualSelectableGroups = visibleGroups.filter((group) => !manuallyPaidIds.includes(group.workerId));
   const selectableGroups = manualMode ? manualSelectableGroups : visiblePayableGroups;
@@ -174,7 +186,7 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
     mutationFn: (rate?: string) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request("POST", "/api/factory/staff-tracking/production-bonuses/rate", {
-        workerId: editingRate!.workerId,
+        workerId: defined(editingRate, "edited bonus rate").workerId,
         effectiveFrom: localDateStr(new Date()),
         ratePerBale: rate ?? newRate,
       });
@@ -191,7 +203,9 @@ export function useProductionBonusCheckoutPanelState({ initialDate }: { initialD
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return request(
         "POST",
-        "/api/factory/staff-tracking/production-bonuses/payments/" + reverse!.paymentId + "/reverse",
+        "/api/factory/staff-tracking/production-bonuses/payments/" +
+          defined(reverse, "bonus payment to reverse").paymentId +
+          "/reverse",
         {
           confirm: true,
           reversalDate: paymentDate,

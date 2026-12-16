@@ -16,6 +16,7 @@ import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
+import { voidAsync } from "@/lib/voidAsync";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -92,7 +93,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   // cache before committing this ID, so the remounted page fetches fresh data
   // for the new company without requiring a browser refresh.
   const companySessionKey = selectedCompany.id;
-  const shellProps = { user, handleLogout, leaveConfirmDialog };
+  const shellProps = { user, handleLogout: voidAsync(handleLogout), leaveConfirmDialog };
 
   if (isPOS) {
     return (

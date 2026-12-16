@@ -27,7 +27,11 @@ import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetu
 import { firstNumeric, firstPresent, type PosImportItem, type ValidatedPosImportItem } from "./posImportRoutesTypes";
 import { preparePosImport } from "../../services/pos/posImport/preparePosImport";
 import { postPosImport } from "../../services/pos/posImport/postPosImport";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 export function registerPosImportRoutes(app: Express) {
   app.post(
@@ -90,10 +94,10 @@ export function registerPosImportRoutes(app: Express) {
         return res.json({ errors, warnings, validatedItems });
       }
 
-      await storage.getAllStockItems(req.session.currentCompanyId!);
+      await storage.getAllStockItems(getSessionCompanyId(req));
       for (const item of items) {
         const validatedItem = { ...item };
-        const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+        const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, getSessionCompanyId(req));
         if (!stockItem) {
           validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;
           errors.push(`Row ${item.rowNum}: Barcode '${item.barcode}' not found`);

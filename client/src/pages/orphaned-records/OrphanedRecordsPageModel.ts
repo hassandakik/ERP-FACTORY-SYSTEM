@@ -91,9 +91,9 @@ export function useOrphanedRecordsPageModel() {
     },
     onSuccess: () => {
       toast({ title: "Restored", description: "Stock group inventory restored successfully" });
-      queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -107,7 +107,7 @@ export function useOrphanedRecordsPageModel() {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Archive deleted successfully" });
-      queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockGroupArchives.root.path] });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
@@ -125,8 +125,8 @@ export function useOrphanedRecordsPageModel() {
         title: "Updated",
         description: `${data.updated} records reassigned to ${data.newLocationName}`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
+      void queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];
           return (
@@ -155,8 +155,8 @@ export function useOrphanedRecordsPageModel() {
         title: "Deleted",
         description: `${data.deleted} orphaned vouchers permanently deleted`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
+      void queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];
           return (

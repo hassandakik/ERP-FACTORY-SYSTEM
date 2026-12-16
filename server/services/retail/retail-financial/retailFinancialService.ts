@@ -16,6 +16,7 @@ import {
   postingDependencies,
   type RetailResolvedPayment,
 } from "./validateRetailShiftTx";
+import { defined } from "@shared/defined";
 export { deriveRetailIdempotencyKey, validateRetailShiftTx } from "./validateRetailShiftTx";
 export type { RetailPaymentInput, RetailResolvedPayment } from "./validateRetailShiftTx";
 export { settleRetailSaleTx } from "./settleRetailSaleTx";
@@ -138,7 +139,7 @@ export async function postRetailRefundAccountingTx(
               ]),
           ...allocatePaymentLines(input.refunds, refundAccountingAmount).map(({ payment, amount }) => ({
             ...(payment.method === "credit" || payment.method === "store_credit"
-              ? { customerId: originalSale.customerId! }
+              ? { customerId: defined(originalSale.customerId, "original sale customer") }
               : payment.bankAccountId
                 ? { bankAccountId: payment.bankAccountId }
                 : { ledgerAccountId: payment.ledgerAccountId }),
@@ -151,13 +152,13 @@ export async function postRetailRefundAccountingTx(
       ? []
       : [
           {
-            ledgerAccountId: originalCostAccounts!.inventoryLedgerAccountId,
+            ledgerAccountId: defined(originalCostAccounts, "original cost accounts").inventoryLedgerAccountId,
             debitAmount: restoredCostAccountingAmount.toFixed(2),
             creditAmount: "0",
             narration: `Retail sale #${input.saleId} · inventory restored`,
           },
           {
-            ledgerAccountId: originalCostAccounts!.cogsLedgerAccountId,
+            ledgerAccountId: defined(originalCostAccounts, "original cost accounts").cogsLedgerAccountId,
             debitAmount: "0",
             creditAmount: restoredCostAccountingAmount.toFixed(2),
             narration: `Retail sale #${input.saleId} · COGS reversed`,

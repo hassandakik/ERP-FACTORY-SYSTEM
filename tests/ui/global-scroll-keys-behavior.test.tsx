@@ -12,7 +12,7 @@ function scrollable(element: HTMLElement, { scrollHeight = 2000, clientHeight = 
   Object.defineProperty(element, "scrollHeight", { configurable: true, value: scrollHeight });
   Object.defineProperty(element, "clientHeight", { configurable: true, value: clientHeight });
   const scrollBy = vi.fn();
-  element.scrollBy = scrollBy as unknown as typeof element.scrollBy;
+  element.scrollBy = scrollBy as typeof element.scrollBy;
   return scrollBy;
 }
 

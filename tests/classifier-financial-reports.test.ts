@@ -34,6 +34,7 @@ import type { DataQueryContext } from "../server/chat/reports/types";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w13rep";
 
@@ -326,14 +327,14 @@ describe("R5: net-profit workbook", () => {
     expect(res.status).toBe(200);
     const ExcelJS = (await import("exceljs")).default;
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.body as never);
+    await workbook.xlsx.load(res.body);
     const expected = await calculateNetPositionAsOf(ctx.companyId, today);
     expect(workbook.description).toBe(`Net position as of ${today}: ${expected.netPosition.toFixed(2)}`);
 
     const summary = workbook.getWorksheet("Summary");
     expect(summary).toBeDefined();
     const rowsByLabel = new Map<string, unknown[]>();
-    summary!.eachRow((row) => {
+    defined(summary, "summary").eachRow((row) => {
       const values = row.values as unknown[];
       rowsByLabel.set(String(values[1] ?? "").trim(), values);
     });

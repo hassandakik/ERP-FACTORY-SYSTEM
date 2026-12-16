@@ -7,6 +7,7 @@
  * wrong quietly: an off-by-one in the column encoder does not throw, it just
  * writes the data one column across in every export that uses it.
  */
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { read, readFromBuffer, utils } from "./excelHelper";
@@ -78,7 +79,7 @@ describe("workbook assembly", () => {
     const workbook = utils.book_new();
     utils.book_append_sheet(workbook, utils.aoa_to_sheet([["Title"], ["a", "b"]]), "Report");
 
-    const ws = workbook.getWorksheet("Report")!;
+    const ws = defined(workbook.getWorksheet("Report"), "Report worksheet");
     expect(ws.getCell(1, 1).value).toBe("Title");
     expect(ws.getCell(2, 2).value).toBe("b");
   });
@@ -88,7 +89,7 @@ describe("workbook assembly", () => {
     const sheet = utils.json_to_sheet([{ name: "Rice", qty: 3 }], { header: ["qty", "name"] });
     utils.book_append_sheet(workbook, sheet, "Items");
 
-    const ws = workbook.getWorksheet("Items")!;
+    const ws = defined(workbook.getWorksheet("Items"), "Items worksheet");
     expect(ws.getRow(1).values).toEqual([undefined, "qty", "name"]);
     expect(ws.getRow(2).values).toEqual([undefined, 3, "Rice"]);
   });
@@ -99,16 +100,20 @@ describe("workbook assembly", () => {
     utils.book_append_sheet(workbook, sheet, "Items");
 
     // A missing field must not shift the remaining values one column left.
-    expect(workbook.getWorksheet("Items")!.getRow(2).values).toEqual([undefined, "Rice", ""]);
+    expect(defined(workbook.getWorksheet("Items"), "Items worksheet").getRow(2).values).toEqual([
+      undefined,
+      "Rice",
+      "",
+    ]);
   });
 
   it("applies requested column widths", () => {
     const workbook = utils.book_new();
-    const sheet = utils.aoa_to_sheet([["a", "b"]]) as Record<string, unknown>;
+    const sheet = utils.aoa_to_sheet([["a", "b"]]);
     sheet["!cols"] = [{ wch: 30 }, {}];
     utils.book_append_sheet(workbook, sheet, "Widths");
 
-    expect(workbook.getWorksheet("Widths")!.getColumn(1).width).toBe(30);
+    expect(defined(workbook.getWorksheet("Widths"), "Widths worksheet").getColumn(1).width).toBe(30);
   });
 
   it("reads a workbook back out of a buffer", async () => {
@@ -117,7 +122,7 @@ describe("workbook assembly", () => {
     const buffer = await source.xlsx.writeBuffer();
 
     const parsed = await readFromBuffer(buffer as ArrayBuffer);
-    expect(parsed.getWorksheet("Data")!.getCell(1, 1).value).toBe("value");
+    expect(defined(parsed.getWorksheet("Data"), "Data worksheet").getCell(1, 1).value).toBe("value");
   });
 
   it("reads CSV data through the same API used by spreadsheet imports", async () => {
@@ -152,7 +157,9 @@ describe("workbook assembly", () => {
   it("strips a UTF-8 BOM when reading CSV headers", async () => {
     const csv = "\uFEFFBarcode,Item Name\nMJS31014,HIGH HEEL SHOES CREME 25 KGS";
     const parsed = await readFromBuffer(new TextEncoder().encode(csv));
-    const rows = utils.sheet_to_json<Record<string, string>>(parsed.getWorksheet("Sheet1")!);
+    const rows = utils.sheet_to_json<Record<string, string>>(
+      defined(parsed.getWorksheet("Sheet1"), "Sheet1 worksheet")
+    );
 
     expect(rows[0]).toEqual({
       Barcode: "MJS31014",

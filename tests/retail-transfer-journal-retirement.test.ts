@@ -49,7 +49,7 @@ async function liveIds(tx: DbTransaction, ids: number[]): Promise<number[]> {
     sql`SELECT id FROM vouchers WHERE company_id = ${ctx.companyId} AND deleted_at IS NULL
          AND id = ANY(${`{${ids.join(",")}}`}::int[]) ORDER BY id`
   );
-  return (result as unknown as { rows: { id: number }[] }).rows.map((row) => row.id);
+  return (result as { rows: { id: number }[] }).rows.map((row) => row.id);
 }
 
 /** Runs `work` in a transaction and always rolls it back. */
@@ -110,7 +110,7 @@ describe("retiring fully offset Retail transfer journals", () => {
         sql`SELECT count(*)::int AS n FROM vouchers WHERE id = ANY(${`{${[dispatch, receive, reversal].join(",")}}`}::int[])
              AND original_voucher_number LIKE 'RETAIL-STK-TRANSFER-%'`
       );
-      expect((audit as unknown as { rows: { n: number }[] }).rows[0].n).toBe(3);
+      expect((audit as { rows: { n: number }[] }).rows[0].n).toBe(3);
     });
   });
 

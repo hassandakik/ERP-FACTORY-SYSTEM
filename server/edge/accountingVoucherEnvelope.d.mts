@@ -6,7 +6,7 @@ export declare const PHASE9_ACCOUNTING_VOUCHER_KINDS: Readonly<{
   Purchase: typeof PHASE9_PURCHASE_VOUCHER_KIND;
 }>;
 
-export interface Phase9AccountingVoucherEntry {
+export type Phase9AccountingVoucherEntry = {
   ledgerAccountId: number | null;
   bankAccountId: number | null;
   fixedAssetId: number | null;
@@ -17,7 +17,7 @@ export interface Phase9AccountingVoucherEntry {
   debitAmount: string;
   creditAmount: string;
   narration: string | null;
-}
+};
 
 export interface Phase9AccountingVoucherHeader {
   voucherType: Phase9AccountingVoucherType;

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/formatNumber";
 import { addDays } from "./DailyScanTypes";
 import { useDailyScanState } from "./useDailyScanState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function DailyScanSection({
   handleExport,
@@ -70,7 +71,7 @@ export function DailyScanSection({
           className="daily-scan-export"
           variant="outline"
           size="sm"
-          onClick={handleExport}
+          onClick={voidAsync(handleExport)}
           data-testid="button-daily-scan-export"
         >
           <Download className="h-4 w-4 me-1" />

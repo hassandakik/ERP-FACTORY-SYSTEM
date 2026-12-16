@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
 import { stockInSalesPeriodColumns } from "./stockInSalesColumns";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useStockInSalesReportSummaryModel> }) {
   const columns = useMemo(
@@ -76,7 +77,7 @@ export function StockInSalesReportPeriodTable({ m }: { m: ReturnType<typeof useS
                       <TrendingDown className="h-6 w-6 text-destructive" />
                       <p className="text-sm font-medium">Unable to load the report</p>
                       <p className="text-xs text-muted-foreground">{m.error?.message}</p>
-                      <Button variant="outline" size="sm" onClick={() => m.refetch()}>
+                      <Button variant="outline" size="sm" onClick={voidAsync(() => m.refetch())}>
                         Retry
                       </Button>
                     </div>

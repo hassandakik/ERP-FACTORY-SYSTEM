@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { FormSubmitButton } from "@/components/FormSubmitButton";
 import type { WorkerRecordsController } from "./useWorkerRecords";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function WorkerDialogsContent({
   createWorkerMutation,
@@ -29,7 +30,7 @@ export function WorkerDialogsContent({
         <Form {...newWorkerForm}>
           <form
             noValidate
-            onSubmit={newWorkerForm.handleSubmit((data) => createWorkerMutation.mutate(data))}
+            onSubmit={voidAsync(newWorkerForm.handleSubmit((data) => createWorkerMutation.mutate(data)))}
             className="space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

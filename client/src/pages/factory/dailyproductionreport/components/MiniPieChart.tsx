@@ -38,28 +38,31 @@ function MiniPieChart({
 
   const slices = order
     .filter((group) => (grouped[group] ?? 0) > 0)
-    .map((group) => ({ name: group, value: grouped[group]!, color: colors[group] ?? "#94a3b8" }));
+    .map((group) => ({ name: group, value: grouped[group] ?? 0, color: colors[group] ?? "#94a3b8" }));
 
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   if (total === 0) return null;
 
   return (
     <ResponsiveChartPanel data-testid={testId} aria-label={`${title} chart`}>
-      <div className="production-premium-chart-title"><Boxes className="h-4 w-4" aria-hidden="true" />{title}</div>
+      <div className="production-premium-chart-title">
+        <Boxes className="h-4 w-4" aria-hidden="true" />
+        {title}
+      </div>
       <div className="production-premium-chart-content grid min-w-0">
         <ResponsiveLegendList aria-label={`${title} legend`}>
           {slices.map((slice) => {
             const percentage = ((slice.value / total) * 100).toFixed(1);
             return (
               <li key={slice.name} className="production-premium-legend-row">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-xs"
-                  style={{ background: slice.color }}
-                  aria-hidden="true"
-                />
+                <span className="h-2 w-2 shrink-0 rounded-xs" style={{ background: slice.color }} aria-hidden="true" />
                 <span className="production-premium-legend-name text-xs font-medium text-foreground">{slice.name}</span>
-                <span className="production-premium-legend-percentage text-xs font-semibold text-foreground tabular-nums">{percentage}%</span>
-                <span className="production-premium-legend-weight text-xs text-muted-foreground tabular-nums">{Math.round(slice.value).toLocaleString()} kg</span>
+                <span className="production-premium-legend-percentage text-xs font-semibold text-foreground tabular-nums">
+                  {percentage}%
+                </span>
+                <span className="production-premium-legend-weight text-xs text-muted-foreground tabular-nums">
+                  {Math.round(slice.value).toLocaleString()} kg
+                </span>
               </li>
             );
           })}

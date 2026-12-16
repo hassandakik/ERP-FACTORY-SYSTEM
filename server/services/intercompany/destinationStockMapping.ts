@@ -8,6 +8,7 @@
  */
 import { stockMatchingMessages as messages } from "./stockMatchingMessages";
 import type { KinshasaHistoricalStockProof } from "./payment-core/kinshasaHistoricalStockProof";
+import { defined } from "@shared/defined";
 
 export type StockIdentity = {
   id: number;
@@ -252,7 +253,7 @@ export function planDestinationStockMapping(input: {
         add(byName, sourceCompanyId + ":" + normName(source.name), source);
       }
       if (source.id < 0 && normCode(line.barcode) !== normCode(source.code)) {
-        const seed = sourceCreations.get(source.id)!;
+        const seed = defined(sourceCreations.get(source.id), "planned source stock item");
         if (seed.destinationItemId !== trustedDestination.id)
           throw new StockMappingError(
             label + ": " + messages.destinationMismatch + " (barcode " + line.barcode.trim() + ")"

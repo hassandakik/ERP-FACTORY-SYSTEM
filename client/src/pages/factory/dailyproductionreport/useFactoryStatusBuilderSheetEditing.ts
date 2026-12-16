@@ -72,7 +72,7 @@ export function useFactoryStatusBuilderSheetEditing({
       if (saved.length) {
         // A newer edit replaces the sheet object and must remain dirty.
         setLocalSheets((prev) => prev.map((s) => (saved.includes(s) ? { ...s, dirty: false } : s)));
-        queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
         setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       }
       if (!silentSaveRef.current) toast({ title: "Saved", description: "All pages saved." });
@@ -105,7 +105,7 @@ export function useFactoryStatusBuilderSheetEditing({
     onSuccess: (_data, id) => {
       setLocalSheets((prev) => prev.filter((s) => s.id !== id));
       setActiveIdx((prev) => Math.max(0, prev - 1));
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
       toast({ title: "Page deleted" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
@@ -131,7 +131,7 @@ export function useFactoryStatusBuilderSheetEditing({
       setLocalSheets(sheets.map(fromApiSheet));
       setActiveIdx(0);
       setInitialised(true);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
       toast({ title: "Imported", description: `${sheets.length} page(s) imported.` });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Import failed", description: e.message, variant: "destructive" }),

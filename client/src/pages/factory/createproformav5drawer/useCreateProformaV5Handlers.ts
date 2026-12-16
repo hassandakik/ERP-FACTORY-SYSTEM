@@ -172,18 +172,14 @@ export function useCreateProformaV5Handlers(
     const n = hs.containerNames.length;
     // Warning: check shortages using corrected formula
     // balance = stockAvailable - totalLoaded - newRequest; negative = shortage
-    const shortages = lines.filter((l) => {
+    const shortages = lines.flatMap((l) => {
       const row = articleRows.find((r) => r.articleCode === l.articleCode);
-      if (!row) return false;
+      if (!row) return [];
       const balance = row.stockAvailable - row.totalLoaded - l.quantity * n;
-      return balance < 0;
+      return balance < 0 ? [{ line: l, balance }] : [];
     });
     if (shortages.length > 0 && hs.sendToLoading) {
-      const msgs = shortages.map((l) => {
-        const row = articleRows.find((r) => r.articleCode === l.articleCode)!;
-        const shortBy = Math.abs(row.stockAvailable - row.totalLoaded - l.quantity * n);
-        return `${l.productName} short by ${shortBy}`;
-      });
+      const msgs = shortages.map(({ line, balance }) => `${line.productName} short by ${Math.abs(balance)}`);
       hs.toast({
         title: "Stock shortage warning",
         description: `${msgs.join("; ")}. You can continue but more bales must be created before loading completes.`,

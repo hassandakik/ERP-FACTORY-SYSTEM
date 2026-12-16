@@ -43,27 +43,7 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
       return;
     }
     skipFxEffectForEditId.current = editingContainer.id;
-    const c = editingContainer as unknown as { containerNumber: string | null | undefined } & {
-      supplierId: { toString: (...args: unknown[]) => string };
-    } & { origin: string | null | undefined } & { totalKg: string | number | null | undefined } & {
-      ratePerKg: string | number | null | undefined;
-    } & { arrivalDate: string | null | undefined } & { notes: string | null | undefined } & { status: string } & {
-      commissionAmount: string | number | null | undefined;
-    } & { commissionCurrencyCode: string } & { commissionAccountId: unknown } & {
-      commissionAccountId: Parameters<typeof String>[0];
-    } & { commissionSupplierId: unknown } & { commissionSupplierId: Parameters<typeof String>[0] } & {
-      commissionNotes: string | null | undefined;
-    } & { freight: string | number | null | undefined } & { freightCurrencyCode: string } & {
-      freightAccountId: unknown;
-    } & { freightAccountId: Parameters<typeof String>[0] } & { freightPaidBy: "supplier" | "own" } & {
-      freightOwnAccountId: unknown;
-    } & { freightOwnAccountId: Parameters<typeof String>[0] } & {
-      freightSupplierId: number | string | null | undefined;
-    } & { otherCharges: string | number | null | undefined } & {
-      otherChargesAccountId: unknown;
-    } & { otherChargesAccountId: Parameters<typeof String>[0] } & { currencyCode: React.SetStateAction<string> } & {
-      fxRateToUsd: string | number | null | undefined;
-    } & { fxRateSource: React.SetStateAction<"auto" | "manual"> } & { fxRateDateImport: React.SetStateAction<string> };
+    const c = editingContainer;
     setFormData({
       containerNumber: normalizeText(c.containerNumber),
       supplierId: c.supplierId?.toString() || "",
@@ -89,7 +69,8 @@ export function useContainerFormDialogFormState(editingContainer: ContainerFormD
     });
     setCurrency(c.currencyCode || "USD");
     setFxRate(stripTrailingZeros(c.fxRateToUsd) || "1");
-    setFxRateSource(c.fxRateSource || "auto");
+    // The column is free text server-side; the client only ever writes "auto" or "manual".
+    setFxRateSource(c.fxRateSource === "manual" ? "manual" : "auto");
     setFxEffectiveDate(c.fxRateDateImport || "");
     setFxIsSuggestion(false);
   }, [editingContainer]);

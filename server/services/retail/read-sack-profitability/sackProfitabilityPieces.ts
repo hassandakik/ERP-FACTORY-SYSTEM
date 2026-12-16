@@ -4,6 +4,7 @@ import { type SackRange, type SubmittedSack } from "../retail-sack-custody/retai
 import type { savedSackOffloadEventSchema } from "../retail-sack-custody/assertPriorSackOffloadsTx";
 import type { z } from "zod";
 import { requireEvidence } from "./sackProfitabilityFilters";
+import { defined } from "@shared/defined";
 
 export type Offload = z.infer<typeof savedSackOffloadEventSchema>;
 export const moneyCents = (n: string) => BigInt(new MoneyDecimal(n).times(100).toFixed(0));
@@ -154,7 +155,7 @@ function pieceWriter(index: PieceIndex, sackReference: string, batch: SackRange,
 
 function indexBatch(index: PieceIndex, ledger: Ledger, sackReference: string, batch: SackRange) {
   const { lines, offloaded, running } = ledger;
-  const line = lines.get(batch.rowNumber)!;
+  const line = defined(lines.get(batch.rowNumber), `sack line ${batch.rowNumber}`);
   const add = pieceWriter(index, sackReference, batch, line);
   let covered = 0;
   eachOverlap(offloaded.get(batch.rowNumber) ?? [], batch.offset, batch.quantity, (r, a, n) => {

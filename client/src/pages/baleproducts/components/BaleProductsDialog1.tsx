@@ -23,6 +23,20 @@ function inferGradeFromArticleCode(articleCode: string): string {
   return GRADE_OPTIONS.find((option) => articleCode.startsWith(option.prefix))?.value ?? "";
 }
 
+/** The changed product fields only; unchanged fields are never resent. */
+interface ProductEditPayload {
+  name?: string;
+  articleCode?: string;
+  weightPerBaleKg?: number | null;
+  categoryId?: number | null;
+  source?: string | null;
+  description?: string;
+  productionPrice?: string;
+  sellingPrice?: string;
+  labelDesignColor?: string | null;
+  grade?: string;
+}
+
 export function BaleProductsDialog1({ model }: { model: Model }) {
   const {
     designColors,
@@ -47,18 +61,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     // Price-only edits must not resend nullable catalog fields. In particular,
     // converting the stored decimal weight ("45.00") to a JS number (45)
     // previously made the cascade endpoint think the bale weight had changed.
-    const payload: {
-      name?: string;
-      articleCode?: string;
-      weightPerBaleKg?: number | null;
-      categoryId?: number | null;
-      source?: string | null;
-      description?: string;
-      productionPrice?: string;
-      sellingPrice?: string;
-      labelDesignColor?: string | null;
-      grade?: string;
-    } = {};
+    const payload: ProductEditPayload = {};
     const name = editForm.name.trim();
     if (name !== editingProduct.name) payload.name = name;
 
@@ -196,7 +199,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               data-testid="input-edit-product-source"
             />
             <datalist id="edit-product-sources">
-              {sources.map((source) => <option key={source} value={source} />)}
+              {sources.map((source) => (
+                <option key={source} value={source} />
+              ))}
             </datalist>
           </div>
           <div className="space-y-2">
@@ -272,7 +277,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             <Button
               variant="destructive"
               onClick={() => {
-                setPendingDelete(() => () => deleteProductMutation.mutate(editingProduct!.id));
+                if (!editingProduct) return;
+                const productId = editingProduct.id;
+                setPendingDelete(() => () => deleteProductMutation.mutate(productId));
               }}
               disabled={deleteProductMutation.isPending}
               data-testid="button-delete-edit-product"

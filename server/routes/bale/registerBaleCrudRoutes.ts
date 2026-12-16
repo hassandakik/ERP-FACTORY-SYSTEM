@@ -30,7 +30,9 @@ async function getBwipjs(): Promise<BwipJsModule> {
 
 export function registerBaleCrudRoutes(app: Express) {
   // Pre-warm bwip-js at server startup so the first barcode render is instant.
-  getBwipjs().catch(() => {});
+  getBwipjs().catch(() => {
+    // Pre-warm only; the first barcode request imports bwip-js again and reports any error.
+  });
   app.get("/api/bales", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

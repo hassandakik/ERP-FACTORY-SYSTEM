@@ -4,6 +4,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import { factoryAttendance, factoryWorkers } from "@shared/schema";
 import { logAudit } from "../helpers/auditWriteAdapter";
 import type { AttendanceApprover } from "../factory/attendanceEditPolicy";
+import { defined } from "@shared/defined";
 
 export type AttendanceBatchRecord = {
   workerId: number;
@@ -117,7 +118,7 @@ export async function attendanceWorkerConflict(
   // Present. Reactivation preserves those historical Absent rows.
   const workerById = new Map(companyWorkers.map((worker) => [worker.id, worker]));
   for (const record of records) {
-    const worker = workerById.get(record.workerId)!;
+    const worker = defined(workerById.get(record.workerId), "attendance worker");
     if (
       !worker.active &&
       worker.contractEndDate &&

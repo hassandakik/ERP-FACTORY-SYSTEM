@@ -36,6 +36,7 @@ import {
 import { applyInput, ReturnBlocked, fail } from "./finalized-returns-helpers";
 import { applyFinalizedReferenceCorrection } from "./finalized-reference-correction";
 import { FactoryInvoiceRateRefusalError } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
+import { defined } from "@shared/defined";
 
 export function registerFinalizedLoadingReturnRoutes(app: Express): void {
   registerFinalizedReturnReadRoutes(app);
@@ -220,7 +221,7 @@ export function registerFinalizedLoadingReturnRoutes(app: Express): void {
           if (revised.gt(original)) fail("A return unexpectedly increased the invoice value");
           const batch = randomUUID();
           for (const a of assignments) {
-            const b = byId.get(a.baleId)!;
+            const b = defined(byId.get(a.baleId), "validated return bale");
             await tx.execute(sql`
             INSERT INTO factory_finalized_sale_returns
             (return_batch,company_id,order_id,customer_id,invoice_number,container_number,

@@ -56,10 +56,12 @@ import { sql } from "drizzle-orm";
 import { voucherEntries } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
+import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { getOrCreateInventoryControlAccount } from "../inventoryControlAccount";
 import { isPerpetualInventoryActive } from "./cutover";
 import { isSupplierPartnerCompany, systemAccountIdsTx } from "./linkedJournal";
+import { defined } from "@shared/defined";
 
 /** The voucher types the stock adjustment writers create. */
 export const STOCK_ADJUSTMENT_VOUCHER_TYPES: ReadonlySet<string> = new Set([
@@ -78,6 +80,23 @@ export const STOCK_ADJUSTMENT_BACKFILL_NARRATION_PREFIX = "Inventory side (backf
 export const STOCK_ADJUSTMENT_BACKFILL_NARRATION_PATTERN = `${STOCK_ADJUSTMENT_BACKFILL_NARRATION_PREFIX}%`;
 /** The deterministic number of the reviewed reversal of one voucher's backfill lines. */
 export const stockAdjustmentBackfillReversalNumber = (voucherId: number) => `STOCKADJ-BACKFILL-REV-${voucherId}`;
+
+/** A voucher line carrying a signed amount: debit when positive, credit when negative. */
+function signedEntry(
+  voucherId: number,
+  ledgerAccountId: number,
+  amount: Decimal,
+  narration: string
+): typeof voucherEntries.$inferInsert {
+  const zero = new MoneyDecimal(0);
+  return {
+    voucherId,
+    ledgerAccountId,
+    debitAmount: (amount.isPositive() ? amount : zero).toFixed(2),
+    creditAmount: (amount.isNegative() ? amount.negated() : zero).toFixed(2),
+    narration,
+  };
+}
 
 /**
  * Replaces the inventory line (and valuation-difference line) of a stock
@@ -182,38 +201,23 @@ export async function syncStockAdjustmentInventoryTx(
   if (inventory.isZero() && difference.isZero() && settlement.isZero()) return null;
 
   const { id: inventoryAccountId } = await getOrCreateInventoryControlAccount(tx, companyId);
-  const zero = new MoneyDecimal(0);
   const entries: Array<typeof voucherEntries.$inferInsert> = [];
   if (!inventory.isZero()) {
-    entries.push({
-      voucherId,
-      ledgerAccountId: inventoryAccountId,
-      debitAmount: (inventory.isPositive() ? inventory : zero).toFixed(2),
-      creditAmount: (inventory.isNegative() ? inventory.negated() : zero).toFixed(2),
-      narration: STOCK_ADJUSTMENT_INVENTORY_NARRATION,
-    });
+    entries.push(signedEntry(voucherId, inventoryAccountId, inventory, STOCK_ADJUSTMENT_INVENTORY_NARRATION));
   }
   if (!settlement.isZero()) {
-    const cogsAccountId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
-    entries.push({
-      voucherId,
-      ledgerAccountId: cogsAccountId,
-      debitAmount: (settlement.isPositive() ? settlement : zero).toFixed(2),
-      creditAmount: (settlement.isNegative() ? settlement.negated() : zero).toFixed(2),
-      narration: STOCK_ADJUSTMENT_SETTLEMENT_NARRATION,
-    });
+    const cogsAccountId = defined(
+      (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"),
+      "COGS system account"
+    );
+    entries.push(signedEntry(voucherId, cogsAccountId, settlement, STOCK_ADJUSTMENT_SETTLEMENT_NARRATION));
   }
   if (!difference.isZero()) {
-    const adjustmentAccountId = (await systemAccountIdsTx(tx, companyId, ["INVENTORY_ADJUSTMENT"])).get(
-      "INVENTORY_ADJUSTMENT"
-    )!;
-    entries.push({
-      voucherId,
-      ledgerAccountId: adjustmentAccountId,
-      debitAmount: (difference.isPositive() ? difference : zero).toFixed(2),
-      creditAmount: (difference.isNegative() ? difference.negated() : zero).toFixed(2),
-      narration: STOCK_ADJUSTMENT_VALUATION_NARRATION,
-    });
+    const adjustmentAccountId = defined(
+      (await systemAccountIdsTx(tx, companyId, ["INVENTORY_ADJUSTMENT"])).get("INVENTORY_ADJUSTMENT"),
+      "INVENTORY_ADJUSTMENT system account"
+    );
+    entries.push(signedEntry(voucherId, adjustmentAccountId, difference, STOCK_ADJUSTMENT_VALUATION_NARRATION));
   }
   await tx.insert(voucherEntries).values(entries);
   return inventory.toFixed(2);

@@ -12,6 +12,7 @@ import { MixEditRequestError } from "../../../services/factory/mixBatchEditReque
 import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import { reverseMixBatchSourcesTx } from "./reverseMixBatchSourcesTx";
 import { applyMixBatchSourcesTx } from "./applyMixBatchSourcesTx";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export async function applyMixBatchUpdateTx(
   {
@@ -107,8 +108,8 @@ export async function applyMixBatchUpdateTx(
     const edited = updated;
     await logAudit(
       {
-        userId: req.session.userId!,
-        username: req.session.username || req.session.userId!,
+        userId: getSessionUserId(req),
+        username: req.session.username || getSessionUserId(req),
         companyId,
         action: "update",
         tableName: "factory_mix_batches",

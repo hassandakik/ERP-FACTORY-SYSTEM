@@ -50,6 +50,16 @@ const deleteAdjustmentInput = {
   body: emptyBody,
 } satisfies RequestSchemas;
 
+function adjustmentResponse(r: GitAgentAdjustmentRow): GitAgentAdjustment {
+  return {
+    id: r.id,
+    description: r.description,
+    amount: toMoney(r.amount).toNumber(),
+    type: r.type,
+    createdAt: r.created_at,
+  };
+}
+
 export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
   // ── Agent notes (per-company, per-agent, shared across all users) ─────────
   app.get("/api/git/agent-note/:companyId/:agentName", requireAuth, async (req, res) => {
@@ -117,13 +127,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
       for (const r of resultRows<GitAgentAdjustmentRow>(result)) {
         const agentName = r.agent_name ?? "";
         if (!byAgent[agentName]) byAgent[agentName] = [];
-        byAgent[agentName].push({
-          id: r.id,
-          description: r.description,
-          amount: toMoney(r.amount).toNumber(),
-          type: r.type,
-          createdAt: r.created_at,
-        });
+        byAgent[agentName].push(adjustmentResponse(r));
       }
       res.json({ byAgent });
     } catch (err: unknown) {
@@ -144,15 +148,7 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
             ORDER BY created_at ASC`
       );
       const rows = resultRows<GitAgentAdjustmentRow>(result);
-      res.json(
-        rows.map((r) => ({
-          id: r.id,
-          description: r.description,
-          amount: toMoney(r.amount).toNumber(),
-          type: r.type,
-          createdAt: r.created_at,
-        }))
-      );
+      res.json(rows.map((r) => adjustmentResponse(r)));
     } catch (err: unknown) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
@@ -175,14 +171,18 @@ export function registerGitAgentNoteAdjustmentRoutes(app: Express) {
         if (isNaN(amount) || amount <= 0) return res.status(400).json({ message: "Amount must be a positive number." });
         if (!["debit", "credit"].includes(type))
           return res.status(400).json({ message: "Type must be 'debit' or 'credit'." });
-        const result = await db.execute(
+        const result = await db.execute<{
+          id: unknown;
+          description: unknown;
+          amount: string;
+          type: unknown;
+          created_at: unknown;
+        }>(
           sql`INSERT INTO git_agent_adjustments (company_id, agent_name, description, amount, type)
             VALUES (${companyId}, ${agentName}, ${description}, ${amount}, ${type})
             RETURNING id, description, amount, type, created_at`
         );
-        const r = result.rows[0] as unknown as { id: unknown } & { description: unknown } & { amount: string } & {
-          type: unknown;
-        } & { created_at: unknown };
+        const r = result.rows[0];
         res.json({
           id: r.id,
           description: r.description,

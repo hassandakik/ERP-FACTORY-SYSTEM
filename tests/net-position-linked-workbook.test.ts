@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { populateNetPositionWorkbook } from "../shared/netPositionWorkbook";
+import { defined } from "@shared/defined";
 
 describe("linked Net Position workbook", () => {
   it("preserves signed account balances, saved group order and formula links", async () => {
@@ -27,8 +28,8 @@ describe("linked Net Position workbook", () => {
     expect(wb.calcProperties.fullCalcOnLoad).toBe(true);
     const saved = new ExcelJS.Workbook();
     await saved.xlsx.load(await wb.xlsx.writeBuffer());
-    const overview = saved.getWorksheet("Overview")!;
-    const detail = saved.getWorksheet("Detailed")!;
+    const overview = defined(saved.getWorksheet("Overview"), '"Overview" worksheet');
+    const detail = defined(saved.getWorksheet("Detailed"), '"Detailed" worksheet');
     expect(overview.getCell("A9").value).toBe("Funds");
     expect(overview.getCell("A10").value).toBe("Funds");
     expect(overview.getCell("B9").value).toMatchObject({
@@ -67,13 +68,15 @@ describe("linked Net Position workbook", () => {
       forUsTotal: 0,
       onUsTotal: 12,
     });
-    const detail = wb.getWorksheet("Detailed")!;
+    const detail = defined(wb.getWorksheet("Detailed"), '"Detailed" worksheet');
     expect(detail.getTable("NPAssets")).toBeDefined();
     // ExcelJS does not keep a cached result of 0, so an absent result means 0.
     expect(detail.getCell("E4").value).toMatchObject({ formula: expect.stringContaining("NPAssets[Balance USD]") });
     expect(detail.getCell("E4").result ?? 0).toBe(0);
     expect(detail.getCell("M4").value).toMatchObject({ result: 12 });
     expect(detail.getCell("E6").value).toMatchObject({ result: -12 });
-    expect(wb.getWorksheet("Overview")!.getCell("D10").value).toBe("Source reconciliation (not an account)");
+    expect(defined(wb.getWorksheet("Overview"), '"Overview" worksheet').getCell("D10").value).toBe(
+      "Source reconciliation (not an account)"
+    );
   });
 });

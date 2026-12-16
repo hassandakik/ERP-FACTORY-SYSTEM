@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Search, ScanLine } from "lucide-react";
 import { FactoryBaleTrackingDetailsCard, STATUS_CONFIG, type BaleSearchResult } from "./FactoryBaleTrackingDetailsCard";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryBaleTracking() {
   const mhd = useFactoryMhdView();
@@ -48,7 +49,7 @@ export default function FactoryBaleTracking() {
   }
 
   function handleKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") doSearch(query);
+    if (e.key === "Enter") void doSearch(query);
   }
 
   const statusCfg = result ? STATUS_CONFIG[result.status] || STATUS_CONFIG.IN_STOCK : null;
@@ -102,7 +103,7 @@ export default function FactoryBaleTracking() {
               />
             </div>
             <Button
-              onClick={() => doSearch(query)}
+              onClick={voidAsync(() => doSearch(query))}
               disabled={loading || !query.trim()}
               className="w-full min-[420px]:w-auto"
               data-testid="button-search-bale"

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "ctplan3";
 const ARTICLE_A = "CTP3-A";
@@ -189,7 +190,7 @@ describe("Factory container planner phase 3 API", () => {
     expect(lockTarget).toBeTruthy();
 
     const locked = await agent
-      .patch(`/api/factory/v5/container-plans/${planId}/containers/${lockTarget!.id}/lock`)
+      .patch(`/api/factory/v5/container-plans/${planId}/containers/${defined(lockTarget, "lockTarget").id}/lock`)
       .send({ isLocked: true });
     expect(locked.status).toBe(200);
 
@@ -219,7 +220,9 @@ describe("Factory container planner phase 3 API", () => {
     expect(lockedContainer).toBeTruthy();
 
     const unlocked = await agent
-      .patch(`/api/factory/v5/container-plans/${planId}/containers/${lockedContainer!.id}/lock`)
+      .patch(
+        `/api/factory/v5/container-plans/${planId}/containers/${defined(lockedContainer, "lockedContainer").id}/lock`
+      )
       .send({ isLocked: false });
     expect(unlocked.status).toBe(200);
 

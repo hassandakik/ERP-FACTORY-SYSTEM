@@ -50,7 +50,7 @@ export function useFactoryProformasMutations({
     },
     onSuccess: (_, vars) => {
       toast({ title: vars.isActive ? "Proforma activated" : "Proforma deactivated" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -72,7 +72,7 @@ export function useFactoryProformasMutations({
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Proforma deleted" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -91,7 +91,7 @@ export function useFactoryProformasMutations({
       return response.json();
     },
     onSuccess: () => {
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       toast({
         title: "Destination linked",
         description: "Only the proforma destination was updated. Item prices are unchanged.",
@@ -110,7 +110,7 @@ export function useFactoryProformasMutations({
     },
     onSuccess: () => {
       toast({ title: "Renamed", description: "Proforma renamed successfully" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       setRenamingProforma(null);
       setRenameValue("");
     },
@@ -129,10 +129,10 @@ export function useFactoryProformasMutations({
     },
     onSuccess: (data: { targetCustomerName?: string }) => {
       toast({ title: "Proforma transferred", description: `Proforma moved to ${data.targetCustomerName}` });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       // Both the source and destination customer may have new balances.
       // Refresh the list and any open statement immediately in this tab.
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
       setTransferProforma(null);
       setTransferTargetCustomerId("");
     },
@@ -154,8 +154,8 @@ export function useFactoryProformasMutations({
     },
     onSuccess: () => {
       toast({ title: "Added", description: "Line added" });
-      invalidateCustomerProformas();
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
+      void invalidateCustomerProformas();
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
       setIsAddLineOpen(false);
       setAddLineProformaId(null);
       setNewLine({ articleCode: "", productName: "", quantity: "", pricePerBale: "" });
@@ -185,8 +185,8 @@ export function useFactoryProformasMutations({
     },
     onSuccess: () => {
       toast({ title: "Updated", description: "Line updated" });
-      invalidateCustomerProformas();
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
+      void invalidateCustomerProformas();
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
       setEditingLine(null);
     },
     onError: (error: Error) => {
@@ -201,7 +201,7 @@ export function useFactoryProformasMutations({
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Line deleted" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
     },
     onError: (error: Error) => {
       if (error?._handledGlobally) return;
@@ -218,7 +218,7 @@ export function useFactoryProformasMutations({
       }
     },
     onSuccess: () => {
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       setInlineQtyLineId(null);
     },
     onError: (error: Error) => {

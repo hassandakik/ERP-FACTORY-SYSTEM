@@ -44,7 +44,11 @@ function scan(id: number, extra: Partial<PressingDetailRow> = {}): PressingDetai
 function response(query: URLSearchParams) {
   const detailed = query.get("mode") === "detailed";
   const page = Number(query.get("page"));
-  const all = detailed ? Array.from({length: 120}, (_, i) => scan(i + 11, i === 1 ? { articleCode: null, productName: null, operatorName: null } : {})) : [];
+  const all = detailed
+    ? Array.from({ length: 120 }, (_, i) =>
+        scan(i + 11, i === 1 ? { articleCode: null, productName: null, operatorName: null } : {})
+      )
+    : [];
   const rows = query.get("history") === "complete" ? all : all.slice((page - 1) * 50, page * 50);
   const summary = { totalBales: 120, totalKg: "5400.000", voidedBales: 0, byOperator: [] };
   const body = {
@@ -55,10 +59,18 @@ function response(query: URLSearchParams) {
     limit: 50,
     mode: detailed ? "detailed" : "condensed",
     asOf: "2026-11-10T10:00:00Z",
-  } as PressingReportResponse;
+  } as Omit<PressingReportResponse, "overview">;
   if (query.get("history") !== "complete") return body;
-  const {rows: items, ...metadata} = body;
-  return { companyId: 1, snapshotToken: "pressing-fixture", offset: 0, total: items.length, items, nextOffset: null, metadata };
+  const { rows: items, ...metadata } = body;
+  return {
+    companyId: 1,
+    snapshotToken: "pressing-fixture",
+    offset: 0,
+    total: items.length,
+    items,
+    nextOffset: null,
+    metadata,
+  };
 }
 
 function open(api?: RenderPageOptions["api"]) {

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Database } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -150,8 +152,8 @@ export function registerFactoryAttendanceRoutes(app: Express, requireAuth: Reque
       doc.pipe(res);
 
       // Title
-      const attLogoPath = require("path").join(process.cwd(), "server", "hmd-logo.png");
-      if (require("fs").existsSync(attLogoPath)) {
+      const attLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
+      if (fs.existsSync(attLogoPath)) {
         try {
           doc.image(attLogoPath, (doc.page.width - 220) / 2, doc.y, { width: 220 });
           doc.moveDown(0.4);

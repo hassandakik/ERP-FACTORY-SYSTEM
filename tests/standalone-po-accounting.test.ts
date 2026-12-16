@@ -7,6 +7,7 @@ import { resolveParentCompanyId } from "../server/routes/helpers/supplierBalance
 import * as schema from "../shared/schema";
 import { companyScopedSuppliers } from "../shared/schema/supplierCompanyScope";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "standpo";
 
@@ -204,7 +205,7 @@ describe("standalone purchase-order accounting", () => {
       .select({ itemsTotal: schema.purchaseOrders.itemsTotal, voucherId: schema.purchaseOrders.voucherId })
       .from(schema.purchaseOrders)
       .where(eq(schema.purchaseOrders.id, po.id));
-    const voucherId = stored.voucherId!;
+    const voucherId = defined(stored.voucherId, "voucherId");
     try {
       expect(stored.itemsTotal).toBe("1.01");
       const [voucher] = await db

@@ -1,4 +1,5 @@
 import { and, desc, inArray, sql, type SQL } from "drizzle-orm";
+import { defined } from "@shared/defined";
 import { factoryBaleProducts, factoryBales } from "@shared/schema";
 import {
   baleHistoryHeaderContract,
@@ -52,7 +53,7 @@ function headerRows(conditions: SQL[]): SQL {
 }
 
 export function baleHistoryFacet(conditions: SQL[], request: BaleHistoryHeaderRequest) {
-  return baleListFacet(headerRows(conditions), columns, { ...request, facet: request.facet! });
+  return baleListFacet(headerRows(conditions), columns, { ...request, facet: defined(request.facet, "facet field") });
 }
 
 /** One page of bales matching the rules, in the same newest-first order as the unfiltered list. */

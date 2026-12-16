@@ -8,6 +8,22 @@ import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { StockOTWContentSection } from "./StockOTWContentSection";
 import { StockOTWContentContent } from "./StockOTWContentContent";
+import { voidAsync } from "@/lib/voidAsync";
+
+function BackToStockOtwButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      data-testid="button-toggle-combined"
+      className="shrink-0 gap-2"
+    >
+      <Ship className="h-4 w-4" />
+      Stock OTW
+    </Button>
+  );
+}
 
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const {
@@ -54,22 +70,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   } = useStockOTWContentState(props);
 
   if (showCombined) {
-    return (
-      <CombinedInventory
-        headerActions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onToggleCombined}
-            data-testid="button-toggle-combined"
-            className="shrink-0 gap-2"
-          >
-            <Ship className="h-4 w-4" />
-            Stock OTW
-          </Button>
-        }
-      />
-    );
+    return <CombinedInventory headerActions={<BackToStockOtwButton onClick={onToggleCombined} />} />;
   }
 
   return (
@@ -77,7 +78,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
       <PageHeader title="Stock On The Way" subtitle="All stock items from containers currently in transit">
         <ExportButton
           size="sm"
-          onClick={exportToExcel}
+          onClick={voidAsync(exportToExcel)}
           busy={isExporting}
           disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"
@@ -138,12 +139,14 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
             </span>
             <span className="text-xs text-muted-foreground">Total Qty</span>
           </div>
-          {columnCostFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-            <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
-              {formatAmount(containerGrandTotal)}
-            </span>
-            <span className="text-xs text-muted-foreground">Total Value</span>
-          </div>}
+          {columnCostFieldsAllowed && (
+            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+              <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
+                {formatAmount(containerGrandTotal)}
+              </span>
+              <span className="text-xs text-muted-foreground">Total Value</span>
+            </div>
+          )}
         </div>
       )}
 

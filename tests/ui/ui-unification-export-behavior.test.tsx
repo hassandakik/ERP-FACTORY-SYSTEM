@@ -26,7 +26,7 @@ vi.mock("@/contexts/CurrencyContext", () => ({
 }));
 
 const fetchExport = vi.fn();
-const recordChanges = { allowed: false, isCreateOnly: false, reason: null };
+const recordChanges = { allowed: false, isCreateOnly: false, reason: null, canCreate: () => false };
 
 function renderSavedProforma() {
   type Props = Parameters<typeof useFactoryLocationInventoryProformaActions>[0];
@@ -72,7 +72,7 @@ async function openExportMenu(button: HTMLElement) {
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchExport);
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-  vi.spyOn(window, "print").mockImplementation(() => {});
+  vi.spyOn(window, "print").mockImplementation(() => undefined);
   vi.spyOn(window, "open").mockImplementation(() => null);
 });
 

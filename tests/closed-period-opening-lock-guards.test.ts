@@ -199,7 +199,7 @@ describe("DI2, PE11: maintenance scope no longer bypasses the closed-period guar
             await client.query("COMMIT");
             return result;
           } catch (error) {
-            await client.query("ROLLBACK").catch(() => {});
+            await client.query("ROLLBACK").catch(() => undefined);
             throw error;
           } finally {
             client.release();
@@ -295,7 +295,7 @@ describe("DI2, PE11: maintenance scope no longer bypasses the closed-period guar
         /HSCR_PERIOD_CLOSED:1/
       );
     } finally {
-      await client.query("ROLLBACK").catch(() => {});
+      await client.query("ROLLBACK").catch(() => undefined);
       client.release();
       await reopenBooks();
     }

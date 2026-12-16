@@ -22,6 +22,7 @@ import { assertNoLiveSackStockTx } from "../shared/retailSackStockGuard";
 import { reverseRetailSaleForDeletionTx } from "./retailSaleVoucherDeletion";
 
 import { isRetailReversibleVoucher } from "../retailVoucherDeletionPolicy";
+import { defined } from "@shared/defined";
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new HttpError(409, message);
@@ -149,7 +150,7 @@ async function verifyOriginalStockEventTx(
     .where(
       and(
         eq(vouchers.companyId, companyId),
-        eq(vouchers.description, voucher.description!),
+        eq(vouchers.description, defined(voucher.description, "retail voucher description")),
         eq(vouchers.sourceModule, "Retail"),
         gt(vouchers.id, voucher.id)
       )

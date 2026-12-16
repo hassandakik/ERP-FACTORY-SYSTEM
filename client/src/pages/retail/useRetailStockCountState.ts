@@ -1,4 +1,5 @@
 // Extracted from ./RetailStockCount.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
@@ -162,7 +163,7 @@ export function useRetailStockCountState() {
 
   const varianceQuery = useQuery({
     queryKey: ["retail-stock-count-variance", companyId, session?.id, session?.status],
-    queryFn: () => fetchRetailStockCountVariance(session!.id),
+    queryFn: () => fetchRetailStockCountVariance(defined(session, "stock count session").id),
     enabled: retailEnabled && Boolean(companyId && selectedId && session?.status === "finalized"),
   });
 

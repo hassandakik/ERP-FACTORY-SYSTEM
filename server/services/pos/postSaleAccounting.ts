@@ -27,6 +27,7 @@ import { findLinkedCustomerId } from "./updateCustomerBalance";
 import { MoneyDecimal, sumMoney, toMoney, type MoneyInput } from "../../lib/money";
 import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { posSaleLines, type PosLineTarget } from "./saleAccountingLines";
+import { defined } from "@shared/defined";
 
 /**
  * Get or create SALES revenue account (outside transaction for simplicity).
@@ -198,7 +199,7 @@ export async function buildSaleAccountingLines(
     revenue: params.isSpCompany ? null : { target: { ledgerAccountId: params.salesAccount.id }, narration },
     supplierPartner: params.isSpCompany
       ? {
-          payableAccountId: spCtx.spPosPayableAccountId!,
+          payableAccountId: defined(spCtx.spPosPayableAccountId, "SP POS payable account"),
           deductionClearingAccountId: spCtx.spPosDeductionClrAccountId,
           quantitySold: spCtx.spPosTotalQtySold,
           deductionPerQty: spCtx.spPosDeductionPerQty,

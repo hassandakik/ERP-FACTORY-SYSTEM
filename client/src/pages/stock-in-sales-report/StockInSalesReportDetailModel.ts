@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportDetail.tsx: state, queries and handlers for StockInSalesReportDetail.
@@ -70,7 +71,7 @@ export function useStockInSalesReportDetailModel() {
     refetch,
   } = useQuery<DetailResponse, Error>({
     queryKey: [queryUrl, selectedCompany?.id, selectedCompany?.role, "complete-history"],
-    queryFn: ({ signal }) => readStockFlowHistory(queryUrl, selectedCompany!.id, signal),
+    queryFn: ({ signal }) => readStockFlowHistory(queryUrl, defined(selectedCompany, "selected company").id, signal),
     enabled: !!selectedCompany?.id && !!startDate && !!endDate,
     staleTime: 30_000,
   });

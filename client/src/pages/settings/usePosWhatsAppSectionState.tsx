@@ -78,7 +78,7 @@ export function usePosWhatsAppSectionState() {
   const saveCredsMutation = useMutation({
     mutationFn: () => apiRequest("PUT", "/api/whatsapp/settings/pos", { instanceId, apiToken, enabled }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings/pos"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/settings/pos"] });
       setCredsDirty(false);
       setShowToken(false);
       toast({ title: "POS WhatsApp API saved" });
@@ -100,7 +100,7 @@ export function usePosWhatsAppSectionState() {
       return res.json();
     },
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({
         title: updated.whatsappGroupChatId ? "Group linked" : "Group removed",
         description: updated.whatsappGroupChatId

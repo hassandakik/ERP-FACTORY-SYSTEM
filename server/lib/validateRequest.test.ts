@@ -131,7 +131,7 @@ describe("validateRequest", () => {
   });
 
   it("records which parts it validates", () => {
-    const middleware = validateRequest({ params: idParams, body: emptyBody }) as unknown as Record<symbol, unknown>;
+    const middleware = validateRequest({ params: idParams, body: emptyBody });
     expect(middleware[VALIDATED_LOCATIONS]).toEqual(["params", "body"]);
   });
 

@@ -14,6 +14,7 @@ import type { useMixIntegrityAudits } from "./useMixIntegrityAudits";
 import type { RefObject } from "react";
 import type { MixBatchSupplierCategory } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
 import type { MixBatchSupplierCategoryLink } from "@/pages/factory/production-raw-stock/mixBatchCategoryTargets";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MixBatchListHeader({
   mixBatchDate,
@@ -119,7 +120,7 @@ export function MixBatchListHeader({
           <Button
             variant="outline"
             size="sm"
-            onClick={handleExportExcel}
+            onClick={voidAsync(handleExportExcel)}
             disabled={
               isLoading || isExportingExcel || mixBatches.length === 0 || (exportPeriod === "month" && !exportMonth)
             }

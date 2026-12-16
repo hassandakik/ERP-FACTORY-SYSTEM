@@ -14,7 +14,7 @@ function req(
     query: options.query ?? {},
     body: options.body ?? {},
     session: {},
-  } as unknown as Request;
+  } as Request;
 }
 
 describe("Cost Center Factory source-owned permissions", () => {

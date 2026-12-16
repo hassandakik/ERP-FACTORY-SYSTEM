@@ -140,7 +140,7 @@ export function useLocationCostPriceOverrideState() {
         updates: preview,
       });
       const result = (await response.json()) as CostPriceImportResponse;
-      queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
       setIsComplete(true);
       toast({
         title: t("settings.dataTools.costOverride.importSuccessful"),

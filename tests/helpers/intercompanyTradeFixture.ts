@@ -19,7 +19,7 @@ export async function createIntercompanyTradeWorld(
   const tag = `IC${process.pid}${Date.now().toString(36)}${++seq}`.toUpperCase().slice(0, 16);
   const landed = options.landed ?? "100.00";
   const quantity = options.quantity ?? 1;
-  const q = async <T = Record<string, any>>(text: string, params: unknown[] = []) =>
+  const q = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as T[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
 

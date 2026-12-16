@@ -36,8 +36,8 @@ function ReportTestProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={new QueryClient()}>
       <CurrencyContextValueProvider
         selectedCurrency="USD"
-        setCurrency={() => {}}
-        toggleCurrency={() => {}}
+        setCurrency={() => undefined}
+        toggleCurrency={() => undefined}
         exchangeRate={null}
         isLoadingRate={false}
         isLoadingCompany={false}

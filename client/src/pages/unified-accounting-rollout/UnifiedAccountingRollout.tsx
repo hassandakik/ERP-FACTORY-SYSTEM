@@ -9,6 +9,54 @@ import { UnifiedAccountingRolloutSection, useUnifiedAccountingRolloutState } fro
 import { UnifiedAccountingRolloutCardSection } from "./UnifiedAccountingRolloutCardSection";
 import { UnifiedAccountingReadinessCard } from "./UnifiedAccountingReadinessCard";
 
+type RolloutState = ReturnType<typeof useUnifiedAccountingRolloutState>;
+
+function PhaseCatalogCard({
+  phaseCatalog,
+  pageForPhase,
+  go,
+}: {
+  phaseCatalog: NonNullable<RolloutState["d"]>["phaseCatalog"];
+  pageForPhase: RolloutState["pageForPhase"];
+  go: RolloutState["go"];
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Unified accounting project — phases 1–15</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Every phase has source code committed to the feature branch but requires Claude's independent compilation, CI
+          and accounting certification. This list does not claim passing tests.
+        </p>
+        {phaseCatalog.map((entry) => (
+          <div key={entry.phase} className="flex flex-wrap gap-2 items-center justify-between border-b py-2 text-sm">
+            <div>
+              <span className="font-semibold">Phase {entry.phase}</span> · {entry.title}
+              <p className="text-xs text-muted-foreground">Source committed · pending verification</p>
+            </div>
+            {pageForPhase(entry.phase, entry.erpPath) ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const page = pageForPhase(entry.phase, entry.erpPath);
+                  if (page) go(page);
+                }}
+              >
+                Open page
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">Available in ERP accounting</span>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function UnifiedAccountingRollout() {
   const {
     addReview,
@@ -215,35 +263,7 @@ export default function UnifiedAccountingRollout() {
       )}
       {tab === "phases" && !readiness.isError && d && (
         <TabsContent value="phases">
-          <Card>
-            <CardHeader>
-              <CardTitle>Unified accounting project — phases 1–15</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Every phase has source code committed to the feature branch but requires Claude's independent
-                compilation, CI and accounting certification. This list does not claim passing tests.
-              </p>
-              {d.phaseCatalog.map((entry) => (
-                <div
-                  key={entry.phase}
-                  className="flex flex-wrap gap-2 items-center justify-between border-b py-2 text-sm"
-                >
-                  <div>
-                    <span className="font-semibold">Phase {entry.phase}</span> · {entry.title}
-                    <p className="text-xs text-muted-foreground">Source committed · pending verification</p>
-                  </div>
-                  {pageForPhase(entry.phase, entry.erpPath) ? (
-                    <Button size="sm" variant="outline" onClick={() => go(pageForPhase(entry.phase, entry.erpPath)!)}>
-                      Open page
-                    </Button>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Available in ERP accounting</span>
-                  )}
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <PhaseCatalogCard phaseCatalog={d.phaseCatalog} pageForPhase={pageForPhase} go={go} />
         </TabsContent>
       )}
     </Tabs>

@@ -17,6 +17,7 @@ import { countLineColumns, type CountLineDisplay } from "./RetailStockCountLineC
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 const readOnlyLineColumns = defineLoadedTableColumns(
   ["product", "color", "size", "barcode", "expected", "counted", "difference", "status", "notes"] as const,
@@ -158,9 +159,9 @@ export function RetailStockCountSessionCard({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={async () => {
+                  onClick={voidAsync(async () => {
                     if (await confirmDestructive("Confirm")) transitionMutation.mutate({ action: "cancel" });
-                  }}
+                  })}
                   disabled={transitionMutation.isPending}
                   data-testid="stock-count-cancel"
                 >

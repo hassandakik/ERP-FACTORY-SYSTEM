@@ -6,6 +6,7 @@ import { systemAccountIdsTx } from "../../accounting/perpetualInventory/linkedJo
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { cents } from "../payment-core/tradeRevisionMath";
 import { rejectEdit } from "../tradeSync";
+import { defined } from "@shared/defined";
 
 type SettlementLine = {
   stockItemId: number;
@@ -15,6 +16,20 @@ type SettlementLine = {
   cogsVariance: string;
 };
 
+export type LinkedReceiptSettlementInput = {
+  companyId: number;
+  receiptId: number;
+  tradeId: number;
+  inventoryAccountId: number;
+  locationId: number;
+  postingDate: string;
+  containerNumber: string;
+  accountingBasis: "git" | "historical-periodic";
+  actorUserId: string;
+  reason: string;
+  rows: SettlementLine[];
+};
+
 /**
  * A linked receipt's immutable item rows and canonical stock movements retain
  * the full landed receipt cost. Like ordinary offloads, covering existing
@@ -22,22 +37,7 @@ type SettlementLine = {
  * Record actual net inventory value and quantity for dated stock replay;
  * periodic accounting already recognizes this through closing stock.
  */
-export async function postLinkedReceiptSettlementTx(
-  tx: DbTransaction,
-  input: {
-    companyId: number;
-    receiptId: number;
-    tradeId: number;
-    inventoryAccountId: number;
-    locationId: number;
-    postingDate: string;
-    containerNumber: string;
-    accountingBasis: "git" | "historical-periodic";
-    actorUserId: string;
-    reason: string;
-    rows: SettlementLine[];
-  }
-) {
+export async function postLinkedReceiptSettlementTx(tx: DbTransaction, input: LinkedReceiptSettlementInput) {
   await assertTransactionCompanyScope(tx, input.companyId);
   const gross = cents(sumMoney(input.rows.map((row) => row.grossValue)));
   const net = cents(sumMoney(input.rows.map((row) => row.valueDelta)));
@@ -62,11 +62,20 @@ export async function postLinkedReceiptSettlementTx(
       source: { type: "ic-linked-receipt-stock-settlement", id: input.tradeId },
       actor: { userId: input.actorUserId, reason: input.reason },
       lines: [
-        { ledgerAccountId: cogsAccountId!, ...(variance.gt(0) ? { debit: amount } : { credit: amount }), narration },
-        { ledgerAccountId: input.inventoryAccountId, ...(variance.gt(0) ? { credit: amount } : { debit: amount }), narration },
+        {
+          ledgerAccountId: defined(cogsAccountId, "COGS system account"),
+          ...(variance.gt(0) ? { debit: amount } : { credit: amount }),
+          narration,
+        },
+        {
+          ledgerAccountId: input.inventoryAccountId,
+          ...(variance.gt(0) ? { credit: amount } : { debit: amount }),
+          narration,
+        },
       ],
     });
-    if (posted.replayed) rejectEdit("Stock settlement journal already exists without matching receipt", "IC_RECEIPT_REPLAY");
+    if (posted.replayed)
+      rejectEdit("Stock settlement journal already exists without matching receipt", "IC_RECEIPT_REPLAY");
     voucherId = posted.voucher.id;
   }
   // Linked receipts have no legacy container_offload_items rows. Store their

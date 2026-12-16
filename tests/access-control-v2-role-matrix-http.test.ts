@@ -23,6 +23,7 @@ import * as schema from "@shared/schema";
 import { db, pool } from "../server/db";
 import { isViewOnlyWriteBlocked } from "../server/services/security/viewOnlyWritePolicy";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "v2matrix";
 const OTHER_PREFIX = "v2matrixother";
@@ -152,8 +153,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
   const unique = (label: string) => `N${(nonce += 1)}x${Date.now() % 1_000_000} ${label}`;
 
   async function newSupplier(label: string): Promise<number> {
-    const response = await agents
-      .get("Admin")!
+    const response = await defined(agents.get("Admin"), "agents .get('Admin')")
       .post("/api/suppliers")
       .send({ legalName: unique(label) });
     expect(ok(response.status), `seed supplier ${label}: ${response.status} ${JSON.stringify(response.body)}`).toBe(
@@ -190,8 +190,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
     }
     for (const role of ROLES) agents.set(role, await signIn(ctx, usernameFor(role)));
     seededSupplierId = await newSupplier("Seed Supplier");
-    const customer = await agents
-      .get("Admin")!
+    const customer = await defined(agents.get("Admin"), "agents .get('Admin')")
       .post("/api/customers")
       .send({ legalName: `${PREFIX} Seed Customer` });
     expect(ok(customer.status)).toBe(true);
@@ -205,7 +204,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
   });
 
   it("refuses every registered write route for View Only and changes no business data", async () => {
-    const agent = agents.get("View Only")!;
+    const agent = defined(agents.get("View Only"), "agents.get('View Only')");
     const before = await fingerprint(ctx.companyId);
     const leaked: string[] = [];
     let checked = 0;
@@ -222,7 +221,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
 
   it("keeps user and role administration with Admin and Developer", async () => {
     for (const role of ROLES) {
-      const agent = agents.get(role)!;
+      const agent = defined(agents.get(role), "agents.get(role)");
       const before = await fingerprint(ctx.companyId);
       const user = await agent
         .post("/api/users")
@@ -239,7 +238,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
       }
     }
     // Admin of this company cannot give itself a role elsewhere or grant Developer.
-    const admin = agents.get("Admin")!;
+    const admin = defined(agents.get("Admin"), "agents.get('Admin')");
     const elsewhere = await admin
       .post("/api/user-company-roles")
       .send({ userId: ctx.userId, companyId: otherCtx.companyId, role: "Admin" });
@@ -252,7 +251,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
 
   it("refuses edits, deletes, reversals and approvals of existing records by read-only roles", async () => {
     for (const role of ["View Only", "Create Only"] as const) {
-      const agent = agents.get(role)!;
+      const agent = defined(agents.get(role), "agents.get(role)");
       const before = await fingerprint(ctx.companyId);
       const attempts = [
         await agent.patch(`/api/suppliers/${seededSupplierId}`).send({ legalName: "Changed by read-only" }),
@@ -269,7 +268,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
   });
 
   it("lets Create Only add a customer with exactly the expected side effects, then not change it", async () => {
-    const agent = agents.get("Create Only")!;
+    const agent = defined(agents.get("Create Only"), "agents.get('Create Only')");
     const before = await fingerprint(ctx.companyId);
     const created = await agent.post("/api/customers").send({ legalName: unique("Create Only Customer") });
     expect(ok(created.status), `create ${created.status}`).toBe(true);
@@ -292,7 +291,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
 
   it("refuses cross-company bodies, queries and company switches for every non-member role", async () => {
     for (const role of ROLES) {
-      const agent = agents.get(role)!;
+      const agent = defined(agents.get(role), "agents.get(role)");
       const before = await fingerprint(otherCtx.companyId);
       const body = await agent
         .post("/api/suppliers")
@@ -313,7 +312,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
   });
 
   it("ignores forged role headers and body fields", async () => {
-    const agent = agents.get("View Only")!;
+    const agent = defined(agents.get("View Only"), "agents.get('View Only')");
     const forged = await agent
       .patch(`/api/suppliers/${seededSupplierId}`)
       .set("X-Role", "Admin")
@@ -326,7 +325,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
 
   it("reports each role's canonical effective permissions", async () => {
     for (const role of ROLES) {
-      const me = await agents.get(role)!.get("/api/permissions-v2/me");
+      const me = await defined(agents.get(role), "agents.get(role)").get("/api/permissions-v2/me");
       expect(me.status, role).toBe(200);
       expect(me.body.role).toBe(role);
       expect(me.body.enforced).toBe(false);
@@ -343,7 +342,7 @@ describe("Permissions V2 security matrix over HTTP", () => {
 
   it("gives every legacy role the same answers with V2 enforcement on while the company is in shadow", async () => {
     async function probe(role: Role, label: string): Promise<number[]> {
-      const agent = agents.get(role)!;
+      const agent = defined(agents.get(role), "agents.get(role)");
       const target = await newSupplier(`${role} ${label} target`);
       return [
         (await agent.get("/api/suppliers")).status,
@@ -367,24 +366,25 @@ describe("Permissions V2 security matrix over HTTP", () => {
   }, 300_000);
 
   it("records refused requests in the administrator monitoring endpoint", async () => {
-    const admin = agents.get("Admin")!;
+    const admin = defined(agents.get("Admin"), "agents.get('Admin')");
     const before = await admin.get("/api/permissions-v2/monitoring");
     expect(before.status).toBe(200);
-    await agents.get("View Only")!.delete(`/api/suppliers/${seededSupplierId}`);
-    await agents.get("Manager")!.post("/api/suppliers").send({ legalName: "x", companyId: otherCtx.companyId });
+    await defined(agents.get("View Only"), "agents.get('View Only')").delete(`/api/suppliers/${seededSupplierId}`);
+    await defined(agents.get("Manager"), "agents.get('Manager')")
+      .post("/api/suppliers")
+      .send({ legalName: "x", companyId: otherCtx.companyId });
     const after = await admin.get("/api/permissions-v2/monitoring");
     expect(after.body.companyId).toBe(ctx.companyId);
     expect(after.body.counts.permission_denied).toBeGreaterThan(before.body.counts.permission_denied);
     expect(after.body.counts.cross_company_attempt).toBeGreaterThanOrEqual(before.body.counts.cross_company_attempt);
     expect(JSON.stringify(after.body)).not.toMatch(/password|token|cookie/i);
-    const refused = await agents.get("Manager")!.get("/api/permissions-v2/monitoring");
+    const refused = await defined(agents.get("Manager"), "agents.get('Manager')").get("/api/permissions-v2/monitoring");
     expect(refused.status).toBe(403);
   });
 
   it("refuses settings to a session whose role became ERP Tester after sign-in", async () => {
-    const ownerAgent = agents.get("Owner")!;
-    const change = await agents
-      .get("Admin")!
+    const ownerAgent = defined(agents.get("Owner"), "agents.get('Owner')");
+    const change = await defined(agents.get("Admin"), "agents .get('Admin')")
       .patch(`/api/user-company-roles/${roleRowIds.get("Owner")}`)
       .send({ role: "ERP Tester" });
     expect(change.status).toBe(200);
@@ -393,10 +393,9 @@ describe("Permissions V2 security matrix over HTTP", () => {
   });
 
   it("ends a person's sessions when an administrator changes their role", async () => {
-    const managerAgent = agents.get("Manager")!;
+    const managerAgent = defined(agents.get("Manager"), "agents.get('Manager')");
     expect((await managerAgent.get("/api/suppliers")).status).toBe(200);
-    const change = await agents
-      .get("Admin")!
+    const change = await defined(agents.get("Admin"), "agents .get('Admin')")
       .patch(`/api/user-company-roles/${roleRowIds.get("Manager")}`)
       .send({ role: "View Only" });
     expect(change.status).toBe(200);

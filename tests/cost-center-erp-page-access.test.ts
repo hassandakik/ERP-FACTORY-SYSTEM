@@ -25,18 +25,18 @@ vi.mock("../server/lib/logger", () => ({ logger: { error: errorLog } }));
 import { enforceCostCenterErpPageAccess } from "../server/middleware/costCenterErpPageAccess";
 
 function makeResponse() {
-  const res = {
+  const res: Pick<Response, "status" | "json"> = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
-  } as unknown as Response;
-  return res;
+  };
+  return res as Response;
 }
 async function check(path: string, role: string, grants: string[]) {
   resolveContext.mockResolvedValue({ companyId: 17, userId: "erp-test", role });
   pageAssignments.mockResolvedValue(grants);
   const req = { method: "GET", originalUrl: path } as Request;
   const response = makeResponse();
-  const next = vi.fn() as unknown as NextFunction;
+  const next = vi.fn() as NextFunction;
   await enforceCostCenterErpPageAccess(req, response, next);
   return { response, next };
 }

@@ -18,6 +18,7 @@ import { runAccountingIntegrityDiagnostic } from "../../services/accounting/inte
 import { buildAccountingIntegritySummary } from "../../services/accounting/integrity/accountingIntegritySummary";
 import { buildTrialBalance } from "../../services/accounting/integrity/trialBalance";
 import { planFactoryFxLegacyRepair } from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /** Accounts whose type differs from a recognised type only by case or spaces. */
 async function miscasedAccounts(companyId: number) {
@@ -64,22 +65,27 @@ async function accountingIntegrityHandler(req: Request, res: Response) {
   }
 }
 
+/** Trial balance for the current company, optionally as of an ISO date. */
+async function trialBalanceHandler(req: Request, res: Response) {
+  try {
+    const companyId = req.session.currentCompanyId;
+    if (!companyId) return res.status(400).json({ message: "No company selected" });
+    const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : null;
+    if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
+    res.json(await buildTrialBalance(companyId, asOf));
+  } catch (error: unknown) {
+    res.status(500).json({ message: getErrorMessage(error) });
+  }
+}
+
 export function registerAccountingIntegrityCheckRoutes(app: Express) {
   app.get("/api/accounting/integrity", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
     accountingIntegrityHandler(req, res)
   );
 
-  app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const asOf = typeof req.query.asOf === "string" && req.query.asOf ? req.query.asOf : null;
-      if (asOf && !ISO_DATE.test(asOf)) return res.status(400).json({ message: "Invalid date" });
-      res.json(await buildTrialBalance(companyId, asOf));
-    } catch (error: unknown) {
-      res.status(500).json({ message: getErrorMessage(error) });
-    }
-  });
+  app.get("/api/accounting/trial-balance", requireAuth, requireRole("Admin", "Owner"), (req, res) =>
+    trialBalanceHandler(req, res)
+  );
 
   app.get("/api/accounting/system-accounts", requireAuth, requireRole("Admin", "Owner"), async (req, res) => {
     try {
@@ -122,7 +128,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
           if (created.length > 0) {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "create",
@@ -176,9 +182,11 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
         const fixable = (await miscasedAccounts(companyId)).filter((account) => account.canonicalType !== null);
         await db.transaction(async (tx) => {
           for (const account of fixable) {
+            const accountType = account.canonicalType;
+            if (accountType === null) continue;
             await tx
               .update(ledgerAccounts)
-              .set({ accountType: account.canonicalType! })
+              .set({ accountType })
               .where(
                 and(
                   eq(ledgerAccounts.companyId, companyId),
@@ -191,7 +199,7 @@ export function registerAccountingIntegrityCheckRoutes(app: Express) {
           if (fixable.length > 0) {
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "update",

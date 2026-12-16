@@ -77,24 +77,26 @@ describe("converter conventions", () => {
 
 describe("normalizeVoucherEntryAmounts edge inputs", () => {
   it("treats a missing side as zero and rejects non-finite sides", () => {
-    const missingCredit = {
+    // A side the caller omitted, which the input type requires.
+    const absentSide: unknown = undefined;
+    const missingCredit: NormalizeVoucherEntryAmountsInput = {
       transactionCurrency: "ZMW",
       baseCurrency: "USD",
       transactionDebitAmount: "250",
-      transactionCreditAmount: undefined,
+      transactionCreditAmount: absentSide as string,
       historicalRate: "25",
-    } as unknown as NormalizeVoucherEntryAmountsInput;
+    };
     const normalized = normalizeVoucherEntryAmounts(missingCredit);
     expect(normalized.transactionCreditAmount).toBe("0.000000");
     expect(normalized.baseDebitAmount).toBe("10.000000");
 
-    const missingDebit = {
+    const missingDebit: NormalizeVoucherEntryAmountsInput = {
       transactionCurrency: "USD",
       baseCurrency: "USD",
-      transactionDebitAmount: undefined,
+      transactionDebitAmount: absentSide as string,
       transactionCreditAmount: "7.5",
       historicalRate: null,
-    } as unknown as NormalizeVoucherEntryAmountsInput;
+    };
     expect(normalizeVoucherEntryAmounts(missingDebit).transactionDebitAmount).toBe("0.000000");
 
     expect(() =>

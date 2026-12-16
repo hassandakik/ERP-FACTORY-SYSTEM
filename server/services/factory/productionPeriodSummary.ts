@@ -10,51 +10,73 @@ import { loadTargetBonusRows, type TargetBonusRow } from "./target-bonus-review/
 import { isProductionWorkday } from "@shared/productionTargetBonusWeeklyMethod";
 
 export type PeriodTargetDay = {
-  date: string; workerId: number; target: number | null; category: string;
+  date: string;
+  workerId: number;
+  target: number | null;
+  category: string;
   status: "Present" | "Absent" | "New";
 };
 export type ProductionPeriodWorker = {
-  workerId: number; targetBales: number | null; absentTargetBales: number;
-  producedBales: number; category: string; status: "Present" | "Absent" | "New";
-  absentDays: number; days: number; missingTargetDays: number;
+  workerId: number;
+  targetBales: number | null;
+  absentTargetBales: number;
+  producedBales: number;
+  category: string;
+  status: "Present" | "Absent" | "New";
+  absentDays: number;
+  days: number;
+  missingTargetDays: number;
 };
 type SqlDay = {
-  date: string; workerId: number | string; target: string | number | null;
-  category: string | null; status: "Present" | "Absent" | "New" | null;
+  date: string;
+  workerId: number | string;
+  target: string | number | null;
+  category: string | null;
+  status: "Present" | "Absent" | "New" | null;
 };
 
 /** Pure reducer: physical bales are credited once per worker/day. */
 export function aggregateProductionPeriodDays(
   days: readonly PeriodTargetDay[],
-  credited: readonly Pick<TargetBonusRow,"date" | "workerId" | "producedBales">[],
-): Map<number,ProductionPeriodWorker> {
-  const workers=new Map<number,ProductionPeriodWorker>();
-  const latest=new Map<number,string>();
-  for(const day of days){
+  credited: readonly Pick<TargetBonusRow, "date" | "workerId" | "producedBales">[]
+): Map<number, ProductionPeriodWorker> {
+  const workers = new Map<number, ProductionPeriodWorker>();
+  const latest = new Map<number, string>();
+  for (const day of days) {
     if (!isProductionWorkday(day.date)) continue;
-    let worker=workers.get(day.workerId);
-    if(!worker){
-      worker={workerId:day.workerId,targetBales:null,absentTargetBales:0,
-        producedBales:0,category:"",status:"Present",absentDays:0,days:0,missingTargetDays:0};
-      workers.set(day.workerId,worker);
+    let worker = workers.get(day.workerId);
+    if (!worker) {
+      worker = {
+        workerId: day.workerId,
+        targetBales: null,
+        absentTargetBales: 0,
+        producedBales: 0,
+        category: "",
+        status: "Present",
+        absentDays: 0,
+        days: 0,
+        missingTargetDays: 0,
+      };
+      workers.set(day.workerId, worker);
     }
-    if(day.target===null)worker.missingTargetDays++;
-    if(day.target!==null){
-      worker.targetBales=(worker.targetBales??0)+day.target;
-      if(day.status==="Absent")worker.absentTargetBales+=day.target;
+    if (day.target === null) worker.missingTargetDays++;
+    if (day.target !== null) {
+      worker.targetBales = (worker.targetBales ?? 0) + day.target;
+      if (day.status === "Absent") worker.absentTargetBales += day.target;
     }
-    if(day.status==="Absent")worker.absentDays++;
+    if (day.status === "Absent") worker.absentDays++;
     worker.days++;
-    if(!latest.has(day.workerId) || day.date>=latest.get(day.workerId)!){
-      worker.category=day.category;
-      worker.status=day.status;
-      latest.set(day.workerId,day.date);
+    const previousDate = latest.get(day.workerId);
+    if (previousDate === undefined || day.date >= previousDate) {
+      worker.category = day.category;
+      worker.status = day.status;
+      latest.set(day.workerId, day.date);
     }
   }
-  for(const row of credited){
+  for (const row of credited) {
     if (!isProductionWorkday(row.date)) continue;
-    const worker=workers.get(row.workerId);
-    if(worker)worker.producedBales+=row.producedBales;
+    const worker = workers.get(row.workerId);
+    if (worker) worker.producedBales += row.producedBales;
   }
   return workers;
 }
@@ -65,13 +87,16 @@ export function aggregateProductionPeriodDays(
  * per-worker bale credits so linked teams are never counted twice.
  */
 export async function loadProductionPeriodSummary(
-  companyId:number,start:string,end:string,workerIds:readonly number[],
-):Promise<Map<number,ProductionPeriodWorker>>{
-  if(workerIds.length===0)return new Map();
-  const difference=(Date.parse(end+"T12:00:00Z")-Date.parse(start+"T12:00:00Z"))/86400000;
-  if(!Number.isInteger(difference)||difference<0||difference>30)
+  companyId: number,
+  start: string,
+  end: string,
+  workerIds: readonly number[]
+): Promise<Map<number, ProductionPeriodWorker>> {
+  if (workerIds.length === 0) return new Map();
+  const difference = (Date.parse(end + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 86400000;
+  if (!Number.isInteger(difference) || difference < 0 || difference > 30)
     throw new Error("Production Targets period exceeds 31 days");
-  const [result,credits]=await Promise.all([
+  const [result, credits] = await Promise.all([
     db.execute(sql`
       WITH work_days AS (
         SELECT day::date AS work_date
@@ -151,16 +176,20 @@ export async function loadProductionPeriodSummary(
       )
       ORDER BY d.work_date,w.id
     `),
-    loadTargetBonusRows(db,companyId,start,end),
+    loadTargetBonusRows(db, companyId, start, end),
   ]);
-  const ids=new Set(workerIds);
-  const targetDays=(resultRows(result) as SqlDay[])
-    .filter(row=>ids.has(Number(row.workerId)))
-    .map((row):PeriodTargetDay=>({
-      date:String(row.date).slice(0,10),workerId:Number(row.workerId),
-      target:row.target===null?null:Number(row.target),
-      category:String(row.category??""),
-      status:row.status==="Absent"||row.status==="New"?row.status:"Present",
+  const ids = new Set(workerIds);
+  const targetDays = (resultRows(result) as SqlDay[])
+    .filter((row) => ids.has(Number(row.workerId)))
+    .map((row): PeriodTargetDay => ({
+      date: String(row.date).slice(0, 10),
+      workerId: Number(row.workerId),
+      target: row.target === null ? null : Number(row.target),
+      category: String(row.category ?? ""),
+      status: row.status === "Absent" || row.status === "New" ? row.status : "Present",
     }));
-  return aggregateProductionPeriodDays(targetDays,credits.filter(row=>ids.has(row.workerId)));
+  return aggregateProductionPeriodDays(
+    targetDays,
+    credits.filter((row) => ids.has(row.workerId))
+  );
 }

@@ -51,7 +51,7 @@ export async function documentDatesForCurrency(
        WHERE e.company_id = ${companyId} AND UPPER(e.currency_code) = ${currencyCode}
     ) dates WHERE d IS NOT NULL
   `);
-  return (result.rows as unknown as { d: string }[]).map((row) => String(row.d).slice(0, 10));
+  return result.rows.map((row) => String(row.d).slice(0, 10));
 }
 
 export interface FetchedFactoryRateInput {

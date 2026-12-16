@@ -78,9 +78,14 @@ async function inputHash(kind: string, input: unknown): Promise<string> {
   return toBase64(digest);
 }
 
-function vetInput(kind: string, input: unknown): Record<string, unknown> {
+function offlineWrite(kind: string) {
   const write = supportedOfflineKind(kind);
   if (!write) throw offlineError("OFFLINE_WRITE_NOT_SUPPORTED");
+  return write;
+}
+
+function vetInput(kind: string, input: unknown): Record<string, unknown> {
+  offlineWrite(kind);
   if (!input || typeof input !== "object" || Array.isArray(input) || !validateOfflinePayload(input)) {
     throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
   }
@@ -97,7 +102,7 @@ export async function saveBrowserOperation(
 ): Promise<SavedBrowserOperation> {
   if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
   const input = vetInput(kind, rawInput);
-  const write = supportedOfflineKind(kind)!;
+  const write = offlineWrite(kind);
   const hash = await inputHash(kind, input);
   const stableSaleId =
     OFFLINE_POS_CASH_ENABLED && kind === OFFLINE_POS_SALE_KIND
@@ -225,7 +230,7 @@ export async function editBrowserOperation(
   const updated: BrowserOperationRecord = {
     ...record,
     ...sealed,
-    label: supportedOfflineKind(record.kind)!.label(input).slice(0, 120),
+    label: offlineWrite(record.kind).label(input).slice(0, 120),
     inputHash: await inputHash(record.kind, input),
     state: record.state === "saved" ? "saved" : "pending",
     attempts: record.attempts,

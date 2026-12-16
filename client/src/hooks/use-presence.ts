@@ -34,7 +34,9 @@ export function usePresence(enabled = true) {
           markRemoteSupportAuthLost();
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Presence heartbeats are periodic; a failed one is superseded by the next tick.
+      });
   }, []);
 
   useEffect(() => {

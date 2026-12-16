@@ -203,7 +203,8 @@ export async function readApiJson(
     signal: querySignal,
     on401: unauthorizedBehavior,
     cache,
-  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache }
+    headers,
+  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache; headers?: Record<string, string> }
 ) {
   // Callers that genuinely need hidden system accounts request
   // ?includeHidden=true explicitly. Do not globally upgrade every Factory
@@ -233,7 +234,7 @@ export async function readApiJson(
       credentials: "include",
       cache,
       signal: controller.signal,
-      headers: { "X-Client-Date": getAppDate() },
+      headers: { ...headers, "X-Client-Date": getAppDate() },
     });
 
     clearTimeout(timeoutId);
@@ -294,7 +295,7 @@ const globalQueryCache = new QueryCache({
     const observerCount = query.getObserversCount();
     setTimeout(() => {
       if (observerCount > 0 && query.state.status === "error") {
-        query.fetch();
+        void query.fetch();
       }
     }, 50);
   },

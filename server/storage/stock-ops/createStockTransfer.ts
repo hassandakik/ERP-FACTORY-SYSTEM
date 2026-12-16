@@ -21,6 +21,11 @@ import {
   type TransferMovementItem,
 } from "./applyStockTransferInventoryTx";
 
+/** The one source location every item comes from, or null for a multi-source transfer. */
+function sharedSourceLocationId(items: TransferMovementItem[]): number | null {
+  return new Set(items.map((item) => item.sourceLocationId)).size === 1 ? items[0].sourceLocationId : null;
+}
+
 export async function createStockTransfer(
   voucherId: number,
   destinationLocationId: number,
@@ -74,10 +79,7 @@ export async function createStockTransfer(
       .insert(schema.stockTransferVouchers)
       .values({
         voucherId,
-        sourceLocationId:
-          new Set(costedTransferItems.map((item) => item.sourceLocationId)).size === 1
-            ? costedTransferItems[0].sourceLocationId
-            : null,
+        sourceLocationId: sharedSourceLocationId(costedTransferItems),
         destinationLocationId,
         notes,
         inventoryApplied: !isOptional,
@@ -85,6 +87,7 @@ export async function createStockTransfer(
       .returning();
 
     const transferItems: StockTransferItem[] = [];
+    const inventoryItems: { sourceLocationId: number; stockItemId: number; quantity: string; rate: string }[] = [];
     let totalAmount = toInventoryDecimal(0);
     for (const item of costedTransferItems) {
       const quantity = toInventoryDecimal(item.quantity);
@@ -105,6 +108,12 @@ export async function createStockTransfer(
         .returning();
 
       transferItems.push(transferItem);
+      inventoryItems.push({
+        sourceLocationId: item.sourceLocationId,
+        stockItemId: transferItem.stockItemId,
+        quantity: transferItem.quantity,
+        rate: transferItem.rate,
+      });
     }
 
     if (!isOptional) {
@@ -113,12 +122,7 @@ export async function createStockTransfer(
         transferId: transfer.id,
         sourceVoucherId: voucherId,
         destinationLocationId,
-        items: transferItems.map((item) => ({
-          sourceLocationId: item.sourceLocationId!,
-          stockItemId: item.stockItemId,
-          quantity: item.quantity,
-          rate: item.rate,
-        })),
+        items: inventoryItems,
         // Internal callers historically permitted negative stock. HTTP callers
         // pass the explicit UI policy through options, so this default preserves
         // old storage-level behavior without weakening the route.

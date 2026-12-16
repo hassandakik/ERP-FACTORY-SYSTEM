@@ -12,6 +12,7 @@ import { useFactoryReprintLabelsState } from "./useFactoryReprintLabelsState";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
 import { FactoryReprintLabelsSectionContent } from "./FactoryReprintLabelsSectionContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryReprintLabelsSection({
   refetchBales,
@@ -160,7 +161,7 @@ export function FactoryReprintLabelsSection({
         {recordChanges.allowed && (
           <Button
             size="sm"
-            onClick={handlePrint}
+            onClick={voidAsync(handlePrint)}
             disabled={selectedIds.size === 0 || balesLoading}
             data-testid="button-print-selected"
           >

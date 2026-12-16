@@ -24,7 +24,7 @@ let ctx: TestContext;
 
 function chatRequest(userId: string): Request {
   const path = "/api/chatbot/message";
-  return { session: { userId, currentCompanyId: ctx.companyId }, originalUrl: path, path } as unknown as Request;
+  return { session: { userId, currentCompanyId: ctx.companyId }, originalUrl: path, path } as Request;
 }
 
 async function accessFor(role: string, deny: string[] = [], hidden: string[] = []): Promise<ChatAccess> {
@@ -124,8 +124,8 @@ describe("chat access", () => {
       lowStock: [],
       locationBreakdown: [{ location: "Main", quantity: 4, avgCost: "987.65", totalValue: "3950.60" }],
     };
-    const full = buildToolSystemPrompt("inventory_query", data as never);
-    const restricted = buildToolSystemPrompt("inventory_query", data as never, undefined, false);
+    const full = buildToolSystemPrompt("inventory_query", data);
+    const restricted = buildToolSystemPrompt("inventory_query", data, undefined, false);
     expect(full).toContain("987.65");
     expect(restricted).toContain("Cream dress (CD1): qty=4, sellingPrice=25.00");
     expect(restricted).not.toMatch(/987\.65|3950\.60|avgCost|value=/);

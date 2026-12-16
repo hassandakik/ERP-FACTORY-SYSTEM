@@ -52,7 +52,7 @@ export function useAgentCardPrepaid(
       return { previous };
     },
     onSuccess: (_data, containerIds, context) => {
-      queryClient.invalidateQueries({ queryKey: prepaidQKey });
+      void queryClient.invalidateQueries({ queryKey: prepaidQKey });
       const prev =
         (context?.previous as { designations: { containerId: number }[] } | undefined)?.designations?.length ?? 0;
       if (containerIds.length > prev)
@@ -71,7 +71,7 @@ export function useAgentCardPrepaid(
     mutationFn: (body: { oldContainerId: number; newContainerId: number; confirmDifferentAmount?: boolean }) =>
       apiRequest("POST", `/api/git/agent-prepaid/${companyId}/${encodeURIComponent(agent.agentName)}/replace`, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: prepaidQKey });
+      void queryClient.invalidateQueries({ queryKey: prepaidQKey });
       setReplaceTarget(null);
       setReplaceAmountWarning(null);
     },

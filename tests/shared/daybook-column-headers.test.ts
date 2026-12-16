@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { daybookColumnContract } from "@shared/daybookColumnHeaders";
 import { daybookHeaderOrder, daybookHeaderWhere } from "../../server/routes/voucher/daybookColumnFilterSql";
+import { defined } from "@shared/defined";
 
 describe("ERP and Properties Daybook column contract", () => {
   it("binds mixed-row conditions without interpolating user values", () => {
-    const headers = daybookColumnContract.parse(
-      JSON.stringify({
-        filters: { type: { mode: "include", values: ["Receipt", "Offload"] } },
-        conditions: {
-          description: { operator: "contains", value: "50% Depot_" },
-          amount: { operator: "between", value: "-10.5", end: "25" },
-          date: { operator: "gte", value: "2026-12-01" },
-        },
-        sort: { field: "amount", direction: "desc" },
-      })
-    )!;
+    const headers = defined(
+      daybookColumnContract.parse(
+        JSON.stringify({
+          filters: { type: { mode: "include", values: ["Receipt", "Offload"] } },
+          conditions: {
+            description: { operator: "contains", value: "50% Depot_" },
+            amount: { operator: "between", value: "-10.5", end: "25" },
+            date: { operator: "gte", value: "2026-12-01" },
+          },
+          sort: { field: "amount", direction: "desc" },
+        })
+      ),
+      "headers"
+    );
     const values: unknown[] = [];
     const where = daybookHeaderWhere(headers, (value) => `$${values.push(value)}`);
     expect(where).not.toContain("50% Depot_");
@@ -26,9 +30,12 @@ describe("ERP and Properties Daybook column contract", () => {
   });
 
   it("escapes percent, underscore and backslash in literal Contains rules", () => {
-    const headers = daybookColumnContract.parse(
-      '{"filters":{},"conditions":{"description":{"operator":"contains","value":"50%_\\\\path"}}}'
-    )!;
+    const headers = defined(
+      daybookColumnContract.parse(
+        '{"filters":{},"conditions":{"description":{"operator":"contains","value":"50%_\\\\path"}}}'
+      ),
+      "headers"
+    );
     const values: unknown[] = [];
     const where = daybookHeaderWhere(headers, (value) => `$${values.push(value)}`);
     expect(where).toContain("LIKE ('%' || $1 || '%') ESCAPE '\\'");
@@ -36,10 +43,18 @@ describe("ERP and Properties Daybook column contract", () => {
   });
 
   it("binds literal Equals punctuation without LIKE escaping and uses strict numeric predicates", () => {
-    const headers = daybookColumnContract.parse(JSON.stringify({
-      filters: {},
-      conditions: { description: { operator: "equals", value: "REF_100%\\\\path" }, amount: { operator: "gt", value: "0" } },
-    }))!;
+    const headers = defined(
+      daybookColumnContract.parse(
+        JSON.stringify({
+          filters: {},
+          conditions: {
+            description: { operator: "equals", value: "REF_100%\\\\path" },
+            amount: { operator: "gt", value: "0" },
+          },
+        })
+      ),
+      "headers"
+    );
     const values: unknown[] = [];
     const where = daybookHeaderWhere(headers, (value) => "$" + values.push(value));
     expect(where).not.toContain("LIKE");
@@ -48,9 +63,12 @@ describe("ERP and Properties Daybook column contract", () => {
   });
 
   it("keeps blanks when excluding named values and ignores a facet's own rule", () => {
-    const headers = daybookColumnContract.parse(
-      '{"filters":{"description":{"mode":"exclude","values":["Internal"]},"type":{"mode":"include","values":["Receipt"]}}}'
-    )!;
+    const headers = defined(
+      daybookColumnContract.parse(
+        '{"filters":{"description":{"mode":"exclude","values":["Internal"]},"type":{"mode":"include","values":["Receipt"]}}}'
+      ),
+      "headers"
+    );
     const values: unknown[] = [];
     const where = daybookHeaderWhere(headers, (value) => `$${values.push(value)}`);
     expect(where).toContain("NOT COALESCE");

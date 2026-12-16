@@ -19,6 +19,7 @@ import { and, eq, isNull, like } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "fiscalreopen";
 
@@ -124,7 +125,11 @@ describe("fiscal close", () => {
     expect(response.body.netIncome).toBe("-144.70");
 
     const { voucher, entries } = await closingLines("2026-01-31");
-    const side = (id: number) => entries.find((entry) => entry.ledgerAccountId === id)!;
+    const side = (id: number) =>
+      defined(
+        entries.find((entry) => entry.ledgerAccountId === id),
+        "entries entry with ledgerAccountId === id"
+      );
     expect(side(ctx.salesAccountId).debitAmount).toBe("0.30");
     expect(side(rentId).creditAmount).toBe("140.00");
     expect(side(refundsId).creditAmount).toBe("5.00");
@@ -167,7 +172,10 @@ describe("fiscal reopen", () => {
       id: number;
       periodEndDate: string;
     }>;
-    const january = closures.find((closure) => closure.periodEndDate === "2026-01-31")!;
+    const january = defined(
+      closures.find((closure) => closure.periodEndDate === "2026-01-31"),
+      "closures entry with periodEndDate === 2026-01-31"
+    );
     expect((await agent.post(`/api/fiscal-period/${january.id}/reopen`).send({ reason: "Correction" })).status).toBe(
       409
     );
@@ -203,7 +211,10 @@ describe("fiscal reopen", () => {
       id: number;
       periodEndDate: string;
     }>;
-    const january = closures.find((closure) => closure.periodEndDate === "2026-01-31")!;
+    const january = defined(
+      closures.find((closure) => closure.periodEndDate === "2026-01-31"),
+      "closures entry with periodEndDate === 2026-01-31"
+    );
     // A legacy close recorded no snapshot and zeroed the openings it closed
     // (wave 12 closes leave openings in place, so the legacy state is set up here).
     const client = await pool.connect();

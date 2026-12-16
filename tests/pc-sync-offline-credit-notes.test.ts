@@ -15,13 +15,14 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { capturePcCreditNoteCreateTx } from "../server/services/inventory/creditNotePcCapture";
 import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { phase9CreditNoteCreateEnvelope, type Phase9CreditNoteInputs } from "../server/edge/creditNoteEnvelope.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pccnote_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -167,11 +168,11 @@ describe("PC offline credit notes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_credit_note_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_credit_note_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_credit_note_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_credit_note_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -194,7 +195,7 @@ describe("PC offline credit notes: on the PC", () => {
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       await pcDb.transaction((t) =>
-        capturePcCreditNoteCreateTx(t as unknown as DbTransaction, voucher, input, {
+        capturePcCreditNoteCreateTx(t, voucher, input, {
           userId: "u",
           username: "pc.clerk",
         })
@@ -220,7 +221,7 @@ describe("PC offline credit notes: on the PC", () => {
       await expect(
         pcDb.transaction((t) =>
           capturePcCreditNoteCreateTx(
-            t as unknown as DbTransaction,
+            t,
             voucher,
             { ...input, noteType: "Refund" },
             {

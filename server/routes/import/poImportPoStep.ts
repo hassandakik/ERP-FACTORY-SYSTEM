@@ -7,6 +7,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { voucherEntries, type InsertVoucherEntry } from "@shared/schema";
 import type { poImportStep, poImportChargePlan } from "./poImportStep";
+import { defined } from "@shared/defined";
 
 type PoImportStepResult = Awaited<ReturnType<typeof poImportStep>>;
 
@@ -116,7 +117,7 @@ export function poImportPoStep({
       ...(hasParentFreight
         ? [
             {
-              ledgerAccountId: resolvedFreightParentAccountId!,
+              ledgerAccountId: defined(resolvedFreightParentAccountId, "parent freight account"),
               debitAmount: "0",
               creditAmount: poFreight.toFixed(2),
               narration: `Freight - ${subsidiaryName} PO ${poNumber} - Container ${containerNumber}`,

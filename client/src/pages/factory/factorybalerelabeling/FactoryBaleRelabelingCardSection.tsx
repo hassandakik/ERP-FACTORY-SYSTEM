@@ -7,6 +7,7 @@ import { downloadExcelTemplate } from "./utils";
 import { useFactoryBaleRelabelingState2 } from "./useFactoryBaleRelabelingState2";
 import { RELABEL_FILE_INPUT } from "./relabelingA11y";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryBaleRelabelingCardSection({
   fileName,
@@ -30,7 +31,7 @@ export function FactoryBaleRelabelingCardSection({
           <Button
             variant="outline"
             size="sm"
-            onClick={downloadExcelTemplate}
+            onClick={voidAsync(downloadExcelTemplate)}
             className="w-full sm:w-auto"
             data-testid="button-download-template"
           >
@@ -64,7 +65,13 @@ export function FactoryBaleRelabelingCardSection({
           <p className="break-all text-sm font-medium">{fileName || "Click to select a file"}</p>
           {fileName && <p className="text-xs text-muted-foreground mt-1">{parsedRows.length} row(s) parsed</p>}
         </div>
-        <input ref={fileRef} type="file" className="hidden" onChange={handleFileSelect} {...RELABEL_FILE_INPUT} />
+        <input
+          ref={fileRef}
+          type="file"
+          className="hidden"
+          onChange={voidAsync(handleFileSelect)}
+          {...RELABEL_FILE_INPUT}
+        />
 
         {parseError && (
           <div className="flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
@@ -79,31 +86,7 @@ export function FactoryBaleRelabelingCardSection({
               <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success-soft-foreground sm:mt-0" />
               <span>{parsedRows.length} reference code(s) found in file</span>
             </div>
-            <div className="max-h-48 overflow-auto rounded-md border">
-              <Table mobileLayout="cards">
-                <TableHeader className="sticky top-0 z-30 bg-background">
-                  <TableRow>
-                    <TableHead className="w-16">Row</TableHead>
-                    <TableHead>Current Reference Code</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parsedRows.slice(0, 20).map((r) => (
-                    <TableRow key={r.rowNum} data-testid={`row-preview-${r.rowNum}`}>
-                      <TableCell className="text-muted-foreground text-xs">{r.rowNum}</TableCell>
-                      <TableCell className="font-mono text-sm">{r.currentRef}</TableCell>
-                    </TableRow>
-                  ))}
-                  {parsedRows.length > 20 && (
-                    <TableRow>
-                      <TableCell colSpan={2} className="text-center text-xs text-muted-foreground py-2">
-                        +{parsedRows.length - 20} more rows
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <ParsedRowsPreviewTable parsedRows={parsedRows} />
             <Button
               onClick={() => validateMutation.mutate(parsedRows)}
               disabled={validateMutation.isPending}
@@ -116,5 +99,37 @@ export function FactoryBaleRelabelingCardSection({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+type ParsedRowsPreviewTableProps = Pick<ReturnType<typeof useFactoryBaleRelabelingState2>, "parsedRows">;
+
+function ParsedRowsPreviewTable({ parsedRows }: ParsedRowsPreviewTableProps) {
+  return (
+    <div className="max-h-48 overflow-auto rounded-md border">
+      <Table mobileLayout="cards">
+        <TableHeader className="sticky top-0 z-30 bg-background">
+          <TableRow>
+            <TableHead className="w-16">Row</TableHead>
+            <TableHead>Current Reference Code</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {parsedRows.slice(0, 20).map((r) => (
+            <TableRow key={r.rowNum} data-testid={`row-preview-${r.rowNum}`}>
+              <TableCell className="text-muted-foreground text-xs">{r.rowNum}</TableCell>
+              <TableCell className="font-mono text-sm">{r.currentRef}</TableCell>
+            </TableRow>
+          ))}
+          {parsedRows.length > 20 && (
+            <TableRow>
+              <TableCell colSpan={2} className="text-center text-xs text-muted-foreground py-2">
+                +{parsedRows.length - 20} more rows
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

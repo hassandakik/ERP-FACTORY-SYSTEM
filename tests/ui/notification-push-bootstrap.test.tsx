@@ -30,10 +30,10 @@ vi.mock("@/app/useAuthenticatedAppData", () => ({
   }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: session.toast }) }));
-vi.mock("@/app/useOfflineReadScopeLifecycle", () => ({ useOfflineReadScopeLifecycle: () => {} }));
-vi.mock("@/hooks/use-mobile-performance-lifecycle", () => ({ useMobilePerformanceLifecycle: () => {} }));
-vi.mock("@/hooks/use-ws-invalidation", () => ({ useWsInvalidation: () => {} }));
-vi.mock("@/app/useErpScrollRestoration", () => ({ useErpScrollRestoration: () => {} }));
+vi.mock("@/app/useOfflineReadScopeLifecycle", () => ({ useOfflineReadScopeLifecycle: () => undefined }));
+vi.mock("@/hooks/use-mobile-performance-lifecycle", () => ({ useMobilePerformanceLifecycle: () => undefined }));
+vi.mock("@/hooks/use-ws-invalidation", () => ({ useWsInvalidation: () => undefined }));
+vi.mock("@/app/useErpScrollRestoration", () => ({ useErpScrollRestoration: () => undefined }));
 vi.mock("@/app/useAppNavigation", () => ({
   useAppNavigation: () => ({ showLeaveConfirm: false }),
 }));

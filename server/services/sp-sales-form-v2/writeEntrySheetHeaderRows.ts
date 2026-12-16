@@ -27,6 +27,7 @@ import {
   YELLOW_GRP,
 } from "./constants";
 import type { createEntrySheetWorksheet } from "./createEntrySheetWorksheet";
+import { defined } from "@shared/defined";
 
 // ── Pre-compute row layout ───────────────────────────────────────────────────
 interface GroupBound {
@@ -55,7 +56,7 @@ export function writeEntrySheetHeaderRows(
   let nextRow = 4;
 
   for (const gName of groupOrderedNames) {
-    const gItems = groupedItems.get(gName)!;
+    const gItems = defined(groupedItems.get(gName), `entry sheet group ${gName}`);
     const firstRow = nextRow;
     nextRow += gItems.length;
     const lastRow = nextRow - 1;

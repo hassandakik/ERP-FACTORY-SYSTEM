@@ -6,6 +6,7 @@
  * revision history). This file owns only the dialog frame, the summary header,
  * the profit filter chips and the footer actions.
  */
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { showVoucherNoteItems } from "@shared/voucherNoteItems";
 import { useState } from "react";
@@ -83,7 +84,7 @@ export function VoucherDetailsDialog({
   const { data: voucherDetail } = useQuery({
     queryKey: [API.vouchers.root.path, selectedVoucher?.id, "detail-transfer"],
     queryFn: async () => {
-      const res = await apiRequest("GET", `/api/vouchers/${selectedVoucher!.id}`);
+      const res = await apiRequest("GET", `/api/vouchers/${defined(selectedVoucher, "selected voucher").id}`);
       if (!res.ok) return null;
       return res.json();
     },

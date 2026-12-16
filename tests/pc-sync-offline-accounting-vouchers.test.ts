@@ -23,6 +23,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcsale_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -32,14 +33,23 @@ let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let localRef = 1_000_000_000;
 
+/** One voucher line as the PC sends it: a ledger, customer or supplier line. */
+interface EntryInput {
+  ledgerAccountId?: number;
+  customerId?: number;
+  debitAmount: string;
+  creditAmount: string;
+}
+
 function sale(description: string, debit: string, credit: string, extra: Record<string, unknown> = {}) {
+  const entries: EntryInput[] = [
+    { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
+    { ledgerAccountId: ctx.salesAccountId, debitAmount: "0", creditAmount: credit },
+  ];
   return {
     clientRequestId: randomUUID(),
     voucher: { voucherType: "Sales", voucherDate: new Date().toISOString().slice(0, 10), description, ...extra },
-    entries: [
-      { ledgerAccountId: ctx.cashAccountId, debitAmount: debit, creditAmount: "0" },
-      { ledgerAccountId: ctx.salesAccountId, debitAmount: "0", creditAmount: credit },
-    ],
+    entries,
   };
 }
 
@@ -96,7 +106,7 @@ describe("PC offline Sales and Purchase vouchers: in the cloud", () => {
 
     const input = sale("Offline sale unknown customer", "15.00", "15.00");
     // A cloud id the cloud does not have (ids from 1e9 up are a PC's own and wait for their create).
-    input.entries[0] = { customerId: 999_999_999, debitAmount: "15.00", creditAmount: "0" } as never;
+    input.entries[0] = { customerId: 999_999_999, debitAmount: "15.00", creditAmount: "0" };
     const unknown = await agent.post("/api/offline/pc-sync/operations").send(op(input));
     expect(unknown.status).toBe(409);
     expect(unknown.body).toMatchObject({ code: "PHASE9_SALES_VOUCHER_REFUSED" });
@@ -148,11 +158,11 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_sale_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_sale_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_sale_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_sale_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
   }, 120_000);
 
   afterAll(async () => {
@@ -171,7 +181,7 @@ describe("PC offline Sales and Purchase vouchers: on the PC", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
-      (req as unknown as { session: Record<string, unknown> }).session = { userId: "u1", currentCompanyId: 1 };
+      Object.assign(req, { session: { userId: "u1", currentCompanyId: 1 } });
       next();
     });
     app.use(makePcLocalReadOnlyGuard({ OFFLINE_PC_LOCAL_MODE: "entry" }, connect));

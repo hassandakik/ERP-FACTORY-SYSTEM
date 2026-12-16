@@ -7,8 +7,6 @@
  * remains a reviewed backlog; voucher request identity is now closed except for
  * the exact compatibility set whose replay/source guards were reviewed.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { auditWriteEvidence, compareBacklog } from "../scripts/audit-write-evidence.mjs";

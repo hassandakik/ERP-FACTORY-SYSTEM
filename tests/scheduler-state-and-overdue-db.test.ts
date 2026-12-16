@@ -17,6 +17,7 @@ import {
   isTodayExportRunning,
 } from "../server/services/scheduler/daily-export-state";
 import { loadOverdueCustomerBalances } from "../server/services/scheduler/overdueCustomerQuery";
+import { defined } from "@shared/defined";
 
 let seq = 0;
 
@@ -239,15 +240,15 @@ describe("loadOverdueCustomerBalances", () => {
         net_balance: "60.00",
       });
       // The optional January voucher does not count; the posted February one does.
-      expect(day(byId.get(owing)!.earliest_invoice_date)).toBe("2026-02-01");
+      expect(day(defined(byId.get(owing), "byId.get(owing)").earliest_invoice_date)).toBe("2026-02-01");
       // Notification dates remain calendar strings regardless of Node's timezone.
-      expect(byId.get(owing)!.latest_posted_debit_date).toBe("2026-02-01");
+      expect(defined(byId.get(owing), "byId.get(owing)").latest_posted_debit_date).toBe("2026-02-01");
       expect(byId.get(newlyCharged)).toMatchObject({ net_balance: "30.00" });
-      expect(day(byId.get(newlyCharged)!.earliest_invoice_date)).toBe("2026-01-05");
-      expect(byId.get(newlyCharged)!.latest_posted_debit_date).toBe("2026-11-20");
+      expect(day(defined(byId.get(newlyCharged), "byId.get(newlyCharged)").earliest_invoice_date)).toBe("2026-01-05");
+      expect(defined(byId.get(newlyCharged), "byId.get(newlyCharged)").latest_posted_debit_date).toBe("2026-11-20");
       expect(byId.get(opening)).toMatchObject({ net_balance: "40.00" });
-      expect(day(byId.get(opening)!.earliest_invoice_date)).toBe("2026-01-03");
-      expect(byId.get(opening)!.latest_posted_debit_date).toBeNull();
+      expect(day(defined(byId.get(opening), "byId.get(opening)").earliest_invoice_date)).toBe("2026-01-03");
+      expect(defined(byId.get(opening), "byId.get(opening)").latest_posted_debit_date).toBeNull();
       expect(byId.has(settled)).toBe(false);
       expect(byId.has(credit)).toBe(false);
     });

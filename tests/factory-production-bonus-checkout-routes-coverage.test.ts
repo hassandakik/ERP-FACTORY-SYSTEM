@@ -52,7 +52,7 @@ describe("bonus checkout preview", () => {
       const res = await preview(w);
       expect(res.status).toBe(200);
       expect(res.headers["cache-control"]).toBe("private, no-store");
-      expect(res.body.offers.find((o: any) => o.workerId === worker)).toMatchObject({
+      expect(res.body.offers.find((o: { workerId: number }) => o.workerId === worker)).toMatchObject({
         status: "pending",
         amount: "6.00",
       });
@@ -68,7 +68,7 @@ describe("bonus checkout pay", () => {
   it("approves and posts a pending day in one transaction, then replays it", async () => {
     await withFactoryWorld(async (w) => {
       const { b, worker } = await setup(w);
-      const offer = (await preview(w)).body.offers.find((o: any) => o.workerId === worker);
+      const offer = (await preview(w)).body.offers.find((o: { workerId: number }) => o.workerId === worker);
       const paid = await w.agent.post(`${BASE}/pay`).send(payBody(b, offer));
       expect(paid.status).toBe(201);
       expect(await written(b)).toEqual({ reviews: 1, payments: 1, manual: 0 });
@@ -78,7 +78,7 @@ describe("bonus checkout pay", () => {
       );
       expect(detail).toEqual({ method: "standard", calculation_hash: offer.token });
 
-      const again = (await preview(w)).body.offers.find((o: any) => o.workerId === worker);
+      const again = (await preview(w)).body.offers.find((o: { workerId: number }) => o.workerId === worker);
       expect(again.status).toBe("paid");
       const replay = await w.agent.post(`${BASE}/pay`).send(payBody(b, again));
       expect(replay.status).toBe(200);
@@ -90,7 +90,7 @@ describe("bonus checkout pay", () => {
     await withFactoryWorld(async (w) => {
       const { b, worker } = await setup(w);
       const review = await b.review(DAY, worker, { amount: "3.00", extra: "2", rate: "1.5" });
-      const offer = (await preview(w)).body.offers.find((o: any) => o.workerId === worker);
+      const offer = (await preview(w)).body.offers.find((o: { workerId: number }) => o.workerId === worker);
       expect(offer).toMatchObject({ status: "approved", amount: "3.00" });
       expect((await w.agent.post(`${BASE}/pay`).send(payBody(b, offer))).status).toBe(201);
       const revisions = await b.q(`SELECT id FROM factory_target_bonus_unpaid_rate_revisions WHERE review_id = $1`, [
@@ -116,7 +116,7 @@ describe("bonus checkout pay", () => {
         breakdown: [{ category: "Shirts", produced: 9, extra: 2, rate: "1.0000", bonus: "2.00" }],
       });
       const list = await w.agent.get(BASE).query({ from: DAY, to: DAY, method: "category" });
-      const offer = list.body.offers.find((o: any) => o.workerId === worker);
+      const offer = list.body.offers.find((o: { workerId: number }) => o.workerId === worker);
       expect(offer).toMatchObject({ status: "approved", amount: "8.00" });
       const paid = await w.agent.post(`${BASE}/pay`).send(payBody(b, offer, { method: "category" }));
       expect(paid.status).toBe(201);
@@ -135,7 +135,7 @@ describe("bonus checkout pay", () => {
   it("refuses roles, methods, malformed commands, stale tokens and bad windows without writing", async () => {
     await withFactoryWorld(async (w) => {
       const { b, worker } = await setup(w);
-      const offer = (await preview(w)).body.offers.find((o: any) => o.workerId === worker);
+      const offer = (await preview(w)).body.offers.find((o: { workerId: number }) => o.workerId === worker);
       const manager = await w.agentFor("Manager");
       expect((await manager.post(`${BASE}/pay`).send(payBody(b, offer))).status).toBe(403);
       const cases: Array<[Record<string, unknown>, number, RegExp]> = [

@@ -57,7 +57,7 @@ function sameAmount(v: unknown, n: string) {
 }
 
 async function originalLines(tx: DbTransaction, id: number): Promise<Entry[]> {
-  const r = await tx.execute(sql`
+  const r = await tx.execute<Entry>(sql`
     SELECT v.id voucher_id, v.voucher_number, v.deleted_at, v.optional,
            v.company_id, v.currency, e.id line_id, e.ledger_account_id,
            e.factory_supplier_id, e.debit_amount, e.credit_amount
@@ -65,7 +65,7 @@ async function originalLines(tx: DbTransaction, id: number): Promise<Entry[]> {
     WHERE v.company_id=${COMPANY} AND v.id=${id}
     ORDER BY e.id FOR SHARE OF v,e
   `);
-  return r.rows as unknown as Entry[];
+  return r.rows;
 }
 
 function expectTwoSided(

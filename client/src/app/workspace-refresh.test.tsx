@@ -44,7 +44,7 @@ function Ledger() {
 function Workspace() {
   const [path] = useLocation();
   useWorkspaceNavigationHistory(path, { id: 1 }, { id: 7 });
-  useEscapeBack(() => {}, { priority: "app" });
+  useEscapeBack(() => undefined, { priority: "app" });
   return (
     <main id="main-content" tabIndex={-1}>
       <WorkspaceRouteBoundary resetKey={path} loadingTitle="Loading" loadingDescription="Pending">

@@ -84,10 +84,10 @@ function GuaranteeForm({
   const rentAmountNum = parseFloat(rentAmount || "0");
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-    queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    if (propertiesBase) queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
+    void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
+    if (propertiesBase) void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
   };
 
   const resetGuarantee = useMutation({

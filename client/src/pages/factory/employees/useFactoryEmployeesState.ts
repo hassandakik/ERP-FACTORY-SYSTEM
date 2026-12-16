@@ -46,6 +46,23 @@ export function fmt(val: string | number | null | undefined) {
   return n % 1 === 0 ? formatUsd(n, 0) : formatUsd(n, 2);
 }
 
+function invalidateEmployeeList(companyId: number | undefined) {
+  void queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, companyId) });
+}
+
+function readFactoryEmployeeDirectory(signal: AbortSignal) {
+  return readEmployeeDirectory<Employee>(API.factory.employees.path, (path) => factoryApiRequest("GET", path), signal);
+}
+
+async function setEmployeeActive(id: number, active: boolean, failureMessage: string) {
+  const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, { active });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || failureMessage);
+  }
+  return res.json();
+}
+
 export function useFactoryEmployeesState() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -75,19 +92,26 @@ export function useFactoryEmployeesState() {
     refetch,
   } = useQuery<{ rows: Employee[]; complete: boolean }>({
     // Keep completeness metadata separate from the shared array cache used by payroll pickers.
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "directory", selectedCompany?.role ?? null),
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "directory",
+      selectedCompany?.role ?? null
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(
-      API.factory.employees.path,
-      (path) => factoryApiRequest("GET", path),
-      signal,
-    ),
+    queryFn: ({ signal }) => readFactoryEmployeeDirectory(signal),
   });
   const employeesData = isPlaceholderData ? undefined : directory?.rows;
   const employees = employeesData ?? [];
   const employeeListComplete = !isError && !isPlaceholderData && directory?.complete === true;
-  const employeeFilterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, search, statusFilter, departmentFilter]);
+  const employeeFilterScope = JSON.stringify([
+    selectedCompany?.id,
+    selectedCompany?.role,
+    search,
+    statusFilter,
+    departmentFilter,
+  ]);
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
@@ -98,7 +122,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateEmployeeList(selectedCompany?.id);
       toast({ title: "Employee created" });
       setCreateOpen(false);
       setFormData({ ...emptyForm });
@@ -120,8 +144,8 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (emp: Employee) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
-      queryClient.invalidateQueries({
+      invalidateEmployeeList(selectedCompany?.id);
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, emp.id),
       });
       toast({ title: "Employee updated" });
@@ -136,15 +160,10 @@ export function useFactoryEmployeesState() {
   const deactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, { active: false });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || "Failed to end contract");
-      }
-      return res.json();
+      return setEmployeeActive(id, false, "Failed to end contract");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateEmployeeList(selectedCompany?.id);
       toast({ title: "Contract ended", description: "Employee has been deactivated" });
       setEndingContractEmployee(null);
     },
@@ -157,15 +176,10 @@ export function useFactoryEmployeesState() {
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await factoryApiRequest("PATCH", `/api/factory/employees/${id}`, { active: true });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || "Failed to reactivate employee");
-      }
-      return res.json();
+      return setEmployeeActive(id, true, "Failed to reactivate employee");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateEmployeeList(selectedCompany?.id);
       toast({ title: "Employee reactivated" });
     },
     onError: (e: ClientErrorLike) => {
@@ -185,7 +199,7 @@ export function useFactoryEmployeesState() {
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id) });
+      invalidateEmployeeList(selectedCompany?.id);
       setRecalcConfirmOpen(false);
       setRecalcResult(data);
       setRecalcResultOpen(true);

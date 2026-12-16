@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { voidAsync } from "@/lib/voidAsync";
 
 export interface WithdrawalDialogProps {
   open: boolean;
@@ -47,7 +48,15 @@ export function WithdrawalDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit((data) => { if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload }); })} className="space-y-4">
+          <form
+            noValidate
+            onSubmit={voidAsync(
+              form.handleSubmit((data) => {
+                if (!fx.blocked) mutation.mutate({ ...data, ...fx.payload });
+              })
+            )}
+            className="space-y-4"
+          >
             <PayrollCurrencyControl fx={fx} amount={form.watch("amount")} input="native" />
             <FormField
               control={form.control}
@@ -56,12 +65,7 @@ export function WithdrawalDialog({
                 <FormItem>
                   <FormLabel>Amount ({fx.currency})</FormLabel>
                   <FormControl>
-                    <NumericInput
-                      step="0.01"
-                      placeholder="0.00"
-                      {...field}
-                      data-testid="input-withdrawal-amount"
-                    />
+                    <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-withdrawal-amount" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -90,32 +94,11 @@ export function WithdrawalDialog({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="paymentAccountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
-                  <UnifiedAccountPicker
-                    options={(form.watch("paymentAccountType") === "cash"
-                      ? cashAccounts
-                      : (bankAccounts ?? [])
-                    ).flatMap((account) =>
-                      account.name?.trim() ? [{ value: String(account.id), name: account.name }] : []
-                    )}
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder={
-                      bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
-                        ? "Loading bank accounts..."
-                        : "Select account"
-                    }
-                    disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
-                    testId="select-withdrawal-account"
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+            <WithdrawalAccountField
+              form={form}
+              cashAccounts={cashAccounts}
+              bankAccounts={bankAccounts}
+              bankAccountsLoading={bankAccountsLoading}
             />
 
             <FormField
@@ -163,5 +146,39 @@ export function WithdrawalDialog({
         </Form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function WithdrawalAccountField({
+  form,
+  cashAccounts,
+  bankAccounts,
+  bankAccountsLoading,
+}: Pick<WithdrawalDialogProps, "form" | "cashAccounts" | "bankAccounts" | "bankAccountsLoading">) {
+  return (
+    <FormField
+      control={form.control}
+      name="paymentAccountId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{form.watch("paymentAccountType") === "cash" ? "Cash Account" : "Bank Account"}</FormLabel>
+          <UnifiedAccountPicker
+            options={(form.watch("paymentAccountType") === "cash" ? cashAccounts : (bankAccounts ?? [])).flatMap(
+              (account) => (account.name?.trim() ? [{ value: String(account.id), name: account.name }] : [])
+            )}
+            value={field.value}
+            onChange={field.onChange}
+            placeholder={
+              bankAccountsLoading && form.watch("paymentAccountType") !== "cash"
+                ? "Loading bank accounts..."
+                : "Select account"
+            }
+            disabled={bankAccountsLoading && form.watch("paymentAccountType") !== "cash"}
+            testId="select-withdrawal-account"
+          />
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }

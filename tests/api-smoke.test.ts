@@ -17,12 +17,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
-import {
-  seedTestData,
-  cleanupTestData,
-  closeTestServer,
-  type TestContext,
-} from "./setup";
+import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "smktest";
 
@@ -102,7 +97,7 @@ describe("Smoke — Inventory", () => {
     const today = new Date().toISOString().split("T")[0];
     // stockItemId is required; startDate/endDate without values returns empty months (200)
     const res = await agent.get(
-      `/api/inventory/movement?stockItemId=${ctx.stockItemIds[0]}&locationId=${ctx.locationId}&startDate=2024-01-01&endDate=${today}`,
+      `/api/inventory/movement?stockItemId=${ctx.stockItemIds[0]}&locationId=${ctx.locationId}&startDate=2024-01-01&endDate=${today}`
     );
     expect(res.status).toBe(200);
   });
@@ -141,7 +136,7 @@ describe("Smoke — Stock Items", () => {
   it("GET /api/stock-items includes seeded item for this company", async () => {
     const res = await agent.get("/api/stock-items");
     expect(res.status).toBe(200);
-    const ids = (res.body as any[]).map((i) => i.id);
+    const ids = (res.body as Array<{ id: number }>).map((i) => i.id);
     expect(ids).toContain(ctx.stockItemIds[0]);
   });
 });
@@ -161,9 +156,7 @@ describe("Smoke — Reports", () => {
 
   it("GET /api/reports/profit-loss returns 200", async () => {
     const today = new Date().toISOString().split("T")[0];
-    const res = await agent.get(
-      `/api/reports/profit-loss?fromDate=2024-01-01&toDate=${today}`,
-    );
+    const res = await agent.get(`/api/reports/profit-loss?fromDate=2024-01-01&toDate=${today}`);
     expect(res.status).toBe(200);
   });
 
@@ -315,15 +308,13 @@ describe("Smoke — Decomposed route modules", () => {
 
   it("stockSummaryLocationRoutes: GET /api/locations/:loc/stock-items/:id/monthly-summary returns 200", async () => {
     const res = await agent.get(
-      `/api/locations/${ctx.locationId}/stock-items/${ctx.stockItemIds[0]}/monthly-summary?year=2024&month=1`,
+      `/api/locations/${ctx.locationId}/stock-items/${ctx.stockItemIds[0]}/monthly-summary?year=2024&month=1`
     );
     expect(res.status).toBe(200);
   });
 
   it("stockSummaryLocationRoutes: GET /api/locations/:loc/stock-items/:id/transactions is non-500", async () => {
-    const res = await agent.get(
-      `/api/locations/${ctx.locationId}/stock-items/${ctx.stockItemIds[0]}/transactions`,
-    );
+    const res = await agent.get(`/api/locations/${ctx.locationId}/stock-items/${ctx.stockItemIds[0]}/transactions`);
     expect(res.status).toBeLessThan(500);
   });
 

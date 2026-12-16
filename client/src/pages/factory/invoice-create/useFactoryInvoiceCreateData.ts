@@ -153,7 +153,7 @@ export function useFactoryInvoiceCreateData() {
     onSuccess: () => {
       setScanFlash("success");
       setTimeout(() => setScanFlash(null), 500);
-      queryClient.invalidateQueries({ queryKey: orderQueryKey });
+      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       setScanCode("");
       scannerRef.current?.focus();
     },
@@ -173,7 +173,7 @@ export function useFactoryInvoiceCreateData() {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/bales/${baleId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: orderQueryKey });
+      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Bale removed" });
     },
     onError: (error: Error) => {
@@ -188,7 +188,7 @@ export function useFactoryInvoiceCreateData() {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: orderQueryKey });
+      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       setChargeName("");
       setChargeAmount("");
       setChargeLedgerAccountId("");
@@ -209,7 +209,7 @@ export function useFactoryInvoiceCreateData() {
       await modeApiRequest("DELETE", `/api/factory/customer-orders/${orderId}/charges/${chargeId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: orderQueryKey });
+      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       toast({ title: "Charge removed" });
     },
     onError: (error: Error) => {

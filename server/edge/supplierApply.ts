@@ -16,11 +16,8 @@
  * PC's value; one the cloud changed meanwhile is a clash, held
  * (PHASE9_SUPPLIER_EDIT_CLASH) with the cloud's version kept until approved.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { ZodError } from "zod";
-import * as schema from "@shared/schema";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { createSupplierTx, updateSupplierTx, type SupplierPatch } from "../routes/suppliers/supplierService";
 import { SupplierRouteError } from "../routes/suppliers/supplierErrors";
@@ -34,6 +31,8 @@ import {
   type Phase9SupplierUpdatePayload,
 } from "./supplierEnvelope.mjs";
 import { PHASE9_PC_RECORD_TYPES, readPhase9PcRecordMapping, recordPhase9PcRecordMapping } from "./pcRecordMap.mjs";
+import { clientTransaction } from "../lib/clientTransaction";
+import { defined } from "@shared/defined";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -103,7 +102,7 @@ const authorize = async (client: Queryable, event: Phase9SupplierEvent<unknown>)
   await actorRole(client, event);
 };
 
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 /** A refusal by the supplier service (or its input check) needs a decision; anything else is retried. */
 function refusedAs(code: string, error: unknown): never {
@@ -247,7 +246,7 @@ async function applyUpdate(
   const clashes = [];
   const patch: Record<string, string | boolean> = {};
   for (const field of editFields(event)) {
-    const { before, after } = p.changes[field]!;
+    const { before, after } = defined(p.changes[field], `change for ${field}`);
     const cloud = supplierEditValue(field, row[COLUMNS[field]]);
     if (cloud === after) continue;
     if (cloud !== before) clashes.push({ field, before, pc: after, cloud });
@@ -278,7 +277,9 @@ async function verifyUpdate(client: Queryable, event: Phase9SupplierUpdateEvent,
   return (
     !!row &&
     editFields(event).every(
-      (field) => supplierEditValue(field, row[COLUMNS[field]]) === event.payload.changes[field]!.after
+      (field) =>
+        supplierEditValue(field, row[COLUMNS[field]]) ===
+        defined(event.payload.changes[field], `change for ${field}`).after
     )
   );
 }

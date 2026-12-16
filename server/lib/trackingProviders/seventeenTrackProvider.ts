@@ -17,6 +17,7 @@
 
 import type { CarrierTrackResult, TrackingEvent } from "./types";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { defined } from "@shared/defined";
 
 const BASE_URL = "https://api.17track.net/track/v2.2";
 
@@ -109,7 +110,7 @@ function emptyResult(containerNumber: string, extra: Partial<CarrierTrackResult>
 function apiHeaders(): Record<string, string> {
   return {
     "Content-Type": "application/json",
-    "17token": process.env.SEVENTEENTRACK_API_KEY!,
+    "17token": defined(process.env.SEVENTEENTRACK_API_KEY, "SEVENTEENTRACK_API_KEY"),
   };
 }
 

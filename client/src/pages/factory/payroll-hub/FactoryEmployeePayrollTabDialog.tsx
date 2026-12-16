@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import type { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FactoryEmployeePayrollTabDialog({
   amounts,
@@ -104,7 +105,7 @@ export function FactoryEmployeePayrollTabDialog({
             </div>
             <Button
               variant="outline"
-              onClick={loadPreview}
+              onClick={voidAsync(loadPreview)}
               disabled={previewLoading}
               data-testid="button-recalculate-payroll"
               title="Recalculate salaries for selected period"

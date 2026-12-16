@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryCatalog } from "@/pages/retail/RetailInventoryCatalog";
-import type { RetailProduct, RetailVariant } from "@/pages/retail/retailInventoryTypes";
+import type { RetailCatalogPage, RetailProduct, RetailVariant } from "@/pages/retail/retailInventoryTypes";
+import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { useRetailInventoryState } from "@/pages/retail/useRetailInventoryState";
 import { renderPage } from "./pageHarness";
 
@@ -34,8 +35,14 @@ const product: RetailProduct = {
   minSellingPrice: 10,
   maxSellingPrice: 10,
 };
-function makeState() {
-  return {
+type CatalogState = ReturnType<typeof useRetailInventoryState>;
+/** The catalog's state with spies, and only the page and access fields it reads. */
+type CatalogStateDouble = Partial<Omit<CatalogState, "catalogPage" | "recordChanges">> & {
+  catalogPage: Pick<RetailCatalogPage, "page" | "totalPages"> | undefined;
+  recordChanges: Pick<ExistingRecordChangeAccess, "allowed">;
+};
+function makeState(): CatalogState {
+  const double: CatalogStateDouble = {
     products: [product],
     page: 1,
     catalogPage: { page: 1, totalPages: 1 },
@@ -53,7 +60,8 @@ function makeState() {
     setPage: vi.fn(),
     openEditor: vi.fn(),
     setProductActive: vi.fn(),
-  } as unknown as ReturnType<typeof useRetailInventoryState>;
+  };
+  return double as CatalogState;
 }
 describe("compact retail inventory catalog", () => {
   it("shows the exact structured identity once and opens the original product label job", () => {

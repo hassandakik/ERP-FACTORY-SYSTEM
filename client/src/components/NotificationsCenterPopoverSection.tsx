@@ -172,12 +172,12 @@ export function NotificationsCenterPopoverSection({
               {tab.label}
               {tab.id === "intercompany" && (icCountData?.count ?? 0) > 0 && (
                 <span className="ms-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
-                  {icCountData!.count}
+                  {icCountData?.count}
                 </span>
               )}
               {tab.id === "all" && (unreadData?.count ?? 0) > 0 && (
                 <span className="ms-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
-                  {unreadData!.count}
+                  {unreadData?.count}
                 </span>
               )}
             </PillTabButton>

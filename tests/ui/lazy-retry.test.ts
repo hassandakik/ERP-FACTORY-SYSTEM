@@ -71,7 +71,7 @@ describe("importWithRetry", () => {
       let attempts = 0;
       const factory = () => {
         attempts += 1;
-        return new Promise<{ default: typeof page }>(() => {});
+        return new Promise<{ default: typeof page }>(() => undefined);
       };
 
       const outcome = importWithRetry(factory, 1).then(

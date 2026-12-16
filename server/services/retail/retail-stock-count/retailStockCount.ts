@@ -304,7 +304,7 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
         notes: input.notes ? `${session.notes ? `${session.notes}\n` : ""}${input.notes}` : session.notes,
         varianceQuantityTotal: String(varianceQuantityTotal),
         varianceValueTotal: String(varianceValueTotal),
-        finalizedResult: result as unknown as Record<string, unknown>,
+        finalizedResult: result,
         updatedAt: now,
       })
       .where(eq(retailStockCountSessions.id, session.id));

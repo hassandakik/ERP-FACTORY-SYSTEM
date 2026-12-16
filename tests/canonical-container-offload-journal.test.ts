@@ -107,7 +107,7 @@ describe("canonical journal for container offloads", () => {
       officeCharges: "0",
       transferCharges: "0",
       transportFees: "0",
-      mode: "offload",
+      mode: "create-or-replace",
       userId: ctx.userId,
       username: `${TEST_PREFIX}_testuser`,
     } as Parameters<typeof executeContainerOffloadLifecycle>[0]);
@@ -143,7 +143,7 @@ describe("canonical journal for container offloads", () => {
       officeCharges: "0",
       transferCharges: "0",
       transportFees: "0",
-      mode: "offload",
+      mode: "create-or-replace",
       userId: ctx.userId,
       username: `${TEST_PREFIX}_testuser`,
     } as Parameters<typeof executeContainerOffloadLifecycle>[0]);

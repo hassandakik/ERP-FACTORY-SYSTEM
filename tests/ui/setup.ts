@@ -21,9 +21,9 @@ beforeEach(freezeUiTestDate);
 
 // jsdom does not implement ResizeObserver — stub it so components using it don't crash
 global.ResizeObserver = class ResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
 };
 
 // Radix dropdown/dialog primitives use pointer-capture and scroll APIs that
@@ -35,13 +35,13 @@ if (typeof HTMLElement !== "undefined") {
     HTMLElement.prototype.hasPointerCapture = () => false;
   }
   if (!HTMLElement.prototype.setPointerCapture) {
-    HTMLElement.prototype.setPointerCapture = () => {};
+    HTMLElement.prototype.setPointerCapture = () => undefined;
   }
   if (!HTMLElement.prototype.releasePointerCapture) {
-    HTMLElement.prototype.releasePointerCapture = () => {};
+    HTMLElement.prototype.releasePointerCapture = () => undefined;
   }
   if (!HTMLElement.prototype.scrollIntoView) {
-    HTMLElement.prototype.scrollIntoView = () => {};
+    HTMLElement.prototype.scrollIntoView = () => undefined;
   }
 }
 

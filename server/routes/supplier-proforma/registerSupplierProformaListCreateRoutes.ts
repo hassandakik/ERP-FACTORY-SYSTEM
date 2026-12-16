@@ -11,6 +11,7 @@ import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const lineValue = z.union([z.string(), z.number()]).nullable().optional();
 
@@ -202,7 +203,7 @@ export function registerSupplierProformaListCreateRoutes(app: Express, requireAu
           }
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "create",

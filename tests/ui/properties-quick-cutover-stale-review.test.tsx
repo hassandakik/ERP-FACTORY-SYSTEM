@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
@@ -62,7 +63,7 @@ it("keeps drafted proof and requires fresh review after the preview endpoint rej
     expected: { containers: 0, landed: "0.00", suppliers: 0, excluded: 0, protectedPoReferences: 0 },
   });
   const digests = ["a".repeat(64), "b".repeat(64)];
-  api.get(API + "/cutover-baseline", () => makeBaseline(digests.shift()!));
+  api.get(API + "/cutover-baseline", () => makeBaseline(defined(digests.shift(), "digests.shift()")));
   api.post(
     API + "/historical-otw-preview",
     respond(409, { message: "Accounting evidence changed.", code: "PROPERTIES_CUTOVER_BASELINE_STALE" })
@@ -79,7 +80,7 @@ it("keeps drafted proof and requires fresh review after the preview endpoint rej
     "Your entered notes and exceptions are still in the draft."
   );
   expect(screen.queryByRole("button", { name: "2. Verify all reviews" })).not.toBeInTheDocument();
-  expect(JSON.parse(sessionStorage.getItem(key)!)).toEqual(draft);
+  expect(JSON.parse(defined(sessionStorage.getItem(key), "sessionStorage.getItem(key)"))).toEqual(draft);
   fireEvent.click(screen.getByRole("button", { name: "1. Capture fresh review" }));
   expect(await screen.findByDisplayValue("Reviewed original accounting schedule")).toBeInTheDocument();
   expect(screen.getByDisplayValue("85")).toBeInTheDocument();

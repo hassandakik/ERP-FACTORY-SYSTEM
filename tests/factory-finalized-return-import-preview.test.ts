@@ -16,8 +16,12 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
   requireRole:
     (...roles: string[]) =>
-    (req: any, res: any, next: () => void) =>
-      roles.includes(req.user?.role) ? next() : res.status(403).json({ message: "Forbidden" }),
+    (
+      req: { user?: { role?: string } },
+      res: { status: (code: number) => { json: (body: unknown) => unknown } },
+      next: () => void
+    ) =>
+      roles.includes(req.user?.role ?? "") ? next() : res.status(403).json({ message: "Forbidden" }),
 }));
 vi.mock("../server/db", () => ({ db: { execute: h.execute } }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
@@ -26,30 +30,43 @@ vi.mock("../server/lib/httpHandlers", () => ({
 }));
 
 import { registerFinalizedReturnImportPreview } from "../server/routes/factory/customer-orders/bale-scanning/finalized-return-import-preview";
+import type { Request, Response } from "express";
+import type { SessionData } from "express-session";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 
-type Handler = (req: any, res: any, next: () => void) => unknown;
-let handlers: Handler[] = [];
-const app: any = {
-  // Other finalized-return routes registered by the same module are not under test here.
-  get: () => undefined,
-  post: (path: string, ...next: Handler[]) => {
-    if (path === "/api/factory/finalized-sale-returns/import-preview") handlers = next;
-  },
+type PreviewResponse = {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => PreviewResponse;
+  json: (body: unknown) => PreviewResponse;
 };
-registerFinalizedReturnImportPreview(app);
+type PreviewBody = {
+  issues: number;
+  matched: number;
+  rows: Array<{ status: string } & Record<string, unknown>>;
+};
+/** A preview request; the session may carry an explicitly cleared (null) factory company. */
+type PreviewRequest = Omit<RequestDouble, "session"> & {
+  session: Omit<Partial<SessionData>, "factoryCompanyId"> & { factoryCompanyId?: number | null };
+};
+// Other finalized-return routes registered by the same module are not under test here.
+const handlers =
+  routeChains(appWithRoutes(registerFinalizedReturnImportPreview)).get(
+    "POST /api/factory/finalized-sale-returns/import-preview"
+  ) ?? [];
 
 async function request(
   references: unknown,
   options?: { role?: string; companyId?: number | null; customerId?: unknown }
 ) {
-  const req = {
+  const req: PreviewRequest = {
     headers: {},
     query: {},
     body: { references, customerId: options && "customerId" in options ? options.customerId : 7 },
     session: { factoryCompanyId: options?.companyId === undefined ? 10 : options.companyId },
     user: { role: options?.role ?? "Admin" },
   };
-  const res: any = {
+  const res: PreviewResponse = {
     statusCode: 200,
     body: null,
     status(code: number) {
@@ -63,12 +80,12 @@ async function request(
   };
   for (const fn of handlers) {
     let continued = false;
-    await fn(req, res, () => {
+    await fn(req as Request, res as Response, () => {
       continued = true;
     });
     if (!continued) break;
   }
-  return { status: res.statusCode, body: res.body };
+  return { status: res.statusCode, body: res.body as PreviewBody };
 }
 
 const match = (key: string, extra: Record<string, unknown> = {}) => ({
@@ -156,7 +173,7 @@ describe("Finalized loading return Excel reference preview", () => {
     h.state.rows = [match("HMD0001")];
     const result = await request(["HMD0001", " hmd0001 "]);
     expect(result.body.issues).toBe(2);
-    expect(result.body.rows.map((row: any) => row.status)).toEqual(["duplicate", "duplicate"]);
+    expect(result.body.rows.map((row) => row.status)).toEqual(["duplicate", "duplicate"]);
   });
 
   it("never guesses when a reference belongs to multiple active invoices", async () => {
@@ -176,12 +193,6 @@ describe("Finalized loading return Excel reference preview", () => {
     const result = await request(["HMD3", "HMD4", "HMD5", "HMD6", "UNKNOWN"]);
     expect(result.body.matched).toBe(0);
     expect(result.body.issues).toBe(5);
-    expect(result.body.rows.map((row: any) => row.status)).toEqual([
-      "blocked",
-      "blocked",
-      "blocked",
-      "blocked",
-      "missing",
-    ]);
+    expect(result.body.rows.map((row) => row.status)).toEqual(["blocked", "blocked", "blocked", "blocked", "missing"]);
   });
 });

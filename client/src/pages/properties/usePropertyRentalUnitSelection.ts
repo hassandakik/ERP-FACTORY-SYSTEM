@@ -57,7 +57,7 @@ export function usePropertyRentalUnitSelection({
     [groups, units, visible]
   );
   const contractedUnits = useMemo(() => eligibleRentalContracts(visible), [visible]);
-  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract!.id)), [contractedUnits]);
+  const eligibleIds = useMemo(() => new Set(contractedUnits.map((u) => u.contract.id)), [contractedUnits]);
   // Bulk payment acts only on displayed, manageable contracts: shared and reference rows are never
   // eligible, and a column rule drops hidden contracts from the selection.
   const visibleSelectedIds = useMemo(
@@ -81,7 +81,7 @@ export function usePropertyRentalUnitSelection({
   };
 
   const selectedUnits = useMemo(
-    () => contractedUnits.filter((u) => u.contract && visibleSelectedIds.has(u.contract.id)),
+    () => contractedUnits.filter((u) => visibleSelectedIds.has(u.contract.id)),
     [contractedUnits, visibleSelectedIds]
   );
 

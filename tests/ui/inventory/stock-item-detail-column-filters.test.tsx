@@ -5,6 +5,7 @@
  * and cost columns (purchase Rate, location Avg Rate/Total Value) have no
  * value picker.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -121,9 +122,10 @@ describe("Stock item detail column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-      { sheets: Array<{ name: string; rows: unknown[] }> },
-    ];
+    const [workbook] = defined(
+      excel.exportOperationalWorkbook.mock.lastCall,
+      "...portOperationalWorkbook.mock.lastCall"
+    );
     expect(workbook.sheets.find((sheet) => sheet.name === "Sales")?.rows).toHaveLength(3);
 
     await page.user.click(within(screen.getByTestId("stock-detail-sales-filtered")).getByRole("button"));

@@ -59,7 +59,7 @@ beforeEach(() => {
   harness.authLost.mockReset();
   harness.location = "/sales";
   FakeEventSource.instances = [];
-  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+  vi.stubGlobal("EventSource", FakeEventSource);
   sessionStorage.clear();
 });
 afterEach(() => {
@@ -106,7 +106,7 @@ describe("useRemoteControlSession", () => {
   ])("keeps the ERP usable without binding remote control when secure entropy is %s", async (_label, cryptoApi) => {
     vi.stubGlobal("crypto", cryptoApi);
     const { result } = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(result.current.tabId).toBe("");
     expect(result.current.session).toBeNull();
     expect(harness.apiRequest).not.toHaveBeenCalled();
@@ -140,7 +140,7 @@ describe("useRemoteControlSession", () => {
     const { result } = renderHook(() => useRemoteControlSession());
 
     await waitFor(() => expect(heartbeats()).toHaveLength(1));
-    await act(async () => {});
+    await act(async () => undefined);
     expect(result.current.session).toBeNull();
   });
 
@@ -148,7 +148,7 @@ describe("useRemoteControlSession", () => {
     vi.useFakeTimers();
     harness.apiRequest.mockResolvedValue(answer({}, 204));
     const { unmount } = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(heartbeats()).toHaveLength(1);
 
     await act(async () => {
@@ -178,7 +178,7 @@ describe("useRemoteControlSession", () => {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     harness.apiRequest.mockResolvedValue(answer({}, 204));
     const idle = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(heartbeats()).toHaveLength(1);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(36_000);
@@ -189,7 +189,7 @@ describe("useRemoteControlSession", () => {
     harness.apiRequest.mockClear();
     harness.apiRequest.mockResolvedValue(answer({ session: session() }));
     const live = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(24_000);
     });
@@ -208,7 +208,7 @@ describe("useRemoteControlSession", () => {
     };
     harness.apiRequest.mockResolvedValueOnce(answer({ session: session() })).mockResolvedValue(noContent);
     const { result } = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(result.current.session?.id).toBe("s-1");
 
     await act(async () => {
@@ -233,15 +233,18 @@ describe("useRemoteControlSession", () => {
   });
 
   it("keeps working without an event stream and through a failed heartbeat", async () => {
-    globalThis.EventSource = class {
-      constructor() {
-        throw new Error("unsupported");
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        constructor() {
+          throw new Error("unsupported");
+        }
       }
-    } as unknown as typeof EventSource;
+    );
     harness.apiRequest.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(answer({ session: session() }));
     vi.useFakeTimers();
     const { result } = renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(result.current.session).toBeNull();
 
     await act(async () => {
@@ -295,7 +298,7 @@ describe("useRemoteControlSession", () => {
     vi.useFakeTimers();
     harness.apiRequest.mockRejectedValue(unauthorized());
     renderHook(() => useRemoteControlSession());
-    await act(async () => {});
+    await act(async () => undefined);
     expect(harness.authLost).toHaveBeenCalledTimes(1);
     expect(FakeEventSource.instances.every((stream) => stream.closed)).toBe(true);
 

@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { buildUniversalExcelWorkbook, type UniversalExcelWorkbookSpec } from "../shared/universal-excel/engine";
+import { defined } from "@shared/defined";
 
 function spec(mode: UniversalExcelWorkbookSpec["mode"] = "report"): UniversalExcelWorkbookSpec {
   return {
@@ -59,8 +61,8 @@ describe("report currency and semantic numeric formats", () => {
   it("persists semantic formats and unmodified numbers in detail and both total rows", async () => {
     const { workbook } = buildUniversalExcelWorkbook(spec());
     const restored = new ExcelJS.Workbook();
-    await restored.xlsx.load(Buffer.from(await workbook.xlsx.writeBuffer()));
-    const ws = restored.getWorksheet("Typed")!;
+    await restored.xlsx.load(toArrayBuffer(Buffer.from(await workbook.xlsx.writeBuffer())));
+    const ws = defined(restored.getWorksheet("Typed"), '"Typed" worksheet');
     expect(ws.getCell("A7").value).toBe("001278");
     expect(ws.getCell("B7").numFmt).toBe("#,##0;-#,##0;0");
     expect(ws.getCell("C7").numFmt).toContain("0.0##");
@@ -95,7 +97,7 @@ describe("report currency and semantic numeric formats", () => {
         },
       ],
     });
-    expect(legacy.workbook.getWorksheet("Legacy")!.getCell("A6").numFmt).toBe("#,##0.00");
+    expect(defined(legacy.workbook.getWorksheet("Legacy"), '"Legacy" worksheet').getCell("A6").numFmt).toBe("#,##0.00");
   });
 
   it("rejects semantic formats on incompatible cell types", () => {
@@ -116,7 +118,7 @@ describe("report currency and semantic numeric formats", () => {
 
   it("does not alter import template numeric masks or header coordinates", () => {
     const { workbook } = buildUniversalExcelWorkbook(spec("import-template"));
-    const ws = workbook.getWorksheet("Typed")!;
+    const ws = defined(workbook.getWorksheet("Typed"), '"Typed" worksheet');
     expect(ws.getCell("A1").value).toBe("Code");
     expect(ws.getCell("A3").value).toBe("001278");
     expect(ws.getCell("C3").numFmt).toBe("#,##0.###");

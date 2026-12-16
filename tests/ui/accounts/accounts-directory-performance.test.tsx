@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import Accounts from "@/pages/accounts/Accounts";
@@ -85,7 +86,7 @@ it("opens every directory row for native find and print, then restores viewport 
     observe(element: Element) {
       observers.set(element, this.callback);
     }
-    disconnect() {}
+    disconnect = vi.fn();
   }
   vi.stubGlobal("IntersectionObserver", Observer);
   try {
@@ -99,7 +100,7 @@ it("opens every directory row for native find and print, then restores viewport 
     );
     expect(screen.getByText("Account 39")).toBeInTheDocument();
     expect(screen.queryByText("Account 160")).toBeNull();
-    const last = [...observers.entries()].at(-1)!;
+    const last = defined([...observers.entries()].at(-1), "[...observers.entries()].at(-1)");
     act(() =>
       last[1](
         [{ isIntersecting: true, boundingClientRect: { height: 40 } } as IntersectionObserverEntry],
@@ -124,7 +125,7 @@ it("rejects a statement page decoded after a company switch", async () => {
   const { fetchAccountStatementChunk } = await import("@/lib/accountStatementContinuousClient");
   const { activateCompanyCacheScope, beginCompanyCacheTransition, _testOnly_resetCompanyCacheScope } =
     await import("@/lib/companyCacheScope");
-  let finish: (data: unknown) => void = () => {};
+  let finish: (data: unknown) => void = () => undefined;
   const decoding = new Promise((resolve) => {
     finish = resolve;
   });

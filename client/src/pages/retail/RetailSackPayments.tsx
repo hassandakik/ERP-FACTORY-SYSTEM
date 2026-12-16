@@ -10,6 +10,7 @@ import { localISODate } from "./retailSupplierImportSpreadsheet";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Account = { id: number; name: string; type: "bank" | "cash" };
 type Payment = {
@@ -93,7 +94,10 @@ function allocatePayment(amounts: Record<string, string>, remaining: Record<stri
   const allocations = Object.entries(amounts).filter(([, value]) => value.trim() !== "" && cents(value) !== 0n);
   const valid =
     allocations.length > 0 &&
-    allocations.every(([id, v]) => cents(v) !== null && cents(v)! <= (cents(remaining[id] ?? "0") ?? 0n));
+    allocations.every(([id, v]) => {
+      const amount = cents(v);
+      return amount !== null && amount <= (cents(remaining[id] ?? "0") ?? 0n);
+    });
   const total = format(allocations.reduce((n, [, v]) => n + (cents(v) ?? 0n), 0n));
   return { allocations, valid, total };
 }
@@ -207,7 +211,7 @@ function PaymentHistoryLine({ view, p }: { view: PaymentView; p: Payment }) {
         </p>
       ) : (
         canPay && (
-          <Button size="sm" variant="outline" disabled={locked} onClick={() => reversePayment(view, p)}>
+          <Button size="sm" variant="outline" disabled={locked} onClick={voidAsync(() => reversePayment(view, p))}>
             {t("retail.retailSackPayments.reversePayment")}
           </Button>
         )
@@ -296,7 +300,7 @@ function NewPayment({ view }: { view: PaymentView }) {
         disabled={
           locked || !valid || !date || !factory || !retail || reference.trim().length < 5 || evidence.trim().length < 8
         }
-        onClick={() => recordPayment(view)}
+        onClick={voidAsync(() => recordPayment(view))}
       >
         {tNode("retail.retailSackPayments.recordUsd", { total })}
       </Button>

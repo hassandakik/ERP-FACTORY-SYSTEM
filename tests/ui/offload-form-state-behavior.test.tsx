@@ -13,13 +13,14 @@
  *  - a PARTIALLY_RECEIVED container defaults to the remaining kg, uses the
  *    fixed landed rate and locks every charge
  */
+import { defined } from "@shared/defined";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 const fx = vi.hoisted(() => ({ rates: {} as Record<string, number | null>, calls: [] as string[] }));
 vi.mock("@/lib/factoryApi", () => ({
   factoryApiRequest: vi.fn(async (_method: string, url: string) => {
     fx.calls.push(url);
-    const ccy = url.split("/").pop()!;
+    const ccy = defined(url.split("/").pop(), "url.split('/').pop()");
     const rate = fx.rates[ccy];
     if (rate === undefined) throw new Error("network");
     return { ok: rate !== null, json: async () => ({ rate, date: "2026-09-20" }) };

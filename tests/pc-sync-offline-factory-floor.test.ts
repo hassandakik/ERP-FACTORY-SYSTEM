@@ -10,6 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
 import { createPcFactoryHarness, type PcFactoryHarness } from "./helpers/pcFactoryHarness";
+import { defined } from "@shared/defined";
 
 const PREFIX = "pcfacte2";
 const DATE = new Date().toISOString().slice(0, 10);
@@ -113,9 +114,12 @@ describe("PC offline factory floor", () => {
       .send({ type: "ADD", kg: "50", costPerKg: "4.25", materialLabel: `${PREFIX} manual`, date: DATE });
     expect(add.status, JSON.stringify(add.body)).toBe(200);
     const [entry] = await h.outbox();
-    const insert = entry.writes.find((w) => w.table === "factory_raw_material_adjustments" && w.op === "I");
+    const insert = defined(
+      entry.writes.find((w) => w.table === "factory_raw_material_adjustments" && w.op === "I"),
+      "insert"
+    );
     expect(insert).toBeTruthy();
-    const localId = Number(insert!.key.id);
+    const localId = Number(insert.key.id);
     await h.deliverAll();
     const cloudId = await h.cloudIdOf(localId);
     expect(cloudId).not.toBeNull();
@@ -178,9 +182,12 @@ describe("PC offline factory floor", () => {
       });
     expect(created.status, JSON.stringify(created.body)).toBeLessThan(300);
     const [entry] = await h.outbox();
-    const voucherInsert = entry.writes.find((w) => w.table === "vouchers" && w.op === "I");
+    const voucherInsert = defined(
+      entry.writes.find((w) => w.table === "vouchers" && w.op === "I"),
+      "voucherInsert"
+    );
     expect(voucherInsert).toBeTruthy();
-    const localVoucherId = Number(voucherInsert!.key.id);
+    const localVoucherId = Number(voucherInsert.key.id);
     await h.deliverAll();
     const cloudVoucherId = await h.cloudIdOf(localVoucherId);
     const cloud = await pool.query("SELECT voucher_type FROM vouchers WHERE id = $1", [cloudVoucherId]);

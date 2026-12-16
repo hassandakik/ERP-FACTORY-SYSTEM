@@ -28,7 +28,6 @@ describe("net position inventory", () => {
     const inventory = await computeNetPositionInventory({
       companyId: 7,
       asOf: "2026-03-31",
-      round2: (n: number) => Math.round((n + Number.EPSILON) * 100) / 100,
       getConfigFx: () => 1,
       configFxRates: {},
       supplierLockedRateMapNp: new Map(),

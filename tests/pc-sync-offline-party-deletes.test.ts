@@ -15,7 +15,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9CustomerCreateEnvelope } from "../server/edge/customerCreateEnvelope.mjs";
 import { phase9CustomerDeleteEnvelope, phase9SupplierDeleteEnvelope } from "../server/edge/partyDeleteEnvelope.mjs";
 import { phase9PartySnapshotTx, type PartyKind } from "../server/edge/partySnapshot";
@@ -24,6 +24,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcpdel_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -36,14 +37,9 @@ async function digest(kind: PartyKind, id: number) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9PartySnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
-      kind,
-      ctx.companyId,
-      id
-    );
+    const value = defined(await phase9PartySnapshotTx(drizzle(client, { schema }), kind, ctx.companyId, id), "value");
     await client.query("ROLLBACK");
-    return value!;
+    return value;
   } finally {
     client.release();
   }
@@ -208,11 +204,11 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_party_delete_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_party_delete_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_party_delete_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_party_delete_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, loadPcSyncPolicy().redact ?? {});
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -230,8 +226,7 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
     const pcDb = drizzle(local, { schema });
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcPartyDeleteSnapshotTx(tx, "supplier", 7, 81);
         await capturePcPartyDeleteTx(tx, "supplier", {
           companyId: 7,
@@ -245,9 +240,9 @@ describe("PC offline customer and supplier deletes: on the PC", () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ kind: "supplier.delete.v1", local_ref: 81 });
       expect(rows[0].envelope).toMatchObject({ supplierId: 81, beforeSha256: expected });
-      await expect(
-        pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t as unknown as DbTransaction, "customer", 7, 999))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcPartyDeleteSnapshotTx(t, "customer", 7, 999))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

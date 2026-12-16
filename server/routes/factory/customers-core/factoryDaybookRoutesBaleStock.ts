@@ -5,6 +5,35 @@ import { eq, inArray } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import type { FilteredDaybookRow } from "./factoryDaybookRoutesFilter";
 
+type BaleEntry = { row: FilteredDaybookRow; weightKg: number };
+
+function addBaleEntry(
+  baleIdToEntry: Map<number, BaleEntry[]>,
+  row: FilteredDaybookRow,
+  b: { id: string; weightKg: string | number | null }
+): void {
+  const numId = parseInt(b.id, 10);
+  if (!b.id || isNaN(numId) || String(numId) !== String(b.id)) return; // skip UUIDs / non-integers
+  const entries = baleIdToEntry.get(numId);
+  const entry = { row, weightKg: toMoney(b.weightKg).toNumber() };
+  if (entries) entries.push(entry);
+  else baleIdToEntry.set(numId, [entry]);
+}
+
+function collectBaleIdEntries(baleStockRows: FilteredDaybookRow[]): Map<number, BaleEntry[]> {
+  const baleIdToEntry = new Map<number, BaleEntry[]>();
+  for (const row of baleStockRows) {
+    try {
+      const meta = JSON.parse(row.metaJson || "{}");
+      const bales = Array.isArray(meta.bales) ? meta.bales : [];
+      for (const b of bales) addBaleEntry(baleIdToEntry, row, b);
+    } catch {
+      // Failure here is non-fatal and the surrounding flow continues deliberately.
+    }
+  }
+  return baleIdToEntry;
+}
+
 export async function enrichFactoryDaybookBaleStockRows(
   filteredDaybookRows: FilteredDaybookRow[],
   companyId: number
@@ -14,21 +43,7 @@ export async function enrichFactoryDaybookBaleStockRows(
   if (baleStockRows.length > 0) {
     // Collect all bale IDs across all zero bale stock entries
     // Only integer IDs are valid — old entries may have stored UUIDs which Postgres rejects
-    const baleIdToEntry = new Map();
-    for (const row of baleStockRows) {
-      try {
-        const meta = JSON.parse(row.metaJson || "{}");
-        const bales = Array.isArray(meta.bales) ? meta.bales : [];
-        for (const b of bales) {
-          const numId = parseInt(b.id, 10);
-          if (!b.id || isNaN(numId) || String(numId) !== String(b.id)) continue; // skip UUIDs / non-integers
-          if (!baleIdToEntry.has(numId)) baleIdToEntry.set(numId, []);
-          baleIdToEntry.get(numId)!.push({ row, weightKg: toMoney(b.weightKg).toNumber() });
-        }
-      } catch {
-        // Failure here is non-fatal and the surrounding flow continues deliberately.
-      }
-    }
+    const baleIdToEntry = collectBaleIdEntries(baleStockRows);
     if (baleIdToEntry.size > 0) {
       const allBaleIds = Array.from(baleIdToEntry.keys());
       // Fetch costPerKg, productId, and articleCode for multi-level fallback

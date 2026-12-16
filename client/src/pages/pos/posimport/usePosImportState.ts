@@ -1,4 +1,5 @@
 // Extracted from ./usePosImportModel.ts to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -105,7 +106,7 @@ export function usePosImportState() {
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", saleDate, "pos-import"],
     queryFn: async () => {
       const query = new URLSearchParams({
-        companyId: String(selectedCompany!.id),
+        companyId: String(defined(selectedCompany, "selected company").id),
         fromCurrency: "USD",
         toCurrency: "ZMW",
         asOf: saleDate,
@@ -225,7 +226,7 @@ export function usePosImportState() {
           totalSales: String(data.totalSales),
         }),
       });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =

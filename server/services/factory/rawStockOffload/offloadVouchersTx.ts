@@ -10,6 +10,7 @@ import type { VoucherRetirementActor } from "../../accounting/voucher-retirement
 import { postFactoryVoucherTx } from "../factory-voucher-posting/factoryVoucherPosting";
 import type { OffloadAdditionalChargeRow } from "./offloadStockTx";
 import type { OffloadPlan } from "./offloadTypes";
+import { defined } from "@shared/defined";
 
 /**
  * Retire the creation-time FACTORY-FREIGHT and FACTORY-OC vouchers (and drop
@@ -79,7 +80,7 @@ export async function postOffloadFreightVoucherTx(tx: DbTransaction, plan: Offlo
     source: { sourceType: "factory-offload-freight", sourceId: `${containerId}:${postingId}`, phase: "freight" },
     lines: [
       {
-        ledgerAccountId: plan.costing.freightExpenseAcctId!,
+        ledgerAccountId: defined(plan.costing.freightExpenseAcctId, "freight expense account"),
         debit: freightAmount,
         narration: `Freight expense - container ${container.containerNumber}`,
       },
@@ -90,7 +91,7 @@ export async function postOffloadFreightVoucherTx(tx: DbTransaction, plan: Offlo
             narration: `Freight payable to supplier - container ${container.containerNumber}`,
           }
         : {
-            ledgerAccountId: parseInt(body.freightAccountId!),
+            ledgerAccountId: parseInt(defined(body.freightAccountId, "freight paying account")),
             credit: freightAmount,
             narration: `Freight paid via own account - container ${container.containerNumber}`,
           },
@@ -113,7 +114,7 @@ export async function postOffloadOtherChargesVoucherTx(tx: DbTransaction, plan: 
     source: { sourceType: "factory-offload-other-charges", sourceId: `${containerId}:${postingId}`, phase: "main" },
     lines: [
       {
-        ledgerAccountId: plan.costing.ocExpenseAcctId!,
+        ledgerAccountId: defined(plan.costing.ocExpenseAcctId, "other charges expense account"),
         debit: otherChargesAmount,
         narration: `Other charges expense - container ${container.containerNumber}`,
       },
@@ -124,7 +125,7 @@ export async function postOffloadOtherChargesVoucherTx(tx: DbTransaction, plan: 
             narration: `Other charges payable to supplier - container ${container.containerNumber}`,
           }
         : {
-            ledgerAccountId: parseInt(body.otherChargesAccountId!),
+            ledgerAccountId: parseInt(defined(body.otherChargesAccountId, "other charges paying account")),
             credit: otherChargesAmount,
             narration: `Other charges paid via own account - container ${container.containerNumber}`,
           },
@@ -155,7 +156,7 @@ export async function postOffloadDutyVoucherTx(tx: DbTransaction, plan: OffloadP
         narration: `Duty incurred - container ${container.containerNumber}`,
       },
       {
-        ledgerAccountId: parseInt(body.dutyAccountId!),
+        ledgerAccountId: parseInt(defined(body.dutyAccountId, "duty paying account")),
         credit: String(dutyVal),
         narration: `Duty paid or payable through account - container ${container.containerNumber}`,
       },

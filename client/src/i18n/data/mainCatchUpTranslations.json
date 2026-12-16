@@ -9010,6 +9010,11 @@
     "fr": "Ce paiement local a déjà été annulé. Son historique d’audit est conservé."
   },
   {
+    "en": "The proforma is still loading. Try again in a moment.",
+    "ar": "لا تزال الفاتورة المبدئية قيد التحميل. حاول مرة أخرى بعد لحظة.",
+    "fr": "La proforma est encore en cours de chargement. Réessayez dans un instant."
+  },
+  {
     "en": "Broker payment column filters",
     "ar": "عوامل تصفية أعمدة مدفوعات الوسيط",
     "fr": "Filtres de colonnes des paiements du courtier"

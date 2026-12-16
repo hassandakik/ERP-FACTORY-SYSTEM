@@ -5,25 +5,28 @@ vi.mock("../server/db", () => ({ db: {} }));
 import { supplierOpenPayableFxBasisAdjustment } from "../server/routes/factory/employee-pos/netPositionSupplierBalances";
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-const source = (rate: string, status = "OFFLOADED", confirmed = true) => ({
-  currencyCode: "EUR",
-  totalKg: "21270",
-  ratePerKg: "0.36",
-  fxRateToUsd: rate,
-  fxRateConfirmed: confirmed,
-  status,
-});
+type SourceContainer = Parameters<typeof supplierOpenPayableFxBasisAdjustment>[0]["containers"][number];
 
-const adjustment = (
-  balance: string,
-  rate: string,
-  containers: any[] = [source("1.18")]
-) => supplierOpenPayableFxBasisAdjustment({
-  pools: [{ currencyCode: "EUR", balance }],
-  containers,
-  getConfigFx: () => Number(rate),
-  round2,
-});
+/** A container row carrying only the fields the FX-basis calculation reads. */
+const source = (rate: string, status = "OFFLOADED", confirmed = true): SourceContainer => {
+  const fields: Partial<SourceContainer> = {
+    currencyCode: "EUR",
+    totalKg: "21270",
+    ratePerKg: "0.36",
+    fxRateToUsd: rate,
+    fxRateConfirmed: confirmed,
+    status,
+  };
+  return fields as SourceContainer;
+};
+
+const adjustment = (balance: string, rate: string, containers: SourceContainer[] = [source("1.18")]) =>
+  supplierOpenPayableFxBasisAdjustment({
+    pools: [{ currencyCode: "EUR", balance }],
+    containers,
+    getConfigFx: () => Number(rate),
+    round2,
+  });
 
 describe("Factory Net Position supplier FX Gain/Loss presentation", () => {
   it("separates an outstanding 1.18 EUR purchase into a positive gain at 1.12", () => {

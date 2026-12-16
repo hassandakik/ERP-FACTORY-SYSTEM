@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseMoneyInput, toMoney } from "../server/lib/money";
+import { defined } from "@shared/defined";
 
 describe("parseMoneyInput", () => {
   it.each([
@@ -45,11 +46,11 @@ describe("parseMoneyInput", () => {
   });
 
   it("formats an underflowing exponent without writing out its zeros", () => {
-    expect(parseMoneyInput("1e-500000000")!.toFixed()).toBe("0");
+    expect(defined(parseMoneyInput("1e-500000000"), 'parseMoneyInput("1e-500000000")').toFixed()).toBe("0");
   });
 
   it("keeps the exact decimal a float cannot hold", () => {
-    expect(parseMoneyInput("100.5")!.times("0.35").toFixed(2)).toBe("35.18");
+    expect(defined(parseMoneyInput("100.5"), 'parseMoneyInput("100.5")').times("0.35").toFixed(2)).toBe("35.18");
   });
 });
 
@@ -66,7 +67,7 @@ describe("toMoney exponent bound", () => {
 
   it("formats an out-of-range exponent without writing out its digits", () => {
     expect(toMoney("1e-500000000").toFixed()).toBe("0");
-    expect(parseMoneyInput("1e-500000000")!.toFixed()).toBe("0");
+    expect(defined(parseMoneyInput("1e-500000000"), 'parseMoneyInput("1e-500000000")').toFixed()).toBe("0");
     expect(toMoney("1e1000000000").toFixed()).toBe("0");
   });
 });

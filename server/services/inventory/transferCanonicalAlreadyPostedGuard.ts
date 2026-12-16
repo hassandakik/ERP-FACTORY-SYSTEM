@@ -1,5 +1,4 @@
-import { sql } from "drizzle-orm";
-import type { DbTransaction } from "../../db";
+import { sql, type SQL } from "drizzle-orm";
 import { firstRow } from "../../lib/queryResult";
 
 /**
@@ -14,8 +13,13 @@ import { firstRow } from "../../lib/queryResult";
  * Caller must lock the transfer row and establish company transaction scope.
  * This guard is read-only and never "repairs" the historic metadata.
  */
+/** What the guard needs from the caller's transaction: running one SQL statement. A `DbTransaction` is one. */
+export interface TransferRepostGuardExecutor {
+  execute(query: SQL): PromiseLike<unknown>;
+}
+
 export async function assertTransferNotAlreadyPostedTx(
-  tx: DbTransaction,
+  tx: TransferRepostGuardExecutor,
   input: { companyId: number; transferId: number; voucherId: number }
 ): Promise<void> {
   const { companyId, transferId, voucherId } = input;

@@ -47,7 +47,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
       return res.json();
     },
     onSuccess: (_result, data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/users"] });
       toast({ title: "User created", description: `${data.username} has been added` });
       onOpenChange(false);
     },

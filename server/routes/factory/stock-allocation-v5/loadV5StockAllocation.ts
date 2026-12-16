@@ -10,6 +10,40 @@ import { loadV5ActiveOrdersByProforma } from "./loadV5ActiveOrdersByProforma";
 import { backfillV5ExpectedLines } from "./backfillV5ExpectedLines";
 import { loadV5ContainerExpectedLines } from "./loadV5ContainerExpectedLines";
 
+type BalesByOrder = { orderId: number; articleCode: string; count: number };
+
+function buildExpectedToLoadMap({
+  ordersByProforma,
+  allExpectedLines,
+  loadedBalesByOrder,
+}: {
+  ordersByProforma: Array<{ id: number; status: string }>;
+  allExpectedLines: Array<{ orderId: number; articleCode: string; expectedQty: number }>;
+  loadedBalesByOrder: BalesByOrder[];
+}): Map<string, number> {
+  // expectedToLoad: remaining expected quantity for DRAFT + LOADING containers.
+  //   DRAFT:   remaining = expected_qty          (loaded = 0 by definition)
+  //   LOADING: remaining = max(expected_qty − loaded_qty, 0)
+  //   PENDING_VERIFICATION / VERIFIED / FINALIZED: excluded — bales already SOLD
+  //   CANCELLED: excluded
+  //
+  // Available Balance = stockAvailable − expectedToLoad − totalLoaded
+  // This prevents showing free bales that are still needed to complete active containers.
+  // V5 guard: proformaIdUsed IS NOT NULL (allExpectedLines already filtered to active V5 orders)
+  const activeDraftLoadingIds = new Set(
+    ordersByProforma.filter((o) => o.status === "DRAFT" || o.status === "LOADING").map((o) => o.id)
+  );
+  const expectedMap = new Map<string, number>();
+  allExpectedLines.forEach((el) => {
+    if (!activeDraftLoadingIds.has(el.orderId)) return;
+    const loaded =
+      loadedBalesByOrder.find((b) => b.orderId === el.orderId && b.articleCode === el.articleCode)?.count ?? 0;
+    const remaining = Math.max(el.expectedQty - loaded, 0);
+    expectedMap.set(el.articleCode, (expectedMap.get(el.articleCode) ?? 0) + remaining);
+  });
+  return expectedMap;
+}
+
 export async function loadV5StockAllocation(req: Request, res: Response) {
   const v5StockAvailability = await loadV5StockAvailability(req, res);
   if (v5StockAvailability.done) return v5StockAvailability.value;
@@ -59,7 +93,6 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
   const { ordersByProforma } = v5ActiveOrdersByProforma;
 
   // 5. Loaded bales per order — for expandable container detail
-  type BalesByOrder = { orderId: number; articleCode: string; count: number };
   let loadedBalesByOrder: BalesByOrder[] = [];
   const allOrderIds = ordersByProforma.map((o) => o.id);
   if (allOrderIds.length > 0) {
@@ -93,29 +126,10 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
   for (const o of ordersByProforma) {
     orderCountByProforma.set(o.proformaId, (orderCountByProforma.get(o.proformaId) ?? 0) + 1);
     if (!ordersByProformaId.has(o.proformaId)) ordersByProformaId.set(o.proformaId, []);
-    ordersByProformaId.get(o.proformaId)!.push(o);
+    ordersByProformaId.get(o.proformaId)?.push(o);
   }
 
-  // expectedToLoad: remaining expected quantity for DRAFT + LOADING containers.
-  //   DRAFT:   remaining = expected_qty          (loaded = 0 by definition)
-  //   LOADING: remaining = max(expected_qty − loaded_qty, 0)
-  //   PENDING_VERIFICATION / VERIFIED / FINALIZED: excluded — bales already SOLD
-  //   CANCELLED: excluded
-  //
-  // Available Balance = stockAvailable − expectedToLoad − totalLoaded
-  // This prevents showing free bales that are still needed to complete active containers.
-  // V5 guard: proformaIdUsed IS NOT NULL (allExpectedLines already filtered to active V5 orders)
-  const activeDraftLoadingIds = new Set(
-    ordersByProforma.filter((o) => o.status === "DRAFT" || o.status === "LOADING").map((o) => o.id)
-  );
-  const expectedMap = new Map<string, number>();
-  allExpectedLines.forEach((el) => {
-    if (!activeDraftLoadingIds.has(el.orderId)) return;
-    const loaded =
-      loadedBalesByOrder.find((b) => b.orderId === el.orderId && b.articleCode === el.articleCode)?.count ?? 0;
-    const remaining = Math.max(el.expectedQty - loaded, 0);
-    expectedMap.set(el.articleCode, (expectedMap.get(el.articleCode) ?? 0) + remaining);
-  });
+  const expectedMap = buildExpectedToLoadMap({ ordersByProforma, allExpectedLines, loadedBalesByOrder });
 
   // 10. Build rows — union of all known codes (including zero-stock active products)
   const rows = Array.from(allCodes)
@@ -158,7 +172,8 @@ export async function loadV5StockAllocation(req: Request, res: Response) {
             proformaId: p.id,
             proformaName: p.name,
             customerId: p.customerId,
-            customerName: customerMap.get(p.customerId!) ?? `Customer #${p.customerId}`,
+            customerName:
+              (p.customerId === null ? undefined : customerMap.get(p.customerId)) ?? `Customer #${p.customerId}`,
             lineQty,
             containerCount: linkedOrders.length,
             totalExpected,

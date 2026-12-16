@@ -9,7 +9,7 @@ import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 
 import { computeImportCycleAccountBalances } from "../server/routes/debug/computeImportCycleAccountBalances";
-import type { ImportCycleBalanceSnapshot } from "../server/routes/debug/importCycleDiagnosticTypes";
+import type { DiagnosticIssue, ImportCycleBalanceSnapshot } from "../server/routes/debug/importCycleDiagnosticTypes";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 function snapshot(over: Partial<ImportCycleBalanceSnapshot> = {}): ImportCycleBalanceSnapshot {
@@ -98,7 +98,7 @@ describe("computeImportCycleAccountBalances", () => {
       await account("DIRECT_EXPENSE", "Payroll accrual", "4", "Cr");
       await account("EQUITY", "Salary reserve", "7", "Dr");
       await account("", null, "20", null);
-      const prior = { id: "x", type: "prior" } as never;
+      const prior = { id: "x", type: "prior" } as DiagnosticIssue;
       const result = await computeImportCycleAccountBalances(
         id,
         snapshot({ issues: [prior], supplierBalance: 90, cashBalance: 10, netImportCycleBalance: 3 })

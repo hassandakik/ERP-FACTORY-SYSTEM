@@ -234,8 +234,8 @@ export async function establishCompanyScope(
     const useAuthorizedCompanyScope = useGlobalAuthorizedCompanyScope || useExplicitAuthorizedCompanyScope;
     const databaseAuthorizedCompanyIds = useGlobalAuthorizedCompanyScope
       ? [...(await getAccessibleCompanyIds(context.userId))]
-      : useExplicitAuthorizedCompanyScope
-        ? [explicitAuthorizedCompanyId!, ...secondaryCompanyIds]
+      : explicitAuthorizedCompanyId !== null
+        ? [explicitAuthorizedCompanyId, ...secondaryCompanyIds]
         : secondaryCompanyIds;
     const databaseScope = createTenantDatabaseScope(
       context.companyId,

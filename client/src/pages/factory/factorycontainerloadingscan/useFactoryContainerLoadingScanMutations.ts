@@ -162,7 +162,7 @@ export function useFactoryContainerLoadingScanMutations({
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
       // Arm only the rejected code; a fresh second scan is required.
-      if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
+      if ("overloaded" in error && error.overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
         setCameraScanFeedback({
@@ -176,7 +176,7 @@ export function useFactoryContainerLoadingScanMutations({
         setScanCode("");
         return;
       }
-      if ((error as unknown as Error & { notInProforma: unknown }).notInProforma) {
+      if ("notInProforma" in error && error.notInProforma) {
         setPendingBypassBaleRef(variables.scanCode);
         setPendingBypassOverloadRef(null);
         setCameraScanFeedback({

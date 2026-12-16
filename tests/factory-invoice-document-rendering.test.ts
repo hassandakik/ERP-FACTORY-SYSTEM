@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 vi.mock("../server/db", () => ({
   db: { execute: vi.fn() },
@@ -63,7 +64,7 @@ describe("canonical factory invoice rendering", () => {
     expect(buffer.subarray(0, 2).toString("ascii")).toBe("PK");
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
 
     let headerRowNumber = 0;
@@ -172,7 +173,7 @@ describe("canonical factory invoice rendering", () => {
 
     const { buffer } = await buildCanonicalInvoiceExcel(grouped, { language: "en" });
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const sheet = workbook.worksheets[0];
 
     const rows = sheet.getSheetValues().filter(Array.isArray) as unknown[][];
@@ -245,10 +246,10 @@ describe("canonical factory invoice rendering", () => {
 
     const { buffer } = await buildCanonicalInvoiceExcel(mixed, { language: "en" });
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
     const values = workbook.worksheets[0]
       .getSheetValues()
-      .flatMap((row: any) => (Array.isArray(row) ? row : []))
+      .flatMap((row: unknown) => (Array.isArray(row) ? row : []))
       .map(String);
 
     expect(values).toContain("Unit Price");

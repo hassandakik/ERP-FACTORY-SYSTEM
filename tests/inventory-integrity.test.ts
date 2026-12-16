@@ -3,13 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { db } from "../server/db";
 import { adjustInventory, reverseInventoryByExactValue } from "../server/inventoryHelper";
-import {
-  cleanupTestData,
-  closeTestServer,
-  getInventoryRecord,
-  seedTestData,
-  type TestContext,
-} from "./setup";
+import { cleanupTestData, closeTestServer, getInventoryRecord, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "invint";
 
@@ -49,7 +44,8 @@ async function negativeLayerQuantity(): Promise<number> {
       AND location_id = ${ctx.locationId}
       AND stock_item_id = ${ctx.stockItemIds[0]}
   `);
-  const row = (result as any).rows?.[0] ?? (result as any)[0];
+  const raw: unknown = result;
+  const row = (result.rows?.[0] ?? (Array.isArray(raw) ? raw[0] : undefined)) as { qty?: unknown } | undefined;
   return Number(row?.qty ?? 0);
 }
 
@@ -78,70 +74,38 @@ beforeEach(async () => {
 
 describe("negative inventory layer integrity", () => {
   it("records only incremental shortage across repeated deductions", async () => {
-    await adjustInventory(
-      db as any,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      -150,
-      ctx.companyId,
-      undefined,
-      "TEST",
-    );
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
 
     expect(await negativeLayerQuantity()).toBe(50);
 
-    await adjustInventory(
-      db as any,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      -10,
-      ctx.companyId,
-      undefined,
-      "TEST",
-    );
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(-60);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(-60);
     expect(await negativeLayerQuantity()).toBe(60);
   });
 
   it("records only incremental shortage across repeated exact reversals", async () => {
-    await reverseInventoryByExactValue(
-      db as any,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      150,
-      1500,
-      ctx.companyId,
-      "TEST",
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 150, 1500, ctx.companyId, "TEST");
 
     expect(await negativeLayerQuantity()).toBe(50);
 
-    await reverseInventoryByExactValue(
-      db as any,
-      ctx.locationId,
-      ctx.stockItemIds[0],
-      10,
-      100,
-      ctx.companyId,
-      "TEST",
-    );
+    await reverseInventoryByExactValue(db, ctx.locationId, ctx.stockItemIds[0], 10, 100, ctx.companyId, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(-60);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(-60);
     expect(await negativeLayerQuantity()).toBe(60);
   });
 
   it("fully settles repeated shortage layers without phantom remainder", async () => {
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -150, ctx.companyId, undefined, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], -10, ctx.companyId, undefined, "TEST");
 
-    await adjustInventory(db as any, ctx.locationId, ctx.stockItemIds[0], 60, ctx.companyId, 12, "TEST");
+    await adjustInventory(db, ctx.locationId, ctx.stockItemIds[0], 60, ctx.companyId, 12, "TEST");
 
-    const record = await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]);
-    expect(Number(record!.quantity)).toBe(0);
-    expect(Number(record!.totalValue)).toBe(0);
+    const record = defined(await getInventoryRecord(ctx.locationId, ctx.stockItemIds[0]), "record");
+    expect(Number(record.quantity)).toBe(0);
+    expect(Number(record.totalValue)).toBe(0);
     expect(await negativeLayerQuantity()).toBe(0);
   });
 });

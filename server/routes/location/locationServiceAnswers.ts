@@ -1,10 +1,11 @@
 // How the location routes hand the session to the location services and answer their refusals.
 import type { Request, Response } from "express";
 import { LocationServiceError, type LocationActor } from "../../services/locations/locationServiceError";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /** The signed-in user, as the location services record them in audit rows. */
 export function locationActor(req: Request): LocationActor {
-  return { userId: req.session.userId!, username: req.session.username || "unknown" };
+  return { userId: getSessionUserId(req), username: req.session.username || "unknown" };
 }
 
 /** Answers a location service refusal and returns true; returns false for any other error. */

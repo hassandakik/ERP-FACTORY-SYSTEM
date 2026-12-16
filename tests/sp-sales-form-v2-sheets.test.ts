@@ -21,6 +21,7 @@ import { buildSummaryItemwiseSheet } from "../server/services/sp-sales-form-v2/b
 import { buildSummarySheet } from "../server/services/sp-sales-form-v2/buildSummarySheet";
 import { buildItemRegistry } from "../server/services/sp-sales-form-v2/itemRegistry";
 import type { ItemRow, SpSalesFormV2Params } from "../server/services/sp-sales-form-v2/types";
+import { defined } from "@shared/defined";
 
 const DATES = ["2026-03-01", "2026-03-02"];
 
@@ -80,7 +81,7 @@ describe("entry sheet", () => {
     const wb = new ExcelJS.Workbook();
     await buildEntrySheet(wb, [itemRow()], DATES, DATES.length, params, 1200);
 
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     // Six fixed columns, then two per day, then the closing block. A layout
     // constant changed on its own would move a partner's entries into the
     // wrong day.
@@ -95,7 +96,7 @@ describe("entry sheet", () => {
     const wb = new ExcelJS.Workbook();
     await buildEntrySheet(wb, [itemRow()], DATES, DATES.length, params, 1200);
 
-    expect(sheetNumbers(wb.getWorksheet("ENTRY")!)).toContain(1200);
+    expect(sheetNumbers(defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet'))).toContain(1200);
   });
 
   it("leaves the opening cash cell to be filled in when no account was chosen", async () => {
@@ -104,7 +105,7 @@ describe("entry sheet", () => {
 
     // null means the partner enters it by hand on day zero; the sheet must not
     // invent a zero balance that looks like a real reading.
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     expect(ws.rowCount).toBeGreaterThan(3);
     expect(sheetText(ws)).toContain("Rice 5kg");
   });
@@ -119,7 +120,7 @@ describe("entry sheet", () => {
     });
     await buildEntrySheet(wb, [item], DATES, DATES.length, params, null);
 
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     // One item: row 4, group subtotal row 5, grand total row 6.
     expect((ws.getCell(5, 8).value as ExcelJS.CellFormulaValue).result).toBe(1900);
     expect((ws.getCell(6, 8).value as ExcelJS.CellFormulaValue).result).toBe(1900);
@@ -130,7 +131,7 @@ describe("entry sheet", () => {
     const wb = new ExcelJS.Workbook();
     await buildEntrySheet(wb, [], DATES, DATES.length, params, null);
 
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     expect(ws).toBeDefined();
     expect(ws.rowCount).toBeGreaterThanOrEqual(3);
   });
@@ -144,7 +145,7 @@ describe("entry sheet", () => {
     ];
     await buildEntrySheet(wb, items, DATES, DATES.length, params, null);
 
-    const text = sheetText(wb.getWorksheet("ENTRY")!);
+    const text = sheetText(defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet'));
     expect(text).toContain("Sugar 1kg");
     expect(text).toContain("Household");
   });
@@ -155,7 +156,7 @@ describe("sales and costing sheets", () => {
     const wb = new ExcelJS.Workbook();
     buildSalesSheet(wb, [itemRow()], DATES);
 
-    const ws = wb.getWorksheet("Sales")!;
+    const ws = defined(wb.getWorksheet("Sales"), '"Sales" worksheet');
     expect(ws.state).toBe("hidden");
     expect(ws.getCell(1, 4).value).toBe(DATES[0]);
     expect(ws.getCell(2, 1).value).toBe(501);
@@ -166,7 +167,10 @@ describe("sales and costing sheets", () => {
     const wb = new ExcelJS.Workbook();
     buildCostingSheet(wb, [itemRow()]);
 
-    const ws = wb.worksheets.find((sheet) => sheet.name.toLowerCase().includes("cost"))!;
+    const ws = defined(
+      wb.worksheets.find((sheet) => sheet.name.toLowerCase().includes("cost")),
+      "ws"
+    );
     expect(ws).toBeDefined();
     expect(sheetText(ws)).toContain("IT-501");
   });
@@ -231,7 +235,7 @@ describe("summary sheets", () => {
     const wb = new ExcelJS.Workbook();
     buildSummarySheet(wb, [itemRow()], DATES, params);
 
-    const text = sheetText(wb.getWorksheet("Summary")!);
+    const text = sheetText(defined(wb.getWorksheet("Summary"), '"Summary" worksheet'));
     expect(text).toContain("Beirut Shop");
     expect(text).toContain("Northern Mills");
   });
@@ -240,7 +244,7 @@ describe("summary sheets", () => {
     const wb = new ExcelJS.Workbook();
     buildSummaryItemwiseSheet(wb, [itemRow()], DATES.length);
 
-    const ws = wb.getWorksheet("Summary-Itemwise")!;
+    const ws = defined(wb.getWorksheet("Summary-Itemwise"), '"Summary-Itemwise" worksheet');
     const numbers = sheetNumbers(ws);
     expect(sheetText(ws)).toContain("Rice 5kg");
     expect(numbers).toContain(50);
@@ -252,7 +256,7 @@ describe("ageing sheet", () => {
     const wb = new ExcelJS.Workbook();
     buildAgeingSheet(wb, [itemRow()], new Map([[501, "2026-02-20"]]), "2026-03-02");
 
-    const text = sheetText(wb.getWorksheet("Ageing")!);
+    const text = sheetText(defined(wb.getWorksheet("Ageing"), '"Ageing" worksheet'));
     expect(text).toContain("Rice 5kg");
     expect(text).toContain("2026-02-20");
   });
@@ -263,6 +267,6 @@ describe("ageing sheet", () => {
 
     // The fallback is documented as explicit: the oldest bucket, with a note
     // saying why, never a fabricated date.
-    expect(sheetText(wb.getWorksheet("Ageing")!)).toContain("No movement record");
+    expect(sheetText(defined(wb.getWorksheet("Ageing"), '"Ageing" worksheet'))).toContain("No movement record");
   });
 });

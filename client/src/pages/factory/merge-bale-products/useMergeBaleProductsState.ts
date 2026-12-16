@@ -63,8 +63,8 @@ export function useMergeBaleProductsState() {
     onSuccess: (data) => {
       setResult(data);
       setStep("done");
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products/merge-stats"] });
     },
     onError: (e: ClientErrorLike) => {
       toast({ title: "Merge failed", description: e.message, variant: "destructive" });

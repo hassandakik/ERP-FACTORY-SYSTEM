@@ -285,16 +285,18 @@ function writePositionTotals(
     [overview, "B6"],
     [detail, "E6"],
   ] as const) {
+    const atLeastZero: ExcelJS.CellIsRuleType = {
+      type: "cellIs",
+      formulae: [0],
+      priority: 1,
+      style: { font: { bold: true, color: { argb: GREEN } } },
+    };
+    // ExcelJS types omit this valid OOXML operator; the writer emits it as given.
+    Reflect.set(atLeastZero, "operator", "greaterThanOrEqual");
     sheet.addConditionalFormatting({
       ref: address,
       rules: [
-        {
-          type: "cellIs", // ExcelJS types omit this valid OOXML operator; the writer emits it as given.
-          operator: "greaterThanOrEqual" as unknown as ExcelJS.CellIsOperators,
-          formulae: [0],
-          priority: 1,
-          style: { font: { bold: true, color: { argb: GREEN } } },
-        },
+        atLeastZero,
         {
           type: "cellIs",
           operator: "lessThan",

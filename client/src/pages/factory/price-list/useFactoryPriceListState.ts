@@ -170,7 +170,7 @@ export function useFactoryPriceListState() {
         throw new Error(err.message || "Upload failed");
       }
       const result = await res.json();
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Prices Updated",
         description: `${result.updated} product(s) updated${result.skipped > 0 ? `, ${result.skipped} skipped` : ""}.`,

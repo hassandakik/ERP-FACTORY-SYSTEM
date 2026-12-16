@@ -14,7 +14,6 @@
  * voucher, a closed period or any other refusal can only be rejected.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -25,6 +24,7 @@ import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import { PHASE9_PURCHASE_CHANGED_CONFLICT, type Phase9PurchaseEditPayload } from "./purchaseEditEnvelope.mjs";
 import { phase9PurchaseSnapshotTx } from "./purchaseSnapshot";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[] };
@@ -47,7 +47,7 @@ interface Result {
 }
 
 const EDITING_ROLES = new Set(["Admin", "Owner", "Developer", "Manager"]);
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 
 async function actorRole(client: Queryable, event: Phase9PurchaseEditEvent): Promise<string> {
   const access = await client.query(

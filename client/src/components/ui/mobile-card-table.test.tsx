@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { labelMobileCardCells, mobileCardColumnLabels } from "./mobile-card-table";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
-const phone = vi.hoisted(() => ({ value: true, mode: "erp" as "erp" | "factory" | "properties" }));
+const phone = vi.hoisted(() => ({ value: true, mode: "erp" as "erp" | "factory" | "properties" | "pos" }));
 
 vi.mock("@/hooks/use-erp-phone-layout", () => ({
   useErpPhoneLayout: () => phone.value,

@@ -83,7 +83,7 @@ const containerRow = async (w: FactoryWorld, id: number) =>
   )[0];
 const entryRow = async (w: FactoryWorld, id: number) =>
   (
-    await w.q(
+    await w.q<{ amount: string; usd: string; currency_code: string; meta_json: string; description: string }>(
       `SELECT amount_currency::text AS amount, amount_usd::text AS usd, currency_code, meta_json, description
        FROM factory_daybook_entries WHERE id = $1`,
       [id]

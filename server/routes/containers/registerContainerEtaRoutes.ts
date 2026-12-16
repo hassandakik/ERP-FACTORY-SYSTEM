@@ -45,6 +45,36 @@ const trackingImportInput = {
 const retiredEtaInput = { params: stringIdParams, body: emptyBody } satisfies RequestSchemas;
 const retiredBulkEtaInput = { body: emptyBody } satisfies RequestSchemas;
 
+// Normalise any date string to YYYY-MM-DD; return null for invalid values
+function normDate(v: unknown): string | null {
+  if (!v) return null;
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return null;
+    const y = v.getFullYear();
+    const m = String(v.getMonth() + 1).padStart(2, "0");
+    const d = String(v.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const s = String(v).trim();
+  if (!s || s === "[object Object]") return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  // MM/DD/YY or MM/DD/YYYY
+  const sl = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (sl) {
+    const [, mo, dy, yr] = sl;
+    const fullYr = yr.length === 2 ? (parseInt(yr) >= 50 ? `19${yr}` : `20${yr}`) : yr;
+    return `${fullYr}-${mo.padStart(2, "0")}-${dy.padStart(2, "0")}`;
+  }
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return null;
+}
+
 export function registerContainerEtaRoutes(app: Express) {
   app.post(
     "/api/containers/tracking/import",
@@ -53,7 +83,8 @@ export function registerContainerEtaRoutes(app: Express) {
     validateRequest(trackingImportInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
         if (isExistingRecordReadOnlyRole(req.session.currentRole ?? req.user?.role)) {
@@ -92,7 +123,7 @@ export function registerContainerEtaRoutes(app: Express) {
 
             // Resolve local or actively linked parent physical container. Tracking
             // edits are written once to that shared row (no mirrored copies).
-            const selectedCompanyId = req.session.currentCompanyId!;
+            const selectedCompanyId = companyId;
             const candidates = await db
               .select()
               .from(containers)
@@ -123,36 +154,6 @@ export function registerContainerEtaRoutes(app: Express) {
               errors.push(`Container not found: ${containerNumber}`);
               continue;
             }
-
-            // Normalise any date string to YYYY-MM-DD; return null for invalid values
-            const normDate = (v: unknown): string | null => {
-              if (!v) return null;
-              if (v instanceof Date) {
-                if (isNaN(v.getTime())) return null;
-                const y = v.getFullYear();
-                const m = String(v.getMonth() + 1).padStart(2, "0");
-                const d = String(v.getDate()).padStart(2, "0");
-                return `${y}-${m}-${d}`;
-              }
-              const s = String(v).trim();
-              if (!s || s === "[object Object]") return null;
-              if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-              // MM/DD/YY or MM/DD/YYYY
-              const sl = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-              if (sl) {
-                const [, mo, dy, yr] = sl;
-                const fullYr = yr.length === 2 ? (parseInt(yr) >= 50 ? `19${yr}` : `20${yr}`) : yr;
-                return `${fullYr}-${mo.padStart(2, "0")}-${dy.padStart(2, "0")}`;
-              }
-              const parsed = new Date(s);
-              if (!isNaN(parsed.getTime())) {
-                const y = parsed.getFullYear();
-                const m = String(parsed.getMonth() + 1).padStart(2, "0");
-                const d = String(parsed.getDate()).padStart(2, "0");
-                return `${y}-${m}-${d}`;
-              }
-              return null;
-            };
 
             // Sanitise numeric cell values — reject "[object Object]" strings that can come from ExcelJS
             const normNum = (v: unknown): string | null => {

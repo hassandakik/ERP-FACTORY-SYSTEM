@@ -22,7 +22,7 @@ const productsByCompany: Record<number, Array<{ id: number; articleCode: string;
   7: [{ id: 1, articleCode: "HMD-A", nameEn: "Company A shirts" }],
   8: [{ id: 2, articleCode: "HMD-B", nameEn: "Company B jeans" }],
 };
-let releaseCompanyB: () => void = () => {};
+let releaseCompanyB: () => void = () => undefined;
 
 beforeEach(() => {
   company.current = { id: 7 };

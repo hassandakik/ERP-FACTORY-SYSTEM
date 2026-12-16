@@ -11,8 +11,12 @@ import {
   type HistoricalSalesRepairProposal,
 } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { originalProposalForSale } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEvidence";
-import type { RepairCheck, SaleRow } from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import type {
+  RepairCheck,
+  SaleRow,
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movement } from "./helpers/historicalSalesCostRepairMovement";
+import { defined } from "@shared/defined";
 
 // Closed zero-stock, opening and observation-validated era proofs, and the
 // rewind coverage report, driven with ascending movements at one key.
@@ -121,7 +125,10 @@ describe("proveClosedZeroStockEras closed zero-stock eras", () => {
     expect(result).toMatchObject({ eraProvenSales: 1, eraConflictSales: 1 });
     expect(result.blockedSaleCodes.get(1)).toEqual([blocked]);
 
-    const conflict = checks.find((check) => check.code === "CLOSED_ERA_FORWARD_DISAGREES")!;
+    const conflict = defined(
+      checks.find((check) => check.code === "CLOSED_ERA_FORWARD_DISAGREES"),
+      "checks entry with code === CLOSED_ERA_FORWARD_DISAGREES"
+    );
     expect(conflict).toMatchObject({
       salesItemId: 2,
       status: "block",
@@ -263,10 +270,9 @@ describe("proveClosedZeroStockEras closed zero-stock eras", () => {
       ],
     });
     expect([...result.blockedSaleCodes.keys()]).toEqual([1]);
-    expect(result.blockedSaleCodes.get(1)!.map((check) => check.code)).toEqual([
-      "LEGACY_REWIND_COST_MEMORY_IRREVERSIBLE",
-      "SECOND",
-    ]);
+    expect(
+      defined(result.blockedSaleCodes.get(1), "result.blockedSaleCodes.get(1)").map((check) => check.code)
+    ).toEqual(["LEGACY_REWIND_COST_MEMORY_IRREVERSIBLE", "SECOND"]);
   });
 });
 
@@ -576,8 +582,15 @@ describe("reportCheckpointRewindCoverage", () => {
       checkpointStates: new Map([[KEY, createHistoricalInventoryStateFromSnapshot("1", "10", "10")]]),
       blockedSaleCodes,
     });
-    const gap = checks.find((check) => check.code === "ERA_COVERAGE_GAP_DIAGNOSTIC")!;
-    expect(JSON.parse(gap.actual!)).toEqual({ noDeterminedStartBefore: 1, eraNeverCloses: 1, other: 1 });
+    const gap = defined(
+      checks.find((check) => check.code === "ERA_COVERAGE_GAP_DIAGNOSTIC"),
+      "checks entry with code === ERA_COVERAGE_GAP_DIAGNOSTIC"
+    );
+    expect(JSON.parse(defined(gap.actual, "gap.actual"))).toEqual({
+      noDeterminedStartBefore: 1,
+      eraNeverCloses: 1,
+      other: 1,
+    });
     expect(gap).toMatchObject({ status: "warning", locationId: null, stockItemId: null });
   });
 
@@ -590,8 +603,15 @@ describe("reportCheckpointRewindCoverage", () => {
       { blockedSaleCodes: new Map([[1, [block(1)]]]), checkpointStates: new Map() },
     ]) {
       const { checks } = report({ movementsByTargetKey: new Map([[KEY, movements]]), ...overrides });
-      const gap = checks.find((check) => check.code === "ERA_COVERAGE_GAP_DIAGNOSTIC")!;
-      expect(JSON.parse(gap.actual!)).toEqual({ noDeterminedStartBefore: 0, eraNeverCloses: 0, other: 0 });
+      const gap = defined(
+        checks.find((check) => check.code === "ERA_COVERAGE_GAP_DIAGNOSTIC"),
+        "checks entry with code === ERA_COVERAGE_GAP_DIAGNOSTIC"
+      );
+      expect(JSON.parse(defined(gap.actual, "gap.actual"))).toEqual({
+        noDeterminedStartBefore: 0,
+        eraNeverCloses: 0,
+        other: 0,
+      });
     }
   });
 
@@ -633,18 +653,25 @@ describe("reportCheckpointRewindCoverage", () => {
   });
 
   it("passes coverage only when every target key is rewind-ready or recovered", () => {
-    const covered = report().checks.find((check) => check.code === "CHECKPOINT_REWIND_COVERAGE")!;
+    const covered = defined(
+      report().checks.find((check) => check.code === "CHECKPOINT_REWIND_COVERAGE"),
+      "report().checks entry with code === CHECKPOINT_REWIND_COVERAGE"
+    );
     expect(covered).toMatchObject({ status: "pass", expected: "1", actual: "1" });
 
-    const short = report({ unavailableKeys: new Set([KEY]) }).checks.find(
-      (check) => check.code === "CHECKPOINT_REWIND_COVERAGE"
-    )!;
+    const short = defined(
+      report({ unavailableKeys: new Set([KEY]) }).checks.find((check) => check.code === "CHECKPOINT_REWIND_COVERAGE"),
+      "CHECKPOINT_REWIND_COVERAGE check"
+    );
     expect(short).toMatchObject({ status: "warning", expected: "1", actual: "0" });
 
-    const recovered = report({
-      unavailableKeys: new Set([KEY]),
-      mergedRecovery: { recoveredKeys: new Set([KEY]), proposals: [], checks: [] },
-    }).checks.find((check) => check.code === "CHECKPOINT_REWIND_COVERAGE")!;
+    const recovered = defined(
+      report({
+        unavailableKeys: new Set([KEY]),
+        mergedRecovery: { recoveredKeys: new Set([KEY]), proposals: [], checks: [] },
+      }).checks.find((check) => check.code === "CHECKPOINT_REWIND_COVERAGE"),
+      "CHECKPOINT_REWIND_COVERAGE check"
+    );
     expect(recovered).toMatchObject({ status: "pass", actual: "1" });
   });
 });

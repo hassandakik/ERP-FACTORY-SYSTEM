@@ -2,6 +2,7 @@
  * Retail stock count session list column filters: filtering the paged session
  * list sends the header filter to the server and starts again from page 1.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { PAGE, REPORT, openStockCount, session } from "./retail-stock-count-page";
 
@@ -44,9 +45,11 @@ describe("Retail stock count — session list filters", () => {
     await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 
     await waitFor(() => expect(sessionCalls().at(-1)?.get("headerFilters")).toContain('"session"'));
-    const filtered = sessionCalls().at(-1)!;
+    const filtered = defined(sessionCalls().at(-1), "sessionCalls().at(-1)");
     expect(filtered.get("page")).toBe("1");
-    expect(JSON.parse(filtered.get("headerFilters")!).filters.session).toBeTruthy();
+    expect(
+      JSON.parse(defined(filtered.get("headerFilters"), "filtered.get('headerFilters')")).filters.session
+    ).toBeTruthy();
     const listed = await screen.findAllByTestId("stock-count-session");
     expect(listed.map((entry) => within(entry).getByText(/^SC-/).textContent)).toEqual(["SC-0070"]);
     expect(screen.queryByRole("navigation", { name: "Pagination for sessions" })).toBeNull();

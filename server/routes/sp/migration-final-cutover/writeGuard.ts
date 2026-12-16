@@ -43,8 +43,9 @@ async function loadLatestCutoversForCompanies(
   companyIds: number[]
 ): Promise<Map<number, Record<string, unknown> | null>> {
   await backfillLegacyCutoverStockDeltaKeys();
-  if (holdCache && holdCache.expiresAt > Date.now() && companyIds.every((id) => holdCache!.byCompany.has(id))) {
-    return holdCache.byCompany;
+  const cached = holdCache;
+  if (cached && cached.expiresAt > Date.now() && companyIds.every((id) => cached.byCompany.has(id))) {
+    return cached.byCompany;
   }
   const byCompany = holdCache?.byCompany ?? new Map();
   for (const companyId of companyIds) {
@@ -160,10 +161,10 @@ export function installPhase4WriteGuard(app: Express): void {
   if (installedApps.has(app)) return;
   installedApps.add(app);
   app.use(phase4WriteGuard);
-  const expressApp = app as unknown as {
+  const expressApp: {
     router?: { stack?: Array<{ route?: unknown }> };
     _router?: { stack?: Array<{ route?: unknown }> };
-  };
+  } = app;
   const stack = expressApp.router?.stack ?? expressApp._router?.stack;
   if (!stack?.length) return;
   const layer = stack.pop();
@@ -229,7 +230,7 @@ export async function invokeMigrationHandler(handler: MigrationHandler, req: Req
   // The handlers only read `body` off the request and only call the three
   // response methods captured above, so a shallow clone and this recorder
   // stand in for the real Express pair.
-  await handler({ ...req, body } as Request, response as unknown as Response);
+  await handler({ ...req, body } as Request, response as Response);
   if (statusCode >= 400) {
     const message = (payload as { message?: string } | null)?.message;
     throw new Error(message ?? `Migration handler failed with status ${statusCode}`);

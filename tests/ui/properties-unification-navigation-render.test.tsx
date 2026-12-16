@@ -87,7 +87,7 @@ describe("Properties pinned sidebar icons", () => {
   function renderSidebar() {
     return renderPage(
       <SidebarProvider>
-        <PropertiesSidebar user={{ id: "u1", username: "rania", role: "Admin" } as never} onLogout={vi.fn()} />
+        <PropertiesSidebar user={{ id: "u1", username: "rania", role: "Admin" }} onLogout={vi.fn()} />
       </SidebarProvider>,
       { route: "/properties/accounts", company: propertiesCompany }
     );

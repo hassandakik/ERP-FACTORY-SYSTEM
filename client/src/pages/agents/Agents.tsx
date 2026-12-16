@@ -31,6 +31,7 @@ import {
 } from "./agentStatementMath";
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
+import { voidAsync } from "@/lib/voidAsync";
 const AgentStatementPanel = lazy(() =>
   import("./AgentStatementPanel").then((m) => ({ default: m.AgentStatementPanel }))
 );
@@ -229,7 +230,7 @@ export default function Agents() {
         statementError={statementError}
         retryStatement={retryStatement}
         retryingStatement={transactionsQuery.isFetching || (openingBalanceRequired && openingBalanceQuery.isFetching)}
-        onExportExcel={handleExportExcel}
+        onExportExcel={voidAsync(handleExportExcel)}
         onClearAccount={() => setSelectedAccount(null)}
         formatAmount={formatAmount}
         formatDisplayDate={formatDisplayDate}

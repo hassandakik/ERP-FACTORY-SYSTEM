@@ -10,6 +10,7 @@
 import React, { Suspense } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { AuthMe } from "@shared/apiTypes";
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";
 import { SUPPLIER_PARTNER_DAILY_ITEMS, SUPPLIER_PARTNER_SECTIONS } from "@/lib/supplier-partner-navigation";
 
@@ -86,7 +87,7 @@ describe("Golden Coast route and navigation wiring", () => {
       window.history.replaceState({}, "", path);
       const { unmount } = render(
         <Suspense fallback={<div data-testid="route-loading" />}>
-          <Router user={{ role: "Developer" }} />
+          <Router user={{ role: "Developer" } as AuthMe} />
         </Suspense>
       );
       await waitFor(() => expect(screen.getByTestId("erp-routes")).toBeTruthy());

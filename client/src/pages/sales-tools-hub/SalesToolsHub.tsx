@@ -28,8 +28,8 @@ const ERP_TABS = [
   { key: "replacement", label: "Item Replacement", icon: Replace },
 ] as const;
 
-const POS_TAB_KEYS = POS_TABS.map((t) => t.key) as unknown as readonly ("daybook" | "transfers")[];
-const ERP_TAB_KEYS = ERP_TABS.map((t) => t.key) as unknown as readonly ("transfers" | "pricelist" | "replacement")[];
+const POS_TAB_KEYS: readonly ("daybook" | "transfers")[] = POS_TABS.map((t) => t.key);
+const ERP_TAB_KEYS: readonly ("transfers" | "pricelist" | "replacement")[] = ERP_TABS.map((t) => t.key);
 
 export default function SalesToolsHub({ access }: { access?: ErpFeatureAccess }) {
   const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });

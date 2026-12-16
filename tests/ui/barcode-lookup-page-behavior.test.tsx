@@ -2,6 +2,12 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface MutationConfig {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => void;
+  onError?: (error: unknown, value: unknown) => void;
+}
+
 const harness = vi.hoisted(() => ({
   modeApiRequest: vi.fn(),
   toast: vi.fn(),
@@ -11,17 +17,17 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   // Keep real exports (QueryCache, QueryClient, ...) used by shared modules.
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     if (queryKey?.[0] === "/api/auth/me") return { data: { role: "Admin" } };
     if (queryKey?.[0] === "/api/factory/bale-products") {
       return { data: [{ id: 7, name: "Shirts", code: "SH", articleCode: "SH-1" }] };
     }
     return { data: null, isLoading: false };
   },
-  useMutation: (config: any) => {
-    const mutation: any = {
+  useMutation: (config: MutationConfig) => {
+    const mutation = {
       isPending: false,
-      mutate: vi.fn(async (value?: any) => {
+      mutate: vi.fn(async (value?: unknown) => {
         try {
           const result = await config.mutationFn(value);
           config.onSuccess?.(result, value);
@@ -34,7 +40,6 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     };
     return mutation;
   },
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
@@ -48,10 +53,10 @@ vi.mock("@/hooks/use-admin-override", () => ({
 }));
 vi.mock("@/components/BaleWeightEditDialog", () => ({ BaleWeightEditDialog: () => null }));
 vi.mock("@/pages/barcodelookup/components/BaleStatusBadge", () => ({
-  BaleStatusBadge: ({ status }: any) => <span data-testid="bale-status">{status}</span>,
+  BaleStatusBadge: ({ status }: { status: string }) => <span data-testid="bale-status">{status}</span>,
 }));
 vi.mock("@/pages/barcodelookup/components/InfoRow", () => ({
-  InfoRow: ({ label, value }: any) => (
+  InfoRow: ({ label, value }: { label: React.ReactNode; value?: React.ReactNode }) => (
     <div>
       {label}:{value ?? ""}
     </div>

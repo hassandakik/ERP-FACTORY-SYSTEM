@@ -16,7 +16,7 @@ import { writeSuccessfulActivityAudit } from "../server/middleware/activityAudit
 
 const SESSION = { userId: "u-1", username: "Op", currentCompanyId: 7 };
 const req = (method: string, path: string, body?: unknown, session: unknown = SESSION, user?: unknown) =>
-  ({ method, path, body, session, user }) as unknown as Request;
+  ({ method, path, body, session, user }) as Request;
 const audit = (method: string, path: string, body?: unknown) => {
   h.logAudit.mockClear();
   writeSuccessfulActivityAudit(req(method, path, body), 200);

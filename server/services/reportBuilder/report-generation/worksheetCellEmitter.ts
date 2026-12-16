@@ -8,6 +8,7 @@ import {
 } from "@shared/reportBuilder/worksheetLayout";
 import type { PreparedTable } from "./layoutTable";
 import type { PreparedFinancial } from "../financial-amounts/financialAnalysisEngine";
+import { defined } from "@shared/defined";
 
 export interface SheetGrids {
   readonly tables: Map<string, PreparedTable>;
@@ -78,7 +79,10 @@ function emitTableFooter(
     role: "footer",
   });
   for (const [field, value] of table.totals) {
-    const column = range.columns.find((c) => c.field === field)!;
+    const column = defined(
+      range.columns.find((c) => c.field === field),
+      `total column ${field}`
+    );
     sink.cells.push({
       row: footerRow,
       column: column.column,
@@ -118,10 +122,15 @@ export function emitSectionCells(
     return;
   }
   if (section.kind === "financial") {
-    emitFinancialCells(section, range, grids.financial.get(section.key)!, sink);
+    emitFinancialCells(
+      section,
+      range,
+      defined(grids.financial.get(section.key), `financial grid ${section.key}`),
+      sink
+    );
     return;
   }
   if (section.kind === "formula") return; // Calculated after every worksheet has resolved its ranges.
   if (section.kind !== "table") throw new WorksheetLayoutError("UNMAPPED_SECTION", "Section still needs mapping");
-  emitTableCells(section, range, grids.tables.get(section.key)!, sink);
+  emitTableCells(section, range, defined(grids.tables.get(section.key), `table grid ${section.key}`), sink);
 }

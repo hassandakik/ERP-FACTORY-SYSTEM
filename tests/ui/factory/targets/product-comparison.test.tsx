@@ -4,12 +4,13 @@
  * and read one chart card per product plus the selected / comparison totals,
  * the difference and the % change; export the same numbers to Excel.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { exportOperationalWorkbook } from "@/lib/operationalExcelExport";
 import ProductComparisonCharts from "@/pages/factory/productcomparison/ProductComparisonCharts";
 import type { ReportData } from "@/pages/factory/productioncomparison/types";
-import { renderPage, respond, type RenderedPage } from "../../pageHarness";
+import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 import { REPORT_URL } from "./productionComparisonFixtures";
 
@@ -53,7 +54,7 @@ const reports: Record<string, ReportData> = {
   ]),
 };
 
-function mount(api?: Parameters<typeof renderPage>[1]["api"]): RenderedPage {
+function mount(api?: RenderPageOptions["api"]): RenderedPage {
   return renderPage(<ProductComparisonCharts />, {
     appMode: "factory",
     axe: FACTORY_AXE,
@@ -78,7 +79,10 @@ async function compareDay(page: RenderedPage, day: string) {
 
 function stat(label: string): string {
   const labelEl = screen.getByText(label, { selector: "p.pc-stat-label" });
-  return labelEl.parentElement!.textContent!.slice(label.length);
+  return defined(
+    defined(labelEl.parentElement, "labelEl.parentElement").textContent,
+    "labelEl.parentElement!.textContent"
+  ).slice(label.length);
 }
 
 function card(id: number): HTMLElement {
@@ -113,14 +117,20 @@ describe("Product Comparison", () => {
     expect(stat("Difference")).toBe("+8+100.0%");
 
     expect(within(card(1)).getByRole("heading").textContent).toBe("Cream Shirts");
-    expect(card(1).querySelector(".pc-chart-footer")!.textContent).toBe("Difference+4Change+50.0%");
+    expect(
+      defined(card(1).querySelector(".pc-chart-footer"), "...(1).querySelector('.pc-chart-footer')").textContent
+    ).toBe("Difference+4Change+50.0%");
     // Jeans made nothing the day before: no % change can be computed.
-    expect(card(2).querySelector(".pc-chart-footer")!.textContent).toBe("Difference+4ChangeN/A");
+    expect(
+      defined(card(2).querySelector(".pc-chart-footer"), "...(2).querySelector('.pc-chart-footer')").textContent
+    ).toBe("Difference+4ChangeN/A");
 
     await page.user.click(screen.getByTestId("product-comparison-metric-weight"));
     expect(stat("Selected total")).toBe("740.5 kgNov 20, 2026");
     expect(stat("Difference")).toBe("+340.5 kg+85.1%");
-    expect(card(1).querySelector(".pc-chart-footer")!.textContent).toBe("Difference+140.5 kgChange+35.1%");
+    expect(
+      defined(card(1).querySelector(".pc-chart-footer"), "...(1).querySelector('.pc-chart-footer')").textContent
+    ).toBe("Difference+140.5 kgChange+35.1%");
     expect(page.writes()).toEqual([]);
   });
 
@@ -139,8 +149,14 @@ describe("Product Comparison", () => {
     fireEvent.change(screen.getByTestId("product-comparison-anchor-month"), { target: { value: "2026-02" } });
     await waitFor(() => expect(queries(page)).toContain("from=2026-01-01&to=2026-01-31"));
     expect(queries(page)).toContain("from=2026-02-01&to=2026-02-28");
-    expect(screen.getByText("Selected period").nextElementSibling!.textContent).toBe("February 2026");
-    expect(screen.getByText("Comparison period").nextElementSibling!.textContent).toBe("January 2026");
+    expect(
+      defined(screen.getByText("Selected period").nextElementSibling, "...'Selected period').nextElementSibling")
+        .textContent
+    ).toBe("February 2026");
+    expect(
+      defined(screen.getByText("Comparison period").nextElementSibling, "...omparison period').nextElementSibling")
+        .textContent
+    ).toBe("January 2026");
 
     await page.user.click(screen.getByTestId("product-comparison-period-year"));
     fireEvent.change(screen.getByTestId("product-comparison-anchor-year"), { target: { value: "2024" } });

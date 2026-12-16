@@ -12,7 +12,7 @@ vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompa
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/contexts/AppModeContext", () => ({ useAppMode: () => "factory" }));
 vi.mock("@/lib/factoryApi", () => ({ getApiRequest: () => vi.fn() }));
-vi.mock("@/hooks/use-escape-to-parent", () => ({ useEscapeToParent: () => {} }));
+vi.mock("@/hooks/use-escape-to-parent", () => ({ useEscapeToParent: () => undefined }));
 vi.mock("wouter", () => ({ useParams: () => ({ id: "77" }), useLocation: () => ["/", vi.fn()] }));
 vi.mock("@/contexts/DateFormatContext", () => ({
   useDateFormat: () => ({
@@ -27,6 +27,7 @@ vi.mock("@/hooks/useExistingRecordChangeAccess", () => ({
 import { useFactoryInvoiceDetailLookups } from "@/pages/factory/factoryinvoicedetail/useFactoryInvoiceDetailLookups";
 import { useFactoryPendingInvoiceVerifyFormState } from "@/pages/factory/factorypendinginvoiceverify/useFactoryPendingInvoiceVerifyFormState";
 import { useFactoryPendingLoadingsData } from "@/pages/factory/pendingloadings/useFactoryPendingLoadingsData";
+import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 
 const fetchMock = vi.fn(async (url: string) => {
   const body =
@@ -62,7 +63,7 @@ describe("invoice detail proforma picker", () => {
         useFactoryInvoiceDetailLookups({ order, showProformaDialog: props.open, selectedProformaId: props.selected }),
       { wrapper, initialProps: { open: false, selected: "" } }
     );
-    await act(async () => {});
+    await act(async () => undefined);
     expect(proformaUrls()).toEqual([]);
 
     rerender({ open: true, selected: "" });
@@ -84,7 +85,7 @@ describe("pending invoice verification proforma picker", () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/factory/customer-orders/77")).toBe(true)
     );
-    await act(async () => {});
+    await act(async () => undefined);
     expect(proformaUrls()).toEqual([]);
 
     act(() => result.current.setShowProformaDialog(true));
@@ -100,10 +101,10 @@ describe("pending invoice verification proforma picker", () => {
 describe("pending loadings link-proforma dialog", () => {
   it("lists the customer's proformas through the summary profile only once a loading is being linked", async () => {
     const { result } = renderHook(() => useFactoryPendingLoadingsData(), { wrapper });
-    await act(async () => {});
+    await act(async () => undefined);
     expect(proformaUrls()).toEqual([]);
 
-    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null } as never));
+    act(() => result.current.handleOpenLink({ id: 77, customerId: 5, proformaIdUsed: null } as PendingLoad));
     await waitFor(() =>
       expect(proformaUrls()).toEqual(["/api/factory/customer-proformas?customerId=5&profile=summary"])
     );

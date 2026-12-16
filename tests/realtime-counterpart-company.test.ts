@@ -28,7 +28,7 @@ function appActingAs(companyId: number) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    (req as unknown as { session: object }).session = { currentCompanyId: companyId, userId: "u-1" };
+    (req as { session: object }).session = { currentCompanyId: companyId, userId: "u-1" };
     next();
   });
   registerWriteInvalidationSignal(app);

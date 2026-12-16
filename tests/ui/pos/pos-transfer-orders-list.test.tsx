@@ -22,7 +22,7 @@ async function keepOnly(
 
 describe("POS transfer orders list", () => {
   it("shows a loading state until the orders arrive", async () => {
-    let release: (value: unknown) => void = () => {};
+    let release: (value: unknown) => void = () => undefined;
     openTransferOrders({
       api: (api) =>
         api.get(

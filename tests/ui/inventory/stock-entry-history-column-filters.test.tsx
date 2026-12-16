@@ -5,6 +5,7 @@
  * toolbar scope, and the summary cards keep the totals without column rules.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import type { RenderedPage } from "../pageHarness";
 import { historyPage, openStockEntryHistory, PANTS, SHIRTS, TODAY } from "./stockEntryHistoryPage";
 
@@ -42,18 +43,22 @@ describe("Stock Entry History column filters", () => {
       const query = view.api
         .callsTo("GET", HISTORY)
         .map((call) => call.query)
-        .find((sent) => sent.get("headerFilters") && !sent.get("headerField"))!;
-      expect(JSON.parse(query.get("headerFilters")!)).toMatchObject({
+        .find((sent) => sent.get("headerFilters") && !sent.get("headerField"));
+      const filtered = defined(query, "filtered history read");
+      expect(JSON.parse(defined(filtered.get("headerFilters"), "headerFilters"))).toMatchObject({
         filters: { product: { mode: "include", values: ["Pants"] } },
       });
-      expect(query.get("page")).toBe("1");
-      expect(query.get("startDate")).toBe(TODAY);
+      expect(filtered.get("page")).toBe("1");
+      expect(filtered.get("startDate")).toBe(TODAY);
     });
     expect(await screen.findByTestId("stock-entry-history-filtered")).toHaveTextContent("Showing 1 of 2 groups.");
     expect(screen.getByTestId("row-worker-unassigned")).toBeInTheDocument();
     // The cards read the unfiltered totals of the same toolbar scope.
     expect(chip("Bales")).toBe("Bales4");
-    const facet = view.api.callsTo("GET", HISTORY).find((call) => call.query.get("headerField") === "product")!;
+    const facet = defined(
+      view.api.callsTo("GET", HISTORY).find((call) => call.query.get("headerField") === "product"),
+      "product facet read"
+    );
     expect(facet.query.get("pagination")).toBe("1");
     expect(facet.query.get("headerFilters")).toBeNull();
 

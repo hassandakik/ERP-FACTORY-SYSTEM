@@ -45,9 +45,9 @@ const validateInput = {
 export function provisionalRatesOf(
   lines: ReadonlyArray<{ stockItemId: number; rate: Decimal; provisional?: ProvisionalRateBasis }>
 ): Array<{ stockItemId: number; rate: string; basis: ProvisionalRateBasis }> {
-  return lines
-    .filter((line) => line.provisional)
-    .map((line) => ({ stockItemId: line.stockItemId, rate: line.rate.toFixed(2), basis: line.provisional! }));
+  return lines.flatMap((line) =>
+    line.provisional ? [{ stockItemId: line.stockItemId, rate: line.rate.toFixed(2), basis: line.provisional }] : []
+  );
 }
 
 export function sendStockTransferImportRefusal(res: Response, error: unknown): boolean {
@@ -128,9 +128,8 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
   // Stock Transfer Import - Validate data before import
   app.post("/api/stock-transfer-import/validate", requireAuth, validateRequest(validateInput), async (req, res) => {
     try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const { sourceLocationId, destinationLocationId, items } = req.body;
 
@@ -148,7 +147,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
 
       // Validate locations exist in this company (body ids are outside the path-based scope).
       const { sourceLocation, destLocation, foreignItemSource } = await resolveTransferLocations(
-        req.session.currentCompanyId,
+        companyId,
         sourceLocationId,
         destinationLocationId,
         items
@@ -174,7 +173,7 @@ export function registerStockTransferImportPreviewRoutes(app: Express) {
         const validatedItem: ValidatedStockTransferItem = { ...item };
 
         // Find stock item by barcode (code or alias)
-        const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, req.session.currentCompanyId!);
+        const stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, companyId);
 
         if (!stockItem) {
           validatedItem.error = `Barcode '${item.barcode}' not found in stock items`;

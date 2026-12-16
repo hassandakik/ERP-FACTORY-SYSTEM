@@ -3,7 +3,7 @@ import { normalizeReplayWriteScope } from "../server/services/factory/historical
 
 describe("Historical Replay blocked batches", () => {
   it("keeps deterministic blocked reasons in exact scope", () => {
-    const scope: any = {
+    const scope: Parameters<typeof normalizeReplayWriteScope>[0] = {
       supplierIds: [1],
       containerIdsToUpdate: [],
       rawStockIdsToUpdate: [],

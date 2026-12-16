@@ -12,6 +12,37 @@ import {
 import { eq, and, or, desc, sql, inArray, isNull } from "drizzle-orm";
 import { liveVoucherAmounts } from "./factoryDaybookRoutesHelpers";
 import type { Request, Response } from "express";
+import { defined } from "@shared/defined";
+
+type VoucherLiveData = {
+  description: string;
+  amountCurrency: string;
+  amountUsd: string;
+  fxRateToUsd: string;
+  voucherNumber: string;
+  effectiveDate: string | null;
+};
+
+type OffloadSupplierInfo = { containerNumber: string; supplierName: string | null };
+
+function makeOffloadNarrationEnricher(offloadSupplierByRawStockId: Map<number, OffloadSupplierInfo>) {
+  return (description: string, referenceId: number | null) => {
+    if (!referenceId) return description;
+    const info = offloadSupplierByRawStockId.get(referenceId);
+    const supplierName = info?.supplierName?.trim();
+    if (!info || !supplierName) return description;
+
+    const marker = `container ${info.containerNumber}`;
+    const markerIndex = description.indexOf(marker);
+    if (markerIndex < 0) return description;
+
+    const suffixStart = markerIndex + marker.length;
+    const colonIndex = description.indexOf(":", suffixStart);
+    if (colonIndex < 0) return description;
+
+    return `${description.slice(0, suffixStart)} - ${supplierName}${description.slice(colonIndex)}`;
+  };
+}
 
 export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res: Response }) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -88,7 +119,12 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
   ];
   // If user is restricted to own entries only, show their entries + unattributed ones (NULL createdBy)
   if (ownOnly && currentUserId) {
-    conditions.push(or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy))!);
+    conditions.push(
+      defined(
+        or(eq(factoryDaybookEntries.createdBy, currentUserId), isNull(factoryDaybookEntries.createdBy)),
+        "own-entry condition"
+      )
+    );
   }
   if (startDate) conditions.push(sql`${factoryDaybookEntries.txDate} >= ${startDate}`);
   if (endDate) conditions.push(sql`${factoryDaybookEntries.txDate} <= ${endDate}`);
@@ -106,7 +142,7 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
   const offloadRawStockRefIds = daybookRows
     .filter((r) => r.txType === "OFFLOAD_RAW_STOCK" && r.referenceId != null)
     .map((r) => r.referenceId as number);
-  const offloadSupplierByRawStockId = new Map<number, { containerNumber: string; supplierName: string | null }>();
+  const offloadSupplierByRawStockId = new Map<number, OffloadSupplierInfo>();
   if (offloadRawStockRefIds.length > 0) {
     const offloadSupplierRows = await db
       .select({
@@ -133,22 +169,7 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
     }
   }
 
-  const enrichOffloadNarration = (description: string, referenceId: number | null) => {
-    if (!referenceId) return description;
-    const info = offloadSupplierByRawStockId.get(referenceId);
-    const supplierName = info?.supplierName?.trim();
-    if (!info || !supplierName) return description;
-
-    const marker = `container ${info.containerNumber}`;
-    const markerIndex = description.indexOf(marker);
-    if (markerIndex < 0) return description;
-
-    const suffixStart = markerIndex + marker.length;
-    const colonIndex = description.indexOf(":", suffixStart);
-    if (colonIndex < 0) return description;
-
-    return `${description.slice(0, suffixStart)} - ${supplierName}${description.slice(colonIndex)}`;
-  };
+  const enrichOffloadNarration = makeOffloadNarrationEnricher(offloadSupplierByRawStockId);
 
   // ── 1b. Safety-net: drop real daybook entries whose source voucher was deleted ─
   // Also fetch `optional` flag for voucher-backed rows
@@ -160,17 +181,7 @@ export async function factoryDaybookRoutesStep({ req, res }: { req: Request; res
   const voucherOptionalMap = new Map<number, boolean>();
   // Also store live description/amount so stale daybook entries always show
   // current voucher data after an edit.
-  const voucherLiveDataMap = new Map<
-    number,
-    {
-      description: string;
-      amountCurrency: string;
-      amountUsd: string;
-      fxRateToUsd: string;
-      voucherNumber: string;
-      effectiveDate: string | null;
-    }
-  >();
+  const voucherLiveDataMap = new Map<number, VoucherLiveData>();
   if (voucherRefIds.length > 0) {
     const liveVouchers = await db
       .select({

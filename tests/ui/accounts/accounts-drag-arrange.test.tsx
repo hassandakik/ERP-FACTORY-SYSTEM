@@ -3,6 +3,7 @@
  * or move them out again, and the shared layout is saved with the new parent.
  * Outside arranging, rows are not draggable and drops change nothing.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
@@ -71,9 +72,9 @@ describe("Accounts Overview drag to arrange", () => {
     await page.user.click(screen.getByTestId("button-arrange-accounts"));
     drag(row("ledger-12"), row("ledger-21"));
     await waitFor(() => expect(page.sent("PUT", LAYOUT_URL)).toHaveLength(1));
-    const moved = savedNode(page, "ledger:12")!;
+    const moved = defined(savedNode(page, "ledger:12"), "savedNode(page, 'ledger:12')");
     expect(moved.parentKey).toBeNull();
-    expect(moved.order).toBeLessThan(savedNode(page, "ledger:21")!.order);
+    expect(moved.order).toBeLessThan(defined(savedNode(page, "ledger:21"), "savedNode(page, 'ledger:21')").order);
   });
 
   it("reorders members inside a group by dragging one onto another", async () => {
@@ -83,8 +84,10 @@ describe("Accounts Overview drag to arrange", () => {
     expect(screen.getByRole("button", { name: "Move Airtel Float down" })).toBeDisabled();
     drag(row("ledger-12"), row("ledger-3"));
     await waitFor(() => expect(page.sent("PUT", LAYOUT_URL)).toHaveLength(1));
-    expect(savedNode(page, "ledger:12")!.order).toBeLessThan(savedNode(page, "ledger:3")!.order);
-    expect(savedNode(page, "ledger:12")!.parentKey).toBe("group:kaz");
+    expect(defined(savedNode(page, "ledger:12"), "savedNode(page, 'ledger:12')").order).toBeLessThan(
+      defined(savedNode(page, "ledger:3"), "savedNode(page, 'ledger:3')").order
+    );
+    expect(defined(savedNode(page, "ledger:12"), "savedNode(page, 'ledger:12')").parentKey).toBe("group:kaz");
   });
 
   it("ignores drops when not arranging", async () => {

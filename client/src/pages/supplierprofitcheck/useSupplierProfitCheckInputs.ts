@@ -138,7 +138,7 @@ export function useSupplierProfitCheckInputs(
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, companyId] });
       toast({ title: "Supplier stock group updated" });
     },
     onError: (error: unknown) =>

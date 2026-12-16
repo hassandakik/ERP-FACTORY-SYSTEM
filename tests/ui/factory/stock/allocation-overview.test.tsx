@@ -2,6 +2,7 @@
  * Stock Allocation V5 overview: allocated vs available quantities per article,
  * the filters that narrow the table, load/empty/error states and read-only roles.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { ALLOCATION_URL, card, expand, openAllocation, tableRow } from "./allocationFixtures";
@@ -27,7 +28,7 @@ describe("Stock allocation overview", () => {
     expect(card("Total Loaded")).toBe("5");
     expect(card("Net Available Balance")).toBe("1,216");
     expect(screen.getByText("1 shortages")).toBeInTheDocument();
-    const totalsRow = screen.getByText("Totals").closest("tr")!;
+    const totalsRow = defined(screen.getByText("Totals").closest("tr"), "getByText('Totals').closest('tr')");
     expect(cells(totalsRow)).toEqual(["Totals (3 products)", "Total", "1233", "17", "5", "+1216", ""]);
 
     await page.user.click(screen.getByTestId("button-v5-toggle-garbage-wipers"));
@@ -38,7 +39,7 @@ describe("Stock allocation overview", () => {
   it("filters articles by a column rule and keeps the server totals row", async () => {
     const page = openAllocation();
     await tableRow("A1");
-    const totalsRow = screen.getByText("Totals").closest("tr")!;
+    const totalsRow = defined(screen.getByText("Totals").closest("tr"), "getByText('Totals').closest('tr')");
     const before = cells(totalsRow);
     await page.user.click(screen.getByTestId("factory-v5-allocation-desktop-code"));
     const filter = await screen.findByRole("dialog", { name: "Code column filter" });
@@ -47,7 +48,9 @@ describe("Stock allocation overview", () => {
     await page.user.click(within(filter).getByRole("button", { name: "Apply" }));
     expect(screen.queryByTestId("row-v5-A1")).not.toBeInTheDocument();
     expect(await tableRow("B2")).toBeInTheDocument();
-    expect(cells(screen.getByText("Totals").closest("tr")!)).toEqual(before);
+    expect(cells(defined(screen.getByText("Totals").closest("tr"), "getByText('Totals').closest('tr')"))).toEqual(
+      before
+    );
     expect(card("Total Products")).toBe("4");
   });
 

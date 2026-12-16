@@ -35,7 +35,13 @@ const pending = {
   accounts: [{ accountId: 501, originalCode: "CASH-1", finalCode: "CASH-1-M" }],
 };
 
+const fetchMock = vi.fn(async (url: string) => {
+  const reply = mocks.responses.get(url) ?? { status: 404, body: { message: "unexpected" } };
+  return { ok: reply.status < 400, status: reply.status, json: async () => reply.body };
+});
+
 beforeEach(() => {
+  fetchMock.mockClear();
   mocks.apiRequest.mockClear();
   mocks.responses.clear();
   mocks.responses.set("/api/admin/account-migration/companies", {
@@ -46,13 +52,7 @@ beforeEach(() => {
     ],
   });
   mocks.responses.set("/api/admin/account-migration/pending", { status: 200, body: [pending] });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      const reply = mocks.responses.get(url) ?? { status: 404, body: { message: "unexpected" } };
-      return { ok: reply.status < 400, status: reply.status, json: async () => reply.body };
-    })
-  );
+  vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
   cleanup();
@@ -73,7 +73,7 @@ describe("Account Migration source accounts", () => {
     const { result } = renderHook(() => useAccountMigrationState(), { wrapper });
     act(() => result.current.setSrcCompanyId("13"));
     await waitFor(() => expect(result.current.srcAccounts).toHaveLength(1));
-    const urls = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map(([url]) => url);
+    const urls = fetchMock.mock.calls.map(([url]) => url);
     expect(urls).toContain("/api/admin/account-migration/accounts/13");
     expect(urls.some((url) => url.startsWith("/api/ledger-accounts"))).toBe(false);
   });
@@ -106,9 +106,7 @@ describe("Account Migration move back", () => {
     );
     expect(await screen.findByText(/Active migrations/)).toBeInTheDocument();
     const pendingReads = () =>
-      (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.filter(
-        ([url]) => url === "/api/admin/account-migration/pending"
-      ).length;
+      fetchMock.mock.calls.filter(([url]) => url === "/api/admin/account-migration/pending").length;
     const readsBefore = pendingReads();
     await user.click(await screen.findByRole("button", { name: /Move back to Rentals/ }));
     await user.click(await screen.findByRole("button", { name: "Confirm move back" }));

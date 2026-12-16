@@ -92,16 +92,16 @@ export function useSalesReportComparisonModel() {
 
       const groupKey = item.stockItemCode.trim();
 
-      if (!codeMap.has(groupKey)) {
-        codeMap.set(groupKey, {
+      let row = codeMap.get(groupKey);
+      if (!row) {
+        row = {
           stockItemCode: groupKey,
           stockItemName: item.stockItemName,
           stockGroupName: item.stockGroupName || "",
           byCompany: {},
-        });
+        };
+        codeMap.set(groupKey, row);
       }
-
-      const row = codeMap.get(groupKey)!;
       const compCode = item.companyCode;
 
       if (!row.byCompany[compCode]) {
@@ -121,10 +121,10 @@ export function useSalesReportComparisonModel() {
 
     for (const row of codeMap.values()) {
       const key = normName(row.stockItemName);
-      if (!nameMap.has(key)) {
+      const existing = nameMap.get(key);
+      if (!existing) {
         nameMap.set(key, { ...row, byCompany: { ...row.byCompany } });
       } else {
-        const existing = nameMap.get(key)!;
         for (const [compCode, entry] of Object.entries(row.byCompany)) {
           if (!existing.byCompany[compCode]) {
             existing.byCompany[compCode] = { ...entry };

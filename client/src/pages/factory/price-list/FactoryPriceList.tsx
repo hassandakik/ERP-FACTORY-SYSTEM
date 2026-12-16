@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryPriceListTable } from "./FactoryPriceListTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function FactoryPriceList() {
   const {
@@ -49,7 +50,7 @@ export default function FactoryPriceList() {
         type="file"
         accept=".xlsx,.xls"
         className="hidden"
-        onChange={handleUpload}
+        onChange={voidAsync(handleUpload)}
         data-testid="input-price-upload-file"
       />
 
@@ -63,7 +64,7 @@ export default function FactoryPriceList() {
           </Badge>
           <Button
             variant="outline"
-            onClick={downloadTemplate}
+            onClick={voidAsync(downloadTemplate)}
             disabled={isLoading || products.length === 0}
             className="gap-2"
             data-testid="button-download-price-template"

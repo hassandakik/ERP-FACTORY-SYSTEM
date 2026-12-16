@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { defined } from "@shared/defined";
 import path from "node:path";
 import { build, type Metafile } from "esbuild";
 import { describe, expect, it } from "vitest";
@@ -27,7 +28,7 @@ async function eagerModules(sheet: string): Promise<string[]> {
   const seen = new Set<string>();
   const queue = entry ? [entry] : [];
   while (queue.length) {
-    const current = queue.pop()!;
+    const current = defined(queue.pop(), "queue.pop()");
     if (seen.has(current)) continue;
     seen.add(current);
     for (const edge of inputs[current]?.imports ?? []) {

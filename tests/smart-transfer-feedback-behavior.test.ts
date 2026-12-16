@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+interface QueryBuilder {
+  from: Mock<() => QueryBuilder>;
+  innerJoin: Mock<() => QueryBuilder>;
+  where: Mock<() => QueryBuilder>;
+  orderBy: Mock<() => QueryBuilder>;
+  limit: Mock<() => QueryBuilder>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const harness = vi.hoisted(() => {
   const state = {
@@ -10,7 +19,7 @@ const harness = vi.hoisted(() => {
 
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    const builder: QueryBuilder = {
       from: vi.fn(() => builder),
       innerJoin: vi.fn(() => builder),
       where: vi.fn(() => builder),

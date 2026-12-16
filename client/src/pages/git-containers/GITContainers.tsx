@@ -1,9 +1,5 @@
 import type { TrackingColumnField } from "@shared/trackingColumnHeaders";
-import {
-  TrackingColumnFilter,
-  TrackingRowsExport,
-  visibleTrackingHeaderFields,
-} from "./TrackingColumnFilters";
+import { TrackingColumnFilter, TrackingRowsExport, visibleTrackingHeaderFields } from "./TrackingColumnFilters";
 import { ChangeEvent } from "react";
 import { Redirect } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -21,6 +17,7 @@ import { GITContainersActiveFilterChips, buildGITContainersFilterChips } from ".
 import { GITContainersFilterPanels } from "./GITContainersFilterPanels";
 import { GITContainersToolbar } from "./GITContainersToolbar";
 import { sendGitContainersToWhatsApp } from "./gitContainersWhatsApp";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function GITContainers(props: { embedded?: boolean }) {
   const state = useGITContainersState(props);
@@ -283,7 +280,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
             sessionCompanyId={sessionCompanyId}
             readOnly={isViewOnly || (isProperties && allCompanies)}
             propertiesMode={isProperties}
-            onOpenDrawer={openDrawer}
+            onOpenDrawer={voidAsync(openDrawer)}
             renderColumnHeader={(field) => headerMenu(field, "desktop")}
             printRef={printRef}
           />

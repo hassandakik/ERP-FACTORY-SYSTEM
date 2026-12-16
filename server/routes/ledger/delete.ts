@@ -17,6 +17,7 @@ import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import { isSystemResolvedAccountCode } from "../../services/accounting/system-accounts/systemAccounts";
 import { ledgerParentErrorResponse } from "./write";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // Phase 19 (B), C6: the accounts the system resolves by code are never deleted
 // (the close would lose its retained-earnings account, postings their control
@@ -45,7 +46,8 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
     validateRequest(deleteLedgerAccountInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -59,7 +61,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
         if (!existingAccount) {
           return res.status(404).json({ message: "Account not found" });
         }
-        if (existingAccount.companyId !== req.session.currentCompanyId) {
+        if (existingAccount.companyId !== companyId) {
           return res.status(403).json({
             message: "Access denied: Account belongs to a different company",
           });
@@ -72,12 +74,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
         }
 
         // Check if account is used in any voucher entries (scoped to this company)
-        const entries = await storage.getVoucherEntriesByLedger(
-          accountId,
-          undefined,
-          undefined,
-          req.session.currentCompanyId
-        );
+        const entries = await storage.getVoucherEntriesByLedger(accountId, undefined, undefined, companyId);
         if (entries && entries.length > 0) {
           return res.status(400).json({
             message:
@@ -86,7 +83,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
         }
 
         // Check if account is a parent to other accounts
-        const allAccounts = await storage.getAllLedgerAccounts(req.session.currentCompanyId);
+        const allAccounts = await storage.getAllLedgerAccounts(companyId);
         const hasChildren = allAccounts.some((acc) => acc.parentId === accountId);
         if (hasChildren) {
           return res.status(400).json({
@@ -104,9 +101,9 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
             .where(eq(ledgerAccounts.id, accountId));
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId,
               action: "delete",
               tableName: "ledger_accounts",
               recordId: existingAccount.id,
@@ -201,7 +198,7 @@ export function registerLedgerAccountDeleteRoutes(app: Express) {
               .where(and(eq(ledgerAccounts.id, id), eq(ledgerAccounts.companyId, companyId)));
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "delete",

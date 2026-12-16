@@ -1,4 +1,5 @@
 // Extracted from ./useCompanyCustomersState.tsx
+import { defined } from "@shared/defined";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -61,7 +62,7 @@ export function useCompanyCustomersData() {
     isError: retailHistoryError,
   } = useQuery<RetailCustomerHistory>({
     queryKey: ["retail-accounting-customer-history", selectedCompany?.id, statementCustomer?.id],
-    queryFn: () => fetchRetailCustomerHistory(statementCustomer!.id, 100),
+    queryFn: () => fetchRetailCustomerHistory(defined(statementCustomer, "statement customer").id, 100),
     enabled: selectedCompany?.companyType === "retail" && Boolean(statementCustomer?.id),
     staleTime: 15_000,
   });

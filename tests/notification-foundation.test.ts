@@ -8,7 +8,7 @@ import { configureTestPush, withNotificationWorld } from "./helpers/notification
 
 // Exercise the inbox and durable delivery writes without starting a provider worker.
 vi.mock("../server/services/notificationPushDelivery", () => ({
-  processPendingWebPush: vi.fn(async () => {}),
+  processPendingWebPush: vi.fn(async () => undefined),
   startWebPushRetryWorker: vi.fn(),
 }));
 

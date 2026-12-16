@@ -11,6 +11,7 @@ import { readDatabaseRuntimeConfig } from "../server/lib/databaseConfig";
 import { logger } from "../server/lib/logger";
 import { runWithRequestPerformanceContext, setRequestRoute } from "../server/lib/requestPerformanceContext";
 import { fingerprintSql, logSlowQuery, timeClientQueries } from "../server/lib/slowQueryLog";
+import { defined } from "@shared/defined";
 
 const url = process.env.DATABASE_URL;
 const pool = url ? new Pool({ connectionString: url, ssl: false, max: 1 }) : null;
@@ -29,7 +30,7 @@ afterAll(async () => {
   await pool?.end();
 });
 
-function slowQueryLogs(warn: ReturnType<typeof vi.spyOn>) {
+function slowQueryLogs(warn: { mock: { calls: unknown[][] } }) {
   return warn.mock.calls
     .filter(([message]) => message === "Slow database query")
     .map(([, context]) => context as Record<string, unknown>);
@@ -76,7 +77,7 @@ describe("slow query fingerprint", () => {
 describe("slow query timing on a real connection", () => {
   dbIt("names a slow statement inside a transaction without its parameter values", async () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
-    const client = timeClientQueries(await pool!.connect(), () => 100);
+    const client = timeClientQueries(await defined(pool, "pool").connect(), () => 100);
     try {
       await inRoute("POST /api/vouchers", async () => {
         await client.query("BEGIN");

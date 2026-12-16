@@ -1,4 +1,5 @@
 import { deploymentRuntimeConfig } from "./deploymentPreflight.mjs";
+import { runtimeConsole } from "./runtime/runtimeConsole.mjs";
 
 const startedAt = new Date();
 
@@ -11,10 +12,12 @@ export const runtimeReleaseState = Object.freeze({
 
 globalThis.__erpRuntimeRelease = runtimeReleaseState;
 
-console.log(JSON.stringify({
-  timestamp: startedAt.toISOString(),
-  level: "INFO",
-  module: "deployment-release",
-  action: "release-identified",
-  ...runtimeReleaseState,
-}));
+runtimeConsole.log(
+  JSON.stringify({
+    timestamp: startedAt.toISOString(),
+    level: "INFO",
+    module: "deployment-release",
+    action: "release-identified",
+    ...runtimeReleaseState,
+  })
+);

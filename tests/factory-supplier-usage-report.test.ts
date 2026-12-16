@@ -10,6 +10,7 @@
  * Both writers stream into the response, so the response here is a real
  * collector and the produced workbook is opened again and read back.
  */
+import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import {
@@ -17,43 +18,39 @@ import {
   generateEmptyPdf,
   generateExcel,
   generatePdf,
+  type MixSourceRow,
+  type ReportDownloadResponse,
+  type SupplierUsageBaleRow,
+  type SupplierUsageSummaryRow,
 } from "../server/routes/factory-reports/_helpers";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 /** A response that keeps what was written to it instead of sending it anywhere. */
-function collectingResponse() {
-  const chunks: Buffer[] = [];
-  const headers = new Map<string, unknown>();
-  let finished: (() => void) | null = null;
-  const done = new Promise<void>((resolve) => {
-    finished = resolve;
+class CollectingResponse extends Writable implements ReportDownloadResponse {
+  readonly headers = new Map<string, unknown>();
+  private readonly chunks: Buffer[] = [];
+  readonly done = new Promise<void>((resolve) => {
+    this.once("finish", () => resolve());
   });
 
-  return {
-    headers,
-    done,
-    body: () => Buffer.concat(chunks),
-    setHeader(name: string, value: unknown) {
-      headers.set(name, value);
-    },
-    write(chunk: Buffer | string) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
-      return true;
-    },
-    on() {
-      return this;
-    },
-    once() {
-      return this;
-    },
-    emit() {
-      return true;
-    },
-    end(chunk?: Buffer | string) {
-      if (chunk) this.write(chunk);
-      finished?.();
-      return this;
-    },
-  };
+  body(): Buffer {
+    return Buffer.concat(this.chunks);
+  }
+
+  setHeader(name: string, value: number | string | readonly string[]): this {
+    this.headers.set(name, value);
+    return this;
+  }
+
+  override _write(chunk: Buffer | string, _encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+    this.chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    callback();
+  }
+}
+
+function collectingResponse(): CollectingResponse {
+  return new CollectingResponse();
 }
 
 const supplierSummaries = [
@@ -67,7 +64,8 @@ const supplierSummaries = [
     costPerBale: 45.67,
     totalBales: 8,
   },
-];
+  // The writers read only the columns above; the id, total cost and bale list are left out.
+] as SupplierUsageSummaryRow[];
 
 const baleBreakdown = [
   {
@@ -80,11 +78,11 @@ const baleBreakdown = [
     weightKg: 100,
     date: "2026-02-10",
   },
-];
+] as SupplierUsageBaleRow[];
 
-async function excelFrom(res: ReturnType<typeof collectingResponse>): Promise<ExcelJS.Workbook> {
+async function excelFrom(res: CollectingResponse): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(res.body() as unknown as ArrayBuffer);
+  await workbook.xlsx.load(toArrayBuffer(res.body()));
   return workbook;
 }
 
@@ -110,7 +108,7 @@ describe("supplier usage report — empty period", () => {
     await generateEmptyExcel(res, "Test Company", "2026-01-01", "2026-01-31");
 
     const workbook = await excelFrom(res);
-    const summary = workbook.getWorksheet("Summary")!;
+    const summary = defined(workbook.getWorksheet("Summary"), "Summary worksheet");
     expect(sheetText(summary)).toContain("No data found");
     expect(Number(res.headers.get("Content-Length"))).toBe(res.body().byteLength);
   });
@@ -137,12 +135,15 @@ describe("supplier usage report — PDF", () => {
 });
 
 describe("supplier usage report — Excel", () => {
-  const containerMap = new Map<number, unknown>([[1, { containerNumber: "MSKU1234567" }]]);
-  const supplierMap = new Map<number, unknown>([[1, { name: "Northern Mills" }]]);
+  type ContainerInfo = { containerNumber: string; supplierId: number | null };
+  // The container carries no supplier link, so its rows read "Unknown".
+  const containerMap = new Map<number, ContainerInfo>([[1, { containerNumber: "MSKU1234567" } as ContainerInfo]]);
+  const supplierMap = new Map<number, { name: string }>([[1, { name: "Northern Mills" }]]);
   const allMixSources = [
-    { baleId: 91, containerId: 1, supplierId: 1, weightKg: 60 },
-    { baleId: 91, containerId: 1, supplierId: 1, weightKg: 40 },
-  ];
+    // The mix-source sheet reads the container and weight; weights arrive as numeric strings.
+    { containerId: 1, weightKg: "60" },
+    { containerId: 1, weightKg: "40" },
+  ] as MixSourceRow[];
 
   it("includes the cost columns when costs are shown", async () => {
     const res = collectingResponse();
@@ -159,7 +160,9 @@ describe("supplier usage report — Excel", () => {
       false
     );
 
-    const text = sheetText((await excelFrom(res)).getWorksheet("Summary")!);
+    const text = sheetText(
+      defined((await excelFrom(res)).getWorksheet("Summary"), "(await excelFrom(res)).getWorksheet('Summary')")
+    );
     expect(text).toContain("Northern Mills");
     expect(text.toLowerCase()).toContain("cost");
   });

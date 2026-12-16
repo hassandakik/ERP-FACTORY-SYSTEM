@@ -57,7 +57,9 @@ async function loadHtml2Canvas(): Promise<Html2Canvas> {
 export function trace(event: string, extra?: string): void {
   if (!isDev) return;
   const url = `/api/screen-feed/trace/${encodeURIComponent(event)}${extra ? `?d=${encodeURIComponent(extra)}` : ""}`;
-  fetch(url, { credentials: "include" }).catch(() => {});
+  fetch(url, { credentials: "include" }).catch(() => {
+    // Dev-only diagnostic trace; a lost trace must not affect screen sharing.
+  });
 }
 
 export function errorMessage(error: unknown): string {

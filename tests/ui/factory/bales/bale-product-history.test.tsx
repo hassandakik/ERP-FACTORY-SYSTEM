@@ -4,6 +4,7 @@
  * all-months list (status filter, hidden costs, read-only users), and the
  * column rules on both bale lists.
  */
+import type { JSX } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";

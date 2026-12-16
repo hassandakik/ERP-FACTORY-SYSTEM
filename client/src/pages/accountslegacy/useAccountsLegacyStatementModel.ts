@@ -1,4 +1,5 @@
 // Extracted from ./useAccountsLegacyModel.ts: account list, filters and the continuous statement query.
+import { defined } from "@shared/defined";
 import { useMemo, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { getQueryFn, queryClient } from "@/lib/queryClient";
@@ -117,7 +118,7 @@ export function useAccountsLegacyStatementModel() {
     queryFn: (context) =>
       getQueryFn<GroupOption[]>({ on401: "throw" })({
         ...context,
-        queryKey: [`/api/ledger-accounts/parent-groups?companyId=${d.selectedCompany!.id}`],
+        queryKey: [`/api/ledger-accounts/parent-groups?companyId=${defined(d.selectedCompany, "selected company").id}`],
       }),
     enabled: needsParentGroups(d),
   });

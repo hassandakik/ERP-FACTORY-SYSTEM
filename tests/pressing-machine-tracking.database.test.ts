@@ -17,27 +17,56 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
+import type { Request, Response } from "express";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 import { registerFactoryPressingMachineManagementRoutes } from "../server/routes/factory/factoryPressingMachineManagementRoutes";
 import { registerFactoryPressingConfirmRoutes } from "../server/routes/factory/factoryPressingConfirmationRoutes";
 import { registerFactoryPressingReportRoutes } from "../server/routes/factory/pressing-report/factoryPressingReportRoutes";
 import { registerFactoryPressingCorrectionRoutes } from "../server/routes/factory/pressing-correction/factoryPressingCorrectionRoutes";
+import { defined } from "@shared/defined";
 
 const databaseDescribe = process.env.DATABASE_URL ? describe : describe.skip;
-type Handler = (req: any, res: any, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app: any = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) =>
-        routes.set(method.toUpperCase() + " " + path, handlers),
-  }
+interface PressingRow {
+  operatorUserId: string;
+  operatorName: string;
+  referenceNumber: string;
+}
+interface PressingResponseBody {
+  id: number;
+  code: string;
+  companyId: number;
+  confirmedAt: string;
+  productionDate: string;
+  requestId: string;
+  timeZone: string;
+  timezoneName: string;
+  total: number;
+  userId: string;
+  canManage: boolean;
+  canViewAll: boolean;
+  machines: unknown;
+  assignment: Assigned;
+  previous: { operatorName: string };
+  rows: PressingRow[];
+  summary: { totalBales: number; byOperator: Array<{ userId: string; name: string }> };
+  operators: Array<{ userId: string }>;
+}
+interface PressingResponse {
+  statusCode: number;
+  body?: unknown;
+  status(code: number): PressingResponse;
+  json(value: unknown): PressingResponse;
+  set(field: string, value?: string | string[]): PressingResponse;
+  setHeader(name: string, value: string | number | readonly string[]): PressingResponse;
+}
+const routes = routeChains(
+  appWithRoutes((app) => {
+    registerFactoryPressingMachineManagementRoutes(app);
+    registerFactoryPressingConfirmRoutes(app);
+    registerFactoryPressingReportRoutes(app);
+    registerFactoryPressingCorrectionRoutes(app);
+  })
 );
-registerFactoryPressingMachineManagementRoutes(app);
-registerFactoryPressingConfirmRoutes(app);
-registerFactoryPressingReportRoutes(app);
-registerFactoryPressingCorrectionRoutes(app);
 
 interface Actor {
   userId: string;
@@ -47,13 +76,13 @@ interface Actor {
 interface CallOptions {
   body?: unknown;
   params?: Record<string, string>;
-  query?: Record<string, unknown>;
+  query?: Request["query"];
 }
 async function call(route: string, actor: Actor, options: CallOptions = {}) {
   const handlers = routes.get(route);
   if (!handlers) throw new Error("Unregistered pressing route: " + route);
   const [method, path] = route.split(" ");
-  const res: any = {
+  const res: PressingResponse = {
     statusCode: 200,
     body: undefined,
     status(code: number) {
@@ -67,7 +96,7 @@ async function call(route: string, actor: Actor, options: CallOptions = {}) {
     set: () => res,
     setHeader: () => res,
   };
-  const req = {
+  const req: RequestDouble = {
     method,
     path,
     originalUrl: path,
@@ -83,14 +112,14 @@ async function call(route: string, actor: Actor, options: CallOptions = {}) {
   };
   for (const handler of handlers) {
     let advanced = false;
-    await handler(req, res, () => {
+    await handler(req as Request, res as Response, () => {
       advanced = true;
     });
     if (!advanced) break;
   }
-  return res as { statusCode: number; body: any };
+  return res as { statusCode: number; body: PressingResponseBody };
 }
-const rows = async (query: ReturnType<typeof sql>) => ((await db.execute(query)) as any).rows as any[];
+const rows = async (query: ReturnType<typeof sql>) => (await db.execute<Record<string, unknown>>(query)).rows;
 const one = async (query: ReturnType<typeof sql>) => Number((await rows(query))[0]?.id);
 type Assigned = { assignmentId: number; machineId: number; machineCode: string; machineName: string };
 databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration", () => {
@@ -126,7 +155,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
   async function activate(user: Actor) {
     return call("POST /api/factory/pressing-machines/activate", user);
   }
-  async function scan(user: Actor, key: string, requestId = randomUUID(), override?: Assigned) {
+  async function scan(user: Actor, key: string, requestId: string = randomUUID(), override?: Assigned) {
     const a = override || assignments[user.userId];
     return call("POST /api/factory/pressing-machines/confirm", user, {
       body: {
@@ -192,7 +221,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
       SET extra_settings=jsonb_set(extra_settings,'{nonBalePriorityProductIds}',jsonb_build_array(${priorityProductId}::integer))
       WHERE company_id=${companies.a}`);
     const [count] = await rows(sql`SELECT COUNT(*)::int AS total FROM vouchers`);
-    voucherCountBefore = count.total;
+    voucherCountBefore = Number(count.total);
   }, 60000);
 
   afterAll(async () => {
@@ -338,11 +367,17 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
       query: { mode: "detailed", status: "active" },
     });
     expect(history.statusCode).toBe(200);
-    const entry = history.body.rows.find((row: any) => row.operatorUserId === actors.opA1.userId);
-    expect(entry.operatorName).toBe("Updated Operator One");
-    expect(history.body.summary.byOperator.find((row: any) => row.userId === actors.opA1.userId).name).toBe(
-      "Updated Operator One"
+    const entry = defined(
+      history.body.rows.find((row) => row.operatorUserId === actors.opA1.userId),
+      "entry"
     );
+    expect(entry.operatorName).toBe("Updated Operator One");
+    expect(
+      defined(
+        history.body.summary.byOperator.find((row) => row.userId === actors.opA1.userId),
+        "byOperator.find(...)"
+      ).name
+    ).toBe("Updated Operator One");
     const duplicate = await scan(actors.opA2, "one");
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.body.previous.operatorName).toBe("Updated Operator One");
@@ -389,7 +424,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
       query: { mode: "detailed", status: "active", search: bales.priority.ref },
     });
     expect(history.statusCode).toBe(200);
-    expect(history.body.rows.some((row: any) => row.referenceNumber === bales.priority.ref)).toBe(true);
+    expect(history.body.rows.some((row) => row.referenceNumber === bales.priority.ref)).toBe(true);
   });
 
   it("allows one and only one accepted scan in simultaneous user races", async () => {
@@ -412,11 +447,11 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
     const own = await call("GET /api/factory/pressing-machines/report", actors.supA, {
       query: { userId: actors.opA2.userId, status: "active" },
     });
-    expect(own.body.rows.every((x: any) => x.operatorUserId === actors.opA2.userId)).toBe(true);
+    expect(own.body.rows.every((x) => x.operatorUserId === actors.opA2.userId)).toBe(true);
     const worker = await call("GET /api/factory/pressing-machines/report", actors.opA1, {
       query: { status: "active" },
     });
-    expect(worker.body.rows.every((x: any) => x.operatorUserId === actors.opA1.userId)).toBe(true);
+    expect(worker.body.rows.every((x) => x.operatorUserId === actors.opA1.userId)).toBe(true);
     const denial = await call("GET /api/factory/pressing-machines/report", actors.opA1, {
       query: { userId: actors.opA2.userId },
     });
@@ -425,7 +460,7 @@ databaseDescribe("Pressing Scan — simplified user-based PostgreSQL integration
     expect(other.body.total).toBe(0);
     const options = await call("GET /api/factory/pressing-machines/report/options", actors.supA);
     expect(options.body.timeZone).toBe("Asia/Beirut");
-    expect(options.body.operators.map((x: any) => x.userId)).toContain(actors.opA1.userId);
+    expect(options.body.operators.map((x) => x.userId)).toContain(actors.opA1.userId);
     expect(options.body.machines).toBeUndefined();
     expect((await call("GET /api/factory/pressing-machines/report/options", actors.opA1)).body.canViewAll).toBe(false);
     // Manager is not an Admin/Owner: their report and correction access must

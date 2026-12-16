@@ -1,4 +1,6 @@
 // Extracted from ./statement.ts
+import arabicReshaper from "arabic-reshaper";
+import bidiFactory from "bidi-js";
 import type { Response } from "express";
 import { buildSafeFilename, contentDisposition } from "../../../lib/contentDisposition";
 import path from "path";
@@ -56,14 +58,9 @@ export async function renderWorkerStatementPdf(
 
   // Arabic reshaping helpers — always loaded
   let wConvertArabic: ((t: string) => string) | null = null;
-  let wBidiInst: {
-    getEmbeddingLevels: (t: string, d: string) => Record<string, unknown>;
-    getReorderedString: (t: string, l: Record<string, unknown>) => string;
-  } | null = null;
+  let wBidiInst: ReturnType<typeof bidiFactory> | null = null;
   try {
-    const reshaperMod = require("arabic-reshaper") as { convertArabic: (t: string) => string };
-    wConvertArabic = reshaperMod.convertArabic;
-    const bidiFactory = require("bidi-js") as () => typeof wBidiInst;
+    wConvertArabic = arabicReshaper.convertArabic;
     wBidiInst = bidiFactory();
   } catch {
     // Failure here is non-fatal and the surrounding flow continues deliberately.

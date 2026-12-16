@@ -10,7 +10,7 @@ function strip({
   clientWidth: number;
   scrollLeft: number;
 }) {
-  return { scrollWidth, clientWidth, scrollLeft } as unknown as HTMLElement;
+  return { scrollWidth, clientWidth, scrollLeft };
 }
 
 describe("readScrollOverflow", () => {

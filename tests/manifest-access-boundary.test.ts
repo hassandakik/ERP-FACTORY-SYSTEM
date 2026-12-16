@@ -8,6 +8,9 @@
  * tests/access-boundary-company-scope.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
 
 /** Drizzle select chain stub that finds no rows. */
 interface EmptySelect {
@@ -59,8 +62,9 @@ import {
   ActiveCompanyPermissionContextError,
   type ActiveCompanyPermissionContext,
 } from "../server/services/security/activeCompanyPermissionContext";
+import { defined } from "@shared/defined";
 
-const committed = routeAccessManifestJson as unknown as RouteAccessManifest;
+const committed = routeAccessManifestJson as RouteAccessManifest;
 
 const ROLES = [
   "Developer",
@@ -112,9 +116,12 @@ function rule(id: string, overrides: Partial<RouteAccessRule> = {}): RouteAccess
   };
 }
 
+/** The JSON a refusal answers with; tests read its code and permission fields. */
+type RefusalBody = { code?: unknown } & Record<string, unknown>;
+
 interface Outcome {
   status: number;
-  body: any;
+  body: RefusalBody | undefined;
   nextCalled: boolean;
   nextError: unknown;
   policyCalls: string[];
@@ -160,18 +167,22 @@ async function send(
   });
   const outcome: Outcome = { status: 200, body: undefined, nextCalled: false, nextError: undefined, policyCalls };
   await new Promise<void>((resolve) => {
-    const res: any = {
+    interface ResponseDouble {
+      status(code: number): ResponseDouble;
+      json(body: unknown): ResponseDouble;
+    }
+    const res: ResponseDouble = {
       status(code: number) {
         outcome.status = code;
         return res;
       },
       json(body: unknown) {
-        outcome.body = body;
+        outcome.body = body as RefusalBody;
         resolve();
         return res;
       },
     };
-    const req: any = {
+    const req = {
       method: input.method ?? "GET",
       path: input.path,
       originalUrl: input.path,
@@ -191,7 +202,7 @@ async function send(
           ? { userId: "user-1" }
           : {},
     };
-    boundary(req, res, (error?: unknown) => {
+    boundary(req as Request, res as Response, (error?: unknown) => {
       outcome.nextCalled = true;
       outcome.nextError = error;
       resolve();
@@ -235,7 +246,7 @@ describe("rule resolution", () => {
     // The session still says Owner; the membership is now ERP Tester, which is refused every settings URL.
     const tester = await send(manifest, { path: "/api/role-settings", role: "ERP Tester", sessionRole: "Owner" });
     expect(tester.status).toBe(403);
-    expect(tester.body.code).toBe("ERP_TESTER_SETTINGS_DENIED");
+    expect(defined(tester.body, "tester.body").code).toBe("ERP_TESTER_SETTINGS_DENIED");
     expect(tester.nextCalled).toBe(false);
 
     const viewOnly = await send(manifest, {
@@ -245,7 +256,7 @@ describe("rule resolution", () => {
       sessionRole: "Manager",
     });
     expect(viewOnly.status).toBe(403);
-    expect(viewOnly.body.code).toBe("VIEW_ONLY_WRITE_DENIED");
+    expect(defined(viewOnly.body, "viewOnly.body").code).toBe("VIEW_ONLY_WRITE_DENIED");
     expect(viewOnly.nextCalled).toBe(false);
   });
 
@@ -259,7 +270,7 @@ describe("rule resolution", () => {
     );
     const outcome = await send(manifest, { path: "/api/auth/not-declared", role: null, signedInWithoutCompany: true });
     expect(outcome.status).toBe(404);
-    expect(outcome.body.code).toBe("API_ROUTE_NOT_FOUND");
+    expect(defined(outcome.body, "outcome.body").code).toBe("API_ROUTE_NOT_FOUND");
     expect(outcome.nextCalled).toBe(false);
   });
 
@@ -305,13 +316,17 @@ describe("rule resolution", () => {
   });
 
   it("refuses to compile an invalid manifest", () => {
+    const scopeFromFile: string = "delegated";
+    const policyFromFile: string = "nope";
+    const unknownScope = scopeFromFile as RouteAccessRule["companyScope"];
+    const unknownPolicy = policyFromFile as NonNullable<RouteAccessRule["policies"]>[number];
     expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { permission: ["mod_unknown"] })]))).toThrow(
       RouteAccessManifestError
     );
-    expect(
-      () => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: "delegated" as never })]))
-    ).toThrow(RouteAccessManifestError);
-    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: ["nope" as never] })]))).toThrow(
+    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { companyScope: unknownScope })]))).toThrow(
+      RouteAccessManifestError
+    );
+    expect(() => new RouteAccessResolver(manifestOf([rule("GET /api/x#1", { policies: [unknownPolicy] })]))).toThrow(
       RouteAccessManifestError
     );
     expect(() => createManifestAccessBoundary({ manifest: manifestOf([rule("GET /api/x#2")]) })).toThrow(
@@ -379,7 +394,7 @@ describe("role and permission decisions on the committed manifest", () => {
         expect(outcome.nextError, role).toBeUndefined();
       } else if (expected[role] === "role") {
         expect(outcome.status, role).toBe(403);
-        expect(outcome.body.code, role).toBe(roleRefusalCode(role));
+        expect(defined(outcome.body, "outcome.body").code, role).toBe(roleRefusalCode(role));
         expect(outcome.nextCalled, role).toBe(false);
       } else {
         expect(outcome.status, role).toBe(403);
@@ -414,7 +429,7 @@ describe("role and permission decisions on the committed manifest", () => {
     for (const role of ["View Only", "Create Only"]) {
       const outcome = await send(committed, { method: "POST", path: "/api/pos-import/import", role });
       expect(outcome.status, role).toBe(403);
-      expect(outcome.body.code, role).toBe(roleRefusalCode(role));
+      expect(defined(outcome.body, "outcome.body").code, role).toBe(roleRefusalCode(role));
     }
   });
 
@@ -427,7 +442,8 @@ describe("role and permission decisions on the committed manifest", () => {
   it("opens the all-company export center to Developer and fully authorized Admin only", async () => {
     harness.storage.getAllCompanies.mockResolvedValue([{ id: 10 }, { id: 11 }]);
     harness.storage.getUserCompaniesWithRoles.mockResolvedValue([
-      { companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin" },
+      { companyId: 10, role: "Admin" },
+      { companyId: 11, role: "Admin" },
     ]);
     for (const role of ROLES) {
       const outcome = await send(committed, { method: "POST", path: "/api/export/start", role });
@@ -435,7 +451,7 @@ describe("role and permission decisions on the committed manifest", () => {
         expect(outcome.nextCalled, role).toBe(true);
       } else {
         expect(outcome.status, role).toBe(403);
-        expect(outcome.body.code, role).toBe(
+        expect(defined(outcome.body, "outcome.body").code, role).toBe(
           role === "Create Only" ? "BUSINESS_ACTION_NOT_VERIFIED" : "GLOBAL_EXPORT_DEVELOPER_REQUIRED"
         );
         expect(outcome.nextCalled, role).toBe(false);
@@ -443,13 +459,19 @@ describe("role and permission decisions on the committed manifest", () => {
     }
     for (const membership of [
       [{ companyId: 10, role: "Admin" }],
-      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "View Only" }],
-      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin", assignedLocationId: 3 }],
+      [
+        { companyId: 10, role: "Admin" },
+        { companyId: 11, role: "View Only" },
+      ],
+      [
+        { companyId: 10, role: "Admin" },
+        { companyId: 11, role: "Admin", assignedLocationId: 3 },
+      ],
     ]) {
       harness.storage.getUserCompaniesWithRoles.mockResolvedValue(membership);
       const denied = await send(committed, { path: "/api/export/settings", role: "Admin" });
       expect(denied.status).toBe(403);
-      expect(denied.body.code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
+      expect(defined(denied.body, "denied.body").code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
       expect(denied.nextCalled).toBe(false);
     }
   });
@@ -492,7 +514,7 @@ describe("role and permission decisions on the committed manifest", () => {
     harness.storage.getRoleFeaturePermissions.mockRejectedValue(new Error("database unavailable"));
     const outcome = await send(committed, { path: "/api/stock-items", role: "Manager" });
     expect(outcome.status).toBe(503);
-    expect(outcome.body.code).toBe("PERMISSION_LOOKUP_UNAVAILABLE");
+    expect(defined(outcome.body, "outcome.body").code).toBe("PERMISSION_LOOKUP_UNAVAILABLE");
     expect(outcome.nextCalled).toBe(false);
   });
 
@@ -505,7 +527,7 @@ describe("role and permission decisions on the committed manifest", () => {
       sessionRole: "Manager",
     });
     expect(outcome.status).toBe(403);
-    expect(outcome.body.code).toBe("OPERATIONAL_ROLE_DENIED");
+    expect(defined(outcome.body, "outcome.body").code).toBe("OPERATIONAL_ROLE_DENIED");
   });
 });
 
@@ -609,43 +631,37 @@ describe("named policies", () => {
     const mismatched = manifestOf([rule("GET /api/factory/elsewhere#1", { companyScope: "active-company" })]);
     const outcome = await send(mismatched, { path: "/api/factory/elsewhere", factoryCompanyId: 10 });
     expect(outcome.status).toBe(403);
-    expect(outcome.body.code).toBe("ROUTE_ACCESS_SCOPE_MISMATCH");
+    expect(defined(outcome.body, "outcome.body").code).toBe("ROUTE_ACCESS_SCOPE_MISMATCH");
     expect(outcome.nextCalled).toBe(false);
   });
 });
 
 describe("runGuard", () => {
-  const response = () => {
-    const listeners = new Map<string, () => void>();
-    return {
-      once: (event: string, listener: () => void) => listeners.set(event, listener),
-      off: (event: string) => listeners.delete(event),
-      emit: (event: string) => listeners.get(event)?.(),
-    };
-  };
+  const request = () => new IncomingMessage(new Socket()) as Request;
+  const response = () => new ServerResponse(new IncomingMessage(new Socket())) as Response;
 
   it("continues when the guard calls next, even after it has returned", async () => {
     const res = response();
-    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), {} as never, res as never);
+    const allowed = runGuard((_req, _res, next) => void setTimeout(next, 5), request(), res);
     await expect(allowed).resolves.toBe(true);
   });
 
   it("reports a refusal when the guard ends the response without calling next", async () => {
     const res = response();
-    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), {} as never, res as never);
+    const refused = runGuard(() => void setTimeout(() => res.emit("finish"), 5), request(), res);
     await expect(refused).resolves.toBe(false);
   });
 
   it("rejects when the guard passes an error or throws", async () => {
     const failure = new Error("guard failed");
-    await expect(runGuard((_req, _res, next) => next(failure), {} as never, response() as never)).rejects.toBe(failure);
+    await expect(runGuard((_req, _res, next) => next(failure), request(), response())).rejects.toBe(failure);
     await expect(
       runGuard(
         () => {
           throw failure;
         },
-        {} as never,
-        response() as never
+        request(),
+        response()
       )
     ).rejects.toBe(failure);
   });

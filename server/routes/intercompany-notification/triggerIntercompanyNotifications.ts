@@ -67,7 +67,9 @@ export async function triggerIntercompanyNotifications(
         entityType: "intercompany_payment_request",
         entityId: inserted?.id,
         companyId,
-      }).catch(() => {});
+      }).catch(() => {
+        // Notifications are best-effort; the payment request row is already stored.
+      });
     }
   } catch (err: unknown) {
     logger.error("[IntercompanyNotif] trigger failed (non-fatal):", { error: getErrorMessage(err) });

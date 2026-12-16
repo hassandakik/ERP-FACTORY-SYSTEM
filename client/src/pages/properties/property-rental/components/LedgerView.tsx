@@ -10,6 +10,7 @@ import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
 import { RentalPaymentAmountCell } from "./RentalPaymentAmountCell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export // ──────────────────────────────────────────────────────────
 // LEDGER VIEW / STATEMENT
@@ -99,7 +100,7 @@ function LedgerView(props: {
             kind="excel"
             size="sm"
             busy={exportingExcel}
-            onClick={handleExcel}
+            onClick={voidAsync(handleExcel)}
             data-testid="button-export-excel"
           />
           <ExportButton kind="print" size="sm" onClick={handlePrint} data-testid="button-print-statement" />

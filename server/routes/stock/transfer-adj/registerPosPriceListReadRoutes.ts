@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { apiError } from "@shared/i18n/serverMessages";
+import { defined } from "@shared/defined";
 
 type PriceListRow = {
   stockItemId: number;
@@ -32,15 +33,18 @@ type PriceListRow = {
   qtySold?: string;
 };
 
+/** An empty date or a real YYYY-MM-DD date. */
+function validSalesDate(value: string): boolean {
+  return !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)));
+}
+
 export function registerPosPriceListReadRoutes(app: Express) {
   // POS Price List: get all stock items with location-specific selling prices
   // Fallback rule: if no custom location price, falls back to stock item base selling price
   app.get("/api/pos/price-list", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
-      if (!companyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
+      if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const locationIdParam = req.query.locationId as string;
       const showAll = locationIdParam === "all";
@@ -54,22 +58,23 @@ export function registerPosPriceListReadRoutes(app: Express) {
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
       const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate : "";
       const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";
-      const validDate = (value: string) =>
-        !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)));
-      if (!validDate(fromDate) || !validDate(toDate) || (fromDate && toDate && fromDate > toDate)) {
+      if (!validSalesDate(fromDate) || !validSalesDate(toDate) || (fromDate && toDate && fromDate > toDate)) {
         return res.status(400).json({ message: "Invalid sales date range" });
       }
 
-      if (showAll && isPOS) {
-        return res.status(403).json(apiError("ROLE_FORBIDDEN"));
-      }
+      if (showAll && isPOS) return res.status(403).json(apiError("ROLE_FORBIDDEN"));
 
       if (!showAll) {
         if (isPOS) {
           const assigned = await db
             .select({ locationId: userLocations.locationId })
             .from(userLocations)
-            .where(and(eq(userLocations.userId, req.user!.id), eq(userLocations.companyId, companyId)));
+            .where(
+              and(
+                eq(userLocations.userId, defined(req.user, "authenticated user").id),
+                eq(userLocations.companyId, companyId)
+              )
+            );
           const assignedIds = assigned.map((r) => r.locationId);
           if (!assignedIds.includes(locationId as number)) {
             return res.status(403).json({ message: "Forbidden: location not assigned to this user" });

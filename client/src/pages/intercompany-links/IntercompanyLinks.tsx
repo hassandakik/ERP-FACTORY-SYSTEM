@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, Users } from "lucide-react";
 import { useIntercompanyLinksState } from "./useIntercompanyLinksState";
 import { IntercompanyLinksDialogSection } from "./IntercompanyLinksDialogSection";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function IntercompanyLinks() {
   const {
@@ -132,10 +133,10 @@ export default function IntercompanyLinks() {
                           aria-label="Delete"
                           size="icon"
                           variant="ghost"
-                          onClick={async () => {
+                          onClick={voidAsync(async () => {
                             if (await confirmAction({ title: "Delete this link?", tone: "destructive" }))
                               deleteMutation.mutate(link.id);
-                          }}
+                          })}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-${link.id}`}
                         >

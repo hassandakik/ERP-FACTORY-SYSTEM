@@ -17,7 +17,7 @@ function fakeResponse(body: unknown, ok = true): Response {
     ok,
     status: ok ? 200 : 500,
     json: async () => body,
-  } as unknown as Response;
+  } as Response;
 }
 
 describe("unwrapArrayResponse", () => {
@@ -84,14 +84,10 @@ describe("readArrayResponse", () => {
 
 describe("readAccountsResponse", () => {
   it("unwraps an accounts envelope from an ok response", async () => {
-    await expect(
-      readAccountsResponse(fakeResponse({ accounts: [{ id: 3 }] })),
-    ).resolves.toEqual([{ id: 3 }]);
+    await expect(readAccountsResponse(fakeResponse({ accounts: [{ id: 3 }] }))).resolves.toEqual([{ id: 3 }]);
   });
 
   it("uses the default error message on failure", async () => {
-    await expect(readAccountsResponse(fakeResponse(null, false))).rejects.toThrow(
-      "Failed to fetch accounts",
-    );
+    await expect(readAccountsResponse(fakeResponse(null, false))).rejects.toThrow("Failed to fetch accounts");
   });
 });

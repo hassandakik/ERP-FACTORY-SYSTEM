@@ -9,6 +9,7 @@ import { requireAuth } from "../../auth";
 import { z } from "zod";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { credentialEnvelope, getRpID, getRpOrigins } from "./passkeyRoutesHelpers";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const registerOptionsInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -36,7 +37,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
     validateRequest(registerOptionsInput),
     async (req: Request, res: Response) => {
       try {
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         const username = req.session.username || String(userId);
 
         const existingCreds = await db.execute(
@@ -76,7 +77,7 @@ export function registerPasskeyRegistrationRoutes(app: Express) {
     validateRequest(registerVerifyInput),
     async (req: Request, res: Response) => {
       try {
-        const userId = req.session.userId!;
+        const userId = getSessionUserId(req);
         const challenge = req.session.passkeyChallenge;
         if (!challenge) return res.status(400).json({ message: "No challenge in session" });
 

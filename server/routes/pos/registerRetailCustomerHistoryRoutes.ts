@@ -1,7 +1,7 @@
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -22,11 +22,16 @@ import {
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
-import { historyHeaderExpression, historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
+import {
+  historyHeaderExpression,
+  historyHeaderPredicate,
+  historyHeaderOrder,
+  validHistoryTimeZone,
+} from "./retailSalesHistoryHeaderQuery";
+import { retailItemSearchCondition } from "./retailItemSearchCondition";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -220,18 +225,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
           eq(retailPosSaleItems.saleId, retailPosSales.id),
         ];
         if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
-        if (query.search)
-          itemConditions.push(
-            or(
-              punctuationInsensitiveSearch(retailProducts.name, query.search),
-              punctuationInsensitiveSearch(retailProducts.code, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-              punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-              punctuationInsensitiveSearch(retailBrands.name, query.search)
-            )!
-          );
+        if (query.search) itemConditions.push(retailItemSearchCondition(query.search));
         conditions.push(
           exists(
             db
@@ -285,7 +279,7 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const total = Number(totalRow?.value ?? 0);
       const totalPages = total ? Math.ceil(total / pageSize) : 0;
       const safePage = totalPages ? Math.min(page, totalPages) : 1;
-       const rows = await db
+      const rows = await db
         .select({ id: retailPosSales.id })
         .from(retailPosSales)
         .leftJoin(customers, customerJoin)
@@ -357,17 +351,7 @@ async function searchSalesByItem(companyId: number, query: { barcode?: string; s
   const itemConditions = [eq(retailPosSaleItems.companyId, companyId)];
   if (query.barcode) itemConditions.push(eq(retailProductVariants.barcode, query.barcode));
   if (query.search) {
-    itemConditions.push(
-      or(
-        punctuationInsensitiveSearch(retailProducts.name, query.search),
-        punctuationInsensitiveSearch(retailProducts.code, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.sku, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.barcode, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.color, query.search),
-        punctuationInsensitiveSearch(retailProductVariants.size, query.search),
-        punctuationInsensitiveSearch(retailBrands.name, query.search)
-      )!
-    );
+    itemConditions.push(retailItemSearchCondition(query.search));
   }
   const matchingSales = await db
     .selectDistinct({ saleId: retailPosSaleItems.saleId })

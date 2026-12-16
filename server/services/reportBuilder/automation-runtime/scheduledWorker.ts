@@ -107,9 +107,10 @@ async function runScopedPrincipal(
   const result = await runWithDatabaseScopeRuntimeContext(scope, () =>
     runReportPrincipalTick(resolved.grant, adapter.store)
   );
-  if (adapter.delivery && typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport === "function") {
+  const deliveryAdapter = adapter.delivery;
+  if (deliveryAdapter && typeof (resolved.grant as Partial<DeliveryGrant>).canDeliverReport === "function") {
     const delivery = await runWithDatabaseScopeRuntimeContext(scope, () =>
-      runReportDeliveryTick(resolved.grant as DeliveryGrant, adapter.store, adapter.delivery!)
+      runReportDeliveryTick(resolved.grant as DeliveryGrant, adapter.store, deliveryAdapter)
     );
     totals.deliveriesAccepted += delivery.accepted;
     totals.deliveriesFailed += delivery.failed;

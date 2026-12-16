@@ -15,6 +15,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface ImportBaleRow {
   itemName: string;
@@ -167,9 +168,9 @@ export function ImportBalesTab() {
       return await response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Import Complete",
         description: `${result.imported || importRows.length} bale(s) imported successfully`,
@@ -213,7 +214,7 @@ export function ImportBalesTab() {
               <Upload className="h-4 w-4 me-2" />
               {fileName || "Choose File..."}
             </Button>
-            <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
+            <Button variant="outline" onClick={voidAsync(downloadTemplate)} data-testid="button-download-template">
               <Download className="h-4 w-4 me-2" />
               Download Template
             </Button>

@@ -153,10 +153,10 @@ describe("Raw stock recalculation audit and history", () => {
             balesRestored: 9,
           }),
     });
-    const applied = (await screen.findByText("Recalc 2 containers")).closest("tr") as Element;
+    const applied = (await screen.findByText("Recalc 2 containers")).closest("tr") as HTMLTableRowElement;
     expect(cellsOf(applied)[1]).toBe("lydia");
     expect(applied).toHaveTextContent("MSCU-11, MSCU-12");
-    const undone = screen.getByText("Recalc 7 containers").closest("tr") as Element;
+    const undone = screen.getByText("Recalc 7 containers").closest("tr") as HTMLTableRowElement;
     expect(cellsOf(undone)[1]).toBe("User #?");
     expect(undone).toHaveTextContent("A1, A2, A3, A4, A5, A6 +1 more");
     expect(within(undone).queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();

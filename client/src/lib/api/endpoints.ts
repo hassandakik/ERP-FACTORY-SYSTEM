@@ -61,6 +61,8 @@ export const API = {
   },
   containers: {
     list: list("/api/containers"),
+    active: resource("/api/containers/active"),
+    otwItems: resource("/api/containers/otw-items"),
   },
   containerSales: {
     root: resource("/api/container-sales"),
@@ -77,12 +79,13 @@ export const API = {
   globalTransactions: {
     root: resource("/api/global/transactions"),
   },
-  retail: {
-    products: resource("/api/retail/products"),
-  },
   retailReporting: {
     stock: resource("/api/retail/reporting/stock"),
     variantSales: resource("/api/retail/reporting/variant-sales"),
+  },
+  retailCatalog: {
+    /** Issues the signed read-only catalog link token for the company in X-Share-Catalog. */
+    shareLink: resource("/api/retail/products?shareCatalog=1"),
   },
   debug: {
     importCycle: resource("/api/debug/import-cycle"),
@@ -99,6 +102,10 @@ export const API = {
     managementClosures: resource("/api/fiscal-period/closures?management=1"),
     close: resource("/api/fiscal-period/close"),
   },
+  intercompanyRequests: {
+    root: resource("/api/intercompany-requests"),
+    pendingCount: resource("/api/intercompany-requests/pending-count"),
+  },
   intercompanyContainerTrading: {
     lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
   },
@@ -112,6 +119,10 @@ export const API = {
     list: endpoint<ApiRow<Location>[]>()("/api/locations"),
     /** The POS user's assigned shops. */
     mine: endpoint<ApiRow<Location>[]>()("/api/my-locations"),
+  },
+  notifications: {
+    root: resource("/api/notifications"),
+    unreadCount: resource("/api/notifications/unread-count"),
   },
   offloads: {
     root: resource("/api/offloads"),
@@ -163,6 +174,10 @@ export const API = {
     list: list("/api/stock-items"),
     light: list("/api/stock-items/light"),
   },
+  stockTransferOrder: {
+    /** Base of the WhatsApp approval delivery review reads and reconcile writes. */
+    waApproval: resource("/api/stock-transfer-order/wa-approval"),
+  },
   stockTransfers: {
     root: resource("/api/stock-transfers"),
   },
@@ -198,6 +213,7 @@ export const API = {
     containers: resource("/api/factory/containers"),
     contacts: resource("/api/factory/contacts"),
     customerOrders: resource("/api/factory/customer-orders"),
+    customerProformaLines: resource("/api/factory/customer-proforma-lines"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
@@ -206,6 +222,9 @@ export const API = {
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     posSales: resource("/api/factory/pos/sales"),
+    productionTargetBonusCategoryRates: resource("/api/factory/production-target-bonuses/category-rates"),
+    productionTargetBonusCategoryPreview: resource("/api/factory/production-target-bonuses/category-preview"),
+    productionTargetBonusCheckout: resource("/api/factory/production-target-bonuses/checkout"),
     pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),

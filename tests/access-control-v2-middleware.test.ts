@@ -1,3 +1,4 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const context = vi.hoisted(() => ({ get: vi.fn() }));
@@ -17,8 +18,8 @@ import { requireVerifiedBusinessAction } from "../server/services/security/acces
 
 // The guard reads the session role and the tenant boundary's canonical role;
 // these requests carry a Create Only session, as the outer guard requires.
-const req = (body: unknown = {}) => ({ body, session: { currentRole: "Create Only" } }) as never;
-function response() {
+const req = (body: unknown = {}) => ({ body, session: { currentRole: "Create Only" } }) as Request;
+function response(): Pick<Response, "status" | "json"> {
   const res = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
@@ -42,7 +43,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       resource: "erp.suppliers",
       action: "create",
       handlerVerified: true,
-    })(req(), res as never, next);
+    })(req(), res as Response, next);
     expect(next).toHaveBeenCalledOnce();
     expect(res.status).not.toHaveBeenCalled();
   });
@@ -54,7 +55,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
         resource: "factory.containers",
         action,
         handlerVerified: true,
-      })(req(), res as never, next);
+      })(req(), res as Response, next);
       expect(res.status).toHaveBeenCalledWith(403);
       expect(next).not.toHaveBeenCalled();
     }
@@ -67,7 +68,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       action: "create",
       handlerVerified: true,
       editsExistingRecord: () => true,
-    })(req(), res as never, next);
+    })(req(), res as Response, next);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
@@ -79,7 +80,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       action: "create",
       handlerVerified: true,
       hardDenied: () => true,
-    })(req(), res as never, next);
+    })(req(), res as Response, next);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
@@ -91,7 +92,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       resource: "erp.suppliers",
       action: "create",
       handlerVerified: true,
-    })(req(), res as never, next);
+    })(req(), res as Response, next);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
@@ -103,7 +104,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       resource: "erp.suppliers",
       action: "create",
       handlerVerified: true,
-    })(req(), res as never, next);
+    })(req(), res as Response, next);
     expect(next).toHaveBeenCalledOnce();
     expect(next.mock.calls[0][0]).toBeInstanceOf(Error);
     expect(res.status).not.toHaveBeenCalled();
@@ -115,7 +116,7 @@ describe("Phase 7 permission middleware bypass and transaction boundary", () => 
       resource: "erp.suppliers",
       action: "delete",
       handlerVerified: true,
-    })(req(), response() as never, next);
+    })(req(), response() as Response, next);
     expect(next).toHaveBeenCalledOnce();
   });
 });

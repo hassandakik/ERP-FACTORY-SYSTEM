@@ -27,6 +27,7 @@ vi.mock("@/contexts/CompanyContext", () => ({
 
 import { CurrencyProvider, useCurrencyContext } from "@/contexts/CurrencyContext";
 import { installFakeApi, respond } from "./fakeApi";
+import { clientLog } from "@/lib/clientLog";
 
 const n = (v: number, dp: number) =>
   v.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -47,7 +48,7 @@ function setup({
   seedRate?: boolean;
 } = {}) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   client.setQueryData(["/api/companies/1"], { id: 1, baseCurrency: base, displayCurrency: display ?? "none" });
   if (userId !== undefined) {
@@ -67,7 +68,7 @@ function setup({
 beforeEach(() => {
   localStorage.clear();
   apiRequest.mockClear();
-  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(clientLog, "warn").mockImplementation(() => undefined);
 });
 
 describe("CurrencyContext", () => {
@@ -233,7 +234,7 @@ describe("CurrencyContext", () => {
       expect(result.current.exchangeRate).toBeNull();
       expect(result.current.hasExchangeRate).toBe(false);
       await waitFor(() =>
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Missing company rate for USD/ZMW"))
+        expect(clientLog.warn).toHaveBeenCalledWith(expect.stringContaining("Missing company rate for USD/ZMW"))
       );
       expect(result.current.convertToUSD(250)).toBeNaN();
       expect(result.current.formatAmount(10, "ZMW")).toBe(`$ ${n(10, 0)}`);
@@ -251,7 +252,7 @@ describe("CurrencyContext", () => {
       expect(result.current.selectedCurrency).toBe("ZMW");
       expect(localStorage.getItem("erp-currency:7:1")).toBe("ZMW");
       expect(localStorage.getItem("selectedCurrency")).toBeNull();
-      await act(async () => {});
+      await act(async () => undefined);
       expect(apiRequest).not.toHaveBeenCalled();
       // A CFA preference saved for Mali is not an allowed Zambia currency.
       act(() => result.current.setCurrency("CFA"));
@@ -336,7 +337,7 @@ describe("CurrencyContext", () => {
   });
 
   it("throws when used outside the provider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useCurrencyContext())).toThrow(/within a CurrencyProvider/);
   });
 });

@@ -100,7 +100,7 @@ export function useGroundScanState() {
         if (!r.ok) throw new Error("Clear failed");
       }),
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       setScanError("");
       setScanInput("");
       setTimeout(() => scanRef.current?.focus(), 50);

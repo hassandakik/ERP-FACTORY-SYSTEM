@@ -139,10 +139,10 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
         )}
         {result.stats && result.stats.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
-            {result.stats.map((stat, i) => (
+            {result.stats.map((stat, i, stats) => (
               <div
                 key={i}
-                className={`rounded-md p-2 bg-background/60 border border-border/50 ${i === result.stats!.length - 1 && result.stats!.length % 2 !== 0 ? "col-span-2" : ""}`}
+                className={`rounded-md p-2 bg-background/60 border border-border/50 ${i === stats.length - 1 && stats.length % 2 !== 0 ? "col-span-2" : ""}`}
               >
                 <p className="text-xs text-muted-foreground leading-tight">{stat.label}</p>
                 <p className={`text-sm font-semibold mt-0.5 ${highlightClass(stat.highlight)}`}>{stat.value}</p>

@@ -61,7 +61,7 @@ async function container(w: FactoryWorld, sp: SpWorld) {
  * handler the second).
  */
 function beforeContainerLock(w: FactoryWorld, effect: () => Promise<unknown>, occurrence = 1) {
-  const client = w.client as unknown as { query: (...args: unknown[]) => Promise<unknown> };
+  const client = w.client as { query: (...args: unknown[]) => Promise<unknown> };
   const original = client.query;
   let fired = false;
   let seen = 0;

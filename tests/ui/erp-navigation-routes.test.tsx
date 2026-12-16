@@ -42,7 +42,7 @@ afterEach(() => cleanup());
 
 function mountAt(path: string) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   client.setQueryData(["/api/my-erp-pages", 7], { fullAccess: true, pageKeys: [] });
   const memory = memoryLocation({ path, record: true });

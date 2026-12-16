@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 // Extracted from ./DisplayAccountGroups.tsx
 
 export type AccountDisplayNode = {
@@ -26,8 +27,14 @@ export function moveNode(nodes: AccountDisplayNode[], key: string, parentKey: st
   siblings.splice(
     index < 0 ? siblings.length : index,
     0,
-    result.find((n) => n.key === key)!
+    defined(
+      result.find((n) => n.key === key),
+      "moved display node"
+    )
   );
   const positions = new Map(siblings.map((n, i) => [n.key, i]));
-  return result.map((n) => (positions.has(n.key) ? { ...n, order: positions.get(n.key)! } : n));
+  return result.map((n) => {
+    const order = positions.get(n.key);
+    return order === undefined ? n : { ...n, order };
+  });
 }

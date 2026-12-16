@@ -4,8 +4,9 @@
  * (the float path rounded 163.82499… to 163.82).
  */
 import { describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
-const h = vi.hoisted(() => ({ d: null as any }));
+const h = vi.hoisted(() => ({ d: null as { products: unknown[]; bales: unknown[] } | null }));
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/helpers/exportVisibility", () => ({ getExportPriceVisibility: async () => ({ hideCost: false }) }));
 // REF SAC sheets (#3516) have their own tests; this one pins ordinary bale rounding only.
@@ -15,13 +16,15 @@ vi.mock("../server/routes/factory/stock/appendIndependentInventoryExport", () =>
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const chain = (value: () => unknown) => {
-    const q: any = {};
+    const q: Record<string, unknown> = {};
     for (const step of ["where", "limit", "innerJoin", "orderBy"]) q[step] = () => q;
-    q.then = (ok: any, bad: any) => Promise.resolve().then(value).then(ok, bad);
+    q.then = (ok: (value: unknown) => unknown, bad: (reason: unknown) => unknown) =>
+      Promise.resolve().then(value).then(ok, bad);
     return q;
   };
   const rows = (name: string) => {
     const d = h.d;
+    if (!d) throw new Error("Expected test data (h.d) to be set");
     if (name === "factory_settings") return [{ hideAvgCost: false }];
     if (name === "factory_bales") return d.bales;
     if (name === "customer_order_bales") return [];
@@ -38,20 +41,30 @@ vi.mock("../server/db", async () => {
       ];
     return [];
   };
-  return { db: { select: () => ({ from: (t: any) => chain(() => rows(getTableName(t))) }) } };
+  return { db: { select: () => ({ from: (t: import("drizzle-orm").Table) => chain(() => rows(getTableName(t))) }) } };
 });
 
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { registerFactoryLocationInventoryExportRoutes } from "../server/routes/factory/stock/locationInventoryExportRoutes";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import { defined } from "@shared/defined";
+
+/** The part of Express's response the export route writes to. */
+interface ExportResponse {
+  headersSent: boolean;
+  setHeader(name: string, value: string | number | readonly string[]): unknown;
+  status(code: number): ExportResponse;
+  json(body: unknown): ExportResponse;
+  end(chunk: Buffer): ExportResponse;
+}
 
 describe("location inventory export", () => {
   it("rounds summary weights half up from the exact total", async () => {
     const ExcelJS = (await import("exceljs")).default;
-    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-    registerFactoryLocationInventoryExportRoutes({
-      get: (_path: string, _auth: unknown, h2: typeof handler) => {
-        handler = h2;
-      },
-    } as never);
+    const handler = routeHandler(
+      appWithRoutes(registerFactoryLocationInventoryExportRoutes),
+      "GET /api/factory/location-inventory/export/all"
+    );
     h.d = {
       products: [{ id: 1, categoryId: 1, productionPrice: "10" }],
       bales: [
@@ -70,7 +83,7 @@ describe("location inventory export", () => {
       ],
     };
     let buffer: Buffer | undefined;
-    const res = {
+    const res: ExportResponse = {
       headersSent: false,
       setHeader: () => undefined,
       status: () => res,
@@ -80,10 +93,11 @@ describe("location inventory export", () => {
         return res;
       },
     };
-    await handler({ session: { currentCompanyId: 7 }, query: {}, headers: {} }, res);
+    const req: RequestDouble = { session: { currentCompanyId: 7 }, query: {}, headers: {} };
+    await handler(req as Request, res as Response, () => undefined);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer!);
-    const summary = workbook.getWorksheet("Stock Summary")!;
+    await workbook.xlsx.load(toArrayBuffer(defined(buffer, "buffer")));
+    const summary = defined(workbook.getWorksheet("Stock Summary"), '"Stock Summary" worksheet');
     expect(summary.getRow(2).getCell(7).value).toBe(163.83);
     expect(summary.getRow(2).getCell(6).value).toBe(163.83);
   });

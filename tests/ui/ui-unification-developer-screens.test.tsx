@@ -1,8 +1,12 @@
+import { defined } from "@shared/defined";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { Details, useUnifiedAccountingDashboardState } from "@/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState";
+import {
+  Details,
+  useUnifiedAccountingDashboardState,
+} from "@/pages/unified-accounting-dashboard/useUnifiedAccountingDashboardState";
 import { useGroupConsolidationAccountingState } from "@/pages/group-consolidation/useGroupConsolidationAccountingState";
 import { useUnifiedAccountingRolloutState } from "@/pages/unified-accounting-rollout/useUnifiedAccountingRolloutState";
 import { canEnterErpGuardedRoute } from "@shared/erpNavigationPolicy";
@@ -58,7 +62,7 @@ describe("Developer accounting presentation contracts", () => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("asOfDate=2026-03-31"))).toBe(true)
     );
     const requests = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
-    const query = new URL(requests.at(-1)!, "https://fixture.test").searchParams;
+    const query = new URL(defined(requests.at(-1), "requests.at(-1)"), "https://fixture.test").searchParams;
     expect(query.get("valuationBasis")).toBe("cost");
     expect(query.has("fromDate")).toBe(false);
     expect(query.get("asOfDate")).toBe("2026-03-31");

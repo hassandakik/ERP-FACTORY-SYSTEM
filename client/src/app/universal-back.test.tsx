@@ -22,14 +22,14 @@ function swipe(x = 10, dx = 120, dy = 0) {
   fireEvent.touchStart(document, { touches: [touch] });
   fireEvent.touchEnd(document, { touches: [], changedTouches: [{ ...touch, clientX: x + dx, clientY: 200 + dy }] });
 }
-const exitApp = vi.fn(async () => {});
+const exitApp = vi.fn(() => Promise.resolve());
 const rawBack = vi.fn();
 
 function android() {
   handleBackButton(
     { canGoBack: true },
     {
-      app: { exitApp, addListener: async () => ({ remove: () => {} }) },
+      app: { exitApp, addListener: async () => ({ remove: () => undefined }) },
       doc: document,
       location,
       history: { back: rawBack },
@@ -120,7 +120,7 @@ describe("universal workspace Back", () => {
   );
 
   it("ignores ordinary scrolling, short swipes, reverse swipes and canceled touches", () => {
-    const back = vi.spyOn(history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(history, "back").mockImplementation(() => undefined);
     swipe(100);
     swipe(10, 40);
     swipe(10, 80, 150);

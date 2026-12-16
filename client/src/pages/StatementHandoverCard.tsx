@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,7 +85,7 @@ export function StatementHandoverCard({
       (
         await apiRequest("POST", "/api/admin/account-migration/statement-handover/execute", {
           ...pair,
-          expectedDigest: preview!.digest,
+          expectedDigest: defined(preview, "handover preview").digest,
         })
       ).json() as Promise<HandoverReceipt>,
     onSuccess: (data) => {

@@ -12,6 +12,8 @@ import {
   sameMixEditSources,
 } from "../../../services/factory/mixBatchEditRequest";
 import { prepareMixSourceEditReview } from "../../../services/factory/mix-batch-edit-review/mixBatchEditReview";
+import { getSessionUserId } from "../../../lib/requestContext";
+import { defined } from "@shared/defined";
 
 export class CompletedMixBatchSourceEditError extends Error {
   readonly code = "MIX_BATCH_COMPLETED_SOURCE_EDIT_REQUIRES_REVIEW";
@@ -114,8 +116,8 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
       if (!written) throw new Error("Mix batch is no longer available");
       await logAudit(
         {
-          userId: req.session.userId!,
-          username: req.session.username || req.session.userId!,
+          userId: getSessionUserId(req),
+          username: req.session.username || getSessionUserId(req),
           companyId,
           action: "update",
           tableName: "factory_mix_batches",
@@ -138,7 +140,7 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
 
   // Every real source edit requires a reviewed hash; validation is
   // repeated under transaction locks before any quantity changes.
-  const sourceInputs = parsedSources!;
+  const sourceInputs = defined(parsedSources, "parsed mix-batch sources");
   const weightOf = (source: { weightKg: string }) => toMoney(source.weightKg);
   const ZERO = new MoneyDecimal(0);
   if (req.body.confirmSourceEdit !== true || typeof req.body.sourceEditReviewHash !== "string") {

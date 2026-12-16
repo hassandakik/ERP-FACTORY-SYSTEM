@@ -1,5 +1,6 @@
 // Extracted from ./retailCatalogRoutes.ts
 import { numberValue, type CatalogProductRow } from "./buildCatalogWhere";
+import { defined } from "@shared/defined";
 
 export function assembleProducts(rows: CatalogProductRow[]) {
   type ProductResult = {
@@ -62,7 +63,7 @@ export function assembleProducts(rows: CatalogProductRow[]) {
     }
 
     if (!row.variant_id) continue;
-    const productVariants = variants.get(row.product_id)!;
+    const productVariants = defined(variants.get(row.product_id), "product variant map");
     let variant = productVariants.get(row.variant_id);
     if (!variant) {
       variant = {

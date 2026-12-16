@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
 import { SendStockTransferWhatsAppDialog } from "./SendStockTransferWhatsAppDialog";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
@@ -115,7 +116,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   disabled={orderItems.length === 0}
-                  onClick={() => handleExportOrder(false)}
+                  onClick={voidAsync(() => handleExportOrder(false))}
                   data-testid="export-order-no-cost"
                 >
                   Export without Cost
@@ -125,7 +126,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={orderItems.length === 0}
-                  onClick={() => handleExportOrder(true)}
+                  onClick={voidAsync(() => handleExportOrder(true))}
                   data-testid="export-order-with-cost"
                 >
                   Export with Cost
@@ -204,7 +205,7 @@ export function StockTransferOrderHeader({ model, onSwitchToNormalView }: StockT
                   key={location.id}
                   location={location}
                   checked={selectedLocationIds.includes(location.id)}
-                  onToggle={() => toggleLocation(location.id)}
+                  onToggle={voidAsync(() => toggleLocation(location.id))}
                 />
               ))}
             </div>

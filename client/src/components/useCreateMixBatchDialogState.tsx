@@ -23,6 +23,7 @@ import { buildCreateMixBatchDialogSourceHandlers } from "./useCreateMixBatchDial
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: CreateMixBatchDialogProps) {
   const { toast } = useToast();
   const { language } = useApplicationLanguage();
@@ -59,7 +60,7 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
     (s) =>
       s.supplierId !== null &&
       getSupplierRate(s) > 0 &&
-      !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId!)
+      !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId)
   );
 
   const availableBatchesForSource = existingBatches?.filter((b) => {
@@ -115,8 +116,8 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSuccess: (result: FactoryMixBatch) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       onCreated?.(result);
       handleClose();
       const batchId = result.id;
@@ -127,17 +128,17 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
         action: recordChanges.allowed ? (
           <ToastAction
             altText="Undo"
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               try {
                 const res = await fetch(`/api/factory/mix-batches/${batchId}`, { method: "DELETE" });
                 if (!res.ok) throw new Error((await res.json()).message);
-                queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-                queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+                void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+                void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
                 toast({ title: "Undone", description: `${batchCode} has been reversed` });
               } catch (e) {
                 toast({ title: "Undo failed", description: getErrorDetails(e).message, variant: "destructive" });
               }
-            }}
+            })}
           >
             Undo
           </ToastAction>
@@ -190,8 +191,8 @@ export function useCreateMixBatchDialogState({ open, onOpenChange, onCreated }: 
       return await response.json();
     },
     onSuccess: (result: FactoryMixBatch) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       handleClose();
       const batchCode = result.batchCode || `#${result.id}`;
       toast({

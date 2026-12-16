@@ -177,7 +177,7 @@ export function useFactorySettingsPersistence({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/weekly-report-wa-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/weekly-report-wa-settings"] });
       setWeeklyWaPickerOpen(false);
       toast({ title: "Saved", description: "Weekly report WhatsApp group updated." });
     },
@@ -203,7 +203,7 @@ export function useFactorySettingsPersistence({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/settings?scope=attendance"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/settings?scope=attendance"] });
       setAttendanceWaPickerOpen(false);
       setAttendanceWaSearch("");
       toast({ title: "Saved", description: "Attendance WhatsApp group updated." });
@@ -232,7 +232,7 @@ export function useFactorySettingsPersistence({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       setProdWaPickerOpen(false);
       toast({ title: "Saved", description: "Production WhatsApp group updated." });
     },
@@ -252,7 +252,7 @@ export function useFactorySettingsPersistence({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       toast({ title: "Settings saved", description: "Factory settings have been updated successfully." });
     },
     onError: (error: Error) => {

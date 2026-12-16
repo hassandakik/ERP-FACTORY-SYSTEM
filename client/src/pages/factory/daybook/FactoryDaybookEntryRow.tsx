@@ -73,7 +73,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       aria-label="Go to container"
       onClick={(e) => {
         e.stopPropagation();
-        navigate(pencilTarget!);
+        if (pencilTarget) navigate(pencilTarget);
       }}
       data-testid={`button-pencil-${entry.id}`}
     >

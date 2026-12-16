@@ -34,8 +34,12 @@ const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 10
 const key = (value: string | null | undefined) => (value ?? "").trim().toUpperCase();
 
 export function proformaLine(line: {
-  articleCode: string; productName: string; quantity: number;
-  pricePerBale: string; pricingMode?: string | null; pricePerKg?: string | null;
+  articleCode: string;
+  productName: string;
+  quantity: number;
+  pricePerBale: string;
+  pricingMode?: string | null;
+  pricePerKg?: string | null;
   weightPerBaleKg?: string | null;
 }): ComparisonLine {
   const quantity = numberOrNull(line.quantity);
@@ -45,43 +49,81 @@ export function proformaLine(line: {
     const rate = numberOrNull(line.pricePerKg);
     unit = kg !== null && kg > 0 && rate !== null ? kg * rate : null;
   }
-  return { articleCode: line.articleCode, name: line.productName, quantity,
-    documentAmount: quantity !== null && unit !== null ? money(quantity * unit) : null };
+  return {
+    articleCode: line.articleCode,
+    name: line.productName,
+    quantity,
+    documentAmount: quantity !== null && unit !== null ? money(quantity * unit) : null,
+  };
 }
+function comparisonStatus(input: {
+  valid: boolean;
+  candidateCount: number;
+  priced: boolean;
+  difference: number | null;
+}): string {
+  if (!input.valid) return "Invalid document line";
+  if (input.candidateCount > 1) return "Ambiguous article";
+  if (!input.candidateCount) return "Article not found";
+  if (!input.priced) return "Current price missing";
+  const difference = input.difference ?? 0;
+  if (difference > 0) return "Current above document";
+  if (difference < 0) return "Current below document";
+  return "On target";
+}
+
+/** Category, active flag and bale weight, known only when exactly one catalog product matches. */
+function catalogFields(candidates: readonly CatalogPrice[]) {
+  return {
+    categoryId: candidates.length === 1 ? (candidates[0].categoryId ?? null) : null,
+    active: candidates.length === 1 ? candidates[0].active : undefined,
+    weightPerBaleKg: candidates.length === 1 ? numberOrNull(candidates[0].weightPerBaleKg) : null,
+  };
+}
+
 export function compareDocument(lines: readonly ComparisonLine[], catalog: readonly CatalogPrice[]) {
   const prices = new Map<string, CatalogPrice[]>();
   for (const product of catalog) {
     const code = key(product.articleCode);
     if (code) prices.set(code, [...(prices.get(code) ?? []), product]);
   }
-  const rows: ComparisonRow[] = lines.map(line => {
+  const rows: ComparisonRow[] = lines.map((line) => {
     const candidates = prices.get(key(line.articleCode)) ?? [];
     const currentUnit = candidates.length === 1 ? numberOrNull(candidates[0].sellingPrice) : null;
     const priced = currentUnit !== null && currentUnit > 0;
-    const valid = line.quantity !== null && line.quantity > 0 && line.documentAmount !== null;
-    const currentAmount = priced && valid ? money(line.quantity! * currentUnit!) : null;
-    const difference = currentAmount !== null ? money(currentAmount - line.documentAmount!) : null;
-    return { ...line, documentUnit: valid ? line.documentAmount! / line.quantity! : null,
-      currentUnit: priced ? currentUnit : null, currentAmount, difference,
-      categoryId: candidates.length === 1 ? candidates[0].categoryId ?? null : null,
-      active: candidates.length === 1 ? candidates[0].active : undefined,
-      weightPerBaleKg: candidates.length === 1 ? numberOrNull(candidates[0].weightPerBaleKg) : null,
-      status: !valid ? "Invalid document line" : candidates.length > 1 ? "Ambiguous article" :
-        !candidates.length ? "Article not found" : !priced ? "Current price missing" :
-        difference! > 0 ? "Current above document" : difference! < 0 ? "Current below document" : "On target" };
+    const { quantity, documentAmount } = line;
+    const valid = quantity !== null && quantity > 0 && documentAmount !== null;
+    const currentAmount = priced && valid ? money(quantity * currentUnit) : null;
+    const difference = currentAmount !== null && documentAmount !== null ? money(currentAmount - documentAmount) : null;
+    return {
+      ...line,
+      documentUnit: valid ? documentAmount / quantity : null,
+      currentUnit: priced ? currentUnit : null,
+      currentAmount,
+      difference,
+      ...catalogFields(candidates),
+      status: comparisonStatus({ valid, candidateCount: candidates.length, priced, difference }),
+    };
   });
   return summarizeComparison(rows);
 }
 
 export function summarizeComparison(rows: readonly ComparisonRow[]) {
-  const matched = rows.filter(r => r.difference !== null);
-  const sum = (values: number[]) => money(values.reduce((a,b) => a+b, 0));
-  const documentTotal = rows.every(r => r.documentAmount !== null) ? sum(rows.map(r => r.documentAmount!)) : null;
-  const matchedDocument = sum(matched.map(r => r.documentAmount!));
-  const currentTotal = sum(matched.map(r => r.currentAmount!));
-  return { rows, documentTotal, matchedDocument, currentTotal,
-    difference: money(currentTotal-matchedDocument),
+  const matched = rows.filter((r) => r.difference !== null);
+  const sum = (values: number[]) => money(values.reduce((a, b) => a + b, 0));
+  const documentTotal = rows.every((r) => r.documentAmount !== null)
+    ? sum(rows.map((r) => r.documentAmount ?? 0))
+    : null;
+  const matchedDocument = sum(matched.map((r) => r.documentAmount ?? 0));
+  const currentTotal = sum(matched.map((r) => r.currentAmount ?? 0));
+  return {
+    rows,
+    documentTotal,
+    matchedDocument,
+    currentTotal,
+    difference: money(currentTotal - matchedDocument),
     complete: rows.length > 0 && matched.length === rows.length,
-    unmatched: rows.length-matched.length,
-    quantity: rows.every(r=>r.quantity!==null) ? rows.reduce((s,r)=>s+r.quantity!,0) : null };
+    unmatched: rows.length - matched.length,
+    quantity: rows.every((r) => r.quantity !== null) ? rows.reduce((s, r) => s + (r.quantity ?? 0), 0) : null,
+  };
 }

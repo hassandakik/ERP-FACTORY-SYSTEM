@@ -3,6 +3,7 @@
  * filters sent to the server, the figures shown per row and the CSV export of
  * the same filtered report.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { formatDate } from "@/lib/format/dates";
 import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
@@ -11,7 +12,9 @@ import type { SalesRow, StockRow } from "@/pages/retail/RetailVariantReportsPart
 import type { FakeApi } from "../fakeApi";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
-const mocks = vi.hoisted(() => ({ downloadFromUrl: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  downloadFromUrl: vi.fn<(url: string, options: { fileName: string }) => Promise<undefined>>(async () => undefined),
+}));
 vi.mock("@/lib/exportFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/exportFile")>()),
   downloadFromUrl: mocks.downloadFromUrl,
@@ -88,7 +91,7 @@ function openReports(options: RenderPageOptions = {}): RenderedPage {
 }
 
 function lastQuery(page: RenderedPage, url: string) {
-  return Object.fromEntries(page.api.callsTo("GET", url).at(-1)!.query);
+  return Object.fromEntries(defined(page.api.callsTo("GET", url).at(-1), "page.api.callsTo('GET', url).at(-1)").query);
 }
 
 async function choose(page: RenderedPage, label: string, option: string) {
@@ -156,7 +159,9 @@ describe("Retail variant reports", () => {
   });
 
   it("says when no variant matches, and while the report loads", async () => {
-    const page = openReports({ api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => {})) });
+    const page = openReports({
+      api: (api) => api.get(STOCK_URL, []).get(SALES_URL, () => new Promise(() => undefined)),
+    });
     expect(await screen.findByText("No rows for these filters.")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Sales by variant" }));
     expect(await screen.findByText("Loading report…")).toBeInTheDocument();
@@ -178,7 +183,7 @@ describe("Retail variant reports", () => {
     await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
     expect(await screen.findByText("Export failed")).toBeInTheDocument();
     expect(screen.getByText("Export timed out")).toBeInTheDocument();
-    const [url, options] = mocks.downloadFromUrl.mock.calls[1] as unknown as [string, { fileName: string }];
+    const [url, options] = mocks.downloadFromUrl.mock.calls[1];
     expect(url).toMatch(new RegExp(`^${SALES_URL}\\?from=.+&to=.+&format=csv$`));
     expect(options.fileName).toMatch(/^variant-sales-report.*\.csv$/);
   });

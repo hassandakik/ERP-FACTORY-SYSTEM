@@ -56,14 +56,14 @@ function renderNumber(value: number): string {
 }
 
 async function readState(locationId: number, stockItemId: number) {
-  const inventory: any = await db.execute(sql`
+  const inventory = await db.execute(sql`
     SELECT quantity, average_rate, total_value
     FROM inventory
     WHERE location_id = ${locationId} AND stock_item_id = ${stockItemId}
   `);
-  const inventoryRow = (inventory.rows ?? inventory)[0];
+  const inventoryRow = inventory.rows[0];
 
-  const layers: any = await db.execute(sql`
+  const layers = await db.execute(sql`
     SELECT qty, provisional_rate
     FROM inventory_negative_layers
     WHERE location_id = ${locationId} AND stock_item_id = ${stockItemId}
@@ -78,7 +78,7 @@ async function readState(locationId: number, stockItemId: number) {
           totalValue: String(inventoryRow.total_value),
         }
       : null,
-    negativeLayers: (layers.rows ?? layers).map((row: any) => ({
+    negativeLayers: layers.rows.map((row) => ({
       qty: String(row.qty),
       provisionalRate: String(row.provisional_rate),
     })),
@@ -125,7 +125,7 @@ async function runScenario(stockItemId: number, moves: Move[]): Promise<StepReco
 
     if (move.kind === "adjust") {
       const result = await adjustInventory(
-        db as any,
+        db,
         locationId,
         stockItemId,
         move.deltaQty,
@@ -144,7 +144,7 @@ async function runScenario(stockItemId: number, moves: Move[]): Promise<StepReco
       };
     } else {
       await reverseInventoryByExactValue(
-        db as any,
+        db,
         locationId,
         stockItemId,
         move.qty,

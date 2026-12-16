@@ -10,6 +10,7 @@ import {
   recoverStaleLocationStockDeliveries,
 } from "../location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 import { applyUserFeatureOverrides, isUserOverrideEligibleRole } from "@shared/userAccessOverrides";
+import { defined } from "@shared/defined";
 
 interface ScheduleRow {
   location_id: number;
@@ -50,12 +51,12 @@ function localScheduleParts(date: Date, timezone: string): { localDate: string; 
     hourCycle: "h23",
   });
   const values = new Map(formatter.formatToParts(date).map((part) => [part.type, part.value]));
-  const year = values.get("year")!;
-  const month = values.get("month")!;
-  const day = values.get("day")!;
-  const weekday = values.get("weekday")!;
-  const hour = values.get("hour")!;
-  const minute = values.get("minute")!;
+  const year = defined(values.get("year"), "year date part");
+  const month = defined(values.get("month"), "month date part");
+  const day = defined(values.get("day"), "day date part");
+  const weekday = defined(values.get("weekday"), "weekday date part");
+  const hour = defined(values.get("hour"), "hour date part");
+  const minute = defined(values.get("minute"), "minute date part");
   return {
     localDate: `${year}-${month}-${day}`,
     dayOfWeek: DAY_INDEX[weekday] ?? date.getUTCDay(),

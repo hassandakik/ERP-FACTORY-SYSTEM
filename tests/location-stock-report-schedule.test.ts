@@ -81,8 +81,8 @@ beforeEach(() => {
     }
     throw new Error(`unexpected query: ${sql}`);
   });
-  vi.spyOn(logger, "warn").mockImplementation(() => undefined as never);
-  vi.spyOn(logger, "error").mockImplementation(() => undefined as never);
+  vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+  vi.spyOn(logger, "error").mockImplementation(() => undefined);
 });
 
 // 18:30 in New York on Wednesday 21 October 2026 (EDT).

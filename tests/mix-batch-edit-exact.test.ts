@@ -5,6 +5,7 @@
  * that does not parse answers 400 instead of adding NaN to usedKg.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request, Response } from "express";
 
 const h = vi.hoisted(() => ({
   writes: [] as Array<[string, string, Record<string, unknown>]>,
@@ -99,31 +100,35 @@ vi.mock("../server/db", async () => {
 });
 
 import { registerFactoryMixBatchUpdateRoutes } from "../server/routes/factory/mix-batches/update";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+/** The part of Express's response the route under test writes to. */
+interface RecordingResponse {
+  set(field: string, value?: string | string[]): RecordingResponse;
+  status(code: number): RecordingResponse;
+  json(body: unknown): RecordingResponse;
+}
 
 async function patch(body: Record<string, unknown>) {
-  let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
-  registerFactoryMixBatchUpdateRoutes({
-    patch: (_path: string, ...chain: Array<typeof handler>) => {
-      handler = chain[chain.length - 1];
+  const handler = routeHandler(
+    appWithRoutes(registerFactoryMixBatchUpdateRoutes),
+    "PATCH /api/factory/mix-batches/:id"
+  );
+  const recorded: { statusCode: number; body: unknown } = { statusCode: 200, body: undefined };
+  const res: RecordingResponse = {
+    set: () => res,
+    status: (code) => {
+      recorded.statusCode = code;
+      return res;
     },
-  } as never);
-  const res = {
-    statusCode: 200,
-    body: undefined as unknown,
-    set(_key: string, _value: string) {
-      return this;
-    },
-    status(code: number) {
-      this.statusCode = code;
-      return this;
-    },
-    json(value: unknown) {
-      this.body = value;
-      return this;
+    json: (value) => {
+      recorded.body = value;
+      return res;
     },
   };
-  await handler({ session: { currentCompanyId: 7, userId: 1 }, params: { id: "1" }, headers: {}, body }, res);
-  return res;
+  const req: RequestDouble = { session: { currentCompanyId: 7, userId: "1" }, params: { id: "1" }, headers: {}, body };
+  await handler(req as Request, res as Response, () => undefined);
+  return recorded;
 }
 
 describe("mix batch edit", () => {

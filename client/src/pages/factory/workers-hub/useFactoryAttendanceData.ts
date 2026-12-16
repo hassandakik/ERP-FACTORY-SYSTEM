@@ -152,7 +152,7 @@ export function useFactoryAttendanceData() {
     onSuccess: () => {
       setApprovalOpen(false);
       setPendingApprovalRecords(null);
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: companyQueryKey("/api/factory/attendance", selectedCompany?.id, selectedDate),
       });
       toast({ title: "Attendance saved", description: `Saved for ${selectedDate}` });
@@ -231,7 +231,7 @@ export function useFactoryAttendanceData() {
       const { workers: rangeWorkers, attendance: rangeAttendance } = await res.json();
       const dates = generateDateRange(rangeStart, rangeEnd);
       if (mode === "excel") {
-        exportRangeExcel(rangeWorkers, rangeAttendance, dates, rangeStart, rangeEnd, lang);
+        void exportRangeExcel(rangeWorkers, rangeAttendance, dates, rangeStart, rangeEnd, lang);
       } else {
         // Print should only show active workers — inactive ones have no records
         // and would incorrectly default to "Present" for every day.

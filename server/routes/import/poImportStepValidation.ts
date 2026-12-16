@@ -6,6 +6,7 @@ import { collectPreviewItemErrors, findPreviewContainer } from "./po-import-prev
 import { applyExplicitImportCurrency } from "./poImportCurrency";
 import { validateFactoryDispatchPoImport } from "./factoryDispatchPoImportGuard";
 import { inspectFactoryTripPoReceipt } from "./factoryDispatchPoImportReceipt";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** Server-side validation, mandatory before import: supplier, preview rows, Factory trip and currency. */
 export async function poImportStepValidation({
@@ -37,7 +38,7 @@ export async function poImportStepValidation({
   }
 
   // Get all stock items for validation
-  const allStockItems = await storage.getAllStockItems(req.session.currentCompanyId!);
+  const allStockItems = await storage.getAllStockItems(getSessionCompanyId(req));
 
   // Validate all items in the preview. The validation endpoint reports a
   // missing container as an error and stops; this one used to walk straight
@@ -64,7 +65,7 @@ export async function poImportStepValidation({
     validationErrors.push(`Container charge ${charge} is not a number`);
   }
   validationErrors.push(
-    ...(await collectPreviewItemErrors(containerPreview.items, req.session.currentCompanyId!, allStockItems))
+    ...(await collectPreviewItemErrors(containerPreview.items, getSessionCompanyId(req), allStockItems))
   );
   // This guard is repeated on the import action itself. Never assume the
   // client called Validate, or trust previously-resolved stockItemId.

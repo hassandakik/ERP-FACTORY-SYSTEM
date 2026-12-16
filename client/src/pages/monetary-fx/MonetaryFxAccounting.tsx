@@ -60,9 +60,9 @@ export default function MonetaryFxAccounting() {
               variant="outline"
               className="w-full"
               onClick={() => {
-                rates.refetch();
-                valuation.refetch();
-                realized.refetch();
+                void rates.refetch();
+                void valuation.refetch();
+                void realized.refetch();
               }}
             >
               Refresh FX analysis

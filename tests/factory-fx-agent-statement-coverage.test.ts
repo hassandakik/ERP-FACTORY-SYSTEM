@@ -5,10 +5,12 @@
  * shown from the audit trail on request, and every refused date range, wallet
  * or inconsistent history.
  */
+import type { Stream } from "node:stream";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { defined } from "@shared/defined";
 
 const url = (id: number | string, ext = "") => `/api/factory/fx-agent-wallets/${id}/statement${ext}`;
 let seq = 0;
@@ -94,7 +96,7 @@ describe("FX agent EUR statement JSON", () => {
         totalEurOut: "60.000000",
         closingEur: "90.000000",
       });
-      expect(res.body.rows.map((r: any) => r.description)).toEqual([
+      expect(res.body.rows.map((r: { description: string }) => r.description)).toEqual([
         "USD converted to EUR",
         "EUR payment to Freight Payable",
         "EUR payment to Lyon Rags",
@@ -142,7 +144,7 @@ describe("FX agent EUR statement JSON", () => {
       expect(hidden.body.rows).toHaveLength(1);
       const shown = await w.agent.get(url(x.walletId)).query({ ...query, showDeleted: "true" });
       expect(shown.body.closingEur).toBe("40.000000");
-      expect(shown.body.rows.map((r: any) => [r.id, r.deleted])).toEqual([
+      expect(shown.body.rows.map((r: { id: number; deleted: boolean }) => [r.id, r.deleted])).toEqual([
         [expect.any(Number), false],
         [9001, true],
         [9002, true],
@@ -177,7 +179,7 @@ describe("FX agent EUR statement JSON", () => {
   });
 });
 
-const binary = (res: any, callback: (error: Error | null, body: Buffer) => void) => {
+const binary = (res: Stream, callback: (error: Error | null, body: Buffer) => void) => {
   const chunks: Buffer[] = [];
   res.on("data", (chunk: Buffer) => chunks.push(chunk));
   res.on("end", () => callback(null, Buffer.concat(chunks)));
@@ -212,7 +214,9 @@ describe("FX agent EUR statement downloads", () => {
       expect(pdf.headers["content-type"]).toBe("application/pdf");
       expect(pdf.headers["content-disposition"]).toContain("Agent_Paris_Co_EUR_Statement.pdf");
       expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
-      expect((pdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
+      expect(
+        defined((pdf.body as Buffer).toString("latin1").match(/\/Type \/Page\b/g), "PDF page markers").length
+      ).toBeGreaterThan(1);
 
       const xlsx = await w.agent
         .get(url(x.walletId, ".xlsx"))
@@ -223,7 +227,7 @@ describe("FX agent EUR statement downloads", () => {
       expect(xlsx.headers["content-disposition"]).toContain("_EUR_Statement.xlsx");
       const book = new ExcelJS.Workbook();
       await book.xlsx.load(xlsx.body);
-      const sheet = book.getWorksheet("EUR Ledger")!;
+      const sheet = defined(book.getWorksheet("EUR Ledger"), "EUR Ledger worksheet");
       expect(sheet.getCell("A3").value).toBe("Period: 2025-01-10 to 2025-12-31");
       const values = sheet.getSheetValues().map((row) => (Array.isArray(row) ? row.slice(1) : []));
       expect(values.some((row) => row[0] === "Opening Balance" || row[1] === "Opening Balance")).toBe(true);

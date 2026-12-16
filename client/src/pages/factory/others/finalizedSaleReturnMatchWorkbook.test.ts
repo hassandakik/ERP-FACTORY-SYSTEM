@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { buildFinalizedReturnMatchWorkbook } from "./finalizedSaleReturnMatchWorkbook";
@@ -32,9 +33,9 @@ describe("finalized customer return pre-apply Excel report", () => {
       ],
     });
 
-    const matched = workbook.getWorksheet("Matched Bales")!;
-    const issues = workbook.getWorksheet("Unmatched - Review")!;
-    const summary = workbook.getWorksheet("Quantity Summary")!;
+    const matched = defined(workbook.getWorksheet("Matched Bales"), "Matched Bales worksheet");
+    const issues = defined(workbook.getWorksheet("Unmatched - Review"), "Unmatched - Review worksheet");
+    const summary = defined(workbook.getWorksheet("Quantity Summary"), "Quantity Summary worksheet");
     expect(matched.rowCount).toBe(3);
     expect(matched.getRow(1).getCell(1).value).toBe("Ref Number");
     expect(matched.getRow(2).getCell(1).value).toBe("000012");
@@ -58,7 +59,7 @@ describe("finalized customer return pre-apply Excel report", () => {
       uploadedFile: "import.xlsx",
       rows: [{ reference: "=1+1", status: "matched", message: null, articleCode: "+123", productName: "@Bale" }],
     });
-    const sheet = workbook.getWorksheet("Matched Bales")!;
+    const sheet = defined(workbook.getWorksheet("Matched Bales"), "Matched Bales worksheet");
     expect(sheet.getRow(2).getCell(1).value).toBe("'=1+1");
     expect(sheet.getRow(2).getCell(2).value).toBe("'+123");
     expect(sheet.getRow(2).getCell(3).value).toBe("'@Bale");

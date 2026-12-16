@@ -6,6 +6,7 @@ import { TemplateError } from "../templateAccess";
 import { TemplateRepository } from "../automation-grant/templateRepository";
 import type { loadReadableRun } from "../automation-grant/runAccess";
 import type { DeliveryGrant, DeliveryRun } from "../automation-grant/deliveryAccess";
+import { defined } from "@shared/defined";
 
 type LoadedRun = Awaited<ReturnType<typeof loadReadableRun>>;
 const unavailable = (): never => {
@@ -21,7 +22,7 @@ async function lockDeliverySchedule(tx: DatabaseOrTransaction, loaded: LoadedRun
     .where(
       and(
         eq(reportSchedules.companyId, loaded.context.companyId),
-        eq(reportSchedules.id, original.scheduleId!),
+        eq(reportSchedules.id, defined(original.scheduleId, "scheduled run schedule id")),
         eq(reportSchedules.templateId, original.templateId)
       )
     )

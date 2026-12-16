@@ -86,7 +86,9 @@ export function useOffloadFormState(
       .then((data) => {
         if (data?.rate) setFreightFxRate(String(data.rate));
       })
-      .catch(() => {})
+      .catch(() => {
+        // No latest rate available: the user enters the freight FX rate manually.
+      })
       .finally(() => setFreightFxRateLoading(false));
   }, [freightCurrencyCode, freightFromContainer, setFreightFxRate, setFreightFxRateLoading]);
 
@@ -103,7 +105,9 @@ export function useOffloadFormState(
       .then((data) => {
         if (data?.rate) setOtherChargesFxRate(String(data.rate));
       })
-      .catch(() => {})
+      .catch(() => {
+        // No latest rate available: the user enters the other-charges FX rate manually.
+      })
       .finally(() => setOtherChargesFxRateLoading(false));
   }, [otherChargesCurrencyCode, otherChargesFromContainer, setOtherChargesFxRate, setOtherChargesFxRateLoading]);
 
@@ -134,7 +138,9 @@ export function useOffloadFormState(
           setCommissionFxEffectiveDate(data.date ?? null);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        // No latest rate available: the user enters the commission FX rate manually.
+      })
       .finally(() => setCommissionFxRateLoading(false));
   }, [
     containerCommissionCcy,

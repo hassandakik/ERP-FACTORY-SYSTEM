@@ -11,6 +11,7 @@ import { companyBusinessDate } from "../../services/accounting/companyBusinessDa
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { updatePosSale } from "../../services/pos/edit/updateSaleService";
 import { classifyGoldenCoastPosConfigurationError } from "../../services/pos/goldenCoastPosConfigurationError";
+import { getSessionUserId } from "../../lib/requestContext";
 
 /**
  * Body of a sale edit (PUT and the PATCH alias in vouchers/sales-update/sales.ts),
@@ -98,7 +99,7 @@ export async function handlePosSaleEdit(
     const result = await updatePosSale({
       voucherId,
       currentCompanyId: req.session.currentCompanyId,
-      userId: req.session.userId!,
+      userId: getSessionUserId(req),
       username: req.session.username || "unknown",
       userRole: req.user?.role,
       canSellNegativeStock: req.user?.canSellNegativeStock || false,

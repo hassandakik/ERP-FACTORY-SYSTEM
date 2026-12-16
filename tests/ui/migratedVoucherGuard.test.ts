@@ -10,7 +10,14 @@ import {
   isReadonlyMigratedVoucher,
   isVoucherMutationBlocked,
   voucherLockLabel,
+  type GuardedVoucher,
 } from "@/lib/migratedVoucherGuard";
+
+/** Callers can hand the guards a missing voucher at runtime even though the type says otherwise. */
+function nullish(value: null | undefined): GuardedVoucher {
+  const raw: unknown = value;
+  return raw as GuardedVoucher;
+}
 
 describe("isReadonlyMigratedVoucher", () => {
   it("flags vouchers with the read-only migration source module", () => {
@@ -31,8 +38,8 @@ describe("isReadonlyMigratedVoucher", () => {
   });
 
   it("is null/undefined safe", () => {
-    expect(isReadonlyMigratedVoucher(null as any)).toBe(false);
-    expect(isReadonlyMigratedVoucher(undefined as any)).toBe(false);
+    expect(isReadonlyMigratedVoucher(nullish(null))).toBe(false);
+    expect(isReadonlyMigratedVoucher(nullish(undefined))).toBe(false);
   });
 });
 
@@ -62,7 +69,7 @@ describe("isGoldenCoastProgrammeVoucher", () => {
     expect(isGoldenCoastProgrammeVoucher({ voucherNumber: "SAL-0001" })).toBe(false);
     expect(isGoldenCoastProgrammeVoucher({ voucherNumber: "X-GC-1" })).toBe(false);
     expect(isGoldenCoastProgrammeVoucher({})).toBe(false);
-    expect(isGoldenCoastProgrammeVoucher(null as any)).toBe(false);
+    expect(isGoldenCoastProgrammeVoucher(nullish(null))).toBe(false);
   });
 });
 

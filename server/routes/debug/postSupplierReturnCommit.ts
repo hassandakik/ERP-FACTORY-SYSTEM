@@ -17,8 +17,54 @@ import { ReturnError, type Candidate } from "./erpSupplierReturnCandidates";
 import type { Request } from "express";
 import type { DbTransaction } from "../../db";
 import type { readSupplierReturnCommitRequest } from "./readSupplierReturnCommitRequest";
+import { defined } from "@shared/defined";
 
 const movementAdapter = createDatabaseStockMovementAdapter();
+
+/**
+ * The return journal: debit the supplier, credit inventory, and post any gap
+ * between the two to the landed-cost variance account.
+ */
+function supplierReturnVoucherLines(input: {
+  supplierId: number;
+  financials: { supplierCredit: Decimal; inventoryValue: Decimal; varianceDebit: Decimal; varianceCredit: Decimal };
+  inventoryAccountId: number;
+  varianceAccountId: number;
+  note: string;
+}): Parameters<typeof postFactoryVoucherTx>[1]["lines"] {
+  const { supplierId, inventoryAccountId, varianceAccountId, note } = input;
+  const { supplierCredit, inventoryValue, varianceDebit, varianceCredit } = input.financials;
+  return [
+    {
+      supplierId,
+      debit: supplierCredit,
+      narration: `Supplier credit: ${note}`,
+    },
+    {
+      ledgerAccountId: inventoryAccountId,
+      credit: inventoryValue,
+      narration: `Inventory shipped back: ${note}`,
+    },
+    ...(varianceDebit.gt(0)
+      ? [
+          {
+            ledgerAccountId: varianceAccountId,
+            debit: varianceDebit,
+            narration: "Inventory relief above supplier purchase credit",
+          },
+        ]
+      : []),
+    ...(varianceCredit.gt(0)
+      ? [
+          {
+            ledgerAccountId: varianceAccountId,
+            credit: varianceCredit,
+            narration: "Supplier purchase credit above inventory relief",
+          },
+        ]
+      : []),
+  ];
+}
 
 export async function postSupplierReturnCommit(
   { companyId, body }: Pick<Awaited<ReturnType<typeof readSupplierReturnCommitRequest>>, "companyId" | "body">,
@@ -28,11 +74,12 @@ export async function postSupplierReturnCommit(
   parsedReturnDay: Date,
   requestedTotal: string | null
 ) {
+  const returnDate = defined(body.returnDate, "validated return date");
   const [batch] = resultRows<{ id: number }>(
     await tx.execute(sql`
           INSERT INTO erp_supplier_return_batches
             (company_id,request_key,return_date,file_name,reason,created_by_user_id,created_by_name)
-          VALUES (${companyId},${body.requestKey!},${body.returnDate!},${String(body.fileName ?? "").slice(0, 250)},
+          VALUES (${companyId},${defined(body.requestKey, "validated request key")},${returnDate},${String(body.fileName ?? "").slice(0, 250)},
             ${String(body.reason ?? "").slice(0, 1000)},${String(req.session.userId ?? "")},${String(req.session.username ?? "")})
           RETURNING id
         `)
@@ -69,7 +116,7 @@ export async function postSupplierReturnCommit(
               (batch_id,company_id,offload_item_id,offload_id,container_id,supplier_id,
                stock_item_id,location_id,article_code,item_name,quantity,supplier_credit_usd,inventory_reduction_usd)
             VALUES (${batch.id},${companyId},${source.offloadItemId},${source.offloadId},${source.containerId},
-              ${source.supplierId!},${source.stockItemId},${source.locationId},${source.code},${source.name},
+              ${defined(source.supplierId, "matched source supplier")},${source.stockItemId},${source.locationId},${source.code},${source.name},
               ${qty.toFixed(3)},0,0)
             RETURNING id
           `)
@@ -134,37 +181,18 @@ export async function postSupplierReturnCommit(
     const voucher = await postFactoryVoucherTx(tx, {
       companyId,
       voucherType: "Journal",
-      voucherDate: body.returnDate!,
+      voucherDate: returnDate,
       description: note,
       sourceModule: "ERP",
       source: { sourceType: "erp-supplier-return", sourceId: String(returnLine.id) },
       voucherNumber: `SUP-RETURN-${companyId}-${returnLine.id}`,
-      lines: [
-        { supplierId: source.supplierId!, debit: supplierCredit, narration: `Supplier credit: ${note}` },
-        {
-          ledgerAccountId: inventoryAccount.id,
-          credit: inventoryValue,
-          narration: `Inventory shipped back: ${note}`,
-        },
-        ...(varianceDebit.gt(0)
-          ? [
-              {
-                ledgerAccountId: varianceAccountId,
-                debit: varianceDebit,
-                narration: "Inventory relief above supplier purchase credit",
-              },
-            ]
-          : []),
-        ...(varianceCredit.gt(0)
-          ? [
-              {
-                ledgerAccountId: varianceAccountId,
-                credit: varianceCredit,
-                narration: "Supplier purchase credit above inventory relief",
-              },
-            ]
-          : []),
-      ],
+      lines: supplierReturnVoucherLines({
+        supplierId: defined(source.supplierId, "matched source supplier"),
+        financials: { supplierCredit, inventoryValue, varianceDebit, varianceCredit },
+        inventoryAccountId: inventoryAccount.id,
+        varianceAccountId,
+        note,
+      }),
     });
     await tx.execute(sql`
             UPDATE erp_supplier_return_lines

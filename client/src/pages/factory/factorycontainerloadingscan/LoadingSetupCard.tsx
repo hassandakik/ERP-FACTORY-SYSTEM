@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 const SETUP_TRIGGER_CLASS =
   "h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]";
@@ -177,7 +178,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
         {!orderId && model.canCreateLoading && (
           <Button
             className="h-12 w-full rounded-xl bg-blue-500 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-600 disabled:opacity-50"
-            onClick={model.handleStartLoading}
+            onClick={voidAsync(model.handleStartLoading)}
             disabled={
               !customerId ||
               !model.selectedLocationId ||

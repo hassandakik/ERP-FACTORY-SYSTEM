@@ -7,7 +7,6 @@ import { db, type DbTransaction } from "../../db";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
-import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import type { VoucherEntryInsertFields } from "../../services/accounting/account/accountingTypes";
 import { PostingValidationError, postBalancedVoucherTx } from "../../services/accounting/centralPostingEngine";
 import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
@@ -20,11 +19,12 @@ type CentralPaymentReceiptBody = Omit<
   BuildPaymentReceiptPostingInput,
   "companyId" | "voucherNumber" | "actor" | "resolveTarget"
 > & { optional?: unknown };
-import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { buildVoucherChangesForCreate, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import type { FactoryDaybookVoucherLike } from "../../services/accounting/daybookConvergence";
+import { startPostedVoucherFollowUps } from "./centralPaymentReceiptFollowUps";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const postingDependencies = createDatabasePostingDependencies();
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -195,7 +195,7 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
         const entrySnapshot = await snapshotVoucherEntries(posted.entries, tx);
         await logAudit(
           {
-            userId: userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "create",
@@ -217,21 +217,7 @@ async function createCentralPaymentReceipt(req: Request, res: Response, next: Ne
     if (!posted.replayed) {
       whatsapp = await paymentReceiptWhatsAppPrompt(companyId, posted.voucher.id, body, req.body.voucherType, "create");
 
-      triggerIntercompanyNotifications(
-        companyId,
-        posted.voucher.id,
-        posted.voucher.voucherNumber,
-        posted.voucher.voucherDate,
-        posted.voucher.totalAmount || "0",
-        posted.voucher.description,
-        posted.entries.map((entry) => entry.ledgerAccountId),
-        posted.voucher.voucherType
-      ).catch(() => {});
-
-      autoReallocateLoansAccounts(
-        companyId,
-        posted.entries.map((entry) => entry.ledgerAccountId)
-      ).catch(() => {});
+      startPostedVoucherFollowUps(companyId, posted);
     }
 
     logger.info("Central Payment/Receipt create succeeded", {

@@ -13,7 +13,6 @@ import { TableCell } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import type { BaleRow } from "../types";
 import { EMPTY_BALE } from "../utils";
 import { ImportModeChooser } from "./ImportModeChooser";
 import { ManualEntryCard } from "./ManualEntryCard";
@@ -154,7 +153,7 @@ export function BaleImport() {
       onRemove={(i) => setRows(rows.filter((_, idx) => idx !== i))}
       onChange={(i, field, value) => {
         const updated = [...rows];
-        (updated[i] as unknown as BaleRow & { [key: string]: string })[field] = value;
+        updated[i][field] = value;
         setRows(updated);
       }}
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.baleCode && r.weightKg))}

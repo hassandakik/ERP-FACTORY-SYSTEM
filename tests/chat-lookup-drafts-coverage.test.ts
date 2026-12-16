@@ -12,6 +12,7 @@ vi.mock("../server/chat/aiProviders", () => ({
   }),
 }));
 
+import type { AIProvider } from "../server/chat/aiProviders";
 import { buildLookupDrafts } from "../server/chat/lookupDrafts";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
@@ -105,7 +106,9 @@ async function seed(client: PoolClient): Promise<Seed> {
 
 async function run(message: string, companyId: number, ...responses: Array<string | Error>) {
   aiMock.responses = [...responses];
-  return buildLookupDrafts({ userMessage: message, companyId, selectedProvider: "openai" as never });
+  // "openai" is not an AIProvider name; the lookup must still answer.
+  const selectedProvider: string = "openai";
+  return buildLookupDrafts({ userMessage: message, companyId, selectedProvider: selectedProvider as AIProvider });
 }
 
 beforeEach(() => {

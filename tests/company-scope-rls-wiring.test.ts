@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolveDatabaseSsl } from "../server/lib/databaseSsl.mjs";
 import { runTenantIsolationProbes } from "../server/schema/verifyDatabaseSchema.mjs";
+import { defined } from "@shared/defined";
 
 /**
  * Company-scope RLS used to be applied at boot by server/companyScopeRlsBridge.mjs.
@@ -13,7 +14,7 @@ import { runTenantIsolationProbes } from "../server/schema/verifyDatabaseSchema.
  */
 describe("company-scope RLS startup wiring", () => {
   it("verifies company-scope RLS fails closed against PostgreSQL", async () => {
-    const connectionString = process.env.DATABASE_URL!;
+    const connectionString = defined(process.env.DATABASE_URL, "process.env.DATABASE_URL");
     const client = new Client({ connectionString, ssl: resolveDatabaseSsl(connectionString) });
     await client.connect();
     try {

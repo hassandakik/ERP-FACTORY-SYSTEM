@@ -147,7 +147,9 @@ export function OpeningStockImport() {
         description="Import opening stock by supplier with per-supplier currency and rate. Existing bale consumption will be auto-deducted via FIFO allocation."
         templateType="opening-raw-stock"
         onFileUpload={handleFileUpload}
-        onManual={() => {}}
+        onManual={() => {
+          // Opening stock has no manual-entry mode; only file import is supported.
+        }}
       />
     );
   }

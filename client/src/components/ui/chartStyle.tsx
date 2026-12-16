@@ -1,6 +1,7 @@
 // Extracted from ./chart.tsx
 import { SafeStyle } from "@/components/SafeStyle";
 import { THEMES, type ChartConfig } from "./chartContext";
+import { clientLog } from "@/lib/clientLog";
 
 /**
  * Allowlist for the dynamic fragments interpolated into chart CSS (the chart
@@ -28,7 +29,7 @@ const SAFE_CSS_COLOR_PATTERNS = [
 function sanitizeChartColor(color: string): string {
   if (SAFE_CSS_COLOR_PATTERNS.some((pattern) => pattern.test(color))) return color;
   if (import.meta.env.DEV) {
-    console.warn(`[ChartStyle] Rejected unsafe chart color value; falling back to transparent.`);
+    clientLog.warn(`[ChartStyle] Rejected unsafe chart color value; falling back to transparent.`);
   }
   return "transparent";
 }

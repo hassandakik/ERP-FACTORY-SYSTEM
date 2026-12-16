@@ -145,7 +145,7 @@ export async function loadLegacyRows(executor: Executor, companyId: number, lock
      ORDER BY v.id, ve.id
      ${lock ? sql`FOR UPDATE OF ve` : sql``}
   `);
-  return result.rows as unknown as LegacyRow[];
+  return result.rows;
 }
 
 export function targetOf(row: LegacyRow): string {

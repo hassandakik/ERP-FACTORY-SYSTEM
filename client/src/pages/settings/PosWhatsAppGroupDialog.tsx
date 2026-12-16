@@ -17,6 +17,7 @@ import type { RefetchOptions } from "@tanstack/query-core";
 import type { QueryObserverResult } from "@tanstack/query-core";
 import type { WaChat } from "@/pages/settings/PosWhatsAppSectionInstanceStateBadge";
 import type { usePosWhatsAppSectionState } from "./usePosWhatsAppSectionState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PosWhatsAppGroupDialog({
   dialogOpen,
@@ -78,7 +79,7 @@ export function PosWhatsAppGroupDialog({
           <Button
             size="icon"
             variant="ghost"
-            onClick={() => refetchChats()}
+            onClick={voidAsync(() => refetchChats())}
             disabled={chatsLoading}
             data-testid="button-refresh-chats"
             title="Refresh groups"

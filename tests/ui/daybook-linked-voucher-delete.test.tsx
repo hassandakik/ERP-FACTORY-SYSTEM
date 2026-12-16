@@ -39,8 +39,17 @@ function deleteVoucher(id: number) {
   const { result } = renderHook(
     () =>
       useDaybookDeleteMutation({
-        recordChanges: { allowed: true, reason: null } as never,
-        voucherToDelete: { id, voucherType: "Journal", voucherNumber: `J-${id}` } as never,
+        recordChanges: { allowed: true, isCreateOnly: false, reason: null, canCreate: () => true },
+        voucherToDelete: {
+          id,
+          voucherType: "Journal",
+          voucherNumber: `J-${id}`,
+          voucherDate: "2026-11-01",
+          description: null,
+          totalAmount: "0",
+          optional: false,
+          createdAt: "2026-11-01T00:00:00Z",
+        },
         companyId: 4,
         refreshBalances: vi.fn(),
         toast,

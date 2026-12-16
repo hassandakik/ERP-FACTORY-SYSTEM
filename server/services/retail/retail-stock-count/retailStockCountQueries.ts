@@ -25,6 +25,7 @@ import {
   type RetailStockCountHistoryHeaders,
 } from "@shared/retailStockCountHistoryHeaders";
 import { parseHeaderOperand } from "@shared/columnHeaderConditions";
+import { defined } from "@shared/defined";
 
 /** Read-only retail stock-count queries: session detail, session list and variance report. */
 
@@ -182,7 +183,9 @@ function historyPredicate(
     else if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
     else if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
     else if (condition.operator === "between")
-      parts.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
+      parts.push(
+        sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, defined(condition.end, "between filter end"))}`
+      );
   }
   return parts.length ? and(...parts) : undefined;
 }
@@ -191,9 +194,7 @@ const baseStockCountWhere = (companyId: number, filters: RetailStockCountFilters
   and(
     eq(retailStockCountSessions.companyId, companyId),
     filters.locationId ? eq(retailStockCountSessions.locationId, filters.locationId) : undefined,
-    filters.allowedLocationIds
-      ? inArray(retailStockCountSessions.locationId, filters.allowedLocationIds)
-      : undefined,
+    filters.allowedLocationIds ? inArray(retailStockCountSessions.locationId, filters.allowedLocationIds) : undefined,
     filters.status ? eq(retailStockCountSessions.status, filters.status) : undefined,
     filters.from ? sql`${retailStockCountSessions.createdAt} >= ${filters.from}` : undefined,
     filters.to ? sql`${retailStockCountSessions.createdAt} < ${filters.to}` : undefined

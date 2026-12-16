@@ -12,6 +12,7 @@ import { assertIndependentReportTransaction } from "../source-engine/sourceEngin
 import { ARCHIVE_LIMITS as L } from "@shared/reportBuilder/archiveCommands";
 import { parsePrivateReportKey, type PrivateArchiveStore } from "../automation-grant/privateReportStore";
 import { TemplateError } from "../templateAccess";
+import { defined } from "@shared/defined";
 export interface ArchiveMaintenanceGrant {
   actorId: string;
   canMaintainArchive(companyId: number): Promise<boolean>;
@@ -179,7 +180,7 @@ export async function sweepExpiredReportArtifacts(
       result.failed++;
     }
   }
-  if (rows.length > L.batch) result.next = page.at(-1)!.id;
+  if (rows.length > L.batch) result.next = defined(page.at(-1), "last retention candidate").id;
   return result;
 }
 /** Orphans are reported, never automatically removed. Object write may precede

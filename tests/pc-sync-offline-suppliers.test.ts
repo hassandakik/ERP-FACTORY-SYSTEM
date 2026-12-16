@@ -32,6 +32,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcsupp_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -240,7 +241,7 @@ describe("PC offline suppliers: in the cloud", () => {
     );
     expect(() => editEnvelope(5, {})).toThrow("PHASE9_SUPPLIER_UPDATE_EVIDENCE_INVALID");
     expect(() =>
-      editEnvelope(5, { code: { before: "A", after: "B" } } as unknown as Phase9SupplierUpdateEvidence["changes"])
+      editEnvelope(5, { code: { before: "A", after: "B" } } as Phase9SupplierUpdateEvidence["changes"])
     ).toThrow("PHASE9_SUPPLIER_UPDATE_EVIDENCE_INVALID");
   });
 });
@@ -254,11 +255,11 @@ describe("PC offline suppliers: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_supplier_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_supplier_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_supplier_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_supplier_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -272,8 +273,7 @@ describe("PC offline suppliers: on the PC", () => {
   it("records a create and an edit in their own transactions, and refuses a stock group or code edit", async () => {
     const pcDb = drizzle(local, { schema });
     const pcActor = { userId: "pc-user", username: "pc.clerk" };
-    const tx = (run: (t: DbTransaction) => Promise<unknown>) =>
-      pcDb.transaction((t) => run(t as unknown as DbTransaction));
+    const tx = (run: (t: DbTransaction) => Promise<unknown>) => pcDb.transaction((t) => run(t));
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
       const created = (await tx(async (t) => {
@@ -349,10 +349,15 @@ describe("PC offline suppliers: on the PC", () => {
     const unrelated = await add("pending", "voucher.purchase.v1", { entries: [{ supplierId: 42 }] });
 
     // A merge is offered for a held supplier too; a discard refuses its dependents.
-    await expect(resolveConflict(local, null as never, purchase, "approve", { mergeInto: 5 })).rejects.toMatchObject({
+    await expect(
+      resolveConflict(local, null, purchase, "approve", {
+        // outbox.mjs is JavaScript: its `mergeInto = null` default is inferred as null-only.
+        mergeInto: 5 as number | null,
+      } as Parameters<typeof resolveConflict>[4])
+    ).rejects.toMatchObject({
       code: "PC_SYNC_CONFLICT_NOT_FOUND",
     });
-    expect(await resolveConflict(local, null as never, held, "discard")).toEqual({
+    expect(await resolveConflict(local, null, held, "discard")).toEqual({
       discarded: true,
       dependentsRefused: 1,
     });

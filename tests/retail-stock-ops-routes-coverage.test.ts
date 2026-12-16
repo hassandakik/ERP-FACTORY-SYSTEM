@@ -70,7 +70,10 @@ describe("retail stock lookup", () => {
   it("names the brand and does not find another company's barcode", () =>
     withFactoryWorld(async (w) => {
       const { variant } = await retailVariant(w, { brand: true });
-      const [{ barcode }] = await w.q(`SELECT barcode FROM retail_product_variants WHERE id = $1`, [variant]);
+      const [{ barcode }] = await w.q<{ barcode: string }>(
+        `SELECT barcode FROM retail_product_variants WHERE id = $1`,
+        [variant]
+      );
       expect((await lookup(w, { barcode })).body.brand).toBe("Acme");
       const other = await otherCompany(w);
       await retailVariant(w, { companyId: other, barcode: `${w.tag}FOREIGN` });

@@ -67,7 +67,7 @@ describe("columnHeaderWhere", () => {
 
   it("matches nothing for operators a kind does not support", () => {
     expect(where({ filters: {}, conditions: { name: { operator: "gt", value: "a" } } }).text).toBe("FALSE");
-    expect(where({ filters: {}, conditions: { qty: { operator: "nope" as never, value: "1" } } }).text).toBe("FALSE");
+    expect(where({ filters: {}, conditions: { qty: { operator: "contains", value: "1" } } }).text).toBe("FALSE");
   });
 
   it("casts number and date comparisons and ranges", () => {

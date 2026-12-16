@@ -10,6 +10,7 @@ import { formatDailyNum, formatHistoryTime } from "./utils";
 import type { GroupRow } from "@/pages/stockentryhistory/types";
 import type { useStockEntryHistoryModel } from "./StockEntryHistoryModel";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockEntryHistoryWorkerEntries({
   workerGroup,
@@ -67,11 +68,11 @@ export function StockEntryHistoryWorkerEntries({
                     editingDateKey={seh.editingDateKey}
                     setEditingDateKey={seh.setEditingDateKey}
                     formatDisplayDate={seh.formatDisplayDate}
-                    onSave={(newDate) =>
+                    onSave={voidAsync((newDate) =>
                       applyToGroup(group, "No bales found", (ids) =>
                         seh.updateDateMutation.mutate({ ids, stockEntryDate: newDate })
                       )
-                    }
+                    )}
                   />
                 </StopRowActivation>
               ),
@@ -114,11 +115,11 @@ export function StockEntryHistoryWorkerEntries({
                     label="Reassign"
                     testId={`select-assign-worker-${groupKey(group)}`}
                     className="h-6 w-36 text-xs"
-                    onAssign={(workerId) =>
+                    onAssign={voidAsync((workerId) =>
                       applyToGroup(group, "Could not find any bales for this group.", (baleIds) =>
                         seh.bulkAssignMutation.mutate({ baleIds, workerId })
                       )
-                    }
+                    )}
                   />
                 </StopRowActivation>
               ),

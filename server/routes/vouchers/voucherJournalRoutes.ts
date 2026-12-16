@@ -24,7 +24,10 @@ import {
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
 import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { normalizeVoucherEntryAmounts } from "../../services/accounting/currencyAmounts";
-import { isVoucherAccountType, voucherEntryAccountLink } from "../../services/accounting/voucher/voucherEntryAccountLink";
+import {
+  isVoucherAccountType,
+  voucherEntryAccountLink,
+} from "../../services/accounting/voucher/voucherEntryAccountLink";
 import { journalBaseTotal, journalRate, journalTotals, syncJournalToOrderCharge } from "./syncJournalToOrderCharge";
 import { registerVoucherJournalCreateRoutes } from "./registerVoucherJournalCreateRoutes";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
@@ -32,6 +35,7 @@ import { PostingValidationError } from "../../services/accounting/centralPosting
 import { validateJournalVoucherEdit } from "./validateJournalVoucherEdit";
 import { sendRequestRefusal } from "../../lib/requestRefusal";
 import { sendIntercompanyTransferLegRefusal } from "../../services/accounting/intercompanyTransferLegGuard";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** The journal form body; the central update layer (updateActiveJournal.ts) also reads clientRequestId. */
 const updateJournalInput = {
@@ -43,6 +47,21 @@ const updateJournalInput = {
 export function registerVoucherJournalRoutes(app: Express) {
   registerVoucherJournalCreateRoutes(app);
   registerVoucherJournalEditRoutes(app);
+}
+
+// Only a posted Kwacha voucher locks its currency and rate on edit; the
+// existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
+function journalEditCurrency(
+  priorVoucher: { currency: string | null; exchangeRate: string | null },
+  currency: string | null | undefined,
+  exchangeRate: string | number | null | undefined
+) {
+  const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
+  const vCurrencyPatch = priorIsZmw ? "ZMW" : (currency as string | undefined) || "USD";
+  const vRateRawPatch = priorIsZmw
+    ? String(priorVoucher.exchangeRate)
+    : (exchangeRate as string | number | undefined) || null;
+  return { vCurrencyPatch, vRateRawPatch };
 }
 
 function registerVoucherJournalEditRoutes(app: Express) {
@@ -70,13 +89,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
           mainAccountTypePatch,
           priorVoucher,
         } = await validateJournalVoucherEdit({ userId: _uid, companyId: _cid, idParam: req.params.id, body: req.body });
-        // Only a posted Kwacha voucher locks its currency and rate on edit; the
-        // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
-        const priorIsZmw = String(priorVoucher.currency || "USD").toUpperCase() === "ZMW";
-        const vCurrencyPatch = priorIsZmw ? "ZMW" : (currency as string | undefined) || "USD";
-        const vRateRawPatch = priorIsZmw
-          ? String(priorVoucher.exchangeRate)
-          : (exchangeRate as string | number | undefined) || null;
+        const { vCurrencyPatch, vRateRawPatch } = journalEditCurrency(priorVoucher, currency, exchangeRate);
         const cfaPerUsdPatch = journalRate(vCurrencyPatch, vRateRawPatch);
 
         // Calculate total debits and credits in transaction currency
@@ -90,6 +103,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
         // vouchers.totalAmount stores the historical base (USD) amount.
         const baseTotalMaxPatch = journalBaseTotal(vCurrencyPatch, totals, cfaPerUsdPatch);
 
+        const companyId = getSessionCompanyId(req);
         // Use database transaction for atomic operation
         const result = await db.transaction(async (tx) => {
           // Verify voucher exists and belongs to current company
@@ -199,14 +213,14 @@ function registerVoucherJournalEditRoutes(app: Express) {
           // lines, apply the new), and the edit is audited with the full
           // before/after snapshot before it commits.
           if (!existingVoucher.optional) {
-            await syncEmployeeBalancesFromEntries(oldEntries, req.session.currentCompanyId!, true, tx);
+            await syncEmployeeBalancesFromEntries(oldEntries, companyId, true, tx);
           }
           if (!updatedVoucher.optional) {
-            await syncEmployeeBalancesFromEntries(insertedEntries, req.session.currentCompanyId!, false, tx);
+            await syncEmployeeBalancesFromEntries(insertedEntries, companyId, false, tx);
           }
           // Sync order charges: a customer line + a CR ledger line matching a charge
           // on one of their orders updates that charge, in this transaction.
-          await syncJournalToOrderCharge(tx, req.session.currentCompanyId!, insertedEntries, voucherId);
+          await syncJournalToOrderCharge(tx, companyId, insertedEntries, voucherId);
           const audited = await recordVoucherEditAuditTx(tx, {
             voucherId,
             before: editContext.before,
@@ -234,7 +248,7 @@ function registerVoucherJournalEditRoutes(app: Express) {
         };
         try {
           waJournalPatch = await checkVoucherWhatsAppPrompt({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate,
             preferred: mainAccountIdPatch

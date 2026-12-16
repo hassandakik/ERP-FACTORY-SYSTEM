@@ -46,7 +46,7 @@ export const profitAndLossTypesSql = () =>
     sql`, `
   );
 
-export interface IncomeExpenseBalanceRow {
+export type IncomeExpenseBalanceRow = {
   id: number;
   name: string;
   account_type: string;
@@ -54,7 +54,7 @@ export interface IncomeExpenseBalanceRow {
   opening_balance_side: string | null;
   deleted: boolean;
   activity: string;
-}
+};
 
 /** The date an entry counts on: its effective date when set, else its voucher date (wave 12). */
 export const ACCOUNTING_DATE = sql`COALESCE(v.effective_date, v.voucher_date)`;
@@ -72,7 +72,7 @@ export async function incomeExpenseBalanceThroughTx(
   companyId: number,
   throughDate: string
 ): Promise<IncomeExpenseBalanceRow[]> {
-  const result = await tx.execute(sql`
+  const result = await tx.execute<IncomeExpenseBalanceRow>(sql`
     SELECT la.id, la.name, la.account_type, la.opening_balance::text AS opening_balance, la.opening_balance_side,
            (la.deleted_at IS NOT NULL) AS deleted,
            COALESCE((
@@ -90,7 +90,7 @@ export async function incomeExpenseBalanceThroughTx(
       AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
     ORDER BY la.id
   `);
-  return result.rows as unknown as IncomeExpenseBalanceRow[];
+  return result.rows;
 }
 
 /**
@@ -104,7 +104,7 @@ async function incomeExpenseActivityTx(
   periodStartDate: string,
   periodEndDate: string
 ): Promise<IncomeExpenseBalanceRow[]> {
-  const result = await tx.execute(sql`
+  const result = await tx.execute<IncomeExpenseBalanceRow>(sql`
     SELECT la.id, la.name, la.account_type, la.opening_balance::text AS opening_balance, la.opening_balance_side,
            (la.deleted_at IS NOT NULL) AS deleted,
            COALESCE((
@@ -122,7 +122,7 @@ async function incomeExpenseActivityTx(
       AND LOWER(TRIM(la.account_type)) IN (${profitAndLossTypesSql()})
     ORDER BY la.id
   `);
-  return result.rows as unknown as IncomeExpenseBalanceRow[];
+  return result.rows;
 }
 
 /**

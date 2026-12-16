@@ -1,12 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { getTableColumns } from "drizzle-orm";
+import { PgInsertBuilder } from "drizzle-orm/pg-core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { intercompanyAuditEvents, stockCategories, stockItemCodeAliases, stockItems } from "@shared/schema";
-import type { DbTransaction } from "../server/db";
 import { sourceStockIds } from "../server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata";
 import {
   groupHistoricalStockConflicts,
   historicalStockAssignments,
 } from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
 import { planScopedHistoricalStock } from "../server/services/intercompany/payment-core/planScopedHistoricalStock";
+import { transactionOver } from "./helpers/fakeClientTransaction";
+import { defined } from "@shared/defined";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const original = (id: number, companyId: number, name: string, stockGroupId: number) => ({
   id,
@@ -67,35 +74,29 @@ describe("source-qualified Properties stock identity", () => {
   });
   it("hands off a zero-opening Properties item and one append-only proof, without creating a scan alias", async () => {
     const a = {
-      ...planScopedHistoricalStock(input, 10, claims()).get(53)!,
+      ...defined(planScopedHistoricalStock(input, 10, claims()).get(53), "planScopedHistoricalStock.get(53)"),
       group: null,
       category: "Verified category",
     };
-    const writes: Array<{ table: unknown; data: Record<string, unknown> }> = [];
-    let created: Record<string, unknown> | undefined;
-    const scopeStatements: unknown[] = [];
-    const tx = {
-      // The real transaction company-scope guard pins app.current_company_id.
-      execute: async (statement: unknown) => {
-        scopeStatements.push(statement);
-        return { rows: [] };
-      },
-      select: () => ({
-        from: (table: unknown) => ({
-          where: () => {
-            const pending = Promise.resolve([] as unknown[]);
-            return Object.assign(pending, { for: async () => (table === stockItems && created ? [created] : []) });
-          },
-        }),
-      }),
-      insert: (table: unknown) => ({
-        values: (data: Record<string, unknown>) => {
-          writes.push({ table, data });
-          if (table === stockItems) created = { ...data, id: 987, deletedAt: null };
-          return { returning: async () => [{ id: table === stockItems ? 987 : 45 }] };
-        },
-      }),
-    } as unknown as DbTransaction;
+    // A real transaction over a fake client: drizzle renders every statement;
+    // the spies record what the code under test asked for.
+    const tx = await transactionOver((text) => {
+      if (/^insert into "stock_categories"/.test(text)) return { rows: [[45]] };
+      if (/^insert into "stock_items"/.test(text)) return { rows: [[987]] };
+      if (/from "stock_items" .* for update$/.test(text)) {
+        const created = writes().find((row) => row.table === stockItems)?.data;
+        if (!created) return { rows: [] };
+        const stored: Record<string, unknown> = { ...created, id: 987, deletedAt: null };
+        return { rows: [Object.keys(getTableColumns(stockItems)).map((column) => stored[column] ?? null)] };
+      }
+      return { rows: [] };
+    });
+    // The real transaction company-scope guard pins app.current_company_id.
+    const execute = vi.spyOn(tx, "execute");
+    const insert = vi.spyOn(tx, "insert");
+    const values = vi.spyOn(PgInsertBuilder.prototype, "values");
+    // Each insert names its table and is followed by its values.
+    const writes = () => insert.mock.calls.map(([table], index) => ({ table, data: values.mock.calls[index]?.[0] }));
     const cache = {
       created: new Map<string, number>(),
       groups: new Map<string, number>(),
@@ -107,11 +108,12 @@ describe("source-qualified Properties stock identity", () => {
         [67, 987],
       ])
     );
+    const scopeStatements = execute.mock.calls.map(([statement]) => statement);
     expect(scopeStatements.length).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(scopeStatements[0])).toContain("app.current_company_id");
     expect(JSON.stringify(scopeStatements[0])).toContain('"10"');
-    expect(writes.filter((row) => row.table === stockCategories)).toHaveLength(1);
-    expect(writes.filter((row) => row.table === stockItems)).toEqual([
+    expect(writes().filter((row) => row.table === stockCategories)).toHaveLength(1);
+    expect(writes().filter((row) => row.table === stockItems)).toEqual([
       {
         table: stockItems,
         data: expect.objectContaining({
@@ -124,8 +126,8 @@ describe("source-qualified Properties stock identity", () => {
         }),
       },
     ]);
-    expect(writes.filter((row) => row.table === stockItemCodeAliases)).toEqual([]);
-    expect(writes.filter((row) => row.table === intercompanyAuditEvents)).toEqual([
+    expect(writes().filter((row) => row.table === stockItemCodeAliases)).toEqual([]);
+    expect(writes().filter((row) => row.table === intercompanyAuditEvents)).toEqual([
       {
         table: intercompanyAuditEvents,
         data: expect.objectContaining({

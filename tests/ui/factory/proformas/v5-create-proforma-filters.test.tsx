@@ -2,6 +2,7 @@
  * V5 Create Proforma stock view: the product filters, the catalogue / agreed
  * price shortcuts, keyboard movement between quantities and the phone layout.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { chooseOption } from "./factoryProformasPage";
 import { openCreate, tile, typeQty } from "./v5ProformaPage";
@@ -9,7 +10,9 @@ import { openCreate, tile, typeQty } from "./v5ProformaPage";
 const shownRows = () =>
   screen
     .queryAllByTestId(/^row-v5-create-/)
-    .map((row) => row.getAttribute("data-testid")!.replace("row-v5-create-", ""));
+    .map((row) =>
+      defined(row.getAttribute("data-testid"), "row.getAttribute('data-testid')").replace("row-v5-create-", "")
+    );
 
 describe("V5 Create Proforma stock view", () => {
   it("narrows the products with the stock filters", async () => {

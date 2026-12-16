@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 vi.mock("../server/auth", () => ({
   requireAuth: (_req: Request, _res: Response, next: NextFunction) => next(),
@@ -30,8 +31,14 @@ vi.mock("../server/services/screenWatchAuditService", () => ({
 const { registerScreenFeedTransportHardening, resetScreenFeedTransportHardeningForTests } =
   await import("../server/routes/screenFeedTransportHardening");
 const { registerScreenFeedRoutes } = await import("../server/routes/screenFeedRoutes");
-const { screenFeedCursorStore, screenFeedFailureStore, screenFeedStore, screenFeedStoreKey, watcherPollStore } =
-  await import("../server/screenFeedStore");
+const {
+  LEGACY_SCREEN_FEED_TAB_ID,
+  screenFeedCursorStore,
+  screenFeedFailureStore,
+  screenFeedStore,
+  screenFeedStoreKey,
+  watcherPollStore,
+} = await import("../server/screenFeedStore");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
   await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 
@@ -43,12 +50,14 @@ const FRAME_KEY = screenFeedStoreKey(WATCHED_USER_ID, undefined);
 function appForWatcher() {
   const app = express();
   app.use((req, _res, next) => {
-    (req as Request & { session: Record<string, unknown> }).session = {
-      userId: "1",
-      username: "watcher",
-      currentRole: "Manager",
-      currentCompanyId: 1,
-    };
+    Object.assign(req, {
+      session: {
+        userId: "1",
+        username: "watcher",
+        currentRole: "Manager",
+        currentCompanyId: 1,
+      },
+    });
     next();
   });
   registerScreenFeedTransportHardening(app);
@@ -62,6 +71,7 @@ function seedFrame() {
     username: "employee",
     dataUrl: "data:image/jpeg;base64,AAAABBBB",
     capturedAt: new Date("2026-09-16T12:00:00.000Z"),
+    tabId: LEGACY_SCREEN_FEED_TAB_ID,
     clicks: [],
     cursor: null,
   });
@@ -118,7 +128,7 @@ describe("screen feed conditional polling", () => {
 
     const initial = await request(app).get(`/api/screen-feed/${WATCHED_USER_ID}`);
     screenFeedStore.set(FRAME_KEY, {
-      ...screenFeedStore.get(FRAME_KEY)!,
+      ...defined(screenFeedStore.get(FRAME_KEY), "screenFeedStore.get(FRAME_KEY)"),
       dataUrl: "data:image/jpeg;base64,CCCCDDDD",
       capturedAt: new Date("2026-09-16T12:00:01.000Z"),
     });
@@ -140,7 +150,7 @@ describe("screen feed transport hardening", () => {
     const app = express();
     app.use(express.json({ limit: "5mb" }));
     app.use((req, _res, next) => {
-      (req as Request & { session: Record<string, unknown> }).session = { userId: "producer-1" };
+      Object.assign(req, { session: { userId: "producer-1" } });
       next();
     });
     registerScreenFeedTransportHardening(app);

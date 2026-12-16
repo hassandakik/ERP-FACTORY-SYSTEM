@@ -8,9 +8,10 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Company } from "@/contexts/CompanyContext";
 
 const state = vi.hoisted(() => ({
-  company: {} as Record<string, unknown>,
+  company: {} as Partial<Company>,
   reportOptions: vi.fn(),
   stockAdjustmentNet: undefined as number | undefined,
   gcPayable: 0,
@@ -22,8 +23,8 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
     return {
-      accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
-      clearDates: () => {},
+      accountOrder: { canArrange: false, arranging: false, setArranging: () => undefined, isSaving: false },
+      clearDates: () => undefined,
       data: {
         income: { total: 0, accounts: [] },
         forUsTotal: 100,
@@ -31,11 +32,18 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
         netPosition: 60 - state.gcPayable,
         stockAdjustmentNet: state.stockAdjustmentNet,
         forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
-        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }, ...(state.gcPayable ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }] : [])] },
+        onUs: {
+          accounts: [
+            { name: "Customer liability", category: "Customers", value: 40 },
+            ...(state.gcPayable
+              ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }]
+              : []),
+          ],
+        },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
-      downloadExcel: () => {},
+      downloadExcel: () => undefined,
       error: null,
       formatAmount: (value: number) => String(value),
       fromDate: state.fromDate,
@@ -44,11 +52,11 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       isLoading: false,
       orderActions: undefined,
       parseLocalDate: () => undefined,
-      refetch: () => {},
-      selectFrom: () => {},
-      selectTo: () => {},
+      refetch: () => undefined,
+      selectFrom: () => undefined,
+      selectTo: () => undefined,
       selectedCompany: state.company,
-      setFxHistorySide: () => {},
+      setFxHistorySide: () => undefined,
       toDate: state.toDate,
     };
   },
@@ -67,10 +75,16 @@ import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
 
 // A spy on the real context module (no vi.mock) supplies the selected company.
-vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
+vi.spyOn(companyContext, "useCompany").mockImplementation(
+  () => ({ selectedCompany: state.company }) as ReturnType<typeof companyContext.useCompany>
+);
 
 vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
-  () => ({ formatAmount: String, formatHistoricalBaseAmount: String }) as never
+  () =>
+    ({
+      formatAmount: (value: number) => String(value),
+      formatHistoricalBaseAmount: (value: unknown) => String(value),
+    }) as ReturnType<typeof currencyContext.useCurrencyContext>
 );
 
 afterEach(() => {
@@ -82,7 +96,7 @@ afterEach(() => {
   state.toDate = undefined;
 });
 
-function show(company: Record<string, unknown>, me: Record<string, unknown>) {
+function show(company: Partial<Company>, me: Record<string, unknown>) {
   state.company = company;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(["/api/auth/me"], { id: "u1", ...me });
@@ -203,13 +217,24 @@ describe("Net Position details visibility", () => {
   it("reads the selected period for another ERP company, including zero profit", async () => {
     state.fromDate = "2026-12-01";
     state.toDate = "2026-12-08";
-    const fetch = vi.fn((url: string) => Promise.resolve(Response.json(url.includes("/indirect-expenses") ? { accounts: [], total: 0 } : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } })));
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          url.includes("/indirect-expenses")
+            ? { accounts: [], total: 0 }
+            : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }
+        )
+      )
+    );
     vi.stubGlobal("fetch", fetch);
     show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
     fireEvent.click(screen.getByText("Reconcile profit to Net Position"));
     const sales = await screen.findByTestId("erp-net-position-sales-profit");
     expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
-    const url = new URL(String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]), "https://erp.test");
+    const url = new URL(
+      String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]),
+      "https://erp.test"
+    );
     expect(url.searchParams.get("startDate")).toBe("2026-12-01");
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });
@@ -298,7 +323,8 @@ describe("Net Position details visibility", () => {
     expect(equity()).not.toBeNull();
     cleanup();
 
-    for (const companyType of ["erp", "factory", undefined]) {
+    const companyTypes: (Company["companyType"] | undefined)[] = ["erp", "factory", undefined];
+    for (const companyType of companyTypes) {
       show({ id: 1, role: "Admin", companyType }, { role: "Admin" });
       expect(equity(), String(companyType)).toBeNull();
       if (companyType !== "erp") expect(screen.queryByTestId("erp-net-position-sales-profit")).toBeNull();

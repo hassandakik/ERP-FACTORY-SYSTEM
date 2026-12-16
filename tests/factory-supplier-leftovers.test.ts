@@ -39,35 +39,42 @@ import { registerPosSaleDeleteRoutes } from "../server/routes/factory/employee-p
 import { registerHistoricalSupplierReferenceRoutes } from "../server/routes/accounts/historicalSupplierReferenceRoutes";
 import { registerImportCycleBalanceRoutes } from "../server/routes/import-cycle/balance";
 import { serveAccountListForCompany } from "../server/routes/accounts/all";
+import express, { type Request, type Response } from "express";
+import { registeredRoutes, type RequestDouble } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 const PREFIX = "w14b";
 const today = new Date().toISOString().slice(0, 10);
 
-type Handler = (req: unknown, res: unknown, next?: () => unknown) => Promise<unknown> | unknown;
-const routes = new Map<string, Handler[]>();
-const fakeApp = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: unknown, ...handlers: Handler[]) => {
-        if (typeof path === "string") routes.set(`${method.toUpperCase()} ${path}`, handlers);
-      },
-  }
-) as never;
+const fakeApp = express();
 
 let factoryId: number;
 let parentId: number;
 let childId: number;
 let requestSeq = 0;
 
-async function call(route: string, req: Record<string, any>, companyId = factoryId) {
-  const handlers = routes.get(route);
+type CallRequest = {
+  body?: Record<string, unknown>;
+  params?: Record<string, string>;
+  query?: Record<string, unknown>;
+  session?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+type CallBody = {
+  id: number;
+  message?: string;
+  container: { id: number };
+  rawStock: { id: number; commissionSupplierId: number };
+  transactions: Array<{ voucherNumber: string }>;
+};
+
+async function call(route: string, req: CallRequest, companyId = factoryId) {
+  const handlers = registeredRoutes(fakeApp).get(route);
   if (!handlers) throw new Error(`route not registered: ${route}`);
   const [method, path] = route.split(" ");
   let statusCode = 200;
-  let body: any;
-  const res: Record<string, any> = {
+  let body: unknown;
+  const double: Pick<Response, "status" | "json" | "set" | "setHeader"> = {
     status(code: number) {
       statusCode = code;
       return res;
@@ -79,6 +86,7 @@ async function call(route: string, req: Record<string, any>, companyId = factory
     set: () => res,
     setHeader: () => res,
   };
+  const res = double as Response;
   const headers: Record<string, string> = { "x-client-date": today };
   requestSeq += 1;
   const request = {
@@ -95,16 +103,18 @@ async function call(route: string, req: Record<string, any>, companyId = factory
   };
   for (const [index, handler] of handlers.entries()) {
     let next = false;
-    await handler(request, res, () => {
+    await handler(request as Request, res, () => {
       next = true;
     });
     if (index < handlers.length - 1 && !next) break;
   }
-  return { statusCode, body };
+  return { statusCode, body: body as CallBody };
 }
 
-const one = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows[0] as T;
-const all = async <T = any>(text: string, values: unknown[] = []) => (await pool.query(text, values)).rows as T[];
+const one = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows[0] as T;
+const all = async <T = { id: number }>(text: string, values: unknown[] = []) =>
+  (await pool.query(text, values)).rows as T[];
 
 async function commissionJournal(containerId: number) {
   const header = await one<{ id: number; currency: string }>(
@@ -138,7 +148,10 @@ async function factoryMemo(supplierId: number) {
 
 async function outsideJournalCheck() {
   const report = await runAccountingIntegrityDiagnostic(factoryId);
-  return report.checks.find((c) => c.key === "factory_commission_outside_container_journal")!;
+  return defined(
+    report.checks.find((c) => c.key === "factory_commission_outside_container_journal"),
+    "report.checks entry with key === factory_commission_outside_container_journal"
+  );
 }
 
 async function cleanup(id: number) {
@@ -242,8 +255,8 @@ describe("commission held on raw-stock rows", () => {
     const commissionSupplierId = created.body.rawStock.commissionSupplierId as number;
     expect(commissionSupplierId).toBeGreaterThan(0);
 
-    const posted = await commissionJournal(containerId);
-    expect(posted!.lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
+    const posted = defined(await commissionJournal(containerId), "posted");
+    expect(posted.lines.map((l) => [l.code, l.supplier, l.d, l.c])).toEqual([
       ["FACTORY_IMPORT_COST", null, "300.00", "0.00"],
       [null, commissionSupplierId, "0.00", "300.00"],
     ]);
@@ -257,7 +270,9 @@ describe("commission held on raw-stock rows", () => {
     });
     expect(edited.statusCode).toBe(200);
     expect(await commissionVouchers(containerId)).toHaveLength(1);
-    expect((await commissionJournal(containerId))!.lines.map((l) => l.c)).toEqual(["0.00", "450.00"]);
+    expect(
+      defined(await commissionJournal(containerId), "(await commissionJournal(containerId))").lines.map((l) => l.c)
+    ).toEqual(["0.00", "450.00"]);
 
     const deleted = await call("DELETE /api/factory/raw-stock/opening-balance/:id", {
       params: { id: String(rawStockId) },
@@ -281,7 +296,7 @@ describe("commission held on raw-stock rows", () => {
     expect(created.statusCode).toBe(200);
     const posted = await commissionJournal(created.body.container.id);
     expect(posted?.currency).toBe("EUR");
-    expect(posted!.lines.map((l) => [l.d, l.c])).toEqual([
+    expect(defined(posted, "posted").lines.map((l) => [l.d, l.c])).toEqual([
       ["110.00", "0.00"],
       ["0.00", "110.00"],
     ]);
@@ -314,7 +329,9 @@ describe("commission held on raw-stock rows", () => {
 
     // Writing the commission (here: the journal sync every writer calls) brings it into the ledger.
     await db.transaction((tx) => syncContainerCommissionJournalTx(tx, factoryId, container.id));
-    expect((await commissionJournal(container.id))!.lines.map((l) => l.c)).toEqual(["0.00", "75.00"]);
+    expect(
+      defined(await commissionJournal(container.id), "(await commissionJournal(container.id))").lines.map((l) => l.c)
+    ).toEqual(["0.00", "75.00"]);
     expect((await factoryMemo(supplier.id)).filter((l) => l.source === "factoryRawStockCommission")).toEqual([]);
   });
 
@@ -417,10 +434,10 @@ describe("factory POS void", () => {
       message: undefined,
     });
     const rows = () =>
-      all(`SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`, [
-        factoryId,
-        sale.body.id,
-      ]);
+      all<{ reference_type: string }>(
+        `SELECT reference_type FROM customer_balances WHERE company_id = $1 AND reference_id = $2 ORDER BY id`,
+        [factoryId, sale.body.id]
+      );
     expect((await rows()).map((r) => r.reference_type)).toEqual(["FACTORY_POS_SALE", "FACTORY_POS_DEPOSIT"]);
 
     const voided = await call("DELETE /api/factory/pos/sales/:id", { params: { id: String(sale.body.id) } });
@@ -510,7 +527,10 @@ describe("ERP suppliers on the posting-company rule", () => {
   };
 
   it("unified ledger: the engine's lines and opening per company, whatever the global parent setting", async () => {
-    const engine = await getSupplierBalanceForContext((await storage.getSupplierById(ownSupplier))!, childId);
+    const engine = await getSupplierBalanceForContext(
+      defined(await storage.getSupplierById(ownSupplier), "(await storage.getSupplierById(ownSupplier))"),
+      childId
+    );
     expect(engine.balance).toBe(140);
     for (const globalParent of [parentId, childId]) {
       const rows = await withGlobalParent(globalParent, () =>
@@ -520,7 +540,7 @@ describe("ERP suppliers on the posting-company rule", () => {
         ["opening", "-", 0, 100],
         ["voucher", `${PREFIX}-V1`, 40, 140],
       ]);
-      expect(rows.at(-1)!.balance).toBe(engine.balance);
+      expect(defined(rows.at(-1), "rows.at(-1)").balance).toBe(engine.balance);
     }
     // With a start date the opening carries the earlier lines (the engine's period opening).
     const later = await buildUnifiedSupplierLedger({
@@ -585,17 +605,17 @@ describe("ERP suppliers on the posting-company rule", () => {
   });
 
   it("accounts/all lists a child company's idle suppliers and the suppliers it posted to", async () => {
-    let body: { accounts: Array<Record<string, any>> } = { accounts: [] };
-    const res = {
+    let body: { accounts: Array<Record<string, unknown>> } = { accounts: [] };
+    const double: Pick<Response, "status" | "json"> = {
       status: () => res,
       json: (value: typeof body) => {
         body = value;
         return res;
       },
     };
-    await withGlobalParent(parentId, () =>
-      serveAccountListForCompany({ query: {}, headers: { "x-client-date": today } } as never, res as never, childId)
-    );
+    const res = double as Response;
+    const request: RequestDouble = { query: {}, headers: { "x-client-date": today } };
+    await withGlobalParent(parentId, () => serveAccountListForCompany(request as Request, res, childId));
     const suppliers = body.accounts.filter((a) => a.type === "supplier");
     const byId = new Map(suppliers.map((a) => [a.accountId, a]));
     expect(byId.get(ownSupplier)).toMatchObject({ balance: "140.00", openingBalance: 100, openingBalanceSide: "Cr" });

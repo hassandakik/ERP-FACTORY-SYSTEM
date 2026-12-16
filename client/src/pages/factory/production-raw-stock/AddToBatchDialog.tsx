@@ -104,26 +104,11 @@ export function AddToBatchDialog({
         </DialogHeader>
         <div className="space-y-4">
           {isNoSourcePreset && (
-            <div className="space-y-2">
-              <Label>Source Supplier</Label>
-              <Select value={selectedSupplierId} onValueChange={handleSupplierChange}>
-                <SelectTrigger {...labelled("Source Supplier", "select-add-to-batch-supplier")}>
-                  <SelectValue placeholder="Select supplier..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {supplierOptions.map((r) => (
-                    <SelectItem key={r.supplierId!} value={r.supplierId!.toString()}>
-                      {r.supplierName} — {formatNumber(parseFloat(r.freeKg || "0"))} kg free
-                    </SelectItem>
-                  ))}
-                  {supplierOptions.length === 0 && (
-                    <SelectItem value="__none__" disabled>
-                      No free stock available
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+            <SourceSupplierSelect
+              supplierOptions={supplierOptions}
+              selectedSupplierId={selectedSupplierId}
+              handleSupplierChange={handleSupplierChange}
+            />
           )}
           <TargetBatchSelect {...{ activeBatches, addToBatchTargetId, setAddToBatchTargetId }} />
           <div className="space-y-2">
@@ -192,6 +177,42 @@ function TargetBatchSelect({
           {activeBatches.length === 0 && (
             <SelectItem value="__none__" disabled>
               No active batches
+            </SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function SourceSupplierSelect({
+  supplierOptions,
+  selectedSupplierId,
+  handleSupplierChange,
+}: {
+  supplierOptions: RawStockRow[];
+  selectedSupplierId: string;
+  handleSupplierChange: (val: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>Source Supplier</Label>
+      <Select value={selectedSupplierId} onValueChange={handleSupplierChange}>
+        <SelectTrigger {...labelled("Source Supplier", "select-add-to-batch-supplier")}>
+          <SelectValue placeholder="Select supplier..." />
+        </SelectTrigger>
+        <SelectContent>
+          {supplierOptions.map(
+            (r) =>
+              r.supplierId != null && (
+                <SelectItem key={r.supplierId} value={r.supplierId.toString()}>
+                  {r.supplierName} — {formatNumber(parseFloat(r.freeKg || "0"))} kg free
+                </SelectItem>
+              )
+          )}
+          {supplierOptions.length === 0 && (
+            <SelectItem value="__none__" disabled>
+              No free stock available
             </SelectItem>
           )}
         </SelectContent>

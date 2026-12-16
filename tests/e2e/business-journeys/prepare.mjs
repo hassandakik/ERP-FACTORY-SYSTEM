@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 
 import bcrypt from "bcryptjs";
 import pg from "pg";
+import { printLine, printError } from "../cliOutput.mjs";
 
 const databaseUrl = process.env.DATABASE_URL || "";
 const username = process.env.ERP_JOURNEYS_USERNAME || "";
@@ -27,7 +28,7 @@ const password = process.env.ERP_JOURNEYS_PASSWORD || "";
 const outputDir = path.resolve("artifacts/business-journeys");
 
 function fail(message) {
-  console.error(`Business journeys fixture failed: ${message}`);
+  printError(`Business journeys fixture failed: ${message}`);
   process.exit(1);
 }
 
@@ -53,7 +54,7 @@ const currencyAudit = JSON.parse(audit);
 if (currencyAudit.missingScopes.length || !currencyAudit.filesScanned)
   fail("currency scan has incomplete source scopes");
 await fs.writeFile(path.join(outputDir, "currency-source-audit.json"), audit);
-console.log(
+printLine(
   `Currency inventory: ${currencyAudit.filesScanned} source files, ${currencyAudit.candidateCount} review candidates, ${currencyAudit.exportCandidates} export candidates`
 );
 // Preserve the actual full-checkout inventory so source-bound security findings
@@ -201,7 +202,7 @@ try {
   };
   await fs.mkdir(outputDir, { recursive: true });
   await fs.writeFile(path.join(outputDir, "fixture.json"), `${JSON.stringify(fixture, null, 2)}\n`);
-  console.log(JSON.stringify({ status: fixture.status }));
+  printLine(JSON.stringify({ status: fixture.status }));
 } catch (error) {
   await client.query("ROLLBACK").catch(() => undefined);
   fail(error instanceof Error ? error.message : String(error));

@@ -22,6 +22,70 @@ import {
   type MixBatchCostSourceRow,
 } from "./mixBatchCostExportGroupDailySupplierCosts";
 
+type CompiledBatchRow = ReturnType<typeof compileRows>[number];
+
+function addSourceDetailRow(sourceDetails: ExcelJS.Worksheet, source: MixBatchCostSourceRow, batch: CompiledBatchRow) {
+  const kg = numeric(source.weightKg);
+  const cost = numeric(source.totalCost);
+  const row = sourceDetails.addRow([
+    excelDate(batch.date),
+    batch.code,
+    textValue(source.supplierName || "Unassigned supplier"),
+    textValue(source.categoryName || "Uncategorized"),
+    textValue(source.containerNumber || ""),
+    kg,
+    null,
+    cost,
+    source.sourceBatchId ?? "",
+    kg <= 0 || cost <= 0 ? "CHECK SOURCE COST" : !source.supplierId && !source.sourceBatchId ? "CHECK SUPPLIER" : "",
+  ]);
+  row.getCell(7).value = { formula: `IFERROR(H${row.number}/F${row.number},0)`, result: kg > 0 ? cost / kg : 0 };
+  row.getCell(1).numFmt = "dd mmm yyyy";
+  row.getCell(6).numFmt = KG_FMT;
+  row.getCell(7).numFmt = RATE_FMT;
+  row.getCell(8).numFmt = USD_FMT;
+}
+
+/** Every supplier / container contribution of the original batches, with review flags. */
+function fillSourceDetailsSheet(
+  sourceDetails: ExcelJS.Worksheet,
+  rows: CompiledBatchRow[],
+  sources: MixBatchCostSourceRow[]
+) {
+  const batchById = new Map(rows.map((row) => [row.id, row]));
+  const validSources = sources.flatMap((source) => {
+    const batch = batchById.get(Number(source.mixBatchId));
+    return batch ? [{ source, batch }] : [];
+  });
+  banner(
+    sourceDetails,
+    "MIX BATCH SOURCE DETAILS",
+    "Every supplier / container contribution · historical recorded USD values · original batches only",
+    "J"
+  );
+  header(sourceDetails, [
+    "Date",
+    "Batch",
+    "Supplier / source",
+    "Category",
+    "Container",
+    "KG",
+    "Recorded $/KG",
+    "Cost USD",
+    "Source batch ID",
+    "Review",
+  ]);
+  [18, 24, 37, 26, 22, 19, 20, 23, 19, 25].forEach((width, i) => {
+    sourceDetails.getColumn(i + 1).width = width;
+  });
+  for (const { source, batch } of validSources) addSourceDetailRow(sourceDetails, source, batch);
+  styleData(sourceDetails, sourceDetails.rowCount, 10);
+  for (let r = 5; r <= sourceDetails.rowCount; r++) {
+    for (const c of [2, 3, 4, 5, 10]) sourceDetails.getRow(r).getCell(c).alignment = { horizontal: "left" };
+    if (sourceDetails.getCell(`J${r}`).value) sourceDetails.getCell(`J${r}`).fill = color(ALERT);
+  }
+}
+
 export async function createMixBatchCostAnalysisWorkbook(
   batches: MixBatchRow[],
   requestedMonth: string,
@@ -127,56 +191,7 @@ export async function createMixBatchCostAnalysisWorkbook(
   const sourceCost = `'Mix Batch Details'!$F$5:$F$${sourceEnd}`;
   const sourceReview = `'Mix Batch Details'!$I$5:$I$${sourceEnd}`;
 
-  const batchById = new Map(rows.map((row) => [row.id, row]));
-  const validSources = sources.filter((source) => batchById.has(Number(source.mixBatchId)));
-  banner(
-    sourceDetails,
-    "MIX BATCH SOURCE DETAILS",
-    "Every supplier / container contribution · historical recorded USD values · original batches only",
-    "J"
-  );
-  header(sourceDetails, [
-    "Date",
-    "Batch",
-    "Supplier / source",
-    "Category",
-    "Container",
-    "KG",
-    "Recorded $/KG",
-    "Cost USD",
-    "Source batch ID",
-    "Review",
-  ]);
-  [18, 24, 37, 26, 22, 19, 20, 23, 19, 25].forEach((width, i) => {
-    sourceDetails.getColumn(i + 1).width = width;
-  });
-  for (const source of validSources) {
-    const batch = batchById.get(Number(source.mixBatchId))!;
-    const kg = numeric(source.weightKg);
-    const cost = numeric(source.totalCost);
-    const row = sourceDetails.addRow([
-      excelDate(batch.date),
-      batch.code,
-      textValue(source.supplierName || "Unassigned supplier"),
-      textValue(source.categoryName || "Uncategorized"),
-      textValue(source.containerNumber || ""),
-      kg,
-      null,
-      cost,
-      source.sourceBatchId ?? "",
-      kg <= 0 || cost <= 0 ? "CHECK SOURCE COST" : !source.supplierId && !source.sourceBatchId ? "CHECK SUPPLIER" : "",
-    ]);
-    row.getCell(7).value = { formula: `IFERROR(H${row.number}/F${row.number},0)`, result: kg > 0 ? cost / kg : 0 };
-    row.getCell(1).numFmt = "dd mmm yyyy";
-    row.getCell(6).numFmt = KG_FMT;
-    row.getCell(7).numFmt = RATE_FMT;
-    row.getCell(8).numFmt = USD_FMT;
-  }
-  styleData(sourceDetails, sourceDetails.rowCount, 10);
-  for (let r = 5; r <= sourceDetails.rowCount; r++) {
-    for (const c of [2, 3, 4, 5, 10]) sourceDetails.getRow(r).getCell(c).alignment = { horizontal: "left" };
-    if (sourceDetails.getCell(`J${r}`).value) sourceDetails.getCell(`J${r}`).fill = color(ALERT);
-  }
+  fillSourceDetailsSheet(sourceDetails, rows, sources);
 
   banner(
     bySupplier,

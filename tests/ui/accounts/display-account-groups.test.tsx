@@ -2,6 +2,7 @@
  * Account Groups: the display-only grouping of ledger accounts. Changes are a
  * staged draft until "Save for all users" sends the whole layout.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -64,7 +65,10 @@ describe("Account Groups", () => {
     await page.user.click(screen.getByRole("button", { name: /Save for all users/ }));
     await waitFor(() => expect(page.sent("PUT", LAYOUT)).toHaveLength(1));
     const nodes = (page.sent("PUT", LAYOUT)[0] as { nodes: Array<Record<string, unknown>> }).nodes;
-    const mansa = nodes.find((n) => n.name === "MANSA")!;
+    const mansa = defined(
+      nodes.find((n) => n.name === "MANSA"),
+      "nodes.find((n) => n.name === 'MANSA')"
+    );
     expect(mansa).toMatchObject({ type: "group", parentKey: null, order: 3 });
     expect(nodes.find((n) => n.key === "ledger:9")).toMatchObject({ parentKey: mansa.key });
     expect(nodes.some((n) => n.key === "ledger:404")).toBe(false);

@@ -121,7 +121,7 @@ export function useFactoryShippingContainersData({
     mutationFn: ({ id, markWaSent }: { id: number; markWaSent?: boolean }) =>
       apiRequest("POST", `${LIST_KEY}/${id}/done`, { markWhatsappSent: markWaSent }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Marked as done" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
@@ -130,7 +130,7 @@ export function useFactoryShippingContainersData({
   const restoreMutation = useMutation({
     mutationFn: (id: number) => apiRequest("POST", `${LIST_KEY}/${id}/restore`, {}),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Restored to active" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Failed", description: e.message, variant: "destructive" }),
@@ -139,7 +139,7 @@ export function useFactoryShippingContainersData({
   const deleteRowMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `${LIST_KEY}/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Container record deleted" });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
@@ -161,7 +161,7 @@ export function useFactoryShippingContainersData({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
       toast({ title: "Shipping invoice uploaded" });
       setShippingInvoiceUploadingId(null);
     },

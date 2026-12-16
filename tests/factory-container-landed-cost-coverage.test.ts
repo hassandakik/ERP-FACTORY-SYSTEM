@@ -36,7 +36,7 @@ const cfa = (patch: Record<string, unknown> = {}) =>
     dutyStatus: "NONE",
     dutyAmount: "0",
     ...patch,
-  }) as unknown as Container;
+  }) as Container;
 
 const charge = (
   amount: string,

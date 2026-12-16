@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 type Handler = (response: FakeResponse) => Promise<void>;
 type FakeResponse = { url: () => string; json: () => Promise<unknown> };
@@ -317,13 +318,14 @@ describe("scrapeTracking", () => {
   });
 
   it("waits for data that arrives after navigation", async () => {
-    let emitLater: ((r: FakeResponse) => Promise<void>) | null = null;
+    const later: { emit?: (r: FakeResponse) => Promise<void> } = {};
     h.pageScript = async (emit: (r: FakeResponse) => Promise<void>) => {
-      emitLater = emit;
+      later.emit = emit;
     };
     const pending = scraper.scrapeTracking("MSKU1234567");
     await vi.advanceTimersByTimeAsync(3_000);
-    await emitLater!(json("https://parcelsapp.com/api/v2/shipment", { shipments: [{ trackingId: "MSKU1234567" }] }));
+    const emit = defined(later.emit, "late shipment emitter");
+    await emit(json("https://parcelsapp.com/api/v2/shipment", { shipments: [{ trackingId: "MSKU1234567" }] }));
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(pending).resolves.toMatchObject({ success: true });
   });

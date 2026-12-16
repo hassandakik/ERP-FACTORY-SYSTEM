@@ -12,6 +12,15 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 const DAY = "2026-03-02";
 const range = { startDate: DAY, endDate: DAY };
 
+/** A factory daybook list row as the daybook route answers it. */
+interface DaybookRow {
+  id: number;
+  referenceId: number | null;
+  description: string;
+  currencyCode: string;
+  txType: string;
+}
+
 async function customerOrder(w: FactoryWorld, total: string) {
   const customerId = await w.one(
     `INSERT INTO customers (company_id, code, legal_name) VALUES ($1, $2, 'Daybook Customer') RETURNING id`,
@@ -103,26 +112,26 @@ describe("factory daybook list", () => {
 
       const res = await w.agent.get("/api/factory/daybook").query(range);
       expect(res.status).toBe(200);
-      const real = res.body.find((r: any) => r.referenceId === live && r.id > 0);
+      const real = res.body.find((r: DaybookRow) => r.referenceId === live && r.id > 0);
       expect(real).toMatchObject({
         description: "Payment live text",
         amountCurrency: "80",
         amountUsd: "4",
         optional: true,
       });
-      expect(res.body.some((r: any) => r.referenceId === gone)).toBe(false);
-      expect(res.body.find((r: any) => r.id === -synthetic)).toMatchObject({
+      expect(res.body.some((r: DaybookRow) => r.referenceId === gone)).toBe(false);
+      expect(res.body.find((r: DaybookRow) => r.id === -synthetic)).toMatchObject({
         txType: "JOURNAL",
         amountUsd: "9.5",
         createdBy: null,
       });
-      expect(res.body.some((r: any) => r.description === "Sales live text")).toBe(false);
+      expect(res.body.some((r: DaybookRow) => r.description === "Sales live text")).toBe(false);
 
       const journals = await w.agent.get("/api/factory/daybook").query({ ...range, txType: "JOURNAL" });
-      expect(journals.body.map((r: any) => r.id)).toEqual([-synthetic]);
+      expect(journals.body.map((r: DaybookRow) => r.id)).toEqual([-synthetic]);
       const zmw = await w.agent.get("/api/factory/daybook").query({ ...range, currencyCode: "ZMW" });
-      expect(zmw.body.every((r: any) => r.id > 0 || r.currencyCode === "ZMW")).toBe(true);
-      expect(zmw.body.some((r: any) => r.id === -synthetic)).toBe(false);
+      expect(zmw.body.every((r: DaybookRow) => r.id > 0 || r.currencyCode === "ZMW")).toBe(true);
+      expect(zmw.body.some((r: DaybookRow) => r.id === -synthetic)).toBe(false);
       const nonVoucher = await w.agent.get("/api/factory/daybook").query({ ...range, txType: "INVOICE" });
       expect(nonVoucher.body).toEqual([]);
       const outside = await w.agent
@@ -131,7 +140,7 @@ describe("factory daybook list", () => {
       expect(outside.body).toEqual([]);
       // No range at all means today only.
       const today = await w.agent.get("/api/factory/daybook");
-      expect(today.body.some((r: any) => r.referenceId === live)).toBe(false);
+      expect(today.body.some((r: DaybookRow) => r.referenceId === live)).toBe(false);
     });
   });
 
@@ -167,13 +176,13 @@ describe("factory daybook list", () => {
 
       const res = await w.agent.get("/api/factory/daybook").query(range);
       expect(res.status).toBe(200);
-      const ids = res.body.map((r: any) => r.id);
+      const ids = res.body.map((r: DaybookRow) => r.id);
       // Production is a live bale projection (#3477): stored BALE_STOCK_ENTRY snapshots are never listed.
       expect(ids).not.toContain(stock);
       expect(ids).not.toContain(broken);
       expect(ids).toContain(newer);
       expect(ids).not.toContain(older);
-      expect(res.body.filter((r: any) => r.txType === "INVOICE")).toHaveLength(1);
+      expect(res.body.filter((r: DaybookRow) => r.txType === "INVOICE")).toHaveLength(1);
     });
   });
 
@@ -254,10 +263,10 @@ describe("factory daybook list", () => {
       const res = await w.agent.get("/api/factory/daybook").query({ ...range, currencyCode: "ALL" });
       expect(res.status).toBe(200);
       const all = await w.agent.get("/api/factory/daybook").query(range);
-      expect(all.body.find((r: any) => r.id === offload).description).toBe(
+      expect(all.body.find((r: DaybookRow) => r.id === offload).description).toBe(
         "Offloaded container MSKU1 - Rag Mill: 100 kg"
       );
-      expect(all.body.find((r: any) => r.id === -bare)).toMatchObject({
+      expect(all.body.find((r: DaybookRow) => r.id === -bare)).toMatchObject({
         description: expect.stringMatching(/^Receipt voucher #/),
         currencyCode: "USD",
         fxRateToUsd: "1",
@@ -265,7 +274,7 @@ describe("factory daybook list", () => {
         effectiveDate: DAY,
       });
       // Stored BALE_STOCK_ENTRY snapshots are replaced by the live bale projection (#3477).
-      const listed = all.body.map((r: any) => r.id);
+      const listed = all.body.map((r: DaybookRow) => r.id);
       expect(listed).not.toContain(zeroStock);
       expect(listed).not.toContain(noBales);
     });
@@ -286,7 +295,7 @@ describe("factory daybook list", () => {
       );
       const res = await w.agent.get("/api/factory/daybook").query({ startDate: "", endDate: "" });
       expect(res.status).toBe(200);
-      expect(res.body.map((r: any) => r.referenceId)).toEqual([late, middle, early]);
+      expect(res.body.map((r: DaybookRow) => r.referenceId)).toEqual([late, middle, early]);
       const bad = await w.agent.get("/api/factory/daybook").query({ startDate: "not-a-date", endDate: DAY });
       expect(bad.status).toBe(500);
     });
@@ -308,8 +317,8 @@ describe("factory daybook list", () => {
       await entry(w, { txType: "PAYMENT", ref: nobody, table: "vouchers", by: null });
       const res = await w.agent.get("/api/factory/daybook").query(range);
       expect(res.status).toBe(200);
-      expect(res.body.map((r: any) => r.referenceId).sort()).toEqual([mine, nobody].sort());
-      expect(res.body.every((r: any) => r.id > 0)).toBe(true);
+      expect(res.body.map((r: DaybookRow) => r.referenceId).sort()).toEqual([mine, nobody].sort());
+      expect(res.body.every((r: DaybookRow) => r.id > 0)).toBe(true);
     });
   });
 });

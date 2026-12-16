@@ -17,12 +17,37 @@ import type { DbTransaction } from "../../db";
 import type { loadCancellableTrade } from "./loadCancellableTrade";
 import { type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 
+function replayedCancellation(
+  fresh: typeof intercompanyTrades.$inferSelect,
+  oldCancel: typeof intercompanyTradeCancellations.$inferSelect,
+  input: CancelIntercompanyTradeInput,
+  fingerprint: string
+) {
+  if (
+    fresh.state !== "canceled" ||
+    oldCancel.requestKey !== input.requestKey ||
+    oldCancel.requestFingerprint !== fingerprint
+  ) {
+    rejectEdit("Already canceled with different evidence. No second reversal is permitted", "IC_CANCEL_REPLAY");
+  }
+  return {
+    done: true as const,
+    value: {
+      tradeId: input.tradeId,
+      canceled: true,
+      replayed: true,
+      cancellationId: oldCancel.id,
+      releasedCredit: oldCancel.releasedCredit,
+    },
+  };
+}
+
 export async function lockAndReleaseCancelledTrade(
   { trade, fingerprint }: Pick<Awaited<ReturnType<typeof loadCancellableTrade>>, "trade" | "fingerprint">,
   tx: DbTransaction,
   input: CancelIntercompanyTradeInput,
   actor: EditIdentity,
-  historicalCancellationRehearsal=false
+  historicalCancellationRehearsal = false
 ) {
   // Same source-company lock order as import, edits, shared invoices and Phase 4 cash.
   await tx.execute(sql`SELECT pg_advisory_xact_lock(${INTERCOMPANY_PAYMENT_LOCK_NAMESPACE}, ${trade.sourceCompanyId})`);
@@ -36,31 +61,18 @@ export async function lockAndReleaseCancelledTrade(
     .select()
     .from(intercompanyTradeCancellations)
     .where(eq(intercompanyTradeCancellations.tradeId, input.tradeId));
-  if (oldCancel) {
-    if (
-      fresh.state !== "canceled" ||
-      oldCancel.requestKey !== input.requestKey ||
-      oldCancel.requestFingerprint !== fingerprint
-    ) {
-      rejectEdit("Already canceled with different evidence. No second reversal is permitted", "IC_CANCEL_REPLAY");
-    }
-    return {
-      done: true as const,
-      value: {
-        tradeId: input.tradeId,
-        canceled: true,
-        replayed: true,
-        cancellationId: oldCancel.id,
-        releasedCredit: oldCancel.releasedCredit,
-      },
-    };
-  }
+  if (oldCancel) return replayedCancellation(fresh, oldCancel, input, fingerprint);
   if (fresh.state !== "active" || fresh.version !== input.expectedVersion) {
     rejectEdit("Trade changed or is no longer active; refresh before cancellation", "IC_CANCEL_STALE");
   }
   const data = await loadTradeTx(tx, input.tradeId, false);
-  if(data.originKind==="historical-po"&&(!historicalCancellationRehearsal||process.env.NODE_ENV!=="test")) rejectEdit("Historical PO cancellation requires coordinated migration reconciliation", "IC_HISTORICAL_LIFECYCLE_HELD");
-  if(historicalCancellationRehearsal&&data.originKind!=="historical-po")rejectEdit("Historical cancellation requires historical conversion evidence");
+  if (data.originKind === "historical-po" && (!historicalCancellationRehearsal || process.env.NODE_ENV !== "test"))
+    rejectEdit(
+      "Historical PO cancellation requires coordinated migration reconciliation",
+      "IC_HISTORICAL_LIFECYCLE_HELD"
+    );
+  if (historicalCancellationRehearsal && data.originKind !== "historical-po")
+    rejectEdit("Historical cancellation requires historical conversion evidence");
   requireUnreceived(data);
   const [received] = await tx
     .select({ id: intercompanyDestinationReceipts.id })
@@ -113,9 +125,15 @@ export async function lockAndReleaseCancelledTrade(
     rejectEdit("No shared external invoice applies to this container", "IC_CANCEL_SHARED_CHARGE", 422);
   }
 
-  const accountingBasis=data.originKind==="historical-po"?await assertHistoricalReceiptAccountingTx(tx,data,input.postingDate):"git" as const;
-  const destinationBasisAccountId=accountingBasis==="historical-periodic"?data.historicalReceiptBasis!.accountId:data.policy.destinationGitAccountId;
-  if(!destinationBasisAccountId)rejectEdit("Destination accounting basis missing");
+  const accountingBasis =
+    data.originKind === "historical-po"
+      ? await assertHistoricalReceiptAccountingTx(tx, data, input.postingDate)
+      : ("git" as const);
+  const destinationBasisAccountId =
+    accountingBasis === "historical-periodic"
+      ? data.historicalReceiptBasis?.accountId
+      : data.policy.destinationGitAccountId;
+  if (!destinationBasisAccountId) rejectEdit("Destination accounting basis missing");
   const amount = cents(data.imported.confirmedLandedCost ?? "0");
   if (!amount.gt(0)) rejectEdit("Original landed cost is not verified");
   // Return every confirmed PO allocation to exactly the original payment

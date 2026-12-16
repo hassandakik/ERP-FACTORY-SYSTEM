@@ -70,7 +70,7 @@ type RequestWithValidated = Request & { [VALIDATED]?: Partial<Record<Location, u
 export function assertStrictSchema(schema: z.ZodType, where: string, seen = new Set<unknown>()): void {
   if (seen.has(schema)) return;
   seen.add(schema);
-  const def = (schema as unknown as { _zod: { def: Record<string, unknown> & { type: string } } })._zod.def;
+  const def = schema._zod.def as Record<string, unknown> & { type: string };
   const recurse = (child: unknown, suffix: string) => {
     if (child) assertStrictSchema(child as z.ZodType, `${where}${suffix}`, seen);
   };
@@ -175,10 +175,16 @@ export interface ValidateRequestOptions {
   code?: string;
 }
 
+/** The middleware `validateRequest` returns, tagged with what it checks. */
+export type ValidatedRequestHandler<S extends RequestSchemas> = RequestHandler & {
+  [VALIDATED_LOCATIONS]: Location[];
+  [VALIDATED_SCHEMAS]: S;
+};
+
 export function validateRequest<S extends RequestSchemas>(
   schemas: S,
   options: ValidateRequestOptions = {}
-): RequestHandler {
+): ValidatedRequestHandler<S> {
   if (!LOCATIONS.some((location) => schemas[location])) {
     throw new Error("validateRequest: declare at least one of body, params or query.");
   }
@@ -194,7 +200,7 @@ export function validateRequest<S extends RequestSchemas>(
     for (const location of LOCATIONS) {
       const schema = schemas[location];
       if (!schema) continue;
-      const result = schema.safeParse((req as unknown as Record<Location, unknown>)[location]);
+      const result = schema.safeParse(req[location]);
       if (result.success) {
         parsed[location] = result.data;
       } else {

@@ -89,9 +89,9 @@ export function useFactoryFinancialSnapshotData() {
       return apiRequest("POST", `/api/snapshot-pinned-accounts/${type}`, body);
     },
     onSuccess: (_data, { type }) => {
-      if (type === "agent") queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
-      else if (type === "freight") queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
-      else queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
+      if (type === "agent") void queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
+      else if (type === "freight") void queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
+      else void queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
     },
     onError: (err: unknown) =>
       toast({ title: "Save failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),
@@ -105,9 +105,9 @@ export function useFactoryFinancialSnapshotData() {
       return apiRequest("DELETE", `/api/snapshot-pinned-accounts/${type}/${encodeURIComponent(accountId)}`);
     },
     onSuccess: (_data, { type }) => {
-      if (type === "agent") queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
-      else if (type === "freight") queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
-      else queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
+      if (type === "agent") void queryClient.invalidateQueries({ queryKey: ["/api/agent-accounts"] });
+      else if (type === "freight") void queryClient.invalidateQueries({ queryKey: ["/api/freight-accounts"] });
+      else void queryClient.invalidateQueries({ queryKey: [`/api/snapshot-pinned-accounts/${type as string}`] });
     },
     onError: (err: unknown) =>
       toast({ title: "Delete failed", description: getFinancialSnapshotErrorMessage(err), variant: "destructive" }),

@@ -13,6 +13,7 @@ import { LocationWhatsappScheduleDialog } from "./LocationWhatsappScheduleDialog
 import { LocationWhatsappDeliveryHistoryDialog } from "./LocationWhatsappDeliveryHistoryDialog";
 import { WarehouseScene } from "./WarehouseScene";
 import { useLocationInventoryHeaderState, type LocationInventoryHeaderProps } from "./useLocationInventoryHeaderState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function LocationInventoryHeader({
   posUser,
@@ -121,7 +122,7 @@ export function LocationInventoryHeader({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-64">
                           <DropdownMenuItem
-                            onClick={() => handleSendStock(false)}
+                            onClick={voidAsync(() => handleSendStock(false))}
                             disabled={sendMode !== null}
                             data-testid="menu-send-stock-whatsapp-no-cost"
                           >
@@ -135,7 +136,7 @@ export function LocationInventoryHeader({
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onClick={() => handleSendStock(true)}
+                            onClick={voidAsync(() => handleSendStock(true))}
                             disabled={sendMode !== null || !canSendWithCost}
                             data-testid="menu-send-stock-whatsapp-with-cost"
                           >

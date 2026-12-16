@@ -23,7 +23,7 @@ beforeEach(() => {
     json: () => Promise.resolve([{ role: "Owner", featureKey: "sales_report", enabled: true }]),
     headers: new Headers(),
   });
-  (global as any).fetch = fetchMock;
+  globalThis.fetch = fetchMock;
 });
 
 // Factory page/tab permissions are per user (Users & Permissions). Settings must

@@ -34,10 +34,7 @@ databaseDescribe("Supplier Partner production closure database", () => {
       ORDER BY table_name
     `);
 
-    expect((result as any).rows.map((row: any) => row.table_name)).toEqual([
-      "sp_completion_records",
-      "sp_production_evidence",
-    ]);
+    expect(result.rows.map((row) => row.table_name)).toEqual(["sp_completion_records", "sp_production_evidence"]);
   });
 
   it("enforces company/cutover evidence upsert and immutable completion uniqueness", async () => {
@@ -63,8 +60,8 @@ databaseDescribe("Supplier Partner production closure database", () => {
       SELECT status FROM sp_production_evidence
       WHERE company_id = ${companyId} AND cutover_id = ${cutoverId}
     `);
-    expect((evidence as any).rows).toHaveLength(1);
-    expect((evidence as any).rows[0].status).toBe("FAIL");
+    expect(evidence.rows).toHaveLength(1);
+    expect(evidence.rows[0].status).toBe("FAIL");
 
     await db.execute(sql`
       INSERT INTO sp_completion_records(company_id, cutover_id, completion_snapshot, reason)
@@ -110,7 +107,7 @@ databaseDescribe("Supplier Partner production closure database", () => {
       )
       RETURNING id
     `);
-    const cutoverId = Number((cutoverResult as any).rows[0].id);
+    const cutoverId = Number(cutoverResult.rows[0].id);
 
     for (const evidenceType of requiredChecks) {
       await db.execute(sql`
@@ -131,9 +128,9 @@ databaseDescribe("Supplier Partner production closure database", () => {
 
     const status = await buildSpProductionClosureStatus(targetCompanyId);
     expect(status.status).toBe("PASS");
-    expect(status.failureCount).toBe(0);
+    expect("failureCount" in status ? status.failureCount : undefined).toBe(0);
     expect(status.checks).toHaveLength(requiredChecks.length);
-    expect(status.checks.every((check: any) => check.status === "PASS")).toBe(true);
+    expect(status.checks.every((check) => check.status === "PASS")).toBe(true);
 
     await db.execute(sql`DELETE FROM sp_production_evidence WHERE cutover_id = ${cutoverId}`);
     await db.execute(sql`DELETE FROM sp_completion_records WHERE cutover_id = ${cutoverId}`);

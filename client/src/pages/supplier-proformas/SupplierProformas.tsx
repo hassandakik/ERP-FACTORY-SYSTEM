@@ -7,6 +7,7 @@ import { calculateLineTotal, parseFiniteNumber } from "./useSupplierProformasDat
 import { useSupplierProformasState } from "./useSupplierProformasState";
 import { SupplierProformasDialogSection, SupplierProformasSection } from "./SupplierProformasSection";
 import { SupplierProformaDetailCard } from "./SupplierProformaDetailCard";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function SupplierProformas() {
   const {
@@ -86,7 +87,7 @@ export default function SupplierProformas() {
         onBack={handleBack}
         meta={<span>Manage proformas for supplier #{supplierId}</span>}
       >
-        <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
+        <Button variant="outline" onClick={voidAsync(downloadTemplate)} data-testid="button-download-template">
           <Download className="me-2 h-4 w-4" />
           Download template
         </Button>

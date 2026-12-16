@@ -7,14 +7,23 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 
+import type { Request, Response } from "express";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import type { RequestDouble } from "./helpers/routeCapture";
 import { indexDefinition } from "./helpers/schemaManifest";
 import { checkPOSLocation } from "../server/auth";
 import { db } from "../server/db";
+import { defined } from "@shared/defined";
 
-function call(req: Record<string, unknown>) {
+/** The part of Express's response the location check writes a refusal to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
+
+function call(req: RequestDouble) {
   let status = 200;
-  const res = {
+  const res: JsonResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -22,7 +31,7 @@ function call(req: Record<string, unknown>) {
     json: () => res,
   };
   const next = vi.fn();
-  return { run: () => checkPOSLocation(req as never, res as never, next), status: () => status, next };
+  return { run: () => checkPOSLocation(req as Request, res as Response, next), status: () => status, next };
 }
 
 describe("POS location authorization", () => {
@@ -103,8 +112,11 @@ describe("runtime concurrency guard", () => {
       encoding: "utf8",
       timeout: 60_000,
     });
-    const line = output.split("\n").find((entry) => entry.startsWith("GUARD "));
-    const result = JSON.parse(line!.slice("GUARD ".length));
+    const line = defined(
+      output.split("\n").find((entry) => entry.startsWith("GUARD ")),
+      "line"
+    );
+    const result = JSON.parse(line.slice("GUARD ".length));
     expect(result.peak["/api/stats/net-profit"]).toBe(1);
     expect(result.peak["/api/ledger-accounts"]).toBe(2);
     expect(result.statuses["/api/stats/net-profit"]).toEqual([200, 200, 200]);

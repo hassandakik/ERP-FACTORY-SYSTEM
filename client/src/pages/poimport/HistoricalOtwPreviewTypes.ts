@@ -132,7 +132,12 @@ export function parentProofMaxLength(key: ParentProofKey) {
 }
 
 /** Validates one container's optional reviewed parent journal evidence. */
-function confirmationFor(candidate: HistoricalOtwCandidate, proof: ParentProof | undefined, evidence: string) {
+function confirmationFor(
+  candidate: HistoricalOtwCandidate,
+  cost: string,
+  proof: ParentProof | undefined,
+  evidence: string
+) {
   const hasProof = proof && Object.values(proof).some((v) => v.trim());
   if (
     hasProof &&
@@ -158,7 +163,7 @@ function confirmationFor(candidate: HistoricalOtwCandidate, proof: ParentProof |
     throw new Error("A reviewed previous container number requires one original correction voucher ID");
   return {
     containerId: candidate.containerId,
-    cost: candidate.cost!,
+    cost,
     evidence,
     ...(hasProof
       ? {
@@ -191,9 +196,11 @@ export function buildHistoricalOtwRequest(
   rows: HistoricalOtwCandidate[],
   form: HistoricalOtwForm
 ) {
-  const confirmations = rows
-    .filter((c) => form.chosen.includes(c.containerId) && c.cost !== null)
-    .map((c) => confirmationFor(c, form.parentProof[c.containerId], form.evidence[c.containerId] ?? ""));
+  const confirmations = rows.flatMap((c) =>
+    form.chosen.includes(c.containerId) && c.cost !== null
+      ? [confirmationFor(c, c.cost, form.parentProof[c.containerId], form.evidence[c.containerId] ?? "")]
+      : []
+  );
   const reviewed: unknown = JSON.parse(form.stockMappings);
   if (!Array.isArray(reviewed)) throw new Error("Reviewed stock mapping must be a JSON array");
   const retained: unknown = JSON.parse(form.retainedPartnerJson);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
 import { buildPropertiesOtwScopedReview } from "../server/services/intercompany/historical-otw-conversion/buildPropertiesOtwScopedReview";
 
 const fixture = () => ({
@@ -29,10 +28,10 @@ const fixture = () => ({
     {
       companyId: 12,
       ledger: [
-        { id: 75, kind: "ledger", historicalBaseClosing: "999.00" },
-        { id: 140, kind: "supplier", historicalBaseClosing: "-5814029.86" },
-        { id: 55, kind: "ledger", historicalBaseClosing: "100.00" },
-        { id: 99, kind: "ledger", historicalBaseClosing: "50.00" },
+        { id: 75, kind: "ledger" as const, historicalBaseClosing: "999.00" },
+        { id: 140, kind: "supplier" as const, historicalBaseClosing: "-5814029.86" },
+        { id: 55, kind: "ledger" as const, historicalBaseClosing: "100.00" },
+        { id: 99, kind: "ledger" as const, historicalBaseClosing: "50.00" },
       ],
       pnl: [{ amount: "35.00" }],
       stock: [{ quantity: "10" }],
@@ -43,7 +42,7 @@ const fixture = () => ({
   stockMovements: [{ quantity: "10" }],
 });
 type TestData = ReturnType<typeof fixture>;
-const scope = (data: TestData) => buildPropertiesOtwScopedReview(data as unknown as CutoverBaseline["data"]);
+const scope = (data: TestData) => buildPropertiesOtwScopedReview(data);
 
 describe("read-only Properties OTW scope evidence", () => {
   it("does not expire a scoped review for an unrelated Factory stock posting or account", () => {

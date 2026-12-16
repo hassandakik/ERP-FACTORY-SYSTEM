@@ -3,6 +3,7 @@
  * per-company debit summaries, the filters that shape the request, hidden rows
  * saved as a user preference, and the error state.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond } from "../pageHarness";
@@ -11,7 +12,10 @@ import { JOURNAL, journalApi, jv } from "./journalFixtures";
 
 const open = (api: ReturnType<typeof journalApi>) => renderPage(<TransactionJournal />, { route: "/all-daybook", api });
 const lastQuery = (view: ReturnType<typeof open>) =>
-  Object.fromEntries(view.api.callsTo("GET", "/api/global/transactions").at(-1)!.query);
+  Object.fromEntries(
+    defined(view.api.callsTo("GET", "/api/global/transactions").at(-1), "...', '/api/global/transactions').at(-1)")
+      .query
+  );
 const table = () => screen.getByRole("table");
 
 describe("All Daybook (Transaction Journal)", () => {
@@ -70,10 +74,15 @@ describe("All Daybook (Transaction Journal)", () => {
   it("shows PO imports and linked offloads with their correct type and filter", async () => {
     const imported = jv(104, "Purchase", "1000", 4, { isImportedPo: true });
     const linked = jv(-2147483651, "Offload", "1000", 5, {
-      entryType: "offload", offloadId: -3, containerId: 99,
+      entryType: "offload",
+      offloadId: -3,
+      containerId: 99,
     });
     const view = open(journalApi({ ...JOURNAL, vouchers: [imported, linked], total: 2 }));
-    const purchase = (await within(await screen.findByRole("table")).findByText("Purchase for 104")).closest("tr")!;
+    const purchase = defined(
+      (await within(await screen.findByRole("table")).findByText("Purchase for 104")).closest("tr"),
+      "...xt('Purchase for 104')).closest('tr')"
+    );
     expect(within(purchase).getByText("Import PO")).toBeInTheDocument();
     expect(within(table()).getByText("Offload for -2147483651").closest("tr")).toHaveTextContent("Offload");
     expect(within(table()).getByTestId("button-view-offload--3")).toBeInTheDocument();
@@ -86,7 +95,10 @@ describe("All Daybook (Transaction Journal)", () => {
 
   it("hides a row, saves that as a preference, and can bring it back", async () => {
     const view = open(journalApi(JOURNAL, (api) => api.put("/api/user-preferences", {})));
-    const row = (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr")!;
+    const row = defined(
+      (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr"),
+      "...yText('Sales for 103')).closest('tr')"
+    );
     await view.user.click(within(row).getByTitle("Hide row"));
     expect(within(table()).queryByText("Sales for 103")).toBeNull();
     await waitFor(() =>
@@ -104,7 +116,10 @@ describe("All Daybook (Transaction Journal)", () => {
   it("saves several hidden rows in voucher order", async () => {
     const view = open(journalApi(JOURNAL, (api) => api.put("/api/user-preferences", {})));
     for (const text of ["Sales for 103", "Payment for 101"]) {
-      const row = (await within(await screen.findByRole("table")).findByText(text)).closest("tr")!;
+      const row = defined(
+        (await within(await screen.findByRole("table")).findByText(text)).closest("tr"),
+        "...le')).findByText(text)).closest('tr')"
+      );
       await view.user.click(within(row).getByTitle("Hide row"));
     }
     await waitFor(() =>
@@ -119,7 +134,10 @@ describe("All Daybook (Transaction Journal)", () => {
     const view = open(
       journalApi(JOURNAL, (api) => api.put("/api/user-preferences", respond(500, { message: "nope" })))
     );
-    const row = (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr")!;
+    const row = defined(
+      (await within(await screen.findByRole("table")).findByText("Sales for 103")).closest("tr"),
+      "...yText('Sales for 103')).closest('tr')"
+    );
     await view.user.click(within(row).getByTitle("Hide row"));
     expect(await screen.findAllByText("Could not save hidden rows")).not.toHaveLength(0);
   });

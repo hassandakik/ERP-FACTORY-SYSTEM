@@ -23,8 +23,8 @@ type FactoryRawStockRow = typeof factoryRawStock.$inferSelect;
 function executor(responses: Array<unknown[]>): ReplayQueryExecutor {
   let index = 0;
   return {
-    async query() {
-      return { rows: responses[index++] ?? [] };
+    async query<T>() {
+      return { rows: (responses[index++] ?? []) as T[] };
     },
   };
 }

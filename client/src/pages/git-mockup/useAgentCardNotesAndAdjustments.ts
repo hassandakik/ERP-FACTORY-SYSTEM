@@ -68,7 +68,7 @@ export function useAgentCardNotesAndAdjustments(
     mutationFn: (body: { description: string; amount: number; type: "debit" | "credit" }) =>
       apiRequest("POST", `/api/git/agent-adjustments/${companyId}/${encodeURIComponent(agent.agentName)}`, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adjQKey });
+      void queryClient.invalidateQueries({ queryKey: adjQKey });
       setNewDesc("");
       setNewAmount("");
       setNewType("debit");

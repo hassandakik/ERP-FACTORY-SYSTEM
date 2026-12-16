@@ -4,6 +4,7 @@
  * for the transfer date, the guards (funds, provisional totals, missing rate,
  * same account) and the exact posting with its idempotency key.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -83,7 +84,10 @@ describe("USD / ZMW cash currency transfer", () => {
       clientRequestId: expect.any(String),
       description: "Cash exchanged",
     });
-    const rateQuery = page.api.callsTo("GET", "/api/exchange-rates/latest").at(-1)!.query;
+    const rateQuery = defined(
+      page.api.callsTo("GET", "/api/exchange-rates/latest").at(-1),
+      "... '/api/exchange-rates/latest').at(-1)"
+    ).query;
     expect(rateQuery.get("asOf")).toBe("2026-12-03");
     expect(await screen.findByText("Currency transfer posted")).toBeInTheDocument();
     expect(screen.getByText("Voucher JV-0201")).toBeInTheDocument();

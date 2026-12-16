@@ -12,38 +12,30 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "../server/db";
 import { registerOrderAgentDateAndContainerRoutes } from "../server/routes/factory/customer-orders/order-crud/registerOrderAgentDateAndContainerRoutes";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown) => Promise<unknown>;
+interface CollectingResponse extends Pick<Response, "statusCode" | "status" | "json"> {
+  body?: unknown;
+}
 
 /** Keeps the final handler of each route; requireAuth is the session gate tested elsewhere. */
 function routes() {
-  const handlers = new Map<string, Handler>();
-  const record =
-    (method: string) =>
-    (path: string, ...chain: unknown[]) => {
-      if (!handlers.has(`${method} ${path}`)) handlers.set(`${method} ${path}`, chain.at(-1) as Handler);
-    };
-  registerOrderAgentDateAndContainerRoutes({
-    get: record("GET"),
-    post: record("POST"),
-    put: record("PUT"),
-    patch: record("PATCH"),
-    delete: record("DELETE"),
-  } as never);
+  const handlers = captureRouteHandlers(registerOrderAgentDateAndContainerRoutes);
 
   return async (method: "GET" | "POST", session: Record<string, unknown>, body: unknown = {}) => {
     const handler = handlers.get(`${method} /api/factory/loading-agents`);
     if (!handler) throw new Error(`${method} /api/factory/loading-agents is not registered`);
-    const res = {
+    const res: CollectingResponse = {
       statusCode: 200,
-      body: undefined as unknown,
+      body: undefined,
       status(code: number) {
         res.statusCode = code;
-        return res;
+        return res as Response;
       },
       json(value: unknown) {
         res.body = value;
-        return res;
+        return res as Response;
       },
     };
     await handler({ session, body, params: {}, query: {}, headers: {}, get: () => undefined }, res);

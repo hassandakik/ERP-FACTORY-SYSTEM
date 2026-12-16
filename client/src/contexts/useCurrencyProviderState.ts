@@ -17,6 +17,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Company, UserPreferences } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
 import { type Currency } from "./CurrencyContextValueProvider";
+import { clientLog } from "@/lib/clientLog";
 
 /**
  * `/api/user-preferences` returns the saved row when one exists and a bare
@@ -42,7 +43,7 @@ export function useCurrencyProviderState() {
       await apiRequest("PUT", "/api/user-preferences", { preferredCurrency: currency });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
+      void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
 
@@ -130,7 +131,7 @@ export function useCurrencyProviderState() {
 
   useEffect(() => {
     if (displayCurrency && !isLoadingCompany && !isLoadingRate && !hasExchangeRate) {
-      console.warn(
+      clientLog.warn(
         "[Currency] Missing company rate for " +
           baseCurrency +
           "/" +

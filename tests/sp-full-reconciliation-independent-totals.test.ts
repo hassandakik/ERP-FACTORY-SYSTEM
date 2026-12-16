@@ -19,6 +19,7 @@ import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "sprecon";
 const INVOICE_TOTAL = 1200;
@@ -51,9 +52,12 @@ async function reconciliation(): Promise<Report> {
 }
 
 function surface(report: Report, key: string): Surface {
-  const found = report.surfaces.find((entry) => entry.key === key);
+  const found = defined(
+    report.surfaces.find((entry) => entry.key === key),
+    "found"
+  );
   expect(found, `surface ${key} missing`).toBeTruthy();
-  return found!;
+  return found;
 }
 
 async function createSpAccount(code: string, name: string, accountType: string, subType: string) {

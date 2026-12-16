@@ -45,7 +45,7 @@ describe("POS shell command palette", () => {
   const shell = (role: string) =>
     render(
       <PosShell
-        user={{ id: "u1", username: role.toLowerCase(), role } as never}
+        user={{ id: "u1", username: role.toLowerCase(), role }}
         posImportEnabled={false}
         chatUnread={undefined}
         handleGoBack={vi.fn()}

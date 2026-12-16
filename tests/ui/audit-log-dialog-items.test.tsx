@@ -39,7 +39,7 @@ describe("audit log dialog item tables", () => {
             },
           },
         }}
-        onClose={() => {}}
+        onClose={() => undefined}
       />
     );
     const table = tableAfter("Items");
@@ -65,7 +65,7 @@ describe("audit log dialog item tables", () => {
             },
           },
         }}
-        onClose={() => {}}
+        onClose={() => undefined}
       />
     );
     expect(tableAfter("Before items").getByText("Old Bolt")).toBeTruthy();

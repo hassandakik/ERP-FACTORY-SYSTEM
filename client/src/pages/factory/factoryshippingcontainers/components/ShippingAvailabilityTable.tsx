@@ -13,11 +13,17 @@ import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "luc
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": "Delete",
   "data-testid": `button-avail-delete-archived-${id}`,
 });
+
+type AvailabilityState = ReturnType<typeof useShippingAvailabilityTableState>;
+type ArchivedAvailabilityRowProps = Pick<AvailabilityState, "recordChanges" | "archiveMutation" | "deleteMutation"> & {
+  row: AvailabilityState["archivedRows"][number];
+};
 
 export function ShippingAvailabilityTable() {
   const {
@@ -49,9 +55,20 @@ export function ShippingAvailabilityTable() {
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const canFilter = !isLoading && !isError && !adding && !editing;
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]);
-  const rules = useToolbarColumnRules(canFilter ? activeRows : [], availabilityColumns, scope, "shipping-availability", "Availability filters");
-  const archiveRules = useToolbarColumnRules(!isLoading && !isError ? archivedRows : [], archivedAvailabilityColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]), "shipping-availability-archive", "Archived availability filters");
+  const rules = useToolbarColumnRules(
+    canFilter ? activeRows : [],
+    availabilityColumns,
+    scope,
+    "shipping-availability",
+    "Availability filters"
+  );
+  const archiveRules = useToolbarColumnRules(
+    !isLoading && !isError ? archivedRows : [],
+    archivedAvailabilityColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, isError]),
+    "shipping-availability-archive",
+    "Archived availability filters"
+  );
 
   return (
     <div className="space-y-3">
@@ -86,7 +103,9 @@ export function ShippingAvailabilityTable() {
         {expanded && (
           <div className="overflow-x-auto">
             <div className="px-3 pt-2">{rules.controls}</div>
-            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="px-3 py-2 text-sm text-muted-foreground">No availability rows match the column filters.</p>
+            )}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
@@ -107,7 +126,14 @@ export function ShippingAvailabilityTable() {
                     </TableCell>
                   </TableRow>
                 ) : isError ? (
-                  <TableRow><TableCell colSpan={6} className="text-center py-6 text-destructive">Could not load availability. <Button size="sm" variant="outline" onClick={() => void refetch()}>Retry</Button></TableCell></TableRow>
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-6 text-destructive">
+                      Could not load availability.{" "}
+                      <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                        Retry
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ) : activeRows.length === 0 && !adding ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
@@ -168,7 +194,9 @@ export function ShippingAvailabilityTable() {
           ) : (
             <div className="overflow-x-auto">
               <div className="px-3 pt-2">{archiveRules.controls}</div>
-              {archiveRules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>}
+              {archiveRules.noMatches && (
+                <p className="px-3 py-2 text-sm text-muted-foreground">No archived rows match the column filters.</p>
+              )}
               <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
                 <TableHeader>
                   <TableRow>
@@ -183,42 +211,13 @@ export function ShippingAvailabilityTable() {
                 </TableHeader>
                 <TableBody>
                   {(isError ? archivedRows : archiveRules.filteredRows).map((row) => (
-                    <TableRow key={row.id} className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
-                      <TableCell>{row.date}</TableCell>
-                      <TableCell>{row.shippingCompany}</TableCell>
-                      <TableCell>{row.availableContainers}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.note || "—"}</TableCell>
-                      <TableCell className="text-muted-foreground">{row.details || "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {row.archivedAt ? new Date(row.archivedAt).toLocaleString() : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {recordChanges.allowed && (
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => archiveMutation.mutate({ id: row.id, archived: false })}
-                              disabled={archiveMutation.isPending}
-                              data-testid={`button-avail-restore-${row.id}`}
-                            >
-                              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={async () => {
-                                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
-                              }}
-                              disabled={deleteMutation.isPending}
-                              {...deleteArchivedButton(row.id)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        )}
-                      </TableCell>
-                    </TableRow>
+                    <ArchivedAvailabilityRow
+                      key={row.id}
+                      row={row}
+                      recordChanges={recordChanges}
+                      archiveMutation={archiveMutation}
+                      deleteMutation={deleteMutation}
+                    />
                   ))}
                 </TableBody>
               </Table>
@@ -229,4 +228,48 @@ export function ShippingAvailabilityTable() {
   );
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────────────────
+function ArchivedAvailabilityRow({
+  row,
+  recordChanges,
+  archiveMutation,
+  deleteMutation,
+}: ArchivedAvailabilityRowProps) {
+  return (
+    <TableRow className="opacity-70" data-testid={`row-archived-avail-${row.id}`}>
+      <TableCell>{row.date}</TableCell>
+      <TableCell>{row.shippingCompany}</TableCell>
+      <TableCell>{row.availableContainers}</TableCell>
+      <TableCell className="text-muted-foreground">{row.note || "—"}</TableCell>
+      <TableCell className="text-muted-foreground">{row.details || "—"}</TableCell>
+      <TableCell className="whitespace-nowrap text-muted-foreground">
+        {row.archivedAt ? new Date(row.archivedAt).toLocaleString() : "—"}
+      </TableCell>
+      <TableCell>
+        {recordChanges.allowed && (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => archiveMutation.mutate({ id: row.id, archived: false })}
+              disabled={archiveMutation.isPending}
+              data-testid={`button-avail-restore-${row.id}`}
+            >
+              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={voidAsync(async () => {
+                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+              })}
+              disabled={deleteMutation.isPending}
+              {...deleteArchivedButton(row.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+            </Button>
+          </div>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}

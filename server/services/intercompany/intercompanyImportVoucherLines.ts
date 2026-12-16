@@ -3,6 +3,7 @@ import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVouche
 import { technicalProfitNettingLines } from "./payment-core/technicalProfitNetting";
 import { money } from "./container-trading-workbook/containerTradingWorkbook";
 import type { postIntercompanyImportTxStep1, postIntercompanyImportTxStep2 } from "./getTradingSetup";
+import { defined } from "@shared/defined";
 
 export type PostIntercompanyImportDocumentsArgs = Pick<
   Awaited<ReturnType<typeof postIntercompanyImportTxStep1>> & Awaited<ReturnType<typeof postIntercompanyImportTxStep2>>,
@@ -48,7 +49,10 @@ export function externalSupplierVoucherLines(
 /** PO line rows for one original supplier PO, each mapped to its source stock item. */
 export function sourcePoLineValues(group: SourcePoGroup, items: MappedContainer["items"], poId: number) {
   return group.lines.map((line) => {
-    const stockMatch = items.find((i) => i.line === line)!;
+    const stockMatch = defined(
+      items.find((i) => i.line === line),
+      "mapped stock item for PO line"
+    );
     return {
       poId,
       stockItemId: stockMatch.sourceItemId,

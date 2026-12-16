@@ -10,8 +10,9 @@ import {
   reconcileConvergenceTx,
   type AccountingConvergenceSnapshot,
 } from "../server/services/accounting/convergence/convergenceReconciliation";
+import type { CompanyScopedTransaction } from "../server/services/security/transactionCompanyScope";
 
-const tx = { execute: async () => ({ rows: [] }) } as never;
+const tx: CompanyScopedTransaction = { execute: async () => ({ rows: [] }) };
 
 function adapterFor(accounting: AccountingConvergenceSnapshot[]) {
   return {

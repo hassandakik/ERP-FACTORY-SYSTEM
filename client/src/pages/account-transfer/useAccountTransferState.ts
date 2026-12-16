@@ -103,8 +103,8 @@ export function useAccountTransferState() {
     onSuccess: (data) => {
       setDone({ moved: data.moved, toAccount: data.toAccount });
       setSelectedIds(new Set());
-      queryClient.invalidateQueries({ queryKey: ["/api/voucher-entries/by-account", fromAccountId] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.picker.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/voucher-entries/by-account", fromAccountId] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.picker.path] });
     },
     onError: (e: ClientErrorLike) =>
       toast({ title: "Transfer failed", description: e.message, variant: "destructive" }),

@@ -4,6 +4,7 @@ import { db } from "../../../../db";
 import { resultRows } from "../../../../lib/queryResult";
 import { HttpError } from "../../../../lib/httpHandlers";
 import { recalculateOrderTotalsForScannedArticle } from "../bale-scanning/incrementalTotals";
+import { defined } from "@shared/defined";
 
 type OrderRow = { customer_id: number; proforma_id_used: number | null; status: string; destination: string | null };
 
@@ -81,7 +82,7 @@ export async function saveExtraItems(companyId: number, orderId: number, items: 
     );
     const agreedMap = new Map(prices.map((p) => [p.article_code.trim().toUpperCase(), Number(p.price_per_bale)]));
     const normalized = items.map((item) => {
-      const product = productMap.get(item.articleCode)!;
+      const product = defined(productMap.get(item.articleCode), "catalog product");
       const agreed = agreedMap.get(item.articleCode);
       const selling = Number(product.selling_price);
       const price =

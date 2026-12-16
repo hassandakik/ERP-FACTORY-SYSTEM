@@ -99,7 +99,7 @@ const shells: Array<[string, React.ReactElement]> = [
 
 function mount(shell: React.ReactElement) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } },
   });
   return render(<QueryClientProvider client={client}>{shell}</QueryClientProvider>);
 }

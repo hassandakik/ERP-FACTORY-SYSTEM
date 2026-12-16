@@ -11,12 +11,15 @@
  * it the LAN write guard refuses the route instead of failing mid-scan.
  */
 import { sql } from "drizzle-orm";
-import type { DbTransaction } from "../db";
+import type { EdgeOutboxSqlExecutor } from "./edgeVoucherOutbox";
 import { readFactoryEdgeConfiguration } from "./edgeRuntimePolicy.mjs";
 import { hashEvidence } from "./edgeSyncStageProtocol.mjs";
 import { phase9PressingEnvelope, type Phase9PressingEvidence } from "./pressingEnvelope.mjs";
 
-export async function capturePhase9PressingTx(tx: DbTransaction, evidence: Phase9PressingEvidence): Promise<void> {
+export async function capturePhase9PressingTx(
+  tx: EdgeOutboxSqlExecutor,
+  evidence: Phase9PressingEvidence
+): Promise<void> {
   const config = readFactoryEdgeConfiguration();
   if (config.mode !== "lan" || !config.primary) return;
   // Validate before running ANY database statement; invalid evidence must

@@ -13,6 +13,7 @@ import {
 } from "./loadCancellableTrade";
 export { cancellationFingerprint, type CancelIntercompanyTradeInput } from "./loadCancellableTrade";
 import { lockAndReleaseCancelledTrade } from "./lockAndReleaseCancelledTrade";
+import { defined } from "@shared/defined";
 
 export async function cancelUnreceivedTrade(input: CancelIntercompanyTradeInput, actor: EditIdentity) {
   const cancellableTrade = await loadCancellableTrade(input, actor);
@@ -70,12 +71,12 @@ async function applyLinkedCancellationTx(
     actor: { userId: actor.actorUserId, reason },
     lines: [
       {
-        ledgerAccountId: data.policy.sourceSalesAccountId!,
+        ledgerAccountId: defined(data.policy.sourceSalesAccountId, "policy sourceSalesAccountId"),
         debit: money,
         narration: "Reverse internal at-cost sale",
       },
       {
-        ledgerAccountId: data.policy.sourceReceivableAccountId!,
+        ledgerAccountId: defined(data.policy.sourceReceivableAccountId, "policy sourceReceivableAccountId"),
         credit: money,
         narration: "Release Properties internal receivable",
       },
@@ -91,12 +92,12 @@ async function applyLinkedCancellationTx(
     actor: { userId: actor.actorUserId, reason },
     lines: [
       {
-        ledgerAccountId: data.policy.sourcePurchaseAccountId!,
+        ledgerAccountId: defined(data.policy.sourcePurchaseAccountId, "policy sourcePurchaseAccountId"),
         debit: money,
         narration: "Original external supplier purchase remains",
       },
       {
-        ledgerAccountId: data.policy.sourceCostAccountId!,
+        ledgerAccountId: defined(data.policy.sourceCostAccountId, "policy sourceCostAccountId"),
         credit: money,
         narration: "Reverse unsold internal cost recognition",
       },
@@ -116,12 +117,12 @@ async function applyLinkedCancellationTx(
         actor: { userId: actor.actorUserId, reason },
         lines: [
           {
-            ledgerAccountId: data.policy.sourceCostAccountId!,
+            ledgerAccountId: defined(data.policy.sourceCostAccountId, "policy sourceCostAccountId"),
             debit: money,
             narration: "Undo technical COGS elimination",
           },
           {
-            ledgerAccountId: data.policy.sourceSalesAccountId!,
+            ledgerAccountId: defined(data.policy.sourceSalesAccountId, "policy sourceSalesAccountId"),
             credit: money,
             narration: "Undo technical internal sales elimination",
           },
@@ -138,7 +139,7 @@ async function applyLinkedCancellationTx(
     actor: { userId: actor.actorUserId, reason },
     lines: [
       {
-        supplierId: data.policy.destinationSupplierId!,
+        supplierId: defined(data.policy.destinationSupplierId, "policy destinationSupplierId"),
         debit: money,
         narration: "Reverse payable to Hassan Properties",
       },

@@ -161,7 +161,7 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
       if (!Array.isArray(input.items)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");
       return phase9StockTransferEnvelope(
         stockTransferEvidence(
-          { session: { userId: actor.userId, username: actor.username } } as never,
+          { session: { userId: actor.userId, username: actor.username } },
           { transfer: { id: localRef } },
           {
             companyId: actor.companyId,

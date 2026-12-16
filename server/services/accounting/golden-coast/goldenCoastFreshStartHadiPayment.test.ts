@@ -7,6 +7,7 @@ import {
   GoldenCoastFreshStartHadiPaymentError,
   type GoldenCoastFreshStartHadiPaymentAccounts,
 } from "./goldenCoastFreshStartHadiPayment";
+import { defined } from "@shared/defined";
 
 const accounts: GoldenCoastFreshStartHadiPaymentAccounts = {
   gcSalesCashAccountId: 101,
@@ -52,8 +53,14 @@ describe("Golden Coast Fresh Start payment from HADI", () => {
       goldenCoastExchangeRate: null,
       hadiExchangeRate: null,
     });
-    const gc = postings.find((posting) => posting.role === "golden_coast")!.request;
-    const hadi = postings.find((posting) => posting.role === "hadi")!.request;
+    const gc = defined(
+      postings.find((posting) => posting.role === "golden_coast"),
+      "matching entry"
+    ).request;
+    const hadi = defined(
+      postings.find((posting) => posting.role === "hadi"),
+      "matching entry"
+    ).request;
 
     expect(gc.entries).toEqual(
       expect.arrayContaining([

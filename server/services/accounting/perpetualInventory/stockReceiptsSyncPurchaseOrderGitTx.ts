@@ -13,6 +13,7 @@ import {
 } from "./linkedJournal";
 import { stockInOffloadLinesTx, zero } from "./stockReceiptsSyncPurchaseOrderGitTxLines";
 import type { ExistingStockIn, OffloadRow, PurchaseOrderCost } from "./stockReceiptsSyncPurchaseOrderGitTxTypes";
+import { defined } from "@shared/defined";
 
 export { zero } from "./stockReceiptsSyncPurchaseOrderGitTxLines";
 export type { OffloadRow } from "./stockReceiptsSyncPurchaseOrderGitTxTypes";
@@ -26,7 +27,7 @@ export const containerStockInVoucherNumber = (containerId: number) => `STOCK-IN-
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function rows<T>(tx: DbTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await tx.execute(query)).rows as unknown as T[];
+  return (await tx.execute(query)).rows as T[];
 }
 
 /** What each of the given POs' vouchers debited to Purchases, and their dates. */
@@ -78,13 +79,13 @@ export async function syncPurchaseOrderGitTx(
     identity: { sourceType: "perpetual-po-git", sourceId: purchaseOrderId },
     lines: [
       {
-        ledgerAccountId: accounts.get("GOODS_IN_TRANSIT")!,
+        ledgerAccountId: defined(accounts.get("GOODS_IN_TRANSIT"), "GOODS_IN_TRANSIT system account"),
         debit: cost.purchases,
         credit: zero(),
         narration: "Purchased goods in transit",
       },
       {
-        ledgerAccountId: accounts.get("PURCHASES")!,
+        ledgerAccountId: defined(accounts.get("PURCHASES"), "PURCHASES system account"),
         debit: zero(),
         credit: cost.purchases,
         narration: "Purchase cost carried to goods in transit",

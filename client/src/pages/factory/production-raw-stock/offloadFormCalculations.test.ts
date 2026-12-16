@@ -92,7 +92,7 @@ describe("partial receipt math", () => {
 
   it("never reports a negative remaining amount", () => {
     const over = container({ status: "PARTIALLY_RECEIVED", totalKg: "1000", actualReceivedKg: "1200" });
-    expect(computePartialReceiptInfo(over)!.remaining).toBe(0);
+    expect(computePartialReceiptInfo(over)?.remaining).toBe(0);
   });
 
   it("is null for non-partial containers", () => {

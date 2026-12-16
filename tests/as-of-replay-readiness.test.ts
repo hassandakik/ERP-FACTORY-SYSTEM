@@ -32,11 +32,15 @@ import {
   applyReadinessResolution,
   planReadinessResolution,
 } from "../server/services/inventory/inventory-readiness-resolution/inventoryReadinessResolution";
-import { companyStockValuation, companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
+import {
+  companyStockValuation,
+  companyStockValuationAsOf,
+} from "../server/services/inventory/stock-valuation/stockValuation";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w15a";
 const day = (offset: number) => {
@@ -126,7 +130,10 @@ async function journals(pattern: string) {
 
 async function inventoryLine(asOf: string) {
   const reconciliation = await reconcilePerpetualInventory(db, ctx.companyId, asOf);
-  return reconciliation.lines.find((line) => line.accountCode === "INVENTORY")!;
+  return defined(
+    reconciliation.lines.find((line) => line.accountCode === "INVENTORY"),
+    "reconciliation.lines entry with accountCode === INVENTORY"
+  );
 }
 
 /** A container with one PO (10 × 5.00 + 20 × 4.00 = 130.00) whose voucher is dated `poDate`. */

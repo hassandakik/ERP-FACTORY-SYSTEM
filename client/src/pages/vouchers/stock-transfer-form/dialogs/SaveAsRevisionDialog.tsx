@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GitBranch } from "lucide-react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SaveAsRevisionDialog({
   computeTransferRevisionItems,
@@ -112,7 +113,7 @@ export function SaveAsRevisionDialog({
             Cancel
           </Button>
           <Button
-            onClick={confirmTransferSaveAsRevision}
+            onClick={voidAsync(confirmTransferSaveAsRevision)}
             disabled={isTransferSavingRevision || computeTransferRevisionItems().length === 0}
             data-testid="button-confirm-transfer-revision"
           >

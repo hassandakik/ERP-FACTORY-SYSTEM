@@ -14,6 +14,7 @@ import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { companyRateDateSchema, companyRateValueSchema } from "@shared/companyRatePolicy";
 import { calculateZmwSaleAmounts, type ZmwSaleLine } from "@shared/posZmwMoney";
 import { exactCfaSaleAmounts } from "@shared/posCfaMoney";
+import { defined } from "@shared/defined";
 
 export class PosZmwRateError extends Error {
   readonly statusCode = 409;
@@ -128,7 +129,11 @@ export function posNativeSaleAmounts(
   allowZmwReconstruction = false
 ): { nativeTotal: string; usdTotal: number } | null {
   if (lockedCurrency.currency === "ZMW") {
-    return calculateZmwSaleAmounts(lines, lockedCurrency.exchangeRate!, allowZmwReconstruction);
+    return calculateZmwSaleAmounts(
+      lines,
+      defined(lockedCurrency.exchangeRate, "locked ZMW rate"),
+      allowZmwReconstruction
+    );
   }
   if (lockedCurrency.currency === "CFA" && !keepUsdPosting) {
     return exactCfaSaleAmounts(lines, lockedCurrency.exchangeRate);

@@ -39,6 +39,7 @@ import { StockTable, type Location } from "./RetailDashboardStockTable";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function RetailDashboard() {
   const projection = useUsdReportProjection();
@@ -110,7 +111,7 @@ export default function RetailDashboard() {
           <Boxes className="me-2 h-4 w-4" />
           {t("retail.retailDashboard.inventory")}
         </Button>
-        <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+        <Button variant="outline" disabled={isFetching} onClick={voidAsync(() => refetch())}>
           <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
           {t("retail.retailDashboard.refresh")}
         </Button>

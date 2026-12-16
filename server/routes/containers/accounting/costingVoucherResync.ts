@@ -13,6 +13,7 @@ import { moneyString, sumMoney, toMoney } from "../../../lib/money";
 import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import type { ResyncPoVoucherCostingArgs } from "./costingVoucherResyncTypes";
+import { defined } from "@shared/defined";
 
 export async function resyncPoVoucherCosting({
   po,
@@ -137,14 +138,14 @@ export async function resyncPoVoucherCosting({
                       .update(voucherEntries)
                       .set({
                         ...usdLineAmounts(0, moneyString(poFreight)),
-                        ledgerAccountId: poFreightParentAccountId!,
+                        ledgerAccountId: defined(poFreightParentAccountId, "parent freight account"),
                         narration: _syncAllFreightNarration,
                       })
                       .where(eq(voucherEntries.id, freightCrEntryId));
                   } else {
                     await tx.insert(voucherEntries).values({
                       voucherId: poVoucherId,
-                      ledgerAccountId: poFreightParentAccountId!,
+                      ledgerAccountId: defined(poFreightParentAccountId, "parent freight account"),
                       ...usdLineAmounts(0, moneyString(poFreight)),
                       narration: _syncAllFreightNarration,
                     });

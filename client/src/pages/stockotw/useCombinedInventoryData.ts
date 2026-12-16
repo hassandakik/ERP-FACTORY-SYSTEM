@@ -64,6 +64,22 @@ function isContainerDetailComplete(q: {
   return Array.isArray(details?.pos) && details.pos.every((po) => Array.isArray(po.items));
 }
 
+/** Add an in-hand inventory row to the combined row that already holds its OTW stock. */
+function addInHandToRow(existing: CombinedRow, inv: InventoryRow, qty: number, value: number) {
+  existing.inHandQty += qty;
+  existing.totalQty += qty;
+  existing.inHandValue += value;
+  // Backfill group info if the OTW entry lacked it
+  if (!existing.stockGroupId && inv.stockGroupId) {
+    existing.stockGroupId = inv.stockGroupId;
+    existing.stockGroupName = inv.stockGroupName;
+  }
+  // Prefer the canonical name from inventory (from stockItems.name join)
+  if (!existing.stockItemName && inv.stockItemName) {
+    existing.stockItemName = inv.stockItemName;
+  }
+}
+
 export function useCombinedInventoryData() {
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("groups");
@@ -208,9 +224,9 @@ export function useCombinedInventoryData() {
         const fallbackKey = nameKey(inv.stockItemName);
         let key = primaryKey ?? fallbackKey;
 
-        if (primaryKey && !map.has(primaryKey) && map.has(fallbackKey)) {
+        const otwEntry = primaryKey && !map.has(primaryKey) ? map.get(fallbackKey) : undefined;
+        if (primaryKey && otwEntry) {
           // The OTW entry exists under the name key — promote it to the ID key.
-          const otwEntry = map.get(fallbackKey)!;
           otwEntry.stockItemId = inv.stockItemId;
           if (!otwEntry.stockGroupId && inv.stockGroupId) {
             otwEntry.stockGroupId = inv.stockGroupId;
@@ -223,18 +239,7 @@ export function useCombinedInventoryData() {
 
         const existing = map.get(key);
         if (existing) {
-          existing.inHandQty += qty;
-          existing.totalQty += qty;
-          existing.inHandValue += value;
-          // Backfill group info if the OTW entry lacked it
-          if (!existing.stockGroupId && inv.stockGroupId) {
-            existing.stockGroupId = inv.stockGroupId;
-            existing.stockGroupName = inv.stockGroupName;
-          }
-          // Prefer the canonical name from inventory (from stockItems.name join)
-          if (!existing.stockItemName && inv.stockItemName) {
-            existing.stockItemName = inv.stockItemName;
-          }
+          addInHandToRow(existing, inv, qty, value);
         } else {
           map.set(key, {
             stockItemId: inv.stockItemId,

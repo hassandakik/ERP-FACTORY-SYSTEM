@@ -372,19 +372,22 @@ describe("native Kwacha purchase orders", () => {
       return Number(inventory.rows[0]?.total_value ?? 0);
     };
     const valueBefore = await inventoryValue();
-    const result = await executeContainerOffloadLifecycle({
-      containerId,
-      companyId: ctx.companyId,
-      locationId: ctx.locationId,
-      offloadDate: LATER_RATE_DATE,
-      duties: "0",
-      officeCharges: "0",
-      transferCharges: "0",
-      transportFees: "0",
-      mode: "offload",
-      userId: ctx.userId,
-      username: `${TEST_PREFIX}_testuser`,
-    } as Parameters<typeof executeContainerOffloadLifecycle>[0]);
+    // The route also forwards the acting user; the lifecycle input type does not name it.
+    const offloadInput: Parameters<typeof executeContainerOffloadLifecycle>[0] & { userId: string; username: string } =
+      {
+        containerId,
+        companyId: ctx.companyId,
+        locationId: ctx.locationId,
+        offloadDate: LATER_RATE_DATE,
+        duties: "0",
+        officeCharges: "0",
+        transferCharges: "0",
+        transportFees: "0",
+        mode: "create-or-replace",
+        userId: ctx.userId,
+        username: `${TEST_PREFIX}_testuser`,
+      };
+    const result = await executeContainerOffloadLifecycle(offloadInput);
 
     const items = await pool.query<{ stock_item_id: number; quantity: string; rate: string; total_value: string }>(
       `SELECT stock_item_id, quantity, rate, total_value FROM container_offload_items WHERE offload_id = $1`,

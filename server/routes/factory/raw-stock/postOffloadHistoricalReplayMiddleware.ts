@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import type { PostOffloadImpactPreviewRequest } from "./postOffloadImpactPreviewMiddleware";
 import { pool } from "../../../db";
 import { logger } from "../../../lib/logger";
 import {
@@ -49,8 +50,8 @@ export function postOffloadHistoricalReplayMiddleware(req: Request, res: Respons
   const pathMatch = POST_OFFLOAD_PATH.exec(req.originalUrl);
   if (!action || !pathMatch) return next();
 
-  if ((req as unknown as Record<PropertyKey, unknown>)[INTERCEPTED]) return next();
-  (req as unknown as Record<PropertyKey, unknown>)[INTERCEPTED] = true;
+  if (Reflect.get(req, INTERCEPTED)) return next();
+  Reflect.set(req, INTERCEPTED, true);
 
   const containerId = Number.parseInt(pathMatch[1], 10);
   const originalJson = res.json.bind(res);
@@ -109,8 +110,8 @@ export function postOffloadHistoricalReplayMiddleware(req: Request, res: Respons
       }
 
       const repairRequired = historicalReplay.status === "blocked" || historicalReplay.status === "failed";
-      const approvedImpactPreview =
-        (req as unknown as { postOffloadImpactPreview: unknown }).postOffloadImpactPreview ?? null;
+      const previewRequest: PostOffloadImpactPreviewRequest = req;
+      const approvedImpactPreview = previewRequest.postOffloadImpactPreview ?? null;
       const responseBody = {
         ...body,
         impactPreview: approvedImpactPreview,

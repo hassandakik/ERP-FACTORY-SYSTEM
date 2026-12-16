@@ -37,8 +37,8 @@ export function translateLocalIds<T>(value: T, map: ReadonlyMap<number, number>)
     ) as T;
   }
   const local = localIdOf(value);
-  if (local === null || !map.has(local)) return value;
-  const cloud = map.get(local)!;
+  const cloud = local === null ? undefined : map.get(local);
+  if (cloud === undefined) return value;
   return (typeof value === "string" ? String(cloud) : cloud) as T;
 }
 

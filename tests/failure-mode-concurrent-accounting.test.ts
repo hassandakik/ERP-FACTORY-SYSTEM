@@ -8,12 +8,14 @@ import {
   type CentralPostingRequest,
 } from "../server/services/accounting/centralPostingEngine";
 import type { DbTransaction } from "../server/db";
+import type { PostedVoucher, PostedVoucherEntry } from "../server/services/accounting/account/accountingTypes";
+import { defined } from "@shared/defined";
 
 function createMockPostingTx(voucherId: number = 999) {
-  return {
-    execute: vi.fn(async () => ({ rows: [] })),
-    insert: vi.fn((_table: any) => ({
-      values: vi.fn((values: any) => ({
+  const double: Pick<DbTransaction, "execute" | "insert"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+    insert: vi.fn().mockImplementation((_table: unknown) => ({
+      values: vi.fn((values: Record<string, unknown> | Array<Record<string, unknown>>) => ({
         returning: vi.fn(async () => {
           if (Array.isArray(values)) {
             return values.map((v, i) => ({ id: i + 1, voucherId, ...v }));
@@ -22,7 +24,8 @@ function createMockPostingTx(voucherId: number = 999) {
         }),
       })),
     })),
-  } as unknown as DbTransaction;
+  };
+  return double as DbTransaction;
 }
 
 describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
@@ -71,7 +74,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
 
       // Shared mock database state simulating PostgreSQL table & advisory lock
       let activeLockHolder: number | null = null;
-      let committedVoucher: { id: number; voucherNumber: string } | null = null;
+      let committedVoucher: { id: number; voucherNumber: string | undefined } | null = null;
       let insertCount = 0;
 
       // Simulated advisory lock with queue
@@ -94,15 +97,15 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
         const stubTx = createMockPostingTx(999);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async () => {
               if (committedVoucher) {
                 return {
-                  voucher: { id: committedVoucher.id, ...request.voucher, deletedAt: null } as any,
+                  voucher: { id: committedVoucher.id, ...request.voucher, deletedAt: null } as PostedVoucher,
                   entries: [
-                    { id: 1, voucherId: committedVoucher.id, ...request.entries[0] } as any,
-                    { id: 2, voucherId: committedVoucher.id, ...request.entries[1] } as any,
+                    { id: 1, voucherId: committedVoucher.id, ...request.entries[0] } as PostedVoucherEntry,
+                    { id: 2, voucherId: committedVoucher.id, ...request.entries[1] } as PostedVoucherEntry,
                   ],
                 };
               }
@@ -113,7 +116,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
               committedVoucher = { id: 999, voucherNumber: request.voucher.voucherNumber };
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         await acquireLock(workerId);
@@ -158,19 +161,19 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
         const stubTx = createMockPostingTx(100 + index);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async () => null),
             record: vi.fn(async () => {
               postedRecords.push({
                 id: 100 + index,
-                key: req.source!.idempotencyKey,
+                key: defined(req.source, "req.source").idempotencyKey,
                 companyId: req.voucher.companyId,
                 amount: req.voucher.totalAmount,
               });
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         return postBalancedVoucherTx(stubTx, req, dependencies);
@@ -205,11 +208,11 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
       let committedFingerprint: string | null = null;
       let committedVoucherId: number | null = null;
 
-      const executeRacingPost = async (req: CentralPostingRequest, reqFingerprint: string) => {
+      const executeRacingPost = async (req: CentralPostingRequest, _reqFingerprint: string) => {
         const stubTx = createMockPostingTx(505);
 
         const dependencies: CentralPostingDependencies = {
-          ownership: { validateVoucherOwnership: vi.fn(async () => {}) },
+          ownership: { validateVoucherOwnership: vi.fn(async () => undefined) },
           idempotency: {
             findExisting: vi.fn(async (input) => {
               if (committedFingerprint) {
@@ -220,7 +223,11 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
                   );
                 }
                 return {
-                  voucher: { id: committedVoucherId!, ...req.voucher, deletedAt: null } as any,
+                  voucher: {
+                    id: defined(committedVoucherId, "committedVoucherId"),
+                    ...req.voucher,
+                    deletedAt: null,
+                  } as PostedVoucher,
                   entries: [],
                 };
               }
@@ -231,7 +238,7 @@ describe("Failure-Mode Suite: Concurrent Accounting Posting", () => {
               committedVoucherId = 505;
             }),
           },
-          audit: { recordPosting: vi.fn(async () => {}) },
+          audit: { recordPosting: vi.fn(async () => undefined) },
         };
 
         return postBalancedVoucherTx(stubTx, req, dependencies);

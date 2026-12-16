@@ -14,11 +14,12 @@ import type { OffloadActor, OffloadRequestBody } from "../../../services/factory
 import { offloadContainer } from "../../../services/factory/rawStockOffload/rawStockOffloadService";
 import { registerRawStockReverseOffloadRoute } from "./rawStockReverseOffloadRoute";
 import { offloadInput } from "./rawStockWriteRouteSchemas";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 function offloadActor(req: Request): OffloadActor {
   return {
-    userId: req.session.userId!,
-    username: req.session.username || req.session.userId!,
+    userId: getSessionUserId(req),
+    username: req.session.username || getSessionUserId(req),
     retirement: sessionRetirementActor(req),
   };
 }

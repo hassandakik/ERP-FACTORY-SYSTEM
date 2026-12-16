@@ -4,6 +4,7 @@
  * Configure Green API webhookUrlToken = Bearer <the same secret>.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
+import { defined } from "@shared/defined";
 
 export function webhookTokenIsConfigured(): boolean {
   const token = process.env.STO_WA_GREEN_API_WEBHOOK_TOKEN;
@@ -18,7 +19,7 @@ export function authorizedStockTransferOrderWaWebhook(authHeader: unknown): bool
     return false;
   }
   const actual = authHeader.slice("Bearer ".length);
-  const expected = process.env.STO_WA_GREEN_API_WEBHOOK_TOKEN!;
+  const expected = defined(process.env.STO_WA_GREEN_API_WEBHOOK_TOKEN, "STO_WA_GREEN_API_WEBHOOK_TOKEN");
   const a = createHash("sha256").update(actual).digest();
   const b = createHash("sha256").update(expected).digest();
   return timingSafeEqual(a, b);

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -40,7 +41,11 @@ describe("Retail POS whole-sale discount", () => {
     expect(complete.disabled).toBe(true);
     fireEvent.change(screen.getByTestId("retail-order-discount-reason"), { target: { value: " Loyalty " } });
     expect(complete.disabled).toBe(false);
-    expect(JSON.parse(screen.getByTestId("discount-payload").textContent!)).toEqual({
+    expect(
+      JSON.parse(
+        defined(screen.getByTestId("discount-payload").textContent, "...estId('discount-payload').textContent")
+      )
+    ).toEqual({
       type: "percent",
       value: 10,
       reason: "Loyalty",
@@ -49,7 +54,11 @@ describe("Retail POS whole-sale discount", () => {
     expect(complete.disabled).toBe(true);
     fireEvent.change(screen.getByTestId("retail-order-discount-value"), { target: { value: "5" } });
     expect(complete.disabled).toBe(false);
-    expect(JSON.parse(screen.getByTestId("discount-payload").textContent!)).toEqual({
+    expect(
+      JSON.parse(
+        defined(screen.getByTestId("discount-payload").textContent, "...estId('discount-payload').textContent")
+      )
+    ).toEqual({
       type: "fixed",
       value: 5,
       reason: "Loyalty",

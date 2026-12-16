@@ -63,7 +63,7 @@ export function useOtwCsvTools(filtered: ContainerWithSupplier[], otwContainers:
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       toast({ title: "Import complete", description: `${updated} ETA(s) updated, ${skipped} skipped.` });
     } catch (error) {
       toast({ title: "Import failed", description: getErrorDetails(error).optionalMessage, variant: "destructive" });

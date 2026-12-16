@@ -123,7 +123,7 @@ describe("company selector", () => {
 });
 
 describe("company workspace boundary", () => {
-  const user = { id: "u1", username: "owner", role: "Admin" } as never;
+  const user = { id: "u1", username: "owner", role: "Admin" };
   const boundary = () => <CompanyWorkspaceBoundary user={user} handleLogout={vi.fn()} />;
 
   it("hides the workspace while a switch loads and covers it while the session is re-checked", () => {

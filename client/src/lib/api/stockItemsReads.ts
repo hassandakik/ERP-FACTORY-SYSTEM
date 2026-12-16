@@ -55,3 +55,24 @@ export function fetchStockItemExportExtras(allowStockRates: boolean) {
     fetch(PATHS.codeAliases, { credentials: "include" }),
   ] as const;
 }
+
+/** One stock item's movement details for the period; null when the item does not exist. */
+export async function fetchStockItemDetails<T>(
+  itemId: number | null,
+  fromDate: string,
+  toDate: string
+): Promise<T | null> {
+  const query = new URLSearchParams();
+  if (fromDate) query.set("from", fromDate);
+  if (toDate) query.set("to", toDate);
+  const suffix = query.toString();
+  const response = await fetch(`${PATHS.stockItems}/${itemId}/details${suffix ? `?${suffix}` : ""}`, {
+    credentials: "include",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ message: response.statusText }));
+    throw new Error(body.message || response.statusText);
+  }
+  return response.json();
+}

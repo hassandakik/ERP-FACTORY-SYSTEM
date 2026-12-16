@@ -15,7 +15,14 @@ import {
   type RawCell,
   type SRow,
 } from "./factorySheetsRoutesBuildStatusSheet";
-import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  emptyBody,
+  emptyQuery,
+  stringIdParams,
+  validateRequest,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
+import { getSessionCompanyId } from "../../../lib/requestContext";
 
 const deleteSheetInput = { params: stringIdParams, query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -26,7 +33,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
   // ── Delete a sheet ─────────────────────────────────────────────────────────
   app.delete("/api/factory/sheets/:id", requireAuth, validateRequest(deleteSheetInput), async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(id)) return res.status(400).json({ message: "Invalid id" });
@@ -51,7 +58,7 @@ export function registerFactorySheetImportRoutes(app: Express) {
     validateRequest(importSheetsInput),
     async (req, res) => {
       try {
-        const companyId = req.session.currentCompanyId!;
+        const companyId = getSessionCompanyId(req);
         if (!req.file) return res.status(400).json({ message: "No file uploaded" });
 
         const wb = await readUploadedWorkbook(req.file.buffer, { cellDates: true, file: req.file });

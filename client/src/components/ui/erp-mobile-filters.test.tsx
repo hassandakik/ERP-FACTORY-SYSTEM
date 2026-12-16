@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErpMobileFilters } from "./erp-mobile-filters";
@@ -7,22 +8,32 @@ vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (key: string) => key }),
 }));
 
-type Listener = () => void;
-
 function mockMatchMedia(initial: boolean) {
-  const listeners = new Set<Listener>();
-  const mql = {
-    matches: initial,
+  const listeners = new Set<EventListenerOrEventListenerObject>();
+  let matches = initial;
+  const mql: MediaQueryList = {
+    get matches() {
+      return matches;
+    },
     media: ERP_PHONE_LAYOUT_QUERY,
-    addEventListener: (_: string, fn: Listener) => listeners.add(fn),
-    removeEventListener: (_: string, fn: Listener) => listeners.delete(fn),
+    onchange: null,
+    addEventListener: (_: string, fn: EventListenerOrEventListenerObject | null) => {
+      if (fn) listeners.add(fn);
+    },
+    removeEventListener: (_: string, fn: EventListenerOrEventListenerObject | null) => {
+      if (fn) listeners.delete(fn);
+    },
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
   };
   const original = window.matchMedia;
-  window.matchMedia = vi.fn(() => mql) as unknown as typeof window.matchMedia;
+  window.matchMedia = vi.fn((_query: string) => mql);
   return {
     set(value: boolean) {
-      mql.matches = value;
-      listeners.forEach((fn) => fn());
+      matches = value;
+      const change = new Event("change");
+      listeners.forEach((fn) => (typeof fn === "function" ? fn(change) : fn.handleEvent(change)));
     },
     restore() {
       window.matchMedia = original;
@@ -43,7 +54,8 @@ describe("useErpPhoneLayout", () => {
     media = mockMatchMedia(false);
     const { result } = renderHook(() => useErpPhoneLayout());
     expect(result.current).toBe(false);
-    act(() => media!.set(true));
+    const phoneMedia = defined(media, "mocked phone media query");
+    act(() => phoneMedia.set(true));
     expect(result.current).toBe(true);
   });
 });

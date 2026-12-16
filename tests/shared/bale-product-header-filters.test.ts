@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "@/pages/baleproducts/baleProductColumnHeaders";
+import type { FactoryBaleProduct } from "@shared/schema";
+import { defined } from "@shared/defined";
+
+type BaleProductRow = FactoryBaleProduct & { filterCategory?: string };
 
 function product(id: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -17,22 +21,25 @@ function product(id: number, overrides: Record<string, unknown> = {}) {
     sellingPrice: String(id + 10),
     active: true,
     ...overrides,
-  } as any;
+  } as BaleProductRow;
 }
 
 describe("Factory Bale Products header filters", () => {
   it("matches and sorts across the complete loaded active catalog, including late and signed values", () => {
     const rows = Array.from({ length: 530 }, (_, index) => product(index + 1));
-    const query = activeBaleProductColumns.contract.parse(
-      JSON.stringify({
-        filters: {},
-        conditions: {
-          nameAr: { operator: "equals", value: "آخر منتج" },
-          productionPrice: { operator: "gte", value: "0" },
-        },
-        sort: { field: "sellingPrice", direction: "desc" },
-      })
-    )!;
+    const query = defined(
+      activeBaleProductColumns.contract.parse(
+        JSON.stringify({
+          filters: {},
+          conditions: {
+            nameAr: { operator: "equals", value: "آخر منتج" },
+            productionPrice: { operator: "gte", value: "0" },
+          },
+          sort: { field: "sellingPrice", direction: "desc" },
+        })
+      ),
+      "query"
+    );
     const result = applyLoadedColumnHeaders(
       rows,
       query,

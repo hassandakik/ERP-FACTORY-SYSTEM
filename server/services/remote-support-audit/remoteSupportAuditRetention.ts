@@ -80,10 +80,10 @@ export function installRemoteSupportAuditRetention(): void {
   installed = true;
 
   initialTimer = setTimeout(() => void runSweep(), 60_000);
-  (initialTimer as unknown as { unref?: () => void }).unref?.();
+  initialTimer.unref?.();
 
   // One instance sweeps at a time (audit 4.8).
   const tick = clusterSingletonTick("remoteSupportAuditRetention", runSweep);
   timer = setInterval(() => void tick(), SWEEP_INTERVAL_MS);
-  (timer as unknown as { unref?: () => void }).unref?.();
+  timer.unref?.();
 }

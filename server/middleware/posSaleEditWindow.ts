@@ -28,7 +28,7 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       req.user.canSellNegativeStock = context.canSellNegativeStock;
     }
     if (!hasRolePermission(context.role, "pos.terminal")) {
-      canModifyDate("voucherDate")(req, res, next);
+      void canModifyDate("voucherDate")(req, res, next);
       return;
     }
 

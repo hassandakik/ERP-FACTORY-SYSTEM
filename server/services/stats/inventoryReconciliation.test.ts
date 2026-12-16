@@ -3,6 +3,7 @@ import { linkedReceiptStockEvidence } from "../intercompany/linkedReceiptStockEv
 import { normalizeInventoryReportDay, receiptShortageEffect, saleShortageEffect } from "./inventoryReconciliationMath";
 import { verifiedReceiptShortageEffect, type ReceiptRow } from "./inventoryReconciliationReceipts";
 import { sumMoney } from "../../lib/money";
+import { defined } from "@shared/defined";
 
 describe("ERP read-only inventory reconciliation", () => {
   it("keeps the already counted sale cost and receipt inventory effect separate", () => {
@@ -19,7 +20,7 @@ describe("ERP read-only inventory reconciliation", () => {
     );
     expect(sale).toBe("96.76");
     expect(receipt).toBe("-106.04");
-    expect(sumMoney([sale!, receipt!]).toFixed(2)).toBe("-9.28");
+    expect(sumMoney([defined(sale, "sale"), defined(receipt, "receipt")]).toFixed(2)).toBe("-9.28");
   });
 
   it("shows only the part of a mixed sale not already reflected in counted stock", () => {

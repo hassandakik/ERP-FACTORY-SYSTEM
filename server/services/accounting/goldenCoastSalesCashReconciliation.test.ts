@@ -31,6 +31,7 @@ import {
   planGoldenCoastPhase10Settlement,
 } from "./golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
 import { gcSalesCashPayableBalance, gcSalesCashSettleablePayable } from "./golden-coast/goldenCoastSalesCashPayable";
+import { defined } from "@shared/defined";
 
 const COMPANY_ID = 7;
 const HADI_COMPANY_ID = 8;
@@ -113,7 +114,12 @@ function collectVia(ledger: Ledger, amountUsd: string, clientRequestId: string):
   });
   // Only Golden Coast's own voucher belongs in this company's ledger; HADI's
   // reciprocal voucher lives in the parent company's book.
-  ledger.post(batch.postings.find((p) => p.role === "golden_coast")!.request.entries as Entry[]);
+  ledger.post(
+    defined(
+      batch.postings.find((p) => p.role === "golden_coast"),
+      "matching entry"
+    ).request.entries as Entry[]
+  );
   return plan.gcSalesCashPayableAfterUsd;
 }
 
@@ -175,7 +181,7 @@ describe("GC Sales Cash reconciliation across a full lifetime", () => {
     const deduction = planGoldenCoastPhase6SpecialLocationDeduction({ salePlan, deductionPerQtyUsd: "2.50" });
     ledger.post(
       buildGoldenCoastPhase6SpecialLocationDeductionPosting({
-        plan: deduction!,
+        plan: defined(deduction, "deduction"),
         gcSalesCashAccountId: GC_SALES_CASH,
         hassanSavingsAccountId: HASSAN_SAVINGS,
         saleDigest: "recon",

@@ -20,6 +20,7 @@ vi.mock("../server/auth", () => ({
 }));
 
 import { sql } from "drizzle-orm";
+import type { Express } from "express";
 import { db } from "../server/db";
 import { registerLedgerAccountReadRoutes } from "../server/routes/ledger/reads";
 import { registerLedgerAccountPaginationRoutes } from "../server/routes/ledger/ledgerAccountPaginationRoutes";
@@ -28,6 +29,7 @@ import { registerFactoryContainerListRoutes } from "../server/routes/factory/con
 import { registerAccountVoucherSidebarRoutes } from "../server/routes/accounts/voucher-sidebar";
 import { assertPostingLedgerLeavesTx } from "../server/services/accounting/postableLedgerAccountPolicy";
 import { PostingValidationError } from "../server/services/accounting/centralPostingEngine";
+import { defined } from "@shared/defined";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
@@ -35,34 +37,38 @@ const databaseDescribe = hasDatabase ? describe : describe.skip;
 type Handler = (req: unknown, res: unknown) => Promise<unknown>;
 const handlers = new Map<string, Handler>();
 const app = {
-  get: (path: string, ...chain: Handler[]) => handlers.set(path, chain[chain.length - 1]),
-};
-registerLedgerAccountReadRoutes(app as never);
-registerAccountVoucherSidebarRoutes(app as never);
+  get: (path: string, ...chain: Handler[]) => {
+    handlers.set(path, chain[chain.length - 1]);
+  },
+} as Express;
+registerLedgerAccountReadRoutes(app);
+registerAccountVoucherSidebarRoutes(app);
 
 const paginatedHandlers = new Map<string, Handler>();
 registerLedgerAccountPaginationRoutes({
-  get: (path: string, ...chain: Handler[]) => paginatedHandlers.set(path, chain[chain.length - 1]),
-} as never);
+  get: (path: string, ...chain: Handler[]) => {
+    paginatedHandlers.set(path, chain[chain.length - 1]);
+  },
+} as Express);
 
 const factoryContainerHandlers = new Map<string, Handler>();
 registerFactoryContainerListRoutes({
-  get: (path: string, ...chain: Handler[]) => factoryContainerHandlers.set(path, chain[chain.length - 1]),
-} as never);
+  get: (path: string, ...chain: Handler[]) => {
+    factoryContainerHandlers.set(path, chain[chain.length - 1]);
+  },
+} as Express);
 
 const transporterHandlers = new Map<string, Handler>();
 registerFactoryTransporterRoutes({
-  get: (path: string, ...chain: Handler[]) => transporterHandlers.set(path, chain[chain.length - 1]),
-  post: () => undefined,
-  patch: () => undefined,
-  delete: () => undefined,
-} as never);
+  get: (path: string, ...chain: Handler[]) => {
+    transporterHandlers.set(path, chain[chain.length - 1]);
+  },
+  post: (_path: string): void => undefined,
+  patch: (_path: string): void => undefined,
+  delete: (_path: string): void => undefined,
+} as Express);
 
-async function callFiltered(
-  handler: Handler,
-  companyId: number,
-  query: Record<string, string> = {}
-): Promise<{ items: Array<{ id: number; code?: string }>; total: number }> {
+async function readFiltered(handler: Handler, companyId: number, query: Record<string, string> = {}): Promise<unknown> {
   const response = {
     statusCode: 200,
     body: undefined as unknown,
@@ -84,7 +90,14 @@ async function callFiltered(
   if (response.statusCode !== 200) {
     throw new Error(`Filtered account read -> ${response.statusCode} ${JSON.stringify(response.body)}`);
   }
-  return response.body as { items: Array<{ id: number; code?: string }>; total: number };
+  return response.body;
+}
+
+async function callFiltered(handler: Handler, companyId: number, query: Record<string, string> = {}) {
+  return (await readFiltered(handler, companyId, query)) as {
+    items: Array<{ id: number; code?: string }>;
+    total: number;
+  };
 }
 
 async function call(path: string, companyId: number, query: Record<string, string> = {}) {
@@ -100,7 +113,7 @@ async function call(path: string, companyId: number, query: Record<string, strin
       return res;
     },
   };
-  await handlers.get(path)!({ session: { currentCompanyId: companyId }, query }, res);
+  await defined(handlers.get(path), "handlers.get(path)")({ session: { currentCompanyId: companyId }, query }, res);
   if (res.statusCode !== 200) throw new Error(`${path} -> ${res.statusCode} ${JSON.stringify(res.body)}`);
   return res.body as Array<{ id: number | string; type?: string; code: string }>;
 }
@@ -111,7 +124,7 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   const ids: Record<string, number> = {};
 
   const one = async (query: ReturnType<typeof sql>) => {
-    const result = (await db.execute(query)) as unknown as { rows: Array<{ id: number }> };
+    const result = await db.execute<{ id: number }>(query);
     return Number(result.rows[0]?.id);
   };
   const account = (
@@ -210,7 +223,7 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("paged posting pickers return only leaves and count only eligible accounts", async () => {
-    const handler = paginatedHandlers.get("/api/ledger-accounts")!;
+    const handler = defined(paginatedHandlers.get("/api/ledger-accounts"), "handler");
     for (const profile of ["picker", "voucher-picker"]) {
       const result = await callFiltered(handler, companyId, { profile, pagination: "1", limit: "2" });
       expect(result.total).toBe(3);
@@ -222,9 +235,9 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("Factory transporter account choices do not expose tagged or legacy parent groups", async () => {
-    const handler = transporterHandlers.get("/api/factory/transporter-accounts")!;
-    const result = await callFiltered(handler, companyId);
-    const idsReturned = (result as unknown as Array<{ id: number }>).map((account) => account.id);
+    const handler = defined(transporterHandlers.get("/api/factory/transporter-accounts"), "handler");
+    const result = (await readFiltered(handler, companyId)) as Array<{ id: number }>;
+    const idsReturned = result.map((account) => account.id);
     expect(idsReturned).toContain(ids.cash);
     expect(idsReturned).toContain(ids.legacyChild);
     expect(idsReturned).not.toContain(ids.groupTag);
@@ -233,8 +246,8 @@ databaseDescribe("voucher account pickers exclude group accounts (database)", ()
   });
 
   it("Factory container account data retains historical group names but marks them unavailable for posting", async () => {
-    const handler = factoryContainerHandlers.get("/api/factory/containers/account-options")!;
-    const rows = (await callFiltered(handler, companyId)) as unknown as Array<{
+    const handler = defined(factoryContainerHandlers.get("/api/factory/containers/account-options"), "handler");
+    const rows = (await readFiltered(handler, companyId)) as Array<{
       id: number;
       name: string;
       isPostingLeaf: boolean;

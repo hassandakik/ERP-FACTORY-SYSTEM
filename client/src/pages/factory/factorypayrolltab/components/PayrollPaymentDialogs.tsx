@@ -17,6 +17,7 @@ import { PayrollAttendanceDetailDialog } from "./PayrollAttendanceDetailDialog";
 import { PayrollPayWorkerDialog } from "./PayrollPayWorkerDialog";
 import { PayrollFixAccountingDialog } from "./PayrollFixAccountingDialog";
 import { PayrollRepairLedgerDialog } from "./PayrollRepairLedgerDialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollState }) {
   const {
@@ -160,7 +161,7 @@ export function PayrollPaymentDialogs({ payroll }: { payroll: FactoryPayrollStat
             <Button variant="outline" onClick={() => setPrintSummaryOpen(false)}>
               Close
             </Button>
-            <Button onClick={printSummaryPDF} data-testid="button-print-summary">
+            <Button onClick={voidAsync(printSummaryPDF)} data-testid="button-print-summary">
               <Printer className="h-4 w-4 me-2" />
               Print Summary PDF
             </Button>

@@ -28,7 +28,7 @@ function VacantUnitInfoForm({ unit, testIdPrefix }: { unit: Unit; testIdPrefix: 
       apiRequest("PATCH", `${apiBase}/units/${unit.id}`, { unitNumber, dimensions: dimensions || null }),
     onSuccess: () => {
       toast({ title: "Unit info updated" });
-      queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
+      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });

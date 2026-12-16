@@ -23,6 +23,7 @@ import {
   resolveBrand,
   validateLocations,
 } from "./retailRoutesLoadProducts";
+import { defined } from "@shared/defined";
 
 export function registerRetailProductCatalogRoutes(app: Express) {
   app.post(
@@ -161,7 +162,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
             input.variants.filter((variant) => !variant.barcode).length
           );
           for (const variantInput of input.variants) {
-            const barcode = variantInput.barcode || generatedBarcodes.shift()!;
+            const barcode = variantInput.barcode || defined(generatedBarcodes.shift(), "allocated retail barcode");
             const [variant] = await tx
               .insert(retailProductVariants)
               .values({
@@ -186,7 +187,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
                 variantId: variant.id,
                 cost: variantInput.cost,
                 stocks: variantInput.stocks,
-                createdBy: req.user!.id,
+                createdBy: defined(req.user, "authenticated user").id,
                 referenceType: "retail_product_create",
                 referenceId: String(product.id),
                 eventPrefix: `product-create:${product.id}`,

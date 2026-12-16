@@ -10,6 +10,7 @@ import { ACTION_FILTER_OPTIONS, type AuditLogProps } from "./AuditLogGroupLogsBy
 import type { useAuditLogFilters } from "./useAuditLogFilters";
 import type { useAuditLogData } from "./useAuditLogData";
 import type { useAuditLogStatus } from "./useAuditLogStatus";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function renderAuditLogFilters(
   {
@@ -156,7 +157,7 @@ export function renderAuditLogFilters(
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          onClick={() => refetch()}
+          onClick={voidAsync(() => refetch())}
           disabled={activityLoading || isFetching}
           title="Refresh"
         >

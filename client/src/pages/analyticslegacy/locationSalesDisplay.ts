@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import Decimal from "decimal.js";
 import { isPosLocalCurrency, resolveSaleDisplayAmount, type SaleDisplayCurrency } from "@/lib/postedSalesDisplay";
 import type { LocationSales } from "./types";
@@ -10,7 +11,7 @@ function hasCompleteUsdEvidence(rows: readonly LocationSales[], target: LocalCur
 }
 
 function reconcileCoveredUsd(row: LocationSales, target: LocalCurrency): boolean {
-  const coveredUsd = Object.entries(row.usdSales![target]).reduce(
+  const coveredUsd = Object.entries(defined(row.usdSales?.[target], "USD sales evidence")).reduce(
     (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)),
     new Decimal(row.nativeSales?.[target]?.usdCovered ?? 0)
   );
@@ -27,7 +28,7 @@ function addUncoveredSales(
   const places = target === "CFA" ? 0 : 2;
   const local = row.nativeSales?.[target];
   let amountTotal = local ? total.plus(local.amount) : total;
-  for (const [amount, count] of Object.entries(row.usdSales![target])) {
+  for (const [amount, count] of Object.entries(defined(row.usdSales?.[target], "USD sales evidence"))) {
     const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: amount }, currency);
     if (projected == null) return null;
     amountTotal = amountTotal.plus(new Decimal(projected).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).times(count));

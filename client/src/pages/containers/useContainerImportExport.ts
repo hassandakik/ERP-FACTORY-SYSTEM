@@ -206,7 +206,7 @@ export function useContainerImportExport({
       }));
       const response = await apiRequest("POST", "/api/containers/tracking/import", { rows });
       const result = await response.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
       if (result.errors && result.errors.length > 0) {
         toast({
           title: `Import completed with issues`,

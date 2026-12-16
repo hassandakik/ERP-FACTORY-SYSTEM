@@ -19,6 +19,7 @@ import {
 } from "../../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 const numeric = z.union([z.number(), z.string()]);
 const text = z.string().nullable().optional();
@@ -116,7 +117,7 @@ export function registerFactoryEmployeeBulkWithdrawRoutes(app: Express) {
                 narration: notes || `Bulk withdrawal - ${validWithdrawals.length} employees`,
               },
               ...validWithdrawals.map((wd) => {
-                const emp = employeeById.get(parseInt(wd.employeeId))!;
+                const emp = defined(employeeById.get(parseInt(wd.employeeId)), "withdrawal employee");
                 return {
                   employeeId: parseInt(wd.employeeId),
                   debit: wd.exactAmount,
@@ -139,7 +140,7 @@ export function registerFactoryEmployeeBulkWithdrawRoutes(app: Express) {
               .select()
               .from(employees)
               .where(and(eq(employees.id, empId), eq(employees.companyId, companyId)));
-            const emp = fresh ?? employeeById.get(empId)!;
+            const emp = fresh ?? defined(employeeById.get(empId), "withdrawal employee");
 
             const newBalance = toMoney(emp.currentBalance).minus(amount);
             const newWithdrawals = toMoney(emp.totalWithdrawals).plus(amount);

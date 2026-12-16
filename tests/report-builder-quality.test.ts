@@ -10,6 +10,7 @@ import { verifyGeneratedWorkbook } from "../server/services/reportBuilder/report
 import { reconcileDataset } from "../server/services/reportBuilder/report-generation/qualityReconciliation";
 import { validateReportOutput } from "../server/services/reportBuilder/report-generation/reportQualityGate";
 import { artifactDigest } from "../server/services/reportBuilder/automation-grant/generatedArtifact";
+import { defined } from "@shared/defined";
 const id = "00000000-0000-4000-8000-000000000001",
   version = "00000000-0000-4000-8000-000000000002",
   run = "00000000-0000-4000-8000-000000000003";
@@ -95,7 +96,7 @@ const preview = {
 async function alter(bytes: Buffer, edit: (xml: string) => string) {
   const zip = await JSZip.loadAsync(bytes);
   const path = "xl/worksheets/sheet1.xml";
-  const xml = await zip.file(path)!.async("string");
+  const xml = await defined(zip.file(path), "zip.file(path)").async("string");
   const changed = edit(xml);
   expect(changed).not.toBe(xml);
   zip.file(path, changed);

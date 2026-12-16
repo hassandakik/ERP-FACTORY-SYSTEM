@@ -25,6 +25,7 @@ import {
   type EditIdentity,
   withTradeScope,
 } from "./tradeSync";
+import { defined } from "@shared/defined";
 
 export async function normalizeLegacyIntercompanyProfit(
   input: {
@@ -119,10 +120,10 @@ export async function normalizeLegacyIntercompanyProfit(
         ).length === 1;
       if (
         lines.length !== 4 ||
-        !exactly(saleId, data.policy.sourceReceivableAccountId!, "debit") ||
-        !exactly(saleId, data.policy.sourceSalesAccountId!, "credit") ||
-        !exactly(costId, data.policy.sourceCostAccountId!, "debit") ||
-        !exactly(costId, data.policy.sourcePurchaseAccountId!, "credit")
+        !exactly(saleId, defined(data.policy.sourceReceivableAccountId, "policy sourceReceivableAccountId"), "debit") ||
+        !exactly(saleId, defined(data.policy.sourceSalesAccountId, "policy sourceSalesAccountId"), "credit") ||
+        !exactly(costId, defined(data.policy.sourceCostAccountId, "policy sourceCostAccountId"), "debit") ||
+        !exactly(costId, defined(data.policy.sourcePurchaseAccountId, "policy sourcePurchaseAccountId"), "credit")
       ) {
         rejectEdit("Historical voucher entry evidence differs from the original at-cost import", "IC_NETTING_ENTRIES");
       }
@@ -137,12 +138,12 @@ export async function normalizeLegacyIntercompanyProfit(
         actor: { userId: actor.actorUserId, reason: "Remove technical at-cost internal revenue and COGS" },
         lines: [
           {
-            ledgerAccountId: data.policy.sourceSalesAccountId!,
+            ledgerAccountId: defined(data.policy.sourceSalesAccountId, "policy sourceSalesAccountId"),
             debit: value.toFixed(2),
             narration: "Eliminate internal sale with no markup",
           },
           {
-            ledgerAccountId: data.policy.sourceCostAccountId!,
+            ledgerAccountId: defined(data.policy.sourceCostAccountId, "policy sourceCostAccountId"),
             credit: value.toFixed(2),
             narration: "Eliminate internal cost with no markup",
           },

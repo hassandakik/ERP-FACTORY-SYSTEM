@@ -55,15 +55,15 @@ function EntityFormWrapper({
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
       });
-      queryClient.invalidateQueries({ queryKey: [config.endpoint] });
+      void queryClient.invalidateQueries({ queryKey: [config.endpoint] });
 
       // invalidate by the companyId that the backend actually stored
       if (data?.companyId != null) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: [config.endpoint, data.companyId],
         });
       } else if (selectedCompany?.id != null) {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: [config.endpoint, selectedCompany.id],
         });
       }

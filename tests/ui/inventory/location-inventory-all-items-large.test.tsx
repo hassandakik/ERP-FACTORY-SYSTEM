@@ -8,11 +8,16 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
 import { vi } from "vitest";
+import { defined } from "@shared/defined";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { openLocationInventory, openWarehouseGroups, SHOP, stockRow } from "./locationInventoryPage";
 
 /** Chunks below the first screenful never intersect, as in a browser that has not scrolled. */
-class OffscreenIntersectionObserver {
+class OffscreenIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
+  readonly thresholds: readonly number[] = [];
   constructor(private callback: IntersectionObserverCallback) {}
   observe(target: Element) {
     this.callback(
@@ -21,14 +26,14 @@ class OffscreenIntersectionObserver {
           isIntersecting: target.hasAttribute("data-rendered"),
           target,
           boundingClientRect: { height: 0 },
-        } as unknown as IntersectionObserverEntry,
+        } as IntersectionObserverEntry,
       ],
-      this as unknown as IntersectionObserver
+      this
     );
   }
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
 }
@@ -61,7 +66,7 @@ function trackDownload() {
       static revokeObjectURL = vi.fn();
     }
   );
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {});
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
   return receive;
 }
 
@@ -106,7 +111,7 @@ describe("Location Inventory all items with 1,200 items", () => {
     await screen.findByTestId(`row-item-desktop-${ROWS - LATE + 1}`);
     expect(screen.queryByTestId("row-item-desktop-1")).toBeNull();
     expect(mounted()).toBe(40);
-    const footer = document.querySelector("tfoot")!;
+    const footer = defined(document.querySelector("tfoot"), "the table footer");
     expect(footer).toHaveTextContent("Filtered total");
     expect(footer).toHaveTextContent("25");
 

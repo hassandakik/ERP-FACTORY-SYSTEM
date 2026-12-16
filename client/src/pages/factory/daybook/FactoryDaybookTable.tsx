@@ -175,8 +175,12 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
 function groupsByDate(rows: CondensedRow[]) {
   const dateGroups = new Map<string, CondensedRow[]>();
   for (const row of rows) {
-    if (!dateGroups.has(row.date)) dateGroups.set(row.date, []);
-    dateGroups.get(row.date)!.push(row);
+    let dayRows = dateGroups.get(row.date);
+    if (!dayRows) {
+      dayRows = [];
+      dateGroups.set(row.date, dayRows);
+    }
+    dayRows.push(row);
   }
   return dateGroups;
 }
@@ -305,7 +309,7 @@ function DaybookDateSummary({
         <TableCell className="text-end font-mono font-semibold tabular-nums">
           {showAmounts && (
             <div className="space-y-0.5">
-              {dayTotals.get(date)!.map(([currency, total]) => (
+              {(dayTotals.get(date) ?? []).map(([currency, total]) => (
                 <div key={currency} className="whitespace-nowrap">
                   {formatDaybookOriginal(total, currency)}
                   {currency !== "USD" && <span className="ms-1 text-xs text-muted-foreground">{currency}</span>}

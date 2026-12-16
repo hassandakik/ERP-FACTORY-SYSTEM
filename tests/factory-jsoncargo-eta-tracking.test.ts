@@ -26,14 +26,14 @@ let supplierId: number;
 let agent: ReturnType<typeof request.agent>;
 let managerAgent: ReturnType<typeof request.agent>;
 
-function mockFetchOnce(response: { status: number; body?: any; throwError?: Error }) {
+function mockFetchOnce(response: { status: number; body?: unknown; throwError?: Error }) {
   return vi.fn(async () => {
     if (response.throwError) throw response.throwError;
     return {
       ok: response.status >= 200 && response.status < 300,
       status: response.status,
       json: async () => response.body ?? {},
-    } as any;
+    };
   });
 }
 
@@ -48,7 +48,7 @@ async function makeFactoryContainer(overrides: Partial<typeof factoryContainers.
       trackingCarrierHint: "MSC",
       trackingEnabled: true,
       ...overrides,
-    } as any)
+    })
     .returning();
   return row;
 }
@@ -223,7 +223,7 @@ describe("refreshFactoryContainerEta (service, mocked HTTP)", () => {
   });
 
   it("skips containers checked within the refresh window, without calling the API", async () => {
-    const container = await makeFactoryContainer({ jsonCargoLastCheckedAt: new Date() as any });
+    const container = await makeFactoryContainer({ jsonCargoLastCheckedAt: new Date() });
     const fetchMock = mockFetchOnce({ status: 200 });
     vi.stubGlobal("fetch", fetchMock);
     const result = await refreshFactoryContainerEta(container.id);
@@ -232,7 +232,7 @@ describe("refreshFactoryContainerEta (service, mocked HTTP)", () => {
   });
 
   it("forceRefresh bypasses the weekly window and calls the API", async () => {
-    const container = await makeFactoryContainer({ jsonCargoLastCheckedAt: new Date() as any });
+    const container = await makeFactoryContainer({ jsonCargoLastCheckedAt: new Date() });
     const fetchMock = mockFetchOnce({ status: 200, body: { data: { eta_final_destination: "2026-10-01" } } });
     vi.stubGlobal("fetch", fetchMock);
     const result = await refreshFactoryContainerEta(container.id, { forceRefresh: true });

@@ -1,6 +1,14 @@
+import { defined } from "@shared/defined";
 import React, { createContext, useContext } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+type Kids = { children?: React.ReactNode };
+interface MutationConfigStub {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => unknown;
+  onError?: (error: unknown, value?: unknown) => void;
+}
 
 const harness = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -9,7 +17,7 @@ const harness = vi.hoisted(() => ({
   fetchQuery: vi.fn(),
   pickerEnabled: vi.fn(),
   historyQueries: [] as string[],
-  accessValue: undefined as any,
+  accessValue: undefined as unknown,
 }));
 
 const bale = {
@@ -57,7 +65,7 @@ vi.mock("@tanstack/react-query", () => ({
     fetchQuery: harness.fetchQuery,
   }),
   useQueries: () => [],
-  useInfiniteQuery: ({ queryKey, enabled }: any) => {
+  useInfiniteQuery: ({ queryKey, enabled }: { queryKey: readonly [string, number, string]; enabled?: boolean }) => {
     // Company-scoped key: [url, companyId, serialized filters].
     harness.historyQueries.push(queryKey[2]);
     const params = new URLSearchParams(queryKey[2]);
@@ -78,7 +86,7 @@ vi.mock("@tanstack/react-query", () => ({
       fetchNextPage: vi.fn(),
     };
   },
-  useQuery: ({ queryKey, enabled }: any) => {
+  useQuery: ({ queryKey, enabled }: { queryKey?: readonly unknown[]; enabled?: boolean }) => {
     const root = queryKey?.[0];
     if (root === "/api/factory/my-access") return { data: harness.accessValue };
     if (root === "/api/factory/bales/stock-entry-history") {
@@ -125,9 +133,9 @@ vi.mock("@tanstack/react-query", () => ({
     }
     return { data: [] };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigStub) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -182,13 +190,13 @@ vi.mock("@/pages/stockentryhistory/utils", () => ({
 
 const SelectContext = createContext<((value: string) => void) | null>(null);
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children, onValueChange }: any) => (
-    <SelectContext.Provider value={onValueChange}>{children}</SelectContext.Provider>
+  Select: ({ children, onValueChange }: Kids & { onValueChange?: (value: string) => void }) => (
+    <SelectContext.Provider value={onValueChange ?? null}>{children}</SelectContext.Provider>
   ),
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => {
+  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: React.ReactNode }) => <span>{placeholder}</span>,
+  SelectContent: ({ children }: Kids) => <div>{children}</div>,
+  SelectItem: ({ children, value }: Kids & { value: string }) => {
     const onChange = useContext(SelectContext);
     return (
       <button type="button" onClick={() => onChange?.(value)}>
@@ -198,15 +206,15 @@ vi.mock("@/components/ui/select", () => ({
   },
 }));
 vi.mock("@/components/ui/popover", () => ({
-  Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: any) => <>{children}</>,
-  PopoverContent: ({ children }: any) => <div>{children}</div>,
+  Popover: ({ children }: Kids) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: Kids) => <>{children}</>,
+  PopoverContent: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick, ...props }: any) => (
+  DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
+  DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button type="button" onClick={onClick} {...props}>
       {children}
     </button>
@@ -340,7 +348,7 @@ describe("stock entry history page behavior", () => {
   it("filters by the selected worker and opens detailed history", () => {
     render(<StockEntryHistory />);
     const filter = screen.getByTestId("select-stock-entry-worker");
-    fireEvent.click(within(filter.parentElement!).getByRole("button", { name: "Bob" }));
+    fireEvent.click(within(defined(filter.parentElement, "filter.parentElement")).getByRole("button", { name: "Bob" }));
     expect(harness.historyQueries.some((query) => new URLSearchParams(query).get("workerId") === "2")).toBe(true);
     expect(screen.getByTestId("row-bale-202")).toBeInTheDocument();
     expect(screen.getByText("REF-202")).toBeInTheDocument();

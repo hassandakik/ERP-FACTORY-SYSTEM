@@ -12,6 +12,8 @@ import {
   FactoryMobileWorkflowGrid,
 } from "@/components/ui/factory-mobile";
 import { StockEntryScanner } from "@/pages/factory/bale-stock-entry/StockEntryScanner";
+import type { FactoryBaleProduct, Location } from "@shared/schema";
+import type { CartItem } from "@/pages/factory/bale-stock-entry/StockEntryCartTable";
 import { renderWithProviders } from "./helpers";
 import { pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 
@@ -86,7 +88,7 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
     const { FactoryShell } = await import("@/app/FactoryShell");
     renderWithProviders(
       <FactoryShell
-        user={{ id: "u1", username: "owner", role: "Admin" } as never}
+        user={{ id: "u1", username: "owner", role: "Admin" }}
         myAccess={undefined}
         factoryDefaultPage="/factory"
         handleLogout={vi.fn()}
@@ -122,10 +124,10 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
   it("makes the scanner an accessible combobox with a keyboard-driven listbox", () => {
     const onSelectProduct = vi.fn();
     const onScanKeyDown = vi.fn();
-    const products = [
+    const products: Pick<FactoryBaleProduct, "id" | "articleCode" | "name">[] = [
       { id: 1, articleCode: "A1", name: "Alpha" },
       { id: 2, articleCode: "B2", name: "Beta" },
-    ] as any[];
+    ];
     render(
       <StockEntryScanner
         scanRef={createRef<HTMLInputElement>()}
@@ -134,7 +136,8 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
         onScanKeyDown={onScanKeyDown}
         scanError="No product matches that code"
         showDropdown
-        filteredProducts={products}
+        onCameraScan={vi.fn()}
+        filteredProducts={products as FactoryBaleProduct[]}
         onSelectProduct={onSelectProduct}
       />
     );
@@ -160,16 +163,22 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
 
   it("keeps the stock-entry cart's card list on landscape phones and the table on desktop", async () => {
     const { StockEntryCart } = await import("@/pages/factory/bale-stock-entry/StockEntryCart");
-    const cart = [
+    // The cart reads only the product's id, article code and name.
+    const shirts: Pick<FactoryBaleProduct, "id" | "articleCode" | "name"> = {
+      id: 5,
+      articleCode: "HMD5",
+      name: "Shirts",
+    };
+    const cart: CartItem[] = [
       {
         productId: 5,
-        product: { id: 5, articleCode: "HMD5", name: "Shirts" },
+        product: shirts as FactoryBaleProduct,
         qty: 2,
         weightPerBaleKg: 40,
         finalizedBy: null,
         overrideLogoId: null,
       },
-    ] as never[];
+    ];
     const props = {
       cart,
       workers: [],
@@ -207,12 +216,14 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
   it("puts the stock-entry confirmation in the Factory mobile action bar", async () => {
     const { StockEntrySidebar } = await import("@/pages/factory/bale-stock-entry/StockEntrySidebar");
     const onConfirm = vi.fn();
+    // The sidebar's location picker reads only each location's id and name.
+    const yard: Pick<Location, "id" | "name"> = { id: 3, name: "Yard" };
     const sidebar = (totalQty: number) => (
       <StockEntrySidebar
         {...({
           selectedLocationId: "3",
           onLocationChange: vi.fn(),
-          activeLocations: [{ id: 3, name: "Yard" }],
+          activeLocations: [yard as Location],
           entryDate: "2026-11-01",
           onEntryDateChange: vi.fn(),
           workerCategoryFilter: "all",
@@ -225,7 +236,7 @@ describe("Mobile responsiveness Phase 7 Factory workflows", () => {
           totalKg: totalQty * 40,
           isPending: false,
           onConfirm,
-        } as never)}
+        } satisfies React.ComponentProps<typeof StockEntrySidebar>)}
       />
     );
     const { rerender } = renderWithProviders(sidebar(0));

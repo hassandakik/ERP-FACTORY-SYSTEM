@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import type { ImportPreviewRow } from "../../stocktransferorder/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { voidAsync } from "@/lib/voidAsync";
 
 type ImportDialogProps = {
   applyImport: () => void;
@@ -25,11 +26,7 @@ function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
   if (status === "ok") return <Check className="h-4 w-4 text-success-soft-foreground mx-auto" />;
   if (status === "remove") return <AlertCircle className="h-4 w-4 text-destructive mx-auto" />;
   if (status === "not_found") return <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />;
-  return (
-    <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">
-      +New
-    </span>
-  );
+  return <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">+New</span>;
 }
 
 export function ImportDialog({
@@ -76,7 +73,7 @@ export function ImportDialog({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={downloadImportTemplate}
+                  onClick={voidAsync(downloadImportTemplate)}
                   data-testid="button-download-template"
                 >
                   <FileDown className="h-4 w-4 me-1" />
@@ -90,7 +87,7 @@ export function ImportDialog({
                 onDrop={(event) => {
                   event.preventDefault();
                   const file = event.dataTransfer.files[0];
-                  if (file) handleImportFile(file);
+                  if (file) void handleImportFile(file);
                 }}
               >
                 <input
@@ -101,7 +98,7 @@ export function ImportDialog({
                   data-testid="input-import-file"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
-                    if (file) handleImportFile(file);
+                    if (file) void handleImportFile(file);
                     event.target.value = "";
                   }}
                 />
@@ -125,7 +122,7 @@ export function ImportDialog({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={exportPreviewExcel}
+                    onClick={voidAsync(exportPreviewExcel)}
                     data-testid="button-export-preview-excel"
                   >
                     <FileDown className="h-3 w-3 me-1" />
@@ -134,7 +131,7 @@ export function ImportDialog({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={exportPreviewPDF}
+                    onClick={voidAsync(exportPreviewPDF)}
                     data-testid="button-export-preview-pdf"
                   >
                     <FileDown className="h-3 w-3 me-1" />

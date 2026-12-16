@@ -27,7 +27,7 @@ type Session = { factoryCompanyId?: number; currentCompanyId?: number };
 function app(session: Session) {
   const server = express();
   server.use((req, _res, next) => {
-    (req as unknown as { session: Session }).session = session;
+    (req as { session: Session }).session = session;
     next();
   });
   registerFactoryBilingualSurfaceRoutes(server);

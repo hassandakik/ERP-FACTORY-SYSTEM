@@ -59,7 +59,7 @@ export async function computeNetProfitExcelFigures(req: Request) {
   for (const v of allPeriodVouchers) {
     const mk = String(v.voucherDate).slice(0, 7);
     if (!vouchersByMonth.has(mk)) vouchersByMonth.set(mk, []);
-    vouchersByMonth.get(mk)!.push(v.id);
+    vouchersByMonth.get(mk)?.push(v.id);
   }
   const sortedMonths = Array.from(vouchersByMonth.keys()).sort();
 
@@ -84,7 +84,7 @@ export async function computeNetProfitExcelFigures(req: Request) {
   const entriesByVoucherId = new Map<number, NetProfitBalanceEntry[]>();
   for (const e of allPeriodEntries) {
     if (!entriesByVoucherId.has(e.voucherId)) entriesByVoucherId.set(e.voucherId, []);
-    entriesByVoucherId.get(e.voucherId)!.push(e);
+    entriesByVoucherId.get(e.voucherId)?.push(e);
   }
 
   // Fetch ALL sales with dates for the period

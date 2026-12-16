@@ -18,6 +18,7 @@ import {
 } from "./RetailStockCountHistoryFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function RetailStockCountSection({
   scanMutation,
@@ -80,7 +81,7 @@ export function RetailStockCountCardSection({
           kind="csv"
           size="sm"
           busy={exportingCsv}
-          onClick={exportStockCountCsv}
+          onClick={voidAsync(exportStockCountCsv)}
           data-testid="stock-count-csv"
         />
       </CardHeader>

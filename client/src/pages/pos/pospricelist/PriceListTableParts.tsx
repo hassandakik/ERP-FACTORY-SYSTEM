@@ -18,10 +18,12 @@ import { posCatalog } from "@/i18n/catalog/pos";
  */
 function PriceEditor({
   model,
+  editingItem,
   testIdSuffix,
   width,
 }: {
   model: PosPriceListModel;
+  editingItem: NonNullable<PosPriceListModel["editingItem"]>;
   testIdSuffix: string;
   width: string;
 }) {
@@ -36,7 +38,7 @@ function PriceEditor({
         aria-label={t("pos.priceListTableParts.sellingPrice")}
         step="0.01"
         className={cn(width, "h-8 text-end tabular-nums")}
-        defaultValue={model.editingItem!.value}
+        defaultValue={editingItem.value}
         onChange={(e) => {
           // Keep the browser in charge of the draft value while typing. Updating
           // `editingItem` state on every keystroke retriggers the model's focus/
@@ -45,7 +47,7 @@ function PriceEditor({
           // lifetime of the active cell, so mutating its draft value keeps save,
           // blur, and keyboard navigation reading the latest value without a
           // rerender/select cycle.
-          model.editingItem!.value = e.target.value;
+          editingItem.value = e.target.value;
         }}
         onKeyDown={model.handleKeyDown}
         onBlur={model.handleBlur}
@@ -83,11 +85,17 @@ export function MasterPriceCells({ model, item }: { model: PosPriceListModel; it
     <>
       {model.visibleMasters.map((m) => {
         const price = model.masterPriceFor(item, m.id);
-        const isEditing = editingItem?.stockItemId === item.stockItemId && editingItem?.locationId === m.id;
+        const editing =
+          editingItem?.stockItemId === item.stockItemId && editingItem.locationId === m.id ? editingItem : null;
         return (
           <TableCell key={m.id} className="text-end">
-            {isEditing ? (
-              <PriceEditor model={model} testIdSuffix={`${item.stockItemId}-${m.id}`} width="w-24" />
+            {editing ? (
+              <PriceEditor
+                model={model}
+                editingItem={editing}
+                testIdSuffix={`${item.stockItemId}-${m.id}`}
+                width="w-24"
+              />
             ) : (
               <div
                 className={cn(
@@ -117,11 +125,11 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
   const { t } = useModuleTranslation(posCatalog);
 
   const { canEditPrices: canEdit, editingItem, formatAmount, selectedLocationId } = model;
-  const isEditing = editingItem?.stockItemId === item.stockItemId;
+  const editing = editingItem?.stockItemId === item.stockItemId ? editingItem : null;
   return (
     <TableCell className="text-end">
-      {isEditing ? (
-        <PriceEditor model={model} testIdSuffix={`${item.stockItemId}`} width="w-28" />
+      {editing ? (
+        <PriceEditor model={model} editingItem={editing} testIdSuffix={`${item.stockItemId}`} width="w-28" />
       ) : (
         <div
           className={cn(
@@ -130,7 +138,10 @@ export function SingleLocationPriceCell({ model, item }: { model: PosPriceListMo
           )}
           data-testid={`cell-price-${item.stockItemId}`}
           {...activationProps(
-            () => canEdit && model.startEdit(item.stockItemId, selectedLocationId!, item.sellingPrice)
+            () =>
+              canEdit &&
+              selectedLocationId != null &&
+              model.startEdit(item.stockItemId, selectedLocationId, item.sellingPrice)
           )}
           title={canEdit ? "Click to edit price" : undefined}
         >

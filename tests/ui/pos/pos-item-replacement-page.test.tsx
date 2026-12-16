@@ -3,6 +3,7 @@
  * and the wrongly entered item, enter replacement quantities on matching POS
  * lines and apply them in one request.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSItemReplacement from "@/pages/item-replacement/POSItemReplacement";
@@ -107,7 +108,10 @@ describe("POS item replacement", () => {
     expect((await screen.findByText(/Last sold at this location:/)).parentElement).toHaveTextContent(/62\.50/);
 
     await page.user.type(await screen.findByTestId("input-pos-replacement-qty-71"), "3");
-    const row81 = screen.getByTestId("input-pos-replacement-qty-81").closest("tr")!;
+    const row81 = defined(
+      screen.getByTestId("input-pos-replacement-qty-81").closest("tr"),
+      "...os-replacement-qty-81').closest('tr')"
+    );
     await page.user.click(within(row81).getByRole("button", { name: "All" }));
 
     expect(screen.getByText(/Replace 5 qty from Rice 25kg → Rice 50kg/)).toBeInTheDocument();

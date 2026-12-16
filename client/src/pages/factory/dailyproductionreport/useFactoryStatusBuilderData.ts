@@ -245,7 +245,7 @@ export function useFactoryStatusBuilderData() {
     onSuccess: (created: ApiSheet) => {
       setLocalSheets((prev) => [...prev, fromApiSheet(created)]);
       setActiveIdx(localSheets.length); // the new page is appended last
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });

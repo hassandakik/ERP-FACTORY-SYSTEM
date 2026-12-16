@@ -11,17 +11,63 @@
  * tabs are excluded from their own broadcasts, and close cleans up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createServer } from "node:http";
+import type { RequestHandler } from "express";
 
-const h = vi.hoisted(() => ({
-  server: null as any,
-  warn: vi.fn(),
-  info: vi.fn(),
-  remoteControl: vi.fn(),
-  screenFeed: vi.fn(),
-  cleanupRemote: vi.fn(),
-  cleanupFeed: vi.fn(),
-  telemetry: vi.fn(),
-}));
+const h = vi.hoisted(() => {
+  type Listener = (...args: unknown[]) => void;
+  class MockWebSocket {
+    static OPEN = 1;
+    static CLOSED = 3;
+    readyState = MockWebSocket.OPEN;
+    send = vi.fn<(data: unknown) => void>();
+    ping = vi.fn<() => void>();
+    close = vi.fn((code?: number, reason?: string) => {
+      this.readyState = MockWebSocket.CLOSED;
+      this.emit("close", code, reason);
+    });
+    private handlers = new Map<string, Array<Listener>>();
+    on(event: string, handler: Listener) {
+      const list = this.handlers.get(event) ?? [];
+      list.push(handler);
+      this.handlers.set(event, list);
+      return this;
+    }
+    emit(event: string, ...args: unknown[]) {
+      for (const handler of this.handlers.get(event) ?? []) handler(...args);
+    }
+  }
+  class MockWebSocketServer {
+    clients = new Set<MockWebSocket>();
+    private handlers = new Map<string, Array<Listener>>();
+    constructor(_options: unknown) {
+      state.server = this;
+    }
+    on(event: string, handler: Listener) {
+      const list = this.handlers.get(event) ?? [];
+      list.push(handler);
+      this.handlers.set(event, list);
+      return this;
+    }
+    connect(socket: MockWebSocket, request: Record<string, unknown> = {}) {
+      this.clients.add(socket);
+      for (const handler of this.handlers.get("connection") ?? []) handler(socket, request);
+    }
+  }
+  const state = {
+    server: null as MockWebSocketServer | null,
+    MockWebSocket,
+    MockWebSocketServer,
+    warn: vi.fn(),
+    info: vi.fn(),
+    remoteControl: vi.fn(),
+    screenFeed: vi.fn(),
+    cleanupRemote: vi.fn(),
+    cleanupFeed: vi.fn(),
+    telemetry: vi.fn(),
+  };
+  return state;
+});
 
 vi.mock("../server/lib/observabilityBootstrap", () => ({}));
 vi.mock("../server/lib/traceContext", () => ({
@@ -46,47 +92,7 @@ vi.mock("../server/services/remote-support-runtime/remoteSupportRuntime", () => 
   recordRemoteSupportCommandTelemetry: h.telemetry,
 }));
 
-vi.mock("ws", () => {
-  class MockWebSocket {
-    static OPEN = 1;
-    static CLOSED = 3;
-    readyState = MockWebSocket.OPEN;
-    send = vi.fn();
-    ping = vi.fn();
-    close = vi.fn((code?: number, reason?: string) => {
-      this.readyState = MockWebSocket.CLOSED;
-      this.emit("close", code, reason);
-    });
-    private handlers = new Map<string, Array<(...args: any[]) => void>>();
-    on(event: string, handler: (...args: any[]) => void) {
-      const list = this.handlers.get(event) ?? [];
-      list.push(handler);
-      this.handlers.set(event, list);
-      return this;
-    }
-    emit(event: string, ...args: any[]) {
-      for (const handler of this.handlers.get(event) ?? []) handler(...args);
-    }
-  }
-  class MockWebSocketServer {
-    clients = new Set<any>();
-    private handlers = new Map<string, Array<(...args: any[]) => void>>();
-    constructor(_options: unknown) {
-      h.server = this;
-    }
-    on(event: string, handler: (...args: any[]) => void) {
-      const list = this.handlers.get(event) ?? [];
-      list.push(handler);
-      this.handlers.set(event, list);
-      return this;
-    }
-    connect(socket: any, request: any = {}) {
-      this.clients.add(socket);
-      for (const handler of this.handlers.get("connection") ?? []) handler(socket, request);
-    }
-  }
-  return { WebSocket: MockWebSocket, WebSocketServer: MockWebSocketServer };
-});
+vi.mock("ws", () => ({ WebSocket: h.MockWebSocket, WebSocketServer: h.MockWebSocketServer }));
 
 import { WebSocket } from "ws";
 import { broadcast, setupWS } from "../server/wsServer";
@@ -94,19 +100,25 @@ import { broadcast, setupWS } from "../server/wsServer";
 const flush = async () => {
   for (let i = 0; i < 6; i += 1) await Promise.resolve();
 };
-const newSocket = () => new (WebSocket as any)();
+const newSocket = () => new h.MockWebSocket();
+const wsServer = () => {
+  if (!h.server) throw new Error("WebSocketServer was not constructed");
+  return h.server;
+};
+// A real, never-listening HTTP server; the mocked WebSocketServer only receives it.
+const httpServer = () => createServer();
 const sessionWith =
-  (session: Record<string, unknown>) =>
-  (req: any, _res: any, next: (error?: unknown) => void): void => {
-    req.session = session;
+  (session: Record<string, unknown>): RequestHandler =>
+  (req, _res, next) => {
+    Reflect.set(req, "session", session);
     next();
   };
 const json = (value: unknown) => Buffer.from(JSON.stringify(value));
 
 async function connected(session: Record<string, unknown>) {
-  setupWS({} as any, sessionWith(session) as any);
+  setupWS(httpServer(), sessionWith(session));
   const socket = newSocket();
-  h.server.connect(socket, {});
+  wsServer().connect(socket, {});
   await flush();
   return socket;
 }
@@ -120,14 +132,11 @@ afterEach(() => vi.useRealTimers());
 
 describe("websocket session resolution", () => {
   it("closes the socket when the session middleware throws synchronously", async () => {
-    setupWS(
-      {} as any,
-      (() => {
-        throw new Error("store crashed");
-      }) as any
-    );
+    setupWS(httpServer(), () => {
+      throw new Error("store crashed");
+    });
     const socket = newSocket();
-    h.server.connect(socket, {});
+    wsServer().connect(socket, {});
     await flush();
     expect(socket.close).toHaveBeenCalledWith(1013, "Session context unavailable");
     expect(h.warn).toHaveBeenCalledWith("[WS] Could not resolve the session for a socket.", expect.anything());
@@ -137,29 +146,29 @@ describe("websocket session resolution", () => {
 
   it("closes the socket when the session lookup never answers within five seconds", async () => {
     vi.useFakeTimers();
-    setupWS({} as any, (() => undefined) as any);
+    setupWS(httpServer(), () => undefined);
     const socket = newSocket();
-    h.server.connect(socket, {});
+    wsServer().connect(socket, {});
     await vi.advanceTimersByTimeAsync(5_001);
     expect(socket.close).toHaveBeenCalledWith(1013, "Session context unavailable");
   });
 
   it("does not close an already closed socket after an unresolved lookup", async () => {
-    setupWS({} as any, ((_req: any, _res: any, next: (e?: unknown) => void) => next(new Error("down"))) as any);
+    setupWS(httpServer(), (_req, _res, next) => next(new Error("down")));
     const socket = newSocket();
-    socket.readyState = (WebSocket as any).CLOSED;
-    h.server.connect(socket, {});
+    socket.readyState = WebSocket.CLOSED;
+    wsServer().connect(socket, {});
     await flush();
     expect(socket.close).not.toHaveBeenCalled();
   });
 
   it("closes through the failure path when closing after an unresolved lookup throws", async () => {
-    setupWS({} as any, ((_req: any, _res: any, next: (e?: unknown) => void) => next(new Error("down"))) as any);
+    setupWS(httpServer(), (_req, _res, next) => next(new Error("down")));
     const socket = newSocket();
     socket.close.mockImplementationOnce(() => {
       throw new Error("close failed");
     });
-    h.server.connect(socket, {});
+    wsServer().connect(socket, {});
     await flush();
     expect(h.warn).toHaveBeenCalledWith(
       "[WS] Closing socket after unexpected session-resolution failure.",
@@ -180,10 +189,10 @@ describe("websocket session resolution", () => {
   });
 
   it("does not mark a socket ready when it closed before the session resolved", async () => {
-    setupWS({} as any, sessionWith({ userId: "u1" }) as any);
+    setupWS(httpServer(), sessionWith({ userId: "u1" }));
     const socket = newSocket();
-    socket.readyState = (WebSocket as any).CLOSED;
-    h.server.connect(socket, {});
+    socket.readyState = WebSocket.CLOSED;
+    wsServer().connect(socket, {});
     await flush();
     expect(socket.send).not.toHaveBeenCalled();
   });
@@ -302,7 +311,7 @@ describe("websocket message routing", () => {
     socket.readyState = 2;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(socket.ping).toHaveBeenCalledTimes(1);
-    socket.readyState = (WebSocket as any).OPEN;
+    socket.readyState = WebSocket.OPEN;
     socket.close();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(socket.ping).toHaveBeenCalledTimes(1);
@@ -310,9 +319,9 @@ describe("websocket message routing", () => {
 
   it("reports broadcast volume once the five-minute window has passed", async () => {
     vi.useFakeTimers();
-    setupWS({} as any);
+    setupWS(httpServer());
     const socket = newSocket();
-    h.server.connect(socket, {});
+    wsServer().connect(socket, {});
     vi.setSystemTime(Date.now() + 6 * 60_000);
     broadcast({ type: "a" });
     expect(h.info).toHaveBeenCalledWith(

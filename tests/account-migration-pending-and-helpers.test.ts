@@ -8,6 +8,7 @@
  * (which refuses a selected or deleted clearing account and writes nothing
  * then), saved-snapshot parsing and the error-to-status mapping.
  */
+import type { Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
 import { logger } from "../server/lib/logger";
@@ -127,13 +128,24 @@ describe("account migration helpers", () => {
   });
 
   it("maps access, conflict and database errors to responses", () => {
+    interface Collector {
+      status(code: number): Collector;
+      json(body: Record<string, unknown>): Collector;
+    }
     const reply = (error: unknown) => {
-      let sent: { status: number; body: unknown } | null = null;
-      const res = {
-        status: (status: number) => ({ json: (body: unknown) => (sent = { status, body }) }),
+      const sent: { status: number; body: Record<string, unknown> } = { status: 0, body: {} };
+      const collector: Collector = {
+        status(code: number) {
+          sent.status = code;
+          return collector;
+        },
+        json(body: Record<string, unknown>) {
+          sent.body = body;
+          return collector;
+        },
       };
-      respondWithError(res as never, error);
-      return sent as unknown as { status: number; body: Record<string, unknown> };
+      respondWithError(collector as Response, error);
+      return sent;
     };
     expect(reply(new CompanyAccessError(403, "No access", "COMPANY_ACCESS_DENIED"))).toEqual({
       status: 403,
@@ -153,11 +165,19 @@ describe("account migration helpers", () => {
 
   it("logs a safe transfer stage and SQLSTATE without including financial or SQL parameters", () => {
     const log = vi.spyOn(logger, "error").mockImplementation(() => undefined);
-    const res = { status: () => ({ json: (payload: unknown) => payload }) };
+    interface Collector {
+      status(code: number): Collector;
+      json(payload: unknown): Collector;
+    }
+    const collector: Collector = { status: () => collector, json: () => collector };
     try {
-      respondWithError(res as never, new Error("query wrapper", {
-        cause: { code: "P0001", message: "private journal narration", detail: "private amount" },
-      }), "post-shared-vouchers");
+      respondWithError(
+        collector as Response,
+        new Error("query wrapper", {
+          cause: { code: "P0001", message: "private journal narration", detail: "private amount" },
+        }),
+        "post-shared-vouchers"
+      );
       expect(log).toHaveBeenCalledWith("[AccountMigration] Safe route failed", {
         event: "account_migration.post-shared-vouchers_failed",
         issueCodes: ["P0001"],
@@ -186,7 +206,7 @@ describe("account migration helpers", () => {
         accountType: "Asset" as const,
         selectedAccountIds: new Set<number>(),
       };
-      const created = await db.transaction((tx) => getOrCreateMigrationClearingAccount(tx as never, params));
+      const created = await db.transaction((tx) => getOrCreateMigrationClearingAccount(tx, params));
       expect([created.code, created.name, created.subType]).toEqual([
         "AM-TO-X-2",
         "Other Co (AM-TO-X-2)",
@@ -194,16 +214,16 @@ describe("account migration helpers", () => {
       ]);
       await w.q(`UPDATE ledger_accounts SET code = 'AM-FROM-X', name = 'Clearing' WHERE id = $1`, [created.id]);
       const reuse = { ...params, code: "AM-FROM-X", name: "Clearing" };
-      const reused = await db.transaction((tx) => getOrCreateMigrationClearingAccount(tx as never, reuse));
+      const reused = await db.transaction((tx) => getOrCreateMigrationClearingAccount(tx, reuse));
       expect(reused.id).toBe(created.id);
       const before = await accounts();
       await expect(
         db.transaction((tx) =>
-          getOrCreateMigrationClearingAccount(tx as never, { ...reuse, selectedAccountIds: new Set([created.id]) })
+          getOrCreateMigrationClearingAccount(tx, { ...reuse, selectedAccountIds: new Set([created.id]) })
         )
       ).rejects.toThrow(/cannot be migrated in the same batch/);
       await w.q(`UPDATE ledger_accounts SET deleted_at = now() WHERE id = $1`, [created.id]);
-      await expect(db.transaction((tx) => getOrCreateMigrationClearingAccount(tx as never, reuse))).rejects.toThrow(
+      await expect(db.transaction((tx) => getOrCreateMigrationClearingAccount(tx, reuse))).rejects.toThrow(
         /is deleted/
       );
       expect(await accounts()).toEqual(before);

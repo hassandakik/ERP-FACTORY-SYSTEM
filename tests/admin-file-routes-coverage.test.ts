@@ -14,6 +14,8 @@ vi.mock("../server/edge/edgeRuntimePolicy.mjs", async (importOriginal) => ({
 }));
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import type { Response } from "express";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
 
 afterEach(() => {
   edge.config = { mode: "cloud", primary: false, siteId: null };
@@ -121,27 +123,18 @@ describe("files", () => {
 
 describe("handlers without a selected company", () => {
   it("answers 400 on every route when the session has no company", async () => {
-    type Handler = (req: unknown, res: unknown) => unknown;
-    const routes: [string, string, Handler][] = [];
-    const recorder = new Proxy(
-      {},
-      {
-        get:
-          (_t, method: string) =>
-          (path: string, ...handlers: Handler[]) =>
-            routes.push([method, path, handlers[handlers.length - 1]]),
-      }
-    );
     const { registerFileRoutes } = await import("../server/routes/admin/import-export/files");
-    registerFileRoutes(recorder as never);
-    expect(routes.length).toBe(10);
-    for (const [method, path, handler] of routes) {
+    const routes = captureRouteHandlers(registerFileRoutes);
+    expect(routes.size).toBe(10);
+    for (const [route, handler] of routes) {
+      const [method, path] = route.split(" ");
       let status = 0;
       let body: unknown;
-      const res = {
+      const double: Pick<Response, "status" | "json"> = {
         status: (code: number) => ((status = code), res),
         json: (value: unknown) => ((body = value), res),
       };
+      const res = double as Response;
       await handler({ session: { userId: "u" }, params: { id: "1" }, body: {}, headers: {} }, res);
       expect([method, path, status, body]).toEqual([method, path, 400, { message: "No company selected" }]);
     }

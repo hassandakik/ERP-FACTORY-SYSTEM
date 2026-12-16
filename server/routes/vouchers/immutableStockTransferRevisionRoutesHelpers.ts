@@ -7,6 +7,7 @@ import { type ImmutableRevisionResult } from "../../services/immutable-stock-tra
 import { sendRevisedTransferWhatsApp } from "../../helpers/sendRevisedTransferWhatsApp";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { sendBaleMirrorMovementRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
+import { voidAsync } from "@shared/voidAsync";
 
 export function userId(req: Request): string {
   return String(req.user?.id ?? req.session.userId ?? "").trim();
@@ -96,21 +97,23 @@ export function queueRevisedTransferWhatsApp(result: ImmutableRevisionResult) {
 
   const sourceLocationId = Number(result.items.find((item) => item.sourceLocationId)?.sourceLocationId ?? 0);
 
-  setImmediate(async () => {
-    try {
-      await sendRevisedTransferWhatsApp({
-        sourceLocationId,
-        sourceLocationName: result.sourceLocationName,
-        destinationLocationId: result.destinationLocationId,
-        destLocationName: result.destinationLocationName,
-        items,
-        voucherNumber: result.voucherNumber,
-        voucherDate: result.voucherDate,
-      });
-    } catch (error) {
-      logger.error("[RevisedTransferWA] Failed to send revision image", { error: getErrorMessage(error) });
-    }
-  });
+  setImmediate(
+    voidAsync(async () => {
+      try {
+        await sendRevisedTransferWhatsApp({
+          sourceLocationId,
+          sourceLocationName: result.sourceLocationName,
+          destinationLocationId: result.destinationLocationId,
+          destLocationName: result.destinationLocationName,
+          items,
+          voucherNumber: result.voucherNumber,
+          voucherDate: result.voucherDate,
+        });
+      } catch (error) {
+        logger.error("[RevisedTransferWA] Failed to send revision image", { error: getErrorMessage(error) });
+      }
+    })
+  );
 }
 
 export async function auditRevision(

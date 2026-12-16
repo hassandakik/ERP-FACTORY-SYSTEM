@@ -17,12 +17,11 @@ import type {
   AgentDutyWaSettings,
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
+import { mergeAgentsAcrossCompanies } from "./agentDutyMerge";
 
 const showAgent = (agent: AgentDutySummary) =>
   agent.activePreviewRows.length > 0 ||
   ((agent.openRows.length > 0 || agent.partialRows.length > 0) && agent.openBalance !== 0);
-
-const CONF_RANK: Record<AgentDutySummary["matchConfidence"], number> = { exact: 0, fuzzy: 1, unmapped: 2 };
 
 export function TabAgentDuty() {
   const { data: viewer } = useQuery(authenticatedUserQueryOptions());
@@ -73,7 +72,9 @@ export function TabAgentDuty() {
             if (!queryClient.getQueryData([key])) queryClient.setQueryData([key], { note });
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          // Note prefetch is a cache warm-up; each note query fetches on its own otherwise.
+        });
 
       fetch(`/api/git/agent-adjustments-bulk/${cid}`, { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
@@ -97,53 +98,16 @@ export function TabAgentDuty() {
             }
           }
         )
-        .catch(() => {});
+        .catch(() => {
+          // Adjustment prefetch is a cache warm-up; each query fetches on its own otherwise.
+        });
     }
   }, [data, sections]);
 
   // In "all companies" mode always merge agents with the same name across companies.
   const displaySections: AgentDutyCompanySection[] = useMemo(() => {
     if (companyMode !== "all" || sections.length <= 1) return sections;
-    const agentMap = new Map<string, AgentDutySummary[]>();
-    for (const section of sections) {
-      for (const agent of section.agents) {
-        const key = agent.agentName.trim().toLowerCase();
-        if (!agentMap.has(key)) agentMap.set(key, []);
-        agentMap.get(key)!.push(agent);
-      }
-    }
-    const merged: AgentDutySummary[] = [];
-    for (const [, group] of agentMap) {
-      if (group.length === 1) {
-        merged.push(group[0]);
-        continue;
-      }
-      const hasNullBalance = group.some((a) => a.ledgerBalance === null);
-      const hasNullOpen = group.some((a) => a.openBalance === null);
-      const accountNames = [...new Set(group.map((a) => a.ledgerAccountName).filter(Boolean))];
-      const worstConf = group.reduce<AgentDutySummary["matchConfidence"]>(
-        (best, a) => (CONF_RANK[a.matchConfidence] > CONF_RANK[best] ? a.matchConfidence : best),
-        "exact"
-      );
-      merged.push({
-        agentName: group[0].agentName,
-        ledgerAccountId: null,
-        ledgerAccountName: accountNames.length > 0 ? accountNames.join(" / ") : null,
-        matchConfidence: worstConf,
-        ledgerBalance: hasNullBalance ? null : group.reduce((s, a) => s + a.ledgerBalance!, 0),
-        containerDutyTotal: group.reduce((s, a) => s + a.containerDutyTotal, 0),
-        offloadedDutyTotal: group.reduce((s, a) => s + a.offloadedDutyTotal, 0),
-        clearedByPayments: group.reduce((s, a) => s + a.clearedByPayments, 0),
-        openBalance: hasNullOpen ? null : group.reduce((s, a) => s + a.openBalance!, 0),
-        warnings: [...new Set(group.flatMap((a) => a.warnings))],
-        clearedRows: group.flatMap((a) => a.clearedRows),
-        partialRows: group.flatMap((a) => a.partialRows),
-        openRows: group.flatMap((a) => a.openRows),
-        activePreviewRows: group.flatMap((a) => a.activePreviewRows),
-      });
-    }
-    merged.sort((a, b) => a.agentName.localeCompare(b.agentName));
-    return [{ companyId: 0, companyName: "All Companies", agents: merged }];
+    return mergeAgentsAcrossCompanies(sections);
   }, [companyMode, sections]);
 
   const totalAgents = displaySections.reduce((s, c) => s + c.agents.length, 0);
@@ -183,23 +147,7 @@ export function TabAgentDuty() {
       <div className="space-y-4">
         {modeSelector}
         {[1, 2, 3].map((i) => (
-          <div key={i} className="rounded-md border overflow-hidden">
-            <Skeleton className="h-9 w-full rounded-none" />
-            <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x border-b">
-              {[1, 2, 3, 4].map((j) => (
-                <div key={j} className="px-2 py-3 space-y-1.5">
-                  <Skeleton className="h-2.5 w-20 mx-auto" />
-                  <Skeleton className="h-4 w-16 mx-auto" />
-                  <Skeleton className="h-2 w-12 mx-auto" />
-                </div>
-              ))}
-            </div>
-            <div className="p-3 space-y-1.5">
-              {[1, 2, 3].map((j) => (
-                <Skeleton key={j} className="h-5 w-full" />
-              ))}
-            </div>
-          </div>
+          <AgentDutySkeletonCard key={i} />
         ))}
       </div>
     );
@@ -269,6 +217,28 @@ export function TabAgentDuty() {
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+function AgentDutySkeletonCard() {
+  return (
+    <div className="rounded-md border overflow-hidden">
+      <Skeleton className="h-9 w-full rounded-none" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 sm:divide-x border-b">
+        {[1, 2, 3, 4].map((j) => (
+          <div key={j} className="px-2 py-3 space-y-1.5">
+            <Skeleton className="h-2.5 w-20 mx-auto" />
+            <Skeleton className="h-4 w-16 mx-auto" />
+            <Skeleton className="h-2 w-12 mx-auto" />
+          </div>
+        ))}
+      </div>
+      <div className="p-3 space-y-1.5">
+        {[1, 2, 3].map((j) => (
+          <Skeleton key={j} className="h-5 w-full" />
+        ))}
+      </div>
     </div>
   );
 }

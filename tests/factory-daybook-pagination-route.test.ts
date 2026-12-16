@@ -1,22 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-interface DaybookResponse {
-  status(code: number): DaybookResponse;
-  json(body: unknown): unknown;
-  setHeader(name: string, value: string | number): unknown;
-}
-
-type DaybookHandler = (
-  request: {
-    query: Record<string, string>;
-    session: { factoryCompanyId?: number; currentCompanyId?: number; userId?: number; currentRole?: string };
-  },
-  response: DaybookResponse,
-  next: () => void
-) => unknown;
-
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, DaybookHandler>(),
+  handlers: new Map<string, RouteTestHandler>(),
   queryResults: [] as unknown[][],
   poolQuery: vi.fn(),
   buildPaginationIntegrityConditions: vi.fn(() => ["source integrity condition"]),
@@ -57,6 +42,8 @@ vi.mock("drizzle-orm", () => ({
 }));
 
 import { registerFactoryDaybookPaginationRoutes } from "../server/routes/factory/pagination/factoryDaybookPaginationRoutes";
+import { captureRouteHandlers, type RouteTestHandler } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
 describe("factory Daybook pagination route", () => {
   beforeEach(() => {
@@ -91,11 +78,9 @@ describe("factory Daybook pagination route", () => {
         },
       ],
     });
-    registerFactoryDaybookPaginationRoutes({
-      get: (path: string, ...callbacks: DaybookHandler[]) => {
-        harness.handlers.set(path, callbacks.at(-1)!);
-      },
-    } as never);
+    for (const [key, handler] of captureRouteHandlers(registerFactoryDaybookPaginationRoutes)) {
+      if (key.startsWith("GET ")) harness.handlers.set(key.slice("GET ".length), handler);
+    }
   });
 
   it("returns an own-only filtered page and derives bale-stock value from current product prices", async () => {
@@ -120,7 +105,7 @@ describe("factory Daybook pagination route", () => {
     const next = vi.fn();
     res.status.mockReturnValue(res);
 
-    await harness.handlers.get("/api/factory/daybook")!(req, res, next);
+    await defined(harness.handlers.get("/api/factory/daybook"), "/api/factory/daybook handler")(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith(
@@ -178,7 +163,7 @@ describe("factory Daybook pagination route", () => {
   it("delegates the legacy non-paginated request to the next registered handler", async () => {
     const next = vi.fn();
 
-    await harness.handlers.get("/api/factory/daybook")!(
+    await defined(harness.handlers.get("/api/factory/daybook"), "/api/factory/daybook handler")(
       { query: {}, session: {} },
       { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() },
       next

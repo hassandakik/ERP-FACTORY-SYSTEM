@@ -7,6 +7,7 @@ import {
 } from "../client/src/lib/factoryClientAccess";
 import type { FactoryMyAccess } from "../shared/apiTypes";
 import { factoryPageAllowsRole, resolveFactoryPage } from "../shared/factoryAccessRegistry";
+import { defined } from "@shared/defined";
 
 function access(overrides: Partial<FactoryMyAccess> = {}): FactoryMyAccess {
   return {
@@ -51,9 +52,9 @@ describe("canUseFactorySurface", () => {
   });
 
   it("allows a permitted page when all required tabs are visible", () => {
-    expect(
-      canUseFactorySurface(access(), "factory/stock-entry", ["hide_tab_stockentry_production_targets"])
-    ).toBe(true);
+    expect(canUseFactorySurface(access(), "factory/stock-entry", ["hide_tab_stockentry_production_targets"])).toBe(
+      true
+    );
   });
 });
 
@@ -63,11 +64,11 @@ describe("Factory shared accounting ownership", () => {
     const settings = resolveFactoryPage("/factory/settings");
     expect(groups).not.toBeNull();
     expect(settings).not.toBeNull();
-    expect(factoryPageAllowsRole(groups!, "Owner")).toBe(true);
-    expect(factoryPageAllowsRole(groups!, "Admin")).toBe(true);
-    expect(factoryPageAllowsRole(groups!, "Developer")).toBe(true);
-    expect(factoryPageAllowsRole(groups!, "Accountant")).toBe(false);
-    expect(factoryPageAllowsRole(settings!, "Owner")).toBe(false);
+    expect(factoryPageAllowsRole(defined(groups, "groups"), "Owner")).toBe(true);
+    expect(factoryPageAllowsRole(defined(groups, "groups"), "Admin")).toBe(true);
+    expect(factoryPageAllowsRole(defined(groups, "groups"), "Developer")).toBe(true);
+    expect(factoryPageAllowsRole(defined(groups, "groups"), "Accountant")).toBe(false);
+    expect(factoryPageAllowsRole(defined(settings, "settings"), "Owner")).toBe(false);
   });
 
   it("allows ledger/bank reads only from backend-owned Factory pages", () => {

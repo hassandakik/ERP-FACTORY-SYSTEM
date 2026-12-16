@@ -120,18 +120,17 @@ export function CompanyCustomersContent({
                       {customer.balanceSide || "Dr"}
                     </Badge>
                   </div>
-                  {getCustomerCurrencyBalances(customer) &&
-                    Object.keys(getCustomerCurrencyBalances(customer)!).length > 0 && (
-                      <div className="mt-1 text-[11px] text-muted-foreground">
-                        Native:{" "}
-                        {Object.entries(getCustomerCurrencyBalances(customer)!)
-                          .map(
-                            ([currency, value]) =>
-                              `${currency} ${Math.abs(value.net).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                          )
-                          .join(" · ")}
-                      </div>
-                    )}
+                  {Object.keys(getCustomerCurrencyBalances(customer) ?? {}).length > 0 && (
+                    <div className="mt-1 text-[11px] text-muted-foreground">
+                      Native:{" "}
+                      {Object.entries(getCustomerCurrencyBalances(customer) ?? {})
+                        .map(
+                          ([currency, value]) =>
+                            `${currency} ${Math.abs(value.net).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                        )
+                        .join(" · ")}
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="py-3">
                   <div className="flex items-center justify-end opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity">

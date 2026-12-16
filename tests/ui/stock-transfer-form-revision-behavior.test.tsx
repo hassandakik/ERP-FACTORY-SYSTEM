@@ -1,6 +1,29 @@
+import { defined } from "@shared/defined";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ControllerRenderProps, FieldValues, UseControllerProps } from "react-hook-form";
+import type { ApproveRevisionDialog as ApproveRevisionDialogComponent } from "@/pages/vouchers/stock-transfer-form/dialogs/ApproveRevisionDialog";
+import type { SaveAsRevisionDialog as SaveAsRevisionDialogComponent } from "@/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog";
+
+type Kids = { children?: React.ReactNode };
+type ButtonDoubleProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: unknown;
+  size?: unknown;
+  asChild?: unknown;
+};
+type CheckboxDoubleProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "checked"> & {
+  checked?: unknown;
+  onCheckedChange?: (checked: boolean) => void;
+};
+interface MutationConfigDouble {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => unknown;
+  onError?: (error: unknown, value: unknown) => void;
+}
+type FormFieldDoubleProps = UseControllerProps<FieldValues> & {
+  render: (arg: { field: ControllerRenderProps<FieldValues> }) => React.ReactElement;
+};
 
 const harness = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -12,7 +35,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/stock-items/light") return { data: [{ id: 7, code: "A7", name: "Item 7" }] };
     if (root === "/api/locations")
@@ -63,8 +86,8 @@ vi.mock("@tanstack/react-query", () => ({
       };
     return { data: [] };
   },
-  useMutation: (config: any) => {
-    const run = async (value: any) => {
+  useMutation: (config: MutationConfigDouble) => {
+    const run = async (value: unknown) => {
       try {
         const result = await config.mutationFn(value);
         await config.onSuccess?.(result, value);
@@ -74,7 +97,7 @@ vi.mock("@tanstack/react-query", () => ({
         throw error;
       }
     };
-    return { isPending: false, mutate: vi.fn((value: any) => void run(value)), mutateAsync: vi.fn(run) };
+    return { isPending: false, mutate: vi.fn((value: unknown) => void run(value)), mutateAsync: vi.fn(run) };
   },
 }));
 vi.mock("@/contexts/CompanyContext", () => {
@@ -95,7 +118,7 @@ vi.mock("@/lib/queryClient", () => ({
 }));
 vi.mock("wouter", () => ({ useLocation: () => ["/vouchers", harness.navigate] }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
-vi.mock("@hookform/resolvers/zod", () => ({ zodResolver: () => async (values: any) => ({ values, errors: {} }) }));
+vi.mock("@hookform/resolvers/zod", () => ({ zodResolver: () => async (values: unknown) => ({ values, errors: {} }) }));
 vi.mock("@/lib/excelHelper", () => ({
   utils: { json_to_sheet: vi.fn(), book_new: vi.fn(), book_append_sheet: vi.fn() },
   writeFile: vi.fn(),
@@ -105,12 +128,18 @@ vi.mock("@/components/vouchers/PrintTemplate", () => ({
 }));
 vi.mock("@/lib/formatNumber", () => ({ formatNumber: (v: number) => String(v) }));
 vi.mock("@/pages/vouchers/stock-transfer-form/useTransferFormDerived", () => ({
-  usePendingTransferRevisions: (rows: any[]) => rows.filter((r) => r.optional),
-  useFilteredTransferInventory: (rows: any[]) => rows,
+  usePendingTransferRevisions: <T extends { optional?: boolean }>(rows: T[]) => rows.filter((r) => r.optional),
+  useFilteredTransferInventory: <T,>(rows: T[]) => rows,
   useTransferRateAutofill: vi.fn(),
 }));
 vi.mock("@/pages/vouchers/stock-transfer-form/dialogs/ApproveRevisionDialog", () => ({
-  ApproveRevisionDialog: ({ approveRevisionTarget, approveRevisionMutation }: any) =>
+  ApproveRevisionDialog: ({
+    approveRevisionTarget,
+    approveRevisionMutation,
+  }: Pick<
+    React.ComponentProps<typeof ApproveRevisionDialogComponent>,
+    "approveRevisionTarget" | "approveRevisionMutation"
+  >) =>
     approveRevisionTarget ? (
       <button
         type="button"
@@ -128,7 +157,14 @@ vi.mock("@/pages/vouchers/stock-transfer-form/dialogs/SaveAsRevisionDialog", () 
     setTransferRevisionNote,
     computeTransferRevisionItems,
     confirmTransferSaveAsRevision,
-  }: any) =>
+  }: Pick<
+    React.ComponentProps<typeof SaveAsRevisionDialogComponent>,
+    | "transferRevisionDialogOpen"
+    | "transferRevisionNote"
+    | "setTransferRevisionNote"
+    | "computeTransferRevisionItems"
+    | "confirmTransferSaveAsRevision"
+  >) =>
     transferRevisionDialogOpen ? (
       <div data-testid="revision-dialog">
         <div data-testid="revision-items">{JSON.stringify(computeTransferRevisionItems())}</div>
@@ -148,62 +184,70 @@ vi.mock("@/pages/vouchers/stock-transfer-form/dialogs/ImportTransferExcelDialog"
 }));
 
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, variant: _v, size: _s, asChild: _a, ...props }: any) => <button {...props}>{children}</button>,
+  Button: ({ children, variant: _v, size: _s, asChild: _a, ...props }: ButtonDoubleProps) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 vi.mock("@/components/ui/input", () => ({
-  Input: React.forwardRef<HTMLInputElement, any>((props, ref) => <input ref={ref} {...props} />),
+  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>((props, ref) => (
+    <input ref={ref} {...props} />
+  )),
 }));
 vi.mock("@/components/ui/textarea", () => ({
-  Textarea: React.forwardRef<HTMLTextAreaElement, any>((props, ref) => <textarea ref={ref} {...props} />),
+  Textarea: React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>((props, ref) => (
+    <textarea ref={ref} {...props} />
+  )),
 }));
-vi.mock("@/components/ui/card", () => ({ Card: ({ children }: any) => <div>{children}</div> }));
-vi.mock("@/components/ui/badge", () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
+vi.mock("@/components/ui/card", () => ({ Card: ({ children }: Kids) => <div>{children}</div> }));
+vi.mock("@/components/ui/badge", () => ({ Badge: ({ children }: Kids) => <span>{children}</span> }));
 vi.mock("@/components/ui/checkbox", () => ({
-  Checkbox: ({ checked, onCheckedChange, ...props }: any) => (
+  Checkbox: ({ checked, onCheckedChange, ...props }: CheckboxDoubleProps) => (
     <input type="checkbox" checked={!!checked} onChange={(e) => onCheckedChange?.(e.target.checked)} {...props} />
   ),
 }));
 vi.mock("@/components/ui/switch", () => ({
-  Switch: ({ checked, onCheckedChange, ...props }: any) => (
+  Switch: ({ checked, onCheckedChange, ...props }: CheckboxDoubleProps) => (
     <input type="checkbox" checked={!!checked} onChange={(e) => onCheckedChange?.(e.target.checked)} {...props} />
   ),
 }));
-vi.mock("@/components/ui/empty-state", () => ({ EmptyState: ({ title }: any) => <div>{title}</div> }));
+vi.mock("@/components/ui/empty-state", () => ({
+  EmptyState: ({ title }: { title?: React.ReactNode }) => <div>{title}</div>,
+}));
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children }: any) => <div>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  Select: ({ children }: Kids) => <div>{children}</div>,
+  SelectContent: ({ children }: Kids) => <div>{children}</div>,
+  SelectItem: ({ children }: Kids) => <div>{children}</div>,
+  SelectTrigger: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: { placeholder?: React.ReactNode }) => <span>{placeholder}</span>,
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuTrigger: ({ children }: any) => <>{children}</>,
-  DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
-  DropdownMenuItem: ({ children, onClick, ...props }: any) => (
+  DropdownMenu: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: Kids) => <>{children}</>,
+  DropdownMenuContent: ({ children }: Kids) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button onClick={onClick} {...props}>
       {children}
     </button>
   ),
 }));
 vi.mock("@/components/ui/alert-dialog", () => ({
-  AlertDialog: ({ children, open }: any) => (open ? <div>{children}</div> : null),
-  AlertDialogAction: ({ children }: any) => <button>{children}</button>,
-  AlertDialogCancel: ({ children }: any) => <button>{children}</button>,
-  AlertDialogContent: ({ children }: any) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: any) => <div>{children}</div>,
-  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: any) => <div>{children}</div>,
+  AlertDialog: ({ children, open }: Kids & { open?: boolean }) => (open ? <div>{children}</div> : null),
+  AlertDialogAction: ({ children }: Kids) => <button>{children}</button>,
+  AlertDialogCancel: ({ children }: Kids) => <button>{children}</button>,
+  AlertDialogContent: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogDescription: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogFooter: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/form", async () => {
   const rhf = await import("react-hook-form");
   return {
-    Form: ({ children }: any) => <>{children}</>,
-    FormControl: ({ children }: any) => <>{children}</>,
-    FormItem: ({ children }: any) => <div>{children}</div>,
-    FormLabel: ({ children }: any) => <label>{children}</label>,
-    FormField: ({ control, name, render }: any) => {
+    Form: ({ children }: Kids) => <>{children}</>,
+    FormControl: ({ children }: Kids) => <>{children}</>,
+    FormItem: ({ children }: Kids) => <div>{children}</div>,
+    FormLabel: ({ children }: Kids) => <label>{children}</label>,
+    FormField: ({ control, name, render }: FormFieldDoubleProps) => {
       const { field } = rhf.useController({ control, name });
       return render({ field });
     },
@@ -211,6 +255,11 @@ vi.mock("@/components/ui/form", async () => {
 });
 
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
+import type { StockTransferFormProps } from "@/pages/vouchers/stocktransferform/types";
+
+// The form is mounted without an isPOS prop (as before), so the revision payload's
+// `optional` field stays undefined rather than false.
+const editProps = { voucherIdToEdit: 90 } as StockTransferFormProps;
 
 describe("stock transfer form revision behavior", () => {
   beforeEach(() => {
@@ -228,7 +277,7 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("hydrates an existing transfer and applies +delta quantity editing relative to the persisted quantity", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} />);
+    render(<StockTransferForm {...editProps} />);
     const qty = (await screen.findByTestId("input-transfer-quantity-0")) as HTMLInputElement;
     await waitFor(() => expect(qty.value).toBe("5"));
     expect(screen.getByTestId("text-transfer-total")).toHaveTextContent("$50.00");
@@ -241,7 +290,7 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("updates the transfer before recording the revision and then refetches both revision histories", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} />);
+    render(<StockTransferForm {...editProps} />);
     const qty = (await screen.findByTestId("input-transfer-quantity-0")) as HTMLInputElement;
     await waitFor(() => expect(qty.value).toBe("5"));
     fireEvent.focus(qty);
@@ -285,9 +334,9 @@ describe("stock transfer form revision behavior", () => {
   });
 
   it("approves a pending revision through the registered approval endpoint and invalidates transfer state", async () => {
-    render(<StockTransferForm voucherIdToEdit={90} />);
+    render(<StockTransferForm {...editProps} />);
     const historyToggle = await screen.findByText("Revision History");
-    fireEvent.click(historyToggle.closest("button")!);
+    fireEvent.click(defined(historyToggle.closest("button"), "historyToggle.closest('button')"));
     const approveButton = await screen.findByTestId("button-approve-revision-41");
     expect(approveButton).toHaveAttribute("type", "button");
     fireEvent.click(approveButton);

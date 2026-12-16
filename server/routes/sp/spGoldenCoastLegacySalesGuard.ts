@@ -77,7 +77,7 @@ export function registerSpGoldenCoastLegacySalesGuard(app: Express): void {
         next(rateLimitError);
         return;
       }
-      requireAuth(req, res, (authError?: unknown) => {
+      void requireAuth(req, res, (authError?: unknown) => {
         if (authError) {
           next(authError);
           return;

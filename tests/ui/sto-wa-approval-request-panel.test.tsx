@@ -153,7 +153,10 @@ afterEach(() => {
 
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const model = { destinationLocationId: 9, existingTransfer: { id: 101 } } as never;
+  // The panel reads only the destination and the open transfer's id.
+  const model = { destinationLocationId: 9, existingTransfer: { id: 101 } } as React.ComponentProps<
+    typeof StockTransferOrderApprovalRequestPanel
+  >["model"];
   render(
     <QueryClientProvider client={client}>
       <StockTransferOrderApprovalRequestPanel model={model} open />

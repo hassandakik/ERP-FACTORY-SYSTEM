@@ -2,6 +2,7 @@ import { requestSystemBack } from "@/lib/system-back";
 import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
+import { clientLog } from "@/lib/clientLog";
 
 interface Props {
   children: ReactNode;
@@ -103,7 +104,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown, info: { componentStack: string }) {
-    console.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
+    clientLog.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
 
     if (isChunkLoadError(error)) {
       // In development, Vite HMR handles reconnection — never auto-reload here.

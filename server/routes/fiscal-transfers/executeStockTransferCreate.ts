@@ -19,6 +19,7 @@ import { stockTransferEvidence } from "./stockTransferOfflineEvidence";
 import { resolveStockDocumentRequestId } from "../../services/inventory/stockDocumentIdempotency";
 import type { Response } from "express";
 import type { readStockTransferCreateBody } from "./readStockTransferCreateBody";
+import { voidAsync } from "@shared/voidAsync";
 
 export async function resolvePosTransferRecipientLocationId(req: Request): Promise<number | null> {
   const context = await getActiveCompanyPermissionContext(req);
@@ -26,6 +27,23 @@ export async function resolvePosTransferRecipientLocationId(req: Request): Promi
     return null;
   }
   return context.assignedLocationId;
+}
+
+/** The 400 message for the first invalid new-transfer line, or null when every line is valid. */
+function newTransferItemRefusal(
+  items: Array<{ sourceLocationId?: unknown; stockItemId?: unknown; quantity?: unknown }>,
+  sourceLocationId: unknown
+): string | null {
+  for (const item of items) {
+    const itemSourceId = item.sourceLocationId || sourceLocationId;
+    if (!itemSourceId || isNaN(Number(itemSourceId))) {
+      return `Invalid sourceLocationId for item ${item.stockItemId}: ${itemSourceId}`;
+    }
+    if (!item.stockItemId || isNaN(Number(item.stockItemId))) return `Invalid stockItemId: ${item.stockItemId}`;
+    const qty = parseMoneyInput(item.quantity);
+    if (!qty || !qty.gt(0)) return `Invalid quantity for item ${item.stockItemId}: ${item.quantity}`;
+  }
+  return null;
 }
 
 export async function executeStockTransferCreate(
@@ -99,30 +117,8 @@ export async function executeStockTransferCreate(
       return { done: true as const, value: res.status(400).json({ message: "Items are required" }) };
     }
     // Input validation assertions for inventory safety
-    for (const item of items) {
-      const itemSourceId = item.sourceLocationId || sourceLocationId;
-      if (!itemSourceId || isNaN(Number(itemSourceId))) {
-        return {
-          done: true as const,
-          value: res
-            .status(400)
-            .json({ message: `Invalid sourceLocationId for item ${item.stockItemId}: ${itemSourceId}` }),
-        };
-      }
-      if (!item.stockItemId || isNaN(Number(item.stockItemId))) {
-        return {
-          done: true as const,
-          value: res.status(400).json({ message: `Invalid stockItemId: ${item.stockItemId}` }),
-        };
-      }
-      const qty = parseMoneyInput(item.quantity);
-      if (!qty || !qty.gt(0)) {
-        return {
-          done: true as const,
-          value: res.status(400).json({ message: `Invalid quantity for item ${item.stockItemId}: ${item.quantity}` }),
-        };
-      }
-    }
+    const itemRefusal = newTransferItemRefusal(items, sourceLocationId);
+    if (itemRefusal) return { done: true as const, value: res.status(400).json({ message: itemRefusal }) };
     if (isNaN(Number(destinationLocationId))) {
       return {
         done: true as const,
@@ -246,41 +242,43 @@ export async function executeStockTransferCreate(
     // replay already sent it; sending again would notify the branch twice
     // about one delivery.
     if (hasRolePermission(req.user?.role, "pos.terminal") && !txResult.replayed)
-      setImmediate(async () => {
-        try {
-          const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
-          if (!recipientLocationId) {
-            logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
-              userId: req.session.userId,
-              companyId: req.session.currentCompanyId,
+      setImmediate(
+        voidAsync(async () => {
+          try {
+            const recipientLocationId = await resolvePosTransferRecipientLocationId(req);
+            if (!recipientLocationId) {
+              logger.warn("[TransferWA] POS user has no active assigned location; skipping notification", {
+                userId: req.session.userId,
+                companyId: req.session.currentCompanyId,
+              });
+              return;
+            }
+            const waSourceId = txResult.transfer.sourceLocationId;
+            let sourceName = "Multiple Sources";
+            if (waSourceId) {
+              const [srcLoc] = await db
+                .select({ name: locations.name })
+                .from(locations)
+                .where(eq(locations.id, waSourceId));
+              if (srcLoc?.name) sourceName = srcLoc.name;
+            }
+            await sendTransferWhatsApp({
+              destinationLocationId,
+              recipientLocationId,
+              sourceLocationName: sourceName,
+              destLocationName: destLocation.name,
+              items: txResult.transferItems.map((i) => ({
+                stockItemId: i.stockItemId,
+                quantity: toMoney(i.quantity).toNumber(),
+              })),
+              voucherNumber: txResult.newVoucher.voucherNumber,
+              voucherDate: txResult.newVoucher.voucherDate,
             });
-            return;
+          } catch (e: unknown) {
+            logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
           }
-          const waSourceId = txResult.transfer.sourceLocationId;
-          let sourceName = "Multiple Sources";
-          if (waSourceId) {
-            const [srcLoc] = await db
-              .select({ name: locations.name })
-              .from(locations)
-              .where(eq(locations.id, waSourceId));
-            if (srcLoc?.name) sourceName = srcLoc.name;
-          }
-          await sendTransferWhatsApp({
-            destinationLocationId,
-            recipientLocationId,
-            sourceLocationName: sourceName,
-            destLocationName: destLocation.name,
-            items: txResult.transferItems.map((i) => ({
-              stockItemId: i.stockItemId,
-              quantity: toMoney(i.quantity).toNumber(),
-            })),
-            voucherNumber: txResult.newVoucher.voucherNumber,
-            voucherDate: txResult.newVoucher.voucherDate,
-          });
-        } catch (e: unknown) {
-          logger.error("[TransferWA] Failed to send:", { error: getErrorMessage(e) });
-        }
-      });
+        })
+      );
     return { done: true as const, value: undefined };
   }
   return { done: false as const, companyId };

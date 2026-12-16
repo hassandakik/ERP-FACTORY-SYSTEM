@@ -45,11 +45,7 @@ function deny(
 
 function applyLiveContextToRequest(req: Request, context: ActiveCompanyPermissionContext): void {
   if (!req.user) return;
-  const user = req.user as unknown as { role: unknown } & { assignedLocationId: unknown } & { posStation: unknown } & {
-    cashAccountId: unknown;
-  } & { canSellNegativeStock: unknown } & { posViewOnly: unknown } & { daybookEditDays: unknown } & {
-    canAccessCustomers: unknown;
-  } & { canDeleteRecords: unknown };
+  const user = req.user;
   user.role = context.role;
   user.assignedLocationId = context.assignedLocationId;
   user.posStation = context.posStation;

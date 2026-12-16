@@ -62,14 +62,17 @@ describe("grantSharedChargeEditor", () => {
         code: "IC_PERMISSION_FORBIDDEN",
         status: 403,
       });
-      for (const patch of [
+      // Field values as a client could send them, including a scope outside the list.
+      const patches: Array<Record<string, unknown>> = [
         { userId: "  " },
         { userId: "u".repeat(129) },
         { relationshipId: 0 },
         { relationshipId: 1.5 },
-        { scope: "company" as never },
-      ]) {
-        expect(await failure(() => grantSharedChargeEditor({ ...input, ...patch }, world.identity()))).toMatchObject({
+        { scope: "company" },
+      ];
+      for (const patch of patches) {
+        const body = { ...input, ...patch } as SharedEditorGrantInput;
+        expect(await failure(() => grantSharedChargeEditor(body, world.identity()))).toMatchObject({
           code: "IC_PERMISSION_INPUT",
           status: 422,
         });

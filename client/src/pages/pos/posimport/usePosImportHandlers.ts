@@ -122,9 +122,9 @@ export function usePosImportHandlers({
           customerName: String(data.customerName),
         }),
       });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers/for-pos"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/customers/for-pos"] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const customer = customers.find((c) => c.id === parseInt(selectedCustomer));

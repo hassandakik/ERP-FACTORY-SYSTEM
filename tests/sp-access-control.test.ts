@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import type { Request, RequestHandler, Response } from "express";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -22,37 +23,42 @@ vi.mock("../server/routes/sp/spHelpers", () => ({
 }));
 vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
 
-import { SP_PERMISSIONS, classifyPermission, registerSpAccessControl } from "../server/routes/sp/spAccessControl";
+import {
+  SP_PERMISSIONS,
+  classifyPermission,
+  registerSpAccessControl,
+  type SpMiddlewareMount,
+} from "../server/routes/sp/spAccessControl";
 
 function fakeApp() {
   const registrations: Array<{
     path: string;
-    handlers: Array<(...args: any[]) => any>;
+    handlers: RequestHandler[];
   }> = [];
-  return {
-    registrations,
-    app: {
-      use: vi.fn((path: string, ...handlers: Array<(...args: any[]) => any>) => {
-        registrations.push({ path, handlers });
-      }),
-    } as any,
+  const app: SpMiddlewareMount = {
+    use: vi.fn((path: string, ...handlers: RequestHandler[]) => {
+      registrations.push({ path, handlers });
+    }),
   };
+  return { registrations, app };
+}
+
+/** An event-emitting response that records the status and JSON body it was given. */
+class RecordingResponse extends EventEmitter {
+  statusCode = 200;
+  body?: unknown;
+  status: (statusCode: number) => RecordingResponse = vi.fn((statusCode: number) => {
+    this.statusCode = statusCode;
+    return this;
+  });
+  json: (body: unknown) => RecordingResponse = vi.fn((body: unknown) => {
+    this.body = body;
+    return this;
+  });
 }
 
 function responseDouble() {
-  const emitter = new EventEmitter();
-  const res: any = emitter;
-  res.statusCode = 200;
-  res.body = undefined;
-  res.status = vi.fn((statusCode: number) => {
-    res.statusCode = statusCode;
-    return res;
-  });
-  res.json = vi.fn((body: unknown) => {
-    res.body = body;
-    return res;
-  });
-  return res;
+  return new RecordingResponse();
 }
 
 function request(
@@ -68,7 +74,7 @@ function request(
 ) {
   const path = input.path ?? "/sales";
   const method = input.method ?? "GET";
-  return {
+  const base = {
     path,
     method,
     originalUrl: `/api/sp${path}`,
@@ -84,8 +90,10 @@ function request(
       id: input.userId ?? "user-1",
       role: input.role ?? "Admin",
     },
+  } as Request;
+  return Object.assign(base, {
     header: vi.fn((name: string) => (name === "Idempotency-Key" ? input.idempotencyKey : undefined)),
-  } as any;
+  });
 }
 
 async function settleAsyncWork() {
@@ -94,15 +102,16 @@ async function settleAsyncWork() {
   await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
-async function invoke(req: any) {
+async function invoke(req: Request) {
   const { app, registrations } = fakeApp();
   registerSpAccessControl(app);
   const registration = registrations.find((entry) => entry.path === "/api/sp");
   expect(registration).toBeTruthy();
-  const middleware = registration!.handlers.at(-1)!;
+  const middleware = registration?.handlers.at(-1);
+  if (!middleware) throw new Error("SP access-control middleware not registered");
   const res = responseDouble();
   const next = vi.fn();
-  middleware(req, res, next);
+  void middleware(req, res as Response, next);
   await settleAsyncWork();
   return { res, next };
 }
@@ -117,21 +126,21 @@ describe("Phase 33E Supplier Partner permission classification", () => {
   });
 
   it("classifies migration/setup/opening-stock/report and mutation families before generic fallbacks", () => {
-    expect(classifyPermission({ path: "/migration/run", method: "POST" } as any)).toBe("sp_migration");
-    expect(classifyPermission({ path: "/production/evidence", method: "POST" } as any)).toBe("sp_migration");
-    expect(classifyPermission({ path: "/setup", method: "GET" } as any)).toBe("sp_setup");
-    expect(classifyPermission({ path: "/opening-stock", method: "POST" } as any)).toBe("sp_opening_stock");
-    expect(classifyPermission({ path: "/report/daily", method: "GET" } as any)).toBe("sp_reports");
-    expect(classifyPermission({ path: "/sales/12/reverse", method: "POST" } as any)).toBe("sp_sales_reverse");
-    expect(classifyPermission({ path: "/offload/12/reverse", method: "POST" } as any)).toBe("sp_offload_reverse");
-    expect(classifyPermission({ path: "/offload", method: "POST" } as any)).toBe("sp_offload");
-    expect(classifyPermission({ path: "/containers/12", method: "PATCH" } as any)).toBe("sp_container_manage");
-    expect(classifyPermission({ path: "/sales", method: "POST" } as any)).toBe("sp_sales_create");
-    expect(classifyPermission({ path: "/containers/12", method: "GET" } as any)).toBe("sp_view");
+    expect(classifyPermission({ path: "/migration/run", method: "POST" })).toBe("sp_migration");
+    expect(classifyPermission({ path: "/production/evidence", method: "POST" })).toBe("sp_migration");
+    expect(classifyPermission({ path: "/setup", method: "GET" })).toBe("sp_setup");
+    expect(classifyPermission({ path: "/opening-stock", method: "POST" })).toBe("sp_opening_stock");
+    expect(classifyPermission({ path: "/report/daily", method: "GET" })).toBe("sp_reports");
+    expect(classifyPermission({ path: "/sales/12/reverse", method: "POST" })).toBe("sp_sales_reverse");
+    expect(classifyPermission({ path: "/offload/12/reverse", method: "POST" })).toBe("sp_offload_reverse");
+    expect(classifyPermission({ path: "/offload", method: "POST" })).toBe("sp_offload");
+    expect(classifyPermission({ path: "/containers/12", method: "PATCH" })).toBe("sp_container_manage");
+    expect(classifyPermission({ path: "/sales", method: "POST" })).toBe("sp_sales_create");
+    expect(classifyPermission({ path: "/containers/12", method: "GET" })).toBe("sp_view");
   });
 
   it("classifies the Golden Coast mutation surfaces", () => {
-    const classify = (path: string, method = "POST") => classifyPermission({ path, method } as any);
+    const classify = (path: string, method = "POST") => classifyPermission({ path, method });
     expect(classify("/golden-coast/phase7/sales-cash-transfer")).toBe("sp_sales_create");
     expect(classify("/golden-coast/phase6/pos-sale")).toBe("sp_sales_create");
     expect(classify("/golden-coast/phase3/cutover")).toBe("sp_migration");

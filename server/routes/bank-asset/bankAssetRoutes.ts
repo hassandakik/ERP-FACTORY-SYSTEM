@@ -17,6 +17,7 @@ import { parseFactoryTripPoIdentity } from "../import/factoryDispatchPoImportGua
 import { FactoryTripPoReceiptError, inspectFactoryTripPoReceipt } from "../import/factoryDispatchPoImportReceipt";
 import { toMoney } from "../../lib/money";
 import { registerFixedAssetRoutes } from "./registerFixedAssetRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export const FIXED_ASSET_HAS_OPENING_CODE = "FIXED_ASSET_HAS_OPENING" as const;
 export const FIXED_ASSET_HAS_OPENING_MESSAGE =
@@ -77,7 +78,7 @@ export function registerBankAssetRoutes(app: Express) {
             .returning();
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "delete",
@@ -105,7 +106,8 @@ export function registerBankAssetRoutes(app: Express) {
     validateRequest(poImportParseInput),
     async (req, res) => {
       try {
-        if (!req.session.currentCompanyId) {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) {
           return res.status(400).json({ message: "No company selected" });
         }
 
@@ -139,9 +141,8 @@ export function registerBankAssetRoutes(app: Express) {
         // Supplier Partner Excel import, so both company types read the same file
         // the same way.
         const parsed = await parsePoImportSheetRows(rawData, {
-          getStockItemByCodeOrAlias: (codeOrAlias) =>
-            storage.getStockItemByCodeOrAlias(codeOrAlias, req.session.currentCompanyId!),
-          allStockItems: await storage.getAllStockItems(req.session.currentCompanyId!),
+          getStockItemByCodeOrAlias: (codeOrAlias) => storage.getStockItemByCodeOrAlias(codeOrAlias, companyId),
+          allStockItems: await storage.getAllStockItems(companyId),
         });
 
         // Basic structural errors only (validation of item existence happens in validate step)
@@ -171,7 +172,7 @@ export function registerBankAssetRoutes(app: Express) {
                 message: "One Factory dispatch truck must be imported in its own ERP PO Excel file.",
               });
             }
-            const existing = await inspectFactoryTripPoReceipt(req.session.currentCompanyId!, origin.identity);
+            const existing = await inspectFactoryTripPoReceipt(companyId, origin.identity);
             if (existing) {
               return res.status(409).json({
                 code: "FD_PO_DUPLICATE",

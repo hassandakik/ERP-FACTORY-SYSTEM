@@ -6,6 +6,14 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryProformasUiState } from "./useFactoryProformasUiState";
 import { API } from "@/lib/api/endpoints";
 
+type NewProforma = { customerId: number; name: string; destination: string; isActive: boolean };
+type WarehouseLocation = { id: number; name: string; code: string; active?: boolean; companyId?: number };
+
+function createdLoadingDescription(data: { balesAdded?: number; order: { id: number } }) {
+  const balesAdded = data.balesAdded ?? 0;
+  return `Loading #${data.order.id} created — ${balesAdded} bale${balesAdded !== 1 ? "s" : ""} added from stock`;
+}
+
 export function useFactoryProformasDataModel() {
   const factoryProformasUiState = useFactoryProformasUiState();
   const {
@@ -109,12 +117,17 @@ export function useFactoryProformasDataModel() {
 
   const priceListMap = Object.fromEntries(customerPriceList.map((p) => [p.article_code, p.price_per_bale]));
 
-  const { data: warehouseLocations } = useQuery<{ id: number; name: string; code: string; active?: boolean; companyId?: number }[]>({
+  const { data: warehouseLocations } = useQuery<WarehouseLocation[]>({
     queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: !!createLoadingProforma && Boolean(selectedCompany?.id),
   });
 
-  const { options: locations } = useFactoryOperationalLocations(warehouseLocations, createLoadingLocationId, setCreateLoadingLocationId, !!createLoadingProforma);
+  const { options: locations } = useFactoryOperationalLocations(
+    warehouseLocations,
+    createLoadingLocationId,
+    setCreateLoadingLocationId,
+    !!createLoadingProforma
+  );
 
   const createLoadingMutation = useMutation({
     mutationFn: async ({ proformaId, locationId }: { proformaId: number; locationId: string }) => {
@@ -128,12 +141,8 @@ export function useFactoryProformasDataModel() {
       return res.json();
     },
     onSuccess: (data) => {
-      const balesAdded = data.balesAdded ?? 0;
-      toast({
-        title: "Pending Loading Created",
-        description: `Loading #${data.order.id} created — ${balesAdded} bale${balesAdded !== 1 ? "s" : ""} added from stock`,
-      });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      toast({ title: "Pending Loading Created", description: createdLoadingDescription(data) });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       setCreateLoadingProforma(null);
       setCreateLoadingLocationId("");
       navigate("/factory/sales/loadings");
@@ -145,12 +154,10 @@ export function useFactoryProformasDataModel() {
   });
 
   const createProformaMutation = useMutation({
-    mutationFn: async (data: { customerId: number; name: string; destination: string; isActive: boolean }) => {
-      return await modeApiRequest("POST", "/api/factory/customer-proformas", data);
-    },
+    mutationFn: async (data: NewProforma) => await modeApiRequest("POST", "/api/factory/customer-proformas", data),
     onSuccess: () => {
       toast({ title: "Created", description: "Proforma created successfully" });
-      invalidateCustomerProformas();
+      void invalidateCustomerProformas();
       setIsCreateOpen(false);
       setNewProformaName("");
       setNewDestination("");

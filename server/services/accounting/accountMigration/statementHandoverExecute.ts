@@ -23,6 +23,8 @@ import {
 import { previewStatementHandoverTx, type StatementHandoverInput } from "./statementHandoverPreview";
 import { recordFreightStatementHandoverTx } from "./statementHandoverFreight";
 import { relinkHandoverTx } from "./statementHandoverLinks";
+import { withOpeningLine } from "./statementHandoverOpeningLine";
+import { defined } from "@shared/defined";
 
 export const STATEMENT_HANDOVER_ACTION = "ACCOUNT_STATEMENT_HANDOVER";
 export type StatementHandoverActor = { userId: string; username: string };
@@ -34,14 +36,14 @@ async function lockPair(tx: DbTransaction, a: number, b: number) {
 }
 
 async function liveLines(tx: DbTransaction, companyId: number, ledgerId: number, customerId: number | null) {
-  const rows = await tx.execute<Record<string, string | null>>(sql`
+  const rows = await tx.execute<Parameters<typeof currencyTotals>[0][number]>(sql`
     SELECT e.debit_amount AS "debitAmount", e.credit_amount AS "creditAmount", e.transaction_currency AS "transactionCurrency",
            e.transaction_debit_amount AS "transactionDebitAmount", e.transaction_credit_amount AS "transactionCreditAmount",
            e.base_debit_amount AS "baseDebitAmount", e.base_credit_amount AS "baseCreditAmount"
       FROM public.voucher_entries e JOIN public.vouchers v ON v.id=e.voucher_id
      WHERE (e.ledger_account_id=${ledgerId} OR (e.ledger_account_id IS NULL AND e.customer_id=${customerId ?? -1}))
        AND v.company_id=${companyId} AND NOT v.optional AND v.deleted_at IS NULL`);
-  return rows.rows as unknown as Parameters<typeof currencyTotals>[0];
+  return rows.rows;
 }
 
 /**
@@ -218,7 +220,11 @@ export async function executeStatementHandoverTx(
   const kind = d.customer ? ("customer" as const) : ("ledger" as const);
   const [after, moved, clearingSource, clearingDestination] = await Promise.all([
     getPartyBalance(tx, { companyId: src, kind, id: d.customer ? d.customer.id : accountId }),
-    getPartyBalance(tx, { companyId: dest, kind, id: d.customer ? successorCustomerId! : successor.id }),
+    getPartyBalance(tx, {
+      companyId: dest,
+      kind,
+      id: d.customer ? defined(successorCustomerId, "successor customer id") : successor.id,
+    }),
     getPartyBalance(tx, { companyId: src, kind: "ledger", id: d.clearing.sourceAccountId }),
     getPartyBalance(tx, { companyId: dest, kind: "ledger", id: d.clearing.destinationAccountId }),
   ]);
@@ -240,16 +246,7 @@ export async function executeStatementHandoverTx(
     throw new AccountMigrationConflict("The clearing pair did not move by equal and opposite amounts.");
   }
   const successorCurrencies = currencyTotals(await liveLines(tx, dest, successor.id, successorCustomerId));
-  const expected = { ...d.perCurrency };
-  if (opening) {
-    const usd = expected.USD ?? { native: "0.00", base: "0.00", lines: 0 };
-    const add = toMoney(d.balance.masterOpening);
-    expected.USD = {
-      native: toMoney(usd.native).plus(add).toFixed(2),
-      base: toMoney(usd.base).plus(add).toFixed(2),
-      lines: usd.lines + 1,
-    };
-  }
+  const expected = withOpeningLine(d.perCurrency, opening ? d.balance.masterOpening : null);
   if (JSON.stringify(successorCurrencies) !== JSON.stringify(expected)) {
     throw new AccountMigrationConflict("Per-currency totals of the successor differ from the original statement.");
   }

@@ -10,6 +10,7 @@ import {
   type MonthlyBaleHeaders,
   type MonthlyBaleField,
 } from "@shared/monthlyProductionBaleHeaders";
+import { defined } from "@shared/defined";
 
 type Product = { name: string; articleCode: string };
 type HeaderRequest = {
@@ -129,7 +130,7 @@ function whereFor(
         predicates.push(sql`(${expr}) <= ${low}`);
         break;
       case "between":
-        predicates.push(sql`(${expr}) BETWEEN ${low} AND ${operand(rule.end!)}`);
+        predicates.push(sql`(${expr}) BETWEEN ${low} AND ${operand(defined(rule.end, "between filter end"))}`);
         break;
     }
   }
@@ -147,7 +148,7 @@ function orderFor(headers: MonthlyBaleHeaders, view: MonthlyBaleView, product: P
 }
 
 export async function monthlyBaleFacet(source: SQL, view: MonthlyBaleView, product: Product, request: HeaderRequest) {
-  const { field, search, offset } = request.facet!;
+  const { field, search, offset } = defined(request.facet, "header facet request");
   const expr = expression(field, view, product);
   const where = whereFor(request.headers, view, product, field);
   const sort =

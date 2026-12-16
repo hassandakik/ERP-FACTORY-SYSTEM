@@ -69,7 +69,7 @@ async function liveDifference(companyId: number): Promise<string> {
 
 function reversalOptions(source: Record<string, unknown> | undefined): BackfillReversalOptions | string {
   const offset = source?.offset;
-  if (offset !== undefined && !BACKFILL_REVERSAL_OFFSET_CODES.includes(offset as never)) {
+  if (offset !== undefined && !BACKFILL_REVERSAL_OFFSET_CODES.some((code) => code === offset)) {
     return "offset must be OPENING_BALANCE_EQUITY or INVENTORY_ADJUSTMENT";
   }
   const allow = source?.allowNonSupplierPartner;

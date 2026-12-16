@@ -40,7 +40,12 @@ export async function loadVoidableDaybookVoucher(
 
   // A synthetic voucher row can also represent a bonus payment. Its
   // generic retirement would strand a POSTED bonus claim. Intercept it here.
-  const bonusVoucher = resultRows(
+  const bonusVoucher = resultRows<{
+    id: number;
+    kind: "daily" | "weekly";
+    paymentVoucherId: number;
+    reversalVoucherId: number | null;
+  }>(
     await db.execute(sql`
         SELECT id, 'daily' AS kind, payment_voucher_id AS "paymentVoucherId",
                reversal_voucher_id AS "reversalVoucherId"
@@ -55,12 +60,7 @@ export async function loadVoidableDaybookVoucher(
           AND (payment_voucher_id = ${voucherId} OR reversal_voucher_id = ${voucherId})
         LIMIT 1
       `)
-  ) as unknown as Array<{
-    id: number;
-    kind: "daily" | "weekly";
-    paymentVoucherId: number;
-    reversalVoucherId: number | null;
-  }>;
+  );
   if (bonusVoucher.length) {
     if (!hasRolePermissionIgnoringCase(role, "company.admin") && !hasRolePermissionIgnoringCase(role, "company.owner"))
       return {

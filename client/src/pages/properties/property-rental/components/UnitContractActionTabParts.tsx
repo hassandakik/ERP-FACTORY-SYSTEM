@@ -11,6 +11,7 @@ import { EditInfoForm } from "./EditInfoForm";
 import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import type { UnitActionDetail } from "./UnitContractActionTabs";
+import { voidAsync } from "@/lib/voidAsync";
 
 export type UnitContractActionTabsProps = {
   unit: Unit;
@@ -126,7 +127,9 @@ export function UnitContractStatementPanels({
           contract={contract}
           unitId={unit.id}
           readOnly={!recordChangesAllowed}
-          onNoteUpdated={() => queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unit.id, "detail"] })}
+          onNoteUpdated={voidAsync(() =>
+            queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unit.id, "detail"] })
+          )}
         />
       </TabsContent>
       <TabsContent value="documents">

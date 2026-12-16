@@ -777,6 +777,10 @@
       "ar": "جارٍ التحديث…",
       "fr": "Actualisation…"
     },
+    "Reject": {
+      "ar": "رفض",
+      "fr": "Rejeter"
+    },
     "Rejected": {
       "ar": "مرفوض",
       "fr": "Rejeté"

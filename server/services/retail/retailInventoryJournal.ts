@@ -273,7 +273,13 @@ export async function trackRetailStockValueTx(
   keys: RetailStockKey[]
 ): Promise<RetailStockValueTracker> {
   const opening = await retailInventoryOpeningTx(tx, companyId);
-  if (!opening) return { include: async () => {}, post: async () => null };
+  if (!opening)
+    return {
+      include: async () => {
+        // Before the retail opening is applied, stock values are not tracked.
+      },
+      post: async () => null,
+    };
   const unique: RetailStockKey[] = [];
   const before = new Map<string, Decimal>();
   const batchAdjustments = new Map<string, Decimal>();

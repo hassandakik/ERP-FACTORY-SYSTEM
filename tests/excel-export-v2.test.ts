@@ -30,8 +30,10 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import ExcelJS from "exceljs";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateSpSalesFormExcelV2 } from "../server/services/spSalesFormExportV2";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsxv2test";
 const FROM = "2026-07-01";
@@ -42,9 +44,7 @@ const DAY_COUNT = 7; // Jul 1–7
 // A=RowNum, B=Group, C=ItemName, D=Code, E=OpenQty, F=Cost/Bag
 const FIXED_LEFT = 6; // cols 1-6: RowNum, Group, Name, Code, OpenQty, Cost/Bag
 const COLS_PER_DAY = 3;
-const E_GROUP_COL = 2; // B
 const E_ITEM_NAME_COL = 3; // C
-const E_ITEM_CODE_COL = 4; // D
 const E_OPEN_QTY_COL = 5; // E
 const E_COST_BAG_COL = 6; // F
 const E_DATE_START = FIXED_LEFT + 1; // 7 — first Qty column for day 0
@@ -55,25 +55,6 @@ const CLOSE_VAL_COL = CLOSE_QTY_COL + 1; // 29
 // Row 4: item1, Row 5: item2, Row 6: item3
 // Row 7: subtotal, Row 8: TOTAL
 const E_DATA_ROW_START = 4;
-const ITEM_COUNT = 3;
-const E_SUBTOTAL_ROW = E_DATA_ROW_START + ITEM_COUNT; // 7
-const E_TOTAL_ROW = E_SUBTOTAL_ROW + 1; // 8
-// Cash section (totalRow + 2 gap)
-const E_CASH_HDR_ROW = E_TOTAL_ROW + 2; // 10
-const E_CASH_SUBHDR = E_CASH_HDR_ROW + 1; // 11
-const E_OPEN_CASH_ROW = E_CASH_SUBHDR + 1; // 12
-const E_DEPOSIT_ROW = E_OPEN_CASH_ROW + 1; // 13
-const E_RECEIPT_ROW = E_DEPOSIT_ROW + 1; // 14
-const E_PAYMENTS_ROW = E_RECEIPT_ROW + 2; // 16
-const NUM_PAYMENT_ROWS = 10;
-const E_PAY_FIRST_ROW = E_PAYMENTS_ROW + 1; // 17
-const E_PAY_LAST_ROW = E_PAYMENTS_ROW + NUM_PAYMENT_ROWS; // 26
-const E_TOTAL_PAY_ROW = E_PAY_LAST_ROW + 1; // 27
-const E_BALANCE_ROW = E_TOTAL_PAY_ROW + 1; // 28
-
-// Sales sheet constants
-const S_ITEM_NAME_COL = 3;
-const S_DATE_START = 4;
 
 let ctx: TestContext;
 let buf: Buffer;
@@ -93,19 +74,9 @@ function findItemRow(ws: ExcelJS.Worksheet, itemName: string, nameCol = E_ITEM_N
   return null;
 }
 
-/** Scan all rows for a cell in col 1 that contains the given string (case-insensitive). */
-function findRowByCol1(ws: ExcelJS.Worksheet, contains: string): number | null {
-  const lc = contains.toLowerCase();
-  for (let r = 1; r <= ws.rowCount + 30; r++) {
-    const v = ws.getRow(r).getCell(1).value;
-    if (typeof v === "string" && v.toLowerCase().includes(lc)) return r;
-  }
-  return null;
-}
-
 /** Extract numeric result from plain number or formula-object cell. */
 function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v === null || v === undefined) return null;
   if (typeof v === "number") return v;
   if (typeof v === "object" && "result" in v) {
@@ -118,7 +89,7 @@ function cellNum(ws: ExcelJS.Worksheet, row: number, col: number): number | null
 
 /** Extract the formula string from a cell (or null if not a formula). */
 function cellFormula(ws: ExcelJS.Worksheet, row: number, col: number): string | null {
-  const v = ws.getRow(row).getCell(col).value as any;
+  const v = ws.getRow(row).getCell(col).value;
   if (v && typeof v === "object" && "formula" in v) return String(v.formula ?? "");
   return null;
 }
@@ -130,8 +101,9 @@ function scanSheetForErrors(ws: ExcelJS.Worksheet): string[] {
   const hits: string[] = [];
   ws.eachRow((row) => {
     row.eachCell((cell) => {
-      const v = cell.value as any;
-      const strVal = v?.result !== undefined ? String(v.result) : String(v ?? "");
+      const v = cell.value;
+      const result = v && typeof v === "object" && "result" in v ? v.result : undefined;
+      const strVal = result !== undefined ? String(result) : String(v ?? "");
       if (ERROR_PAT.test(strVal)) hits.push(`${ws.name}!${cell.address}: ${strVal}`);
     });
   });
@@ -240,7 +212,7 @@ beforeAll(async () => {
   });
 
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 120000);
 
@@ -296,14 +268,14 @@ describe("V2 Export — Sheet visibility", () => {
 
   HIDDEN_SHEETS.forEach((name) => {
     it(`"${name}" is hidden`, () => {
-      const ws = wb.getWorksheet(name) as any;
+      const ws = wb.getWorksheet(name);
       expect(ws?.state).toBe("hidden");
     });
   });
 
   VISIBLE_SHEETS.forEach((name) => {
     it(`"${name}" is visible (not hidden)`, () => {
-      const ws = wb.getWorksheet(name) as any;
+      const ws = wb.getWorksheet(name);
       expect(ws?.state).not.toBe("hidden");
       expect(ws?.state).not.toBe("veryHidden");
     });
@@ -329,10 +301,10 @@ describe("V2 Export — Opening stock (Jun 30)", () => {
   });
 
   it("ENTRY opening qty for Test Item 1 matches calculateHistoricalLocationInventory(Jun 30)", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found in ENTRY").not.toBeNull();
-    const openInWorkbook = cellNum(ws, row!, E_OPEN_QTY_COL);
+    const openInWorkbook = cellNum(ws, defined(row, "row"), E_OPEN_QTY_COL);
     expect(openInWorkbook).not.toBeNull();
     expect(openInWorkbook).toBeCloseTo(expectedOpenQtyItem1, 1);
   });
@@ -345,76 +317,79 @@ describe("V2 Export — Closing stock (Jul 7)", () => {
   });
 
   it("ENTRY closing qty cell is a formula referencing Opening Qty (E) WITHOUT MAX (can go negative)", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
-    const formula = cellFormula(ws, row!, CLOSE_QTY_COL);
+    const formula = cellFormula(ws, defined(row, "row"), CLOSE_QTY_COL);
     expect(formula, "Close Qty should be a formula").not.toBeNull();
-    expect(formula!.toUpperCase()).not.toContain("MAX");
-    expect(formula!.toUpperCase()).toContain("SUM(");
+    expect(defined(formula, "formula").toUpperCase()).not.toContain("MAX");
+    expect(defined(formula, "formula").toUpperCase()).toContain("SUM(");
     // Formula must reference the Opening Qty cell (E column, IF-guarded against blank)
-    expect(formula!.toUpperCase()).toMatch(/^IF\(E\d+="",0,E\d+\)-SUM\(/);
+    expect(defined(formula, "formula").toUpperCase()).toMatch(/^IF\(E\d+="",0,E\d+\)-SUM\(/);
   });
 
   it("ENTRY closing qty formula result matches calculateHistoricalLocationInventory(Jul 7)", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
-    const closeInWorkbook = cellNum(ws, row!, CLOSE_QTY_COL);
+    const closeInWorkbook = cellNum(ws, defined(row, "row"), CLOSE_QTY_COL);
     expect(closeInWorkbook).not.toBeNull();
     expect(closeInWorkbook).toBeCloseTo(expectedCloseQtyItem1, 1);
   });
 
   it("ENTRY closing value cell is a formula CloseQty * CostBag", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
-    const formula = cellFormula(ws, row!, CLOSE_VAL_COL);
+    const formula = cellFormula(ws, defined(row, "row"), CLOSE_VAL_COL);
     expect(formula, "Close Value should be a formula").not.toBeNull();
     // Formula should reference Close Qty column and Cost/Bag (col F, after Group column).
     // Note: ExcelJS normalizes absolute ($) references away on buffer round-trip parse.
-    expect(formula!.toUpperCase()).toMatch(/\*\$?F/);
+    expect(defined(formula, "formula").toUpperCase()).toMatch(/\*\$?F/);
   });
 });
 
 // ── 7. Profit/Bag formula ──────────────────────────────────────────────────────
 describe("V2 Export — Profit/Bag formula cells", () => {
   it("Profit/Bag cell on Jul 3 (day 2) for Test Item 1 is a formula", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
     const profitCol = E_DATE_START + 2 * COLS_PER_DAY + 2; // day 2, Profit/Bag
-    const formula = cellFormula(ws, row!, profitCol);
+    const formula = cellFormula(ws, defined(row, "row"), profitCol);
     expect(formula, "Profit/Bag should be a formula").not.toBeNull();
-    expect(formula!.toUpperCase()).toContain("IF(OR(");
+    expect(defined(formula, "formula").toUpperCase()).toContain("IF(OR(");
   });
 
   it("Profit/Bag formula result on Jul 3 equals SalePrice - CostBag", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
     const priceCol = E_DATE_START + 2 * COLS_PER_DAY + 1; // Sale Price
     const profitCol = E_DATE_START + 2 * COLS_PER_DAY + 2; // Profit/Bag
-    const costBag = cellNum(ws, row!, E_COST_BAG_COL);
-    const salePrice = cellNum(ws, row!, priceCol);
-    const profitBag = cellNum(ws, row!, profitCol);
+    const costBag = cellNum(ws, defined(row, "row"), E_COST_BAG_COL);
+    const salePrice = cellNum(ws, defined(row, "row"), priceCol);
+    const profitBag = cellNum(ws, defined(row, "row"), profitCol);
     // All three must be non-null (item1 has a valid sale on Jul 3)
     expect(costBag).not.toBeNull();
     expect(salePrice).not.toBeNull();
     expect(profitBag).not.toBeNull();
-    expect(profitBag!).toBeCloseTo(salePrice! - costBag!, 3);
+    expect(defined(profitBag, "profitBag")).toBeCloseTo(
+      defined(salePrice, "salePrice") - defined(costBag, "costBag"),
+      3
+    );
   });
 
   it("Profit/Bag cell on a no-sale day is a formula (not a hard error value)", () => {
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), "ENTRY worksheet");
     const row = findItemRow(ws, "Test Item 1");
     expect(row, "Test Item 1 row not found").not.toBeNull();
     const profitCol = E_DATE_START + 0 * COLS_PER_DAY + 2; // day 0 (Jul 1) — no sale
-    const v = ws.getRow(row!).getCell(profitCol).value as any;
+    const v = ws.getRow(defined(row, "row")).getCell(profitCol).value;
     // Must be a formula (not a raw error string)
     expect(v && typeof v === "object" && "formula" in v).toBe(true);
     // Result must not be an Excel error value — ExcelJS may serialize "" as 0 on readback
-    const result = String(v?.result ?? "");
+    const result = String((v && typeof v === "object" && "result" in v ? v.result : undefined) ?? "");
     expect(result).not.toMatch(/#REF!|#DIV\/0!|#VALUE!|#NAME\?|#N\/A/);
   });
 });

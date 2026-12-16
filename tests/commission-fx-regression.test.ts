@@ -28,6 +28,9 @@ import { describe, it, expect } from "vitest";
 import Decimal from "decimal.js";
 import { computeCorrectContainerCost } from "../server/services/factory/raw-stock-recalc";
 
+type ContainerRow = Parameters<typeof computeCorrectContainerCost>[0];
+type CommissionRecord = NonNullable<Parameters<typeof computeCorrectContainerCost>[2]>;
+
 // ─── Builder helpers ──────────────────────────────────────────────────────────
 function makeContainer(opts: {
   containerCcy: string;
@@ -58,7 +61,7 @@ function makeContainer(opts: {
     commissionFxRateToUsd: opts.commissionFxRateToUsd != null ? String(opts.commissionFxRateToUsd) : null,
     commissionFxRateConfirmed: opts.commissionFxRateConfirmed ?? false,
     status: "OFFLOADED",
-  } as any;
+  } as ContainerRow;
 }
 
 function makeCommRec(opts: { ccy: string; fxToUsd: number; confirmed: boolean; total: number }) {
@@ -70,7 +73,7 @@ function makeCommRec(opts: { ccy: string; fxToUsd: number; confirmed: boolean; t
     commissionTotalUsd: String(opts.total * opts.fxToUsd),
     id: 1,
     createdAt: new Date(),
-  } as any;
+  } as CommissionRecord;
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -119,8 +122,7 @@ describe("computeCorrectContainerCost — commission FX isolation", () => {
       makeCommRec({ ccy: "EUR", fxToUsd: 1.18, confirmed: true, total: 1000 })
     );
     expect(r.fxUnresolved).toBe(false);
-    const baseUsd = 10000 * 0.5 * 0.67; // 3350
-    // CORRECT: 3350 + 1000×1.18 = 4530
+    // Base 10000 × 0.5 × 0.67 = 3350. CORRECT: 3350 + 1000×1.18 = 4530
     expect(new Decimal(r.totalUsd).toDecimalPlaces(2).toNumber()).toBeCloseTo(4530, 1);
     // Wrong old value would be 3350 + 1000×0.67 = 4020 — assert we are far from it
     expect(Math.abs(r.totalUsd - 4020)).toBeGreaterThan(100);

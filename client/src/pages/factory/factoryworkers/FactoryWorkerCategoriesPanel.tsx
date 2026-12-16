@@ -7,6 +7,7 @@ import { TabsContent } from "@/components/ui/tabs";
 
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 interface FactoryWorkersModelProps {
   model: ReturnType<typeof useFactoryWorkersModel>;
@@ -84,9 +85,9 @@ export function FactoryWorkerCategoriesPanel({ model }: FactoryWorkersModelProps
                               aria-label="Delete"
                               size="icon"
                               variant="ghost"
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 if (await confirmDestructive("Delete")) deleteCatMutation.mutate(cat.id);
-                              }}
+                              })}
                               disabled={deleteCatMutation.isPending}
                               data-testid={`button-delete-cat-${cat.id}`}
                             >

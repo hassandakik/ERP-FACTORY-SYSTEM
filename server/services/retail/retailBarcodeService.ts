@@ -35,14 +35,14 @@ export function formatGeneratedRetailBarcode(sequence: number): string {
 
 async function reserveSequenceBlock(tx: RetailTransaction, companyId: number, count: number): Promise<number> {
   // Atomic upsert-increment: concurrent callers receive disjoint blocks.
-  const result = await tx.execute(sql`
+  const result = await tx.execute<{ start_value: string | number }>(sql`
     INSERT INTO retail_barcode_sequences (company_id, next_value, updated_at)
     VALUES (${companyId}, ${1 + count}, now())
     ON CONFLICT (company_id)
     DO UPDATE SET next_value = retail_barcode_sequences.next_value + ${count}, updated_at = now()
     RETURNING next_value - ${count} AS start_value
   `);
-  const row = (result as unknown as { rows: Array<{ start_value: string | number }> }).rows[0];
+  const row = result.rows[0];
   return Number(row.start_value);
 }
 

@@ -12,6 +12,7 @@ import { ImportCycleContainerAuditCard } from "./ImportCycleContainerAuditCard";
 import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
 import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 import { formatDateTime } from "@/lib/format";
+import { voidAsync } from "@/lib/voidAsync";
 
 /** The admin-only detailed reconciliation audit, loaded on request. */
 function DetailedAuditCard({ m }: { m: ReturnType<typeof useImportCycleDiagnosticsModel> }) {
@@ -104,7 +105,7 @@ export default function ImportCycleDiagnostics() {
         backTarget="/settings"
         backButtonTestId="button-back-settings"
       >
-        <Button onClick={() => m.refetch()} variant="outline" size="default" data-testid="button-refresh">
+        <Button onClick={voidAsync(() => m.refetch())} variant="outline" size="default" data-testid="button-refresh">
           <RefreshCw className="h-4 w-4 me-1.5" />
           Refresh
         </Button>

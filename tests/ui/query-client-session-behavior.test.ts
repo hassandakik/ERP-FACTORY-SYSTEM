@@ -18,6 +18,8 @@ vi.mock("@/lib/offline/offlineReadCache", () => ({
   isServiceWorkerOfflineResponse: vi.fn(async () => false),
 }));
 
+import type { QueryKey } from "@tanstack/react-query";
+
 type Network = ReturnType<typeof vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>>;
 type QueryClientModule = typeof import("@/lib/queryClient");
 
@@ -52,7 +54,7 @@ function fakeNetwork(routes: Record<string, () => Response> = {}, authMeStatus: 
 }
 
 async function loadWith(network: Network): Promise<{ client: QueryClientModule; redirects: string[] }> {
-  window.fetch = network as unknown as typeof fetch;
+  window.fetch = network as typeof fetch;
   const client = await import("@/lib/queryClient");
   const redirects: string[] = [];
   client._testOnly_setRedirectFn((href) => redirects.push(href));
@@ -61,13 +63,13 @@ async function loadWith(network: Network): Promise<{ client: QueryClientModule; 
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: boolean }).__csrfFetchPatched;
   window.history.replaceState({}, "", "/dashboard");
 });
 
 afterEach(() => {
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: boolean }).__csrfFetchPatched;
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });
@@ -324,8 +326,10 @@ describe("queryClient request helpers", () => {
     const { client } = await loadWith(network);
 
     const queryFn = client.getQueryFn({ on401: "returnNull" });
+    // The query function reads only the key (and an optional abort signal).
+    const statusKey: QueryKey = ["/api/auth/status"];
 
-    await expect(queryFn({ queryKey: ["/api/auth/status"] } as never)).resolves.toBeNull();
+    await expect(queryFn({ queryKey: statusKey } as Parameters<typeof queryFn>[0])).resolves.toBeNull();
   });
 
   it("getAppDate formats today in the company timezone and ignores an invalid one", async () => {

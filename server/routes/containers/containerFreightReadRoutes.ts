@@ -9,14 +9,26 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { getAccessibleCompanyIds, isPrivilegedRole } from "../../security/companyAccessBoundary";
 import { containers, containerCharges, purchaseOrders, poLineItems, suppliers } from "@shared/schema";
-import { eq,and,or } from "drizzle-orm";
-import { intercompanyTrades,intercompanyTradeSourcePos,intercompanyTradeLineLinks,intercompanyImportBatchContainers,intercompanyImportBatches,intercompanyDestinationReceipts } from "@shared/schema";
+import { eq, and, or } from "drizzle-orm";
+import {
+  intercompanyTrades,
+  intercompanyTradeSourcePos,
+  intercompanyTradeLineLinks,
+  intercompanyImportBatchContainers,
+  intercompanyImportBatches,
+  intercompanyDestinationReceipts,
+} from "@shared/schema";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
-import { readHistoricalFreightContext } from "../../services/intercompany/historicalFreightAccount";
-import { withTradeScope,assertTradeAccess } from "../../services/intercompany/tradeSync";
-import { toMoney } from "../../lib/money";
 import { registerPurchaseOrderFreightRoutes } from "./registerPurchaseOrderFreightRoutes";
 import { registerContainerPurchaseOrderRoutes } from "./registerContainerPurchaseOrderRoutes";
+import { getSessionUserId } from "../../lib/requestContext";
+import {
+  applyContainerCharges,
+  linkedPoCharges,
+  linkedRowsCoverEveryLine,
+  storedPoCharges,
+} from "./purchaseOrderDetailCharges";
+import { linkedEditFreightContext } from "../../services/containers/purchaseOrderLinkedEdit";
 
 export function registerContainerFreightReadRoutes(app: Express) {
   registerPurchaseOrderFreightRoutes(app);
@@ -42,7 +54,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
 
       // Check role permissions - only Admin and Owner can view purchase orders
       const userRole = req.session.currentRole;
-      if (!userRole || (!hasRolePermission(userRole, "company.privileged"))) {
+      if (!userRole || !hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Only Admin and Owner can view purchase orders" });
       }
 
@@ -58,7 +70,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       // req.session.currentCompanyId alone refused purchase orders in the
       // caller's other companies, which is a read regression: the company
       // selector chooses a view, membership decides access.
-      const accessiblePoCompanyIds = await getAccessibleCompanyIds(req.session.userId!);
+      const accessiblePoCompanyIds = await getAccessibleCompanyIds(getSessionUserId(req));
       if (!accessiblePoCompanyIds.has(po.companyId)) {
         return res.status(403).json({
           message: "Access denied: Purchase order belongs to a different company",
@@ -74,7 +86,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       // role. So for a purchase order outside the selected company, the
       // privileged role is required in the company that owns it.
       if (po.companyId !== req.session.currentCompanyId) {
-        const companyRoles = await storage.getUserCompaniesWithRoles(req.session.userId!);
+        const companyRoles = await storage.getUserCompaniesWithRoles(getSessionUserId(req));
         const isDeveloperAccount = companyRoles.some((entry) => hasRolePermission(entry.role, "system.developer"));
         const owningRole = companyRoles.find((entry) => Number(entry.companyId) === po.companyId)?.role;
         if (!isDeveloperAccount && !isPrivilegedRole(owningRole)) {
@@ -100,96 +112,93 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       });
 
       // Check if PO has no charges stored - if so, fetch from containerCharges table
-      const poFreight = toMoney(po.freight).toNumber();
-      const poSurcharge = toMoney(po.surcharge).toNumber();
-      const poFumigation = toMoney(po.fumigation).toNumber();
-      const poDocCharges = toMoney(po.documentCharges).toNumber();
-      const poDiscount = toMoney(po.discount).toNumber();
-      const poOtherCharges = toMoney(po.otherCharges).toNumber();
-
-      const finalCharges = {
-        freight: poFreight.toString(),
-        surcharge: poSurcharge.toString(),
-        fumigation: poFumigation.toString(),
-        documentCharges: poDocCharges.toString(),
-        discount: poDiscount.toString(),
-        otherCharges: poOtherCharges.toString(),
-      };
+      const { finalCharges, noStoredCharges } = storedPoCharges(po);
 
       // If all charges are 0 AND charges haven't been explicitly edited, try to fetch from containerCharges table
       // This ensures that if user edited charges to 0, we respect that instead of showing container charges
-      if (
-        poFreight === 0 &&
-        poSurcharge === 0 &&
-        poFumigation === 0 &&
-        poDocCharges === 0 &&
-        poDiscount === 0 &&
-        poOtherCharges === 0 &&
-        !po.chargesEdited
-      ) {
+      if (noStoredCharges) {
         const containerChargesData = await db.query.containerCharges.findMany({
           where: eq(containerCharges.containerId, po.containerId),
         });
-
-        for (const charge of containerChargesData) {
-          const amount = toMoney(charge.amount).toNumber();
-          switch (charge.chargeType) {
-            case "Freight":
-              finalCharges.freight = Math.abs(amount).toString();
-              break;
-            case "Surcharge":
-              finalCharges.surcharge = Math.abs(amount).toString();
-              break;
-            case "Fumigation":
-              finalCharges.fumigation = Math.abs(amount).toString();
-              break;
-            case "Document Charges":
-              finalCharges.documentCharges = Math.abs(amount).toString();
-              break;
-            case "Discount":
-              finalCharges.discount = Math.abs(amount).toString();
-              break;
-            case "Other Charges":
-              finalCharges.otherCharges = Math.abs(amount).toString();
-              break;
-          }
-        }
+        applyContainerCharges(finalCharges, containerChargesData);
       }
 
       // Only the selected company's own PO can be edited from this screen.
       // Resolve its active canonical trade and line identities on the server.
-      let linkedEdit=null;
-      if(await hasIntercompanyTradesTable()){
-        const matches=await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,
-          sourceCompanyId:intercompanyTrades.sourceCompanyId,destinationCompanyId:intercompanyTrades.destinationCompanyId,
-          destinationPoId:intercompanyTrades.destinationPoId,originKind:intercompanyImportBatches.originKind,
-          receivedId:intercompanyDestinationReceipts.id})
+      let linkedEdit = null;
+      if (await hasIntercompanyTradesTable()) {
+        const matches = await db
+          .select({
+            id: intercompanyTrades.id,
+            version: intercompanyTrades.version,
+            sourceCompanyId: intercompanyTrades.sourceCompanyId,
+            destinationCompanyId: intercompanyTrades.destinationCompanyId,
+            destinationPoId: intercompanyTrades.destinationPoId,
+            originKind: intercompanyImportBatches.originKind,
+            receivedId: intercompanyDestinationReceipts.id,
+          })
           .from(intercompanyTrades)
-          .innerJoin(intercompanyImportBatchContainers,eq(intercompanyImportBatchContainers.tradeId,intercompanyTrades.id))
-          .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
-          .leftJoin(intercompanyTradeSourcePos,eq(intercompanyTradeSourcePos.tradeId,intercompanyTrades.id))
-          .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),activeLinkedReceipt()))
-          .where(and(eq(intercompanyTrades.physicalContainerId,po.containerId),eq(intercompanyTrades.state,"active"),
-            or(and(eq(intercompanyTrades.destinationCompanyId,po.companyId),eq(intercompanyTrades.destinationPoId,po.id)),
-              and(eq(intercompanyTrades.sourceCompanyId,po.companyId),eq(intercompanyTradeSourcePos.sourcePoId,po.id)))));
-        const unique=[...new Map(matches.map(row=>[row.id,row])).values()];
-        if(unique.length>1)return res.status(409).json({message:"Ambiguous linked PO identity"});
-        if(unique.length===1){
-          const trade=unique[0];
-          const links=await db.select().from(intercompanyTradeLineLinks).where(eq(intercompanyTradeLineLinks.tradeId,trade.id));
-          const source=po.companyId===trade.sourceCompanyId;
-          const localIds=new Set(lineItems.map(item=>item.id));
-          const rows=links.map(l=>({lineLinkId:l.id,localLineId:source?l.sourceLineId:l.destinationLineId})).filter(l=>localIds.has(l.localLineId));
-          const identity={initiatingCompanyId:Number(req.session.currentCompanyId),actorUserId:String(req.session.userId),actorRole:String(req.session.currentRole)};
-          let freightContext=null;
-          if(trade.originKind==="historical-po"&&po.companyId===identity.initiatingCompanyId){
-            await assertTradeAccess(trade.id,identity);
-            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId},true));
-          }
-          linkedEdit={tradeId:trade.id,version:trade.version,originKind:trade.originKind,freightContext,
-            editable:po.companyId===req.session.currentCompanyId&&container?.status==="OTW"&&po.status==="Open"&&trade.receivedId===null&&
-              rows.length>0&&rows.length===links.length&&rows.length===localIds.size&&new Set(rows.map(r=>r.localLineId)).size===rows.length,
-            rows};
+          .innerJoin(
+            intercompanyImportBatchContainers,
+            eq(intercompanyImportBatchContainers.tradeId, intercompanyTrades.id)
+          )
+          .innerJoin(
+            intercompanyImportBatches,
+            eq(intercompanyImportBatches.id, intercompanyImportBatchContainers.batchId)
+          )
+          .leftJoin(intercompanyTradeSourcePos, eq(intercompanyTradeSourcePos.tradeId, intercompanyTrades.id))
+          .leftJoin(
+            intercompanyDestinationReceipts,
+            and(eq(intercompanyDestinationReceipts.tradeId, intercompanyTrades.id), activeLinkedReceipt())
+          )
+          .where(
+            and(
+              eq(intercompanyTrades.physicalContainerId, po.containerId),
+              eq(intercompanyTrades.state, "active"),
+              or(
+                and(
+                  eq(intercompanyTrades.destinationCompanyId, po.companyId),
+                  eq(intercompanyTrades.destinationPoId, po.id)
+                ),
+                and(
+                  eq(intercompanyTrades.sourceCompanyId, po.companyId),
+                  eq(intercompanyTradeSourcePos.sourcePoId, po.id)
+                )
+              )
+            )
+          );
+        const unique = [...new Map(matches.map((row) => [row.id, row])).values()];
+        if (unique.length > 1) return res.status(409).json({ message: "Ambiguous linked PO identity" });
+        if (unique.length === 1) {
+          const trade = unique[0];
+          const links = await db
+            .select()
+            .from(intercompanyTradeLineLinks)
+            .where(eq(intercompanyTradeLineLinks.tradeId, trade.id));
+          const source = po.companyId === trade.sourceCompanyId;
+          const localIds = new Set(lineItems.map((item) => item.id));
+          const rows = links
+            .map((l) => ({ lineLinkId: l.id, localLineId: source ? l.sourceLineId : l.destinationLineId }))
+            .filter((l) => localIds.has(l.localLineId));
+          const identity = {
+            initiatingCompanyId: Number(req.session.currentCompanyId),
+            actorUserId: String(req.session.userId),
+            actorRole: String(req.session.currentRole),
+          };
+          const freightContext = await linkedEditFreightContext({ trade, po, identity });
+          linkedEdit = {
+            tradeId: trade.id,
+            version: trade.version,
+            originKind: trade.originKind,
+            freightContext,
+            editable:
+              po.companyId === req.session.currentCompanyId &&
+              container?.status === "OTW" &&
+              po.status === "Open" &&
+              trade.receivedId === null &&
+              linkedRowsCoverEveryLine(rows, links.length, localIds.size),
+            rows,
+          };
         }
       }
       res.json({
@@ -199,7 +208,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
         supplierName: supplier?.legalName || "Unknown Supplier",
         supplierCode: supplier?.code || "",
         containerNumber: container?.containerNumber || "",
-        ...(linkedEdit?{freight:po.freight??"0",surcharge:po.surcharge??"0",fumigation:po.fumigation??"0",documentCharges:po.documentCharges??"0",discount:po.discount??"0",otherCharges:po.otherCharges??"0"}:finalCharges),
+        ...(linkedEdit ? linkedPoCharges(po) : finalCharges),
         itemsTotal: po.itemsTotal?.toString() || "0",
       });
     } catch (error: unknown) {

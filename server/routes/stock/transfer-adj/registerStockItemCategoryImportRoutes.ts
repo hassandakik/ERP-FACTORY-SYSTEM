@@ -14,6 +14,7 @@ import {
   stockItemEditRecorder,
   updateStockItemFieldsTx,
 } from "../../../services/inventory/stockItemEditCapture";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemCategoryImportRoutes(app: Express) {
   // ── Bulk category (stock group) update for existing stock items ───────────────
@@ -206,7 +207,7 @@ export function registerStockItemCategoryImportRoutes(app: Express) {
           // Audit log
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "create",

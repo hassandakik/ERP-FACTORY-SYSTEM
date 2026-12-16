@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import type { ReplayQueryExecutor, ReplayWriteScope } from "./types";
 import type { ExactReplaySnapshot } from "./exactSnapshot";
+import { defined } from "@shared/defined";
 
 function canonicalScalar(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
@@ -64,7 +65,7 @@ function assertCompleteNonCostStateUnchanged(
   const afterById = rowsById(afterRows);
   for (const before of beforeRows) {
     // assertSameIds proved the id sets match, so the row is present.
-    const after = afterById.get(Number(before.id))!;
+    const after = defined(afterById.get(Number(before.id)), `${label} ${before.id} after row`);
     if (stableJson(before.nonCostState) !== stableJson(after.nonCostState)) {
       throw invariantError(`${label} ${before.id} changed a non-cost column`);
     }
@@ -99,7 +100,7 @@ function assertCostFieldsUnchanged<T extends { id: number }>(check: {
   const currentById = rowsById(check.currentRows);
   for (const row of check.appliedRows) {
     // assertSameIds proved the id sets match, so the row is present.
-    const currentRow = currentById.get(Number(row.id))!;
+    const currentRow = defined(currentById.get(Number(row.id)), `${check.label} ${row.id} current row`);
     for (const field of check.fields) {
       if (!decimalEquals(row[field], currentRow[field])) {
         // The message keeps its historical raw template text (`check.label`)
