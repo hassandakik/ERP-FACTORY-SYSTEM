@@ -1,3 +1,4 @@
+import { LubumbashiManagementOpening } from "./LubumbashiManagementOpening";
 import { useState } from "react";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
 import { useRefreshSalesProfitReports } from "./useErpNetPositionSalesProfitReports";
 import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 
-import { buildPositionSummary } from "./netPositionReportModel";
+import { buildPositionSummary, isLubumbashiErp } from "./netPositionReportModel";
 import { NetPositionAccounts } from "./NetPositionAccounts";
 import { CurrencyContext, PartnerResults, ProfitComparison } from "./NetPositionReportSections";
 
@@ -69,7 +70,11 @@ function ReportHeader({
 export default function NetProfitDetails() {
   const access = useNetProfitReportAccess();
   const { selectedCompany, isDeveloperMode, roleReady } = access;
-  const state = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode || selectedCompany?.id === 8, roleReady);
+  const state = useNetProfitDetailsState(
+    selectedCompany?.id,
+    isDeveloperMode || isLubumbashiErp(selectedCompany) || selectedCompany?.id === 8,
+    roleReady
+  );
 
   const { data, formatAmount, fromDate, fxHistorySide, isFiltered, refetch, setFxHistorySide, toDate } = state;
   const refreshComparison = useRefreshSalesProfitReports(selectedCompany?.id);
@@ -89,6 +94,13 @@ export default function NetProfitDetails() {
   return (
     <div className="space-y-5 w-full sm:p-4 md:p-6">
       {header}
+      <LubumbashiManagementOpening
+        company={selectedCompany}
+        period={state.period}
+        setPeriod={state.setPeriod}
+        report={data}
+        formatAmount={formatAmount}
+      />
       {data && (
         <div className="flex justify-end">
           <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>

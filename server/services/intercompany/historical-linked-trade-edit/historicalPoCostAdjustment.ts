@@ -1,3 +1,4 @@
+import { freightOnlyPatch } from "./lockedFreightRevision";
 import { eq, and } from "drizzle-orm";
 import { containerCharges, containers, intercompanyImportBatchContainers, purchaseOrders } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
@@ -221,7 +222,7 @@ export async function applyHistoricalCostAdjustmentTx(
     );
   await postHistoricalFreightTx(tx, data, prepared, post, { purchase, freightDelta });
   await postHistoricalResaleTx(data, post, targets, total);
-  const patch = { ...plan.after, itemsTotal: plan.goods, chargesEdited: true };
+  const patch = freightOnlyPatch(plan) ?? { ...plan.after, itemsTotal: plan.goods, chargesEdited: true };
   await assertTransactionCompanyScope(tx, sourceId);
   await tx
     .update(purchaseOrders)

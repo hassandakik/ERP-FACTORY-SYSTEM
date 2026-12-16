@@ -1,9 +1,18 @@
 [
   {
-    "version": "3.11.10",
+    "version": "3.12.1",
     "date": "2026-12-16",
     "changes": [
-      "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app."
+      "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
+      "Restore the same visible stock row and nested table position when returning with Esc or Back."
+    ]
+  },
+  {
+    "version": "3.12.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
+      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
     ]
   },
   {
