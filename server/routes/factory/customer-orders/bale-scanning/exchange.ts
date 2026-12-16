@@ -124,7 +124,7 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
           }
 
           // Resolve product name for new bale
-          let newBaleName = newBale.productName || newBale.articleCode || newBale.baleCode || "";
+          let newBaleName = replacementBaleLabel(newBale);
           if (newBale.productId) {
             const [prod] = await tx
               .select({ name: factoryBaleProducts.name })
@@ -239,4 +239,8 @@ export function registerOrderBaleExchangeRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function replacementBaleLabel(newBale: { productName: string | null; articleCode: string | null; baleCode: string }) {
+  return newBale.productName || newBale.articleCode || newBale.baleCode || "";
 }

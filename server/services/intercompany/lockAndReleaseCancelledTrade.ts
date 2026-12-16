@@ -62,9 +62,7 @@ export async function lockAndReleaseCancelledTrade(
     .from(intercompanyTradeCancellations)
     .where(eq(intercompanyTradeCancellations.tradeId, input.tradeId));
   if (oldCancel) return replayedCancellation(fresh, oldCancel, input, fingerprint);
-  if (fresh.state !== "active" || fresh.version !== input.expectedVersion) {
-    rejectEdit("Trade changed or is no longer active; refresh before cancellation", "IC_CANCEL_STALE");
-  }
+  validateTradeVersion(fresh, input);
   const data = await loadTradeTx(tx, input.tradeId, false);
   if (data.originKind === "historical-po" && (!historicalCancellationRehearsal || process.env.NODE_ENV !== "test"))
     rejectEdit(
@@ -78,11 +76,7 @@ export async function lockAndReleaseCancelledTrade(
     .select({ id: intercompanyDestinationReceipts.id })
     .from(intercompanyDestinationReceipts)
     .where(eq(intercompanyDestinationReceipts.tradeId, fresh.id));
-  if (received)
-    rejectEdit(
-      "ERP stock has already been received. Cancellation requires a separately approved inventory/COGS correction",
-      "IC_CANCEL_RECEIVED"
-    );
+  rejectReceivedStock(received);
 
   // Original external supplier invoices must NOT be deleted or debited merely
   // because the internal sale was canceled. Confirmed shared charge invoice
@@ -93,12 +87,7 @@ export async function lockAndReleaseCancelledTrade(
     .select()
     .from(intercompanySharedChargeAllocations)
     .where(eq(intercompanySharedChargeAllocations.tradeId, fresh.id));
-  if (shared.some((row) => cents(row.amount).gt(0))) {
-    rejectEdit(
-      "Confirmed external shared charges must first be explicitly redistributed by a Shared Charge Editor",
-      "IC_CANCEL_SHARED_CHARGE"
-    );
-  }
+  rejectSharedCharges(shared);
   if (shared.length) {
     if (input.sharedChargeDecision !== "redistributed") {
       rejectEdit(
@@ -133,9 +122,9 @@ export async function lockAndReleaseCancelledTrade(
     accountingBasis === "historical-periodic"
       ? data.historicalReceiptBasis?.accountId
       : data.policy.destinationGitAccountId;
-  if (!destinationBasisAccountId) rejectEdit("Destination accounting basis missing");
+  requireBasisAccount(destinationBasisAccountId);
   const amount = cents(data.imported.confirmedLandedCost ?? "0");
-  if (!amount.gt(0)) rejectEdit("Original landed cost is not verified");
+  requirePositiveCost(amount);
   // Return every confirmed PO allocation to exactly the original payment
   // row/pair. This changes NO bank or cash voucher.
   const events = await tx
@@ -149,7 +138,7 @@ export async function lockAndReleaseCancelledTrade(
   await tx.execute(sql`SELECT set_config('erp.ic_phase5_cancel', ${String(fresh.id)}, true)`);
   let totalReleased = new MoneyDecimal(0);
   for (const [paymentId, money] of [...net].sort((a, b) => a[0] - b[0])) {
-    if (money.lt(0)) rejectEdit("Original payment allocation has a negative balance", "IC_CANCEL_CREDIT");
+    validatePaymentAllocation(money);
     if (money.isZero()) continue;
     await tx.insert(intercompanyPaymentAllocations).values({
       paymentId,
@@ -163,4 +152,43 @@ export async function lockAndReleaseCancelledTrade(
     totalReleased = totalReleased.plus(money);
   }
   return { done: false as const, fresh, data, amount, totalReleased, accountingBasis, destinationBasisAccountId };
+}
+
+function rejectSharedCharges(
+  shared: { id: number; invoiceId: number; tradeId: number; amount: string; containerChargeId: number | null }[]
+) {
+  if (shared.some((row) => cents(row.amount).gt(0))) {
+    rejectEdit(
+      "Confirmed external shared charges must first be explicitly redistributed by a Shared Charge Editor",
+      "IC_CANCEL_SHARED_CHARGE"
+    );
+  }
+}
+
+function rejectReceivedStock(received: { id: number }) {
+  if (received)
+    rejectEdit(
+      "ERP stock has already been received. Cancellation requires a separately approved inventory/COGS correction",
+      "IC_CANCEL_RECEIVED"
+    );
+}
+
+function validateTradeVersion(fresh: { state: string; version: number }, input: CancelIntercompanyTradeInput) {
+  if (fresh.state !== "active" || fresh.version !== input.expectedVersion) {
+    rejectEdit("Trade changed or is no longer active; refresh before cancellation", "IC_CANCEL_STALE");
+  }
+}
+
+function validatePaymentAllocation(money: import("decimal.js").default) {
+  if (money.lt(0)) rejectEdit("Original payment allocation has a negative balance", "IC_CANCEL_CREDIT");
+}
+
+function requireBasisAccount(
+  destinationBasisAccountId: number | null | undefined
+): asserts destinationBasisAccountId is number {
+  if (!destinationBasisAccountId) rejectEdit("Destination accounting basis missing");
+}
+
+function requirePositiveCost(amount: import("decimal.js").default) {
+  if (!amount.gt(0)) rejectEdit("Original landed cost is not verified");
 }

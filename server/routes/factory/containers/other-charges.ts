@@ -18,7 +18,10 @@ import { factoryContainers, factoryContainerOtherCharges, vouchers } from "@shar
 import { eq, and, ilike } from "drizzle-orm";
 import { postFactoryVoucherTx } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { parseMoneyInput, sumMoney, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
 import {
   clientRequestId,
@@ -94,7 +97,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
     validateRequest(syncOtherChargesInput),
     async (req: Request, res: Response) => {
       try {
-        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const companyId = resolveCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const containerId = validatedInput(req, syncOtherChargesInput).params.id;
         const { charges } = req.body as { charges?: OtherChargeInput[]; isCreate?: boolean };
@@ -120,17 +123,9 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
           .limit(1);
         if (!container) return res.status(404).json({ message: "Container not found" });
 
-        const today = getClientDate(req);
-        const containerCreatedDate = container.createdAt
-          ? new Date(container.createdAt).toISOString().slice(0, 10)
-          : today;
-        const voucherDate = container.arrivalDate || containerCreatedDate;
-
-        // Resolve every external dependency before the destructive portion starts.
-        // In particular, unresolved FX must leave all existing rows/vouchers intact.
-        const preparedCharges: PreparedCharge[] = [];
+        const { voucherDate, preparedCharges } = prepareVoucherCharges(req, container);
         for (const rawCharge of charges ?? []) {
-          const description = rawCharge.description?.trim() ?? "";
+          const description = chargeDescription(rawCharge);
           if (!description) return res.status(400).json({ message: "Charge description is required" });
 
           let ledgerAccountId = rawCharge.ledgerAccountId || null;
@@ -139,8 +134,7 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
             ledgerAccountId = await getOrCreateLedgerAccount(companyId, code, description);
           }
 
-          const chargeCcy = rawCharge.currencyCode || container.currencyCode || "USD";
-          const chargeAmt = parseMoneyInput(rawCharge.amount || "0");
+          const { chargeAmt, chargeCcy } = resolveChargeAmount(rawCharge, container);
           if (!chargeAmt) {
             return res.status(400).json({ message: `Invalid amount for ${description}` });
           }
@@ -273,4 +267,29 @@ export function registerFactoryContainerOtherChargesRoutes(app: Express) {
       }
     }
   );
+}
+
+function prepareVoucherCharges(req: Request, container: { createdAt: Date; arrivalDate: string | null }) {
+  const today = getClientDate(req);
+  const containerCreatedDate = container.createdAt ? new Date(container.createdAt).toISOString().slice(0, 10) : today;
+  const voucherDate = container.arrivalDate || containerCreatedDate;
+
+  // Resolve every external dependency before the destructive portion starts.
+  // In particular, unresolved FX must leave all existing rows/vouchers intact.
+  const preparedCharges: PreparedCharge[] = [];
+  return { voucherDate, preparedCharges };
+}
+
+function resolveChargeAmount(rawCharge: OtherChargeInput, container: { currencyCode: string }) {
+  const chargeCcy = rawCharge.currencyCode || container.currencyCode || "USD";
+  const chargeAmt = parseMoneyInput(rawCharge.amount || "0");
+  return { chargeAmt, chargeCcy };
+}
+
+function resolveCompanyId(req: Request) {
+  return req.session.factoryCompanyId || req.session.currentCompanyId;
+}
+
+function chargeDescription(rawCharge: OtherChargeInput) {
+  return rawCharge.description?.trim() ?? "";
 }

@@ -64,7 +64,7 @@ export default function PressingHistoryReport(props: {
                 ? "Confirmed items and KG · totals cover the complete selected period"
                 : "Confirmed scans · 07:00–17:00 Beirut time · " +
                   (model.hourlyDay || model.options.data?.serverToday || "Today")}
-              {!model.simpleMode && !model.sameHourlyDay && " · Updating totals…"}
+              {hourlyDaySeparator(model)}
             </p>
           </div>
         </div>
@@ -158,11 +158,7 @@ export default function PressingHistoryReport(props: {
                 {model.historyExpanded ? "Collapse history" : "Open history to view scans"}
               </span>
             </span>
-            {model.historyExpanded ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-            )}
+            {renderHistoryChevron(model)}
           </button>
           {model.historyExpanded && !model.simpleMode && (
             <Button
@@ -238,4 +234,16 @@ function buildSimpleMode({
       </Button>
     )
   );
+}
+
+function renderHistoryChevron(model: { historyExpanded: boolean }) {
+  return model.historyExpanded ? (
+    <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+  ) : (
+    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+  );
+}
+
+function hourlyDaySeparator(model: { simpleMode: boolean; sameHourlyDay: boolean }) {
+  return !model.simpleMode && !model.sameHourlyDay && " · Updating totals…";
 }

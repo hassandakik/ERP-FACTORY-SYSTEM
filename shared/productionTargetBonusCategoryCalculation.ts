@@ -1,8 +1,16 @@
 import Decimal from "decimal.js";
-import { isBonusCategoryDate, parseBonusCategoryRate, resolveBonusCategoryRate,
-  type ProductionBonusCategoryRateVersion } from "./productionTargetBonusCategoryRates";
-import { validateCategoryTargetSplit, type CreditedCategory,
-  type CategoryWorkerEvidence, type CategoryEvidenceIssue } from "./productionTargetBonusCategoryAttribution";
+import {
+  isBonusCategoryDate,
+  parseBonusCategoryRate,
+  resolveBonusCategoryRate,
+  type ProductionBonusCategoryRateVersion,
+} from "./productionTargetBonusCategoryRates";
+import {
+  validateCategoryTargetSplit,
+  type CreditedCategory,
+  type CategoryWorkerEvidence,
+  type CategoryEvidenceIssue,
+} from "./productionTargetBonusCategoryAttribution";
 
 export interface CategoryEvidenceForCalculation {
   productionDate: string;
@@ -12,8 +20,11 @@ export interface CategoryEvidenceForCalculation {
   issues: CategoryEvidenceIssue[];
   workers: Array<CategoryWorkerEvidence & { status: "Present" | "Absent" | "New" }>;
   allocations: Array<{
-    workerId: number; categoryKey: string; categoryLabel: string;
-    creditedBales: number; targetBales: number;
+    workerId: number;
+    categoryKey: string;
+    categoryLabel: string;
+    creditedBales: number;
+    targetBales: number;
   }>;
 }
 
@@ -86,9 +97,12 @@ export interface CategoryBonusAllocation {
 }
 
 function validTarget(value: number): boolean {
-  return Number.isFinite(value) && value >= 0 &&
+  return (
+    Number.isFinite(value) &&
+    value >= 0 &&
     Number.isSafeInteger(Math.round(value * 100)) &&
-    Math.abs(Math.round(value * 100) - value * 100) < 0.000001;
+    Math.abs(Math.round(value * 100) - value * 100) < 0.000001
+  );
 }
 
 /** Category-level rates must never fall back to a whole-day worker rate:
@@ -101,10 +115,10 @@ function validTarget(value: number): boolean {
 export function calculateCategoryBonusDay(
   input: CategoryEvidenceForCalculation,
   rates: ProductionBonusCategoryRateVersion[],
-  legacyReviews: ReadonlyMap<number, "approved" | "rejected"> = new Map(),
+  legacyReviews: ReadonlyMap<number, "approved" | "rejected"> = new Map()
 ): CategoryBonusDayProposal {
   if (!isBonusCategoryDate(input.productionDate)) throw new Error("Invalid production date");
-  const workers: CategoryBonusWorkerProposal[] = input.workers.map(worker => {
+  const workers: CategoryBonusWorkerProposal[] = input.workers.map((worker) => {
     const reasons = new Set<CategoryBonusBlockReason>();
     if (!input.finalized) reasons.add("DAY_NOT_FINALIZED");
     if (!input.readyForTargetAllocation || !input.captured || input.issues.length || worker.issues.length)
@@ -117,64 +131,13 @@ export function calculateCategoryBonusDay(
     const legacyReviewStatus = legacyReviews.get(worker.workerId) ?? null;
     if (legacyReviewStatus) reasons.add("EXISTING_BONUS_REVIEW");
 
-    const allocated = input.allocations.filter(row => row.workerId === worker.workerId);
-    if (!allocated.length) reasons.add("MISSING_CATEGORY_ALLOCATION");
-    const creditedSum = worker.categories.reduce((sum, cat) => sum + cat.creditedBales, 0);
-    if (creditedSum !== worker.creditedBales) reasons.add("CREDIT_MISMATCH");
-
-    const split = allocated.map(row => ({ categoryKey: row.categoryKey, targetBales: row.targetBales }));
-    const splitIssue = worker.dailyTargetBales !== null
-      ? validateCategoryTargetSplit(worker.dailyTargetBales, worker.categories, split)
-      : "No saved daily target";
-    if (allocated.length && splitIssue) reasons.add("ALLOCATION_MISMATCH");
-    const allocationByKey = new Map(allocated.map(row => [row.categoryKey, row]));
-    for (const cat of worker.categories) {
-      const historical = allocationByKey.get(cat.categoryKey);
-      if (historical && historical.creditedBales !== cat.creditedBales) reasons.add("CREDIT_MISMATCH");
-    }
-
-    const lines: CategoryBonusLine[] = worker.categories.map((cat: CreditedCategory) => {
-      const allocation = allocationByKey.get(cat.categoryKey);
-      const creditedBales = cat.creditedBales;
-      const target = allocation?.targetBales ?? 0;
-      const extra = allocation && validTarget(target)
-        ? Decimal.max(new Decimal(creditedBales).minus(target), 0) : new Decimal(0);
-      const rate = resolveBonusCategoryRate(cat.categoryKey, input.productionDate, rates);
-      let issue: CategoryBonusLine["issue"] = null;
-      let amount = new Decimal(0);
-      let safeRate: string | null = null;
-      if (extra.greaterThan(0)) {
-        if (!rate) {
-          issue = "NO_RATE";
-          reasons.add("MISSING_CATEGORY_RATE");
-        } else {
-          safeRate = parseBonusCategoryRate(rate.ratePerExtraBale);
-          if (safeRate === null) {
-            issue = "INVALID_RATE";
-            reasons.add("INVALID_CATEGORY_RATE");
-          } else if (!rate.enabled) {
-            issue = "RATE_DISABLED";
-          } else if (new Decimal(safeRate).greaterThan(0)) {
-            amount = extra.times(safeRate);
-          } else {
-            issue = "RATE_DISABLED";
-          }
-        }
-      } else if (rate) safeRate = parseBonusCategoryRate(rate.ratePerExtraBale);
-      return {
-        categoryKey: cat.categoryKey, categoryLabel: cat.categoryLabel,
-        creditedBales, targetBales: allocation ? new Decimal(target).toFixed(2) : "0.00",
-        extraBales: extra.toFixed(2), enabled: Boolean(rate?.enabled && safeRate && Number(safeRate)>0),
-        rateVersionId: rate?.id ?? null, rateEffectiveFrom: rate?.effectiveFrom ?? null,
-        ratePerExtraBaleUsd: safeRate,
-        unroundedBonusUsd: amount.toFixed(6), issue,
-      };
-    });
+    const lines = buildAllocationLines(input, worker, reasons, rates);
     const blocked = reasons.size > 0;
     const raw = lines.reduce((sum, line) => sum.plus(line.unroundedBonusUsd), new Decimal(0));
     const sumExtra = lines.reduce((sum, line) => sum.plus(line.extraBales), new Decimal(0));
     return {
-      workerId: worker.workerId, workerName: worker.workerName ?? null,
+      workerId: worker.workerId,
+      workerName: worker.workerName ?? null,
       date: input.productionDate,
       targetBales: worker.dailyTargetBales == null ? null : new Decimal(worker.dailyTargetBales).toFixed(2),
       creditedBales: worker.creditedBales,
@@ -182,17 +145,92 @@ export function calculateCategoryBonusDay(
       lines,
       // Preserve the existing cents-round-at-worker-day convention.
       proposedBonusUsd: blocked ? "0.00" : raw.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-      blocked, reasons: [...reasons], legacyReviewStatus,
+      blocked,
+      reasons: [...reasons],
+      legacyReviewStatus,
     };
   });
   return {
-    date: input.productionDate, currency: "USD",
+    date: input.productionDate,
+    currency: "USD",
     calculationVersion: CATEGORY_BONUS_CALCULATION_VERSION,
-    proposalOnly: true, canApprove: false, canPost: false,
-    finalized: input.finalized, evidenceVerified: input.readyForTargetAllocation,
-    workers, totalProposedBonusUsd: workers.reduce(
-      (sum, worker) => sum.plus(worker.proposedBonusUsd), new Decimal(0),
-    ).toFixed(2),
-    blockedWorkerCount: workers.filter(worker => worker.blocked).length,
+    proposalOnly: true,
+    canApprove: false,
+    canPost: false,
+    finalized: input.finalized,
+    evidenceVerified: input.readyForTargetAllocation,
+    workers,
+    totalProposedBonusUsd: workers
+      .reduce((sum, worker) => sum.plus(worker.proposedBonusUsd), new Decimal(0))
+      .toFixed(2),
+    blockedWorkerCount: workers.filter((worker) => worker.blocked).length,
   };
+}
+
+function buildAllocationLines(
+  input: CategoryEvidenceForCalculation,
+  worker: CategoryWorkerEvidence & { status: "Present" | "Absent" | "New" },
+  reasons: Set<CategoryBonusBlockReason>,
+  rates: ProductionBonusCategoryRateVersion[]
+) {
+  const allocated = input.allocations.filter((row) => row.workerId === worker.workerId);
+  if (!allocated.length) reasons.add("MISSING_CATEGORY_ALLOCATION");
+  const creditedSum = worker.categories.reduce((sum, cat) => sum + cat.creditedBales, 0);
+  if (creditedSum !== worker.creditedBales) reasons.add("CREDIT_MISMATCH");
+
+  const split = allocated.map((row) => ({ categoryKey: row.categoryKey, targetBales: row.targetBales }));
+  const splitIssue =
+    worker.dailyTargetBales !== null
+      ? validateCategoryTargetSplit(worker.dailyTargetBales, worker.categories, split)
+      : "No saved daily target";
+  if (allocated.length && splitIssue) reasons.add("ALLOCATION_MISMATCH");
+  const allocationByKey = new Map(allocated.map((row) => [row.categoryKey, row]));
+  for (const cat of worker.categories) {
+    const historical = allocationByKey.get(cat.categoryKey);
+    if (historical && historical.creditedBales !== cat.creditedBales) reasons.add("CREDIT_MISMATCH");
+  }
+
+  const lines: CategoryBonusLine[] = worker.categories.map((cat: CreditedCategory) => {
+    const allocation = allocationByKey.get(cat.categoryKey);
+    const creditedBales = cat.creditedBales;
+    const target = allocation?.targetBales ?? 0;
+    const extra =
+      allocation && validTarget(target) ? Decimal.max(new Decimal(creditedBales).minus(target), 0) : new Decimal(0);
+    const rate = resolveBonusCategoryRate(cat.categoryKey, input.productionDate, rates);
+    let issue: CategoryBonusLine["issue"] = null;
+    let amount = new Decimal(0);
+    let safeRate: string | null = null;
+    if (extra.greaterThan(0)) {
+      if (!rate) {
+        issue = "NO_RATE";
+        reasons.add("MISSING_CATEGORY_RATE");
+      } else {
+        safeRate = parseBonusCategoryRate(rate.ratePerExtraBale);
+        if (safeRate === null) {
+          issue = "INVALID_RATE";
+          reasons.add("INVALID_CATEGORY_RATE");
+        } else if (!rate.enabled) {
+          issue = "RATE_DISABLED";
+        } else if (new Decimal(safeRate).greaterThan(0)) {
+          amount = extra.times(safeRate);
+        } else {
+          issue = "RATE_DISABLED";
+        }
+      }
+    } else if (rate) safeRate = parseBonusCategoryRate(rate.ratePerExtraBale);
+    return {
+      categoryKey: cat.categoryKey,
+      categoryLabel: cat.categoryLabel,
+      creditedBales,
+      targetBales: allocation ? new Decimal(target).toFixed(2) : "0.00",
+      extraBales: extra.toFixed(2),
+      enabled: Boolean(rate?.enabled && safeRate && Number(safeRate) > 0),
+      rateVersionId: rate?.id ?? null,
+      rateEffectiveFrom: rate?.effectiveFrom ?? null,
+      ratePerExtraBaleUsd: safeRate,
+      unroundedBonusUsd: amount.toFixed(6),
+      issue,
+    };
+  });
+  return lines;
 }

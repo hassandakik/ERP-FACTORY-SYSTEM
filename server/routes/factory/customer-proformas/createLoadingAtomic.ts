@@ -160,15 +160,11 @@ export async function createLoadingFromProformaAtomically(input: CreateLoadingFr
       }
 
       for (const bale of available) {
-        const resolvedBaleName =
-          proformaProductNameMap.get(bale.articleCode || "") || bale.productName || bale.articleCode || bale.baleCode;
-        const linePricingMode = line.pricingMode ?? "per_bale";
-        const linePerKg = toMoney(line.pricePerKg);
-        // Exact: 3 kg at 1.115/kg is 3.345, which the float product rounded to 3.34.
-        const resolvedPriceUsed =
-          linePricingMode === "per_kg" && linePerKg.gt(0)
-            ? toMoney(bale.weightKg).times(linePerKg).toFixed(2)
-            : String(line.pricePerBale ?? "0");
+        const { resolvedBaleName, resolvedPriceUsed } = resolveBaleDetails(
+          proformaProductNameMap,
+          bale,
+          line
+        );
 
         await tx.insert(customerOrderBales).values({
           orderId: order.id,
@@ -219,4 +215,21 @@ export async function createLoadingFromProformaAtomically(input: CreateLoadingFr
       ...(insufficientStock.length > 0 ? { warnings: insufficientStock } : {}),
     };
   });
+}
+
+function resolveBaleDetails(
+  proformaProductNameMap: Map<string, string>,
+  bale: { articleCode: string | null; productName: string | null; baleCode: string; weightKg: string },
+  line: { pricingMode: string; pricePerKg: string | null; pricePerBale: string }
+) {
+  const resolvedBaleName =
+    proformaProductNameMap.get(bale.articleCode || "") || bale.productName || bale.articleCode || bale.baleCode;
+  const linePricingMode = line.pricingMode ?? "per_bale";
+  const linePerKg = toMoney(line.pricePerKg);
+  // Exact: 3 kg at 1.115/kg is 3.345, which the float product rounded to 3.34.
+  const resolvedPriceUsed =
+    linePricingMode === "per_kg" && linePerKg.gt(0)
+      ? toMoney(bale.weightKg).times(linePerKg).toFixed(2)
+      : String(line.pricePerBale ?? "0");
+  return { resolvedBaleName, resolvedPriceUsed };
 }

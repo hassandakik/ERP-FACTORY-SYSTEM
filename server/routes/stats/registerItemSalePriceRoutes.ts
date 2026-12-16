@@ -84,18 +84,7 @@ export function registerItemSalePriceRoutes(app: Express) {
 
         const assignment =
           companyId === activeCompanyId ? undefined : await storage.getUserCompanyRole(userId, companyId);
-        const role =
-          companyId === activeCompanyId
-            ? activeRole
-            : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
-
-        if (!role || hasRolePermission(role, "pos.terminal")) {
-          throw new CompanyAccessError(
-            403,
-            `You do not have report access to ${company.name}`,
-            "COMPANY_REPORT_ACCESS_DENIED"
-          );
-        }
+        const role = requireCompanyRole(companyId, activeCompanyId, activeRole, assignment, company);
 
         if (!hasRolePermission(role, "system.admin")) {
           const permissionMap = await loadUserPermissionMap(companyId, role, userId);
@@ -268,4 +257,26 @@ export function registerItemSalePriceRoutes(app: Express) {
     }
   );
   return { reportPageAccess };
+}
+
+function requireCompanyRole(
+  companyId: number,
+  activeCompanyId: number,
+  activeRole: string,
+  assignment: { role: string } | undefined,
+  company: { id: number; name: string; company_type: string | null }
+) {
+  const role =
+    companyId === activeCompanyId
+      ? activeRole
+      : (assignment?.role ?? (hasRolePermission(activeRole, "system.developer") ? "Developer" : null));
+
+  if (!role || hasRolePermission(role, "pos.terminal")) {
+    throw new CompanyAccessError(
+      403,
+      `You do not have report access to ${company.name}`,
+      "COMPANY_REPORT_ACCESS_DENIED"
+    );
+  }
+  return role;
 }

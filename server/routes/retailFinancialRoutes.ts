@@ -171,14 +171,7 @@ export function registerRetailFinancialRoutes(app: Express): void {
         if (!result) return res.status(409).json({ message: "Shift is already closed" });
         const { created, row } = result;
         if (!row) throw new Error("Cash movement retry could not be resolved");
-        if (
-          !created &&
-          (row.shiftId !== shiftId ||
-            row.movementType !== body.movementType ||
-            !toMoney(row.amount).eq(body.amount) ||
-            row.reason !== body.reason ||
-            (row.reasonCode ?? "other") !== reasonCode)
-        ) {
+        if (!created && mismatchesShiftMovement(row, shiftId, body, reasonCode)) {
           return res.status(409).json({ message: "Cash movement idempotency key was reused with different data" });
         }
         res.status(created ? 201 : 200).json({
@@ -202,4 +195,19 @@ export function registerRetailFinancialRoutes(app: Express): void {
 
   // Wave 17 (D): cash movement reasons, the Retail inventory opening and its reconciliation.
   registerRetailLedgerRoutes(app);
+}
+
+function mismatchesShiftMovement(
+  row: { shiftId: number; movementType: string; amount: string; reason: string; reasonCode: string | null },
+  shiftId: number,
+  body: { movementType: "cash_in" | "cash_out"; amount: import("decimal.js").default; reason: string },
+  reasonCode: string
+) {
+  return (
+    row.shiftId !== shiftId ||
+    row.movementType !== body.movementType ||
+    !toMoney(row.amount).eq(body.amount) ||
+    row.reason !== body.reason ||
+    (row.reasonCode ?? "other") !== reasonCode
+  );
 }

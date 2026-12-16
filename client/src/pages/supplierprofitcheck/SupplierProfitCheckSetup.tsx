@@ -26,15 +26,7 @@ import { voidAsync } from "@/lib/voidAsync";
 import { SavedProformaBanner } from "./SavedProformaBanner";
 
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
-  const saveStatus = model.autosaveStatus !== "idle" && (
-    <span
-      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
-    >
-      {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
-      {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
-      {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
-    </span>
-  );
+  const saveStatus = renderAutosaveStatus(model);
   const headerActions = (
     <>
       {model.supplierId && model.canCreate("POST", "/api/supplier-profit-check/add-stock-item") && (
@@ -284,5 +276,19 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       {model.loaded && <ProfitSummary model={model} />}
       {model.savedProforma && <SavedProformaBanner model={model} />}
     </>
+  );
+}
+
+function renderAutosaveStatus(model: { autosaveStatus: "idle" | "error" | "saving" | "saved" }) {
+  return (
+    model.autosaveStatus !== "idle" && (
+      <span
+        className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
+      >
+        {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
+        {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
+        {model.autosaveStatus === "saving" ? "Saving…" : model.autosaveStatus === "saved" ? "Saved" : "Save failed"}
+      </span>
+    )
   );
 }

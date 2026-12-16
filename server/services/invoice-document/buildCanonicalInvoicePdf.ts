@@ -148,7 +148,7 @@ export async function buildCanonicalInvoicePdf(
   });
   y += 26;
 
-  if (!hideSelling && !noCharges) {
+  if (shouldDisplayCharges(hideSelling, noCharges)) {
     const otherChargeLines = document.charges.filter((charge) => charge.chargeType !== "FREIGHT");
     const summaryRows: Array<[string, number, boolean]> = [
       [labels.subtotal, document.subtotalBales, false],
@@ -200,4 +200,8 @@ export async function buildCanonicalInvoicePdf(
     throw new Error(FACTORY_INVOICE_EXTRA_LABELS.en.invalidPdf);
   }
   return { buffer, fileName: buildCanonicalInvoiceFilename(document, "pdf") };
+}
+
+function shouldDisplayCharges(hideSelling: boolean, noCharges: boolean) {
+  return !hideSelling && !noCharges;
 }

@@ -1,6 +1,6 @@
 // Extracted from ./EditProformaV5Drawer.tsx
 import { Button } from "@/components/ui/button";
-import { CheckCircle2,BookmarkCheck } from "lucide-react";
+import { CheckCircle2, BookmarkCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 
@@ -21,21 +21,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
         </div>
       )}
 
-      {m.nonPositiveCount > 0 && (
-        <div className="">
-          <Button
-            size="default"
-            variant={m.hideNonPositive ? "default" : "outline"}
-            onClick={() => m.setHideNonPositive((v) => !v)}
-            data-testid="button-edit-v5-hide-non-positive"
-            className="h-9 rounded-full px-4 text-xs font-semibold"
-          >
-            {m.hideNonPositive
-              ? `Show all (${m.nonPositiveCount} hidden)`
-              : `Hide 0 & negative (${m.nonPositiveCount})`}
-          </Button>
-        </div>
-      )}
+      {renderNonPositiveWarning(m)}
 
       {m.garbageWipersCount > 0 && (
         <div>
@@ -101,5 +87,27 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
         </Button>
       </div>
     </div>
+  );
+}
+
+function renderNonPositiveWarning(m: {
+  nonPositiveCount: number;
+  hideNonPositive: boolean;
+  setHideNonPositive: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  return (
+    m.nonPositiveCount > 0 && (
+      <div className="">
+        <Button
+          size="default"
+          variant={m.hideNonPositive ? "default" : "outline"}
+          onClick={() => m.setHideNonPositive((v) => !v)}
+          data-testid="button-edit-v5-hide-non-positive"
+          className="h-9 rounded-full px-4 text-xs font-semibold"
+        >
+          {m.hideNonPositive ? `Show all (${m.nonPositiveCount} hidden)` : `Hide 0 & negative (${m.nonPositiveCount})`}
+        </Button>
+      </div>
+    )
   );
 }

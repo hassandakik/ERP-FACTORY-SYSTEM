@@ -107,11 +107,7 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
     const items = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, transfer.id));
     const relievedByGroup = new Map<string, Decimal>();
     for (const item of items) {
-      const sourceLocationId = item.sourceLocationId ?? transfer.sourceLocationId;
-      const destinationLocationId = transfer.destinationLocationId;
-      if (sourceLocationId == null || destinationLocationId == null) {
-        throw new Error("Stock transfer is missing source or destination location");
-      }
+      const { sourceLocationId, destinationLocationId } = resolveTransferLocations(item, transfer);
       const quantity = toMoney(item.quantity).abs();
       // Guard on inventoryApplied: only reverse what was applied, only apply what was not.
       if (willBeOptional && transfer.inventoryApplied) {
@@ -181,9 +177,7 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
       .where(eq(stockAdjustmentItems.adjustmentId, adjustment.id));
     const type = (adjustment.adjustmentType || "").trim().toLowerCase();
     for (const item of items) {
-      const signed = toMoney(item.quantity);
-      const quantity = signed.abs();
-      const isProduction = type === "production" || (type === "mixed" && signed.isPositive());
+      const { quantity, isProduction } = resolveTransferQuantity(item, type);
       let outgoing: boolean;
       let unitCost: Decimal;
       if (willBeOptional) {
@@ -233,4 +227,23 @@ export async function prepareVoucherStockToggle(tx: DbTransaction, context: Togg
 
   const saleItems = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucher.id));
   return { voucher, willBeOptional, companyId, deltas, movement, rateOf, saleItems };
+}
+
+function resolveTransferLocations(
+  item: { sourceLocationId: number | null },
+  transfer: { sourceLocationId: number | null; destinationLocationId: number }
+) {
+  const sourceLocationId = item.sourceLocationId ?? transfer.sourceLocationId;
+  const destinationLocationId = transfer.destinationLocationId;
+  if (sourceLocationId == null || destinationLocationId == null) {
+    throw new Error("Stock transfer is missing source or destination location");
+  }
+  return { sourceLocationId, destinationLocationId };
+}
+
+function resolveTransferQuantity(item: { quantity: string }, type: string) {
+  const signed = toMoney(item.quantity);
+  const quantity = signed.abs();
+  const isProduction = type === "production" || (type === "mixed" && signed.isPositive());
+  return { quantity, isProduction };
 }

@@ -109,7 +109,7 @@ export function POSDaybookDaybookResultsSection({
       {showState ? (
         <DaybookTableState
           isLoading={isLoadingUser || isLoading}
-          errorMessage={isError ? (error instanceof Error ? error.message : "Failed to load POS transactions") : null}
+          errorMessage={receiptErrorMessage(isError, error)}
           onRetry={() => void refetch()}
           isEmpty={searchedVouchers.length === 0}
           emptyTitle={visibleVouchers.length === 0 ? "No transactions found" : "No matching transactions"}
@@ -173,7 +173,7 @@ export function POSDaybookDaybookResultsSection({
               const isSending = whatsappMutation.isPending && whatsappMutation.variables?.id === voucher.id;
               const isHidden = hiddenRowIds.has(voucher.id);
               return (
-                <TableRow key={voucher.id} className={isHidden && showHidden ? "opacity-50" : ""}>
+                <TableRow key={voucher.id} className={hiddenRowClass(isHidden, showHidden)}>
                   <TableCell className="whitespace-nowrap text-xs font-medium tabular-nums">
                     {posDaybookTime(voucher) ?? "—"}
                   </TableCell>
@@ -232,7 +232,7 @@ export function POSDaybookDaybookResultsSection({
                               className="h-9 w-9 rounded-lg"
                               disabled={!canResend || isSending}
                               onClick={() => whatsappMutation.mutate(voucher)}
-                              title={canResend ? "Resend receipt on WhatsApp" : "You can only resend your own sales"}
+                              title={resendTooltip(canResend)}
                               aria-label={t("pos.pOSDaybookDaybookResultsSection.resendOnWhatsapp", {
                                 voucherNumber: String(voucher.voucherNumber),
                               })}
@@ -281,4 +281,16 @@ export function POSDaybookDaybookResultsSection({
       )}
     </DaybookResults>
   );
+}
+
+function hiddenRowClass(isHidden: boolean, showHidden: boolean) {
+  return isHidden && showHidden ? "opacity-50" : "";
+}
+
+function resendTooltip(canResend: boolean) {
+  return canResend ? "Resend receipt on WhatsApp" : "You can only resend your own sales";
+}
+
+function receiptErrorMessage(isError: boolean, error: Error | null) {
+  return isError ? (error instanceof Error ? error.message : "Failed to load POS transactions") : null;
 }

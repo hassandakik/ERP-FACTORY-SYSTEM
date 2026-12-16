@@ -153,16 +153,7 @@ export function registerPayrollPreviewRoutes(app: Express) {
           { id: number; amount: string; reason: string | null; deductionDate: string }[]
         > = {};
         for (const ded of allPendingDeductions) {
-          pendingDeductionByWorker[ded.workerId] = (pendingDeductionByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
-            toMoney(ded.amount)
-          );
-          if (!pendingDeductionRecordsByWorker[ded.workerId]) pendingDeductionRecordsByWorker[ded.workerId] = [];
-          pendingDeductionRecordsByWorker[ded.workerId].push({
-            id: ded.id,
-            amount: ded.amount,
-            reason: ded.reason,
-            deductionDate: ded.deductionDate,
-          });
+          accumulatePendingDeduction(pendingDeductionByWorker, ded, pendingDeductionRecordsByWorker);
         }
 
         // Transport denominator = total days in the MONTH of periodStart.
@@ -264,4 +255,24 @@ export function registerPayrollPreviewRoutes(app: Express) {
     }
   );
   registerPayrollPreviewExcelRoutes(app);
+}
+
+function accumulatePendingDeduction(
+  pendingDeductionByWorker: Record<number, Decimal>,
+  ded: { workerId: number; amount: string; id: number; reason: string | null; deductionDate: string },
+  pendingDeductionRecordsByWorker: Record<
+    number,
+    { id: number; amount: string; reason: string | null; deductionDate: string }[]
+  >
+) {
+  pendingDeductionByWorker[ded.workerId] = (pendingDeductionByWorker[ded.workerId] ?? new MoneyDecimal(0)).plus(
+    toMoney(ded.amount)
+  );
+  if (!pendingDeductionRecordsByWorker[ded.workerId]) pendingDeductionRecordsByWorker[ded.workerId] = [];
+  pendingDeductionRecordsByWorker[ded.workerId].push({
+    id: ded.id,
+    amount: ded.amount,
+    reason: ded.reason,
+    deductionDate: ded.deductionDate,
+  });
 }

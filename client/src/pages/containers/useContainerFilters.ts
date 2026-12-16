@@ -56,7 +56,7 @@ export function useContainerFilters(allContainers: Container[], soldContainers: 
       }
     }
     // Location filter
-    if (otwLocationFilter !== "ALL" && (c.trackingLocation || "") !== otwLocationFilter) {
+    if (excludesLocation(otwLocationFilter, c)) {
       return false;
     }
     // Supplier filter
@@ -64,15 +64,15 @@ export function useContainerFilters(allContainers: Container[], soldContainers: 
       return false;
     }
     // Agent filter
-    if (otwAgentFilter !== "ALL" && (c.agent || "") !== otwAgentFilter) {
+    if (excludesAgent(otwAgentFilter, c)) {
       return false;
     }
     // Transporter filter
-    if (otwTransporterFilter !== "ALL" && (c.transporter || "") !== otwTransporterFilter) {
+    if (excludesTransporter(otwTransporterFilter, c)) {
       return false;
     }
     // Truck # filter
-    if (otwTruckFilter !== "ALL" && (c.numberPlate || "") !== otwTruckFilter) {
+    if (excludesTruck(otwTruckFilter, c)) {
       return false;
     }
     // Doc Received filter
@@ -83,17 +83,12 @@ export function useContainerFilters(allContainers: Container[], soldContainers: 
     }
     // Freight status filter
     if (otwFreightStatusFilter !== "ALL") {
-      const fs = (c.freightStatus || "").trim();
+      const fs = resolveFreightStatus(c);
       if (otwFreightStatusFilter === "NONE" && fs !== "") return false;
       if (otwFreightStatusFilter !== "NONE" && fs !== otwFreightStatusFilter) return false;
     }
     // Notes filter
-    if (otwNotesFilter !== "ALL") {
-      const hasNotes = !!(c.trackingDescription || "").trim();
-      if (otwNotesFilter === "WITH" && !hasNotes) return false;
-      if (otwNotesFilter === "WITHOUT" && hasNotes) return false;
-    }
-    return true;
+    return matchesNotesFilter(otwNotesFilter, c);
   });
 
   const filteredSoldContainers = soldContainers.filter((sale) => {
@@ -181,4 +176,33 @@ export function useContainerFilters(allContainers: Container[], soldContainers: 
     // Actions
     clearFilters,
   };
+}
+
+function matchesNotesFilter(otwNotesFilter: string, c: { trackingDescription: string | null }) {
+  if (otwNotesFilter !== "ALL") {
+    const hasNotes = !!(c.trackingDescription || "").trim();
+    if (otwNotesFilter === "WITH" && !hasNotes) return false;
+    if (otwNotesFilter === "WITHOUT" && hasNotes) return false;
+  }
+  return true;
+}
+
+function resolveFreightStatus(c: { freightStatus: string | null }) {
+  return (c.freightStatus || "").trim();
+}
+
+function excludesTransporter(otwTransporterFilter: string, c: { transporter: string | null }) {
+  return otwTransporterFilter !== "ALL" && (c.transporter || "") !== otwTransporterFilter;
+}
+
+function excludesLocation(otwLocationFilter: string, c: { trackingLocation: string | null }) {
+  return otwLocationFilter !== "ALL" && (c.trackingLocation || "") !== otwLocationFilter;
+}
+
+function excludesTruck(otwTruckFilter: string, c: { numberPlate: string | null }) {
+  return otwTruckFilter !== "ALL" && (c.numberPlate || "") !== otwTruckFilter;
+}
+
+function excludesAgent(otwAgentFilter: string, c: { agent: string | null }) {
+  return otwAgentFilter !== "ALL" && (c.agent || "") !== otwAgentFilter;
 }

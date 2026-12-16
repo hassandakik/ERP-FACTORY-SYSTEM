@@ -17,16 +17,7 @@ export async function purchaseOrderItemsUpdateStep({
   req: Request;
 }) {
   const { id, existingPO } = ctx;
-  const nativeZmw = isUnsupportedNativeZmwPurchase(existingPO.currency);
-  if (
-    (nativeZmw || isUnsupportedNativeZmwPurchase(req.body.currency)) &&
-    String(req.body.currency ?? existingPO.currency).toUpperCase() !== String(existingPO.currency).toUpperCase()
-  ) {
-    throw new HttpError(409, "PO currency is locked after posting. Reverse and rebook instead.");
-  }
-  if (nativeZmw && (!existingPO.historicalExchangeRate || !existingPO.historicalRateDate)) {
-    throw new HttpError(409, "Native Kwacha PO has no recoverable locked rate; reconcile before editing.");
-  }
+  const nativeZmw = validatePurchaseCurrency(existingPO, req);
 
   // Get existing line items to preserve values when only name changes
   const existingLineItems = await storage.getLineItemsByPO(id);
@@ -95,10 +86,10 @@ export async function purchaseOrderItemsUpdateStep({
 
   // Use ?? to correctly handle explicit zero values from the request
   const freight = amountInput(nativeCost?.freight ?? req.body.freight ?? existingPO.freight ?? "0");
-  const surcharge = amountInput(nativeCost?.surcharge ?? req.body.surcharge ?? existingPO.surcharge ?? "0");
-  const fumigation = amountInput(nativeCost?.fumigation ?? req.body.fumigation ?? existingPO.fumigation ?? "0");
-  const documentCharges = amountInput(
-    nativeCost?.documentCharges ?? req.body.documentCharges ?? existingPO.documentCharges ?? "0"
+  const { surcharge, fumigation, documentCharges } = resolvePurchaseCharges(
+    nativeCost,
+    req,
+    existingPO
   );
   const discount = amountInput(nativeCost?.discount ?? req.body.discount ?? existingPO.discount ?? "0");
   const otherCharges = amountInput(nativeCost?.otherCharges ?? req.body.otherCharges ?? existingPO.otherCharges ?? "0");
@@ -121,4 +112,34 @@ export async function purchaseOrderItemsUpdateStep({
     otherCharges,
     nonFreightCharges,
   };
+}
+
+function validatePurchaseCurrency(
+  existingPO: { currency: string; historicalExchangeRate: string | null; historicalRateDate: string | null },
+  req: Request
+) {
+  const nativeZmw = isUnsupportedNativeZmwPurchase(existingPO.currency);
+  if (
+    (nativeZmw || isUnsupportedNativeZmwPurchase(req.body.currency)) &&
+    String(req.body.currency ?? existingPO.currency).toUpperCase() !== String(existingPO.currency).toUpperCase()
+  ) {
+    throw new HttpError(409, "PO currency is locked after posting. Reverse and rebook instead.");
+  }
+  if (nativeZmw && (!existingPO.historicalExchangeRate || !existingPO.historicalRateDate)) {
+    throw new HttpError(409, "Native Kwacha PO has no recoverable locked rate; reconcile before editing.");
+  }
+  return nativeZmw;
+}
+
+function resolvePurchaseCharges(
+  nativeCost: { surcharge: string; fumigation: string; documentCharges: string } | null,
+  req: Request,
+  existingPO: { surcharge: string | null; fumigation: string | null; documentCharges: string | null }
+) {
+  const surcharge = amountInput(nativeCost?.surcharge ?? req.body.surcharge ?? existingPO.surcharge ?? "0");
+  const fumigation = amountInput(nativeCost?.fumigation ?? req.body.fumigation ?? existingPO.fumigation ?? "0");
+  const documentCharges = amountInput(
+    nativeCost?.documentCharges ?? req.body.documentCharges ?? existingPO.documentCharges ?? "0"
+  );
+  return { surcharge, fumigation, documentCharges };
 }

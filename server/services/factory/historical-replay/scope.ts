@@ -202,15 +202,10 @@ export async function buildHistoricalReplayScopeInternal(params: {
          AND fb.status NOT IN ('DELETED','REMOVED')`,
       [batchIdArray, companyId]
     );
-    for (const bale of baleResult.rows) {
-      if (bale.is_finalized) finalizedBaleIdsToUpdate.push(bale.id);
-      else availableBaleIdsToUpdate.push(bale.id);
-    }
+    collectEligibleBales(baleResult, finalizedBaleIdsToUpdate, availableBaleIdsToUpdate);
 
     if (lockRows) {
-      const baleIdsToLock = includeFinalizedBales
-        ? [...availableBaleIdsToUpdate, ...finalizedBaleIdsToUpdate]
-        : availableBaleIdsToUpdate;
+      const baleIdsToLock = selectBalesToLock(includeFinalizedBales, availableBaleIdsToUpdate, finalizedBaleIdsToUpdate);
       if (baleIdsToLock.length > 0) {
         await executor.query(`SELECT id FROM factory_bales WHERE id = ANY($1) AND company_id = $2 FOR UPDATE`, [
           baleIdsToLock,
@@ -282,4 +277,23 @@ export async function classifyBalesByFinalization(
     }
   }
   return { availableIds, finalizedIds };
+}
+
+function selectBalesToLock(
+  includeFinalizedBales: boolean,
+  availableBaleIdsToUpdate: number[],
+  finalizedBaleIdsToUpdate: number[]
+) {
+  return includeFinalizedBales ? [...availableBaleIdsToUpdate, ...finalizedBaleIdsToUpdate] : availableBaleIdsToUpdate;
+}
+
+function collectEligibleBales(
+  baleResult: { rows: { id: number; is_finalized: boolean }[]; rowCount?: number | null },
+  finalizedBaleIdsToUpdate: number[],
+  availableBaleIdsToUpdate: number[]
+) {
+  for (const bale of baleResult.rows) {
+    if (bale.is_finalized) finalizedBaleIdsToUpdate.push(bale.id);
+    else availableBaleIdsToUpdate.push(bale.id);
+  }
 }

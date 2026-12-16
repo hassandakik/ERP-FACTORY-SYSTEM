@@ -28,7 +28,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
     if (isIncomeAccount) {
       const indirect = isIndirectIncome(acc.accountType, acc.subType);
       const incomeKey = buildIncomeKey(indirect);
-      const incomeCategory = indirect ? "Indirect Income" : "Income";
+      const incomeCategory = resolveIncomeCategory(indirect);
       if (netBalance < 0) {
         snp1.incomeTotal = plusMoney(snp1.incomeTotal, Math.abs(netBalance));
         snp1.categoryTotals[incomeKey] = plusMoney(snp1.categoryTotals[incomeKey] || 0, Math.abs(netBalance));
@@ -57,9 +57,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
         snp1.categoryTotals[`exp_${category}`] = plusMoney(snp1.categoryTotals[`exp_${category}`] || 0, netBalance);
         snp1.expensesAccounts.push({ id: acc.id, name: acc.name, code: acc.code || "", value: netBalance, category });
       } else if (netBalance < 0) {
-        const credit = Math.abs(netBalance);
-        snp1.expensesTotal = minusMoney(snp1.expensesTotal, credit);
-        snp1.categoryTotals[`exp_${category}`] = minusMoney(snp1.categoryTotals[`exp_${category}`] || 0, credit);
+        const credit = applyExpenseCredit(netBalance, snp1, category);
         snp1.expensesAccounts.push({
           id: acc.id,
           name: acc.name,
@@ -81,23 +79,7 @@ export async function computeNetProfitIncomeStatement(req: Request, res: Respons
   // and compute Stock In Hand from location inventory.
   // Factory-specific bale/raw-material calculations belong exclusively in
   // /api/factory/net-position — this endpoint is ERP-only.
-  const factoryLedgerCodesToStrip = new Set(["FACTORY_RAW_MATERIAL_STOCK", "FACTORY_STOCK_IN_HAND"]);
-  const factoryLedgerNamesToStrip = ["factory raw material stock", "factory stock in hand"];
-  if (!snp1.ledgerStock) {
-    let i = snp1.forUsAccounts.length - 1;
-    while (i >= 0) {
-      const acc: NetPositionAccount = snp1.forUsAccounts[i];
-      const code = (acc.code || "").toUpperCase();
-      const nameLower = (acc.name || "").toLowerCase();
-      if (factoryLedgerCodesToStrip.has(code) || factoryLedgerNamesToStrip.some((p) => nameLower.includes(p))) {
-        snp1.forUsTotal = minusMoney(snp1.forUsTotal, acc.value);
-        const catKey = `asset_${acc.category || acc.name}`;
-        if (snp1.categoryTotals[catKey] !== undefined) delete snp1.categoryTotals[catKey];
-        snp1.forUsAccounts.splice(i, 1);
-      }
-      i--;
-    }
-  }
+  stripFactoryLedgers(snp1);
 
   // ERP Stock In Hand - location inventory at weighted-average cost,
   // computed in ./netProfitStockSection.
@@ -188,4 +170,44 @@ function buildIsPayrollPayableAccount() {
     const code = (acc.code || "").trim().toUpperCase();
     return name === "payroll payable" || code === "PAYROLL_PAYABLE" || code === "PAY_PAYABLE";
   };
+}
+
+function stripFactoryLedgers(snp1: {
+  ledgerStock: boolean;
+  forUsAccounts: NetPositionAccount[];
+  forUsTotal: number;
+  categoryTotals: Record<string, number>;
+}) {
+  const factoryLedgerCodesToStrip = new Set(["FACTORY_RAW_MATERIAL_STOCK", "FACTORY_STOCK_IN_HAND"]);
+  const factoryLedgerNamesToStrip = ["factory raw material stock", "factory stock in hand"];
+  if (!snp1.ledgerStock) {
+    let i = snp1.forUsAccounts.length - 1;
+    while (i >= 0) {
+      const acc: NetPositionAccount = snp1.forUsAccounts[i];
+      const code = (acc.code || "").toUpperCase();
+      const nameLower = (acc.name || "").toLowerCase();
+      if (factoryLedgerCodesToStrip.has(code) || factoryLedgerNamesToStrip.some((p) => nameLower.includes(p))) {
+        snp1.forUsTotal = minusMoney(snp1.forUsTotal, acc.value);
+        const catKey = `asset_${acc.category || acc.name}`;
+        if (snp1.categoryTotals[catKey] !== undefined) delete snp1.categoryTotals[catKey];
+        snp1.forUsAccounts.splice(i, 1);
+      }
+      i--;
+    }
+  }
+}
+
+function applyExpenseCredit(
+  netBalance: number,
+  snp1: { expensesTotal: number; categoryTotals: Record<string, number> },
+  category: string
+) {
+  const credit = Math.abs(netBalance);
+  snp1.expensesTotal = minusMoney(snp1.expensesTotal, credit);
+  snp1.categoryTotals[`exp_${category}`] = minusMoney(snp1.categoryTotals[`exp_${category}`] || 0, credit);
+  return credit;
+}
+
+function resolveIncomeCategory(indirect: boolean) {
+  return indirect ? "Indirect Income" : "Income";
 }

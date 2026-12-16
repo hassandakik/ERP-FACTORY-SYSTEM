@@ -16562,7 +16562,7 @@
       "findingId": "RSQL-0752",
       "id": "93a16c9ff6adcb37ca54",
       "path": "server/services/factory/historical-replay/scope.ts",
-      "line": 263,
+      "line": 258,
       "category": "query-text",
       "sink": "executor.query",
       "context": "classifyBalesByFinalization",

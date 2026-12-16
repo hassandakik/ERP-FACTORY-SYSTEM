@@ -63,11 +63,15 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
       ) : null}
       {!loading &&
         arrangedWorkers.map(({ worker, members, first }, index) => {
-          const paidManually = manualMode && manuallyPaidIds.includes(worker.workerId);
-          const eligible = !paidManually && (manualMode || worker.readyDays > 0);
-          const made = worker.days.reduce((total, day) => total + day.produced, 0);
+          const summarizeProduction = () => {
+            const paidManually = manualMode && manuallyPaidIds.includes(worker.workerId);
+            const eligible = !paidManually && (manualMode || worker.readyDays > 0);
+            const made = worker.days.reduce((total, day) => total + day.produced, 0);
+            return { made, eligible, paidManually };
+          };
+          const { made, eligible, paidManually } = summarizeProduction();
           const target = worker.days.reduce((total, day) => total + day.target, 0);
-          const achieved = target > 0 && made >= target;
+          const achieved = meetsTarget(target, made);
           const teamLead = members[0];
           const teamPeriod = productionTeamPeriodTotals(members);
           return (
@@ -174,15 +178,10 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                 </div>
                 <div>
                   <span className="block text-muted-foreground">{t("extra")}</span>
-                  <strong className={worker.extra > 0 ? "text-success-soft-foreground" : ""}>{worker.extra}</strong>
+                  <strong className={extraColor(worker)}>{worker.extra}</strong>
                 </div>
               </div>
-              <p
-                className={
-                  "mt-2 text-sm font-semibold tabular-nums " +
-                  (achieved ? "text-success-soft-foreground" : "")
-                }
-              >
+              <p className={"mt-2 text-sm font-semibold tabular-nums " + targetColor(achieved)}>
                 {t("bonus")}: {dollars(worker.amount + worker.weeklyAmount)}
               </p>
               {worker.weeklyAmount > 0 && (
@@ -264,4 +263,16 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
       )}
     </div>
   );
+}
+
+function meetsTarget(target: number, made: number) {
+  return target > 0 && made >= target;
+}
+
+function extraColor(worker: { extra: number }) {
+  return worker.extra > 0 ? "text-success-soft-foreground" : "";
+}
+
+function targetColor(achieved: boolean) {
+  return achieved ? "text-success-soft-foreground" : "";
 }

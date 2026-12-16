@@ -53,9 +53,7 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
         const days = daysInPeriod(effectiveStart, endDate);
         const weekdays = countWeekdays(effectiveStart, endDate);
         const baseSalExact = toMoney(worker.baseSalary);
-        const baseSal = baseSalExact.toNumber();
-        const payFreq = worker.payFrequency || "Monthly";
-        const salType = worker.salaryType || "Monthly";
+        const { payFreq, salType, baseSal } = resolveWorkerCompensation(baseSalExact, worker);
 
         let earned: Decimal = new MoneyDecimal(0);
         const validRange = effectiveStart <= endDate;
@@ -71,7 +69,7 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
           earned = new MoneyDecimal(days).dividedBy(14).times(toMoney(worker.biWeeklySalary));
         } else if (salType === "Daily") {
           earned = baseSalExact.times(weekdays);
-        } else if (salType === "Per Bale" || salType === "Per KG") {
+        } else if (isPieceRate(salType)) {
           const bales = await db
             .select()
             .from(factoryBales)
@@ -239,7 +237,7 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
           // The settled balance at the cents its payroll row stores.
           amountCurrency: balance.abs().toDecimalPlaces(2).toNumber(),
           amountUsd: balance.abs().toDecimalPlaces(2).toNumber(),
-          createdBy: req.session.userId ?? undefined,
+          createdBy: creatorId(req),
         });
 
         res.json({
@@ -257,4 +255,22 @@ export function registerFactoryWorkerSettleRoutes(app: Express, requireAuth: Req
       }
     }
   );
+}
+
+function resolveWorkerCompensation(
+  baseSalExact: Decimal,
+  worker: { payFrequency: string | null; salaryType: string }
+) {
+  const baseSal = baseSalExact.toNumber();
+  const payFreq = worker.payFrequency || "Monthly";
+  const salType = worker.salaryType || "Monthly";
+  return { payFreq, salType, baseSal };
+}
+
+function creatorId(req: Request) {
+  return req.session.userId ?? undefined;
+}
+
+function isPieceRate(salType: string) {
+  return salType === "Per Bale" || salType === "Per KG";
 }

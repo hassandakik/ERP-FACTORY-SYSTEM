@@ -54,11 +54,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
             End Dispatch to review its signed bale amounts and add financial charges.
           </p>
         )}
-        {status === "CLOSED" && !roleCanManage(role) && (
-          <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            Financial charge management requires Admin, Owner or Developer access.
-          </p>
-        )}
+        {renderClosedNotice(status, role)}
         {enabled && preview.isPending && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading signed trip totals…
@@ -123,18 +119,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">Charges ({data.charges.length})</span>
-                {canEdit && !formOpen && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={beginCreate}
-                    data-testid="dispatch-add-financial-charge"
-                  >
-                    <Plus className="me-1 h-3.5 w-3.5" /> Add charge
-                  </Button>
-                )}
+                {renderAddCharge(canEdit, formOpen, busy, beginCreate)}
               </div>
               {data.charges.length === 0 && (
                 <p className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">No charges added yet.</p>
@@ -212,5 +197,34 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderAddCharge(canEdit: boolean, formOpen: boolean, busy: boolean, beginCreate: () => void) {
+  return (
+    canEdit &&
+    !formOpen && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={beginCreate}
+        data-testid="dispatch-add-financial-charge"
+      >
+        <Plus className="me-1 h-3.5 w-3.5" /> Add charge
+      </Button>
+    )
+  );
+}
+
+function renderClosedNotice(status: string, role: string) {
+  return (
+    status === "CLOSED" &&
+    !roleCanManage(role) && (
+      <p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        Financial charge management requires Admin, Owner or Developer access.
+      </p>
+    )
   );
 }

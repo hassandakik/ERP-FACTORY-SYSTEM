@@ -130,10 +130,8 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
   });
 
   app.post(APPLY_PATH, requireAuth, async (req: Request, res: Response, next) => {
-    const confirmationToken = typeof req.body?.confirmationToken === "string" ? req.body.confirmationToken : "";
-    const isPrepare = confirmationToken.length === 0;
-    const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-    const userId = String(req.session.userId ?? "");
+    const { companyId, isPrepare, confirmationToken } = parseReplayRequest(req);
+    const userId = sessionUserId(req);
     if (!companyId) return res.status(400).json({ message: "No company selected" });
 
     let schema: HistoricalReplaySchemaReadiness;
@@ -234,7 +232,7 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
       });
     }
 
-    const productionReleaseId = String(req.body?.productionReleaseId ?? "");
+    const productionReleaseId = readReleaseId(req);
     if (productionReleaseId !== control.releaseId) {
       return res.status(409).json({
         message: "Historical Replay release identifier changed or is missing. Re-run Prepare.",
@@ -283,4 +281,19 @@ export function registerHistoricalReplayPhase8ReadinessRoutes(app: Express): voi
 
     return next();
   });
+}
+
+function parseReplayRequest(req: Request) {
+  const confirmationToken = typeof req.body?.confirmationToken === "string" ? req.body.confirmationToken : "";
+  const isPrepare = confirmationToken.length === 0;
+  const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+  return { companyId, isPrepare, confirmationToken };
+}
+
+function readReleaseId(req: Request) {
+  return String(req.body?.productionReleaseId ?? "");
+}
+
+function sessionUserId(req: Request) {
+  return String(req.session.userId ?? "");
 }

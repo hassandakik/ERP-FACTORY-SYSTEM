@@ -229,16 +229,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
               </Button>
               {!editResult && (
                 <>
-                  {isLegacy && editLegacyRate && (
-                    <Button
-                      variant="outline"
-                      onClick={handleLegacyRebuild}
-                      disabled={isBusy}
-                      title="Fix supplier rate using the legacy baseline without changing the charge amount or accounting"
-                    >
-                      {rebuildMutation.isPending ? "Rebuilding..." : "Rebuild Rate Only"}
-                    </Button>
-                  )}
+                  {renderLegacyRateAction(isLegacy, editLegacyRate, handleLegacyRebuild, isBusy, rebuildMutation)}
                   <Button onClick={handleSaveEdit} disabled={isBusy || !editAmount || parseFloat(editAmount) <= 0}>
                     {editMutation.isPending ? "Saving..." : "Save Edit"}
                   </Button>
@@ -280,5 +271,27 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
       />
       {AdminDialog}
     </>
+  );
+}
+
+function renderLegacyRateAction(
+  isLegacy: boolean,
+  editLegacyRate: string,
+  handleLegacyRebuild: () => void,
+  isBusy: boolean,
+  rebuildMutation: { isPending: boolean }
+) {
+  return (
+    isLegacy &&
+    editLegacyRate && (
+      <Button
+        variant="outline"
+        onClick={handleLegacyRebuild}
+        disabled={isBusy}
+        title="Fix supplier rate using the legacy baseline without changing the charge amount or accounting"
+      >
+        {rebuildMutation.isPending ? "Rebuilding..." : "Rebuild Rate Only"}
+      </Button>
+    )
   );
 }

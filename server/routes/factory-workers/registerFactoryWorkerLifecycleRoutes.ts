@@ -31,15 +31,7 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
           .from(factoryWorkers)
           .where(and(eq(factoryWorkers.id, id), eq(factoryWorkers.companyId, companyId)));
         if (!previousWorker) return res.status(404).json({ message: "Worker not found" });
-        const todayForStatus = getClientDate(req);
-        const updateData = { ...req.body };
-        const becomingInactive = previousWorker.active && updateData.active === false;
-        const becomingActive = !previousWorker.active && updateData.active === true;
-        if (becomingInactive && !updateData.contractEndDate) updateData.contractEndDate = todayForStatus;
-        if (!previousWorker.active && !becomingActive && !updateData.contractEndDate) {
-          updateData.contractEndDate = previousWorker.contractEndDate;
-        }
-        if (becomingActive) updateData.contractEndDate = null;
+        const updateData = buildWorkerUpdate(req, previousWorker);
         for (const f of [
           "dateOfBirth",
           "dateJoined",
@@ -189,4 +181,17 @@ export function registerFactoryWorkerLifecycleRoutes(app: Express, requireAuth: 
       }
     }
   );
+}
+
+function buildWorkerUpdate(req: Request, previousWorker: { active: boolean; contractEndDate: string | null }) {
+  const todayForStatus = getClientDate(req);
+  const updateData = { ...req.body };
+  const becomingInactive = previousWorker.active && updateData.active === false;
+  const becomingActive = !previousWorker.active && updateData.active === true;
+  if (becomingInactive && !updateData.contractEndDate) updateData.contractEndDate = todayForStatus;
+  if (!previousWorker.active && !becomingActive && !updateData.contractEndDate) {
+    updateData.contractEndDate = previousWorker.contractEndDate;
+  }
+  if (becomingActive) updateData.contractEndDate = null;
+  return updateData;
 }

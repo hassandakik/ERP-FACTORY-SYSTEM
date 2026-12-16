@@ -62,7 +62,7 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
     const session = await lockSessionRow(tx, input.companyId, input.sessionId);
 
     if (session.status === "finalized") {
-      const stored = (session.finalizedResult ?? {}) as Partial<RetailStockCountFinalizeResult>;
+      const stored = readFinalizedResult(session);
       return {
         sessionId: session.id,
         status: "finalized",
@@ -76,12 +76,7 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
         varianceValueTotal: Number(stored.varianceValueTotal ?? toNumber(session.varianceValueTotal)),
       } satisfies RetailStockCountFinalizeResult;
     }
-    if (session.status === "canceled") {
-      throw new RetailStockCountConflictError("Canceled stock counts cannot be finalized", "STOCK_COUNT_CANCELED");
-    }
-    if (session.status === "draft") {
-      throw new RetailStockCountConflictError("Start the stock count before finalizing it", "STOCK_COUNT_NOT_STARTED");
-    }
+    rejectCanceledSession(session);
 
     const lines = await tx
       .select()
@@ -204,7 +199,7 @@ export async function finalizeRetailStockCount(input: CountInput): Promise<Retai
         status: "finalized",
         finalizedAt: now,
         finalizedBy: input.userId,
-        notes: input.notes ? `${session.notes ? `${session.notes}\n` : ""}${input.notes}` : session.notes,
+        notes: appendSessionNotes(input, session),
         varianceQuantityTotal: String(varianceQuantityTotal),
         varianceValueTotal: String(varianceValueTotal),
         finalizedResult: result,
@@ -231,3 +226,20 @@ export {
   type RetailStockCountFilters,
 };
 export { loadRetailStockCountSession };
+
+function rejectCanceledSession(session: { status: string }) {
+  if (session.status === "canceled") {
+    throw new RetailStockCountConflictError("Canceled stock counts cannot be finalized", "STOCK_COUNT_CANCELED");
+  }
+  if (session.status === "draft") {
+    throw new RetailStockCountConflictError("Start the stock count before finalizing it", "STOCK_COUNT_NOT_STARTED");
+  }
+}
+
+function readFinalizedResult(session: { finalizedResult: Record<string, unknown> }) {
+  return (session.finalizedResult ?? {}) as Partial<RetailStockCountFinalizeResult>;
+}
+
+function appendSessionNotes(input: CountInput, session: { notes: string | null }) {
+  return input.notes ? `${session.notes ? `${session.notes}\n` : ""}${input.notes}` : session.notes;
+}

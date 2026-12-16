@@ -124,12 +124,7 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         </p>
       )}
 
-      {isTester && (
-        <p className="text-xs text-muted-foreground">
-          ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has
-          no access to Settings or user administration.
-        </p>
-      )}
+      {renderTesterNotice(isTester)}
 
       {isPOS && (
         <InlineRoleEditorContent
@@ -153,27 +148,24 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         />
       )}
 
-      {!isPOS &&
-        (hasRolePermission(role, "company.manager") ||
-          hasRolePermission(role, "company.owner") ||
-          hasRolePermission(role, "company.normal_user")) && (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Daybook Edit Days</Label>
-            <NumericInput
-              min={0}
-              placeholder="0 = today only"
-              value={daybookEditDays}
-              onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
-              className="h-8 text-xs"
-              data-testid="input-daybook-edit-days"
-            />
-            <p className="text-xs text-muted-foreground">
-              {hasRolePermission(role, "company.owner")
-                ? "How many past days this Owner can edit records. 0 = today only."
-                : "How many past days this user can edit records. 0 = today only."}
-            </p>
-          </div>
-        )}
+      {canManageCompany(isPOS, role) && (
+        <div className="space-y-1.5">
+          <Label className="text-xs">Daybook Edit Days</Label>
+          <NumericInput
+            min={0}
+            placeholder="0 = today only"
+            value={daybookEditDays}
+            onChange={(e) => setDaybookEditDays(parseInt(e.target.value) || 0)}
+            className="h-8 text-xs"
+            data-testid="input-daybook-edit-days"
+          />
+          <p className="text-xs text-muted-foreground">
+            {hasRolePermission(role, "company.owner")
+              ? "How many past days this Owner can edit records. 0 = today only."
+              : "How many past days this user can edit records. 0 = today only."}
+          </p>
+        </div>
+      )}
 
       {(hasRolePermission(role, "company.manager") || isTester) && (
         <div className="flex items-center gap-3 rounded-md border border-border/60 bg-background px-3 py-2">
@@ -266,5 +258,25 @@ export function InlineRoleEditor({ userId, companies, editingRole, onClose, onSa
         }
       />
     </div>
+  );
+}
+
+function renderTesterNotice(isTester: boolean) {
+  return (
+    isTester && (
+      <p className="text-xs text-muted-foreground">
+        ERP Tester can be assigned to any company. This user can enter operational data in assigned companies but has no
+        access to Settings or user administration.
+      </p>
+    )
+  );
+}
+
+function canManageCompany(isPOS: boolean, role: string) {
+  return (
+    !isPOS &&
+    (hasRolePermission(role, "company.manager") ||
+      hasRolePermission(role, "company.owner") ||
+      hasRolePermission(role, "company.normal_user"))
   );
 }

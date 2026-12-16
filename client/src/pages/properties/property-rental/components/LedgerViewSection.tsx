@@ -56,7 +56,7 @@ export function LedgerViewSection({
             const outstanding = Math.max(0, expected - paid);
             const credit = Math.max(0, paid - expected);
             const statusLabel = r.status;
-            const showAsCreditRow = !isDue && paid > 0.005;
+            const showAsCreditRow = isCreditRow(isDue, paid);
             return (
               <tr key={r.id} className="border-t" data-testid={`row-ledger-${r.year}-${r.month}`}>
                 <td className="px-3 py-1.5">
@@ -67,9 +67,7 @@ export function LedgerViewSection({
                     {!isDue && (
                       <span className="text-[11px] text-muted-foreground italic">{statusLabel ?? "not due"}</span>
                     )}
-                    {isDue && credit > 0.005 && (
-                      <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
-                    )}
+                    {renderCreditBadge(isDue, credit)}
                     {statusLabel === "SCHEDULED" && (
                       <Badge variant="warning" className="text-[11px]">
                         Scheduled
@@ -84,7 +82,7 @@ export function LedgerViewSection({
                         >
                           Accrued
                         </Badge>
-                        {isAdmin && !readOnly && apiBase.includes("/erp/") && paid < 0.005 && (
+                        {canEditPayment(isAdmin, readOnly, apiBase, paid) && (
                           <Button
                             size="icon"
                             variant="ghost"
@@ -108,7 +106,7 @@ export function LedgerViewSection({
                 </td>
                 <td className="px-3 py-1.5 text-end tabular-nums">{fmtMoneyCurrency(paid, contract.currency)}</td>
                 <td
-                  className={`px-3 py-1.5 text-end tabular-nums font-semibold ${outstanding > 0.005 ? "text-destructive-soft-foreground" : credit > 0.005 || showAsCreditRow ? "text-success-soft-foreground" : "text-muted-foreground"}`}
+                  className={`px-3 py-1.5 text-end tabular-nums font-semibold ${outstandingColor(outstanding, credit, showAsCreditRow)}`}
                 >
                   {credit > 0.005 || showAsCreditRow
                     ? `${fmtMoneyCurrency(showAsCreditRow ? paid : credit, contract.currency)} CR`
@@ -154,4 +152,26 @@ function RentalLedgerTotals({
       <td data-mobile-cell="hidden"></td>
     </tr>
   );
+}
+
+function renderCreditBadge(isDue: boolean, credit: number) {
+  return (
+    isDue && credit > 0.005 && <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
+  );
+}
+
+function isCreditRow(isDue: boolean, paid: number) {
+  return !isDue && paid > 0.005;
+}
+
+function outstandingColor(outstanding: number, credit: number, showAsCreditRow: boolean) {
+  return outstanding > 0.005
+    ? "text-destructive-soft-foreground"
+    : credit > 0.005 || showAsCreditRow
+      ? "text-success-soft-foreground"
+      : "text-muted-foreground";
+}
+
+function canEditPayment(isAdmin: boolean, readOnly: boolean | undefined, apiBase: string, paid: number) {
+  return isAdmin && !readOnly && apiBase.includes("/erp/") && paid < 0.005;
 }

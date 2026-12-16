@@ -186,15 +186,7 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
             note: string | null;
           }>;
           if (saved.length) {
-            const previous = saved[0];
-            if (
-              previous.status !== command.decision ||
-              previous.amount !== command.expectedAmount ||
-              previous.snapshotHash !== command.reviewToken ||
-              (previous.note ?? "") !== command.note
-            )
-              fail(409, "Weekly bonus already has a different immutable decision");
-            return { replayed: true, reviewId: Number(previous.id), amount: previous.amount, status: previous.status };
+            return replayBonusDecision(saved, command);
           }
 
           const proposal = await loadWeeklyFlatBonusProposal(companyId, command.weekStart, tx);
@@ -278,4 +270,25 @@ export function registerProductionTargetBonusWeeklyReviewRoutes(app: Express): v
       }
     }
   );
+}
+
+function replayBonusDecision(
+  saved: {
+    id: number | string;
+    status: "approved" | "rejected";
+    amount: string;
+    snapshotHash: string;
+    note: string | null;
+  }[],
+  command: WeeklyDecision
+) {
+  const previous = saved[0];
+  if (
+    previous.status !== command.decision ||
+    previous.amount !== command.expectedAmount ||
+    previous.snapshotHash !== command.reviewToken ||
+    (previous.note ?? "") !== command.note
+  )
+    fail(409, "Weekly bonus already has a different immutable decision");
+  return { replayed: true, reviewId: Number(previous.id), amount: previous.amount, status: previous.status };
 }

@@ -128,10 +128,7 @@ export async function computeNetPositionSupplierBalances(
   // its landed USD cost (./netPositionInventory).
   const supplierLockedRateMapNp = new Map<number, number>();
   for (const s of suppliersList) {
-    const persisted = s.currentRawMaterialCostPerKgUsd;
-    if (persisted !== null && persisted !== undefined) {
-      supplierLockedRateMapNp.set(s.id, toMoney(persisted as string).toNumber());
-    }
+    recordRawMaterialCost(s, supplierLockedRateMapNp);
   }
 
   if (ctx.contextOnly) {
@@ -149,11 +146,7 @@ export async function computeNetPositionSupplierBalances(
   const brokerIds = new Set<number>();
   const linkedSupplierParent = new Map<number, number>(); // childId → brokerId
   for (const s of suppliersList) {
-    if (s.isBroker) brokerIds.add(s.id);
-    if (s.parentId) {
-      linkedSupplierParent.set(s.id, s.parentId);
-      brokerIds.add(s.parentId);
-    }
+    collectBrokerLinks(s, brokerIds, linkedSupplierParent);
   }
 
   const supplierItems: {
@@ -182,7 +175,7 @@ export async function computeNetPositionSupplierBalances(
       for (const ledger of stmt.currencyLedgers) {
         const cc = ledger.currencyCode as string;
         const bal = toMoney(ledger.netBalance);
-        brokerUsd = brokerUsd.plus(cc === "USD" ? bal : bal.times(ctx.getConfigFx(cc)));
+        brokerUsd = addBrokerBalance(brokerUsd, cc, bal, ctx);
       }
       const rounded = ctx.round2(brokerUsd.toNumber());
       if (Math.abs(rounded) > 0.01) {
@@ -204,7 +197,7 @@ export async function computeNetPositionSupplierBalances(
           supplierId: s.id,
           name: s.name,
           balanceUsd: rounded,
-          ...(fxBasisAdjustmentUsd && rounded + fxBasisAdjustmentUsd > 0 ? { fxBasisAdjustmentUsd } : {}),
+          ...adjustRoundedBalance(fxBasisAdjustmentUsd, rounded),
         });
         if (rounded > 0) totalSupplierLiabilities += rounded;
         else totalSupplierOverpayments += Math.abs(rounded);
@@ -237,7 +230,7 @@ export async function computeNetPositionSupplierBalances(
         supplierId: s.id,
         name: s.name,
         balanceUsd: balance,
-        ...(fxBasisAdjustmentUsd && balance + fxBasisAdjustmentUsd > 0 ? { fxBasisAdjustmentUsd } : {}),
+        ...adjustSupplierBalance(fxBasisAdjustmentUsd, balance),
       });
       if (balance > 0) totalSupplierLiabilities += balance;
       else totalSupplierOverpayments += Math.abs(balance);
@@ -251,4 +244,43 @@ export async function computeNetPositionSupplierBalances(
     totalSupplierLiabilities,
     totalSupplierOverpayments,
   };
+}
+
+function collectBrokerLinks(
+  s: { isBroker: boolean; id: number; parentId: number | null },
+  brokerIds: Set<number>,
+  linkedSupplierParent: Map<number, number>
+) {
+  if (s.isBroker) brokerIds.add(s.id);
+  if (s.parentId) {
+    linkedSupplierParent.set(s.id, s.parentId);
+    brokerIds.add(s.parentId);
+  }
+}
+
+function recordRawMaterialCost(
+  s: { currentRawMaterialCostPerKgUsd: string | null; id: number },
+  supplierLockedRateMapNp: Map<number, number>
+) {
+  const persisted = s.currentRawMaterialCostPerKgUsd;
+  if (persisted !== null && persisted !== undefined) {
+    supplierLockedRateMapNp.set(s.id, toMoney(persisted as string).toNumber());
+  }
+}
+
+function addBrokerBalance(
+  brokerUsd: import("decimal.js").default,
+  cc: string,
+  bal: import("decimal.js").default,
+  ctx: NetPositionSupplierContext
+) {
+  return brokerUsd.plus(cc === "USD" ? bal : bal.times(ctx.getConfigFx(cc)));
+}
+
+function adjustRoundedBalance(fxBasisAdjustmentUsd: number, rounded: number) {
+  return fxBasisAdjustmentUsd && rounded + fxBasisAdjustmentUsd > 0 ? { fxBasisAdjustmentUsd } : {};
+}
+
+function adjustSupplierBalance(fxBasisAdjustmentUsd: number, balance: number) {
+  return fxBasisAdjustmentUsd && balance + fxBasisAdjustmentUsd > 0 ? { fxBasisAdjustmentUsd } : {};
 }

@@ -5,19 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-MapPin,
-Layers,
-Package,
-Printer,
-ClipboardList,
-X,
-FileSpreadsheet,
-Check,
-Pencil,
-AlertTriangle,
-TrendingUp,
-Weight,
-DollarSign,
+  MapPin,
+  Layers,
+  Package,
+  Printer,
+  ClipboardList,
+  X,
+  FileSpreadsheet,
+  Check,
+  Pencil,
+  AlertTriangle,
+  TrendingUp,
+  Weight,
+  DollarSign,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { StatCard } from "./components/StatCard";
@@ -25,7 +25,7 @@ import { createFactoryLocationProductRenderers } from "./FactoryLocationInventor
 import { createFactoryLocationProductMetrics } from "./productMetrics";
 import { FactoryLocationInventoryProductFooterDialogs } from "./ProductFooterDialogs";
 import { FactoryLocationInventoryProductTable } from "./FactoryLocationInventoryProductTable";
-import { BreakdownStatCard,type FactoryLocationInventoryModel } from "./BreakdownStatCard";
+import { BreakdownStatCard, type FactoryLocationInventoryModel } from "./BreakdownStatCard";
 import { InventoryProductFilters } from "./InventoryProductFilters";
 export type { FactoryLocationInventoryModel } from "./BreakdownStatCard";
 
@@ -59,7 +59,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
               Location Inventory
             </Badge>
             <span className="text-xs text-muted-foreground" data-testid="text-subtitle">
-              {inventory.proformaMode ? "Available physical bales" : "Owned bales · In stock + Lost"}
+              {inventoryQuantityLabel(inventory)}
             </span>
           </>
         }
@@ -118,7 +118,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       </PageHeader>
 
       {/* KPI cards: each stock quantity shows the combined total and both categories. */}
-      {!inventory.inventoryLoading && !inventory.bookInventoryError && (
+      {inventoryReady(inventory) && (
         <div className="inventory-kpi-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <BreakdownStatCard
             icon={<Package className="h-4 w-4 text-blue-400" />}
@@ -182,18 +182,7 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       )}
 
       {/* Proforma advisory — only visible inside proforma mode */}
-      {inventory.proformaMode && (
-        <div
-          className="mb-3 flex items-start gap-2 px-3 py-2.5 rounded-md bg-warning-soft border border-warning-soft-border text-sm text-warning-soft-foreground"
-          data-testid="note-proforma-advisory"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning-soft-foreground" />
-          <span>
-            Available quantities shown do not subtract V5 reserved allocations. Check the{" "}
-            <span className="font-medium">Stock Allocation V5</span> page for net availability before committing.
-          </span>
-        </div>
-      )}
+      {renderProformaNotice(inventory)}
 
       {/* Proforma controls */}
       {inventory.proformaMode && (
@@ -268,4 +257,29 @@ export function FactoryLocationInventoryProductView({ inventory }: { inventory: 
       <FactoryLocationInventoryProductFooterDialogs inventory={inventory} />
     </div>
   );
+}
+
+function renderProformaNotice(inventory: { proformaMode: boolean }) {
+  return (
+    inventory.proformaMode && (
+      <div
+        className="mb-3 flex items-start gap-2 px-3 py-2.5 rounded-md bg-warning-soft border border-warning-soft-border text-sm text-warning-soft-foreground"
+        data-testid="note-proforma-advisory"
+      >
+        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warning-soft-foreground" />
+        <span>
+          Available quantities shown do not subtract V5 reserved allocations. Check the{" "}
+          <span className="font-medium">Stock Allocation V5</span> page for net availability before committing.
+        </span>
+      </div>
+    )
+  );
+}
+
+function inventoryQuantityLabel(inventory: { proformaMode: boolean }) {
+  return inventory.proformaMode ? "Available physical bales" : "Owned bales · In stock + Lost";
+}
+
+function inventoryReady(inventory: { inventoryLoading: boolean; bookInventoryError: boolean }) {
+  return !inventory.inventoryLoading && !inventory.bookInventoryError;
 }
