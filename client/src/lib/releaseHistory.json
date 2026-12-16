@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.10.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes."
+    ]
+  },
+  {
     "version": "3.10.1",
     "date": "2026-12-16",
     "changes": [
