@@ -64,10 +64,12 @@ it.each([
   mount(role, visible);
   fireEvent.change(screen.getByLabelText(/Proforma quantity/), { target: { value: "5" } });
   fireEvent.click(screen.getByText("Review proforma"));
-  const article = await screen.findByLabelText("Article EG7");
+  const article = await screen.findByLabelText("Item code EG7");
   fireEvent.change(article, { target: { value: "A7" } });
-  fireEvent.change(screen.getByLabelText("Price EG7"), { target: { value: "12" } });
-  await screen.findByText("USD 60.00");
+  await screen.findByText("Joggers", { selector: "td" });
+  expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Item code", "Item name", "Qty"]);
+  expect(screen.queryByLabelText(/price|customer|destination/i)).toBeNull();
+  expect(screen.queryByText(/Enter price|USD/i)).toBeNull();
   if (role === "Manager") await screen.findByText("Excel export permission required");
   if (!visible) await screen.findByText(/verify access/);
   await waitFor(() => expect((screen.getByText("Export Excel") as HTMLButtonElement).disabled).toBe(!allowed));

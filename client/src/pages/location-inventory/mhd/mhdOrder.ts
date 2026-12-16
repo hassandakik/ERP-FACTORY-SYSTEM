@@ -9,7 +9,6 @@ export type Product = {
   weightPerBaleKg?: string | null;
   companyId: number;
 };
-export type Price = { article_code: string; price_per_bale: string };
 type Line = Draft["lines"][number];
 const key = (s: string) => s.trim().toUpperCase();
 export function catalog(products: Product[]) {
@@ -25,9 +24,8 @@ export function catalog(products: Product[]) {
   }
   return codes;
 }
-export function review(draft: Draft, products: Product[], prices: Price[], source: Record<number, string[]>) {
+export function review(draft: Draft, products: Product[], source: Record<number, string[]>) {
   const index = catalog(products);
-  const agreed = new Map(prices.map((p) => [key(p.article_code), Number(p.price_per_bale)]));
   const counts = new Map<string, number>();
   const rows = Object.values(draft.lines).map((line) => {
     const codes = line.article ? [line.article] : (source[line.stockItemId] ?? [line.stockItemCode]);
@@ -39,24 +37,17 @@ export function review(draft: Draft, products: Product[], prices: Price[], sourc
     const product = hits.size === 1 ? [...hits][0] : undefined;
     const article = product?.articleCode?.trim() ?? "";
     if (article) counts.set(key(article), (counts.get(key(article)) ?? 0) + 1);
-    const price = line.price === undefined ? agreed.get(key(article)) : Number(line.price);
-    return { line, product, article, price, ambiguous: hits.size > 1 };
+    return { line, product, article, ambiguous: hits.size > 1 };
   });
   return rows.map((r) => ({ ...r, issue: issue(r, counts) }));
 }
-function issue(row: { article: string; ambiguous: boolean; price?: number }, counts: Map<string, number>) {
+function issue(row: { article: string; ambiguous: boolean }, counts: Map<string, number>) {
   if (!row.article) return row.ambiguous ? "Multiple matches" : "Choose article";
   if ((counts.get(key(row.article)) ?? 0) > 1) return "Duplicate article";
-  if (!row.price || !Number.isFinite(row.price) || row.price <= 0) return "Enter price";
   return "";
 }
 export function changeLine(d: Draft, line: Line, patch: Partial<Line>) {
   return { ...d, lines: { ...d.lines, [line.stockItemId]: { ...line, ...patch } } };
-}
-export function destination(d: Draft, customer?: number, destination?: string) {
-  const lines = { ...d.lines };
-  for (const line of Object.values(lines)) lines[line.stockItemId] = { ...line, price: undefined };
-  return { ...d, customer, destination, lines };
 }
 export function suggestion(view: Comparison, id: number, target: number) {
   const result = details(view, id);
@@ -81,7 +72,6 @@ export async function proformaBook(rows: ReturnType<typeof review>) {
       "Article Code": r.article,
       "Product Name": r.product?.name ?? "",
       Quantity: r.line.qty,
-      "Price Per Bale": r.price ?? 0,
     }))
   );
   utils.book_append_sheet(book, sheet, "Proforma");
