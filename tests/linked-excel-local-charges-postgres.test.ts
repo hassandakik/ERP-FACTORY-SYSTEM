@@ -3,6 +3,7 @@ import request from "supertest";
 import { expect, it } from "vitest";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { rolledBackApp } from "./helpers/rolledBackFactoryApp";
+import { getGlobalDaybookFeed } from "../server/routes/global/globalDaybookFeed";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 it(
@@ -24,8 +25,13 @@ it(
       const inventory = await ledger("INVENTORY", "Asset");
       const cash = await ledger("LOCAL-CASH", "Cash");
       const agent = await ledger("LOCAL-AGENT", "Liability");
-      await w.q("UPDATE containers SET agent='LOCAL-AGENT', duty_fee=11, number_plate='T791FIX' WHERE id=$1", [trade.containerId]);
-      await w.q("INSERT INTO agent_declarant_mappings(agent_name, company_id, ledger_account_id) VALUES ('LOCAL-AGENT',$1,$2)", [companyId, agent]);
+      await w.q("UPDATE containers SET agent='LOCAL-AGENT', duty_fee=11, number_plate='T791FIX' WHERE id=$1", [
+        trade.containerId,
+      ]);
+      await w.q(
+        "INSERT INTO agent_declarant_mappings(agent_name, company_id, ledger_account_id) VALUES ('LOCAL-AGENT',$1,$2)",
+        [companyId, agent]
+      );
       const password = "excel-offload-local-test-pass";
       const [{ username }] = await w.q<{ username: string }>(
         "UPDATE users SET password=$1 WHERE id=$2 RETURNING username",
@@ -130,21 +136,32 @@ it(
       // posted duty is now a due offload. Use the actual $10 credit, not $11.
       const report = await browser.get("/api/git/agent-duty-summary");
       expect(report.status, report.text).toBe(200);
-      expect(report.body.agents).toContainEqual(expect.objectContaining({
-        agentName: "LOCAL-AGENT",
-        ledgerBalance: -10,
-        offloadedDutyTotal: 10,
-        openBalance: 10,
-        activePreviewRows: [],
-        openRows: [expect.objectContaining({
-          id: trade.containerId, companyId, offloadDate: input.postingDate,
-          dutyFee: 10, remainingAmount: 10, allocationStatus: "Open",
-        })],
-      }));
+      expect(report.body.agents).toContainEqual(
+        expect.objectContaining({
+          agentName: "LOCAL-AGENT",
+          ledgerBalance: -10,
+          offloadedDutyTotal: 10,
+          openBalance: 10,
+          activePreviewRows: [],
+          openRows: [
+            expect.objectContaining({
+              id: trade.containerId,
+              companyId,
+              offloadDate: input.postingDate,
+              dutyFee: 10,
+              remainingAmount: 10,
+              allocationStatus: "Open",
+            }),
+          ],
+        })
+      );
       const all = await browser.get("/api/git/agent-duty-summary").query({ allCompanies: "true" });
       expect(all.status, all.text).toBe(200);
-      const due = all.body.companies.flatMap((section: { companyId: number; agents: Array<{ openRows: Array<{ id: number }> }> }) =>
-        section.agents.flatMap((summary) => summary.openRows.filter((row) => row.id === trade.containerId).map(() => section.companyId))
+      const due = all.body.companies.flatMap(
+        (section: { companyId: number; agents: Array<{ openRows: Array<{ id: number }> }> }) =>
+          section.agents.flatMap((summary) =>
+            summary.openRows.filter((row) => row.id === trade.containerId).map(() => section.companyId)
+          )
       );
       expect(due).toEqual([companyId]);
       const retry = await browser.post(url).send(input);
@@ -152,7 +169,12 @@ it(
       expect(retry.body).toMatchObject({ receiptId: receive.body.receiptId, replayed: true });
       const offload = await browser.get(`/api/offloads/-${receive.body.receiptId}`);
       expect(offload.status, offload.text).toBe(200);
-      expect(offload.body).toMatchObject({ linkedReceiptHoldAvailable: false });
+      const journalId = await w.one(
+        "SELECT receipt_voucher_id AS id FROM intercompany_destination_receipts WHERE id=$1",
+        [receive.body.receiptId]
+      );
+      expect(offload.body).toMatchObject({ linkedReceiptHoldAvailable: false, receiptJournalId: journalId });
+      await verifyDaybookReceiptGrouping(browser, companyId, input.postingDate, journalId, receive.body.receiptId);
       const hold = await browser.post(`/api/offloads/-${receive.body.receiptId}/toggle-optional`).send({
         clientRequestId: input.requestKey + "-suspend",
         linkedReceipt: {
@@ -171,3 +193,51 @@ it(
     }),
   60_000
 );
+
+async function verifyDaybookReceiptGrouping(
+  browser: ReturnType<typeof request.agent>,
+  companyId: number,
+  date: string,
+  journalId: number,
+  receiptId: number
+) {
+  const range = { startDate: date, endDate: date };
+  const daybook = await browser.get("/api/daybook").query(range);
+  expect(daybook.status, daybook.text).toBe(200);
+  expect(daybook.body.items).toContainEqual(
+    expect.objectContaining({
+      _type: "offload",
+      data: expect.objectContaining({ id: -receiptId, receiptJournalId: journalId }),
+    })
+  );
+  expect(daybook.body.items).not.toContainEqual(
+    expect.objectContaining({
+      _type: "voucher",
+      data: expect.objectContaining({ id: journalId }),
+    })
+  );
+  expect(
+    daybook.body.items.filter((row: { data: { voucherType?: string } }) => row.data.voucherType === "Payment")
+  ).toHaveLength(3);
+
+  const all = await getGlobalDaybookFeed({ ...range, targetCompanyIds: [companyId], page: 1, limit: 50 });
+  expect(all.vouchers).toContainEqual(expect.objectContaining({ entryType: "offload", offloadId: -receiptId }));
+  expect(all.vouchers).not.toContainEqual(expect.objectContaining({ entryType: "voucher", id: journalId }));
+  expect(all.summary[0]).toMatchObject({ totalDebits: "242.75", totalCredits: "242.75" });
+
+  const explicit = await browser.get("/api/daybook").query({ ...range, voucherType: "Journal" });
+  expect(explicit.body.items).toContainEqual(
+    expect.objectContaining({
+      _type: "voucher",
+      data: expect.objectContaining({ id: journalId }),
+    })
+  );
+  const journal = await browser.get(`/api/vouchers/${journalId}/view-entries`);
+  expect(journal.status, journal.text).toBe(200);
+  expect(journal.body).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ debitAmount: "225.00" }),
+      expect.objectContaining({ creditAmount: "225.00" }),
+    ])
+  );
+}
