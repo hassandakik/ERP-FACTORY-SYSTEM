@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { checkout } from "./onlineOrders";
 
 // Phase 2 is testable with an explicit company allowlist. Phase 4 must replace
@@ -7,7 +6,10 @@ export function catalogOrderingEnabled(companyId: number, env: NodeJS.ProcessEnv
   return (
     (env.NODE_ENV === "test" || env.NODE_ENV === "development") &&
     env.RETAIL_ONLINE_ORDERING_ENABLED === "true" &&
-    (env.RETAIL_ONLINE_ORDER_COMPANIES ?? "").split(",").map((id) => id.trim()).includes(String(companyId))
+    (env.RETAIL_ONLINE_ORDER_COMPANIES ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .includes(String(companyId))
   );
 }
 

@@ -17,3 +17,10 @@ Run the repository backend suite, the guest checkout tests, and:
 - npm run verify:route-access-coverage
 
 Browser verification: use a signed test catalog for an enabled test company. At desktop and mobile widths, select two variants, change quantities, submit pickup or delivery details, test unavailable items, verify the reference and 24-hour hold, and retry an interrupted submission. Test disabled/expired links. Do not create production orders.
+
+For repeatable real-browser verification on the seeded disposable database, run
+`node --import tsx --test scripts/db/test-retail-catalog-browser.ts` immediately
+after the reservation database test. Set PUPPETEER_EXECUTABLE_PATH to an installed
+Chromium executable. This exercises the real guest route and inventory database
+through the shipped static catalog at 1440px and 360px, including a deliberately
+lost successful response, retry, expiry, delivery and disabled/invalid links.

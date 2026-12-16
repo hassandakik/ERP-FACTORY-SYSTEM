@@ -28,12 +28,28 @@ describe("catalog guest checkout boundaries", () => {
     expect(publicCheckoutInput.safeParse({ ...valid(), companyId: 2 }).success).toBe(false);
     expect(publicCheckoutInput.safeParse({ ...valid(), items: [{ variantId: 1, quantity: 0 }] }).success).toBe(false);
     expect(publicCheckoutInput.safeParse({ ...valid(), items: [{ variantId: 1, quantity: 101 }] }).success).toBe(false);
-    expect(publicCheckoutInput.safeParse({ ...valid(), items: [{ variantId: 1, quantity: 51 }, { variantId: 2, quantity: 50 }] }).success).toBe(false);
+    expect(
+      publicCheckoutInput.safeParse({
+        ...valid(),
+        items: [
+          { variantId: 1, quantity: 51 },
+          { variantId: 2, quantity: 50 },
+        ],
+      }).success
+    ).toBe(false);
   });
 
   it("requires an international phone, a delivery address and unique variants", () => {
     expect(publicCheckoutInput.safeParse({ ...valid(), phone: "70123456" }).success).toBe(false);
     expect(publicCheckoutInput.safeParse({ ...valid(), fulfillment: "delivery" }).success).toBe(false);
-    expect(publicCheckoutInput.safeParse({ ...valid(), items: [{ variantId: 1, quantity: 1 }, { variantId: 1, quantity: 1 }] }).success).toBe(false);
+    expect(
+      publicCheckoutInput.safeParse({
+        ...valid(),
+        items: [
+          { variantId: 1, quantity: 1 },
+          { variantId: 1, quantity: 1 },
+        ],
+      }).success
+    ).toBe(false);
   });
 });

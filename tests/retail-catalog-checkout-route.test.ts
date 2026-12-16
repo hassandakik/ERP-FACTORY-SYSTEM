@@ -73,9 +73,13 @@ describe("signed guest catalog ordering", () => {
     const instance = app();
     expect((await request(instance).post("/shared-stock/data").send(order())).status).toBe(403);
     const foreign = createCatalogLink(32, secret);
-    expect((await request(instance).post("/shared-stock/data").set("X-Catalog-Key", foreign).send(order())).status).toBe(404);
+    expect(
+      (await request(instance).post("/shared-stock/data").set("X-Catalog-Key", foreign).send(order())).status
+    ).toBe(404);
     const spoofed = { ...order(), companyId: 32 };
-    expect((await request(instance).post("/shared-stock/data").set("X-Catalog-Key", key()).send(spoofed)).status).toBe(400);
+    expect((await request(instance).post("/shared-stock/data").set("X-Catalog-Key", key()).send(spoofed)).status).toBe(
+      400
+    );
     expect(h.reserve).not.toHaveBeenCalled();
   });
 

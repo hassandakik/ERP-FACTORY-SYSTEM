@@ -36,8 +36,12 @@ describe("catalog cart and customer checkout", () => {
     vi.stubGlobal("FormData", dom.window.FormData);
     vi.stubGlobal("fetch", fetchMock);
     const dialog = find<HTMLDialogElement>("cart-dialog");
-    dialog.showModal = vi.fn(() => { dialog.open = true; });
-    dialog.close = vi.fn(() => { dialog.open = false; });
+    dialog.showModal = vi.fn(() => {
+      dialog.open = true;
+    });
+    dialog.close = vi.fn(() => {
+      dialog.open = false;
+    });
   });
 
   afterEach(() => {

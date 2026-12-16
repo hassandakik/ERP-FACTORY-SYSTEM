@@ -52,7 +52,9 @@ export function registerSharedRetailCatalog(app: Express) {
       if (error instanceof ZodError) return res.status(400).json({ code: "INVALID_ORDER" });
       if (
         error instanceof Error &&
-        ["Insufficient available stock", "Pending order already exists", "Order request conflict"].includes(error.message)
+        ["Insufficient available stock", "Pending order already exists", "Order request conflict"].includes(
+          error.message
+        )
       ) {
         return res.status(409).json({ code: "ORDER_CONFLICT", message: error.message });
       }
