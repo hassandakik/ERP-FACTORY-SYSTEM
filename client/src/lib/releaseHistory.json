@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.14.0",
+    "date": "2026-12-18",
+    "changes": [
+      "Add a development-only HMD connector read for one completed USD Retail sale through the canonical sale-detail and exact return-history services.",
+      "Recheck current membership, Retail company and assigned location, legacy POS page/module, retail.pos:view and explicit inventory.cost.view permission.",
+      "Return only exact sale, refund and restocked-cost facts; exclude customer, operator, notes, tender, images and source identities.",
+      "Extend the isolated PostgreSQL 18 connector matrix with canonical parity, revocation, unsupported-state and unchanged-business-state evidence."
+    ]
+  },
+  {
     "version": "3.13.0",
     "date": "2026-12-18",
     "changes": [

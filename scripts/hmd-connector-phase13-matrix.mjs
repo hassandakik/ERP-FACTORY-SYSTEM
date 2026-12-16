@@ -27,6 +27,7 @@ const scenarios = Object.freeze([
   ["attendance", "tests/hmd-connector-attendance.database.test.ts", ["authorization", "company isolation", "role revocation", "replay", "concurrency", "rollback"]],
   ["pos-draft", "tests/hmd-connector-pos-draft.database.test.ts", ["authorization", "company and location scope", "role revocation", "replay", "concurrency", "rollback", "no posting"]],
   ["retail-stock-count-read", "tests/hmd-connector-retail-stock-count.database.test.ts", ["named permission", "company and location scope", "membership revocation", "complete bounded session", "canonical parity", "read-only state"]],
+  ["retail-sale-read", "tests/hmd-connector-retail-sale.database.test.ts", ["POS and cost permissions", "company and location scope", "membership revocation", "exact sale and refund history", "data minimization", "canonical parity", "read-only state"]],
   ["financial-report", "tests/hmd-connector-financial-report.database.test.ts", ["authorization", "company isolation", "role revocation", "period and currency", "XLSX parity"]],
   ["automation-store", "tests/hmd-connector-automation-store.database.test.ts", ["authorization", "revocation disablement", "durable claims", "replay", "rollback"]],
 ]);
