@@ -2,7 +2,7 @@
   {
     "version": "3.10.7",
     "date": "2026-12-16",
-    "changes": ["Reorganized account migration, voucher deletion and freight synchronization code while preserving existing workflows."]
+    "changes": ["Reorganized account migration, voucher deletion, freight synchronization, offload calculations and finalized invoice REF corrections while preserving existing workflows."]
   },
   {
     "version": "3.10.6",
