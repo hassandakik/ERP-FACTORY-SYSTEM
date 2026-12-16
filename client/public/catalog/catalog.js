@@ -50,8 +50,7 @@ function card(item) {
     observer.observe(figure);
   }
   const details = document.createElement("div");
-  const stock = element("strong", item.available ? "In stock" : "Sold out");
-  if (!item.available) stock.className = "sold";
+  const stock = element("strong", "In stock");
   const variant = [item.color === "Default" ? "" : item.color, item.size].filter(Boolean).join(" · ");
   details.append(element("p", item.category || ""), element("h2", item.name), element("p", variant), stock);
   article.append(figure, details);
@@ -71,7 +70,7 @@ function render() {
   photos = new AbortController();
   observer.disconnect();
   const query = find("search").value.toLowerCase().trim();
-  const matches = products.filter(item => (!find("stock").checked || item.available) &&
+  const matches = products.filter(item => item.available &&
     [item.name, item.category, item.color, item.size].join(" ").toLowerCase().includes(query));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   page = Math.min(page, pages);
@@ -107,9 +106,7 @@ async function refresh() {
   }
 }
 
-for (const id of ["search", "stock"]) {
-  find(id).oninput = () => { page = 1; render(); };
-}
+find("search").oninput = () => { page = 1; render(); };
 for (const id of ["prev", "next"]) {
   find(id).onclick = () => {
     page += id === "prev" ? -1 : 1;
