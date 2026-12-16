@@ -1,3 +1,4 @@
+import { LubumbashiManagementOpening } from "./LubumbashiManagementOpening";
 import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useState } from "react";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
@@ -87,6 +88,13 @@ export default function NetProfitDetails() {
       />
 
       <NetProfitDetailsSection clearDates={clearDates} isFiltered={isFiltered} period={period} setPeriod={setPeriod} />
+      <LubumbashiManagementOpening
+        company={selectedCompany}
+        period={period}
+        setPeriod={setPeriod}
+        report={data}
+        formatAmount={formatAmount}
+      />
     </>
   );
 
