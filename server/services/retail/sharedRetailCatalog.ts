@@ -20,7 +20,7 @@ async function readCatalog(companyId: number, variant: number | null) {
   const result = await pool.query<CatalogRow>(
     `SELECT v.id AS variant, p.name, p.category, v.color, v.size,
             COALESCE(v.image_urls->>0, p.image_urls->>0) AS photo,
-            COALESCE(SUM(i.quantity - COALESCE(h.reserved, 0)) FILTER (WHERE l.active), 0) > 0 AS available
+            COALESCE(SUM(GREATEST(0, FLOOR(i.quantity - COALESCE(h.reserved, 0)))) FILTER (WHERE l.active), 0) > 0 AS available
        FROM retail_products p
        JOIN companies c ON c.id = p.company_id AND c.active AND c.company_type = 'retail'
        JOIN retail_product_variants v ON v.company_id = p.company_id AND v.product_id = p.id

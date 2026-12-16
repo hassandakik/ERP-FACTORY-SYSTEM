@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 
 const id = z.number().int().positive().max(2147483647);
-const checkout = z
+export const checkout = z
   .object({
     requestId: z.string().uuid(),
     name: z.string().trim().min(1).max(120),
@@ -87,7 +87,8 @@ async function allocate(
   if (items.some((i) => totals.get(i.variantId) !== i.quantity)) throw new Error("Insufficient available stock");
 }
 
-// Internal only. Callers supply trusted tenant scope and a verified E.164 phone.
+// Internal service. Callers supply trusted tenant scope and validated E.164 phone.
+// Public production checkout requires phone verification in Phase 4.
 export async function reserveOnlineOrder(pool: Pool, company: number, input: unknown) {
   id.parse(company);
   const o = checkout.parse(input);
