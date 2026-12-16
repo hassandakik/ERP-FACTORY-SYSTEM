@@ -1,7 +1,7 @@
 /**
  * Factory Overview → Production: the period sent to the production value
- * report (presets, custom range, day stepping, keyboard), the cost / selling
- * valuation switch, the summary, payroll and KPI figures as rendered, and
+ * report (presets, custom range, day stepping, keyboard), the selling
+ * valuation, the summary, payroll and KPI figures as rendered, and
  * what a role without cost access sees.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -14,10 +14,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 const shift = (iso: string, days: number) => format(addDays(new Date(iso + "T00:00:00"), days), "yyyy-MM-dd");
 
 describe("Production overview period", () => {
-  it("loads today's production at cost by default", async () => {
+  it("loads today's production at selling price", async () => {
     const page = openOverview();
     await screen.findByTestId("text-production-value");
-    expect(lastReportQuery(page)).toEqual({ view: "production", valuationMode: "cost", from: today(), to: today() });
+    expect(lastReportQuery(page)).toEqual({ view: "production", valuationMode: "selling", from: today(), to: today() });
     expect(page.api.callsTo("GET", "/api/factory/workers/attendance-report")[0].url).toBe(
       `/api/factory/workers/attendance-report?startDate=${today()}&endDate=${today()}`
     );
@@ -61,34 +61,31 @@ describe("Production overview period", () => {
     const page = openOverview();
     await screen.findByTestId("text-production-value");
     await choose(page, "Report period", "All Time");
-    await waitFor(() => expect(lastReportQuery(page)).toEqual({ view: "production", valuationMode: "cost" }));
+    await waitFor(() => expect(lastReportQuery(page)).toEqual({ view: "production", valuationMode: "selling" }));
     for (const preset of ["Yesterday", "This Week", "This Month", "Last Month", "This Year"]) {
       await choose(page, "Report period", preset);
       await waitFor(() => expect(lastReportQuery(page).from).toMatch(/^\d{4}-\d{2}-\d{2}$/));
     }
     expect(lastReportQuery(page)).toEqual({
       view: "production",
-      valuationMode: "cost",
+      valuationMode: "selling",
       from: `${new Date().getFullYear()}-01-01`,
       to: today(),
     });
   });
 
-  it("switches to selling-price valuation and remembers it", async () => {
-    const page = openOverview({
-      report: (query) =>
-        query.get("valuationMode") === "selling"
-          ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
-          : REPORT,
-    });
+  it("ignores an old cost preference without changing it or requesting cost data", async () => {
+    const key = "factory:production-overview:valuation:test-user:1";
+    const page = openOverview({ api: () => window.localStorage.setItem(key, "cost") });
     await screen.findByTestId("text-production-value");
-    await page.user.click(screen.getByTestId("button-valuation-selling"));
-    await waitFor(() => expect(lastReportQuery(page).valuationMode).toBe("selling"));
-    expect((await screen.findAllByText("Selling Value")).length).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.getByTestId("text-production-value")).toHaveTextContent("$6,100"));
-    expect(window.localStorage.getItem("factory:production-overview:valuation:test-user:1")).toBe("selling");
-    await page.user.click(screen.getByTestId("button-valuation-cost"));
-    await waitFor(() => expect(lastReportQuery(page).valuationMode).toBe("cost"));
+    expect(screen.queryByTestId("production-valuation-toggle")).toBeNull();
+    expect(screen.queryByText("Cost Price")).toBeNull();
+    expect(screen.getAllByText("Selling Value").length).toBeGreaterThan(0);
+    expect(
+      page.api.callsTo("GET", "/api/factory/production-value-report").map((call) => call.query.get("valuationMode"))
+    ).toEqual(["selling"]);
+    expect(window.localStorage.getItem(key)).toBe("cost");
+    window.localStorage.removeItem(key);
   });
 });
 
@@ -118,10 +115,10 @@ describe("Production overview figures", () => {
     await waitFor(() => expect(screen.queryByTestId("text-weight-productions-formula")).not.toBeInTheDocument());
 
     const metrics = [
-      ["text-production-value", "Sum of catalogue production cost price per regular bale"],
+      ["text-production-value", "Sum of catalogue selling price per regular bale"],
       ["text-weight-cost", "Total production weight × historical cumulative batch rate"],
-      ["text-profit-value", "Cost Value − Weight Cost"],
-      ["text-profit-margin", "Profit ÷ Cost Value × 100"],
+      ["text-profit-value", "Selling Value − Weight Cost"],
+      ["text-profit-margin", "Profit ÷ Selling Value × 100"],
       ["text-weight-productions", "Regular bale weight + Wipers & Garbage weight"],
       ["text-weight-batches", "Sum of original mix batch weights in the selected period"],
       ["text-weight-total", "Productions − Original Batches"],
@@ -137,26 +134,17 @@ describe("Production overview figures", () => {
     }
   });
 
-  it("reveals the actual rolling balance rate calculation on hover and click", async () => {
-    const page = openOverview({
+  it("keeps the running rate hidden even if the report includes it", async () => {
+    openOverview({
       report: { ...REPORT, runningTableBalance: { weightKg: 400, value: 208.89, costPerKg: 0.5222222222 } },
     });
-    const rate = await screen.findByTestId("text-running-rate");
-    expect(rate).toHaveTextContent(/0\.5222/);
-    await page.user.hover(rate);
-    const formula = await screen.findByTestId("text-running-rate-formula");
-    expect(formula).toHaveTextContent("Remaining rolling value ÷ Remaining rolling weight");
-    expect(formula).toHaveTextContent("$208.89 ÷ 400 kg");
-    expect(formula).toHaveTextContent("$0.5222222222/kg");
-    expect(formula).toHaveTextContent("Daily blended rate");
-    expect(formula).toHaveTextContent("Remaining rolling value = Remaining kg × Daily blended rate");
-    await page.user.unhover(rate);
-    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
-    await page.user.click(rate);
-    await page.user.unhover(rate);
-    expect(await screen.findByTestId("text-running-rate-formula")).toBeInTheDocument();
-    await page.user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
+    await screen.findByTestId("section-overall-balance-on-table");
+    expect(screen.queryByTestId("text-running-rate")).toBeNull();
+  });
+
+  it("warns when the report lacks selling prices", async () => {
+    openOverview({ report: { ...REPORT, summary: { ...REPORT.summary, missingSellingPriceBales: 2 } } });
+    expect(await screen.findByText(/Missing selling prices for 2 bales/)).toBeInTheDocument();
   });
 
   it("uses the selected selling valuation in the formula and retains cost permission guards", async () => {
@@ -167,7 +155,6 @@ describe("Production overview figures", () => {
           : REPORT,
     });
     await screen.findByTestId("text-production-value");
-    await page.user.click(screen.getByTestId("button-valuation-selling"));
     await waitFor(() => expect(screen.getByTestId("text-production-value")).toHaveTextContent("$6,100"));
     await page.user.click(screen.getByTestId("text-production-value"));
     expect(await screen.findByTestId("text-production-value-formula")).toHaveTextContent("catalogue selling price");
@@ -214,9 +201,10 @@ describe("Production overview figures", () => {
     expect(screen.queryByTestId("text-weight-cost-formula")).toBeNull();
   });
 
-  it("shows an Owner the cost value but not weight cost or profit", async () => {
+  it("preserves Owner restrictions in selling mode", async () => {
     openOverview({ role: "Owner", user: { currentRole: "Owner" } });
-    expect(await screen.findByTestId("text-production-value")).toHaveTextContent("$4,200");
+    await screen.findByTestId("card-grade-pie");
+    expect(screen.queryByTestId("text-production-value")).toBeNull();
     expect(screen.queryByTestId("text-profit-value")).toBeNull();
   });
 

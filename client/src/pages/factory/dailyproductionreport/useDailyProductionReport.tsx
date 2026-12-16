@@ -61,33 +61,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_payroll",
   ]);
-  const [valuationMode, setValuationModeState] = useState<ProductionValuationMode>("cost");
-  const [valuationLoadedKey, setValuationLoadedKey] = useState<string | null>(null);
-
-  const valuationStorageKey = useMemo(() => {
-    if (!authenticatedUser?.id || !selectedCompany?.id) return null;
-    return `factory:production-overview:valuation:${String(authenticatedUser.id)}:${selectedCompany.id}`;
-  }, [authenticatedUser?.id, selectedCompany?.id]);
-
-  useEffect(() => {
-    if (!valuationStorageKey) {
-      setValuationLoadedKey(null);
-      return;
-    }
-    const saved = window.localStorage.getItem(valuationStorageKey);
-    setValuationModeState(saved === "selling" ? "selling" : "cost");
-    setValuationLoadedKey(valuationStorageKey);
-  }, [valuationStorageKey]);
-
-  const setValuationMode = useCallback(
-    (mode: ProductionValuationMode) => {
-      setValuationModeState(mode);
-      if (valuationStorageKey) window.localStorage.setItem(valuationStorageKey, mode);
-    },
-    [valuationStorageKey]
-  );
-
-  const valuationReady = valuationStorageKey !== null && valuationLoadedKey === valuationStorageKey;
+  const valuationMode: ProductionValuationMode = "selling";
 
   const { from, to } = useMemo(() => {
     if (preset === "today") return { from: todayStr(), to: todayStr() };
@@ -145,7 +119,7 @@ export function useDailyProductionReport(loadProductionData = true) {
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
-    enabled: loadProductionData && Boolean(selectedCompany?.id) && valuationReady && (preset === "alltime" || (!!from && !!to)),
+    enabled: loadProductionData && Boolean(selectedCompany?.id) && Boolean(authenticatedUser?.id) && (preset === "alltime" || (!!from && !!to)),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -273,7 +247,6 @@ export function useDailyProductionReport(loadProductionData = true) {
     statusPositive,
     profitValue,
     valuationMode,
-    setValuationMode,
   };
 }
 

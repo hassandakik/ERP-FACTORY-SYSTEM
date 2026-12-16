@@ -123,7 +123,7 @@ function BalesProducedCard({
               <span className="text-sm font-bold">{data?.production.totalBales ?? 0}</span>
             </div>
             <StatRow label="Weight" value={fmtKg(data?.production.totalWeightKg ?? 0)} />
-            {!costsHidden && (!isOwner || valuationMode === "cost") && (
+            {!costsHidden && !isOwner && (
               <>
                 <StatRow
                   label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}

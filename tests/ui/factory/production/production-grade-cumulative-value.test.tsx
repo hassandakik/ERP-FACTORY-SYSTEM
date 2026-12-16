@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { REPORT, openOverview } from "./productionOverviewFixtures";
 
 describe("Production grade cumulative value", () => {
@@ -23,7 +23,7 @@ describe("Production grade cumulative value", () => {
   });
 
   it("uses bale-only weight and value, the overall cumulative rate, and the active valuation", async () => {
-    const page = openOverview({
+    openOverview({
       report: (query) => {
         const selling = query.get("valuationMode") === "selling";
         return {
@@ -37,18 +37,16 @@ describe("Production grade cumulative value", () => {
       },
     });
     const chart = await screen.findByTestId("card-grade-pie-no-wipers");
-    expect(within(chart).getByTestId("text-grade-cumulative-value")).toHaveTextContent("$1,875");
+    expect(within(chart).getByTestId("text-grade-cumulative-value")).toHaveTextContent("$3,975");
     const viewport = within(chart).getByRole("region", {
       name: "Production by Grade (excl. Wipers & Garbage) pie chart",
     });
     // The amount sits directly in the donut viewport, with no separate metric card or visible heading.
-    expect(within(viewport).getByTestId("production-grade-cumulative-value")).toHaveTextContent(/^\$1,875$/);
+    expect(within(viewport).getByTestId("production-grade-cumulative-value")).toHaveTextContent(/^\$3,975$/);
     expect(within(chart).getByTestId("production-grade-cumulative-value")).toHaveAccessibleName(
-      /Cost Value.*\$3,900.*2,700 kg.*\$0\.750\/kg.*\$1,875/,
+      /Selling Value.*\$6,000.*2,700 kg.*\$0\.750\/kg.*\$3,975/,
     );
     expect(within(screen.getByTestId("card-grade-pie")).queryByTestId("text-grade-cumulative-value")).toBeNull();
-    await page.user.click(screen.getByTestId("button-valuation-selling"));
-    await waitFor(() => expect(screen.getByTestId("text-grade-cumulative-value")).toHaveTextContent("$3,975"));
     expect(screen.getByTestId("production-grade-cumulative-value")).toHaveAccessibleName(/Selling Value/);
   });
 
@@ -72,7 +70,7 @@ describe("Production grade cumulative value", () => {
 
   it("preserves the existing Owner profit visibility restriction", async () => {
     openOverview({ role: "Owner", user: { currentRole: "Owner" } });
-    await screen.findByTestId("text-production-value");
+    await screen.findByTestId("card-grade-pie");
     expect(screen.queryByTestId("production-grade-cumulative-value")).toBeNull();
   });
 });
