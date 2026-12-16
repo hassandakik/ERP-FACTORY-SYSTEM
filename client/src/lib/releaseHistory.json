@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.14.1",
+    "date": "2026-12-17",
+    "changes": [
+      "ERP, Factory, Retail and Properties workspaces fill the available browser width and adapt to short and scaled displays without a shared maximum width."
+    ]
+  },
+  {
     "version": "3.14.0",
     "date": "2026-12-16",
     "changes": [
