@@ -1,7 +1,7 @@
 [
   {
-    "version": "3.9.0",
-    "date": "2026-12-15",
+    "version": "3.10.0",
+    "date": "2026-12-16",
     "changes": [
       "Press Esc to retrace sidebar and detail pages across workspace modes, stopping at the first page in your current company and tab.",
       "Return to recent workspace pages with filters, selections, expanded rows and table scroll positions intact.",
@@ -9,6 +9,13 @@
       "Esc dismisses one open layer at a time and asks before leaving an editor with unsaved changes.",
       "Limit memory used by recent pages and release abandoned visits when you open a new page after going back.",
       "Use Esc, page Back, browser Back and supported phone gestures to close open controls first and return to the previous workspace view."
+    ]
+  },
+  {
+    "version": "3.9.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Open tracking, all stock, prepaid rent, worker advances and individual employee and supplier statements from Net Position in a new tab."
     ]
   },
   {
