@@ -1,9 +1,16 @@
 [
   {
-    "version": "3.14.2",
+    "version": "3.14.3",
     "date": "2026-12-17",
     "changes": [
       "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.14.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
     ]
   },
   {
