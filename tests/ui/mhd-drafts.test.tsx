@@ -66,6 +66,13 @@ it("advances on Enter and saves after five seconds without moving focus", async 
   fireEvent.change(first, { target: { value: "11" } });
   fireEvent.keyDown(first, { key: "Enter" });
   expect(document.activeElement).toBe(second);
+  fireEvent.keyDown(second, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(second);
+  fireEvent.keyDown(second, { key: "ArrowUp" });
+  fireEvent.keyDown(first, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(first, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(second);
   await act(async () => vi.advanceTimersByTimeAsync(4999));
   expect(screen.getByText("Unsaved")).toBeTruthy();
   await act(async () => vi.advanceTimersByTimeAsync(1));

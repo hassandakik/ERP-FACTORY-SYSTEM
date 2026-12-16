@@ -1,3 +1,4 @@
+import { navigateQuantity } from "./quantityNavigation";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -133,6 +134,8 @@ function ReviewRow({
       <td>
         <input
           aria-label={"Quantity " + line.stockItemCode}
+          data-mhd-qty={line.stockItemId}
+          onKeyDown={navigateQuantity}
           type="number"
           min={1}
           className={field + " w-24"}

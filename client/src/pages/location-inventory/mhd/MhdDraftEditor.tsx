@@ -1,3 +1,4 @@
+import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
 import { MhdSales } from "./MhdSales";
 import { suggestion } from "./mhdOrder";
@@ -56,15 +57,7 @@ const Quantity = memo(function Quantity({
         value={value ?? ""}
         onFocus={(e) => e.currentTarget.select()}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          const inputs = Array.from(
-            e.currentTarget.closest("table")?.querySelectorAll<HTMLInputElement>("input[data-mhd-qty]") ?? []
-          );
-          inputs[inputs.indexOf(e.currentTarget) + 1]?.focus();
-        }}
+        onKeyDown={navigateQuantity}
         onChange={(e) => {
           const raw = e.target.value;
           if (!/^\d{0,9}$/.test(raw)) return;
