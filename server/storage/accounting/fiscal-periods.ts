@@ -126,31 +126,9 @@ export async function closeFiscalPeriod(
     }
 
     const allAccounts = await incomeExpenseBalanceThroughTx(tx, companyId, periodEndDate);
-    const balanceOf = (account: IncomeExpenseBalanceRow) =>
-      signedOpening(account.account_type, account.opening_balance, account.opening_balance_side).plus(account.activity);
-    const deletedWithBalance = allAccounts.filter((account) => account.deleted && !balanceOf(account).isZero());
-    if (deletedWithBalance.length > 0) {
-      const list = deletedWithBalance
-        .map((account) => {
-          const balance = balanceOf(account);
-          return `${account.name} (#${account.id}): ${balance.abs().toFixed(2)} ${balance.isNegative() ? "Cr" : "Dr"}`;
-        })
-        .join("; ");
-      throw new FiscalPeriodCloseError(
-        `Deleted income or expense accounts still carry a balance at ${periodEndDate}: ${list}. Restore them or move their balance with a journal before closing.`,
-        409
-      );
-    }
-    // Deleted accounts with a zero balance need no closing line.
-    const accounts = allAccounts.filter((account) => !account.deleted);
+    const { accounts, balanceOf } = prepareClosingAccounts(allAccounts, periodEndDate);
     if (accounts.length === 0) throw new FiscalPeriodCloseError("No Income or Expense accounts found for this company");
 
-    interface ClosingLine {
-      accountId: number;
-      accountName: string;
-      debit: Decimal;
-      credit: Decimal;
-    }
     const lines: ClosingLine[] = [];
     let totalIncome = new Decimal(0);
     let totalExpense = new Decimal(0);
@@ -170,16 +148,7 @@ export async function closeFiscalPeriod(
         credit: balance.isPositive() ? balance : new Decimal(0),
       });
     }
-    const netIncome = totalIncome.minus(totalExpense);
-    if (!netDebitBalance.isZero()) {
-      // A net debit balance (loss) is cleared by debiting retained earnings.
-      lines.push({
-        accountId: retainedEarningsAccountId,
-        accountName: "Retained Earnings",
-        debit: netDebitBalance.isPositive() ? netDebitBalance : new Decimal(0),
-        credit: netDebitBalance.isNegative() ? netDebitBalance.negated() : new Decimal(0),
-      });
-    }
+    const netIncome = calculateNetIncome(totalIncome, totalExpense, netDebitBalance, lines, retainedEarningsAccountId);
     const voucherTotal = lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0));
 
     // A reopened period's earlier closing journal keeps its posting identity,
@@ -281,3 +250,51 @@ export async function closeFiscalPeriod(
 // ---------------------------------------------------------------------------
 // Exchange Rates
 // ---------------------------------------------------------------------------
+
+function prepareClosingAccounts(allAccounts: IncomeExpenseBalanceRow[], periodEndDate: string) {
+  const balanceOf = (account: IncomeExpenseBalanceRow) =>
+    signedOpening(account.account_type, account.opening_balance, account.opening_balance_side).plus(account.activity);
+  const deletedWithBalance = allAccounts.filter((account) => account.deleted && !balanceOf(account).isZero());
+  if (deletedWithBalance.length > 0) {
+    const list = deletedWithBalance
+      .map((account) => {
+        const balance = balanceOf(account);
+        return `${account.name} (#${account.id}): ${balance.abs().toFixed(2)} ${balance.isNegative() ? "Cr" : "Dr"}`;
+      })
+      .join("; ");
+    throw new FiscalPeriodCloseError(
+      `Deleted income or expense accounts still carry a balance at ${periodEndDate}: ${list}. Restore them or move their balance with a journal before closing.`,
+      409
+    );
+  }
+  // Deleted accounts with a zero balance need no closing line.
+  const accounts = allAccounts.filter((account) => !account.deleted);
+  return { accounts, balanceOf };
+}
+
+function calculateNetIncome(
+  totalIncome: Decimal,
+  totalExpense: Decimal,
+  netDebitBalance: Decimal,
+  lines: ClosingLine[],
+  retainedEarningsAccountId: number
+) {
+  const netIncome = totalIncome.minus(totalExpense);
+  if (!netDebitBalance.isZero()) {
+    // A net debit balance (loss) is cleared by debiting retained earnings.
+    lines.push({
+      accountId: retainedEarningsAccountId,
+      accountName: "Retained Earnings",
+      debit: netDebitBalance.isPositive() ? netDebitBalance : new Decimal(0),
+      credit: netDebitBalance.isNegative() ? netDebitBalance.negated() : new Decimal(0),
+    });
+  }
+  return netIncome;
+}
+
+interface ClosingLine {
+  accountId: number;
+  accountName: string;
+  debit: Decimal;
+  credit: Decimal;
+}

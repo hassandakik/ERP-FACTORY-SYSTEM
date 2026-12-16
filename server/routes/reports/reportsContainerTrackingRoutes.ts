@@ -41,13 +41,6 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
       const companyMap = new Map(allCompanies.map((company) => [company.id, company]));
       const supplierMap = new Map(allSuppliers.map((supplier) => [supplier.id, supplier]));
 
-      type TrackedContainer = Awaited<ReturnType<typeof storage.getAllContainers>>[number] & {
-        companyName: string;
-        companyCode: string;
-        supplierName: string;
-        itemCount: number;
-      };
-
       const otwContainers: TrackedContainer[] = [];
       const offloadedContainers: TrackedContainer[] = [];
       const containerItemCounts: Record<number, number> = {};
@@ -175,60 +168,40 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
       }
 
       for (const container of otwContainers) {
-        const hasPlate = container.numberPlate && container.numberPlate.trim() !== "";
-        const route = container.shopName || "Unassigned";
-        const agent = container.agent || "Unassigned";
-        const location = container.trackingLocation || "Unknown";
-        const amount = toMoney(container.grandTotal);
+        const classifyContainer = () => {
+          const hasPlate = container.numberPlate && container.numberPlate.trim() !== "";
+          const route = container.shopName || "Unassigned";
+          const agent = container.agent || "Unassigned";
+          const location = container.trackingLocation || "Unknown";
+          const amount = toMoney(container.grandTotal);
 
-        if (!byRoute[route]) byRoute[route] = [];
-        byRoute[route].push(container);
+          if (!byRoute[route]) byRoute[route] = [];
+          byRoute[route].push(container);
 
-        if (hasPlate) {
-          if (!byAgent[agent]) {
-            byAgent[agent] = {
-              containers: [],
-              offloadedContainers: [],
-              total: 0,
-              offloadedTotal: 0,
-              balance: agentBalances[agent] || 0,
-            };
+          if (hasPlate) {
+            if (!byAgent[agent]) {
+              byAgent[agent] = {
+                containers: [],
+                offloadedContainers: [],
+                total: 0,
+                offloadedTotal: 0,
+                balance: agentBalances[agent] || 0,
+              };
+            }
+            byAgent[agent].containers.push(container);
+            byAgent[agent].total = plusMoney(byAgent[agent].total, amount);
           }
-          byAgent[agent].containers.push(container);
-          byAgent[agent].total = plusMoney(byAgent[agent].total, amount);
-        }
 
-        if (!byLocation[location]) byLocation[location] = { count: 0, total: 0 };
+          if (!byLocation[location]) byLocation[location] = { count: 0, total: 0 };
+          return { location, amount };
+        };
+        const { location, amount } = classifyContainer();
         byLocation[location].count++;
         byLocation[location].total = plusMoney(byLocation[location].total, amount);
         totalAmount = plusMoney(totalAmount, amount);
       }
 
-      const byTransporter: Record<
-        string,
-        { otw: unknown[]; offloaded: unknown[]; otwTotal: number; offloadedTotal: number }
-      > = {};
-
-      for (const container of otwContainers) {
-        const transporter = container.transporter || "Unassigned";
-        if (!byTransporter[transporter]) {
-          byTransporter[transporter] = { otw: [], offloaded: [], otwTotal: 0, offloadedTotal: 0 };
-        }
-        byTransporter[transporter].otw.push(container);
-        byTransporter[transporter].otwTotal = plusMoney(byTransporter[transporter].otwTotal, container.transportFee);
-      }
-
-      for (const container of offloadedContainers) {
-        const transporter = container.transporter || "Unassigned";
-        if (!byTransporter[transporter]) {
-          byTransporter[transporter] = { otw: [], offloaded: [], otwTotal: 0, offloadedTotal: 0 };
-        }
-        byTransporter[transporter].offloaded.push(container);
-        byTransporter[transporter].offloadedTotal = plusMoney(
-          byTransporter[transporter].offloadedTotal,
-          container.transportFee
-        );
-      }
+      const byTransporter = groupByTransporter(otwContainers, offloadedContainers);
 
       const totalItems = otwContainers.reduce((sum, container) => sum + (container.itemCount || 0), 0);
 
@@ -246,3 +219,39 @@ export function registerReportsContainerTrackingRoutes(app: Express) {
     }
   });
 }
+
+function groupByTransporter(otwContainers: TrackedContainer[], offloadedContainers: TrackedContainer[]) {
+  const byTransporter: Record<
+    string,
+    { otw: unknown[]; offloaded: unknown[]; otwTotal: number; offloadedTotal: number }
+  > = {};
+
+  for (const container of otwContainers) {
+    const transporter = container.transporter || "Unassigned";
+    if (!byTransporter[transporter]) {
+      byTransporter[transporter] = { otw: [], offloaded: [], otwTotal: 0, offloadedTotal: 0 };
+    }
+    byTransporter[transporter].otw.push(container);
+    byTransporter[transporter].otwTotal = plusMoney(byTransporter[transporter].otwTotal, container.transportFee);
+  }
+
+  for (const container of offloadedContainers) {
+    const transporter = container.transporter || "Unassigned";
+    if (!byTransporter[transporter]) {
+      byTransporter[transporter] = { otw: [], offloaded: [], otwTotal: 0, offloadedTotal: 0 };
+    }
+    byTransporter[transporter].offloaded.push(container);
+    byTransporter[transporter].offloadedTotal = plusMoney(
+      byTransporter[transporter].offloadedTotal,
+      container.transportFee
+    );
+  }
+  return byTransporter;
+}
+
+type TrackedContainer = Awaited<ReturnType<typeof storage.getAllContainers>>[number] & {
+  companyName: string;
+  companyCode: string;
+  supplierName: string;
+  itemCount: number;
+};
