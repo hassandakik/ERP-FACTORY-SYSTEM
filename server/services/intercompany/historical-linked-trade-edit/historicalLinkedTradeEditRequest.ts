@@ -66,7 +66,7 @@ function invalidAdjustmentEvidence(input: HistoricalLineAdjustmentInput) {
 export function assertHistoricalEditRequest(
   input: HistoricalLineAdjustmentInput,
   identity: EditIdentity,
-  trade: Trade,
+  trade: Trade
 ) {
   if (invalidTradeIdentity(input, identity, trade) || invalidRequestShape(input) || invalidAdjustmentEvidence(input))
     rejectEdit("Verified company pair and new supplier adjustment evidence required");
@@ -83,7 +83,7 @@ export function assertFreightPayerChange(change: HistoricalLineAdjustmentInput["
 export function historicalEditFingerprint(
   input: HistoricalLineAdjustmentInput,
   reference: string,
-  documentEvidence: string,
+  documentEvidence: string
 ) {
   return auditDigest({
     tradeId: input.tradeId,

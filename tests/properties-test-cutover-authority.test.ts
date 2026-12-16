@@ -41,7 +41,7 @@ describe("Permanent Properties transfer test-only authority", () => {
     const tx = await answering(
       [{ db: "erp_test_copy" }],
       [{ username: "reviewer", active: true, role: null }],
-      [{ role: "Developer" }],
+      [{ role: "Developer" }]
     );
     const other = {} as DbTransaction;
     try {
@@ -106,7 +106,7 @@ describe("Committed demo linked lifecycle authority", () => {
           expect(hasCommittedHistoricalLifecycleAuthority(tx, 11, "goods-adjustment")).toBe(false);
           expect(hasCommittedHistoricalLifecycleAuthority(tx, 12)).toBe(false);
           expect(hasCommittedHistoricalLifecycleAuthority(other, 11)).toBe(false);
-        }),
+        })
       );
       expect(hasCommittedHistoricalLifecycleAuthority(tx, 11)).toBe(false);
     } finally {
@@ -124,16 +124,16 @@ describe("Committed demo linked lifecycle authority", () => {
       ])) {
         await expect(
           runWithDatabaseScopeRuntimeContext(scope, () =>
-            withCommittedHistoricalLifecycleTx(tx, trade, identity, "goods-adjustment", work),
-          ),
+            withCommittedHistoricalLifecycleTx(tx, trade, identity, "goods-adjustment", work)
+          )
         ).rejects.toThrow();
         expect(hasCommittedHistoricalLifecycleAuthority(tx, 11)).toBe(false);
       }
       const unscoped = await transaction("erp_test_copy", true, true);
       await expect(
         runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1, [], "authorized-companies"), () =>
-          withCommittedHistoricalLifecycleTx(unscoped, trade, identity, "receipt", work),
-        ),
+          withCommittedHistoricalLifecycleTx(unscoped, trade, identity, "receipt", work)
+        )
       ).rejects.toThrow();
       expect(work).not.toHaveBeenCalled();
     } finally {
@@ -160,7 +160,7 @@ describe("Committed production historical receipt authority", () => {
     const admin = { ...identity, initiatingCompanyId: 1 };
     const run = (tx: DbTransaction, work: () => Promise<void>) =>
       runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(1, [13], "authorized-companies"), () =>
-        withCommittedHistoricalLifecycleTx(tx, linked, admin, "locked-freight", work),
+        withCommittedHistoricalLifecycleTx(tx, linked, admin, "locked-freight", work)
       );
     try {
       const tx = await answering([productionIdentity], [], [], [{ ok: true }], [{ ok: true }], [{ ok: true }]);
@@ -179,8 +179,8 @@ describe("Committed production historical receipt authority", () => {
       await expect(run(await transaction(productionIdentity, true, false), work)).rejects.toThrow();
       await expect(
         runWithDatabaseScopeRuntimeContext(scope, () =>
-          withCommittedHistoricalLifecycleTx(tx, trade, identity, "locked-freight", work),
-        ),
+          withCommittedHistoricalLifecycleTx(tx, trade, identity, "locked-freight", work)
+        )
       ).rejects.toThrow(/Lubumbashi/);
       expect(work).not.toHaveBeenCalled();
     } finally {
@@ -197,7 +197,7 @@ describe("Committed production historical receipt authority", () => {
           expect(hasCommittedHistoricalLifecycleAuthority(tx, 223, "goods-adjustment")).toBe(false);
           expect(hasCommittedHistoricalLifecycleAuthority(tx, 224)).toBe(false);
           expect(hasCommittedHistoricalLifecycleAuthority({} as DbTransaction, 223)).toBe(false);
-        }),
+        })
       );
       expect(hasCommittedHistoricalLifecycleAuthority(tx, 223)).toBe(false);
     } finally {
@@ -217,22 +217,22 @@ describe("Committed production historical receipt authority", () => {
       ])) {
         await expect(
           runWithDatabaseScopeRuntimeContext(scope, () =>
-            withCommittedHistoricalLifecycleTx(tx, trade, identity, "receipt", work),
-          ),
+            withCommittedHistoricalLifecycleTx(tx, trade, identity, "receipt", work)
+          )
         ).rejects.toThrow();
         expect(hasCommittedHistoricalLifecycleAuthority(tx, 223)).toBe(false);
       }
       const adjustment = await transaction(productionIdentity);
       await expect(
         runWithDatabaseScopeRuntimeContext(scope, () =>
-          withCommittedHistoricalLifecycleTx(adjustment, trade, identity, "goods-adjustment", work),
-        ),
+          withCommittedHistoricalLifecycleTx(adjustment, trade, identity, "goods-adjustment", work)
+        )
       ).rejects.toThrow();
       const unscoped = await transaction(productionIdentity);
       await expect(
         runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(9, [], "authorized-companies"), () =>
-          withCommittedHistoricalLifecycleTx(unscoped, trade, identity, "receipt", work),
-        ),
+          withCommittedHistoricalLifecycleTx(unscoped, trade, identity, "receipt", work)
+        )
       ).rejects.toThrow();
       expect(work).not.toHaveBeenCalled();
     } finally {

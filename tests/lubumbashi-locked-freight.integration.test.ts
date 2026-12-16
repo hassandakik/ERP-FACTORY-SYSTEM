@@ -30,5 +30,5 @@ it("permits only freight-only evidence after the Lubumbashi cutoff", async () =>
     ) r ORDER BY scenario
   `);
   expect(rows).toHaveLength(9);
-  expect(rows.filter(row => row.allowed).map(row => row.scenario)).toEqual(["down", "up"]);
+  expect(rows.filter((row) => row.allowed).map((row) => row.scenario)).toEqual(["down", "up"]);
 });

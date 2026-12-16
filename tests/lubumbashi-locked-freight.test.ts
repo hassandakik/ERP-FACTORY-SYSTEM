@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { assertLockedFreightRevision, freightOnlyPatch } from "../server/services/intercompany/historical-linked-trade-edit/lockedFreightRevision";
+import {
+  assertLockedFreightRevision,
+  freightOnlyPatch,
+} from "../server/services/intercompany/historical-linked-trade-edit/lockedFreightRevision";
 
 const today = "2026-12-16";
 const plan = { changed: ["freight"], goodsDelta: "0.00", totalDelta: "10.00" };

@@ -5,7 +5,7 @@ export function assertLockedFreightRevision(
   changedLines: boolean,
   changingPayer: boolean,
   postingDate: string,
-  businessDate: string,
+  businessDate: string
 ) {
   if (
     postingDate !== businessDate ||
@@ -24,11 +24,7 @@ export function assertLockedFreightRevision(
 
 /** A freight-only update must leave NULL and higher-precision charges intact.
  * The normalized cost plan is evidence for arithmetic, not a full row image. */
-export function freightOnlyPatch(plan: {
-  changed: readonly string[];
-  goodsDelta: string;
-  after: { freight: string };
-}) {
+export function freightOnlyPatch(plan: { changed: readonly string[]; goodsDelta: string; after: { freight: string } }) {
   if (plan.goodsDelta !== "0.00" || plan.changed.length !== 1 || plan.changed[0] !== "freight") return undefined;
   return { freight: plan.after.freight, chargesEdited: true };
 }

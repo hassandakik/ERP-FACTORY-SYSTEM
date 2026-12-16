@@ -15,7 +15,7 @@ const props = {
 it.each(["", "2026-12-09", "2026-12-15"])("keeps the report end date '%s' when selecting the opening", (toDate) => {
   const setPeriod = vi.fn();
   render(
-    <LubumbashiManagementOpening {...props} period={{ ...props.period, fromDate: "", toDate }} setPeriod={setPeriod} />,
+    <LubumbashiManagementOpening {...props} period={{ ...props.period, fromDate: "", toDate }} setPeriod={setPeriod} />
   );
   fireEvent.click(screen.getByRole("button", { name: /Management from Dec 9/ }));
   expect(setPeriod).toHaveBeenCalledWith({ ...props.period, toDate });
