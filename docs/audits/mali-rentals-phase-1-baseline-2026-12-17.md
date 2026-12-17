@@ -347,3 +347,27 @@ Still outstanding:
 6. Complete the certified official Trial Balance evidence package and document any residual limitations.
 
 No production accounting records, vouchers, account balances or rental records were modified by these investigations. No merge or deployment was performed.
+
+
+## 16. Fresh Render logical export identified by owner
+
+Owner supplied the following Recovery-page export details:
+
+- Source production database: `dpg-d75mfh0ule4c73ctksfg-a`
+- Export filename: `2026-12-17T10:38Z.dir.tar.gz`
+- Render Recovery page displayed creation time: 2026-12-17 10:38 UTC (12:38 p.m. Beirut).
+- Owner confirmed the export was available to download by 10:56 UTC (12:56 p.m. Beirut).
+- No separate export ID was displayed in the Recovery row.
+- No exact completion timestamp was displayed.
+- The `10:38Z` filename timestamp is the export creation time, not its completion time and not a PITR restore timestamp.
+- No restore has been started or verified.
+- No paid database has been created.
+- Existing `database-copy` has not been overwritten.
+- No production accounting records have been changed.
+
+Classification: **fresh logical export reported available for download; restoreability not yet verified**. The filename is consistent with Render's documented directory-format logical export convention. The downloadable archive must be obtained and checked before claiming integrity or restore success.
+
+Render's documentation states that logical exports are compressed directory-format `.dir.tar.gz` archives, retained for seven days, and restored with PostgreSQL `pg_restore --format=directory` after extraction. Render also warns that `--clean --if-exists` drops matching objects in the target schema; therefore, restore must use a disposable isolated target with no valuable data, never production or the only existing demo copy.
+
+The cloud restore workspace reported by the owner lacks PostgreSQL 18 and sufficient persistent storage. A safe next route is to restore locally or in another already-available isolated environment that has PostgreSQL 18 client tools and sufficient disk, without provisioning a paid database. Before restore, download the archive, record its byte size and SHA-256, test archive readability with `pg_restore --list`, and verify the extracted directory structure. Do not publish the export or its connection details to GitHub.
+
