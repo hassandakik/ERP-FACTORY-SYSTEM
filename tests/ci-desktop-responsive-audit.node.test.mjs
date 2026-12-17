@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertDesktopSurface, desktopAuditSettings, outermostTableRegions } from "../scripts/lib/desktop-responsive-audit.mjs";
+import { assertDesktopSurface, desktopAuditSettings, isCanonicalWorkspaceRoute, outermostTableRegions } from "../scripts/lib/desktop-responsive-audit.mjs";
 
 test("all nine desktop emulations have distinct dimensions and are explicitly not native tests", () => {
   const settings = desktopAuditSettings({ ERP_DESKTOP_AUDIT: "emulated" });
@@ -55,4 +55,14 @@ test("desktop surface audit measures outer scroll owners without double-counting
   const nested = { name: "nested", parentElement: { closest: () => outer } };
   const sibling = { name: "sibling", parentElement: { closest: () => null } };
   assert.deepEqual(outermostTableRegions([outer, nested, sibling]), [outer, sibling]);
+});
+
+test("legacy redirects count only when their destination is canonical in the same workspace", () => {
+  const group = {
+    routes: ["/", "/inventory", "/stock?tab=items"],
+    parameterized: ["/containers/:id"],
+  };
+  assert.equal(isCanonicalWorkspaceRoute(group, "/inventory?tab=by-location"), true);
+  assert.equal(isCanonicalWorkspaceRoute(group, "/containers/42"), true);
+  assert.equal(isCanonicalWorkspaceRoute(group, "/factory/stock-entry"), false);
 });
