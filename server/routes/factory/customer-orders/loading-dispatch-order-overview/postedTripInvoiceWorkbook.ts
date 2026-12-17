@@ -135,8 +135,6 @@ export function buildPostedTripInvoiceWorkbook(
     const rows: Array<[string, number]> = [
       ["Goods Subtotal", Number(h.goods)],
       ...chargeRows.map((charge) => [charge.name + (charge.kind === "DISCOUNT" ? " (Discount)" : ""), charge.amount * (charge.kind === "DISCOUNT" ? -1 : 1)] as [string, number]),
-      ["Billable Charges", Number(h.billable)],
-      ["Discounts", -Number(h.discounts)],
       ["Grand Total / Customer Receivable (USD)", Number(h.total)],
     ];
     const labelCol = count - 1, amountCol = count;
