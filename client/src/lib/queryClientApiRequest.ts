@@ -7,7 +7,7 @@ import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFla
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
-import { offlineWritesBlocked } from "./offline/coldStartState";
+import { COLD_START_READ_ONLY_CODE, offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -34,7 +34,8 @@ export async function apiRequest(
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
   if ((SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) && changing && offlineWritesBlocked() &&
       !SIGN_IN_WRITES.includes(url)) {
-    throw offlineError("OFFLINE_COLD_START_READ_ONLY");
+    // Same status and code as the local 423 refusal, so callers can tell it apart.
+    throw Object.assign(offlineError(COLD_START_READ_ONLY_CODE), { status: 423, code: COLD_START_READ_ONLY_CODE });
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;

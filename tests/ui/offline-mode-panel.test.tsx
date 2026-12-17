@@ -4,7 +4,8 @@
  * queue and delivery functions. Approval is offered only to Admin/Developer for
  * an overridable conflict; the cloud checks both again.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -20,6 +21,7 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
 }));
 vi.mock("@/lib/offline/offlineReadCache", () => ({
   getVerifiedOfflineReadScope: () => ({ companyId: 7, userId: "u-1" }),
+  isVerifiedOfflineReadVaultUnlocked: () => true,
 }));
 vi.mock("@/lib/queryClient", () => ({
   queryClient: { getQueryData: () => ({ id: "u-1", currentRole: state.role }) },
@@ -59,7 +61,24 @@ vi.mock("@/lib/offline/browserSync", () => ({
   },
 }));
 
+import { ConfirmHost } from "@/components/ConfirmHost";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
+import { _testOnly_resetCompanyCacheScope, activateCompanyCacheScope } from "@/lib/companyCacheScope";
+import * as verifiedBatch from "@/lib/offline/saveVerifiedOfflineReadBatch";
+
+/** The panel and the confirm dialog it opens for approve and discard. */
+function renderPanel() {
+  return render(
+    <>
+      <ConfirmHost />
+      <OfflineModePanel />
+    </>,
+  );
+}
+
+async function confirmDialog() {
+  await act(async () => fireEvent.click(await screen.findByTestId("button-confirm-confirm")));
+}
 
 function record(id: string, extra: Record<string, unknown>) {
   return {
@@ -92,6 +111,10 @@ beforeEach(() => {
       conflictOverridable: true,
     }),
   ];
+  // The panel lists records only for the verified actor of the active company.
+  _testOnly_resetCompanyCacheScope();
+  activateCompanyCacheScope(7);
+  vi.spyOn(verifiedBatch, "verifiedTransactionIdentity").mockReturnValue({});
   Object.defineProperty(globalThis.navigator, "storage", {
     configurable: true,
     value: { estimate: async () => ({ usage: 2 * 1024 * 1024, quota: 100 * 1024 * 1024 }) },
@@ -100,7 +123,7 @@ beforeEach(() => {
 
 describe("Offline mode panel", () => {
   it("shows the connection, counters, statuses and the reason for a conflict", async () => {
-    render(<OfflineModePanel />);
+    renderPanel();
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     expect(screen.getByTestId("offline-mode-connection").textContent).toContain("Online");
     expect(screen.getByTestId("offline-mode-count-saved-locally").textContent).toBe("1");
@@ -113,12 +136,20 @@ describe("Offline mode panel", () => {
   });
 
   it("syncs, pauses, approves, discards and clears through the queue functions", async () => {
-    render(<OfflineModePanel />);
+    renderPanel();
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-sync-now")));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-pause")));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-approve")));
-    await act(async () => fireEvent.click(screen.getByTestId("offline-mode-discard")));
+    await confirmDialog();
+    // Saved and failed records can both be discarded; act on the conflict.
+    const conflict = defined(
+      screen.getAllByTestId("offline-mode-record").find((row) => row.textContent?.includes("aaaaaaaa")
+        && row.textContent.includes("less stock")),
+      "conflict record",
+    );
+    await act(async () => fireEvent.click(within(conflict).getByTestId("offline-mode-discard")));
+    await confirmDialog();
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-clear-synced")));
     expect(state.calls).toEqual([
       "sync",
@@ -132,7 +163,7 @@ describe("Offline mode panel", () => {
   it("offers approval only to Admin/Developer, and no sync while offline", async () => {
     state.role = "Manager";
     state.online = false;
-    render(<OfflineModePanel />);
+    renderPanel();
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     expect(screen.queryByTestId("offline-mode-approve")).toBeNull();
     expect((screen.getByTestId("offline-mode-sync-now") as HTMLButtonElement).disabled).toBe(true);

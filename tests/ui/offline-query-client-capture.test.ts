@@ -44,6 +44,10 @@ describe("apiRequest while known to be offline", () => {
     window.fetch = network as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
+    // Offline capture only takes writes for the active, server-verified company.
+    const company = await import("@/lib/companyCacheScope");
+    company.activateCompanyCacheScope(7);
+    company.rememberVerifiedServerCompanyRevision(7, "revision-1");
     queryClient.setQueryData(["/api/auth/me"], { id: "u-1" });
 
     const body = { stockItemId: 4, locationId: 2, type: "add", quantity: "3" };
@@ -54,6 +58,18 @@ describe("apiRequest while known to be offline", () => {
     expect(capture).toHaveBeenNthCalledWith(1, { id: "u-1" }, "POST", "/api/inventory/quick-adjust", body);
     expect(capture).toHaveBeenNthCalledWith(2, { id: "u-1" }, "patch", "/api/stock-items/4", {});
     expect(network.mock.calls.map(([input]) => String(input))).not.toContain("/api/inventory/quick-adjust");
+  });
+
+  it("refuses an offline write when no company is active, and captures nothing", async () => {
+    const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
+    window.fetch = network as typeof fetch;
+    const { apiRequest, queryClient } = await import("@/lib/queryClient");
+    (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
+    queryClient.setQueryData(["/api/auth/me"], { id: "u-1" });
+
+    await expect(apiRequest("POST", "/api/inventory/quick-adjust", {})).rejects.toThrow("OFFLINE_ACTOR_NOT_PREPARED");
+    expect(capture).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
   });
 
   it("sends reads, and writes while the connection is up, to the network", async () => {
