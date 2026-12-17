@@ -67,14 +67,6 @@ export async function fetchActiveContainers(
   // been installed in this database. The company-owned container list remains
   // available, with no cross-company visibility added by the fallback.
   const { conditions, hasTradeTable, standaloneGrandTotal } = await loadConditions(opts, companyIds, statusFilter);
-  if (opts.containerId) conditions.push(eq(containers.id, opts.containerId));
-
-  // A linked offload does not change the physical owner's container row.
-  // Use the same receipt lifecycle as Daybook so a suspended or reversed
-  // offload returns to Tracking without changing inventory or vouchers.
-  if (!opts.includeOffloaded && hasTradeTable && (await hasLinkedOffloadReadSchema())) {
-    conditions.push(excludeReceivedLinkedContainers(companyIds));
-  }
 
   const erpRows =
     opts.containerId !== undefined && opts.containerId < 0
@@ -184,6 +176,12 @@ export async function fetchActiveContainers(
   return [...erpRows, ...spRows];
 }
 
+/** Recheck the same ownership, trade and receipt rules inside a physical row update. */
+export async function activeContainerScope(companyId: number, containerId: number) {
+  const { conditions } = await loadConditions({ containerId }, [companyId], [...ACTIVE_STATUSES]);
+  return and(...conditions);
+}
+
 async function loadConditions(
   opts: { includeOffloaded?: boolean; containerId?: number },
   companyIds: number[],
@@ -217,6 +215,15 @@ async function loadConditions(
       : inArray(containers.companyId, companyIds),
     inArray(containers.status, statusFilter),
   ];
+  if (opts.containerId) conditions.push(eq(containers.id, opts.containerId));
+
+  // A linked offload does not change the physical owner's container row.
+  // Use the same receipt lifecycle as Daybook so a suspended or reversed
+  // offload returns to Tracking without changing inventory or vouchers.
+  if (!opts.includeOffloaded && hasTradeTable && (await hasLinkedOffloadReadSchema())) {
+    conditions.push(excludeReceivedLinkedContainers(companyIds));
+  }
+
   return { conditions, hasTradeTable, standaloneGrandTotal };
 }
 
