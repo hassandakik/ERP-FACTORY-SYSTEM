@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9076,
+    "scannedFiles": 9086,
     "perRoot": {
       "server": 4800,
-      "shared": 329,
-      "scripts": 377,
+      "shared": 330,
+      "scripts": 383,
       "migrations": 189,
-      "tests": 3378
+      "tests": 3381
     },
     "totalSites": 1526,
     "byCategory": {
@@ -8370,9 +8370,9 @@
     },
     {
       "findingId": "RSQL-0366",
-      "id": "13e95be524f25bf58b10",
+      "id": "2b0b91aaff7d8d11de33",
       "path": "server/routes/global/allDaybookCte.ts",
-      "line": 19,
+      "line": 22,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "buildCte",
@@ -8388,6 +8388,11 @@
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
         },
         {
+          "expression": "offloadTotalAmount",
+          "source": "globalDaybookFeed.ts getGlobalDaybookFeed offloadTotalAmount constant",
+          "validation": "A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input."
+        },
+        {
           "expression": "offloadWhere.join(\" AND \")",
           "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
@@ -8399,7 +8404,7 @@
         }
       ],
       "userControlled": "no",
-      "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL.",
+      "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input. / The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL. / The union takes only the fixed date expression and parameterized linked predicates from globalDaybookFeed. It uses the module-owned effective receipt SQL.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -8561,7 +8566,7 @@
       "findingId": "RSQL-0372",
       "id": "c8d5ae95c88ad8d1e554",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 192,
+      "line": 198,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8579,7 +8584,7 @@
       "findingId": "RSQL-0373",
       "id": "676d7b73f31bdf0a941c",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 193,
+      "line": 199,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8597,7 +8602,7 @@
       "findingId": "RSQL-0374",
       "id": "6f7216d779e96a555398",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 198,
+      "line": 204,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8615,7 +8620,7 @@
       "findingId": "RSQL-0375",
       "id": "06006fc9f7982cded230",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 212,
+      "line": 218,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8633,7 +8638,7 @@
       "findingId": "RSQL-0376",
       "id": "580fddd8c507df9bc56e",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 217,
+      "line": 223,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8651,7 +8656,7 @@
       "findingId": "RSQL-0377",
       "id": "82f44a5dea9f38706899",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 232,
+      "line": 238,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8669,7 +8674,7 @@
       "findingId": "RSQL-0378",
       "id": "e6decd56cc1f4900247a",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 248,
+      "line": 254,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",
@@ -8687,7 +8692,7 @@
       "findingId": "RSQL-0379",
       "id": "dbb1e0f06e96a77e7bda",
       "path": "server/routes/global/globalDaybookFeed.ts",
-      "line": 259,
+      "line": 265,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "getGlobalDaybookFeed",

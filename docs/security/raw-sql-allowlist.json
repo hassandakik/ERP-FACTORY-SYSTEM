@@ -13729,7 +13729,7 @@
       "reason": "Only low_inventory and stock_inventory are passed as literal aliases. The location ID or allowed array goes into the parameter list via add, which emits a positional placeholder."
     },
     {
-      "id": "13e95be524f25bf58b10",
+      "id": "2b0b91aaff7d8d11de33",
       "path": "server/routes/global/allDaybookCte.ts",
       "kind": "assembled-sql-text",
       "context": "buildCte",
@@ -13745,6 +13745,11 @@
           "expression": "voucherWhere.join(\" AND \")",
           "source": "globalDaybookFeed.ts buildCte arguments and linkedReceiptEffectiveSql in server/routes/global/allDaybookCte.ts (buildCte)",
           "validation": "The only caller builds the purchase predicate and COALESCE posting date from fixed expressions. Voucher, offload and linked predicates use fixed status branches, company array $1 and bind positions for dates, type and search. The lateral receipt query is module SQL."
+        },
+        {
+          "expression": "offloadTotalAmount",
+          "source": "globalDaybookFeed.ts getGlobalDaybookFeed offloadTotalAmount constant",
+          "validation": "A fixed module-level COALESCE(SUM(coi.total_value)) subquery over container_offload_items correlated on co.id. It takes no request input."
         },
         {
           "expression": "offloadWhere.join(\" AND \")",
