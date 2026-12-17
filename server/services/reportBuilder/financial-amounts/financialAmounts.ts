@@ -36,7 +36,5 @@ export function combineAmounts(values: readonly Amounts[]): Amounts {
   return totals;
 }
 export function formatAmounts(values: Amounts): FinancialValues {
-  return Object.fromEntries(
-    FINANCIAL_METRICS.map((metric) => [metric, values[metric].toFixed(2)])
-  ) as unknown as FinancialValues;
+  return Object.fromEntries(FINANCIAL_METRICS.map((metric) => [metric, values[metric].toFixed(2)])) as FinancialValues;
 }

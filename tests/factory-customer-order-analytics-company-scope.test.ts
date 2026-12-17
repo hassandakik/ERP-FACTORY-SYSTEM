@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({ session: {} as Record<string, unknown> }));
 
 vi.mock("../server/auth", () => ({
-  requireAuth: (req: any, _res: any, next: any) => {
+  requireAuth: (req: { session?: unknown }, _res: unknown, next: () => void) => {
     req.session = harness.session;
     next();
   },
@@ -23,7 +23,7 @@ import { registerFactoryAnalyticsRoutes } from "../server/routes/factory/docs-us
 
 const app = express();
 app.use(express.json());
-registerFactoryAnalyticsRoutes(app as any);
+registerFactoryAnalyticsRoutes(app);
 
 const tag = `CO-SCOPE-${process.pid}`;
 let companyA = 0;

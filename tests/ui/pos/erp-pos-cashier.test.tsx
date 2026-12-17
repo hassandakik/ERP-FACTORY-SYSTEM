@@ -13,8 +13,8 @@ import { CASH_LEDGER, pickItem, RICE, setCell, SHOP, OTHER_SHOP, SUGAR } from ".
 
 const CASHIER = { id: "u9", username: "cashier", role: "POS", fullName: "Cashier One" };
 
-function openCashierPos(assigned: unknown[], extra: (api: FakeApi) => void = () => {}) {
-  return renderPage(<POS posUser={CASHIER as never} />, {
+function openCashierPos(assigned: unknown[], extra: (api: FakeApi) => void = () => undefined) {
+  return renderPage(<POS posUser={CASHIER} />, {
     location: null,
     user: CASHIER,
     api: (api) => {

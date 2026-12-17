@@ -146,11 +146,11 @@ function registerAdvanceCashAccountRoutes(app: Express) {
             const advDate = adv.advanceDate ?? today;
             const narration = `Advance to ${workerName}: $${amount.toFixed(2)}`;
 
-            if (advVoucherMap.has(adv.id)) {
+            const voucherId = advVoucherMap.get(adv.id);
+            if (voucherId !== undefined) {
               // Patch the credit leg of the existing voucher to the new cash account.
               // Phase 22 (B), G4: an open-period edit audited in this transaction;
               // a voucher in a closed period is refused (409, reverse instead).
-              const voucherId = advVoucherMap.get(adv.id)!;
               const editContext = await assertVoucherEditableTx(tx, voucherId, { companyId });
               const entries = await tx
                 .select({ id: voucherEntries.id, creditAmount: voucherEntries.creditAmount })

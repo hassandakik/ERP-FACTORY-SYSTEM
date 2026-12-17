@@ -3,6 +3,7 @@
  * searches them, opens a transfer's voucher, and lets users who may change
  * records edit a transfer's notes.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import StockTransfers from "@/pages/sales-tools-hub/StockTransfers";
 import type { StockTransferRow } from "@/pages/sales-tools-hub/useStockTransfersState";
@@ -148,7 +149,7 @@ describe("Stock Transfers list", () => {
     fireEvent.pointerDown(screen.getByTestId("period-filter-dropdown"), { button: 0, ctrlKey: false });
     await page.user.click(await screen.findByTestId("period-preset-yesterday"));
     await waitFor(() => expect(page.api.callsTo("GET", LIST).length).toBeGreaterThan(before));
-    const query = page.api.callsTo("GET", LIST).at(-1)!.query;
+    const query = defined(page.api.callsTo("GET", LIST).at(-1), "page.api.callsTo('GET', LIST).at(-1)").query;
     expect(query.get("startDate")).toBe(query.get("endDate"));
   });
 

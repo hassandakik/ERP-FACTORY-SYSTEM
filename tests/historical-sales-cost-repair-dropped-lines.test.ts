@@ -17,6 +17,7 @@ import {
   reverseCollapsedPosIssueGroup,
 } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
+import { defined } from "@shared/defined";
 
 function canonicalPos(
   id: number,
@@ -238,7 +239,10 @@ describe("V41 dropped POS line restoration", () => {
       [original],
       [saleLine(99052, 13581, "2"), saleLine(99053, 13581, "3")]
     ).movements;
-    const evidence = activeCanonicalSaleEvidence([original, ...dropped]).get("13581:135:730")!;
+    const evidence = defined(
+      activeCanonicalSaleEvidence([original, ...dropped]).get("13581:135:730"),
+      "13581:135:730 entry"
+    );
     expect(evidence.latestNegativeRate?.toFixed(2)).toBe("168.82");
     expect(evidence.latestNegativeQuantity.toFixed(3)).toBe("5.000");
     expect(evidence.totalSignedQuantity.toFixed(3)).toBe("-5.000");

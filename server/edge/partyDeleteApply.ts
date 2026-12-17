@@ -10,12 +10,10 @@
  * Admin or Developer to approve or reject. A record already removed in the
  * cloud is left as it is; one the cloud does not have is held.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { deleteCustomerTx } from "../routes/customers/customerService";
 import { deleteSupplierTx } from "../routes/suppliers/supplierService";
@@ -27,6 +25,7 @@ import {
   type Phase9SupplierDeletePayload,
 } from "./partyDeleteEnvelope.mjs";
 import { phase9PartySnapshotTx, type PartyKind } from "./partySnapshot";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 type Context = { readonly overrideConflicts: readonly string[] };
@@ -51,7 +50,7 @@ interface Result {
 }
 
 const NOT_PERMITTED_ROLES = new Set(["View Only", "Create Only", "ERP Tester", "POS"]);
-const txOf = (client: Queryable) => drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+const txOf = (client: Queryable) => clientTransaction(client as PoolClient);
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function actorRole(client: Queryable, event: PartyDeleteEvent<unknown>): Promise<string> {

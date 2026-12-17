@@ -19,6 +19,7 @@ import { exportFileName } from "@/lib/exportFile";
 import type { WaFileWithChecked, WhatsAppPreview } from "../types";
 import { LIST_KEY } from "../utils";
 import { WhatsAppModalFileList } from "./WhatsAppModalFileList";
+import { voidAsync } from "@/lib/voidAsync";
 
 const MESSAGE_TEXTAREA = { "aria-label": "WhatsApp Message", "data-testid": "textarea-wa-message" } as const;
 
@@ -89,11 +90,11 @@ export function WhatsAppModal({
   }
 
   function handleRefresh() {
-    refetch().then(() => toast({ title: "File list refreshed" }));
+    void refetch().then(() => toast({ title: "File list refreshed" }));
   }
 
   function handleCopyMessage() {
-    navigator.clipboard.writeText(message).then(() => toast({ title: "Message copied to clipboard" }));
+    void navigator.clipboard.writeText(message).then(() => toast({ title: "Message copied to clipboard" }));
   }
 
   async function handleDownloadZip() {
@@ -232,7 +233,7 @@ export function WhatsAppModal({
                 <ExportButton
                   variant="default"
                   label={isZipDownloading ? "Building ZIP…" : "Download ZIP Package"}
-                  onClick={handleDownloadZip}
+                  onClick={voidAsync(handleDownloadZip)}
                   disabled={isZipDownloading}
                   data-testid="button-download-zip"
                 />

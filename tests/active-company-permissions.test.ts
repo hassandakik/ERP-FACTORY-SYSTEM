@@ -1,4 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+interface SelectBuilder {
+  from?: Mock<() => SelectBuilder>;
+  where?: Mock<() => Promise<Array<Record<string, unknown>>>>;
+}
 
 const harness = vi.hoisted(() => {
   const state = {
@@ -7,7 +13,7 @@ const harness = vi.hoisted(() => {
 
   const db = {
     select: vi.fn(() => {
-      const builder: any = {};
+      const builder: SelectBuilder = {};
       builder.from = vi.fn(() => builder);
       builder.where = vi.fn(async () => state.rows);
       return builder;
@@ -29,7 +35,15 @@ import {
   getActiveCompanyPermissionContext,
 } from "../server/services/security/activeCompanyPermissionContext";
 
-function request(overrides: Record<string, unknown> = {}) {
+/** The request fields the permission context reads; session ids may be absent or invalid on purpose. */
+interface RequestOverrides {
+  path?: string;
+  originalUrl?: string;
+  session?: { userId?: string; currentCompanyId?: number; factoryCompanyId?: number | null };
+  _activeCompanyPermissionContext?: Request["_activeCompanyPermissionContext"];
+}
+
+function request(overrides: RequestOverrides = {}): Request {
   return {
     path: "/api/vouchers",
     originalUrl: "/api/vouchers",
@@ -39,7 +53,7 @@ function request(overrides: Record<string, unknown> = {}) {
       factoryCompanyId: 20,
     },
     ...overrides,
-  } as any;
+  } as Request;
 }
 
 describe("Phase 33E active-company permission policy", () => {

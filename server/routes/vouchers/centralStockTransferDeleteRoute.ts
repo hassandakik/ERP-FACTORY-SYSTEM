@@ -10,6 +10,7 @@ import {
   isStockTransferVoucherType,
   StockTransferDeletionError,
 } from "../../services/stock-transfer-deletion/stockTransferDeletion";
+import { getSessionUserId } from "../../lib/requestContext";
 
 function parseVoucherId(value: unknown): number | null {
   const id = Number(value);
@@ -55,7 +56,7 @@ async function deleteStockTransfer(req: Request, res: Response, next: NextFuncti
         const entrySnapshot = await snapshotVoucherEntries(deleted.entries, tx);
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "delete",

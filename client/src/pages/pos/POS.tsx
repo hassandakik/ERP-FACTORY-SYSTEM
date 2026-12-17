@@ -1,3 +1,5 @@
+import { useDraftChanges } from "@/hooks/use-draft-changes";
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { AuthMe } from "@shared/apiTypes";
 import { InvoiceTemplate } from "./pos-components/InvoiceTemplate";
@@ -22,6 +24,40 @@ import { usePosStockReport } from "./sale/usePosStockReport";
 import { usePosSaleCheckout } from "./sale/usePosSaleCheckout";
 import { useZeroStockAlert, ZeroStockAlertDialog } from "./sale/ZeroStockAlert";
 import { PosDraftsDialog, PosStockPrintTemplate } from "./pos-components/POSDialogs";
+
+function useSaleGuard(
+  session: PosSaleSession,
+  cart: PosCart,
+  settlement: PosSettlement,
+  drafts: ReturnType<typeof usePosDrafts>,
+  status: { posted: boolean; pending: boolean }
+) {
+  const { editVoucherId, editVoucher } = session;
+  const { posted, pending } = status;
+  useUnsavedEdits(() => pending || (!posted && !editVoucherId && drafts.hasUnsavedDraft()));
+  useDraftChanges(
+    () => ({
+      rows: cart.rows,
+      notes: cart.notes,
+      date: settlement.saleDate,
+      credit: settlement.isCreditSale,
+      customer: settlement.selectedCustomerId,
+      payment: settlement.paymentAccountId,
+      type: settlement.paymentAccountType,
+    }),
+    Boolean(editVoucherId && editVoucher && !posted)
+  );
+}
+
+function useSaleStockReport(session: PosSaleSession, receipt: ReturnType<typeof usePosReceipt>) {
+  return usePosStockReport({
+    activeLocation: session.locations.active,
+    editLocationId: session.editVoucher?.locationId,
+    receiptOpen: receipt.printDialogOpen,
+    canSendWhatsApp: receipt.canSendWhatsApp,
+    stockWhatsApp: receipt.stockWhatsApp,
+  });
+}
 
 /**
  * ERP Point of Sale composition root. One read-only session (who sells, where,
@@ -50,13 +86,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
   const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory, currency });
   usePosEditHydration(session, settlement, cart, currency);
   const receipt = usePosReceipt(session, () => startNewSale());
-  const stockReport = usePosStockReport({
-    activeLocation: location.active,
-    editLocationId: editVoucher?.locationId,
-    receiptOpen: receipt.printDialogOpen,
-    canSendWhatsApp: receipt.canSendWhatsApp,
-    stockWhatsApp: receipt.stockWhatsApp,
-  });
+  const stockReport = useSaleStockReport(session, receipt);
   const checkout = usePosSaleCheckout({
     session,
     cart,
@@ -64,6 +94,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     currency,
     focusLine: grid.focusLine,
     onSaved: receipt.onSaved,
+    onQueued: () => startNewSale(),
   });
   const exports = usePosSaleExports({
     currencyCode: currency.activeCurrency,
@@ -86,6 +117,10 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
 
   const save = checkout.action;
   const sale = { posUser, editVoucherId, isSpCompany };
+  useSaleGuard(session, cart, settlement, drafts, {
+    posted: Boolean(receipt.invoiceTemplateProps.savedSale),
+    pending: save.pending,
+  });
 
   return (
     <POSSaleGate

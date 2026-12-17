@@ -9,6 +9,81 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { activationProps } from "@/lib/keyboardActivation";
 
+type ContentState = ReturnType<typeof useStockOTWContentState>;
+
+function OtwItemSummaryRow({
+  item,
+  index,
+  isExpanded,
+  onToggle,
+  costFieldsAllowed,
+  formatAmount,
+}: {
+  item: ContentState["filteredItems"][number];
+  index: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+  costFieldsAllowed: boolean;
+  formatAmount: ContentState["formatAmount"];
+}) {
+  return (
+    <TableRow
+      data-testid={`row-item-${index}`}
+      className="hover-elevate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      tabIndex={0}
+      aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
+      onClick={() => onToggle()}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onToggle();
+        }
+      }}
+    >
+      <TableCell className="ps-4">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-expanded={isExpanded}
+          aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle();
+          }}
+          data-testid={`button-expand-${index}`}
+        >
+          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+        </Button>
+      </TableCell>
+      <TableCell className="font-medium">
+        <div>{item.stockItemName}</div>
+        <div className="flex flex-wrap gap-1 mt-1">
+          {item.gradeName && (
+            <Badge variant="outline" className="text-xs" data-testid={`grade-${index}`}>
+              {item.gradeName}
+            </Badge>
+          )}
+          {item.categoryName && (
+            <Badge variant="secondary" className="text-xs" data-testid={`category-${index}`}>
+              {item.categoryName}
+            </Badge>
+          )}
+        </div>
+        <div className="text-xs text-muted-foreground mt-0.5">
+          {item.containerCount} container{item.containerCount !== 1 ? "s" : ""}
+        </div>
+      </TableCell>
+      <TableCell className="text-end font-mono font-semibold">
+        {Math.round(item.totalQuantity).toLocaleString()}
+      </TableCell>
+      {costFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
+      <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
+    </TableRow>
+  );
+}
+
 export function StockOTWContentContent({
   columnFiltersReady,
   columnCostFieldsAllowed,
@@ -39,17 +114,17 @@ export function StockOTWContentContent({
   const [saved, setSaved] = useState(() => ({ scope: ruleScope, rules: new Map<string, string | null>() }));
   if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, rules: new Map() });
   const containerRules = (itemName: string) => ({
-    encoded: saved.scope === ruleScope ? saved.rules.get(itemName) ?? null : null,
-    onChange: (encoded: string | null) => setSaved((previous) => {
-      if (previous.scope !== ruleScope) return previous;
-      const rules = new Map(previous.rules);
-      if (encoded === null) rules.delete(itemName);
-      else rules.set(itemName, encoded);
-      return { scope: ruleScope, rules };
-    }),
+    encoded: saved.scope === ruleScope ? (saved.rules.get(itemName) ?? null) : null,
+    onChange: (encoded: string | null) =>
+      setSaved((previous) => {
+        if (previous.scope !== ruleScope) return previous;
+        const rules = new Map(previous.rules);
+        if (encoded === null) rules.delete(itemName);
+        else rules.set(itemName, encoded);
+        return { scope: ruleScope, rules };
+      }),
   });
   const visible = filteredItems;
-  const originalIndexes = new Map(filteredItems.map((r, index) => [r, index]));
   return (
     <>
       {/* Desktop table — borderless card, full-width */}
@@ -67,74 +142,30 @@ export function StockOTWContentContent({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visible.map((item) => {
-              const index = originalIndexes.get(item)!;
+            {visible.map((item, index) => {
               const isExpanded = expandedItems.has(item.stockItemName);
               return (
                 <Fragment key={item.stockItemName}>
-                  <TableRow
-                    data-testid={`row-item-${index}`}
-                    className="hover-elevate cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    tabIndex={0}
-                    aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
-                    onClick={() => toggleItemExpanded(item.stockItemName)}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleItemExpanded(item.stockItemName);
-                      }
-                    }}
-                  >
-                    <TableCell className="ps-4">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-expanded={isExpanded}
-                        aria-label={`${isExpanded ? "Collapse" : "Expand"} containers for ${item.stockItemName}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleItemExpanded(item.stockItemName);
-                        }}
-                        data-testid={`button-expand-${index}`}
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-                        )}
-                      </Button>
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      <div>{item.stockItemName}</div>
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {item.gradeName && (
-                          <Badge variant="outline" className="text-xs" data-testid={`grade-${index}`}>
-                            {item.gradeName}
-                          </Badge>
-                        )}
-                        {item.categoryName && (
-                          <Badge variant="secondary" className="text-xs" data-testid={`category-${index}`}>
-                            {item.categoryName}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {item.containerCount} container{item.containerCount !== 1 ? "s" : ""}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-end font-mono font-semibold">
-                      {Math.round(item.totalQuantity).toLocaleString()}
-                    </TableCell>
-                    {columnCostFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
-                    <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
-                  </TableRow>
+                  <OtwItemSummaryRow
+                    item={item}
+                    index={index}
+                    isExpanded={isExpanded}
+                    onToggle={() => toggleItemExpanded(item.stockItemName)}
+                    costFieldsAllowed={columnCostFieldsAllowed}
+                    formatAmount={formatAmount}
+                  />
                   {isExpanded && (
                     <TableRow className="bg-muted/30">
                       <TableCell colSpan={columnCostFieldsAllowed ? 5 : 4}>
-                        <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                          costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
+                        <OtwContainerDetails
+                          item={item}
+                          itemIndex={index}
+                          formatAmount={formatAmount}
+                          ready={columnFiltersReady}
+                          costFieldsAllowed={columnCostFieldsAllowed}
+                          scope={columnFilterScope}
+                          controlledRules={containerRules(item.stockItemName)}
+                        />
                       </TableCell>
                     </TableRow>
                   )}
@@ -149,9 +180,11 @@ export function StockOTWContentContent({
               <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
-              {columnCostFieldsAllowed && <TableCell className="text-end font-mono" data-testid="text-summary-value">
-                {formatAmount(displayTotal)}
-              </TableCell>}
+              {columnCostFieldsAllowed && (
+                <TableCell className="text-end font-mono" data-testid="text-summary-value">
+                  {formatAmount(displayTotal)}
+                </TableCell>
+              )}
               <TableCell></TableCell>
             </TableRow>
           </TableFooter>
@@ -160,8 +193,7 @@ export function StockOTWContentContent({
 
       {/* Mobile cards */}
       <div className="md:hidden phone-land:block space-y-2">
-        {visible.map((item) => {
-              const index = originalIndexes.get(item)!;
+        {visible.map((item, index) => {
           const isExpanded = expandedItems.has(item.stockItemName);
           return (
             <div key={item.stockItemName} data-testid={`row-item-${index}`}>
@@ -198,7 +230,9 @@ export function StockOTWContentContent({
                     </div>
                   </div>
                   <div className="text-end shrink-0">
-                    {columnCostFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>}
+                    {columnCostFieldsAllowed && (
+                      <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>
+                    )}
                     <p className="text-xs text-muted-foreground font-mono">
                       {Math.round(item.totalQuantity).toLocaleString()} units
                     </p>
@@ -207,8 +241,15 @@ export function StockOTWContentContent({
               </div>
               {isExpanded && (
                 <div className="ms-4 mt-1">
-                  <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                    costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
+                  <OtwContainerDetails
+                    item={item}
+                    itemIndex={index}
+                    formatAmount={formatAmount}
+                    ready={columnFiltersReady}
+                    costFieldsAllowed={columnCostFieldsAllowed}
+                    scope={columnFilterScope}
+                    controlledRules={containerRules(item.stockItemName)}
+                  />
                 </div>
               )}
             </div>

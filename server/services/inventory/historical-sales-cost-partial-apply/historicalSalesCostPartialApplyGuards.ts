@@ -81,7 +81,10 @@ export async function runRowStatusCounts(client: PoolClient, runId: number): Pro
  * ready/blocked/unchanged statuses, ready rows changed and blocker-free,
  * every blocked row still carrying its blocker code.
  */
-export function rowSetIntegrityViolations(run: RunRow, counts: StatusCount[]): string[] {
+export function rowSetIntegrityViolations(
+  run: Pick<RunRow, "total_sales_rows" | "changed_rows" | "blocked_rows">,
+  counts: StatusCount[]
+): string[] {
   const violations: string[] = [];
   const by = new Map(counts.map((row) => [row.status, row]));
   for (const row of counts) {

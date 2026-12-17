@@ -17,6 +17,16 @@ function validTimestamp(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
+/** The fields needed to route and de-duplicate a message (see parseRealtimeChatEvent). */
+function isRoutableDirectMessage(message: Record<string, unknown>): message is Record<string, unknown> & DirectMessage {
+  return (
+    Number.isSafeInteger(message.id) &&
+    Number(message.id) > 0 &&
+    !!nonEmptyString(message.senderId) &&
+    !!nonEmptyString(message.receiverId)
+  );
+}
+
 /**
  * Decode only the small realtime envelope. The canonical message itself already
  * comes from a validated database row on the server, so the client only needs
@@ -27,10 +37,8 @@ export function parseRealtimeChatEvent(value: unknown): RealtimeChatEvent | null
 
   if (value.type === "message:new") {
     const message = value.message;
-    if (!isRecord(message)) return null;
-    if (!Number.isSafeInteger(message.id) || Number(message.id) <= 0) return null;
-    if (!nonEmptyString(message.senderId) || !nonEmptyString(message.receiverId)) return null;
-    return { type: "message:new", message: message as unknown as DirectMessage };
+    if (!isRecord(message) || !isRoutableDirectMessage(message)) return null;
+    return { type: "message:new", message };
   }
 
   if (value.type === "typing:update") {

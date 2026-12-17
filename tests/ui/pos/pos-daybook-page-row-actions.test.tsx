@@ -2,6 +2,7 @@
  * POS Daybook transaction rows (client/src/pages/pos/POSDaybookDaybookResultsSection.tsx):
  * per-row print / WhatsApp / hide actions, column filters, and the phone layout.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { emulateViewport } from "../viewport";
 import { DAYBOOK, daybookVoucher, openDaybook } from "./posDaybookFixtures";
@@ -22,7 +23,7 @@ describe("POS daybook rows", () => {
   });
 
   it("resends a sale's receipt on WhatsApp from its row and locks the button while sending", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const page = openDaybook({
       api: (api) =>
         api.post(
@@ -51,7 +52,7 @@ describe("POS daybook rows", () => {
     expect(other).toHaveAttribute("title", "You can only resend your own sales");
     expect(screen.queryByRole("button", { name: "Resend ST-103 on WhatsApp" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Print receipt ST-103" })).toBeNull();
-    const transfer = screen.getByText("ST-103").closest("tr")!;
+    const transfer = defined(screen.getByText("ST-103").closest("tr"), "getByText('ST-103').closest('tr')");
     expect(within(transfer).getByText("Transfer")).toBeInTheDocument();
   });
 
@@ -63,13 +64,14 @@ describe("POS daybook rows", () => {
   });
 
   it("opens the receipt PDF, and says so when the pop-up is blocked", async () => {
-    const tab = { opener: {} as unknown, location: { replace: vi.fn() } };
-    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    const replace = vi.fn();
+    const tab = { opener: {}, location: { replace: (url: string) => replace(url) } };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as Window);
     try {
       const page = openDaybook();
       await page.user.click(await screen.findByRole("button", { name: "Print receipt SV-102" }));
       expect(open).toHaveBeenCalledWith("", "_blank");
-      expect(tab.location.replace).toHaveBeenCalledWith("/api/pos/invoice/102/pdf");
+      expect(replace).toHaveBeenCalledWith("/api/pos/invoice/102/pdf");
       expect(tab.opener).toBeNull();
 
       open.mockReturnValue(null);
@@ -85,7 +87,7 @@ describe("POS daybook rows", () => {
     await page.user.click(await screen.findByRole("button", { name: "Hide SV-102" }));
     expect(screen.queryByText("SV-102")).toBeNull();
     await page.user.click(screen.getByRole("button", { name: /Show hidden/i }));
-    const row = screen.getByText("SV-102").closest("tr")!;
+    const row = defined(screen.getByText("SV-102").closest("tr"), "getByText('SV-102').closest('tr')");
     expect(row).toHaveClass("opacity-50");
     expect(screen.getByText("SV-101").closest("tr")).not.toHaveClass("opacity-50");
     const unhide = within(row).getByRole("button", { name: "Unhide SV-102" });
@@ -120,7 +122,7 @@ describe("POS daybook rows", () => {
           daybookVoucher({ id: 201, voucherNumber: "SV-201", createdAt: null, description: "   " }),
         ]),
     });
-    const row = (await screen.findByText("SV-201")).closest("tr")!;
+    const row = defined((await screen.findByText("SV-201")).closest("tr"), "...n.findByText('SV-201')).closest('tr')");
     const cells = within(row).getAllByRole("cell");
     expect(cells[0]).toHaveTextContent("—");
     expect(cells[5]).toHaveTextContent("—");
@@ -141,10 +143,13 @@ describe("POS daybook rows", () => {
             daybookVoucher({ id: 107, voucherNumber: "SV-107", description: "", locationName: "", locationId: 9 }),
           ]),
       });
-      const receipt = (await screen.findByText("SV-101")).closest("td")!;
+      const receipt = defined(
+        (await screen.findByText("SV-101")).closest("td"),
+        "...n.findByText('SV-101')).closest('td')"
+      );
       expect(receipt).toHaveTextContent("Market Shop");
       expect(receipt).toHaveTextContent("Morning sale");
-      const bare = screen.getByText("SV-107").closest("td")!;
+      const bare = defined(screen.getByText("SV-107").closest("td"), "getByText('SV-107').closest('td')");
       expect(bare).toHaveTextContent("Location 9");
       expect(bare).not.toHaveTextContent("Morning sale");
       for (const label of ["Time", "Receipt #", "Type", "Location", "Amount"]) {

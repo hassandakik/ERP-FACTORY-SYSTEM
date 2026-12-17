@@ -10,10 +10,10 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query === ERP_PHONE_LAYOUT_QUERY && viewport.phone,
     media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
   }));
 });
 

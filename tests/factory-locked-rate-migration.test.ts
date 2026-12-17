@@ -10,6 +10,7 @@ import { pool, db } from "../server/db";
 import * as schema from "../shared/schema";
 import { eq } from "drizzle-orm";
 import { FACTORY_SUPPLIER_LOCKED_RATE_BACKFILL_SQL } from "../server/services/factory/rawStockLockedRate";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "migtest_lockrate";
 
@@ -106,7 +107,7 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
       .select({ rate: schema.factorySuppliers.currentRawMaterialCostPerKgUsd })
       .from(schema.factorySuppliers)
       .where(eq(schema.factorySuppliers.id, supplier.id));
-    expect(parseFloat(after.rate as unknown as string)).toBeCloseTo(0.28, 8);
+    expect(parseFloat(after.rate as string)).toBeCloseTo(0.28, 8);
   });
 
   it("excludes soft-deleted raw-stock rows, DELETED containers, and non-positive received kg from the backfill", async () => {
@@ -203,7 +204,7 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
       .select({ rate: schema.factorySuppliers.currentRawMaterialCostPerKgUsd })
       .from(schema.factorySuppliers)
       .where(eq(schema.factorySuppliers.id, supplier.id));
-    expect(parseFloat(after.rate as unknown as string)).toBeCloseTo(0.5, 8);
+    expect(parseFloat(after.rate as string)).toBeCloseTo(0.5, 8);
   });
 
   it("never overwrites an existing non-NULL locked rate", async () => {
@@ -243,7 +244,7 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
       .select({ rate: schema.factorySuppliers.currentRawMaterialCostPerKgUsd })
       .from(schema.factorySuppliers)
       .where(eq(schema.factorySuppliers.id, supplier.id));
-    expect(parseFloat(after.rate as unknown as string)).toBeCloseTo(1.2345, 8);
+    expect(parseFloat(after.rate as string)).toBeCloseTo(1.2345, 8);
   });
 
   it("leaves a supplier with zero valid historical raw-stock rows as NULL", async () => {
@@ -290,7 +291,7 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
       .select({ rate: schema.factorySuppliers.currentRawMaterialCostPerKgUsd })
       .from(schema.factorySuppliers)
       .where(eq(schema.factorySuppliers.id, supplier.id));
-    expect(parseFloat(firstRun.rate as unknown as string)).toBeCloseTo(0.33, 8);
+    expect(parseFloat(firstRun.rate as string)).toBeCloseTo(0.33, 8);
 
     // Re-running the backfill must not throw and must not change the value.
     await expect(pool.query(FACTORY_SUPPLIER_LOCKED_RATE_BACKFILL_SQL)).resolves.toBeDefined();
@@ -299,7 +300,7 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
       .select({ rate: schema.factorySuppliers.currentRawMaterialCostPerKgUsd })
       .from(schema.factorySuppliers)
       .where(eq(schema.factorySuppliers.id, supplier.id));
-    expect(parseFloat(secondRun.rate as unknown as string)).toBeCloseTo(0.33, 8);
+    expect(parseFloat(secondRun.rate as string)).toBeCloseTo(0.33, 8);
   });
 
   it("GET /api/factory/raw-stock never returns a $0 rate merely because the backfill was skipped for this row", async () => {
@@ -348,10 +349,12 @@ describe("Migration: factory_suppliers.current_raw_material_cost_per_kg_usd", ()
 
       const res = await agent.get("/api/factory/raw-stock");
       expect(res.status).toBe(200);
-      const row = (res.body as any[]).find((r) => r.supplierName === `${prefix}_Supplier`);
+      const row = (res.body as Array<{ supplierName: string; costPerKgUsd: string }>).find(
+        (r) => r.supplierName === `${prefix}_Supplier`
+      );
       expect(row).toBeTruthy();
-      expect(parseFloat(row.costPerKgUsd)).toBeCloseTo(0.45, 4);
-      expect(parseFloat(row.costPerKgUsd)).not.toBe(0);
+      expect(parseFloat(defined(row, "row").costPerKgUsd)).toBeCloseTo(0.45, 4);
+      expect(parseFloat(defined(row, "row").costPerKgUsd)).not.toBe(0);
     } finally {
       await pool.query(
         `DELETE FROM factory_raw_stock WHERE container_id IN (SELECT id FROM factory_containers WHERE container_number LIKE $1)`,

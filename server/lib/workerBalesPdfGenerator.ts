@@ -25,6 +25,7 @@ import {
   type GroupRow,
 } from "./workerBalesPdfGeneratorHelpers";
 import { drawWorkerBalesSummary } from "./workerBalesPdfGeneratorSummary";
+import { groupBalesByWorker, summarizeBalesByWorker } from "./workerBalesByWorker";
 
 export type { BaleDetail, GroupRow } from "./workerBalesPdfGeneratorHelpers";
 
@@ -44,24 +45,10 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
     const allBales: BaleDetail[] = groups.flatMap((g) => g.bales ?? []);
 
-    const byWorker = new Map<string, BaleDetail[]>();
-    for (const b of allBales) {
-      const w = b.workerName || "Unassigned";
-      if (!byWorker.has(w)) byWorker.set(w, []);
-      byWorker.get(w)!.push(b);
-    }
+    const byWorker = groupBalesByWorker(allBales);
     const sortedWorkers = Array.from(byWorker.keys()).sort((a, b) => a.localeCompare(b, "ar"));
 
-    const summaryRows = sortedWorkers
-      .map((w) => {
-        const bales = byWorker.get(w)!;
-        return {
-          worker: w,
-          count: bales.length,
-          totalKg: bales.reduce((s, b) => plusMoney(s, b.weightKg), 0),
-        };
-      })
-      .sort((a, b) => b.count - a.count);
+    const summaryRows = summarizeBalesByWorker(sortedWorkers, byWorker);
 
     const grandBales = summaryRows.reduce((s, r) => s + r.count, 0);
     const grandKg = summaryRows.reduce((s, r) => s + r.totalKg, 0);
@@ -181,7 +168,9 @@ export async function generateWorkerBalesPdf(groups: GroupRow[], date: string, c
 
     // ── Detail rows ───────────────────────────────────────────────────────────
     for (const worker of sortedWorkers) {
-      const bales = byWorker.get(worker)!.sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+      const bales = (byWorker.get(worker) ?? []).sort((a, b) =>
+        (a.productName || "").localeCompare(b.productName || "")
+      );
       const workerBaleCount = bales.length;
       const workerTotalKg = bales.reduce((s, b) => plusMoney(s, b.weightKg), 0);
 

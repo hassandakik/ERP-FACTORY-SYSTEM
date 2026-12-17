@@ -13,6 +13,11 @@
 import type { NextFunction, Request, Response } from "express";
 import { logger } from "../lib/logger";
 
+/** requestLogger assigns the id it logs and returns as X-Request-Id. */
+interface RequestWithId extends Request {
+  requestId?: string;
+}
+
 export const SERVER_ERROR_MESSAGE = "An unexpected error occurred. Please try again.";
 const INTERNAL_KEYS = ["message", "error", "details", "detail", "stack", "sql", "cause", "hint"] as const;
 
@@ -41,7 +46,8 @@ export function serverErrorRedaction(options: { enabled?: boolean } = {}) {
     const json = res.json.bind(res);
     res.json = (body?: unknown) => {
       if (res.statusCode !== 500) return json(body);
-      const requestId = (req as unknown as { requestId?: string }).requestId;
+      const taggedRequest: RequestWithId = req;
+      const requestId = taggedRequest.requestId;
       const { body: safe, leaked } = redactServerErrorBody(body, requestId);
       if (leaked && Object.keys(leaked).length && leaked.message !== SERVER_ERROR_MESSAGE) {
         logger.error("Redacted 500 response", {

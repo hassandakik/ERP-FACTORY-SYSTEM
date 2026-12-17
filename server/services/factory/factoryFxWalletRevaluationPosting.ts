@@ -24,6 +24,7 @@ import {
   FACTORY_FX_UNEXPECTED_REPLAY,
   factoryWalletRevaluationNarration,
 } from "./factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationMessages";
+import { defined } from "@shared/defined";
 
 type FactoryFxWallet = Awaited<ReturnType<typeof loadFxAgentWallets>>[number];
 type WalletRevaluationContext = {
@@ -59,7 +60,7 @@ export function refreshWalletRevaluationsForSessionTx(
   return refreshFactoryWalletRevaluationsTx(tx, {
     companyId,
     walletId,
-    actor: { userId: session.userId!, username: session.username || "unknown" },
+    actor: { userId: defined(session.userId, "session user id"), username: session.username || "unknown" },
   });
 }
 

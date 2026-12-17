@@ -70,15 +70,16 @@ export function UsersSection({ appMode }: UsersSectionProps) {
         />
       )}
 
-      <UserManagementDrawer
-        // The drawer renders nothing until a user is selected; the assertion only
-        // satisfies the prop type while it is closed.
-        user={selectedUser!}
-        open={drawerOpen}
-        onClose={closeDrawer}
-        companies={companies}
-        onUserDeleted={closeDrawer}
-      />
+      {/* The drawer renders nothing until a user is selected. */}
+      {selectedUser && (
+        <UserManagementDrawer
+          user={selectedUser}
+          open={drawerOpen}
+          onClose={closeDrawer}
+          companies={companies}
+          onUserDeleted={closeDrawer}
+        />
+      )}
 
       <AddUserDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
     </div>

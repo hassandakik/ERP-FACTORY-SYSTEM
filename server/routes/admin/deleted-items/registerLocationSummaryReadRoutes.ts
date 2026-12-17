@@ -91,10 +91,9 @@ export function registerLocationSummaryReadRoutes(app: Express) {
 
       for (const item of allStockItems) {
         if (item.stockGroupId) {
-          if (!itemsByGroup.has(item.stockGroupId)) {
-            itemsByGroup.set(item.stockGroupId, []);
-          }
-          itemsByGroup.get(item.stockGroupId)!.push(item);
+          const groupItems = itemsByGroup.get(item.stockGroupId);
+          if (groupItems) groupItems.push(item);
+          else itemsByGroup.set(item.stockGroupId, [item]);
         } else {
           ungroupedItems.push(item);
         }

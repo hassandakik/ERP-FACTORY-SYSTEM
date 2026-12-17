@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildPosInventory, type SpMovement } from "../client/src/pages/pos/hooks/posInventory";
+import type { APIInventoryItem } from "../client/src/pages/pos/pos-components/posTypes";
 
-function inventoryItem(overrides: Record<string, unknown> = {}) {
+function inventoryItem(overrides: Partial<APIInventoryItem> = {}) {
   return {
     stockItemId: 101,
     stockItemCode: "BB04",
@@ -10,7 +11,7 @@ function inventoryItem(overrides: Record<string, unknown> = {}) {
     averageRate: "3.50",
     lastSellingPrice: null,
     ...overrides,
-  } as any;
+  } as APIInventoryItem;
 }
 
 function movement(overrides: Partial<SpMovement> = {}): SpMovement {

@@ -18,7 +18,7 @@ export function EtaCell({ container }: { container: EnrichedContainerRow }) {
     mutationFn: (eta: string | null) =>
       apiRequest("PATCH", gitTrackingPatchUrl(container.id), { eta, etaSource: eta ? "manual" : undefined }),
     onSuccess: () => {
-      invalidateApiFamily(queryClient, "/api/git/containers");
+      void invalidateApiFamily(queryClient, "/api/git/containers");
       setEditing(false);
     },
   });
@@ -234,7 +234,7 @@ export function SummaryCard({
       ? "destructive"
       : label === "Container Cost"
         ? "success"
-        : label === "Transport + Duty"
+        : ["Transport", "Duty"].includes(label)
           ? "warning"
           : label === "At Sea / OTW" || label === "In Transit"
             ? "info"

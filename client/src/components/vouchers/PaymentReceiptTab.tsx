@@ -9,6 +9,7 @@ import { PaymentReceiptHero, type PaymentReceiptTabProps } from "./PaymentReceip
 export type { PaymentReceiptTabProps } from "./PaymentReceiptHero";
 import { PaymentReceiptActionBar } from "./PaymentReceiptActionBar";
 import { submitWithoutBlankEntries } from "./submitWithoutBlankEntries";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function PaymentReceiptTab({
   form,
@@ -105,7 +106,7 @@ export function PaymentReceiptTab({
       <div className="flex-1 min-w-0">
         <Card className="voucher-form-card">
           <Form {...form}>
-            <form onSubmit={submitWithoutBlankEntries(form, onSubmit)} className="flex flex-col" noValidate>
+            <form onSubmit={voidAsync(submitWithoutBlankEntries(form, onSubmit))} className="flex flex-col" noValidate>
               {/* ── Compact header strip ── */}
               <PaymentReceiptHero
                 m={m}

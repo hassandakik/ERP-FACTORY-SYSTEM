@@ -66,7 +66,7 @@ export function ScheduledWhatsAppGroupPicker({ recipients, selectedIds, onChange
       return (await response.json()) as ScheduledGroup;
     },
     onSuccess: (saved) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/whatsapp/recipients"] });
       // An added group becomes selected for THIS message; saving the message itself is separate.
       onChange([...new Set([...selectedIds, saved.id])]);
       setManualName("");

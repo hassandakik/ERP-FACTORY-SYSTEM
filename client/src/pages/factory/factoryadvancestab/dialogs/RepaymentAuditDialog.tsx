@@ -22,6 +22,7 @@ import {
 
 import type { AuditAdvance } from "../types";
 import { RepaymentAuditSummary } from "./RepaymentAuditSummary";
+import { voidAsync } from "@/lib/voidAsync";
 function sumMissingRepayments(advances: readonly AuditAdvance[]): number {
   return advances.reduce((sum, advance) => {
     if (advance.caseType === "missing_voucher") {
@@ -116,7 +117,7 @@ export function RepaymentAuditDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => refetchAudit()}
+            onClick={voidAsync(() => refetchAudit())}
             disabled={auditLoading}
             data-testid="button-audit-refresh"
           >

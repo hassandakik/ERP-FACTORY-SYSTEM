@@ -19,6 +19,7 @@ import {
   validateRequest,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 const numberOrString = z.union([z.number(), z.string()]);
 
@@ -91,7 +92,7 @@ export function registerStockGroupArchiveRoutes(app: Express) {
         req.session.currentCompanyId,
         parseInt(locationId),
         stockGroupId !== null && stockGroupId !== undefined ? parseInt(stockGroupId) : null,
-        req.user!.id,
+        defined(req.user, "authenticated user").id,
         notes
       );
       res.json(archive);

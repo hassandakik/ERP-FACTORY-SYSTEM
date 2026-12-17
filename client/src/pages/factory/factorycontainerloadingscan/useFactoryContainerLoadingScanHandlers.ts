@@ -146,20 +146,7 @@ export function useFactoryContainerLoadingScanHandlers({
     ]
   );
 
-  const handleScan = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key !== "Enter") return;
-      event.preventDefault();
-      if (event.repeat) return;
-      // Read the live input rather than the previous React render. Consume
-      // it immediately so an extra Enter cannot replay the rejected barcode.
-      if (submitScannedCode(event.currentTarget.value)) {
-        event.currentTarget.value = "";
-        setScanCode("");
-      }
-    },
-    [setScanCode, submitScannedCode]
-  );
+  const handleScan = useHandleScan(submitScannedCode, setScanCode);
 
   const handleImportFile = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
@@ -263,6 +250,26 @@ export function useFactoryContainerLoadingScanHandlers({
     totalLines,
     totalWeight,
   };
+}
+
+function useHandleScan(
+  submitScannedCode: (code: string) => true | undefined,
+  setScanCode: React.Dispatch<React.SetStateAction<string>>
+) {
+  return useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      // Read the live input rather than the previous React render. Consume
+      // it immediately so an extra Enter cannot replay the rejected barcode.
+      if (submitScannedCode(event.currentTarget.value)) {
+        event.currentTarget.value = "";
+        setScanCode("");
+      }
+    },
+    [setScanCode, submitScannedCode]
+  );
 }
 
 /** Groups and totals of the loaded bales, derived once per order response, not on every scan-field keystroke. */

@@ -44,8 +44,9 @@ describe("decideAuthorization actor and action", () => {
   });
 
   it("refuses a blank or non-text action", () => {
-    for (const action of ["", "   ", 7 as unknown as string, undefined as unknown as string]) {
-      expect(decideAuthorization(request({ action }))).toEqual(deny("POLICY_NOT_DEFINED"));
+    const actions: unknown[] = ["", "   ", 7, undefined];
+    for (const action of actions) {
+      expect(decideAuthorization(request({ action: action as string }))).toEqual(deny("POLICY_NOT_DEFINED"));
     }
     expect(decideAuthorization(request({ action: "x" }))).toEqual(allow);
   });

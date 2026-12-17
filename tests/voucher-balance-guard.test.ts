@@ -21,6 +21,7 @@ import { normalizedLineFields } from "./helpers/normalizedVoucherLine";
 import { hasTrigger, schemaManifest } from "./helpers/schemaManifest";
 import { ENGINE_ROUNDING_NARRATION, ROUNDING_ACCOUNT_CODE } from "../server/services/accounting/engineRounding";
 import { VOUCHER_BALANCE_GUARD_TRIGGERS } from "../server/services/accounting/integrity/voucherBalanceGuard";
+import { defined } from "@shared/defined";
 
 const PREFIX = `vbg${Date.now().toString(36)}`;
 let companyId: number;
@@ -29,17 +30,17 @@ const accounts = new Map<number, { debit: number; credit: number }>();
 const stock = new Map<number, { location: number; item: number }>();
 let sequence = 0;
 
-type Q = (text: string, values?: unknown[]) => Promise<{ rows: any[] }>;
+type Q = (text: string, values?: unknown[]) => Promise<{ rows: Array<{ id: number }> }>;
 async function transaction(work: (q: Q) => Promise<unknown>) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
-    const result = await work((text, values) => client.query(text, values) as never);
+    const result = await work((text, values) => client.query<{ id: number }>(text, values));
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
     client.release();
@@ -64,7 +65,7 @@ async function voucher(
     )
   ).rows[0].id;
   if (options.stockDocument) {
-    const { location, item } = stock.get(company)!;
+    const { location, item } = defined(stock.get(company), "stock.get(company)");
     const adjustment = (
       await q(
         `INSERT INTO stock_adjustment_vouchers (voucher_id, location_id, adjustment_type) VALUES ($1, $2, 'Production') RETURNING id`,
@@ -89,7 +90,9 @@ async function voucher(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         id,
-        isDebit ? accounts.get(company)!.debit : accounts.get(company)!.credit,
+        isDebit
+          ? defined(accounts.get(company), "accounts.get(company)").debit
+          : defined(accounts.get(company), "accounts.get(company)").credit,
         debit,
         credit,
         currency ?? null,

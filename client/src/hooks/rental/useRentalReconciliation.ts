@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -49,30 +50,30 @@ function postedMovement(statement: LedgerStatement | undefined, side: "debit" | 
   );
 }
 
+async function fetchLedgerStatement(accountId: number, failure: string, query = ""): Promise<LedgerStatement> {
+  const response = await fetch("/api/accounts/ledger/" + accountId + "/transactions" + query, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error(failure);
+  return response.json();
+}
 
-export function useRentalReconciliation({ payments, companyId, isLoading, isError = false }: {
+export function useRentalReconciliation({
+  payments,
+  companyId,
+  isLoading,
+  isError = false,
+}: {
   payments: ReconciliationPayment[];
   companyId: number | undefined;
   isLoading: boolean;
   isError?: boolean;
 }): ReconciliationSnapshot {
-  const {
-    data: accounts,
-    isError: accountsError,
-    isLoading: accountsLoading,
-  } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
-    enabled: !!companyId,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load Accounts list");
-      return response.json();
-    },
-  });
+  const { data: accounts, isError: accountsError, isLoading: accountsLoading } = useReconciliationAccounts(companyId);
 
   const { withdrawal, deposits, ali, cashbox, cashboxAmbiguous } = resolveHistoricalRentalLedgerAccounts(
     companyId,
-    accountsError ? [] : accounts ?? []
+    accountsError ? [] : (accounts ?? [])
   );
 
   const {
@@ -82,14 +83,12 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", withdrawal?.id, "transactions", HISTORICAL_RENT_CUTOFF, companyId],
     enabled: !!companyId && !!withdrawal,
-    queryFn: async () => {
-      const response = await fetch(
-        "/api/accounts/ledger/" + withdrawal!.id + "/transactions?endDate=" + HISTORICAL_RENT_CUTOFF,
-        { credentials: "include" }
-      );
-      if (!response.ok) throw new Error("Cannot load HP Rental Withdrawal statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(
+        defined(withdrawal, "rent withdrawal account").id,
+        "Cannot load HP Rental Withdrawal statement",
+        "?endDate=" + HISTORICAL_RENT_CUTOFF
+      ),
   });
   const {
     data: depositsStatement,
@@ -98,13 +97,8 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", deposits?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!deposits,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + deposits!.id + "/transactions", {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("Cannot load Tenant Deposits statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(defined(deposits, "rent deposits account").id, "Cannot load Tenant Deposits statement"),
   });
   const {
     data: aliStatement,
@@ -113,11 +107,8 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", ali?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!ali,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + ali!.id + "/transactions", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load ALI KOLWEZI RENT CASH statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(defined(ali, "ALI rent cash account").id, "Cannot load ALI KOLWEZI RENT CASH statement"),
   });
 
   const {
@@ -127,11 +118,11 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   } = useQuery<LedgerStatement>({
     queryKey: ["/api/accounts/ledger", cashbox?.id, "transactions", "all", companyId],
     enabled: !!companyId && !!cashbox,
-    queryFn: async () => {
-      const response = await fetch("/api/accounts/ledger/" + cashbox!.id + "/transactions", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load Properties Rent Cashbox statement");
-      return response.json();
-    },
+    queryFn: async () =>
+      fetchLedgerStatement(
+        defined(cashbox, "rent cashbox account").id,
+        "Cannot load Properties Rent Cashbox statement"
+      ),
   });
 
   const totals = useMemo(() => receiptTotals(payments), [payments]);
@@ -150,9 +141,13 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
   const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
   const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
   const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
-  const cashboxAmount = accountsError || !accounts || cashboxAmbiguous || cashboxError
-    ? null
-    : cashbox ? postedMovement(cashboxStatement, "debit") : 0;
+  const isCashboxUnavailable = () =>
+    accountsError || !accounts || cashboxAmbiguous || cashboxError
+      ? null
+      : cashbox
+        ? postedMovement(cashboxStatement, "debit")
+        : 0;
+  const cashboxAmount = isCashboxUnavailable();
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(
@@ -165,18 +160,19 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     accountSum !== null && bridge.reconciledTotal !== null ? accountSum - bridge.reconciledTotal : null;
   const mixedCurrency = payments.some((row) => row.currency && row.currency.toUpperCase() !== "USD");
   const loading = isLoading || accountsLoading || withdrawalLoading || depositsLoading || aliLoading || cashboxLoading;
-  const unavailable =
-    isError ||
-    accountsError ||
-    withdrawalError ||
-    depositsError ||
-    aliError ||
-    cashboxError ||
-    cashboxAmbiguous ||
-    !withdrawal ||
-    !deposits ||
-    !ali ||
-    mixedCurrency;
+  const unavailable = buildUnavailable({
+    isError,
+    accountsError,
+    withdrawalError,
+    depositsError,
+    aliError,
+    cashboxError,
+    cashboxAmbiguous,
+    withdrawal,
+    deposits,
+    ali,
+    mixedCurrency,
+  });
   const verified = !loading && !unavailable && difference === 0;
 
   return {
@@ -194,4 +190,50 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     reconciled: bridge.reconciledTotal,
     difference,
   };
+}
+
+function buildUnavailable({
+  isError,
+  accountsError,
+  withdrawalError,
+  depositsError,
+  aliError,
+  cashboxError,
+  cashboxAmbiguous,
+  withdrawal,
+  deposits,
+  ali,
+  mixedCurrency,
+}: {
+  isError: boolean;
+  accountsError: boolean;
+  withdrawalError: boolean;
+  depositsError: boolean;
+  aliError: boolean;
+  cashboxError: boolean;
+  cashboxAmbiguous: boolean;
+  withdrawal: LedgerAccount | undefined;
+  deposits: LedgerAccount | undefined;
+  ali: LedgerAccount | undefined;
+  mixedCurrency: boolean;
+}) {
+  return (
+    [isError, accountsError, withdrawalError, depositsError, aliError, cashboxError].some(Boolean) ||
+    cashboxAmbiguous ||
+    !withdrawal ||
+    !deposits ||
+    !ali ||
+    mixedCurrency
+  );
+}
+function useReconciliationAccounts(companyId: number | undefined) {
+  return useQuery<LedgerAccount[]>({
+    queryKey: ["/api/accounts/all-ledger", { companyId, purpose: "properties-cash-reconciliation" }],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const response = await fetch("/api/accounts/all-ledger", { credentials: "include" });
+      if (!response.ok) throw new Error("Cannot load Accounts list");
+      return response.json();
+    },
+  });
 }

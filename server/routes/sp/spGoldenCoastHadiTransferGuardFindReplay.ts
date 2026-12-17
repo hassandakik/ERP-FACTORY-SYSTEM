@@ -26,7 +26,10 @@ import {
  * payments, because both consume the same pool of HADI-held Golden Coast sale
  * proceeds. Phase 10 direct GC payment intentionally does not reduce this pool.
  */
-export async function trackedHadiSalesCash(tx: DatabaseTransaction, companyId: number): Promise<Decimal> {
+export async function trackedHadiSalesCash(
+  tx: Pick<DatabaseTransaction, "execute">,
+  companyId: number
+): Promise<Decimal> {
   await assertTransactionCompanyScope(tx, companyId);
   const result = await tx.execute(sql`
     SELECT GREATEST(
@@ -79,7 +82,7 @@ function entryMatchesCashTarget(
 }
 
 export async function findReplay(
-  tx: DatabaseTransaction,
+  tx: Pick<DatabaseTransaction, "select" | "execute">,
   pair: CompanyPair,
   transfer: GoldenCoastPhase7TransferInput,
   accounts: GoldenCoastPhase7RoleAccounts,

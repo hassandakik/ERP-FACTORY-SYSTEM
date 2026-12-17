@@ -28,21 +28,24 @@ function json(body: unknown, status = 200): Response {
 beforeEach(() => {
   vi.resetModules();
   capture.mockClear();
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: unknown }).__csrfFetchPatched;
 });
 
 afterEach(async () => {
   (await import("@/lib/offline/connectivityState")).setKnownOffline(false);
   window.fetch = realFetch;
-  delete (window as any).__csrfFetchPatched;
+  delete (window as Window & { __csrfFetchPatched?: unknown }).__csrfFetchPatched;
   vi.restoreAllMocks();
 });
 
 describe("apiRequest while known to be offline", () => {
   it("hands writes to the offline capture with the signed-in user, and sends nothing", async () => {
-    const network = vi.fn(async () => json({ ok: true }));
-    window.fetch = network as unknown as typeof fetch;
+    const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
+    window.fetch = network as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
+    const scope = await import("@/lib/companyCacheScope");
+    scope.activateCompanyCacheScope(7);
+    scope.rememberVerifiedServerCompanyRevision(7, "test-version");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
     queryClient.setQueryData(["/api/auth/me"], { id: "u-1" });
 
@@ -58,7 +61,7 @@ describe("apiRequest while known to be offline", () => {
 
   it("sends reads, and writes while the connection is up, to the network", async () => {
     const network = vi.fn(async () => json({ ok: true }));
-    window.fetch = network as unknown as typeof fetch;
+    window.fetch = network as typeof fetch;
     const { apiRequest } = await import("@/lib/queryClient");
     const connectivity = await import("@/lib/offline/connectivityState");
 

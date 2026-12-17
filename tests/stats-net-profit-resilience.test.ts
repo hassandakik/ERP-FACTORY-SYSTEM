@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request } from "express";
+import type { RequestDouble } from "./helpers/routeCapture";
 
 type FakeResponse = EventEmitter & {
   statusCode: number;
@@ -31,10 +32,11 @@ function response(): FakeResponse {
 }
 
 function request(companyId?: number, toDate = "2026-01-01") {
-  return {
+  const req: RequestDouble = {
     session: { currentCompanyId: companyId },
     query: { toDate },
-  } as unknown as Request;
+  };
+  return req as Request;
 }
 
 async function registeredMiddleware() {
@@ -44,7 +46,7 @@ async function registeredMiddleware() {
     get: (_path: string, callback: unknown) => {
       handler = callback;
     },
-  } as unknown as Parameters<typeof registerStatsNetProfitResilience>[0];
+  } as Parameters<typeof registerStatsNetProfitResilience>[0];
   registerStatsNetProfitResilience(app);
   return handler as (req: Request, res: FakeResponse, next: (error?: unknown) => void) => Promise<void>;
 }

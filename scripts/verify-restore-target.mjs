@@ -78,10 +78,14 @@ async function main() {
     console.log(JSON.stringify({ok:result.ok,targetDatabase:result.targetDatabase,publicObjectCount:result.tableCount,errors:result.errors},null,2));
     if(!result.ok) process.exitCode=1;
   } catch(error) {
-    await client.query("ROLLBACK").catch(()=>{});
+    await client.query("ROLLBACK").catch(()=>{
+      // ROLLBACK fails only if the connection is gone; the original error is rethrown.
+    });
     throw error;
   } finally {
-    await client.end().catch(()=>{});
+    await client.end().catch(()=>{
+      // Disconnect errors do not change the verification result.
+    });
   }
 }
 if(process.argv[1] && process.argv[1].endsWith("verify-restore-target.mjs")) {

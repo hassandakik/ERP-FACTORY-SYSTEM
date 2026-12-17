@@ -20,14 +20,16 @@ export function useContainerListViewState({
 
   // Group containers by supplier
   const groups: { supplierKey: string; supplierName: string; containers: ContainerWithSupplier[] }[] = [];
-  const seenKeys = new Map<string, number>();
+  const groupByKey = new Map<string, (typeof groups)[number]>();
   for (const c of filteredContainers || []) {
     const key = c.supplierName || "__none__";
-    if (!seenKeys.has(key)) {
-      seenKeys.set(key, groups.length);
-      groups.push({ supplierKey: key, supplierName: c.supplierName || "No Supplier", containers: [] });
+    let group = groupByKey.get(key);
+    if (!group) {
+      group = { supplierKey: key, supplierName: c.supplierName || "No Supplier", containers: [] };
+      groupByKey.set(key, group);
+      groups.push(group);
     }
-    groups[seenKeys.get(key)!].containers.push(c);
+    group.containers.push(c);
   }
   return { recordChanges, recordChangeReason, toggleSupplier, groups };
 }

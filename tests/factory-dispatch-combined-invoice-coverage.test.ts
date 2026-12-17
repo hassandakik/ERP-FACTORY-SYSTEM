@@ -22,6 +22,7 @@ import {
   postedTrip,
 } from "./helpers/dispatchFlowFixture";
 import { buildLiveCanonicalInvoiceDocument } from "../server/services/invoice-document/factoryInvoiceDocumentSource";
+import { defined } from "@shared/defined";
 
 const reason = "Supervisor reviewed every truck and its charges";
 const invoiceBase = (orderId: number) => `${dispatchBase(orderId)}/combined-invoice`;
@@ -277,7 +278,7 @@ describe("combined dispatch invoice", () => {
         const preview = await financialPreview(w, orderId, dispatchId);
         const posted = await finalizeTrip(w, orderId, dispatchId, {
           confirm: true,
-          sourceFingerprint: preview.source!.sourceFingerprint,
+          sourceFingerprint: defined(preview.source, "preview.source").sourceFingerprint,
           chargeFingerprint: preview.chargeFingerprint,
         });
         expect(posted.status, posted.text).toBe(200);
@@ -314,16 +315,16 @@ describe("combined dispatch invoice", () => {
       // The trucks already debited the customer; the one invoice adds no second receivable.
       expect(await receivable()).toEqual(before);
 
-      const document = await buildLiveCanonicalInvoiceDocument(orderId, w.companyId);
+      const document = defined(await buildLiveCanonicalInvoiceDocument(orderId, w.companyId), "document");
       // 12.15 + 23.10 billable, less the 3.05 discount; the internal haulage is not billed.
-      expect(document!.charges.filter((charge) => charge.name.startsWith("Dispatch charges"))).toEqual([
+      expect(document.charges.filter((charge) => charge.name.startsWith("Dispatch charges"))).toEqual([
         expect.objectContaining({
           name: "Dispatch charges (all trips, net of discounts)",
           amount: 32.2,
           chargeType: "OTHER",
         }),
       ]);
-      expect(document!.dispatchTrips).toHaveLength(2);
+      expect(document.dispatchTrips).toHaveLength(2);
 
       const invoiceDetail = await w.agent.get(`/api/factory/customer-orders/${orderId}`);
       expect(invoiceDetail.status, invoiceDetail.text).toBe(200);

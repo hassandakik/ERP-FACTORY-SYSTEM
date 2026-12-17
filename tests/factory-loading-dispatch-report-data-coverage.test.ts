@@ -16,6 +16,7 @@ import {
 } from "../server/routes/factory/customer-orders/loading-dispatch-report/loadingDispatchReportData";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closedTrip, createTrip, loadingWithBales, scan } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 async function refusal(promise: Promise<unknown>) {
   const error = await promise.then(
@@ -164,9 +165,9 @@ describe("dispatch reports", () => {
         companyId: w.companyId,
         orderId,
         dispatchId,
-        closureId: Number(report.closure!.id),
+        closureId: Number(defined(report.closure, "report.closure").id),
       });
-      expect(byId.closure!.id).toBe(report.closure!.id);
+      expect(defined(byId.closure, "byId.closure").id).toBe(defined(report.closure, "report.closure").id);
     }));
 
   it("discloses an older closure without saved truck metadata or manifest", () =>
@@ -178,7 +179,10 @@ describe("dispatch reports", () => {
       const report = await loadFactoryDispatchReport({ companyId: w.companyId, orderId, dispatchId });
       expect(report.manifestAvailable).toBe(false);
       expect(report.scans).toEqual([]);
-      expect(report.trip).toMatchObject({ status: "CLOSED", closedByUsername: report.closure!.closedByUsername });
+      expect(report.trip).toMatchObject({
+        status: "CLOSED",
+        closedByUsername: defined(report.closure, "report.closure").closedByUsername,
+      });
       expect(report.loading.containerNumber).toBe("LIVE-NOW");
       expect(report.notices).toEqual([
         "This closure predates saved truck metadata. Current truck details may have changed.",

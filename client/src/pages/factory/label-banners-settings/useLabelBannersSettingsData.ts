@@ -47,8 +47,8 @@ export function useLabelBannersSettingsData() {
   const colors: ColorRow[] = Array.isArray(rawColors) ? rawColors : [];
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/label-design-colors"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/label-banners"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/label-design-colors"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/label-banners"] });
   };
 
   // ── Upload banner image ─────────────────────────────────────────────────────

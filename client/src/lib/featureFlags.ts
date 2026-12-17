@@ -9,7 +9,8 @@
  *   false – Offline system is completely disabled. No background polling,
  *            no IndexedDB access, no UI indicators. Best for performance.
  */
-export const OFFLINE_MODE_ENABLED = false;
+// Full offline mode is opt-in for an explicitly isolated test build.
+export const OFFLINE_MODE_ENABLED = import.meta.env.VITE_OFFLINE_MODE_ENABLED === "1";
 
 // Narrow, independently reversible rollout. The wider offline stack stays off.
 export const OFFLINE_POS_CASH_ENABLED = import.meta.env.VITE_OFFLINE_POS_CASH_ENABLED === "1";

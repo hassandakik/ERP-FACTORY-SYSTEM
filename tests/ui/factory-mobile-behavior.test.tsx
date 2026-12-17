@@ -38,8 +38,6 @@ vi.mock("wouter", () => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock("@/contexts/CompanyContext", () => ({
-  // No provider role: the shared change-access helper leaves controls as they are.
-  useOptionalCompany: () => null,
   useCompany: () => ({ selectedCompany: { id: 1, name: "Factory Co" }, companies: [], isLoading: false }),
   useOptionalCompany: () => ({ selectedCompany: { id: 1, name: "Factory Co" }, companies: [], isLoading: false }),
   CompanyProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -173,8 +171,8 @@ describe("Factory phone interactions", () => {
       expect(screen.getByRole("tablist").scrollLeft).toBe(520 - 300 + 300 / 8);
     } finally {
       spy.mockRestore();
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     }
   });
 });

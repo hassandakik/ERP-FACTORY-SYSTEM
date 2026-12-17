@@ -12,8 +12,12 @@ export function buildRangePrintRows(
 ) {
   const lookup = new Map<number, Map<string, string>>();
   for (const r of attendance) {
-    if (!lookup.has(r.workerId)) lookup.set(r.workerId, new Map());
-    lookup.get(r.workerId)!.set(r.attendanceDate, r.status);
+    let byDate = lookup.get(r.workerId);
+    if (!byDate) {
+      byDate = new Map();
+      lookup.set(r.workerId, byDate);
+    }
+    byDate.set(r.attendanceDate, r.status);
   }
 
   const titleLabel = lang === "ar" ? "كشف الحضور" : "Attendance Sheet";

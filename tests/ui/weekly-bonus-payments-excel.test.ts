@@ -3,6 +3,7 @@
  * reviewed worker/week and a Worker Totals sheet that keeps approved-unpaid,
  * paid and reversed amounts apart.
  */
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
@@ -50,11 +51,17 @@ describe("weekly bonus payments workbook", () => {
     const totals = book.getWorksheet("Worker Totals");
     expect(totals).toBeDefined();
     const values: string[][] = [];
-    totals!.eachRow((sheetRow) =>
+    defined(totals, "totals").eachRow((sheetRow) =>
       values.push((sheetRow.values as unknown[]).slice(1).map((value) => String(value ?? "")))
     );
-    const header = values.find((line) => line[0] === "Worker")!;
-    const ali = values.find((line) => line[0] === "Ali")!;
+    const header = defined(
+      values.find((line) => line[0] === "Worker"),
+      "....find((line) => line[0] === 'Worker')"
+    );
+    const ali = defined(
+      values.find((line) => line[0] === "Ali"),
+      "values.find((line) => line[0] === 'Ali')"
+    );
     const cell = (name: string) => Number(ali[header.indexOf(name)]);
     expect(cell("Reviewed Weeks")).toBe(3);
     expect(cell("Approved & Unpaid USD")).toBe(25);

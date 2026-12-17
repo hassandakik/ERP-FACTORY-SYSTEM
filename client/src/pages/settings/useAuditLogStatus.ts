@@ -35,8 +35,8 @@ export function useAuditLogStatus(
     setPage(1);
   };
 
-  const errorStatus = (error as unknown as (Error | null) & { status: unknown })?.status;
-  const errorCode = (error as unknown as (Error | null) & { code: unknown })?.code;
+  const errorStatus = error && "status" in error ? error.status : undefined;
+  const errorCode = error && "code" in error ? error.code : undefined;
   const isPermissionError =
     errorStatus === 403 ||
     String(error?.message || "")

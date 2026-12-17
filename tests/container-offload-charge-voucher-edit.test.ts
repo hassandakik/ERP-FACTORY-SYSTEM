@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "offchgedit";
 let ctx: TestContext;
@@ -172,8 +173,14 @@ describe("editing an offload charge voucher", () => {
 
     // Edit the transport voucher from the Payment form: 30 → 15.
     const transport = await chargeVoucher("TRANS", containerNumber);
-    const expense = transport.entries.find((entry) => Number(entry.debit_amount) > 0)!;
-    const payee = transport.entries.find((entry) => Number(entry.credit_amount) > 0)!;
+    const expense = defined(
+      transport.entries.find((entry) => Number(entry.debit_amount) > 0),
+      "transport.entries entry with Number(debit_amount) > 0"
+    );
+    const payee = defined(
+      transport.entries.find((entry) => Number(entry.credit_amount) > 0),
+      "transport.entries entry with Number(credit_amount) > 0"
+    );
     const transportEdit = await agent.patch(`/api/vouchers/${transport.id}/payment-receipt`).send({
       voucherType: "Payment",
       voucherDate: transport.voucher_date,

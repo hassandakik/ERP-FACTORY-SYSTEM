@@ -64,7 +64,7 @@ describe("permission map cache", () => {
 
   it("does not keep a load that was in flight when the cache was invalidated", async () => {
     const cache = createPermissionMapCache({ ttlMs: 20_000 });
-    let release: (rows: never[]) => void = () => {};
+    let release: (rows: never[]) => void = () => undefined;
     let calls = 0;
     const slow = () => {
       calls += 1;

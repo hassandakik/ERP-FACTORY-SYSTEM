@@ -6,7 +6,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProductImage, RetailImage } from "@/pages/retail/RetailProductImage";
 import { RetailItemImage } from "@/pages/pos/RetailScanFeedback";
-import type { RetailProduct } from "@/pages/retail/retailInventoryTypes";
+import type { RetailProduct, RetailVariant } from "@/pages/retail/retailInventoryTypes";
+
+const noVariants: RetailVariant[] = [];
 
 const expectLazyThumbnail = (img: HTMLElement, id: number) => {
   expect(img.getAttribute("loading")).toBe("lazy");
@@ -20,7 +22,7 @@ describe("Retail catalog photos", () => {
       <>
         <RetailImage src="/api/retail/media/1" alt="Inventory photo" />
         <ProductImage
-          product={{ name: "Tee", imageUrls: ["/api/retail/media/2"], variants: [] } as unknown as RetailProduct}
+          product={{ name: "Tee", imageUrls: ["/api/retail/media/2"], variants: noVariants } as RetailProduct}
         />
         <RetailItemImage item={{ name: "POS tee", imageUrls: ["/api/retail/media/3"] }} />
       </>

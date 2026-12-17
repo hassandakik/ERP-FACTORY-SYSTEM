@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
 import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
+
+/** The confirmation also reports the voucher it posted (the declared type names only the operation). */
+type ConfirmedSackIntake = Awaited<ReturnType<typeof confirmSackIntake>> & { voucherId: number | null };
 import { db } from "../server/db";
 import {
   saveSackIntakeDraft,
@@ -139,10 +142,10 @@ describe("Retail Sack Management intake lifecycle", () => {
       await expect(
         confirmSackIntake(w.companyId, draft.operationId, actor, { expectedVersion: 1, confirmNewPayable: true })
       ).rejects.toThrow(/changed/);
-      const confirmed = await confirmSackIntake(w.companyId, draft.operationId, actor, {
+      const confirmed = (await confirmSackIntake(w.companyId, draft.operationId, actor, {
         expectedVersion: 0,
         confirmNewPayable: true,
-      });
+      })) as ConfirmedSackIntake;
       expect(confirmed).toMatchObject({
         operationId: draft.operationId,
         status: "pending",

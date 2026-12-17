@@ -11,6 +11,8 @@ vi.mock("../server/db", () => ({ db: {} }));
 import { daybookAmountUsd } from "../server/lib/money";
 import { writeDaybookEntry } from "../server/routes/factory/helpers/_helpers";
 
+type DaybookTx = Parameters<typeof writeDaybookEntry>[0];
+
 describe("daybook USD amounts", () => {
   it("converts at the exact product, rounded half away from zero", () => {
     expect(daybookAmountUsd("EUR", 1.13, 1.5, undefined)).toBe("1.70");
@@ -29,15 +31,16 @@ describe("daybook USD amounts", () => {
 
   it("writes the exact USD amount from writeDaybookEntry", async () => {
     const rows: Array<Record<string, unknown>> = [];
-    const tx = {
-      insert: () => ({
+    const txDouble: Pick<DaybookTx, "insert"> = {
+      insert: vi.fn().mockImplementation(() => ({
         values: (row: Record<string, unknown>) => {
           rows.push(row);
           return { returning: async () => [{ id: 1 }] };
         },
-      }),
+      })),
     };
-    await writeDaybookEntry(tx as never, {
+    const tx = txDouble as DaybookTx;
+    await writeDaybookEntry(tx, {
       companyId: 7,
       txDate: "2026-01-01",
       txType: "FREIGHT",

@@ -6,8 +6,19 @@ import {
   isCreateOnlyWriteBlocked,
 } from "../server/services/security/createOnlyWritePolicy";
 import { refuseInactiveCreateOnlyAssignment } from "../server/services/security/createOnlyActivation";
-import { evaluateAccessControl, ACCESS_CONTROL_ACTIONS, ACCESS_CONTROL_RESOURCES } from "../shared/accessControlV2";
+import {
+  evaluateAccessControl,
+  ACCESS_CONTROL_ACTIONS,
+  ACCESS_CONTROL_RESOURCES,
+  type AccessControlAction,
+  type AccessControlResource,
+} from "../shared/accessControlV2";
 import { functionDefinition, tableRowLevelSecurity } from "./helpers/schemaManifest";
+
+const RESOURCES: readonly string[] = ACCESS_CONTROL_RESOURCES;
+const ACTIONS: readonly string[] = ACCESS_CONTROL_ACTIONS;
+const isResource = (value: string): value is AccessControlResource => RESOURCES.includes(value);
+const isAction = (value: string): value is AccessControlAction => ACTIONS.includes(value);
 
 const root = process.cwd();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/route-manifest.json"), "utf8")) as {
@@ -57,13 +68,15 @@ describe("Phase 7 deny-by-default inventory and data integrity release contract"
       expect(candidate.status, signature).toBe("candidate");
       expect(ACCESS_CONTROL_RESOURCES, signature).toContain(candidate.resource);
       expect(ACCESS_CONTROL_ACTIONS, signature).toContain(candidate.action);
+      const { resource, action } = candidate;
+      if (!isResource(resource) || !isAction(action)) throw new Error(`${signature}: unknown resource or action`);
       expect(
         evaluateAccessControl({
           role: "Create Only",
           companyId: 7,
           isAssignedToCompany: true,
-          resource: candidate.resource as never,
-          action: candidate.action as never,
+          resource,
+          action,
           routeVerified: false,
         }).allowed,
         signature

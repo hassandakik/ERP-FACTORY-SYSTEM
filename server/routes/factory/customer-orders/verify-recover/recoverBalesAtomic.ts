@@ -196,14 +196,13 @@ export async function autoRecoverBalesAtomically(input: {
   scannerName: string | null;
 }) {
   const before = await loadOrderBeforeLock(input.companyId, input.orderId);
-  if (!before.proformaIdUsed) {
-    throw new RecoverBalesError("Auto-recover requires a proforma to be linked on this order");
-  }
+  const linkedProformaId = before.proformaIdUsed;
+  if (!linkedProformaId) throw new RecoverBalesError("Auto-recover requires a proforma to be linked on this order");
 
   return db.transaction(async (tx) => {
     await acquireProformaCapacityTransactionLock(tx, {
       companyId: input.companyId,
-      proformaId: before.proformaIdUsed!,
+      proformaId: linkedProformaId,
     });
 
     const [lockedOrder] = await tx

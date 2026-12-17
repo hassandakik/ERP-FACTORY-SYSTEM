@@ -1,4 +1,5 @@
 // Extracted from ./useEditMixBatchDialogState.ts
+import { defined } from "@shared/defined";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -48,7 +49,7 @@ export function useEditMixBatchMutations(
 ) {
   const availableSuppliers = supplierStock?.filter(
     (s) =>
-      s.supplierId !== null && !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId!)
+      s.supplierId !== null && !selectedSources.some((sel) => sel.type === "supplier" && sel.sourceId === s.supplierId)
   );
 
   const availableBatchesForSource = existingBatches?.filter((b) => {
@@ -105,7 +106,7 @@ export function useEditMixBatchMutations(
       if (sourcesChanged && (!sourceReview?.allowed || !sourceReview.reviewHash)) {
         throw new Error("Review and approve the proposed material changes before saving.");
       }
-      const res = await fetch(`/api/factory/mix-batches/${batch!.id}`, {
+      const res = await fetch(`/api/factory/mix-batches/${defined(batch, "mix batch").id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -117,7 +118,7 @@ export function useEditMixBatchMutations(
             ? {
                 ...sourcePayload(),
                 sourceEditReason,
-                sourceEditReviewHash: sourceReview!.reviewHash,
+                sourceEditReviewHash: sourceReview?.reviewHash,
                 confirmSourceEdit: true,
               }
             : {}),
@@ -130,9 +131,9 @@ export function useEditMixBatchMutations(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batch?.id, "sources"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path, batch?.id, "sources"] });
       setSourceReview(null);
       onOpenChange(false);
       toast({
@@ -142,8 +143,8 @@ export function useEditMixBatchMutations(
     },
     onError: (err: ClientErrorLike) => {
       setSourceReview(null);
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
       toast({ title: "Edit rejected", description: err.message, variant: "destructive" });
     },
   });

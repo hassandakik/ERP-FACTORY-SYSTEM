@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VoucherEditDialogContent, type VoucherEditDialogProps } from "./VoucherEditDialogContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function VoucherEditDialog({
   open,
@@ -35,7 +36,7 @@ export function VoucherEditDialog({
         </DialogHeader>
         {voucherToEdit && !entriesLoading && (
           <Form {...editForm}>
-            <form onSubmit={editForm.handleSubmit(handleSaveEdit)} className="space-y-4" noValidate>
+            <form onSubmit={voidAsync(editForm.handleSubmit(handleSaveEdit))} className="space-y-4" noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Voucher Number</p>

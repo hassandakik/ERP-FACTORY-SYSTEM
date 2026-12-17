@@ -91,7 +91,7 @@ describe("renderPage", () => {
     expect(screen.getByTestId("language")).toHaveTextContent("fr");
     expect(screen.getByTestId("mode")).toHaveTextContent("factory");
     expect(screen.getByTestId("route")).toHaveTextContent("42?tab=open");
-    await waitFor(() => expect(screen.getByTestId("currency")).toHaveTextContent(/^CFA .*6[\s,. ]?000/));
+    await waitFor(() => expect(screen.getByTestId("currency")).toHaveTextContent(/^CFA .*6[\s,.\u202f]?000/));
     expect(screen.getByTestId("can")).toHaveTextContent("false");
   });
 

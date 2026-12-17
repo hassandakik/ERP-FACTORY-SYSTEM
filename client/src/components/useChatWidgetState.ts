@@ -20,6 +20,7 @@ import {
   DataQueryResult,
 } from "./chat-widget/chatWidgetTypes";
 import { useChatActions } from "./chat-widget/useChatActions";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function useChatWidgetState() {
   const [isOpen, setIsOpen] = useState(false);
@@ -113,7 +114,7 @@ export function useChatWidgetState() {
     setAppliedPatchFiles: (fn) => setAppliedPatchFiles(fn),
     setPerFilePushResult: (fn) => setPerFilePushResult(fn),
     setSessionReadFiles,
-    refetchHistory,
+    refetchHistory: voidAsync(refetchHistory),
     pendingFilePatches,
     appliedPatchFiles,
   });

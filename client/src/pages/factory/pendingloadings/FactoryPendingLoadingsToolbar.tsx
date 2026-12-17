@@ -10,6 +10,20 @@ import type { SetStateAction } from "react";
 import type { QueryClient } from "@tanstack/query-core";
 import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+
+type FactoryPendingLoadingsToolbarProps = {
+  searchTerm: string;
+  setSearchTerm: Dispatch<SetStateAction<string>>;
+  sortOrder: "newest" | "oldest" | "bales";
+  setSortOrder: Dispatch<SetStateAction<"newest" | "oldest" | "bales">>;
+  customerFilter: string;
+  setCustomerFilter: Dispatch<SetStateAction<string>>;
+  customerNames: Map<number, string>;
+  queryClient: QueryClient;
+  groups: Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>;
+  formatDate: (dateStr: string | null) => string;
+};
 
 export function FactoryPendingLoadingsToolbar({
   searchTerm,
@@ -22,18 +36,7 @@ export function FactoryPendingLoadingsToolbar({
   queryClient,
   groups,
   formatDate,
-}: {
-  searchTerm: string;
-  setSearchTerm: Dispatch<SetStateAction<string>>;
-  sortOrder: "newest" | "oldest" | "bales";
-  setSortOrder: Dispatch<SetStateAction<"newest" | "oldest" | "bales">>;
-  customerFilter: string;
-  setCustomerFilter: Dispatch<SetStateAction<string>>;
-  customerNames: Map<number, string>;
-  queryClient: QueryClient;
-  groups: Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>;
-  formatDate: (dateStr: string | null) => string;
-}) {
+}: FactoryPendingLoadingsToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card p-2 shadow-sm sm:gap-3">
       <SearchField
@@ -85,7 +88,9 @@ export function FactoryPendingLoadingsToolbar({
         className="h-10 w-10 shrink-0 rounded-xl"
         title="Refresh pending loadings"
         aria-label="Refresh pending loadings"
-        onClick={() => queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) })}
+        onClick={voidAsync(() =>
+          queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) })
+        )}
         data-testid="button-refresh-pending-loadings"
       >
         <RefreshCw className="h-4 w-4" />

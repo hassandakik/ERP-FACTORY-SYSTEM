@@ -60,19 +60,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     advanceMutation,
   } = tabData;
 
-  const deleteAdvanceMutation = useMutation({
-    mutationFn: async (advanceId: number) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return await modeApiRequest("DELETE", `/api/salary-advances/${advanceId}`, undefined);
-    },
-    onSuccess: () => {
-      toast({ title: "Deleted", description: "Salary advance deleted" });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    },
-  });
+  const deleteAdvanceMutation = useDeleteAdvanceMutation(recordChanges, modeApiRequest, toast, selectedCompany);
 
   const deductionMutation = useMutation({
     mutationFn: async (data: DeductionFormData) => {
@@ -82,8 +70,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Saved", description: "Deduction recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", selectedCompany?.id] });
       setDeductionDialogOpen(false);
       deductionForm.reset();
       setSelectedAdvance(null);
@@ -106,8 +94,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Deduction added", description: "Worker deduction recorded successfully." });
-      queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
       setAddWorkerDeductionDialogOpen(false);
       addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
@@ -127,8 +115,8 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
     onSuccess: () => {
       toast({ title: "Deleted", description: "Worker deduction deleted." });
-      queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
     },
     onError: (error: Error) => {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });
@@ -151,13 +139,12 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
 
   const outstanding = filteredAdvances.filter((a) => !a.fullyPaid);
   const paid = filteredAdvances.filter((a) => a.fullyPaid);
+  const advanceEditor = { advanceDialogOpen, advanceForm, advanceMutation };
   return {
     addWorkerDeductionDialogOpen,
     addWorkerDeductionForm,
     addWorkerDeductionMutation,
-    advanceDialogOpen,
-    advanceForm,
-    advanceMutation,
+    ...advanceEditor,
     advancesLoading,
     canCreateAdvance,
     canReassignAdvance,
@@ -196,6 +183,27 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     workerFilter,
     workerStaff,
   };
+}
+
+function useDeleteAdvanceMutation(
+  recordChanges: import("../../hooks/useExistingRecordChangeAccess").ExistingRecordChangeAccess,
+  modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
+  toast: ReturnType<typeof import("@/hooks/use-toast").useToast>["toast"],
+  selectedCompany: import("../../contexts/useCompanySelectionState").Company | null
+) {
+  return useMutation({
+    mutationFn: async (advanceId: number) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      return await modeApiRequest("DELETE", `/api/salary-advances/${advanceId}`, undefined);
+    },
+    onSuccess: () => {
+      toast({ title: "Deleted", description: "Salary advance deleted" });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", selectedCompany?.id] });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+    },
+  });
 }
 
 export function AdvancesTabSection({

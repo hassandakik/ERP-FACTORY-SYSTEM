@@ -106,7 +106,7 @@ export function StatusBuilderToolbar({
         <Button
           size="sm"
           onClick={onSave}
-          disabled={!isDirty || savePending}
+          disabled={savePending || exportDisabled}
           data-testid="sb-button-save"
           className="rounded-lg bg-blue-600 font-semibold text-white shadow-sm shadow-blue-600/15 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500"
         >

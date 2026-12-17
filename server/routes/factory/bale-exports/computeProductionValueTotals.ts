@@ -7,8 +7,20 @@ import { inArray } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";
 import { getFactoryBalanceOnTableSnapshot } from "../../../services/factory/productionBalanceOnTable";
 import type { productionValueReportStep } from "./productionValueReportStep";
+import { defined } from "@shared/defined";
 
 type ProductionValueReportStepResult = Awaited<ReturnType<typeof productionValueReportStep>>;
+
+/** Kg of ACTIVE period batches still on the pressing table. */
+function activeBatchesOnTableKg(
+  mixBatchRows: Extract<ProductionValueReportStepResult, { done: false }>["mixBatchRows"]
+): number {
+  return mixBatchRows.reduce((s: number, r) => {
+    if ((r.status || "ACTIVE") !== "ACTIVE") return s;
+    const remaining = Math.max(0, toMoney(r.totalWeightKg).minus(toMoney(r.usedKg)).toNumber());
+    return s + remaining;
+  }, 0);
+}
 
 export async function computeProductionValueTotals({
   reportInputs,
@@ -113,7 +125,7 @@ export async function computeProductionValueTotals({
       }
 
       if (workerName || workerId != null) {
-        const wMap = productMap.get(code)!.workers;
+        const wMap = defined(productMap.get(code), "product row").workers;
         const wKey = workerId != null ? `id:${workerId}` : `name:${workerName.toLowerCase()}`;
         const wEx = wMap.get(wKey);
         if (wEx) wEx.qty += 1;
@@ -189,8 +201,9 @@ export async function computeProductionValueTotals({
   // Group sources by batch
   const reportSourcesByBatch = new Map();
   for (const src of mixSourceRows) {
-    if (!reportSourcesByBatch.has(src.mixBatchId)) reportSourcesByBatch.set(src.mixBatchId, []);
-    reportSourcesByBatch.get(src.mixBatchId)!.push(src);
+    const batchSources = reportSourcesByBatch.get(src.mixBatchId);
+    if (batchSources) batchSources.push(src);
+    else reportSourcesByBatch.set(src.mixBatchId, [src]);
   }
 
   // Original Batches are historical batch valuations. Keep the stored batch cost/rate
@@ -214,11 +227,7 @@ export async function computeProductionValueTotals({
   // Material from period batches that is still on the pressing table (not yet turned into bales).
   // Only ACTIVE batches have meaningful on-table material; COMPLETED batches set usedKg = totalWeightKg
   // when closed, so their contribution is already 0 by definition.
-  const periodOnTableKg = mixBatchRows.reduce((s: number, r) => {
-    if ((r.status || "ACTIVE") !== "ACTIVE") return s;
-    const remaining = Math.max(0, toMoney(r.totalWeightKg).minus(toMoney(r.usedKg)).toNumber());
-    return s + remaining;
-  }, 0);
+  const periodOnTableKg = activeBatchesOnTableKg(mixBatchRows);
 
   // ── Balance on table ──
   // Balance on Table is an "as-of" snapshot. The report's start date never limits

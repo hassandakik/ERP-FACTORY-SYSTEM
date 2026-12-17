@@ -4,6 +4,7 @@
  * filename lookup, directory listing, grep, and message parsing; and the
  * switch that keeps the agent off on production hosts.
  */
+import type { Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -86,10 +87,10 @@ describe("resolveFilePath", () => {
 
   it("skips unreadable folders", () => {
     const readdir = fs.readdirSync;
-    vi.spyOn(fs, "readdirSync").mockImplementation(((dir: fs.PathLike, options?: unknown) => {
+    vi.spyOn(fs, "readdirSync").mockImplementation((dir: fs.PathLike, options?: unknown) => {
       if (String(dir).endsWith(`${path.sep}server`)) throw new Error("EACCES");
-      return readdir(dir, options as never);
-    }) as never);
+      return Reflect.apply(readdir, undefined, [dir, options]);
+    });
     expect(resolveFilePath("priorityScanColors.ts")).toBe(path.join("shared", "priorityScanColors.ts"));
   });
 });
@@ -154,7 +155,8 @@ describe("code agent production switch", () => {
     try {
       const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
       const next = vi.fn();
-      requireCodeAgentEnabled({} as never, res as never, next);
+      const view: Pick<Response, "status" | "json"> = res;
+      requireCodeAgentEnabled({} as Request, view as Response, next);
       expect(next).not.toHaveBeenCalled();
       expect(res.status).toHaveBeenCalledWith(403);
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "CODE_AGENT_DISABLED" }));

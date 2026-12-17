@@ -21,13 +21,14 @@ import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { and, eq, inArray, isNull, like } from "drizzle-orm";
 
-import { db, pool } from "../server/db";
+import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import {
   recalculateIntercompanyForDate,
   runIntercompanyPosTransfer,
 } from "../server/routes/helpers/intercompanyHelpers";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const SOURCE_A = "icsrcaa";
 const SOURCE_B = "icsrcbb";
@@ -90,10 +91,10 @@ async function mirrorJournals(companyId: number, date: string, prefix: string) {
         )
       );
     for (const entry of entries) {
-      const line = lines.get(entry.ledgerAccountId!) ?? { debit: 0, credit: 0 };
+      const line = lines.get(defined(entry.ledgerAccountId, "entry.ledgerAccountId")) ?? { debit: 0, credit: 0 };
       line.debit += Number(entry.debitAmount);
       line.credit += Number(entry.creditAmount);
-      lines.set(entry.ledgerAccountId!, line);
+      lines.set(defined(entry.ledgerAccountId, "entry.ledgerAccountId"), line);
     }
   }
   const total = found.reduce((sum, voucher) => sum + Number(voucher.totalAmount), 0).toFixed(2);
@@ -200,13 +201,13 @@ describe("intercompany POS mirror", () => {
     const src = await sourceMirror(a, date);
     expect(src.vouchers).toHaveLength(20);
     expect(src.total).toBe("22.00");
-    expect(src.lines.get(a.cashAccountId)!.credit).toBeCloseTo(22, 2);
+    expect(defined(src.lines.get(a.cashAccountId), "src.lines.get(a.cashAccountId)").credit).toBeCloseTo(22, 2);
 
     const dst = await destMirror(a, date);
     expect(dst.vouchers).toHaveLength(20);
     expect(dst.total).toBe("22.00");
-    expect(dst.lines.get(dest.cashAccountId)!.debit).toBeCloseTo(22, 2);
-    expect(dst.lines.get(destIntercoId)!.credit).toBeCloseTo(22, 2);
+    expect(defined(dst.lines.get(dest.cashAccountId), "lines.get(...)").debit).toBeCloseTo(22, 2);
+    expect(defined(dst.lines.get(destIntercoId), "dst.lines.get(destIntercoId)").credit).toBeCloseTo(22, 2);
     // No running-total journal is written any more.
     const runningTotals = await db
       .select({ id: schema.vouchers.id })

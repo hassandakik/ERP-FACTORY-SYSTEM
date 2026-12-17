@@ -18,6 +18,7 @@ export function formatDisplay(dateStr: string): string {
 
 export interface DayBale {
   id: number;
+  company_id?: number;
   reference_number: string;
   article_code: string | null;
   product_name: string | null;

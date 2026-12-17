@@ -116,22 +116,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
             onValueChange={setSearch}
           />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                aria-label={t("monthlyProduction.categoryFilter")}
-                data-testid="monthly-production-category-filter"
-                className="h-9 w-full justify-between gap-2 sm:w-56"
-              >
-                <span className="truncate text-start">
-                  {selectedCategories.length === 0
-                    ? t("monthlyProduction.allCategories")
-                    : selectedCategories.join(", ")}
-                </span>
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-              </Button>
-            </DropdownMenuTrigger>
+            {renderMonthlyProductionCategoryFilter(t, selectedCategories)}
             <DropdownMenuContent align="end" className="max-h-[min(60vh,400px)] w-64 overflow-y-auto">
               <DropdownMenuItem
                 className="cursor-pointer gap-2"
@@ -185,8 +170,10 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
             {t("monthlyProduction.countsHint")}
           </span>
           <span>
-            {t("monthlyProduction.highest")} <b className="text-success-soft-foreground">{t("monthlyProduction.green")}</b> ·{" "}
-            {t("monthlyProduction.lowest")} <b className="text-destructive-soft-foreground">{t("monthlyProduction.red")}</b> ·{" "}
+            {t("monthlyProduction.highest")}{" "}
+            <b className="text-success-soft-foreground">{t("monthlyProduction.green")}</b> ·{" "}
+            {t("monthlyProduction.lowest")}{" "}
+            <b className="text-destructive-soft-foreground">{t("monthlyProduction.red")}</b> ·{" "}
             {t("monthlyProduction.dragHint")}
           </span>
         </div>
@@ -194,7 +181,9 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
       {!error && !isLoading && data && !saving && (
         <div className="rounded-xl border bg-card p-3">
           {columnRules.controls}
-          {columnRules.active && <p className="text-xs text-muted-foreground">Clear column filters to change the shared row order.</p>}
+          {columnRules.active && (
+            <p className="text-xs text-muted-foreground">Clear column filters to change the shared row order.</p>
+          )}
         </div>
       )}
       {!error && !isLoading && data && showMobileCards && (
@@ -276,5 +265,27 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
         </p>
       )}
     </main>
+  );
+}
+
+function renderMonthlyProductionCategoryFilter(
+  t: ReturnType<typeof useFactoryMonthlyProductionMatrixState>["t"],
+  selectedCategories: string[]
+) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        type="button"
+        variant="outline"
+        aria-label={t("monthlyProduction.categoryFilter")}
+        data-testid="monthly-production-category-filter"
+        className="h-9 w-full justify-between gap-2 sm:w-56"
+      >
+        <span className="truncate text-start">
+          {selectedCategories.length === 0 ? t("monthlyProduction.allCategories") : selectedCategories.join(", ")}
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
+      </Button>
+    </DropdownMenuTrigger>
   );
 }

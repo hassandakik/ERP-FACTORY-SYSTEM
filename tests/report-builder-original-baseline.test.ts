@@ -10,6 +10,7 @@ import { compareBaselineWorkbooks } from "../server/services/reportBuilder/basel
 import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import { renderFormattedWorkbook } from "../server/services/reportBuilder/automation-grant/formattedWorkbook";
 import { decodeBaselineEnvelope } from "../server/routes/report-builder/reportBaselineEnvelope";
+import { defined } from "@shared/defined";
 const runId = "00000000-0000-4000-8000-000000000001";
 const pair = {
   key: "total",
@@ -56,7 +57,7 @@ async function makeWorkbook() {
 }
 async function edit(bytes: Buffer, path: string, fn: (xml: string) => string) {
   const zip = await JSZip.loadAsync(bytes);
-  const original = await zip.file(path)!.async("string");
+  const original = await defined(zip.file(path), "zip.file(path)").async("string");
   const changed = fn(original);
   expect(changed).not.toBe(original);
   zip.file(path, changed);
@@ -158,15 +159,24 @@ describe("original workbook review and reconciliation", () => {
     ).toBe("pending");
   });
   it("supports explicit noncontiguous style columns but requires exact output width", () => {
-    const sample = worksheetFormattingSchema.parse({
-      imported: {
-        sourceSheet: "Summary",
-        reviewedOmissions: true,
-        samples: [
-          { sectionKey: "title", sourceColumn: 512, sourceColumns: [2, 8, 5], labelRow: 1, flattenSourceMerges: true },
-        ],
-      },
-    }).imported!.samples[0];
+    const sample = defined(
+      worksheetFormattingSchema.parse({
+        imported: {
+          sourceSheet: "Summary",
+          reviewedOmissions: true,
+          samples: [
+            {
+              sectionKey: "title",
+              sourceColumn: 512,
+              sourceColumns: [2, 8, 5],
+              labelRow: 1,
+              flattenSourceMerges: true,
+            },
+          ],
+        },
+      }).imported,
+      "worksheetFormattingSchema.par..."
+    ).samples[0];
     expect(validateStyleSampleWidth(sample, 3)).toBe(true);
     expect(validateStyleSampleWidth(sample, 2)).toBe(false);
   });

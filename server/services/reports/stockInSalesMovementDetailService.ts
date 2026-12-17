@@ -11,6 +11,7 @@ import {
   stockTransferVouchers,
   vouchers,
 } from "@shared/schema";
+import { defined } from "@shared/defined";
 
 export interface StockInSalesMovementFilters {
   companyId: number;
@@ -68,12 +69,15 @@ function commonConditions(filters: StockInSalesMovementFilters): SQL[] {
   if (filters.search) {
     const pattern = `%${filters.search}%`;
     conditions.push(
-      or(
-        ilike(stockItems.code, pattern),
-        ilike(stockItems.name, pattern),
-        ilike(stockGroups.name, pattern),
-        ilike(vouchers.voucherNumber, pattern)
-      )!
+      defined(
+        or(
+          ilike(stockItems.code, pattern),
+          ilike(stockItems.name, pattern),
+          ilike(stockGroups.name, pattern),
+          ilike(vouchers.voucherNumber, pattern)
+        ),
+        "search condition"
+      )
     );
   }
   return conditions;
@@ -212,8 +216,7 @@ export async function getStockInSalesMovementDetails(filters: StockInSalesMoveme
     })),
     ...adjustments.map((row) => {
       const rawQuantity = number(row.quantity, 3);
-      const isStockIn =
-        row.adjustmentType === "Production" || (row.adjustmentType === "Mixed" && rawQuantity > 0);
+      const isStockIn = row.adjustmentType === "Production" || (row.adjustmentType === "Mixed" && rawQuantity > 0);
       return {
         key: `adjustment-${row.id}-${row.locationId}`,
         activityDate: String(row.activityDate),

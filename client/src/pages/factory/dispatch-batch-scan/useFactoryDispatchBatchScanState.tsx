@@ -6,7 +6,10 @@ import { useLocation, useRoute } from "wouter";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient, getAppDate } from "@/lib/queryClient";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { queueFactoryBrowserScan, assertFactoryScansConfirmed } from "@/lib/offline/factoryBrowserScanCapture";
 import { ScanLine } from "lucide-react";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 import { formatNumber } from "@/lib/format/numbers";
@@ -112,7 +115,16 @@ export function useFactoryDispatchBatchScanState() {
   }, [canScan, rideScans.length]);
 
   const scanMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (barcode: string) => {
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+        const fingerprint = batchData?.offlineScanFingerprints?.[String(rideId)];
+        if (!batchId || !rideId || !batch?.companyId || !thisRide || !canScan || !fingerprint) {
+          throw new Error("Prepare this truck ride while connected before scanning offline.");
+        }
+        await queueFactoryBrowserScan({ scanType: "dispatch", companyId: batch.companyId, businessDate: getAppDate(),
+          batchId, rideId, referenceNumber: barcode.trim(), dispatchFingerprint: fingerprint });
+      }
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/scan-bale`, { barcode });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
@@ -120,8 +132,8 @@ export function useFactoryDispatchBatchScanState() {
     },
     onSuccess: (data) => {
       setScanInput("");
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       if (data.overageWarning) {
         flashFeedback("warn", `⚠ ${data.message}`);
       } else {
@@ -134,7 +146,8 @@ export function useFactoryDispatchBatchScanState() {
     },
     onError: (err) => {
       setScanInput("");
-      flashFeedback("error", err.message);
+      if (err.name === "OfflineQueued") flashFeedback("warn", "Saved offline — pending truck scan, not reserved yet");
+      else flashFeedback("error", err.message);
       setTimeout(() => scanRef.current?.focus(), 40);
     },
   });
@@ -146,8 +159,8 @@ export function useFactoryDispatchBatchScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       toast({ title: "Bale removed", description: "Bale returned to IN_STOCK." });
       setRemoveScanId(null);
       setTimeout(() => scanRef.current?.focus(), 40);
@@ -159,14 +172,16 @@ export function useFactoryDispatchBatchScanState() {
   });
 
   const dispatchMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
+      if (OFFLINE_MODE_ENABLED) await assertFactoryScansConfirmed();
       const res = await apiRequest("POST", `/api/factory/dispatch-truck-rides/${rideId}/dispatch`, {});
       if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
       toast({ title: "Truck dispatched", description: "Ride is now marked as DISPATCHED." });
       setDispatchOpen(false);
       navigate(`/factory/dispatch-batches/${batchId}`);

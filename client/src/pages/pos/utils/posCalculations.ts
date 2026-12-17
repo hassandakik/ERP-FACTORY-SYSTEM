@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import type { InventoryItem } from "../pos-components/posTypes";
 import Decimal from "decimal.js";
 import { roundZmwLineAmount } from "@shared/posZmwMoney";
@@ -57,7 +58,7 @@ export function posDisplayProfit(
   const displayCurrency = posProfitCurrency(currency, exchangeRate);
   const profit = new Decimal(rateUSD).minus(configuredPrice).times(quantity);
   return profit
-    .times(displayCurrency === "USD" ? 1 : exchangeRate!)
+    .times(displayCurrency === "USD" ? 1 : defined(exchangeRate, "profit exchange rate"))
     .toDecimalPlaces(displayCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
     .toNumber();
 }

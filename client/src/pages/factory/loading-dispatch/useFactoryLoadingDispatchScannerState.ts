@@ -10,12 +10,12 @@ import {
   PAGE_CHUNK,
   MAX_PENDING,
   scanError,
-  fmtKg,
   type DispatchScan,
   type ScanHistoryResponse,
   type DispatchScanError,
   type Props,
 } from "./useFactoryLoadingDispatchScannerStateHelpers";
+import { verifiedScanFeedback, type VerifiedDispatchScan } from "./dispatchScanFeedback";
 export { PAGE_CHUNK, fmtCount, fmtKg, type Props } from "./useFactoryLoadingDispatchScannerStateHelpers";
 
 export function useFactoryLoadingDispatchScannerState({
@@ -139,28 +139,13 @@ export function useFactoryLoadingDispatchScannerState({
     processingRef.current = true;
     try {
       while (pendingRef.current.length) {
-        const code = pendingRef.current.shift()!;
+        const code = pendingRef.current.shift();
+        if (code === undefined) break;
         setPendingCount(pendingRef.current.length + 1);
         try {
           const response = await apiRequest("POST", scansUrl, { scanCode: code });
-          const item: {
-            baleReference?: string;
-            articleCode?: string;
-            weightKg?: string | number;
-            status?: string;
-            warningMessage?: string;
-          } = await response.json();
-          setFeedback({
-            type: item.status === "REVIEW_REQUIRED" ? "warn" : "success",
-            referenceNumber: item.baleReference || code,
-            message:
-              item.warningMessage ||
-              "Verified for this truck · " +
-                (item.articleCode || "Bale") +
-                " · " +
-                fmtKg(Number(item.weightKg ?? 0)) +
-                " kg",
-          });
+          const item: VerifiedDispatchScan = await response.json();
+          setFeedback(verifiedScanFeedback(item, code));
           // Refetch the saved facts; we never count an unconfirmed scan.
           void queryClient.invalidateQueries({ queryKey: scanKey });
           void queryClient.invalidateQueries({ queryKey: loadingListKey });

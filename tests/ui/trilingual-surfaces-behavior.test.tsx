@@ -34,7 +34,7 @@ import { FactoryBilingualDocumentActions } from "@/components/FactoryBilingualDo
 import { FactoryFrenchCatalogManager } from "@/components/FactoryFrenchCatalogManager";
 import { translateAccountingDocumentText } from "@/i18n/accountingDocumentTranslations";
 
-const fetchMock = vi.fn(async () => ({
+const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
   ok: true,
   status: 200,
   json: async () => [],

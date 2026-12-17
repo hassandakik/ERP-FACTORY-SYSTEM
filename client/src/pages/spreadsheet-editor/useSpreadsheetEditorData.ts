@@ -59,7 +59,7 @@ export function useSpreadsheetEditorData() {
     },
     onSuccess: (sheet) => {
       queryClient.setQueryData(["/api/spreadsheets", sheet.id], sheet);
-      queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
+      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
       setOpenSheetId(sheet.id);
       setSheetName(sheet.name);
       setSaveStatus("saved");
@@ -77,7 +77,7 @@ export function useSpreadsheetEditorData() {
     },
     onSuccess: () => {
       setSaveStatus("saved");
-      queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
+      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
     },
     onError: (e: ClientErrorLike) => {
       if (e?._handledGlobally) return;
@@ -90,7 +90,7 @@ export function useSpreadsheetEditorData() {
       await apiRequest("DELETE", `/api/spreadsheets/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"] });
       if (openSheetId === deleteTarget) setOpenSheetId(null);
       setDeleteTarget(null);
     },

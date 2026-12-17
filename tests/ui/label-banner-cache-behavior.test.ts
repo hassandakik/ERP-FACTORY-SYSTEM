@@ -85,7 +85,7 @@ describe("design banner cache", () => {
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await realFetch(input, init);
       return { ok: response.ok, blob: async () => new Blob(["img"], { type: "image/jpeg" }) };
-    }) as unknown as typeof fetch;
+    }) as typeof fetch;
 
     prefetchBannersForPrint();
     await everyBannerPrefetched();

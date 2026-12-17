@@ -15,6 +15,13 @@ import { useQuery } from "@tanstack/react-query";
 
 import { FormButtons } from "./FormButtons";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+
+const STOCK_ITEM_FORM_DESCRIPTION =
+  "Create the item first; stock quantity and cost are recorded when stock is received.";
+
+const STOCK_ITEM_CREATION_NOTE =
+  "Quantity, opening value and reorder settings are not part of item creation. Stock starts at zero.";
 
 export // Stock Item Form Component
 function StockItemForm({
@@ -32,13 +39,12 @@ function StockItemForm({
     queryKey: [API.stockGroups.list.path],
   });
 
-
   return (
-    <CreateFormShell icon={Package} title="New stock item" description="Create the item first; stock quantity and cost are recorded when stock is received.">
+    <CreateFormShell icon={Package} title="New stock item" description={STOCK_ITEM_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
@@ -140,7 +146,7 @@ function StockItemForm({
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">Quantity, opening value and reorder settings are not part of item creation. Stock starts at zero.</p>
+          <p className="text-xs text-muted-foreground">{STOCK_ITEM_CREATION_NOTE}</p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create item" />
         </form>
       </Form>

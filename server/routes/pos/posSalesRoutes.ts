@@ -11,6 +11,7 @@ import { classifyGoldenCoastPosConfigurationError } from "../../services/pos/gol
 import { isCreatedPosSale } from "../../services/pos/posSaleTypes";
 import { validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { z } from "zod";
+import { defined } from "@shared/defined";
 
 // Every field createPosSale reads (services/pos/posSaleTypes.ts PosSaleRequestBody),
 // in the shapes the POS screen and its offline queues send
@@ -60,13 +61,12 @@ export function registerPosSalesRoutes(app: Express): void {
       const _cid = req.session.currentCompanyId;
       logger.info("POS sale create started", { module: "pos", action: "createSale", userId: _uid, companyId: _cid });
       try {
-        if (!req.session.currentCompanyId) {
-          return res.status(400).json({ message: "No company selected" });
-        }
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
         const [currentCoRow] = await db
           .select({ companyType: companies.companyType })
           .from(companies)
-          .where(eq(companies.id, req.session.currentCompanyId!))
+          .where(eq(companies.id, companyId))
           .limit(1);
         const isSpCompany = currentCoRow?.companyType === "supplier_partner";
         if (currentCoRow?.companyType === "retail") {
@@ -78,8 +78,8 @@ export function registerPosSalesRoutes(app: Express): void {
 
         const result = await createPosSale(
           {
-            currentCompanyId: req.session.currentCompanyId!,
-            userId: req.user!.id,
+            currentCompanyId: companyId,
+            userId: defined(req.user, "authenticated user").id,
             username: req.session.username || "unknown",
             userRole: req.user?.role,
             canSellNegativeStock: req.user?.canSellNegativeStock || false,

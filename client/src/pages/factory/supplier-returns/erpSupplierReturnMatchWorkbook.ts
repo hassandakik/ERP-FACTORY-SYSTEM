@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import Decimal from "decimal.js";
 import type ExcelJS from "exceljs";
 import { getSupplierReturnPostedExportCopy } from "@/i18n/supplierReturnPostedExportTranslations";
@@ -171,7 +172,7 @@ export function buildErpSupplierReturnMatchWorkbook(wb: ExcelJS.Workbook, data: 
   summary.views = [{ state: "frozen", ySplit: 8 }];
   const totals = new Map<string, { article: string; name: string; container: string; qty: Decimal; credit: Decimal }>();
   for (const line of matched) {
-    const item = line.candidate!;
+    const item = defined(line.candidate, "matched line candidate");
     const key = JSON.stringify([item.code, item.name, item.containerNumber, item.offloadId]);
     const total = totals.get(key) || {
       article: excelText(item.code),

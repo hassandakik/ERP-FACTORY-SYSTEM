@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const html2canvas = vi.fn();
@@ -20,8 +21,22 @@ function securityError(): DOMException {
   return new DOMException("Tainted canvases may not be exported.", "SecurityError");
 }
 
+/** The 2D context members the capture engine uses. */
+type StubContext2D = Pick<
+  CanvasRenderingContext2D,
+  | "canvas"
+  | "fillStyle"
+  | "font"
+  | "imageSmoothingEnabled"
+  | "imageSmoothingQuality"
+  | "clearRect"
+  | "fillRect"
+  | "fillText"
+  | "drawImage"
+> & { getImageData: (sx: number, sy: number, sw: number, sh: number) => Pick<ImageData, "data"> };
+
 function stubContext(owner: HTMLCanvasElement): CanvasRenderingContext2D {
-  return {
+  const context: StubContext2D = {
     canvas: owner,
     fillStyle: "",
     font: "",
@@ -37,13 +52,14 @@ function stubContext(owner: HTMLCanvasElement): CanvasRenderingContext2D {
       if (taintedCanvases.has(owner)) throw securityError();
       return { data: new Uint8ClampedArray(32 * 18 * 4) };
     },
-  } as unknown as CanvasRenderingContext2D;
+  };
+  return context as CanvasRenderingContext2D;
 }
 
 function installCanvasStubs(): void {
-  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     return stubContext(this);
-  } as unknown as HTMLCanvasElement["getContext"];
+  });
 
   HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, callback, type) {
     if (taintedCanvases.has(this)) throw securityError();
@@ -83,6 +99,7 @@ function captureOnce(fetchMock: ReturnType<typeof vi.fn>, fast = false) {
   });
 }
 
+const byId = (doc: Document, id: string) => defined(doc.getElementById(id), "#" + id + " element");
 describe("screen feed capture engine", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -354,8 +371,8 @@ describe("screen feed capture engine", () => {
       (document.getElementById("flag") as HTMLInputElement).checked = false;
       (document.getElementById("note") as HTMLTextAreaElement).value = "Line";
       (document.getElementById("pick") as HTMLSelectElement).value = "b";
-      document.getElementById("rich")!.innerHTML = "<b>Bold</b>";
-      const list = document.getElementById("list")!;
+      byId(document, "rich").innerHTML = "<b>Bold</b>";
+      const list = byId(document, "list");
       list.scrollTop = 120;
       let clone: Document | null = null;
       html2canvas.mockImplementation(async (_element, options: { onclone?: (doc: Document) => void }) => {
@@ -367,13 +384,13 @@ describe("screen feed capture engine", () => {
 
       await captureAndUploadScreenFrame({ ...base(), scrollElements: [list] });
 
-      const copy = clone!;
+      const copy = defined<Document>(clone, "rendered clone document");
       expect((copy.getElementById("name") as HTMLInputElement).value).toBe("Typed");
-      expect(copy.getElementById("flag")!.hasAttribute("checked")).toBe(false);
-      expect(copy.getElementById("note")!.textContent).toBe("Line");
+      expect(byId(copy, "flag").hasAttribute("checked")).toBe(false);
+      expect(byId(copy, "note").textContent).toBe("Line");
       expect((copy.getElementById("pick") as HTMLSelectElement).value).toBe("b");
-      expect(copy.getElementById("rich")!.innerHTML).toBe("<b>Bold</b>");
-      expect(copy.getElementById("list")!.scrollTop).toBe(120);
+      expect(byId(copy, "rich").innerHTML).toBe("<b>Bold</b>");
+      expect(byId(copy, "list").scrollTop).toBe(120);
       // The original page keeps no capture bookkeeping.
       expect(list.getAttributeNames().some((name) => name.startsWith("data-") && name !== "contenteditable")).toBe(
         false

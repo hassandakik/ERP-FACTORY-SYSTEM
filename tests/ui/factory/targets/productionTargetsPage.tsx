@@ -3,6 +3,7 @@
  * Production Targets). The clock is pinned to Wednesday 18 November 2026 so
  * the default day, week and month are fixed.
  */
+import { defined } from "@shared/defined";
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryProductionTargets from "@/pages/factory/bale-stock-entry/FactoryProductionTargets";
@@ -83,8 +84,11 @@ export function kpi(label: string): string {
   const card = screen
     .getByText(label, { selector: "[data-responsive-stat-card] span" })
     .closest("[data-responsive-stat-card]") as HTMLElement;
-  const value = card.querySelector("[data-testid^='text-stat-value-']")!.textContent;
-  return `${value} | ${card.querySelector(".border-t")!.textContent}`;
+  const value = defined(
+    card.querySelector("[data-testid^='text-stat-value-']"),
+    "...('[data-testid^='text-stat-value-']')"
+  ).textContent;
+  return `${value} | ${defined(card.querySelector(".border-t"), "card.querySelector('.border-t')").textContent}`;
 }
 
 /** Each visible table row as its cell texts (category rows are one cell). */

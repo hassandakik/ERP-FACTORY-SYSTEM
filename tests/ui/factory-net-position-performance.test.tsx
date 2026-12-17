@@ -1,7 +1,8 @@
+import { defined } from "@shared/defined";
 import type { PropsWithChildren } from "react";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act,cleanup,renderHook,waitFor } from "@testing-library/react";
+import { focusManager,QueryClient,QueryClientProvider } from "@tanstack/react-query";
+import { afterEach,beforeEach,expect,it,vi } from "vitest";
 import { useFactoryNetPositionReport } from "@/pages/factory/factorynetposition/useFactoryNetPositionReport";
 import { useFactoryNetPositionDetailsState } from "@/pages/factory/factorynetposition/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";
@@ -12,23 +13,34 @@ import * as userPreferences from "@/hooks/use-user-preferences";
 import * as accountDisplayOrder from "@/hooks/useAccountDisplayOrder";
 import type { FactoryNetPositionData } from "@/pages/factory/factorynetposition/detailsTypes";
 
-const selection = vi.hoisted(() => ({ companyId: 7 as number | null, loading: false, mode: "cost" }));
+const selection = vi.hoisted(() => ({
+  companyId: 7 as number | null,
+  loading: false,
+  mode: "cost" as "cost" | "selling",
+}));
 // Spies on the real modules (no vi.mock) supply the selected company, the
 // saved valuation mode, the currency formatter and the account order.
 vi.spyOn(companyContext, "useCompany").mockImplementation(
-  () => ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }) as never
-);
-vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(
   () =>
-    ({
-      prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
-      isLoading: selection.loading,
-      isPending: false,
-      updatePref: vi.fn(),
-    }) as never
+    ({ selectedCompany: selection.companyId === null ? null : { id: selection.companyId } }) as ReturnType<
+      typeof companyContext.useCompany
+    >
 );
-vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(() => ({ formatAmount: String }) as never);
-vi.spyOn(accountDisplayOrder, "useAccountDisplayOrder").mockImplementation(() => ({}) as never);
+vi.spyOn(userPreferences, "useUserPreferences").mockImplementation(() => {
+  const preferences: Partial<ReturnType<typeof userPreferences.useUserPreferences>> = {
+    prefs: selection.loading ? undefined : { factoryNetPositionValuationMode: selection.mode },
+    isLoading: selection.loading,
+    isPending: false,
+    updatePref: vi.fn(),
+  };
+  return preferences as ReturnType<typeof userPreferences.useUserPreferences>;
+});
+vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
+  () => ({ formatAmount: (amount: number) => String(amount) }) as ReturnType<typeof currencyContext.useCurrencyContext>
+);
+vi.spyOn(accountDisplayOrder, "useAccountDisplayOrder").mockImplementation(
+  () => ({}) as ReturnType<typeof accountDisplayOrder.useAccountDisplayOrder>
+);
 
 const endpoint = "/api/factory/net-position";
 let client: QueryClient;
@@ -101,7 +113,7 @@ it("cancels obsolete date reads and keeps failed historical data separate from t
   await waitFor(() => expect(page.result.current.data?.netPosition).toBe(7));
   act(() => page.result.current.setAsOf("2026-11-01"));
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-  const signal = fetcher.mock.calls[1][1].signal!;
+  const signal = defined(fetcher.mock.calls[1][1].signal, "fetcher.mock.calls[1][1].signal");
   act(() => page.result.current.setAsOf("2026-11-02"));
   await waitFor(() =>
     expect(page.result.current.error).toMatchObject({ code: "HISTORICAL_UNAVAILABLE", message: "Snapshot unavailable" })
@@ -118,9 +130,10 @@ it("cancels obsolete date reads and keeps failed historical data separate from t
   await waitFor(() => expect(page.result.current.data?.netPosition).toBe(9));
   selection.mode = "selling";
   page.rerender();
-  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(5));
-  expect(fetcher.mock.calls[4][0]).toBe(endpoint + "?valuationMode=selling");
-  expect(client.getQueryData([endpoint, 7, "company-today", "cost"])).toEqual({ netPosition: 7 });
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher.mock.calls.every(([url]) => url.includes("valuationMode=selling"))).toBe(true);
+  expect(client.getQueryData([endpoint, 7, "company-today", "cost"])).toBeUndefined();
+  expect(client.getQueryData([endpoint, 7, "company-today", "selling"])).toEqual({ netPosition: 7 });
 });
 
 it("shares one delayed retry across both views when the report is already running", async () => {
@@ -156,7 +169,7 @@ it("only requests a payroll breakdown that can be displayed and aborts it when i
   const snapshot = report([{ code: "EMPLOYEE_PAYROLL_PAYABLE" }]);
   page.rerender({ snapshot, asOf: "2026-11-01" });
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
-  const signal = fetcher.mock.calls[0][1].signal!;
+  const signal = defined(fetcher.mock.calls[0][1].signal, "fetcher.mock.calls[0][1].signal");
   page.rerender({ snapshot, asOf: "2026-11-02" });
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
   expect(signal.aborted).toBe(true);

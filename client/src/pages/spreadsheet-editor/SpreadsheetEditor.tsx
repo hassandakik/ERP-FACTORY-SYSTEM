@@ -19,6 +19,7 @@ import {
 import { useSpreadsheetEditorState } from "./useSpreadsheetEditorState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { TOOLBAR_ITEMS } from "./SpreadsheetEditorConstants";
+import { voidAsync } from "@/lib/voidAsync";
 
 function formatRelativeTime(ts: string | Date): string {
   const diff = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
@@ -29,6 +30,30 @@ function formatRelativeTime(ts: string | Date): string {
     month: "short",
     day: "numeric",
   });
+}
+
+function SaveStatusIndicator({
+  saveStatus,
+}: {
+  saveStatus: ReturnType<typeof useSpreadsheetEditorState>["saveStatus"];
+}) {
+  return (
+    <div className="hidden items-center gap-1 text-xs text-muted-foreground ms-1 sm:flex">
+      {saveStatus === "saving" && (
+        <>
+          <Loader2 className="h-3 w-3 animate-spin" />
+          <span>Saving…</span>
+        </>
+      )}
+      {saveStatus === "saved" && (
+        <>
+          <Check className="h-3 w-3 text-success-soft-foreground" />
+          <span>Saved</span>
+        </>
+      )}
+      {saveStatus === "unsaved" && <span>Unsaved changes</span>}
+    </div>
+  );
 }
 
 export default function SpreadsheetEditor() {
@@ -107,23 +132,14 @@ export default function SpreadsheetEditor() {
               <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100 transition-opacity" />
             </button>
           )}
-          <div className="hidden items-center gap-1 text-xs text-muted-foreground ms-1 sm:flex">
-            {saveStatus === "saving" && (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin" />
-                <span>Saving…</span>
-              </>
-            )}
-            {saveStatus === "saved" && (
-              <>
-                <Check className="h-3 w-3 text-success-soft-foreground" />
-                <span>Saved</span>
-              </>
-            )}
-            {saveStatus === "unsaved" && <span>Unsaved changes</span>}
-          </div>
+          <SaveStatusIndicator saveStatus={saveStatus} />
           <div className="ms-auto flex items-center gap-1">
-            <ExportButton iconOnlyOnPhone size="sm" onClick={handleDownload} data-testid="button-download-xlsx" />
+            <ExportButton
+              iconOnlyOnPhone
+              size="sm"
+              onClick={voidAsync(handleDownload)}
+              data-testid="button-download-xlsx"
+            />
           </div>
         </div>
         <div
@@ -163,7 +179,7 @@ export default function SpreadsheetEditor() {
         type="file"
         accept=".xlsx,.xls,.csv"
         className="hidden"
-        onChange={handleUpload}
+        onChange={voidAsync(handleUpload)}
         data-testid="input-upload-xlsx"
       />
       <PageHeader title="Spreadsheets" subtitle="Shared workbooks — all users can view and edit">

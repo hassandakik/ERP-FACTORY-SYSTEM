@@ -3,9 +3,10 @@
 // business: it is told through onSaved.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { useMutation } from "@tanstack/react-query";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
-import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
+import type { PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
 import {
   announceClosedPeriodCorrection,
@@ -24,13 +25,28 @@ export interface PosSaleSaved {
   whatsAppTarget: { voucherId: number; locationId: number } | null;
 }
 
+type PosSaleResult = Awaited<ReturnType<typeof submitPosSale>>;
+
+/** A new sale whose shop has a WhatsApp group: what to send there. */
+function newSaleWhatsAppTarget(
+  data: PosSaleResult,
+  activeLocation: PosSaleSubmitContext["activeLocation"]
+): PosSaleSaved["whatsAppTarget"] {
+  const waGroupId =
+    activeLocation?.whatsappGroupChatId ||
+    (data.location && "whatsappGroupChatId" in data.location ? data.location.whatsappGroupChatId : undefined);
+  return waGroupId && data.voucher?.id
+    ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
+    : null;
+}
+
 export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   editVoucher?: PosEditVoucher | null;
   /** The request identity of the sale being rung up; renewed after every save. */
   clientSaleIdRef: React.MutableRefObject<string>;
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
-  onQueued: () => void;
+  onQueued?: () => void;
   /** A correction is not a replacement POS receipt; never print it as one. */
   onCorrectionSaved?: () => void;
 }
@@ -55,10 +71,13 @@ export function usePosSaleSubmission({
   const pinnedCorrectionRevision = usePinnedCorrectionRevision(editVoucherId, editVoucher);
 
   return useMutation({
-    // Only a new ERP POS sale may enter browser capture while the connection is down.
-    // Keep edit and supplier-partner mutations on their ordinary network policy.
-    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS && !editVoucherId && !isSpCompany ? "always" : "online",
+    // Run the explicit offline refusal below instead of pausing unsupported sales.
+    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
+      if (SHOW_BROWSER_OFFLINE_CONTROLS && isKnownOffline() &&
+          (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
+        throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
+      }
       return await submitPosSale(
         writesDisabled,
         { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
@@ -83,27 +102,22 @@ export function usePosSaleSubmission({
         description: `Sale ${data.voucher?.voucherNumber} has been ${editVoucherId ? "updated" : "saved"} successfully.`,
       });
 
-      const waGroupId =
-        (activeLocation as unknown as (Location | null) & { whatsappGroupChatId: unknown })?.whatsappGroupChatId ||
-        (data.location as unknown as { whatsappGroupChatId: unknown })?.whatsappGroupChatId;
       onSaved({
         sale: data as InvoiceSale,
         isNew: !editVoucherId,
-        whatsAppTarget:
-          !editVoucherId && waGroupId && data.voucher?.id
-            ? { voucherId: data.voucher.id, locationId: activeLocation?.id || data.location?.id }
-            : null,
+        whatsAppTarget: editVoucherId ? null : newSaleWhatsAppTarget(data, activeLocation),
       });
     },
-    onError: (error: ClientErrorLike) => {
+    onError: (error: ClientErrorLike, saleData: PosSalePayload) => {
       if (error.name === "OfflineQueued") {
-        // The global handler shows Saved offline. Clear the accepted cart so a
-        // reconnect cannot leave the cashier with the same cart ready to submit again.
-        clientSaleIdRef.current = crypto.randomUUID();
-        onQueued();
+        if (saleData.clientSaleId === clientSaleIdRef.current) {
+          // No receipt, printing, WhatsApp or inventory update until server confirmation.
+          clientSaleIdRef.current = crypto.randomUUID();
+          onQueued?.();
+        }
         return;
       }
-
+      if (error._handledGlobally) return;
       if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
         clientSaleIdRef.current = crypto.randomUUID();
         toast({

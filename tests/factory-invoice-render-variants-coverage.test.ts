@@ -18,6 +18,7 @@ import {
   type CanonicalInvoiceDocument,
 } from "../server/services/invoice-document/factoryInvoiceDocumentService";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 type Line = CanonicalInvoiceDocument["lines"][number];
 
@@ -68,7 +69,7 @@ const pages = (buffer: Buffer) => (buffer.toString("latin1").match(/\/Type \/Pag
 
 async function sheetOf(buffer: Buffer) {
   const book = new ExcelJS.Workbook();
-  await book.xlsx.load(buffer as unknown as ArrayBuffer);
+  await book.xlsx.load(toArrayBuffer(buffer));
   const sheet = book.worksheets[0];
   const text: string[] = [];
   sheet.eachRow((row) => row.eachCell((cell) => text.push(String(cell.value ?? ""))));

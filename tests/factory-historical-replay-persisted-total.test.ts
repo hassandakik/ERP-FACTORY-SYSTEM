@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { normalizePreviewPersistedContainerTotals } from "../server/services/factory/historicalCostReplay";
+import type {
+  HistoricalReplayPreviewResult,
+  ReplayContainerRow,
+  ReplayQueryExecutor,
+  ReplaySummary,
+} from "../server/services/factory/historical-replay/types";
+
+/** A preview carrying only the summary figure and container columns the normalizer reads. */
+type PreviewDouble = Omit<HistoricalReplayPreviewResult, "summary" | "containerRows"> & {
+  summary: Partial<ReplaySummary>;
+  containerRows: Partial<ReplayContainerRow>[];
+};
 
 describe("Historical Replay persisted container targets", () => {
   it("uses rate_per_kg_usd and final_payable_amount_usd instead of raw-stock/reconstructed values", async () => {
-    const executor: any = {
-      query: async (sql: string, params?: any[]) => {
+    const executor = {
+      query: async (sql: string, params?: unknown[]) => {
         expect(sql).toContain("rate_per_kg_usd");
         expect(sql).toContain("final_payable_amount_usd");
         expect(params).toEqual([7, [10]]);
@@ -18,8 +30,8 @@ describe("Historical Replay persisted container targets", () => {
           ],
         };
       },
-    };
-    const preview: any = {
+    } as ReplayQueryExecutor;
+    const previewDouble1: PreviewDouble = {
       summary: { canonicalContainerMismatches: 0 },
       supplierRows: [],
       sourceRows: [],
@@ -36,6 +48,7 @@ describe("Historical Replay persisted container targets", () => {
         },
       ],
     };
+    const preview = previewDouble1 as HistoricalReplayPreviewResult;
 
     const normalized = await normalizePreviewPersistedContainerTotals(executor, 7, preview);
     expect(normalized.containerRows[0].storedCostPerKgUsd).toBe(2.5);
@@ -44,7 +57,7 @@ describe("Historical Replay persisted container targets", () => {
   });
 
   it("detects a persisted container rate mismatch even when raw-stock matched", async () => {
-    const executor: any = {
+    const executor = {
       query: async () => ({
         rows: [
           {
@@ -54,8 +67,8 @@ describe("Historical Replay persisted container targets", () => {
           },
         ],
       }),
-    };
-    const preview: any = {
+    } as ReplayQueryExecutor;
+    const previewDouble2: PreviewDouble = {
       summary: { canonicalContainerMismatches: 0 },
       supplierRows: [],
       sourceRows: [],
@@ -72,6 +85,7 @@ describe("Historical Replay persisted container targets", () => {
         },
       ],
     };
+    const preview = previewDouble2 as HistoricalReplayPreviewResult;
     const normalized = await normalizePreviewPersistedContainerTotals(executor, 7, preview);
     expect(normalized.summary.canonicalContainerMismatches).toBe(1);
   });

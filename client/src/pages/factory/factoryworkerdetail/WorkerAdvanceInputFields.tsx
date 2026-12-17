@@ -1,0 +1,54 @@
+// Extracted from ./FactoryWorkerAdvancesPanelCardSectionCardContent.tsx
+import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
+import { Label } from "@/components/ui/label";
+import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
+
+export function WorkerAdvanceInputFields({
+  advanceDate,
+  setAdvanceDate,
+  advanceAmount,
+  setAdvanceAmount,
+  advanceNotes,
+  setAdvanceNotes,
+}: Pick<
+  ReturnType<typeof useFactoryWorkerAdvancesPanelState>,
+  "advanceDate" | "setAdvanceDate" | "advanceAmount" | "setAdvanceAmount" | "advanceNotes" | "setAdvanceNotes"
+>) {
+  return (
+    <div className="flex items-center gap-3 flex-wrap">
+      <div className="space-y-1">
+        <Label className="text-xs">Date</Label>
+        <Input
+          type="date"
+          value={advanceDate}
+          onChange={(e) => setAdvanceDate(e.target.value)}
+          className="w-40"
+          data-testid="input-new-advance-date"
+        />
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs">Amount ($)</Label>
+        <NumericInput
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          value={advanceAmount}
+          onChange={(e) => setAdvanceAmount(e.target.value)}
+          className="w-32"
+          data-testid="input-new-advance-amount"
+        />
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs">Notes</Label>
+        <Input
+          placeholder="Optional"
+          value={advanceNotes}
+          onChange={(e) => setAdvanceNotes(e.target.value)}
+          className="w-40"
+          data-testid="input-new-advance-notes"
+        />
+      </div>
+    </div>
+  );
+}

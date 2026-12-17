@@ -7,6 +7,7 @@ import {
   goldenCoastPhase15SalesPayableDigest,
   type GoldenCoastPhase15SalesPayableInput,
 } from "./goldenCoastSalesPayable";
+import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 
 function sale(overrides: Partial<GoldenCoastPhase15SalesPayableInput> = {}): GoldenCoastPhase15SalesPayableInput {
   return {
@@ -22,7 +23,7 @@ function sale(overrides: Partial<GoldenCoastPhase15SalesPayableInput> = {}): Gol
 }
 
 function netDebit(
-  entries: Array<{ ledgerAccountId?: number | null; debitAmount: string; creditAmount: string }>,
+  entries: ReadonlyArray<Pick<VoucherEntryInsertFields, "ledgerAccountId" | "debitAmount" | "creditAmount">>,
   id: number
 ) {
   return entries

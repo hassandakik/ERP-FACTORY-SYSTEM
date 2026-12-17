@@ -16,6 +16,10 @@ import {
   classifyBalesByFinalization,
   computeReplayWriteScope,
 } from "../server/services/factory/historical-replay/scope";
+import type {
+  HistoricalReplayPreviewResult,
+  ReplayQueryExecutor,
+} from "../server/services/factory/historical-replay/types";
 
 function previewFixture() {
   return {
@@ -211,9 +215,9 @@ describe("Phase 33D historical replay scope", () => {
     const scope = await computeReplayWriteScope(
       7,
       [1, 2],
-      preview as any,
+      preview as HistoricalReplayPreviewResult,
       { includeCompletedBatches: false, includeFinalizedBales: false },
-      { query } as any
+      { query } as ReplayQueryExecutor
     );
 
     expect([...scope.safeSupplierIds]).toEqual([1]);
@@ -227,14 +231,14 @@ describe("Phase 33D historical replay scope", () => {
 
   it("can include completed corrected batches and finalized bales only when explicitly requested", async () => {
     const preview = previewFixture();
-    const query = vi.fn(async () => ({ rows: [{ cnt: "7" }] }));
+    const query = vi.fn(async (_text: string) => ({ rows: [{ cnt: "7" }] }));
 
     const scope = await computeReplayWriteScope(
       7,
       [1],
-      preview as any,
+      preview as HistoricalReplayPreviewResult,
       { includeCompletedBatches: true, includeFinalizedBales: true },
-      { query } as any
+      { query } as ReplayQueryExecutor
     );
 
     expect([...scope.batchIdsToApply].sort((a, b) => a - b)).toEqual([10, 11]);
@@ -277,7 +281,7 @@ describe("Phase 33D historical replay scope", () => {
       selectedSupplierIds: new Set([1, 2]),
       includeCompletedBatches: false,
       includeFinalizedBales: false,
-      executor: { query } as any,
+      executor: { query } as ReplayQueryExecutor,
     });
 
     expect(scope).toEqual({
@@ -294,7 +298,7 @@ describe("Phase 33D historical replay scope", () => {
 
   it("classifies finalization markers without querying for an empty bale set", async () => {
     const query = vi.fn();
-    await expect(classifyBalesByFinalization([], false, { query } as any)).resolves.toEqual({
+    await expect(classifyBalesByFinalization([], false, { query } as ReplayQueryExecutor)).resolves.toEqual({
       availableIds: [],
       finalizedIds: [],
     });
@@ -310,11 +314,15 @@ describe("Phase 33D historical replay scope", () => {
     const excludedQuery = vi.fn(async () => ({ rows }));
     const includedQuery = vi.fn(async () => ({ rows }));
 
-    await expect(classifyBalesByFinalization([1, 2, 3], false, { query: excludedQuery } as any)).resolves.toEqual({
+    await expect(
+      classifyBalesByFinalization([1, 2, 3], false, { query: excludedQuery } as ReplayQueryExecutor)
+    ).resolves.toEqual({
       availableIds: [1, 3],
       finalizedIds: [2],
     });
-    await expect(classifyBalesByFinalization([1, 2, 3], true, { query: includedQuery } as any)).resolves.toEqual({
+    await expect(
+      classifyBalesByFinalization([1, 2, 3], true, { query: includedQuery } as ReplayQueryExecutor)
+    ).resolves.toEqual({
       availableIds: [1, 2, 3],
       finalizedIds: [2],
     });

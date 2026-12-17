@@ -127,7 +127,7 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/factory/sheets-sacks/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] });
       toast({ title: "Item deleted" });
       setDeleteItem(null);
     },

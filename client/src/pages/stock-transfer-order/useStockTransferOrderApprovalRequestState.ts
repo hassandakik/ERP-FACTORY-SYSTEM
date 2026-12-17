@@ -126,8 +126,8 @@ export function useStockTransferOrderApprovalRequestState(
     },
     onSuccess: (data) => {
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
       toast({
         title: data.ok ? "Approval request sent" : "Delivery needs verification",
         description: data.message,
@@ -152,8 +152,8 @@ export function useStockTransferOrderApprovalRequestState(
       ).json(),
     onSuccess: () => {
       setLegacyIds([]);
-      queryClient.invalidateQueries({ queryKey: [base + "/legacy"] });
-      queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/legacy"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
       toast({ title: "Historical Stock Transfer Orders enabled for approval" });
     },
     onError: (error) =>
@@ -167,8 +167,8 @@ export function useStockTransferOrderApprovalRequestState(
     mutationFn: async (batchId: number) =>
       (await apiRequest("POST", base + "/requests/" + batchId + "/cancel", {})).json(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
-      queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/eligible"] });
+      void queryClient.invalidateQueries({ queryKey: [base + "/recent"] });
       setSelectedIds([]);
       toast({ title: "Approval request cancelled" });
     },

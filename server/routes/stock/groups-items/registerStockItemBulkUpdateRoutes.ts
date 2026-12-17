@@ -17,6 +17,7 @@ import {
   updateStockItemFieldsTx,
   upsertLocationPriceTx,
 } from "../../../services/inventory/stockItemEditCapture";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerStockItemBulkUpdateRoutes(app: Express) {
   // Bulk update selling prices by barcode (global or location-specific)
@@ -103,7 +104,7 @@ export function registerStockItemBulkUpdateRoutes(app: Express) {
             // Phase 21 (B): the bulk price audit commits with the prices.
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId: companyId,
                 action: "update",

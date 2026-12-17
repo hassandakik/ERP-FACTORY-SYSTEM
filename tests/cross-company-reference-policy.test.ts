@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import routeAccessManifestJson from "../config/route-access-manifest.json";
 import { RouteAccessResolver, type RouteAccessManifest } from "../server/security/access/routeAccessManifest";
 
-const manifest = routeAccessManifestJson as unknown as RouteAccessManifest;
+const manifest = routeAccessManifestJson as RouteAccessManifest;
 const resolver = new RouteAccessResolver(manifest);
 const crossCompany = (method: string, path: string) => [...(resolver.resolve(method, path)?.crossCompany ?? [])];
 

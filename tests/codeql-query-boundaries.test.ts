@@ -1,8 +1,24 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
+interface ResDouble {
+  statusCode: number;
+  body?: unknown;
+  status: (code: number) => ResDouble;
+  json: (body: unknown) => ResDouble;
+  setHeader: (name: string, value: string | number | readonly string[]) => unknown;
+  send: (body: unknown) => ResDouble;
+}
 
 const harness = vi.hoisted(() => {
   const makeBuilder = () => {
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
@@ -25,8 +41,10 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock("../server/db", () => ({ db: harness.db }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
+vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../server/lib/httpHandlers", () => ({
+  getErrorMessage: (error: unknown) => (error as { message?: string } | null)?.message || String(error),
+}));
 vi.mock("../server/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
   calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
@@ -54,24 +72,21 @@ vi.mock("@shared/schema", () => ({
 import { registerInventoryMovementReportRoutes } from "../server/routes/inventory-movement/movement";
 import { registerSpExportRoutes } from "../server/routes/sp/spExportRoutes";
 
-type Handler = (req: any, res: any) => unknown;
+const app = appWithRoutes((target) => {
+  registerInventoryMovementReportRoutes(target);
+  registerSpExportRoutes(target);
+});
 
-function buildRoutes() {
-  const routes = new Map<string, Handler>();
-  const app: any = {
-    get: (path: string, ...handlers: Handler[]) => routes.set(`GET ${path}`, handlers.at(-1)!),
-  };
-  registerInventoryMovementReportRoutes(app);
-  registerSpExportRoutes(app);
-  return routes;
+async function invoke(key: string, req: RequestDouble, res: ResDouble) {
+  await routeHandler(app, key)(req as Request, res as Response, vi.fn());
 }
 
-function request(query: Record<string, unknown>) {
-  return { session: { currentCompanyId: 4 }, params: {}, query } as any;
+function request(query: Request["query"]): RequestDouble {
+  return { session: { currentCompanyId: 4 }, params: {}, query };
 }
 
 function responseHarness() {
-  const res: any = {
+  const res: ResDouble = {
     statusCode: 200,
     body: undefined,
     status: vi.fn((code: number) => {
@@ -92,8 +107,6 @@ function responseHarness() {
 }
 
 describe("CodeQL Phase 2 query boundaries", () => {
-  const routes = buildRoutes();
-
   beforeEach(() => {
     vi.clearAllMocks();
     harness.requireSpCompany.mockResolvedValue(4);
@@ -103,12 +116,13 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects repeated inventory movement identifiers", async () => {
     const summary = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(request({ stockItemId: ["1", "2"] }), summary);
+    await invoke("GET /api/inventory/movement", request({ stockItemId: ["1", "2"] }), summary);
     expect(summary.statusCode).toBe(400);
     expect(harness.fetchStockMovements).not.toHaveBeenCalled();
 
     const drill = responseHarness();
-    await routes.get("GET /api/inventory/movement/drill")!(
+    await invoke(
+      "GET /api/inventory/movement/drill",
       request({ stockItemId: "1", year: ["2026", "2027"], month: "8" }),
       drill
     );
@@ -118,7 +132,8 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects repeated SP export dates and identifiers", async () => {
     const v1 = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export")!(
+    await invoke(
+      "GET /api/sp/sales-form/export",
       request({ fromDate: ["2026-08-01", "2026-08-02"], toDate: "2026-08-28" }),
       v1
     );
@@ -126,7 +141,8 @@ describe("CodeQL Phase 2 query boundaries", () => {
     expect(harness.generateV1).not.toHaveBeenCalled();
 
     const v2 = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export-v2")!(
+    await invoke(
+      "GET /api/sp/sales-form/export-v2",
       request({ fromDate: "2026-08-01", toDate: "2026-08-28", cashAccountId: ["5", "6"] }),
       v2
     );
@@ -136,15 +152,12 @@ describe("CodeQL Phase 2 query boundaries", () => {
 
   it("rejects malformed scalar values before database work", async () => {
     const movement = responseHarness();
-    await routes.get("GET /api/inventory/movement")!(request({ stockItemId: "not-a-number" }), movement);
+    await invoke("GET /api/inventory/movement", request({ stockItemId: "not-a-number" }), movement);
     expect(movement.statusCode).toBe(400);
     expect(harness.db.select).not.toHaveBeenCalled();
 
     const sp = responseHarness();
-    await routes.get("GET /api/sp/sales-form/export-v2")!(
-      request({ fromDate: "2026-08-28", toDate: "2026-08-01" }),
-      sp
-    );
+    await invoke("GET /api/sp/sales-form/export-v2", request({ fromDate: "2026-08-28", toDate: "2026-08-01" }), sp);
     expect(sp.statusCode).toBe(400);
     expect(harness.generateV2).not.toHaveBeenCalled();
   });

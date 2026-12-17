@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGoldenCoastPhase3CutoverPlan, type GoldenCoastPhase3CutoverInput } from "./golden-coast-cutover/goldenCoastCutover";
+import {
+  buildGoldenCoastPhase3CutoverPlan,
+  type GoldenCoastPhase3CutoverInput,
+} from "./golden-coast-cutover/goldenCoastCutover";
 import {
   buildGoldenCoastPhase5SalePostings,
   goldenCoastPhase5SaleDigest,
@@ -46,12 +49,13 @@ import {
   parseGoldenCoastPhase11CloseInput,
   planGoldenCoastPhase11MonthlyClose,
 } from "./golden-coast-monthly-close/goldenCoastMonthlyClose";
+import { defined } from "@shared/defined";
 
 interface PostingEntryLike {
   ledgerAccountId?: number | null;
   bankAccountId?: number | null;
-  debitAmount: string;
-  creditAmount: string;
+  debitAmount?: string;
+  creditAmount?: string;
 }
 
 const COMPANY_ID = 7;
@@ -314,7 +318,7 @@ describe("Golden Coast Phase 14 final lifecycle certification", () => {
     });
     expect(deductionPlan?.deductionUsd).toBe("75.00");
     const deduction = buildGoldenCoastPhase6SpecialLocationDeductionPosting({
-      plan: deductionPlan!,
+      plan: defined(deductionPlan, "deductionPlan"),
       gcSalesCashAccountId: account.gcSalesCash,
       hassanSavingsAccountId: account.hassanSavings,
       saleDigest,
@@ -365,12 +369,12 @@ describe("Golden Coast Phase 14 final lifecycle certification", () => {
     const hadiCollection = collectionBatch.postings.find((posting) => posting.role === "hadi")?.request;
     expect(gcCollection).toBeDefined();
     expect(hadiCollection).toBeDefined();
-    expect(ledgerNetDebit(gcCollection!.entries, account.gcSalesCash)).toBe(-600);
-    expect(ledgerNetDebit(gcCollection!.entries, account.gcHadiIntercompany)).toBe(600);
-    expect(bankNetDebit(hadiCollection!.entries, bank.hadiCash)).toBe(600);
-    expect(ledgerNetDebit(hadiCollection!.entries, account.hadiGcIntercompany)).toBe(-600);
-    expectBalanced(gcCollection!.entries);
-    expectBalanced(hadiCollection!.entries);
+    expect(ledgerNetDebit(defined(gcCollection, "gcCollection").entries, account.gcSalesCash)).toBe(-600);
+    expect(ledgerNetDebit(defined(gcCollection, "gcCollection").entries, account.gcHadiIntercompany)).toBe(600);
+    expect(bankNetDebit(defined(hadiCollection, "hadiCollection").entries, bank.hadiCash)).toBe(600);
+    expect(ledgerNetDebit(defined(hadiCollection, "hadiCollection").entries, account.hadiGcIntercompany)).toBe(-600);
+    expectBalanced(defined(gcCollection, "gcCollection").entries);
+    expectBalanced(defined(hadiCollection, "hadiCollection").entries);
 
     const settlement = parseGoldenCoastPhase10SettlementInput({
       companyId: COMPANY_ID,
@@ -435,12 +439,12 @@ describe("Golden Coast Phase 14 final lifecycle certification", () => {
     });
     const gcRemittance = remittanceBatch.postings.find((posting) => posting.role === "golden_coast")?.request;
     const hadiRemittance = remittanceBatch.postings.find((posting) => posting.role === "hadi")?.request;
-    expect(ledgerNetDebit(gcRemittance!.entries, account.gcOperatingCash)).toBe(600);
-    expect(ledgerNetDebit(gcRemittance!.entries, account.gcHadiIntercompany)).toBe(-600);
-    expect(ledgerNetDebit(hadiRemittance!.entries, account.hadiGcIntercompany)).toBe(600);
-    expect(bankNetDebit(hadiRemittance!.entries, bank.hadiCash)).toBe(-600);
-    expectBalanced(gcRemittance!.entries);
-    expectBalanced(hadiRemittance!.entries);
+    expect(ledgerNetDebit(defined(gcRemittance, "gcRemittance").entries, account.gcOperatingCash)).toBe(600);
+    expect(ledgerNetDebit(defined(gcRemittance, "gcRemittance").entries, account.gcHadiIntercompany)).toBe(-600);
+    expect(ledgerNetDebit(defined(hadiRemittance, "hadiRemittance").entries, account.hadiGcIntercompany)).toBe(600);
+    expect(bankNetDebit(defined(hadiRemittance, "hadiRemittance").entries, bank.hadiCash)).toBe(-600);
+    expectBalanced(defined(gcRemittance, "gcRemittance").entries);
+    expectBalanced(defined(hadiRemittance, "hadiRemittance").entries);
 
     const withdrawal = parseGoldenCoastPhase9WithdrawalInput({
       companyId: COMPANY_ID,

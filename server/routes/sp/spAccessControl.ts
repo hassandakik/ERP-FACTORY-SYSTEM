@@ -1,6 +1,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
-import type { Express, NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../auth";
 import { db } from "../../db";
@@ -266,7 +266,12 @@ async function enforceSpAccess(req: Request, res: Response, next: NextFunction):
   }
 }
 
-export function registerSpAccessControl(app: Express): void {
+/** The part of an Express app the access-control registrar uses: mounting middleware on a path. */
+export interface SpMiddlewareMount {
+  use(path: string, ...handlers: RequestHandler[]): unknown;
+}
+
+export function registerSpAccessControl(app: SpMiddlewareMount): void {
   app.use("/api/sp", requireAuth, (req, res, next) => {
     void enforceSpAccess(req, res, next);
   });

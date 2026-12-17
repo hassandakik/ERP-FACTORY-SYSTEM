@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import type { ArticleRow, Props } from "./types";
 import { useCreateProformaV5Handlers } from "./useCreateProformaV5Handlers";
 
-export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess }: Props) {
+export function useCreateProformaV5Model({ open, onClose, articleRows: allArticleRows, onSuccess }: Props) {
+  const articleRows = useArticleRows(allArticleRows);
   const createProformaV5Handlers = useCreateProformaV5Handlers(open, onClose, articleRows, onSuccess);
   const {
     hs,
@@ -18,12 +20,10 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
   const map = hs.productMap();
   const n = hs.sendToLoading ? hs.containerNames.length : 0;
 
-  function isGarbageOrWipers(row: ArticleRow) {
-    const name = row.productName.toLowerCase();
-    return name.includes("wiper") || name.includes("garbage");
-  }
-
-  const garbageWipersCount = articleRows.filter(isGarbageOrWipers).length;
+  // Zero-stock rows are opt-in for every balance/search/catalog filter.
+  const zeroItemCount = articleRows.filter((row) => row.currentStock === 0).length;
+  const stockRows = hs.showZeroItems ? articleRows : articleRows.filter((row) => (row.currentStock ?? 0) > 0);
+  const garbageWipersCount = stockRows.filter(isGarbageOrWipers).length;
 
   const totalQty = articleRows.reduce((s, r) => {
     const v = parseInt(hs.quantities[r.articleCode] || "0");
@@ -47,11 +47,10 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     const qty = parseInt(hs.quantities[r.articleCode] || "0");
     if (isNaN(qty) || qty <= 0) return false;
     const request = hs.sendToLoading && n > 0 ? qty * n : qty;
-    return r.stockAvailable - r.totalLoaded - request < 0;
+    return (r.currentStock ?? 0) - request < 0;
   }).length;
 
-  const zeroItemCount = articleRows.filter((r) => r.stockAvailable === 0).length;
-  const nonPositiveCount = articleRows.filter((r) => r.freeToPromise <= 0).length;
+  const nonPositiveCount = stockRows.filter((r) => r.freeToPromise <= 0).length;
 
   const totalValue = articleRows.reduce((s, r) => {
     const qty = parseInt(hs.quantities[r.articleCode] || "0");
@@ -67,11 +66,11 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     return s + qty * price;
   }, 0);
 
-  const negativeCount = articleRows.filter((r) => r.freeToPromise < 0).length;
+  const negativeCount = stockRows.filter((r) => r.freeToPromise < 0).length;
 
   const visibleRows = (() => {
     if (hs.showNegativeOnly) {
-      let base = articleRows.filter((r) => r.freeToPromise < 0);
+      let base = stockRows.filter((r) => r.freeToPromise < 0);
       if (hs.articleSearch.trim()) {
         const q = hs.articleSearch.toLowerCase();
         base = base.filter((r) => r.productName.toLowerCase().includes(q) || r.articleCode.toLowerCase().includes(q));
@@ -80,7 +79,7 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
         base = base.filter((r) => (r.categoryName?.trim() || "__uncategorized__") === hs.catalogFilter);
       return base;
     }
-    let base = hs.showZeroItems ? articleRows : articleRows.filter((r) => r.stockAvailable > 0 || r.expectedToLoad > 0);
+    let base = stockRows;
     if (hs.hideNonPositive) base = base.filter((r) => r.freeToPromise > 0);
     if (!hs.showGarbageWipers)
       base = base.filter(
@@ -97,13 +96,10 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
 
   const visibleTotalBalance = visibleRows.reduce((s, r) => s + r.freeToPromise, 0);
 
+  const proformaDetails = buildProformaDetails(hs);
   return {
-    customerId: hs.customerId,
-    setCustomerId: hs.setCustomerId,
-    proformaName: hs.proformaName,
-    setProformaName: hs.setProformaName,
-    destination: hs.destination,
-    setDestination: hs.setDestination,
+    articleRows,
+    ...proformaDetails,
     isActive: hs.isActive,
     setIsActive: hs.setIsActive,
     quantities: hs.quantities,
@@ -124,10 +120,11 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     setAppliedPrice: hs.setAppliedPrice,
     errors: hs.errors,
     setErrors: hs.setErrors,
-    showZeroItems: hs.showZeroItems,
-    setShowZeroItems: hs.setShowZeroItems,
     hideNonPositive: hs.hideNonPositive,
     setHideNonPositive: hs.setHideNonPositive,
+    showZeroItems: hs.showZeroItems,
+    setShowZeroItems: hs.setShowZeroItems,
+    zeroItemCount,
     showNegativeOnly: hs.showNegativeOnly,
     setShowNegativeOnly: hs.setShowNegativeOnly,
     showGarbageWipers: hs.showGarbageWipers,
@@ -158,11 +155,47 @@ export function useCreateProformaV5Model({ open, onClose, articleRows, onSuccess
     totalKg,
     filledLines,
     warningCount,
-    zeroItemCount,
     nonPositiveCount,
     totalValue,
     negativeCount,
     visibleRows,
     visibleTotalBalance,
+  };
+}
+
+function useArticleRows(allArticleRows: ArticleRow[]) {
+  return useMemo(() => {
+    // A stored IN_STOCK flag can include bales already scanned into orders.
+    // Use the authoritative physical count and avoid duplicate article codes.
+    const seen = new Set<string>();
+    return allArticleRows.filter((row) => {
+      const code = row.articleCode.trim().toLowerCase();
+      if (
+        typeof row.currentStock !== "number" ||
+        !Number.isFinite(row.currentStock) ||
+        row.currentStock < 0 ||
+        seen.has(code)
+      )
+        return false;
+      seen.add(code);
+      return true;
+    });
+  }, [allArticleRows]);
+}
+
+function isGarbageOrWipers(row: ArticleRow) {
+  const category = row.categoryName?.trim().toLowerCase();
+  if (category) return category === "wipers" || category === "garbage";
+  const name = row.productName.toLowerCase();
+  return name.includes("wiper") || name.includes("garbage");
+}
+function buildProformaDetails(hs: ReturnType<typeof useCreateProformaV5Handlers>["hs"]) {
+  return {
+    customerId: hs.customerId,
+    setCustomerId: hs.setCustomerId,
+    proformaName: hs.proformaName,
+    setProformaName: hs.setProformaName,
+    destination: hs.destination,
+    setDestination: hs.setDestination,
   };
 }

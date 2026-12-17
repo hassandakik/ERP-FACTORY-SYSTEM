@@ -1,3 +1,4 @@
+import type { SessionData } from "express-session";
 import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,8 +26,8 @@ vi.mock("../server/lib/logger", () => ({
 
 import { logAIAction, requireAIActionPermission } from "../server/lib/aiActionPermission";
 
-function request(session: Record<string, unknown>): Request {
-  return { session } as unknown as Request;
+function request(session: Partial<SessionData>): Request {
+  return { session } as Request;
 }
 
 function enableUser(enabled: boolean) {

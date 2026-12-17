@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { confirmAction } from "@/components/ConfirmHost";
 import { useStockTransferOrderApprovalRequestState, type Model } from "./useStockTransferOrderApprovalRequestState";
 import { StockTransferOrderRecentApprovalRequests } from "./StockTransferOrderRecentApprovalRequests";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockTransferOrderApprovalRequestPanel({ model, open }: { model: Model; open: boolean }) {
   const panelState = useStockTransferOrderApprovalRequestState(open, model);
@@ -99,7 +100,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
         <div className="rounded-lg border">
           <div className="p-3 border-b flex items-center justify-between">
             <div className="font-medium text-sm">Saved orders awaiting revision approval</div>
-            <Button size="icon" variant="ghost" onClick={() => eligible.refetch()} title="Refresh orders">
+            <Button size="icon" variant="ghost" onClick={voidAsync(() => eligible.refetch())} title="Refresh orders">
               <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
@@ -169,7 +170,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
             variant="outline"
             size="sm"
             disabled={enrollLegacy.isPending || !legacyIds.length}
-            onClick={async () => {
+            onClick={voidAsync(async () => {
               if (
                 await confirmAction({
                   title: "Confirm these are historical Stock Transfer Orders? Inventory and vouchers remain unchanged.",
@@ -177,7 +178,7 @@ export function StockTransferOrderApprovalRequestPanel({ model, open }: { model:
                 })
               )
                 enrollLegacy.mutate();
-            }}
+            })}
           >
             {enrollLegacy.isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
             Enable {legacyIds.length} older orders

@@ -104,7 +104,7 @@ function setup(options: CompanySwitchOptions) {
   ];
   const [startPath, search = ""] = (options.route ?? "/factory").split("?");
   const memory = memoryLocation({ path: startPath, searchPath: search, record: true });
-  const controls: { setCompany: (company: Company) => void } = { setCompany: () => {} };
+  const controls: { setCompany: (company: Company) => void } = { setCompany: () => undefined };
 
   function Shell({ children }: { children: React.ReactNode }) {
     const [company, setCompany] = React.useState(companies[0]);
@@ -122,7 +122,7 @@ function setup(options: CompanySwitchOptions) {
         <TooltipProvider>
           <ApplicationLanguageProvider>
             <CompanyContext.Provider value={value}>
-              <LocationContext.Provider value={{ selectedLocation: null, setSelectedLocation: () => {} }}>
+              <LocationContext.Provider value={{ selectedLocation: null, setSelectedLocation: () => undefined }}>
                 <AppModeProvider mode="factory">
                   <DateFormatProvider>
                     <CurrencyProvider>

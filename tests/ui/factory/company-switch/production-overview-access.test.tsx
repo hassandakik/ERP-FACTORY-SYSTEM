@@ -76,7 +76,7 @@ afterEach(() => cleanup());
 
 describe("Production Overview reads", () => {
   it("holds attendance and salary reads until same-company access has loaded", async () => {
-    let release: () => void = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     const { api } = mount({
       access: (companyId) => async () => {

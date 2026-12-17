@@ -87,6 +87,7 @@ import {
   upsertRecurringJournalFromVoucher,
   upsertRecurringJournalFromVoucherNumber,
 } from "../server/services/accounting/recurring-journal/recurringJournalService";
+import type { RecurringJournal } from "@shared/schema";
 
 type Row = Record<string, unknown>;
 const sets = (op = "update") => h.calls.filter((c) => c.op === op && c.method === "set").map((c) => c.args[0] as Row);
@@ -179,7 +180,7 @@ describe("date helpers", () => {
 
 describe("upsertRecurringJournalFromVoucher", () => {
   const upsert = (over: Row = {}) =>
-    upsertRecurringJournalFromVoucher({ companyId: 3, sourceVoucherId: 40, userId: "u1", ...over } as never);
+    upsertRecurringJournalFromVoucher({ companyId: 3, sourceVoucherId: 40, userId: "u1", ...over });
 
   it("creates a monthly month-end template from a posted balanced journal", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -445,28 +446,52 @@ describe("lookups", () => {
 });
 
 describe("runRecurringJournal early exits and failures", () => {
-  const recurring = (over: Row = {}) =>
-    ({
-      id: 90,
-      companyId: 3,
-      active: true,
-      timezone: "UTC",
-      nextRunDate: "2026-10-31",
-      endDate: null,
-      ...over,
-    }) as never;
+  const recurring = (over: Row = {}) => ({
+    id: 90,
+    companyId: 3,
+    active: true,
+    timezone: "UTC",
+    nextRunDate: "2026-10-31",
+    endDate: null,
+    ...over,
+  });
   const idle = { posted: false, replayed: false, voucherId: null, scheduledFor: "2026-10-31" };
+  /** The scheduler's candidate row; the run re-reads and locks the recurrence before acting on it. */
+  const scheduled = (): RecurringJournal => ({
+    id: 90,
+    companyId: 3,
+    sourceVoucherId: 40,
+    name: "Recurring journal",
+    descriptionTemplate: null,
+    frequency: "monthly",
+    scheduleRule: "month_end",
+    timezone: "UTC",
+    currency: "USD",
+    exchangeRate: null,
+    entryTemplate: [],
+    active: true,
+    startDate: "2026-01-31",
+    endDate: null,
+    nextRunDate: "2026-10-31",
+    lastRunDate: null,
+    lastGeneratedVoucherId: null,
+    lastAttemptAt: null,
+    lastError: null,
+    createdByUserId: null,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  });
 
   it("does nothing for a missing, paused, rescheduled or future recurrence", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-31T12:00:00Z"));
     for (const locked of [[], [recurring({ active: false })], [recurring({ nextRunDate: "2026-11-30" })]]) {
       h.results = [locked];
-      expect(await runRecurringJournal(recurring())).toEqual(idle);
+      expect(await runRecurringJournal(scheduled())).toEqual(idle);
     }
     vi.setSystemTime(new Date("2026-10-30T12:00:00Z"));
     h.results = [[recurring()]];
-    expect(await runRecurringJournal(recurring())).toEqual(idle);
+    expect(await runRecurringJournal(scheduled())).toEqual(idle);
     expect(h.post).not.toHaveBeenCalled();
     expect(sets()).toEqual([]);
   });
@@ -475,7 +500,7 @@ describe("runRecurringJournal early exits and failures", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-05T12:00:00Z"));
     h.results = [[recurring({ endDate: "2026-10-30" })], undefined];
-    expect(await runRecurringJournal(recurring())).toEqual(idle);
+    expect(await runRecurringJournal(scheduled())).toEqual(idle);
     expect(sets()).toEqual([{ active: false, updatedAt: expect.any(Date) }]);
   });
 
@@ -485,7 +510,7 @@ describe("runRecurringJournal early exits and failures", () => {
     h.results = [[recurring()], undefined, undefined];
     h.post.mockRejectedValueOnce(new Error("period 2026-10 is closed"));
     h.closedError.mockReturnValueOnce(true);
-    expect(await runRecurringJournal(recurring())).toEqual({
+    expect(await runRecurringJournal(scheduled())).toEqual({
       ...idle,
       skipped: {
         companyId: 3,
@@ -500,7 +525,7 @@ describe("runRecurringJournal early exits and failures", () => {
     h.calls = [];
     h.results = [[recurring()], undefined, new Error("cannot record")];
     h.post.mockRejectedValueOnce(new Error("x".repeat(2500)));
-    await expect(runRecurringJournal(recurring())).rejects.toThrow("x".repeat(2500));
+    await expect(runRecurringJournal(scheduled())).rejects.toThrow("x".repeat(2500));
     expect((sets().at(-1)?.lastError as string).length).toBe(2000);
   });
 });

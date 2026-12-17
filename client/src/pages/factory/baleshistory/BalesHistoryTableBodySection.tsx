@@ -19,6 +19,7 @@ import {
   saveNameProps,
 } from "./balesHistoryA11y";
 import { activationProps } from "@/lib/keyboardActivation";
+import { voidAsync } from "@/lib/voidAsync";
 
 type BaleTableState = ReturnType<typeof useBalesHistoryState>;
 
@@ -260,7 +261,7 @@ export function BalesHistoryTableBodySection({
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => handleReprint(row)}
+                              onClick={voidAsync(() => handleReprint(row))}
                               {...reprintProps(bale.id)}
                             >
                               <Printer className="h-4 w-4" />

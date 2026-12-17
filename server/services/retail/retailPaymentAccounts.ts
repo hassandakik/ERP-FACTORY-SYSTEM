@@ -3,6 +3,7 @@ import { bankAccounts, ledgerAccounts } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { getRetailAccountingSettings } from "./retail-accounting-settings/retailAccountingSettingsService";
 import { ledgerPostingLeafCondition } from "../accounting/postableLedgerAccountPolicy";
+import { defined } from "@shared/defined";
 
 /** Only money-holding accounts can receive POS receipts or pay refunds. */
 export interface RetailMoneyAccountSelection {
@@ -82,7 +83,7 @@ export async function resolveRetailPaymentAccountTx(
     .from(bankAccounts)
     .where(
       and(
-        eq(bankAccounts.id, bankId!),
+        eq(bankAccounts.id, defined(bankId, "retail bank account id")),
         eq(bankAccounts.companyId, companyId),
         eq(bankAccounts.active, true),
         isNull(bankAccounts.deletedAt)

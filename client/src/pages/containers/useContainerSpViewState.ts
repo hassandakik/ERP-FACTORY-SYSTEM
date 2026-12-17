@@ -61,33 +61,7 @@ export function useContainerSpViewState({
     try {
       const companyScope = captureCompanyReadSnapshot();
       assertCompanyReadSnapshot(companyScope);
-      const summary = shown.map((c) => ({
-        "Container Number": c.subName || c.displayName,
-        "Invoice / PO": c._source === "sp" ? c.displayName : "",
-        Supplier: c.supplierName,
-        Status: c.statusLabel,
-        "Import / Invoice Date": formatDisplayDate(c.date),
-        ...(canExportCosts ? { "Total (USD)": c.totalUsd } : {}),
-        Source: c._source === "sp" ? "Supplier Partner" : "ERP",
-      }));
-      const outputSheets: OperationalExcelSheet[] = [
-        {
-          name: "Containers",
-          rows: summary,
-          columns: columnsFromOperationalRows(summary, {
-            orderedHeaders: [
-              "Container Number",
-              "Invoice / PO",
-              "Supplier",
-              "Status",
-              "Import / Invoice Date",
-              ...(canExportCosts ? ["Total (USD)"] : []),
-              "Source",
-            ],
-            types: { "Total (USD)": "money" },
-          }),
-        },
-      ];
+      const outputSheets: OperationalExcelSheet[] = buildOutputSheets(shown, formatDisplayDate, canExportCosts);
       if (full) {
         const detailRows: Record<string, string | number>[] = [];
         for (const c of shown) {
@@ -197,6 +171,14 @@ export function useContainerSpViewState({
       });
     }
   };
+  const containerFilters = {
+    searchTerm,
+    setSearchTerm,
+    setStatusFilter,
+    setSupplierFilter,
+    statusFilter,
+    supplierFilter,
+  };
   return {
     allSpItems,
     canCancel,
@@ -211,18 +193,48 @@ export function useContainerSpViewState({
     otwContainers,
     reason,
     recordChanges,
-    searchTerm,
+    ...containerFilters,
     selectedContainer,
     setLocation,
     setReason,
-    setSearchTerm,
     setSelectedContainer,
-    setStatusFilter,
-    setSupplierFilter,
-    statusFilter,
-    supplierFilter,
     supplierNames,
     totalValue,
     visibleContainers,
   };
+}
+
+function buildOutputSheets(
+  shown: import("./useContainerSpViewControls").SpContainerRowView[],
+  formatDisplayDate: ContainerSpViewProps["formatDisplayDate"],
+  canExportCosts: boolean
+) {
+  const summary = shown.map((c) => ({
+    "Container Number": c.subName || c.displayName,
+    "Invoice / PO": c._source === "sp" ? c.displayName : "",
+    Supplier: c.supplierName,
+    Status: c.statusLabel,
+    "Import / Invoice Date": formatDisplayDate(c.date),
+    ...(canExportCosts ? { "Total (USD)": c.totalUsd } : {}),
+    Source: c._source === "sp" ? "Supplier Partner" : "ERP",
+  }));
+  const outputSheets: OperationalExcelSheet[] = [
+    {
+      name: "Containers",
+      rows: summary,
+      columns: columnsFromOperationalRows(summary, {
+        orderedHeaders: [
+          "Container Number",
+          "Invoice / PO",
+          "Supplier",
+          "Status",
+          "Import / Invoice Date",
+          ...(canExportCosts ? ["Total (USD)"] : []),
+          "Source",
+        ],
+        types: { "Total (USD)": "money" },
+      }),
+    },
+  ];
+  return outputSheets;
 }

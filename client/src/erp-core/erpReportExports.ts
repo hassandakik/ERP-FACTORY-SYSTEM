@@ -26,7 +26,7 @@ export function erpReportFileName(
 }
 
 /** Existing ExcelJS worksheet compatibility (headers and values unchanged). */
-export async function exportErpReportRowsExcel<Row extends object>({
+export async function exportErpReportRowsExcel<Row extends Readonly<Record<string, unknown>>>({
   rows,
   sheetName,
   fileName,
@@ -48,7 +48,7 @@ export async function exportErpReportRowsExcel<Row extends object>({
 }): Promise<void> {
   if (universalDesign && rows.length > 0) {
     const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
-    const records = rows as unknown as readonly Record<string, unknown>[];
+    const records: readonly Readonly<Record<string, unknown>>[] = rows;
     await exportOperationalWorkbook({
       title: sheetName,
       companyName,

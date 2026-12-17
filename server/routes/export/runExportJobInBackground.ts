@@ -6,9 +6,11 @@ import { sendExportEmail } from "../../services/emailService";
 import { addStep, failJob, finishJob, finishJobWithFile } from "../../services/exportJobManager";
 import { createTemporaryExportArchive } from "../../helpers/temporaryExportArchive";
 import { createScheduledExportArtifact } from "../../helpers/scheduledExportArtifact";
-import { isEmailConfigError, retryAsync } from "../../helpers/retryAsync";
+import { isEmailConfigError, retryAsync, type RetryResult } from "../../helpers/retryAsync";
 import { createExportRun, finishExportRun, updateExportRun } from "../../helpers/exportRunTracker";
 import type { startExportJob } from "./startExportJob";
+
+type ExportJob = Extract<ReturnType<typeof startExportJob>, { done: false }>["job"];
 
 export function runExportJobInBackground({
   mode,
@@ -18,7 +20,7 @@ export function runExportJobInBackground({
   _t,
 }: Pick<Extract<ReturnType<typeof startExportJob>, { done: false }>, "mode" | "job" | "fromDate" | "toDate" | "_t">) {
   // Run async without blocking the response.
-  (async () => {
+  void (async () => {
     const runType = mode === "email" ? "manual_email" : "manual_download";
     const runId = await createExportRun(runType);
 
@@ -126,36 +128,7 @@ export function runExportJobInBackground({
           },
         });
 
-        if (emailRes.result.success) {
-          addStep(job, `Email sent successfully to all recipients (attempt ${emailRes.attempts})`, "success");
-          finishJob(job);
-          logger.info("Export job completed", {
-            module: "export",
-            action: "start",
-            status: "success",
-            durationMs: Date.now() - _t,
-          });
-          await finishExportRun(runId, {
-            status: "success",
-            emailSuccess: true,
-            emailAttempts: emailRes.attempts,
-          });
-        } else {
-          const errorMessage = emailRes.result.error || "Email send failed";
-          failJob(job, errorMessage);
-          logger.warn("Export job email failed", {
-            module: "export",
-            action: "start",
-            status: "emailFailed",
-            durationMs: Date.now() - _t,
-          });
-          await finishExportRun(runId, {
-            status: "failed",
-            emailSuccess: false,
-            emailError: errorMessage,
-            emailAttempts: emailRes.attempts,
-          });
-        }
+        await reportEmailOutcome(job, runId, emailRes, _t);
       } finally {
         await artifact.dispose();
       }
@@ -170,7 +143,48 @@ export function runExportJobInBackground({
       await finishExportRun(runId, {
         status: "failed",
         skippedReason: getErrorMessage(err) || "Unexpected error",
-      }).catch(() => {});
+      }).catch(() => {
+        // The job is already marked failed; a missing run-history row must not mask that.
+      });
     }
   })();
+}
+
+/** Finishes the job and its run-history row from the email send outcome. */
+async function reportEmailOutcome(
+  job: ExportJob,
+  runId: Awaited<ReturnType<typeof createExportRun>>,
+  emailRes: RetryResult<Awaited<ReturnType<typeof sendExportEmail>>>,
+  _t: number
+): Promise<void> {
+  if (emailRes.result.success) {
+    addStep(job, `Email sent successfully to all recipients (attempt ${emailRes.attempts})`, "success");
+    finishJob(job);
+    logger.info("Export job completed", {
+      module: "export",
+      action: "start",
+      status: "success",
+      durationMs: Date.now() - _t,
+    });
+    await finishExportRun(runId, {
+      status: "success",
+      emailSuccess: true,
+      emailAttempts: emailRes.attempts,
+    });
+  } else {
+    const errorMessage = emailRes.result.error || "Email send failed";
+    failJob(job, errorMessage);
+    logger.warn("Export job email failed", {
+      module: "export",
+      action: "start",
+      status: "emailFailed",
+      durationMs: Date.now() - _t,
+    });
+    await finishExportRun(runId, {
+      status: "failed",
+      emailSuccess: false,
+      emailError: errorMessage,
+      emailAttempts: emailRes.attempts,
+    });
+  }
 }

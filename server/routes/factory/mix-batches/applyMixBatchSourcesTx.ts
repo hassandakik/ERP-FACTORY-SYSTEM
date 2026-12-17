@@ -2,13 +2,18 @@
 import { factoryMixBatches } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getStableSupplierCost } from "../../../services/factory/rawStockStableCost";
-import { containerUsdRate, MixCostAccumulator, supplierLockedUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
+import {
+  containerUsdRate,
+  MixCostAccumulator,
+  supplierLockedUsdRate,
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { MixEditRequestError } from "../../../services/factory/mixBatchEditRequest";
 import { prepareMixBatchUpdate } from "./prepareMixBatchUpdate";
 import type { DbTransaction } from "../../../db";
 import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
+import { defined } from "@shared/defined";
 
 export async function applyMixBatchSourcesTx(
   sourceInputs: Pick<
@@ -36,7 +41,7 @@ export async function applyMixBatchSourcesTx(
 
   for (const source of sourceInputs.supplierSources) {
     // costPerKg from the client is NEVER trusted for a real supplier.
-    const supplierId = source.supplierId!;
+    const supplierId = defined(source.supplierId, "validated source supplier id");
     const weight = weightOf(source);
 
     // Locked, offload-time moving-average rate — never derived from remaining/
@@ -104,7 +109,7 @@ export async function applyMixBatchSourcesTx(
   }
 
   for (const bSource of sourceInputs.batchSources) {
-    const sourceBatchId = bSource.sourceBatchId!;
+    const sourceBatchId = defined(bSource.sourceBatchId, "validated source batch id");
     const [srcBatch] = await tx
       .select()
       .from(factoryMixBatches)

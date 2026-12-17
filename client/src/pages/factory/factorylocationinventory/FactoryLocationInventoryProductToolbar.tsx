@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Search, Eye, SlidersHorizontal, ChevronDown, ListFilter } from "lucide-react";
+import { Popover,PopoverContent,PopoverTrigger } from "@/components/ui/popover";
+import { Search,Eye,SlidersHorizontal,ChevronDown,ListFilter } from "lucide-react";
 import type { SortField } from "./types";
 import { SearchField } from "@/components/ui/search-field";
 import type { FactoryLocationInventoryModel } from "./FactoryLocationInventoryProductView";
@@ -188,8 +188,6 @@ export function FactoryLocationInventoryProductToolbar({
                   ? [
                       { key: "sell_price", label: "Sell Price" },
                       { key: "sell_value", label: "Sell Value" },
-                      { key: "cost_price", label: "Cost Price" },
-                      { key: "cost_value", label: "Cost Value" },
                     ]
                   : []),
                 { key: "total_kg", label: "Total KG" },

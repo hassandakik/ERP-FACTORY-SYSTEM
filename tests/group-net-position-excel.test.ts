@@ -1,7 +1,9 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import { generateGroupNetPositionExcel } from "../server/helpers/generateGroupNetPositionExcel";
 import type { GroupNetPositionSnapshot } from "../server/helpers/groupNetPosition";
+import { defined } from "@shared/defined";
 
 describe("Group Net Position Excel", () => {
   it("builds summary, side detail, and per-company sheets", async () => {
@@ -22,8 +24,18 @@ describe("Group Net Position Excel", () => {
         additionalElimination: 0,
         pairs: [],
         differences: [
-          { label: "Intercompany difference: unmatched receivable", value: 60, category: "Intercompany difference", side: "forUs" },
-          { label: "Intercompany difference: unmatched payable", value: 25, category: "Intercompany difference", side: "onUs" },
+          {
+            label: "Intercompany difference: unmatched receivable",
+            value: 60,
+            category: "Intercompany difference",
+            side: "forUs",
+          },
+          {
+            label: "Intercompany difference: unmatched payable",
+            value: 25,
+            category: "Intercompany difference",
+            side: "onUs",
+          },
         ],
         note: "Intercompany balances are eliminated in pairs.",
       },
@@ -61,14 +73,14 @@ describe("Group Net Position Excel", () => {
 
     const buffer = await generateGroupNetPositionExcel(snapshot);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer);
+    await workbook.xlsx.load(toArrayBuffer(buffer));
 
     expect(workbook.getWorksheet("Group Summary")).toBeTruthy();
     expect(workbook.getWorksheet("What We Have")).toBeTruthy();
     expect(workbook.getWorksheet("What We Owe")).toBeTruthy();
     expect(workbook.worksheets).toHaveLength(5);
 
-    const summary = workbook.getWorksheet("Group Summary")!;
+    const summary = defined(workbook.getWorksheet("Group Summary"), "Group Summary worksheet");
     expect(summary.getCell("A1").value).toContain("2026-09-09");
     expect(summary.getCell("A2").value).toBe("Companies included");
     expect(summary.getCell("B2").value).toBe(2);

@@ -68,7 +68,7 @@ export function useChatbotSettingsState() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chatbot/github-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/github-settings"] });
       setGithubRepoUrl("");
       setGithubToken("");
       toast({ title: "GitHub settings saved", description: "Repository settings have been updated." });
@@ -127,7 +127,7 @@ export function useChatbotSettingsState() {
       return response.json();
     },
     onSuccess: (data) => {
-      refetchPatchHistory();
+      void refetchPatchHistory();
       toast({ title: "Reverted", description: `${data.filePath} has been restored to its previous content.` });
     },
     onError: (error: ClientErrorLike) => {
@@ -142,7 +142,7 @@ export function useChatbotSettingsState() {
       return response.json();
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/users/chatbot-status"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/users/chatbot-status"] });
       toast({
         title: variables.enabled ? "Chatbot enabled" : "Chatbot disabled",
         description: `User chatbot access has been ${variables.enabled ? "enabled" : "disabled"}.`,
@@ -164,7 +164,7 @@ export function useChatbotSettingsState() {
       return response.json();
     },
     onSuccess: (_, provider) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chatbot/status"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/status"] });
       toast({
         title: "AI Provider Updated",
         description: `Switched to ${provider === "chatgpt" ? "ChatGPT (OpenAI)" : provider === "grok" ? "Grok (xAI)" : "Gemini (Google)"}.`,
@@ -221,8 +221,8 @@ export function useChatbotSettingsState() {
       return response.json();
     },
     onSuccess: (_, sessionId) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chatbot/my-sessions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chatbot/all-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/my-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/chatbot/all-history"] });
       if (selectedSession === sessionId) setSelectedSession(null);
       toast({ title: "Deleted", description: "The conversation has been deleted." });
     },

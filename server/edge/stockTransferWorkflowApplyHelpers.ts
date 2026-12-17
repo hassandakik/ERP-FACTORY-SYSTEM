@@ -1,6 +1,5 @@
 // Extracted from ./stockTransferWorkflowApply.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
 import { canAccess } from "../lib/permissionHelpers";
@@ -18,6 +17,7 @@ import {
   type Phase9TransferSnapshot,
 } from "./stockTransferWorkflowEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 export type Queryable = Pick<PoolClient, "query">;
 
@@ -59,7 +59,7 @@ export const REVISION_STALE_CODES = new Set([
 ]);
 
 export function txOf(client: Queryable): DbTransaction {
-  return drizzle(client as PoolClient) as unknown as DbTransaction;
+  return clientTransaction(client as PoolClient);
 }
 
 /** The actor's CURRENT cloud access: active, a writing role, and (when the route needs it) the action. */

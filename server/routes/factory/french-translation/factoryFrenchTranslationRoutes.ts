@@ -7,7 +7,13 @@ import { db } from "../../../db";
 import { contentDisposition } from "../../../lib/contentDisposition";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { z } from "zod";
-import { emptyBody, emptyQuery, validateRequest, validatedInput, type RequestSchemas } from "../../../lib/validateRequest";
+import {
+  emptyBody,
+  emptyQuery,
+  validateRequest,
+  validatedInput,
+  type RequestSchemas,
+} from "../../../lib/validateRequest";
 import { sqlArray } from "../../../lib/sqlArray";
 import {
   clean,
@@ -165,7 +171,7 @@ export function registerFactoryFrenchTranslationRoutes(app: Express) {
         if (!companyId) return res.status(403).json({ message: "Factory company access required" });
         if (!req.file) return res.status(400).json({ message: "Excel file is required" });
         const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(req.file.buffer as unknown as ArrayBuffer);
+        await workbook.xlsx.load(new Uint8Array(req.file.buffer).buffer);
         const sheet = workbook.worksheets[0];
         if (!sheet) return res.status(400).json({ message: "Workbook has no worksheet" });
         const headers = new Map<string, number>();

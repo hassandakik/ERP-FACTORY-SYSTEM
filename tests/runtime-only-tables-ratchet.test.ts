@@ -31,8 +31,9 @@ function migratedTables(): Set<string> {
 
 describe("runtime-only tables", () => {
   it("only shrink: new tables are declared in shared/schema", () => {
+    const schemaExports: unknown[] = Object.values(schema);
     const declared = new Set(
-      Object.values(schema)
+      schemaExports
         .filter((value): value is PgTable => value instanceof PgTable)
         .map((table) => getTableConfig(table).name)
     );

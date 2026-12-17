@@ -1,12 +1,13 @@
-import { Trash2, AlertTriangle, Palette } from "lucide-react";
+import { Trash2,AlertTriangle,Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { type ProductEditPayload } from "./ProductEditPayload";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -47,18 +48,7 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
     // Price-only edits must not resend nullable catalog fields. In particular,
     // converting the stored decimal weight ("45.00") to a JS number (45)
     // previously made the cascade endpoint think the bale weight had changed.
-    const payload: {
-      name?: string;
-      articleCode?: string;
-      weightPerBaleKg?: number | null;
-      categoryId?: number | null;
-      source?: string | null;
-      description?: string;
-      productionPrice?: string;
-      sellingPrice?: string;
-      labelDesignColor?: string | null;
-      grade?: string;
-    } = {};
+    const payload: ProductEditPayload = {};
     const name = editForm.name.trim();
     if (name !== editingProduct.name) payload.name = name;
 
@@ -79,8 +69,6 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
 
     // An empty price input represents zero, not a null value or an instruction
     // to rewrite another field. Include prices only when their value changes.
-    const cost = editForm.productionPrice.trim();
-    if (Number(cost || 0) !== Number(editingProduct.productionPrice ?? 0)) payload.productionPrice = cost || "0";
     const selling = editForm.sellingPrice.trim();
     if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
 
@@ -196,7 +184,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
               data-testid="input-edit-product-source"
             />
             <datalist id="edit-product-sources">
-              {sources.map((source) => <option key={source} value={source} />)}
+              {sources.map((source) => (
+                <option key={source} value={source} />
+              ))}
             </datalist>
           </div>
           <div className="space-y-2">
@@ -272,7 +262,9 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
             <Button
               variant="destructive"
               onClick={() => {
-                setPendingDelete(() => () => deleteProductMutation.mutate(editingProduct!.id));
+                if (!editingProduct) return;
+                const productId = editingProduct.id;
+                setPendingDelete(() => () => deleteProductMutation.mutate(productId));
               }}
               disabled={deleteProductMutation.isPending}
               data-testid="button-delete-edit-product"

@@ -5,6 +5,8 @@ import fs from "fs";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { pool } from "../server/db";
 import { generateSpSalesFormExcel } from "../server/services/sp-sales-form";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsxtest";
 
@@ -21,8 +23,12 @@ let wb: ExcelJS.Workbook;
 
 function isFormulaCell(cell: ExcelJS.Cell): boolean {
   if (!cell.value || typeof cell.value !== "object") return false;
-  const v = cell.value as Record<string, unknown>;
-  return "formula" in v || "sharedFormula" in v;
+  return "formula" in cell.value || "sharedFormula" in cell.value;
+}
+
+/** The cached `result` of a formula cell value, or undefined for any other value. */
+function resultOf(value: ExcelJS.CellValue): unknown {
+  return value !== null && typeof value === "object" && "result" in value ? value.result : undefined;
 }
 
 beforeAll(async () => {
@@ -96,7 +102,7 @@ beforeAll(async () => {
 
   // Load the generated buffer back for structure inspection.
   const tmpWb = new ExcelJS.Workbook();
-  await tmpWb.xlsx.load(buf);
+  await tmpWb.xlsx.load(toArrayBuffer(buf));
   wb = tmpWb;
 }, 90000);
 
@@ -144,11 +150,11 @@ const wbOrSkip = requireWb;
 
 // ── 1. Corruption-free open ───────────────────────────────────────────────────
 describe("SP Sales Form — Workbook integrity", () => {
-  maybeIt("generated buffer is non-empty", (ctx) => {
+  maybeIt("generated buffer is non-empty", () => {
     expect(buf.length).toBeGreaterThan(1000); // a minimal xlsx is always > 1 KB
   });
 
-  maybeIt("returned value is a real Buffer", (ctx) => {
+  maybeIt("returned value is a real Buffer", () => {
     expect(Buffer.isBuffer(buf)).toBe(true);
   });
 
@@ -178,28 +184,28 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Costing sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Costing") as any;
+    const ws = w.getWorksheet("Costing");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("Sales sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Sales") as any;
+    const ws = w.getWorksheet("Sales");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("Summary-Itemwise sheet is hidden", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Summary-Itemwise") as any;
+    const ws = w.getWorksheet("Summary-Itemwise");
     expect(ws?.state).toBe("hidden");
   });
 
   maybeIt("ENTRY sheet is visible (not hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY") as any;
+    const ws = w.getWorksheet("ENTRY");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -207,7 +213,7 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Ageing sheet is visible — regression guard (was incorrectly hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Ageing") as any;
+    const ws = w.getWorksheet("Ageing");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -215,7 +221,7 @@ describe("SP Sales Form — Sheet visibility", () => {
   maybeIt("Summary sheet is visible (not hidden)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Summary") as any;
+    const ws = w.getWorksheet("Summary");
     expect(ws?.state).not.toBe("hidden");
     expect(ws?.state).not.toBe("veryHidden");
   });
@@ -230,7 +236,7 @@ describe("SP Sales Form — ENTRY date-column layout", () => {
   maybeIt("generates exactly 3 columns per day in ENTRY row 3", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const dateRow = ws.getRow(E_DATE_ROW);
     let dateColCount = 0;
     for (let d = 0; d < DAY_COUNT; d++) {
@@ -245,7 +251,7 @@ describe("SP Sales Form — ENTRY date-column layout", () => {
   maybeIt("column G (first date column) is populated for day 0", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const cell = ws.getRow(E_DATE_ROW).getCell(E_DATE_START);
     const isPopulated = isFormulaCell(cell) || (cell.value !== null && cell.value !== undefined);
     expect(isPopulated).toBe(true);
@@ -254,7 +260,7 @@ describe("SP Sales Form — ENTRY date-column layout", () => {
   maybeIt("stale date columns beyond export range are cleared", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const dateRow = ws.getRow(E_DATE_ROW);
     const staleFound: string[] = [];
     // Only check the date section (cols 7-60).  Cols 62+ are fixed template
@@ -284,7 +290,7 @@ describe("SP Sales Form — ENTRY sheet formulas", () => {
   maybeIt("no profit column cell contains a plain number (formulas only)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const rowCount = ws.rowCount;
     const plainNumberProfitCells: string[] = [];
 
@@ -314,7 +320,7 @@ describe("SP Sales Form — seeded Shoes row", () => {
   maybeIt("ENTRY row for 'Shoes' has qty=10 on day 0 (from seeded sp_sale_lines)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = E_DATA_START; r <= ws.rowCount; r++) {
       const name = ws.getRow(r).getCell(E_NAME_COL).value;
@@ -330,15 +336,14 @@ describe("SP Sales Form — seeded Shoes row", () => {
     const qtyCell = ws.getRow(shoesRow).getCell(E_DATE_START);
     expect(qtyCell.value).not.toBeNull();
     // Value may be stored as a number or as a formula-object with result
-    const actual =
-      typeof qtyCell.value === "object" ? ((qtyCell.value as any)?.result ?? (qtyCell.value as any)) : qtyCell.value;
+    const actual = typeof qtyCell.value === "object" ? (resultOf(qtyCell.value) ?? qtyCell.value) : qtyCell.value;
     expect(Number(actual)).toBe(10); // exactly the seeded qty_sold
   });
 
   maybeIt("ENTRY row for 'Shoes' has no data beyond the export range (day 6+)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = E_DATA_START; r <= ws.rowCount; r++) {
       const name = ws.getRow(r).getCell(E_NAME_COL).value;
@@ -367,14 +372,14 @@ describe("SP Sales Form — Costing sheet structure", () => {
   maybeIt("has at least one data row beyond the header", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Costing")!;
+    const ws = defined(w.getWorksheet("Costing"), "Costing worksheet");
     expect(ws.rowCount).toBeGreaterThan(1);
   });
 
   maybeIt("avg-cost column contains no Excel error strings", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Costing")!;
+    const ws = defined(w.getWorksheet("Costing"), "Costing worksheet");
     const C_AVG_COL = 7; // G
     const C_NAME_COL = 4; // D
 
@@ -395,7 +400,7 @@ describe("SP Sales Form — Sales sheet alignment", () => {
   maybeIt("Sales date row starts at column F (col 6)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Sales")!;
+    const ws = defined(w.getWorksheet("Sales"), "Sales worksheet");
     const firstCell = ws.getRow(1).getCell(6); // row 1, col F
     const isPopulated = isFormulaCell(firstCell) || (firstCell.value !== null && firstCell.value !== undefined);
     expect(isPopulated).toBe(true);
@@ -404,7 +409,7 @@ describe("SP Sales Form — Sales sheet alignment", () => {
   maybeIt("Sales sheet has enough date columns for the export range (5 days)", (ctx) => {
     const w = wbOrSkip(ctx);
     if (!w) return;
-    const ws = w.getWorksheet("Sales")!;
+    const ws = defined(w.getWorksheet("Sales"), "Sales worksheet");
     const capacity = ws.columnCount - 6 + 1; // cols from F onward
     expect(capacity).toBeGreaterThanOrEqual(5);
   });
@@ -478,7 +483,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     });
 
     const tmpWb = new ExcelJS.Workbook();
-    await tmpWb.xlsx.load(rbuf);
+    await tmpWb.xlsx.load(toArrayBuffer(rbuf));
     rwb = tmpWb;
   }, 90000);
 
@@ -490,14 +495,14 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   }
   const rIt = it;
 
-  rIt("generated buffer is non-empty for 2026-07-01 to 2026-07-06", (tCtx) => {
+  rIt("generated buffer is non-empty for 2026-07-01 to 2026-07-06", () => {
     expect(rbuf.length).toBeGreaterThan(1000);
   });
 
   rIt("ENTRY row 3: day index 6 (July 7) is blank — checked immediately after dayCount", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const dateRow = ws.getRow(3);
     const stale: string[] = [];
     // Check day index DAY_COUNT_R (= 6, the first position after the export range)
@@ -517,7 +522,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY: no #DIV/0! in visible date area (rows 5+, days 0-5)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const errors: string[] = [];
     for (let r = 5; r <= ws.rowCount; r++) {
       const nameCell = ws.getRow(r).getCell(3).value;
@@ -525,8 +530,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       for (let d = 0; d < DAY_COUNT_R; d++) {
         const baseCol = E_DATE_START_R + d * 3;
         for (let c = baseCol; c < baseCol + 3; c++) {
-          const v = ws.getRow(r).getCell(c).value as any;
-          const result = v?.result ?? (typeof v === "string" ? v : null);
+          const v = ws.getRow(r).getCell(c).value;
+          const result = resultOf(v) ?? (typeof v === "string" ? v : null);
           if (typeof result === "string" && result.includes("#DIV/0!")) {
             errors.push(`r${r} d${d} c${c}: ${result}`);
           }
@@ -539,7 +544,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY Shoes: Qty and Sale Price null on no-sale days (July 2-6, days 1-5)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = 5; r <= ws.rowCount; r++) {
       const n = ws.getRow(r).getCell(3).value;
@@ -565,7 +570,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY Shoes: Opening Stock col E = 90 (written directly)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = 5; r <= ws.rowCount; r++) {
       const n = ws.getRow(r).getCell(3).value;
@@ -576,8 +581,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_OPENING_COL).value as any;
-    const qty = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_OPENING_COL).value;
+    const qty = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 100 seeded − 10 sold on 2024-06-01 = 90 opening for 2026-07-01
     expect(qty, "Opening Stock col E should be 90").not.toBeNull();
     expect(Number(qty)).toBe(90);
@@ -586,7 +591,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY Shoes: Closing Stock col BJ = 85 (90 − 5 sold on July 1)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = 5; r <= ws.rowCount; r++) {
       const n = ws.getRow(r).getCell(3).value;
@@ -597,8 +602,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_CLOSING_COL).value as any;
-    const qty = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_CLOSING_COL).value;
+    const qty = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 90 opening − 5 sold = 85
     expect(qty, "Closing Stock col BJ should be 85").not.toBeNull();
     expect(Number(qty)).toBe(85);
@@ -607,7 +612,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY Shoes: Closing Stock value col BK = 850 (85 × $10 avg cost)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     let shoesRow: number | null = null;
     for (let r = 5; r <= ws.rowCount; r++) {
       const n = ws.getRow(r).getCell(3).value;
@@ -618,8 +623,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
     }
     expect(shoesRow, 'Required "Shoes" row is missing from the SP export template').not.toBeNull();
     if (shoesRow === null) return;
-    const v = ws.getRow(shoesRow).getCell(E_CLOSING_VAL).value as any;
-    const val = typeof v === "number" ? v : (v?.result ?? null);
+    const v = ws.getRow(shoesRow).getCell(E_CLOSING_VAL).value;
+    const val = typeof v === "number" ? v : (resultOf(v) ?? null);
     // 85 × $10 = $850
     expect(val, "Closing Stock value col BK should be 850").not.toBeNull();
     expect(Number(val)).toBe(850);
@@ -650,7 +655,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("stale-date check at DAY_COUNT+5 still clean (regression guard for old test)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     const dateRow = ws.getRow(3);
     const stale: string[] = [];
     // Only check the date section (cols 7-60).  Cols 62+ are fixed template
@@ -673,14 +678,14 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   rIt("ENTRY: item with zero opening stock has null closing stock (not 0)", (tCtx) => {
     const w = rWb(tCtx);
     if (!w) return;
-    const ws = w.getWorksheet("ENTRY")!;
+    const ws = defined(w.getWorksheet("ENTRY"), "ENTRY worksheet");
     // Any item row where col E (opening qty) is null or 0 must also have null
     // at BJ (col 62) — not numeric 0, because there is nothing to report.
     for (let r = 5; r <= ws.rowCount; r++) {
       const nameVal = ws.getRow(r).getCell(3).value;
       if (!nameVal || typeof nameVal !== "string" || nameVal.startsWith("Total ")) continue;
-      const openingV = ws.getRow(r).getCell(E_OPENING_COL).value as any;
-      const openingQty = typeof openingV === "number" ? openingV : (openingV?.result ?? null);
+      const openingV = ws.getRow(r).getCell(E_OPENING_COL).value;
+      const openingQty = typeof openingV === "number" ? openingV : (resultOf(openingV) ?? null);
       if (openingQty === null || openingQty === 0) {
         const closingV = ws.getRow(r).getCell(E_CLOSING_COL).value;
         expect(
@@ -694,7 +699,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
   // ── Edge case: capacity overflow — export clamped at 18 days ──────────────
   rIt(
     "capacity guard: 20-day export is clamped — BJ col (Closing Stock label) not wiped",
-    async (tCtx) => {
+    async () => {
       expect(templateExists, `Required SP export template missing: ${TEMPLATE_PATH}`).toBe(true);
       // fromDate=2026-07-01, toDate=2026-07-20 = 20 days (> 18 template capacity)
       const buf4 = await generateSpSalesFormExcel({
@@ -706,8 +711,8 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       expect(buf4.length, "overflow export must produce a valid buffer").toBeGreaterThan(1000);
 
       const tmpWb = new ExcelJS.Workbook();
-      await tmpWb.xlsx.load(buf4);
-      const ws = tmpWb.getWorksheet("ENTRY")!;
+      await tmpWb.xlsx.load(toArrayBuffer(buf4));
+      const ws = defined(tmpWb.getWorksheet("ENTRY"), "ENTRY worksheet");
 
       // The "Closing Stock" label in row 3 at col BJ (62) must survive.
       const bjLabel = ws.getRow(3).getCell(62).value;
@@ -718,7 +723,7 @@ describe("SP Sales Form — regression 2026-07-01 to 2026-07-06", () => {
       const col61 = ws.getRow(3).getCell(61).value;
       // col 61 is the empty separator — may be null; just check it's not a future date.
       if (col61 !== null && col61 instanceof Date) {
-        const d = new Date(col61 as any);
+        const d = new Date(col61);
         // Even if present, it should be within the export range, not day 18/19.
         expect(d.getTime()).toBeLessThanOrEqual(new Date("2026-07-18").getTime());
       }

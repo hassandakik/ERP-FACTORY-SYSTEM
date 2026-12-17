@@ -111,6 +111,66 @@ export interface EstimatedAvgCostKgInputs {
   dutyPending: boolean;
 }
 
+/** The charge's FX rate when it is a positive charge in the container's own currency, else null. */
+function sameCurrencyChargeFx(
+  amount: string,
+  chargeCurrency: string | null | undefined,
+  containerCcy: string,
+  fxRate: string
+): number | null {
+  const chargeCcy = (chargeCurrency || containerCcy).toUpperCase();
+  const rate = positiveRate(fxRate);
+  return parseFloat(amount || "0") > 0 && chargeCcy === containerCcy && rate !== null ? rate : null;
+}
+
+/** Material FX for the estimate: a same-currency freight/other-charge rate overrides the stored snapshot. */
+function resolveEstimateMaterialFx(
+  inputs: EstimatedAvgCostKgInputs,
+  container: NonNullable<EstimatedAvgCostKgInputs["selectedContainer"]>
+): number {
+  const containerCcy = (container.currencyCode || "USD").toUpperCase();
+  const storedMaterialFx = positiveRate(inputs.fxRateToUsd) ?? 1;
+  const sameCurrencyFreightFx = sameCurrencyChargeFx(
+    inputs.freight,
+    container.freightCurrencyCode,
+    containerCcy,
+    inputs.freightFxRate
+  );
+  const sameCurrencyOtherFx = sameCurrencyChargeFx(
+    inputs.otherCharges,
+    container.otherChargesCurrencyCode,
+    containerCcy,
+    inputs.otherChargesFxRate
+  );
+
+  // A manually-entered same-currency charge is just as authoritative as a
+  // prefilled one. The previous guard required the entered amount to equal the
+  // container's stored charge, so typing AUD freight into an AUD container left
+  // the material on an older FX snapshot while freight used the current rate.
+  if (containerCcy === "USD") return 1;
+  return sameCurrencyFreightFx ?? sameCurrencyOtherFx ?? storedMaterialFx;
+}
+
+/** Freight, other charges, additional charges and confirmed duty, in USD. */
+function estimateChargesUsd(inputs: EstimatedAvgCostKgInputs) {
+  const freightUsd = parseFloat(inputs.freight || "0") * parseFloat(inputs.freightFxRate || "1");
+  const otherUsd = parseFloat(inputs.otherCharges || "0") * parseFloat(inputs.otherChargesFxRate || "1");
+  const extraUsd = inputs.additionalCharges
+    .filter((c) => parseFloat(c.amount || "0") > 0)
+    .reduce((sum, c) => sum + parseFloat(c.amount || "0") * parseFloat(c.fxRate || "1"), 0);
+  const dutyUsd = inputs.dutyPending ? 0 : parseFloat(inputs.dutyAmount || "0");
+  return { freightUsd, otherUsd, extraUsd, dutyUsd };
+}
+
+function estimateCommissionUsd(inputs: EstimatedAvgCostKgInputs, valuationKg: number): number {
+  let commissionUsd = 0;
+  if (inputs.commissionPersonName.trim() && parseFloat(inputs.commissionRate || "0") > 0) {
+    const commBase = parseFloat(inputs.commissionRate || "0") * parseFloat(inputs.commissionFxRate || "1");
+    commissionUsd = inputs.commissionType === "PER_KG" ? commBase * valuationKg : commBase;
+  }
+  return commissionUsd;
+}
+
 /**
  * Estimated landed cost per received kg: (material + freight + other charges
  * + commission + extra charges + duty) converted to USD, divided by the
@@ -129,47 +189,11 @@ export function computeEstimatedAvgCostKg(inputs: EstimatedAvgCostKgInputs): num
   });
   if (valuationKg <= 0) return null;
 
-  const containerCcy = (container.currencyCode || "USD").toUpperCase();
-  const storedMaterialFx = positiveRate(inputs.fxRateToUsd) ?? 1;
-  const freightCcy = (container.freightCurrencyCode || containerCcy).toUpperCase();
-  const otherChargesCcy = (container.otherChargesCurrencyCode || containerCcy).toUpperCase();
-  const sameCurrencyFreightFx = positiveRate(inputs.freightFxRate);
-  const sameCurrencyOtherFx = positiveRate(inputs.otherChargesFxRate);
-  const hasSameCurrencyFreight =
-    parseFloat(inputs.freight || "0") > 0 && freightCcy === containerCcy && sameCurrencyFreightFx !== null;
-  const hasSameCurrencyOtherCharges =
-    parseFloat(inputs.otherCharges || "0") > 0 &&
-    otherChargesCcy === containerCcy &&
-    sameCurrencyOtherFx !== null;
-
-  // A manually-entered same-currency charge is just as authoritative as a
-  // prefilled one. The previous guard required the entered amount to equal the
-  // container's stored charge, so typing AUD freight into an AUD container left
-  // the material on an older FX snapshot while freight used the current rate.
-  const materialFx =
-    containerCcy === "USD"
-      ? 1
-      : hasSameCurrencyFreight
-        ? sameCurrencyFreightFx!
-        : hasSameCurrencyOtherCharges
-          ? sameCurrencyOtherFx!
-          : storedMaterialFx;
+  const materialFx = resolveEstimateMaterialFx(inputs, container);
 
   const materialUsd = parseFloat(inputs.costPerKg || "0") * materialFx * valuationKg;
-  const freightUsd = parseFloat(inputs.freight || "0") * parseFloat(inputs.freightFxRate || "1");
-  const otherUsd = parseFloat(inputs.otherCharges || "0") * parseFloat(inputs.otherChargesFxRate || "1");
-
-  let commissionUsd = 0;
-  if (inputs.commissionPersonName.trim() && parseFloat(inputs.commissionRate || "0") > 0) {
-    const commBase = parseFloat(inputs.commissionRate || "0") * parseFloat(inputs.commissionFxRate || "1");
-    commissionUsd = inputs.commissionType === "PER_KG" ? commBase * valuationKg : commBase;
-  }
-
-  const extraUsd = inputs.additionalCharges
-    .filter((c) => parseFloat(c.amount || "0") > 0)
-    .reduce((sum, c) => sum + parseFloat(c.amount || "0") * parseFloat(c.fxRate || "1"), 0);
-
-  const dutyUsd = inputs.dutyPending ? 0 : parseFloat(inputs.dutyAmount || "0");
+  const commissionUsd = estimateCommissionUsd(inputs, valuationKg);
+  const { freightUsd, otherUsd, extraUsd, dutyUsd } = estimateChargesUsd(inputs);
   const totalUsd = materialUsd + freightUsd + otherUsd + commissionUsd + extraUsd + dutyUsd;
 
   return totalUsd / receivedKg;

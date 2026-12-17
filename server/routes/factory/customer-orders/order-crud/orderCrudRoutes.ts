@@ -17,6 +17,7 @@ import { registerOrderDetailRoutes } from "./registerOrderDetailRoutes";
 import { registerOrderAgentDateAndContainerRoutes } from "./registerOrderAgentDateAndContainerRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 // The handler re-parses with insertCustomerOrderSchema after forcing companyId
 // and status, so the body is that insert shape. Clients send companyId (the
@@ -76,8 +77,8 @@ export function registerOrderCrudRoutes(app: Express) {
           // Phase 21 (B): the create audit commits with the order.
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "create",
               tableName: "factory_customer_orders",

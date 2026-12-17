@@ -5,6 +5,7 @@
  * every movement of the toolbar scope. Money columns are never rule fields.
  */
 import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
 import { MovementLog } from "@/pages/factory/factorysheetsandsacks/components/MovementLog";
 import { renderPage, type RenderedPage } from "../../pageHarness";
 
@@ -44,7 +45,9 @@ describe("Sheets & Sacks movement log column filters", () => {
         }),
     });
     expect(await screen.findByText("Total In")).toBeInTheDocument();
-    const totalIn = () => screen.getByText("Total In").closest("div")!.parentElement!.textContent;
+    const totalIn = () =>
+      defined(defined(screen.getByText("Total In").closest("div"), "Total In card").parentElement, "Total In tile")
+        .textContent;
     expect(totalIn()).toContain("140 pcs");
     for (const field of ["item", "type", "action", "packs", "pieces", "notes"]) {
       expect(screen.getByTestId(`movement-log-filter-${field}`)).toBeInTheDocument();
@@ -54,11 +57,14 @@ describe("Sheets & Sacks movement log column filters", () => {
 
     await pickOnly(view, "movement-log-filter-item", "Item column filter", "Sheet 2m");
     await waitFor(() => {
-      const sent = view.api
-        .callsTo("GET", LOG)
-        .map((call) => call.query)
-        .find((query) => query.get("headerFilters") && !query.get("headerField"))!;
-      expect(JSON.parse(sent.get("headerFilters")!)).toMatchObject({
+      const sent = defined(
+        view.api
+          .callsTo("GET", LOG)
+          .map((call) => call.query)
+          .find((query) => query.get("headerFilters") && !query.get("headerField")),
+        "filtered log read"
+      );
+      expect(JSON.parse(defined(sent.get("headerFilters"), "headerFilters"))).toMatchObject({
         filters: { item: { mode: "include", values: ["Sheet 2m"] } },
       });
       expect(sent.get("from")).toBeTruthy();

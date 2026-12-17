@@ -22,11 +22,7 @@ export function useFactoryMonthlyProductionMatrixData() {
   const showMobileCards = isMobile || isPhoneLayout;
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
-  const returnMonths =
-    new URLSearchParams(useSearch())
-      .get("months")
-      ?.split(",")
-      .filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) ?? [];
+  const returnMonths = useReturnMonths();
   const { t, language } = useApplicationLanguage();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -139,4 +135,13 @@ export function useFactoryMonthlyProductionMatrixData() {
     months,
     monthLabel,
   };
+}
+
+function useReturnMonths() {
+  return (
+    new URLSearchParams(useSearch())
+      .get("months")
+      ?.split(",")
+      .filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) ?? []
+  );
 }

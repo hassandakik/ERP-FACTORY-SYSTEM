@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { approvalRequests, customerOrders, notifications, userCompanyRoles, users } from "@shared/schema";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { logAudit } from "../../routes/helpers/auditHelpers";
@@ -36,21 +36,9 @@ function canReview(actor: Actor) {
   return APPROVER_ROLES.includes(actor.role);
 }
 
-async function latestRequest(reader: DatabaseOrTransaction, scope: Scope) {
-  const [request] = await reader
-    .select()
-    .from(approvalRequests)
-    .where(and(approvalScope(scope), eq(approvalRequests.requestedByUserId, scope.userId)))
-    .orderBy(desc(approvalRequests.id))
-    .limit(1);
-  return request;
-}
-
+// Normal loading permissions and company membership still apply; no per-loading approval is needed.
 export async function canIgnoreProforma(scope: Scope) {
-  const actor = await loadActor(db, scope);
-  if (!actor) return false;
-  if (canReview(actor)) return true;
-  return (await latestRequest(db, scope))?.status === "approved";
+  return Boolean(await loadActor(db, scope));
 }
 
 function isScannable(order: Order) {
@@ -115,85 +103,17 @@ export async function ignoreProformaApprovalState(scope: Scope) {
   const actor = await loadActor(db, scope);
   const order = await loadOrder(db, scope);
   if (!actor || !order || !isScannable(order)) return null;
-  const own = await latestRequest(db, scope);
-  const reviewer = canReview(actor);
-  const pending = reviewer
-    ? await db
-        .select({
-          id: approvalRequests.id,
-          requestedByUsername: approvalRequests.requestedByUsername,
-        })
-        .from(approvalRequests)
-        .where(and(approvalScope(scope), eq(approvalRequests.status, "pending")))
-        .orderBy(approvalRequests.id)
-    : [];
-  return {
-    allowed: reviewer || own?.status === "approved",
-    canReview: reviewer,
-    status: own?.status ?? "none",
-    pending,
-  };
+  return { allowed: true, canReview: false, status: "none", pending: [] };
 }
 
+// Compatibility for older clients: no approval record or notification is created.
 export async function requestIgnoreProforma(scope: Scope) {
-  return db.transaction(async (tx) => {
-    const order = await lockOrder(tx, scope);
-    const actor = await loadActor(tx, scope);
-    if (!actor || !order || !isScannable(order)) return "unavailable" as const;
-    if (canReview(actor)) return "approved" as const;
-    const existing = await latestRequest(tx, scope);
-    if (existing?.status === "pending" || existing?.status === "approved") return existing.status;
-    const recipients = await tx
-      .select({ id: users.id })
-      .from(users)
-      .innerJoin(userCompanyRoles, eq(userCompanyRoles.userId, users.id))
-      .where(
-        and(
-          eq(users.active, true),
-          eq(userCompanyRoles.companyId, scope.companyId),
-          inArray(userCompanyRoles.role, APPROVER_ROLES)
-        )
-      );
-    if (!recipients.length) return "no_approver" as const;
-    const [request] = await tx
-      .insert(approvalRequests)
-      .values({
-        companyId: scope.companyId,
-        actionType: IGNORE_PROFORMA_ACTION,
-        targetTable: TARGET_TABLE,
-        targetRecordId: scope.orderId,
-        targetIdentifier: orderLabel(order),
-        requestedByUserId: actor.id,
-        requestedByUsername: actor.username,
-        status: "pending",
-      })
-      .returning();
-    await notify(
-      tx,
-      scope,
-      request.id,
-      recipients.map((row) => row.id),
-      "Ignore Proforma approval requested",
-      `${actor.username} requested Ignore Proforma for ${orderLabel(order)}. Open the loading to approve or reject.`,
-      "requested"
-    );
-    await logAudit(
-      {
-        userId: actor.id,
-        username: actor.username,
-        companyId: scope.companyId,
-        action: "create",
-        tableName: "approval_requests",
-        recordId: request.id,
-        recordIdentifier: IGNORE_PROFORMA_ACTION,
-        changes: { status: { old: null, new: "pending" } },
-      },
-      tx
-    );
-    return "pending" as const;
-  });
+  const order = await loadOrder(db, scope);
+  const actor = await loadActor(db, scope);
+  return actor && order && isScannable(order) ? "approved" as const : "unavailable" as const;
 }
 
+// Existing historical requests remain reviewable through the legacy API only.
 export async function reviewIgnoreProforma(scope: Scope, requestId: number, decision: Decision) {
   return db.transaction(async (tx) => {
     const order = await lockOrder(tx, scope);

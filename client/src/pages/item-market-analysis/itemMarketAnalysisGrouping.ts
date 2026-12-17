@@ -1,4 +1,5 @@
 /** Pure item aggregation helpers shared by the Item Market Analysis view. */
+import { defined } from "@shared/defined";
 import type { MarketRow } from "./itemMarketAnalysisParts";
 import { getMarketStatus, normalizeItemCode } from "./itemMarketAnalysisParts";
 
@@ -66,7 +67,7 @@ export function groupMarketRows(rows: MarketRow[]) {
   return [...grouped.entries()]
     .map(([itemKey, companyRows]) => {
       const orderedRows = [...companyRows].sort((left, right) => left.companyName.localeCompare(right.companyName));
-      const firstRow = orderedRows[0]!;
+      const firstRow = defined(orderedRows[0], "first company row of a market item group");
       const importCount = orderedRows.reduce((sum, row) => sum + row.importCount, 0);
       const importedQty = orderedRows.reduce((sum, row) => sum + row.importedQty, 0);
       const soldQty = orderedRows.reduce((sum, row) => sum + row.soldQty, 0);

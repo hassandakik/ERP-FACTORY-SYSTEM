@@ -70,7 +70,7 @@ export function createArabicTranslationPreviewEnvelope(input: {
 
 export async function parseArabicTranslationWorkbook(buffer: Buffer): Promise<TranslationWorkbookRow[]> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+  await workbook.xlsx.load(new Uint8Array(buffer).buffer);
   const sheet = workbook.worksheets[0];
   if (!sheet) throw new Error("Workbook does not contain a worksheet");
   if (sheet.actualRowCount > MAX_WORKBOOK_ROWS + 1) {

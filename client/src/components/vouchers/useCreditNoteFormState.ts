@@ -1,4 +1,5 @@
 // Extracted from ./useCreditNoteTabState.ts
+import { defined } from "@shared/defined";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
@@ -35,17 +36,7 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
   const itemListRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<CreditNoteFormData>({
-    resolver: zodResolver(creditNoteSchema),
-    defaultValues: {
-      noteType: "Credit Note",
-      voucherDate: format(new Date(), "yyyy-MM-dd"),
-      cashAccountType: "",
-      cashAccountId: 0,
-      cashAccountName: "",
-      description: "",
-    },
-  });
+  const form = useCreditNoteForm();
 
   const { data: locations = [] } = useQuery<Location[]>({
     queryKey: [API.locations.list.path],
@@ -94,7 +85,7 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
     queryKey: ["/api/exchange-rates/latest", selectedCompany?.id, "USD", "ZMW", noteDate, "credit-note"],
     queryFn: async () => {
       const query = new URLSearchParams({
-        companyId: String(selectedCompany!.id),
+        companyId: String(defined(selectedCompany, "selected company").id),
         fromCurrency: "USD",
         toCurrency: "ZMW",
         asOf: noteDate,
@@ -184,4 +175,18 @@ export function useCreditNoteFormState(editVoucherId: CreditNoteTabProps["editVo
     noteCurrency,
     noteRate,
   };
+}
+
+function useCreditNoteForm() {
+  return useForm<CreditNoteFormData>({
+    resolver: zodResolver(creditNoteSchema),
+    defaultValues: {
+      noteType: "Credit Note",
+      voucherDate: format(new Date(), "yyyy-MM-dd"),
+      cashAccountType: "",
+      cashAccountId: 0,
+      cashAccountName: "",
+      description: "",
+    },
+  });
 }

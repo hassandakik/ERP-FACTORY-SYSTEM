@@ -17,6 +17,19 @@ import {
   type StandaloneRepairSummary,
 } from "./standalone-po-repair-helpers";
 import { isPrivilegedRole } from "../../../lib/privilegedRoles";
+import { defined } from "@shared/defined";
+
+/** The summary for a company this repair does not apply to (not a standalone ERP company). */
+function unhandledRepairSummary(): StandaloneRepairSummary {
+  return {
+    handled: false,
+    scannedPOs: 0,
+    repairedStandaloneSupplierVouchers: 0,
+    normalizedStandaloneParentFreight: 0,
+    skipped: [],
+    errors: [],
+  };
+}
 
 /**
  * Repairs historical PO vouchers created while an unrelated global parent
@@ -29,16 +42,7 @@ import { isPrivilegedRole } from "../../../lib/privilegedRoles";
  */
 export async function repairStandalonePurchaseOrderAccounting(companyId: number): Promise<StandaloneRepairSummary> {
   const handled = await isStandaloneErpCompany(companyId);
-  if (!handled) {
-    return {
-      handled: false,
-      scannedPOs: 0,
-      repairedStandaloneSupplierVouchers: 0,
-      normalizedStandaloneParentFreight: 0,
-      skipped: [],
-      errors: [],
-    };
-  }
+  if (!handled) return unhandledRepairSummary();
 
   // The Purchases account is resolved lazily, on the first PO that actually
   // needs repairing. Creating it up front made a no-op repair — a standalone
@@ -143,7 +147,8 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
 
       if (!needsRepair) continue;
 
-      const purchasesLedgerAccount = await resolvePurchasesAccount();
+      const purchasesLedgerAccount = defined(await resolvePurchasesAccount(), "PURCHASES ledger account");
+      const voucherId = po.voucherId;
 
       // Phase 22 (C), G4: an audited open-period edit of the posted PO voucher
       // (the request's actor); a voucher in a closed period is refused (409) and
@@ -151,7 +156,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
       await db.transaction((tx) =>
         editPostedFactoryVoucherTx(
           tx,
-          { companyId: po.companyId, voucherIds: [po.voucherId!], reason: "standalone-po-voucher-repair" },
+          { companyId: po.companyId, voucherIds: [voucherId], reason: "standalone-po-voucher-repair" },
           async () => {
             const debitEntry = debitEntries[0];
             const creditEntry = creditEntries[0];
@@ -162,7 +167,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
               await tx
                 .update(voucherEntries)
                 .set({
-                  ledgerAccountId: purchasesLedgerAccount!.id,
+                  ledgerAccountId: purchasesLedgerAccount.id,
                   supplierId: null,
                   ...normalizedUsdFields(grossTotal, 0),
                   narration: `PO ${po.poNumber} - Purchases (standalone repair)`,
@@ -172,8 +177,8 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
               const [createdDebit] = await tx
                 .insert(voucherEntries)
                 .values({
-                  voucherId: po.voucherId!,
-                  ledgerAccountId: purchasesLedgerAccount!.id,
+                  voucherId,
+                  ledgerAccountId: purchasesLedgerAccount.id,
                   supplierId: null,
                   ...normalizedUsdFields(grossTotal, 0),
                   narration: `PO ${po.poNumber} - Purchases (standalone repair)`,
@@ -197,7 +202,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
               const [createdCredit] = await tx
                 .insert(voucherEntries)
                 .values({
-                  voucherId: po.voucherId!,
+                  voucherId,
                   ledgerAccountId: null,
                   supplierId: po.supplierId,
                   ...normalizedUsdFields(0, grossTotal),
@@ -212,7 +217,7 @@ export async function repairStandalonePurchaseOrderAccounting(companyId: number)
               await tx.delete(voucherEntries).where(inArray(voucherEntries.id, extraEntryIds));
             }
 
-            await tx.update(vouchers).set({ totalAmount: expected }).where(eq(vouchers.id, po.voucherId!));
+            await tx.update(vouchers).set({ totalAmount: expected }).where(eq(vouchers.id, voucherId));
 
             if (invalidParentFreight) {
               await tx

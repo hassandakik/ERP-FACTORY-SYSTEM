@@ -20,13 +20,10 @@ import {
   type HistoricalTransferOrder,
   type SmartTransferHistoryOptions,
 } from "./smartTransferHistoryAnalysisTypes";
+import { defined } from "@shared/defined";
 
-export async function loadRecentMultiSourceTransferHistory(
-  companyId: number,
-  sourceLocationIds: number[],
-  destinationLocationId: number,
-  options: SmartTransferHistoryOptions
-) {
+/** Validates the company and destination and returns the distinct sources other than the destination. */
+function validatedSourceIds(companyId: number, sourceLocationIds: number[], destinationLocationId: number): number[] {
   if (!Number.isInteger(companyId) || companyId <= 0) throw new Error("A valid company is required");
   if (!Number.isInteger(destinationLocationId) || destinationLocationId <= 0) {
     throw new Error("A valid destination location is required");
@@ -35,6 +32,16 @@ export async function loadRecentMultiSourceTransferHistory(
   const uniqueSourceIds = uniquePositiveIds(sourceLocationIds).filter((id) => id !== destinationLocationId);
   if (uniqueSourceIds.length === 0)
     throw new Error("At least one source location different from the destination is required");
+  return uniqueSourceIds;
+}
+
+export async function loadRecentMultiSourceTransferHistory(
+  companyId: number,
+  sourceLocationIds: number[],
+  destinationLocationId: number,
+  options: SmartTransferHistoryOptions
+) {
+  const uniqueSourceIds = validatedSourceIds(companyId, sourceLocationIds, destinationLocationId);
 
   const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
   assertIsoDate(asOfDate, "asOfDate");
@@ -105,7 +112,9 @@ export async function loadRecentMultiSourceTransferHistory(
         destinationLocationId,
         destinationLocationName,
         selectedSourceLocationIds: uniqueSourceIds,
-        selectedSourceLocationNames: uniqueSourceIds.map((id) => locationNameById.get(id)!),
+        selectedSourceLocationNames: uniqueSourceIds.map((id) =>
+          defined(locationNameById.get(id), `source location ${id}`)
+        ),
         asOfDate,
         newerTransfer: null,
         olderTransfer: null,
@@ -165,12 +174,12 @@ export async function loadRecentMultiSourceTransferHistory(
   });
 
   // orders[0] = newest, orders[last] = oldest (up to 4 total)
-  const newerTransfer = orders[0] ?? null;
+  const newerTransfer = defined(orders[0], "newest transfer order");
   const olderTransfer = orders[orders.length - 1] ?? null;
   const priorOrders = orders.slice(1); // all orders except the newest
   const allLines = orders.flatMap((order) => order.items);
   const stockItemIds = Array.from(new Set(allLines.map((line) => line.stockItemId)));
-  const earliestTransferDate = olderTransfer?.voucherDate ?? newerTransfer!.voucherDate;
+  const earliestTransferDate = olderTransfer?.voucherDate ?? newerTransfer.voucherDate;
 
   const [saleRows, destinationInventoryRows] = await Promise.all([
     db
@@ -232,7 +241,7 @@ export async function loadRecentMultiSourceTransferHistory(
     itemIdentity.set(line.stockItemId, { name: line.stockItemName, code: line.stockItemCode });
   }
 
-  const latestWindowDays = calendarDaysInclusive(newerTransfer!.voucherDate, asOfDate);
+  const latestWindowDays = calendarDaysInclusive(newerTransfer.voucherDate, asOfDate);
   const fullWindowDays = calendarDaysInclusive(earliestTransferDate, asOfDate);
   const itemPerformance: HistoricalTransferItemPerformance[] = [];
   return {

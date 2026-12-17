@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -41,7 +42,7 @@ describe("retail photo removal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove variant photo 1" }));
     const main = screen.getByAltText("Variant photo 1");
     expect(main.getAttribute("src")).toBe(photos[1] + "?v=2&size=thumb");
-    expect(within(main.parentElement!).getByText("Main")).toBeTruthy();
+    expect(within(defined(main.parentElement, "main.parentElement")).getByText("Main")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove variant photo 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove variant photo 1" }));
     expect(screen.queryByRole("img")).toBeNull();

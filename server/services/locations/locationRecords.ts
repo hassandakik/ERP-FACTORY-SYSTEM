@@ -201,7 +201,7 @@ async function updateLocationWithAudit(
       {
         userId: actor.userId,
         username: actor.username,
-        companyId: companyId!,
+        companyId,
         action: "update",
         tableName: "locations",
         recordId: written.id,

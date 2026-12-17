@@ -1,5 +1,6 @@
 // Extracted from ./useJournalFormModel.tsx to keep that module under the source-size cap.
 import { useMutation } from "@tanstack/react-query";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { format } from "date-fns";
 import { resolveWhatsAppPrompt } from "@/lib/whatsapp-prompt";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
@@ -57,6 +58,7 @@ export function useJournalFormSubmit({
   const language = useOptionalApplicationLanguage();
   const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   const journalMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: JournalFormData) => {
       const payload = {
         voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
@@ -92,41 +94,27 @@ export function useJournalFormSubmit({
       toast({ title: "Saved", description: `Journal voucher ${editing ? "updated" : "created"} successfully` });
       const prompt = resolveWhatsAppPrompt(data);
       if (prompt) setWaPendingPrompt(prompt);
-      discardJournalDraft();
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers/") });
-      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      void discardJournalDraft();
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
+      void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers/") });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       if (editing) setLocation(`${modePrefix}/daybook`);
       else journalForm.reset(emptyJournal());
     },
-    onError: (error: unknown, formData: JournalFormData) => {
+    onError: (error: unknown) => {
       if (isOfflineQueued(error)) {
-        const syntheticVoucher = {
-          id: -Date.now(),
-          voucherNumber: "PENDING",
-          voucherType: "Journal",
-          voucherDate: format(formData.voucherDate, "yyyy-MM-dd"),
-          description: formData.notes || "Journal (pending sync)",
-          totalAmount: formData.entries
-            .filter((entry) => entry.type === "DR" && parseFloat(entry.amount || "0") > 0)
-            .reduce((sum, entry) => sum + parseFloat(entry.amount || "0"), 0)
-            .toFixed(2),
-          optional: formData.optional || false,
-          createdAt: new Date().toISOString(),
-        };
-        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old: unknown) =>
-          Array.isArray(old) ? [syntheticVoucher, ...old] : old
-        );
-        discardJournalDraft();
+        // Pending journals belong in the encrypted queue, not posted
+        // voucher queries or ledger balances. No receipt before cloud apply.
+        void discardJournalDraft();
         journalForm.reset(emptyJournal());
         return;
       }

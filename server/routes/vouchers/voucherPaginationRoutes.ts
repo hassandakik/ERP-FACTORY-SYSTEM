@@ -81,22 +81,7 @@ export function registerVoucherPaginationRoutes(app: Express): void {
         endDate = end.toISOString().slice(0, 10);
       }
 
-      const conditions: (SQL | undefined)[] = [
-        eq(vouchers.companyId, companyId),
-        isNull(vouchers.deletedAt),
-        sql.raw(visibleVoucherChargeSql),
-        sql`${vouchers.voucherDate} >= ${startDate}`,
-        sql`${vouchers.voucherDate} <= ${endDate}`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'SP-OTW-REV-%'`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'SP-STOCK-%'`,
-        sql`${vouchers.voucherNumber} NOT LIKE 'SP-OPNSTK-%'`,
-        ...(filterRoutineCorrection(companyId, req.session.currentRole)
-          ? [sql`${vouchers.id} <> ${ROUTINE_CORRECTION_VOUCHER_ID}`]
-          : []),
-        // Operational voucher browser only. Keep all original GL/journal rows
-        // in accounting statements, audit history and supplier statements.
-        sql.raw(operationalHistoricalSupplierExclusionSql(companyId, "vouchers")),
-      ];
+      const conditions: (SQL | undefined)[] = buildConditions(companyId, startDate, endDate, req);
 
       const voucherType = typeof req.query.voucherType === "string" ? req.query.voucherType.trim() : "";
       if (voucherType && voucherType !== "all") {
@@ -158,16 +143,16 @@ export function registerVoucherPaginationRoutes(app: Express): void {
         if (!allowed.length) {
           conditions.push(sql`false`);
         } else {
-          const ids = sql.join(allowed.map((id) => sql`${id}`), sql`, `);
+          const ids = sql.join(
+            allowed.map((id) => sql`${id}`),
+            sql`, `
+          );
           // Apply the stock-leg predicate BEFORE counting and pagination.
           // A receiving location sees an incoming transfer regardless of
           // which warehouse was used as the voucher's header location.
           conditions.push(
             or(
-              and(
-                eq(vouchers.voucherType, "Sales"),
-                inArray(vouchers.locationId, allowed)
-              ),
+              and(eq(vouchers.voucherType, "Sales"), inArray(vouchers.locationId, allowed)),
               and(
                 sql`${vouchers.voucherType} IN ('Stock Transfer', 'StockTransfer', 'Transfer')`,
                 sql`EXISTS (
@@ -225,4 +210,28 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       return res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function buildConditions(
+  companyId: number,
+  startDate: string,
+  endDate: string,
+  req: import("express").Request
+): (SQL<unknown> | undefined)[] {
+  return [
+    eq(vouchers.companyId, companyId),
+    isNull(vouchers.deletedAt),
+    sql.raw(visibleVoucherChargeSql),
+    sql`${vouchers.voucherDate} >= ${startDate}`,
+    sql`${vouchers.voucherDate} <= ${endDate}`,
+    sql`${vouchers.voucherNumber} NOT LIKE 'SP-OTW-REV-%'`,
+    sql`${vouchers.voucherNumber} NOT LIKE 'SP-STOCK-%'`,
+    sql`${vouchers.voucherNumber} NOT LIKE 'SP-OPNSTK-%'`,
+    ...(filterRoutineCorrection(companyId, req.session.currentRole)
+      ? [sql`${vouchers.id} <> ${ROUTINE_CORRECTION_VOUCHER_ID}`]
+      : []),
+    // Operational voucher browser only. Keep all original GL/journal rows
+    // in accounting statements, audit history and supplier statements.
+    sql.raw(operationalHistoricalSupplierExclusionSql(companyId, "vouchers")),
+  ];
 }

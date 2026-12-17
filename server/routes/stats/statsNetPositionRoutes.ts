@@ -8,6 +8,7 @@ import { logAudit } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { buildNetPositionExcel } from "./buildNetPositionExcel";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerStatsNetPositionRoutes(app: Express) {
   app.get(
@@ -54,9 +55,9 @@ async function sendNetPositionExcel(
   // Non-fatal: audit write must not block the Excel download
   try {
     await logAudit({
-      userId: req.session.userId!,
-      username: req.session.username || req.session.userId!,
-      companyId: companyId!,
+      userId: getSessionUserId(req),
+      username: req.session.username || getSessionUserId(req),
+      companyId,
       action: "export",
       tableName: "reports",
       recordId: null,

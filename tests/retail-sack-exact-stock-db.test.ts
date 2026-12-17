@@ -6,6 +6,7 @@ import { lockInventoryRowExact, setSackInventoryQuantity } from "../server/servi
 import { readSackAwareRetailValue } from "../server/services/retail/retail-sack-custody/readSackAwareRetailValue";
 import { projectSackReceipt } from "../server/services/retail/retail-sack-custody/retailSackReceiptProjection.mjs";
 import { retailLocationAssetControl } from "../server/services/retail/retailLocationAssetControl";
+import { defined } from "@shared/defined";
 
 describe("exact mixed-stock inventory basis", () => {
   it("keeps repeated sub-cent additions on a large ordinary opening and reconciles two locations to one ledger without duplicating it", async () =>
@@ -61,7 +62,12 @@ describe("exact mixed-stock inventory basis", () => {
         expect(state.exactValue).toBe("1000000.030000000000");
         const result = await readSackAwareRetailValue(tx, company, true);
         expect(result.value.toFixed(2)).toBe("1000007.03");
-        const report = await retailLocationAssetControl(tx, company, [asset], result.locationValues!);
+        const report = await retailLocationAssetControl(
+          tx,
+          company,
+          [asset],
+          defined(result.locationValues, "result.locationValues")
+        );
         expect(report.reconciled).toBe(true);
         expect(report.accounts).toHaveLength(1);
         expect(report.accounts[0]).toMatchObject({

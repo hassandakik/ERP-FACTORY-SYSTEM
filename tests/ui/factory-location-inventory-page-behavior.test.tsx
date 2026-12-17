@@ -1,6 +1,13 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent,render,screen } from "@testing-library/react";
+import { beforeEach,describe,expect,it,vi } from "vitest";
+
+type Kids = { children?: React.ReactNode };
+interface MutationConfigStub {
+  mutationFn: (value: unknown) => Promise<unknown>;
+  onSuccess?: (result: unknown, value: unknown) => unknown;
+  onError?: (error: unknown, value?: unknown) => void;
+}
 
 const harness = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -39,7 +46,7 @@ const inventory = [
 ];
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey }: any) => {
+  useQuery: ({ queryKey }: { queryKey?: readonly unknown[] }) => {
     const root = queryKey?.[0];
     if (root === "/api/locations") {
       return {
@@ -85,9 +92,9 @@ vi.mock("@tanstack/react-query", () => ({
     if (root === "/api/factory/location-inventory/ref-sacs/report") return { data: undefined, isLoading: false };
     return { data: [], isLoading: false };
   },
-  useMutation: (config: any) => ({
+  useMutation: (config: MutationConfigStub) => ({
     isPending: false,
-    mutate: vi.fn(async (value?: any) => {
+    mutate: vi.fn(async (value?: unknown) => {
       try {
         const result = await config.mutationFn(value);
         config.onSuccess?.(result, value);
@@ -101,7 +108,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("wouter", () => ({
   useLocation: () => ["/factory/location-inventory", harness.navigate],
-  Link: ({ children, href, ...props }: any) => (
+  Link: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -135,18 +142,19 @@ vi.mock("@/lib/labelHtml", () => ({
 }));
 vi.mock("@/hooks/useLabelDesignColors", () => ({ useLabelDesignColors: () => ({ colors: [] }) }));
 vi.mock("@shared/factoryProductSearch", () => ({
-  productMatchesSearch: (product: any, query: string) => {
+  productMatchesSearch: (product: { name: string; articleCode: string }, query: string) => {
     const q = query.toLowerCase();
     return !q || product.name.toLowerCase().includes(q) || product.articleCode.toLowerCase().includes(q);
   },
 }));
 vi.mock("@/pages/factory/factorylocationinventory/utils", () => ({
-  applySortProducts: (items: any[]) => [...items].sort((a, b) => a.productName.localeCompare(b.productName)),
+  applySortProducts: <T extends { productName: string }>(items: T[]) =>
+    [...items].sort((a, b) => a.productName.localeCompare(b.productName)),
   catColor: () => "",
   isSpecialFactoryCategory: () => false,
 }));
 vi.mock("@/pages/factory/factorylocationinventory/components/StatCard", () => ({
-  StatCard: ({ label, value, sub }: any) => (
+  StatCard: ({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) => (
     <div data-testid={`stat-${label.replace(/\s+/g, "-").toLowerCase()}`}>
       {label}:{value}:{sub ?? ""}
     </div>
@@ -168,17 +176,17 @@ vi.mock("@/pages/factory/factory-location-inventory/dialogs/PrintBarcodesDialog"
   PrintBarcodesDialog: () => null,
 }));
 vi.mock("@/components/ui/popover", () => ({
-  Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: any) => <>{children}</>,
-  PopoverContent: ({ children }: any) => <div>{children}</div>,
+  Popover: ({ children }: Kids) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: Kids) => <>{children}</>,
+  PopoverContent: ({ children }: Kids) => <div>{children}</div>,
 }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children }: any) => <div>{children}</div>,
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogFooter: ({ children }: any) => <div>{children}</div>,
+  Dialog: ({ children }: Kids) => <div>{children}</div>,
+  DialogContent: ({ children }: Kids) => <div>{children}</div>,
+  DialogHeader: ({ children }: Kids) => <div>{children}</div>,
+  DialogTitle: ({ children }: Kids) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: Kids) => <p>{children}</p>,
+  DialogFooter: ({ children }: Kids) => <div>{children}</div>,
 }));
 
 import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
@@ -217,7 +225,7 @@ describe("factory location inventory page behavior", () => {
     expect(kgCard).toHaveTextContent(/Total KG\s*650/);
     expect(kgCard).toHaveTextContent(/Regular KG\s*650/);
     expect(screen.getByTestId("stat-categories")).toHaveTextContent("2");
-    expect(screen.getByTestId("stat-cost-value")).toHaveTextContent("$100.00");
+    expect(screen.queryByTestId("stat-cost-value")).not.toBeInTheDocument();
     expect(screen.getByTestId("stat-sell-value")).toHaveTextContent("$156.00");
     expect(screen.getByTestId("row-product-7")).toHaveTextContent("Shirts");
     expect(screen.getByTestId("row-product-8")).toHaveTextContent("Pants");

@@ -27,7 +27,7 @@ async function accessFor(role: string, deny: string[] = []): Promise<ChatAccess>
     session: { userId, currentCompanyId: ctx.companyId },
     originalUrl: path,
     path,
-  } as unknown as Request);
+  } as Request);
 }
 
 async function runFallbackTask(agent: Agent) {

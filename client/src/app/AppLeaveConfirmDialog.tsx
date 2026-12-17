@@ -1,3 +1,5 @@
+import { workspaceNavigation } from "@/i18n/workspaceNavigation";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,19 +18,18 @@ interface AppLeaveConfirmDialogProps {
 }
 
 export function AppLeaveConfirmDialog({ open, onOpenChange, onConfirm }: AppLeaveConfirmDialogProps) {
+  const { t } = useModuleTranslation(workspaceNavigation);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Leave this page?</AlertDialogTitle>
-          <AlertDialogDescription>
-            You have an ongoing sale. Leaving now will lose your unsaved changes.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("message")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-cancel-leave">Cancel</AlertDialogCancel>
+          <AlertDialogCancel data-testid="button-cancel-leave">{t("keep")}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} data-testid="button-confirm-leave">
-            Leave
+            {t("discard")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

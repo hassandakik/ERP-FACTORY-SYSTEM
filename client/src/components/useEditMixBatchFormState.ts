@@ -1,4 +1,5 @@
 // Extracted from ./useEditMixBatchDialogState.ts
+import { defined } from "@shared/defined";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -15,6 +16,15 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+
+async function fetchMixBatchSources(batchId: number): Promise<StoredMixBatchSource[]> {
+  const response = await fetch(`/api/factory/mix-batches/${batchId}/sources`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Unable to load mix batch sources");
+  return response.json();
+}
+
 export function useEditMixBatchFormState(
   readOnlyProp: Exclude<EditMixBatchDialogProps["readOnly"], undefined>,
   open: EditMixBatchDialogProps["open"],
@@ -23,7 +33,8 @@ export function useEditMixBatchFormState(
   const { toast } = useToast();
   // Read-only company roles always get the view-only form of this dialog.
   const recordChanges = useExistingRecordChangeAccess();
-  const initiallyReadOnly = readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
+  const initiallyReadOnly =
+    readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
   const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
   const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
@@ -56,15 +67,12 @@ export function useEditMixBatchFormState(
     queryKey: [API.factory.mixBatches.path, batch?.id, "sources", batch?.companyId],
     staleTime: 0,
     refetchOnMount: "always",
-    queryFn: async () => {
-      const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
-      if (!response.ok) throw new Error("Unable to load mix batch sources");
-      return response.json();
-    },
+    queryFn: () => fetchMixBatchSources(defined(batch, "mix batch").id),
     enabled: open && !!batch,
   });
 
-  const costsUnavailable = sourcesFetching || sourcesError || !currentSources || currentSources.some(source => source.costVisible === false);
+  const costsUnavailable =
+    sourcesFetching || sourcesError || !currentSources || currentSources.some((source) => source.costVisible === false);
   const readOnly = Boolean(initiallyReadOnly || costsUnavailable);
 
   // Pre-load fields when batch + sources are ready
@@ -128,11 +136,7 @@ export function useEditMixBatchFormState(
         if (existing) {
           existing.weightKg += srcWeight;
           existing.totalCost = isCompleted ? existing.totalCost + savedUsd : existing.weightKg * currentRate;
-          existing.costPerKg = isCompleted
-            ? existing.weightKg > 0
-              ? existing.totalCost / existing.weightKg
-              : 0
-            : currentRate;
+          buildExistingCostPerKg(existing, isCompleted, currentRate);
           existing.availableKg = currentRemaining + existing.weightKg;
         } else {
           supplierMap.set(src.supplierId, {
@@ -146,15 +150,7 @@ export function useEditMixBatchFormState(
       }
     }
 
-    const supplierSources: SourceSelection[] = Array.from(supplierMap.entries()).map(([supplierId, val]) => ({
-      type: "supplier",
-      sourceId: supplierId,
-      label: val.label,
-      weightKg: val.weightKg,
-      costPerKg: val.costPerKg,
-      totalCost: val.totalCost,
-      availableKg: val.availableKg,
-    }));
+    const supplierSources: SourceSelection[] = buildSupplierSources(supplierMap);
 
     setSelectedSources([...supplierSources, ...batchSourceList]);
     setInitialized(true);
@@ -176,16 +172,19 @@ export function useEditMixBatchFormState(
       setSourceReview(null);
     }
   }, [open]);
-  return {
-    toast,
-    recordChanges,
-    readOnly,
+  const sourceSelection = {
     selectedSources,
     setSelectedSources,
     addSourceType,
     setAddSourceType,
     selectedSourceId,
     setSelectedSourceId,
+  };
+  return {
+    toast,
+    recordChanges,
+    readOnly,
+    ...sourceSelection,
     weightInput,
     setWeightInput,
     batchName,
@@ -207,4 +206,29 @@ export function useEditMixBatchFormState(
     sourcesError,
     costsUnavailable,
   };
+}
+
+function buildSupplierSources(
+  supplierMap: Map<
+    number,
+    { weightKg: number; costPerKg: number; totalCost: number; label: string; availableKg: number }
+  >
+): SourceSelection[] {
+  return Array.from(supplierMap.entries()).map(([supplierId, val]) => ({
+    type: "supplier",
+    sourceId: supplierId,
+    label: val.label,
+    weightKg: val.weightKg,
+    costPerKg: val.costPerKg,
+    totalCost: val.totalCost,
+    availableKg: val.availableKg,
+  }));
+}
+
+function buildExistingCostPerKg(
+  existing: { weightKg: number; costPerKg: number; totalCost: number; label: string; availableKg: number },
+  isCompleted: boolean,
+  currentRate: number
+) {
+  existing.costPerKg = isCompleted ? (existing.weightKg > 0 ? existing.totalCost / existing.weightKg : 0) : currentRate;
 }

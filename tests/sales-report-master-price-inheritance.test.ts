@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "salhassan";
 let ctx: TestContext;
@@ -43,20 +44,25 @@ beforeAll(async () => {
     // A stale direct follower price should not override its master's latest price.
     { stockItemId: ctx.stockItemIds[1], locationId: ctx.location2Id, sellingPrice: "250.00" },
   ]);
-  await db.update(schema.stockItems).set({ sellingPrice: "150.00" })
+  await db
+    .update(schema.stockItems)
+    .set({ sellingPrice: "150.00" })
     .where(eq(schema.stockItems.id, ctx.stockItemIds[2]));
 
-  const [voucher] = await db.insert(schema.vouchers).values({
-    companyId: ctx.companyId,
-    locationId: ctx.location2Id,
-    voucherNumber: `${PREFIX}-SALE-1`,
-    voucherType: "Sales",
-    voucherDate: "2026-10-15",
-    description: "Hassan Price List master inheritance regression",
-    totalAmount: "1601.59",
-    currency: "USD",
-    optional: false,
-  }).returning();
+  const [voucher] = await db
+    .insert(schema.vouchers)
+    .values({
+      companyId: ctx.companyId,
+      locationId: ctx.location2Id,
+      voucherNumber: `${PREFIX}-SALE-1`,
+      voucherType: "Sales",
+      voucherDate: "2026-10-15",
+      description: "Hassan Price List master inheritance regression",
+      totalAmount: "1601.59",
+      currency: "USD",
+      optional: false,
+    })
+    .returning();
   testVoucherId = voucher.id;
 
   await db.insert(schema.salesItems).values([
@@ -100,11 +106,12 @@ afterAll(async () => {
 
 function verifyHassanPrices(rows: Array<Record<string, unknown>>) {
   const byStockItem = (id: number) => {
-    const item = rows.find((row) =>
-      Number(row.voucherId) === testVoucherId && Number(row.stockItemId) === id
+    const item = defined(
+      rows.find((row) => Number(row.voucherId) === testVoucherId && Number(row.stockItemId) === id),
+      "item"
     );
     expect(item).toBeDefined();
-    return item!;
+    return item;
   };
 
   const inherited = byStockItem(ctx.stockItemIds[0]);
@@ -155,12 +162,16 @@ describe("Sales Report inherits the Price List master price", () => {
   });
 
   it("does not overwrite historical sales or create follower price rows while reading reports", async () => {
-    const [sale] = await db.select().from(schema.salesItems).where(
-      eq(schema.salesItems.voucherId, testVoucherId)
-    ).limit(1);
+    const [sale] = await db
+      .select()
+      .from(schema.salesItems)
+      .where(eq(schema.salesItems.voucherId, testVoucherId))
+      .limit(1);
     expect(sale).toBeDefined();
 
-    const locationPrices = await db.select().from(schema.stockItemLocationPrices)
+    const locationPrices = await db
+      .select()
+      .from(schema.stockItemLocationPrices)
       .where(eq(schema.stockItemLocationPrices.stockItemId, ctx.stockItemIds[0]));
     expect(locationPrices).toHaveLength(1);
     expect(locationPrices[0].locationId).toBe(ctx.locationId);

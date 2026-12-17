@@ -9,6 +9,7 @@ import {
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import * as core from "./goldenCoastAutoHadiCore";
 import { findPostedVoucher, type DatabaseTransaction } from "./resolveAutomaticHadiCashAccount";
+import { defined } from "@shared/defined";
 
 export async function findReplayedAutomaticTransfer(
   tx: DatabaseTransaction,
@@ -62,7 +63,7 @@ export async function findReplayedAutomaticTransfer(
 
   return Promise.all(
     found.map(async (item) => {
-      const voucher = item.marker!.voucher;
+      const voucher = defined(item.marker, "verified posting marker").voucher;
       return {
         role: item.role,
         voucher,

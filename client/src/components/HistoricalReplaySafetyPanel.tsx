@@ -8,6 +8,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -40,7 +41,7 @@ export function HistoricalReplaySafetyPanel() {
             {(previewQuery.error as Error)?.message || "The preview could not be calculated."}
           </div>
         </div>
-        <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
+        <Button size="sm" variant="outline" onClick={voidAsync(() => previewQuery.refetch())}>
           <RefreshCw className="me-2 h-3.5 w-3.5" /> Retry
         </Button>
       </div>
@@ -91,7 +92,7 @@ export function HistoricalReplaySafetyPanel() {
           <Badge variant={impact.allSafetyGatesPassed ? "default" : "outline"}>
             {impact.allSafetyGatesPassed ? "All safety gates passed" : "Blocked — resolve issues first"}
           </Badge>
-          <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
+          <Button size="sm" variant="outline" onClick={voidAsync(() => previewQuery.refetch())}>
             <RefreshCw className="me-2 h-3.5 w-3.5" /> Refresh
           </Button>
         </div>
@@ -204,7 +205,7 @@ export function HistoricalReplaySafetyPanel() {
                                 classifyMutation.isPending ||
                                 (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim().length < 20
                               }
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 const readable = basis.replaceAll("_", " ").toLowerCase();
                                 if (
                                   !(await confirmAction({
@@ -217,7 +218,7 @@ export function HistoricalReplaySafetyPanel() {
                                   valuationBasis: basis,
                                   basisEvidence: (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim(),
                                 });
-                              }}
+                              })}
                             >
                               {basis === "QUANTITY_ONLY"
                                 ? "Quantity only"

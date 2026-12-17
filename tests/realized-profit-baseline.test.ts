@@ -11,7 +11,7 @@ const TEST_PREFIX = "spbaseline";
 
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
-let voucherIds: number[] = [];
+const voucherIds: number[] = [];
 
 async function loginAsAdmin(): Promise<void> {
   agent = request.agent(ctx.app);
@@ -107,7 +107,8 @@ describe("Supplier Partner realized-profit baseline", () => {
     expect(cached.status).toBe(200);
     expect(cached.body.spPosProfit).toBe(0);
     expect(cached.body.spPosProfitBaselineDate).toBe("2099-01-01");
-  });  it("shows each selected month independently without deleting earlier-month sales", async () => {
+  });
+  it("shows each selected month independently without deleting earlier-month sales", async () => {
     await pool.query(
       "UPDATE company_settings SET sp_pos_profit_baseline_date = DATE '2026-09-01' WHERE company_id = $1",
       [ctx.companyId]
@@ -127,6 +128,4 @@ describe("Supplier Partner realized-profit baseline", () => {
     // Historical records remain intact; only the report's date window changes.
     await expect(getSupplierPartnerPosProfit(ctx.companyId, "2026-09-01", "2026-10-10")).resolves.toBe(67);
   });
-
-
 });

@@ -2,12 +2,15 @@
 /**
  * audit-type-escapes.mjs
  *
- * Type escapes are forbidden outright in server/, client/src and shared/:
+ * Type escapes are forbidden outright in server/, client/src, shared/, tests/
+ * and scripts/ (tests are held to the same rule as the code they exercise):
  * no `any` in a type position (`: any`, `as any`, `any[]`, `Promise<any>`, ...)
- * and no `@ts-ignore` / `@ts-expect-error`. ESLint enforces the same rule at
+ * no double cast through `unknown` (`value as unknown as Target`), no
+ * `as never` (which satisfies any parameter by claiming the value cannot exist),
+ * and no `@ts-ignore` / `@ts-expect-error`. ESLint enforces the `any` and directive rules at
  * error level (@typescript-eslint/no-explicit-any, @typescript-eslint/ban-ts-comment);
  * this audit is the independent AST count that also covers files ESLint
- * ignores (server/vite.ts) and directives inside strings or comments.
+ * ignores (server/vite.ts and the TypeScript under scripts/) and directives inside strings or comments.
  *
  * It replaced the per-file type-escape ratchet once that baseline reached zero:
  * there is no baseline and no ceiling, so a single escape fails.
@@ -34,8 +37,8 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 /** Where escapes are forbidden. Declaration files are vendored shims and are skipped. */
 export const TYPE_ESCAPE_SCAN = {
-  roots: ["server", "client/src", "shared"],
-  extensions: [".ts", ".tsx"],
+  roots: ["server", "client/src", "shared", "tests", "scripts"],
+  extensions: [".ts", ".tsx", ".mts", ".cts"],
   excludeDirectories: ["node_modules", "dist", "build"],
 };
 
@@ -63,7 +66,7 @@ function collectSourceFiles(root, scanConfig, output) {
     if (!scanConfig.extensions.includes(path.extname(entry.name))) continue;
     // Tests are held to the same rule as source, but declaration files are
     // often vendored shims where `any` is the accurate description.
-    if (relativePath.endsWith(".d.ts")) continue;
+    if (/\.d\.[cm]?ts$/.test(relativePath)) continue;
     output.push(relativePath);
   }
 }
@@ -88,8 +91,20 @@ export function countFileEscapes(relativePath, source) {
   let explicitAny = 0;
   let asAny = 0;
   let drizzleRowCasts = 0;
+  let doubleCasts = 0;
+  let asNever = 0;
+
+  const isAssertion = (node) => ts.isAsExpression(node) || ts.isTypeAssertionExpression(node);
+  const unwrap = (node) => (ts.isParenthesizedExpression(node) ? unwrap(node.expression) : node);
 
   const visit = (node) => {
+    if (isAssertion(node)) {
+      if (node.type.kind === ts.SyntaxKind.NeverKeyword) asNever += 1;
+      // `x as unknown as T`: the inner assertion to unknown exists only to make
+      // the outer one compile, so it is one escape however it is spelled.
+      const inner = unwrap(node.expression);
+      if (isAssertion(inner) && inner.type.kind === ts.SyntaxKind.UnknownKeyword) doubleCasts += 1;
+    }
     if (node.kind === ts.SyntaxKind.AnyKeyword) {
       const parent = node.parent;
       if (parent && ts.isAsExpression(parent) && parent.type === node) {
@@ -110,11 +125,11 @@ export function countFileEscapes(relativePath, source) {
 
   const suppressions = (source.match(SUPPRESSION_PATTERN) ?? []).length;
 
-  return { explicitAny, asAny, suppressions, drizzleRowCasts };
+  return { explicitAny, asAny, suppressions, drizzleRowCasts, doubleCasts, asNever };
 }
 
 function totalOf(counts) {
-  return counts.explicitAny + counts.asAny + counts.suppressions;
+  return counts.explicitAny + counts.asAny + counts.suppressions + counts.doubleCasts + counts.asNever;
 }
 
 export function auditTypeEscapes() {
@@ -135,7 +150,8 @@ export function auditTypeEscapes() {
     files.push({ path: relativePath, ...counts, total });
     failures.push(
       `${relativePath} has ${total} type escape(s) (${counts.explicitAny} \`: any\`, ${counts.asAny} \`as any\`, ` +
-        `${counts.suppressions} suppressions). Type escapes are not allowed: type the value instead.`
+        `${counts.doubleCasts} \`as unknown as\`, ${counts.asNever} \`as never\`, ${counts.suppressions} suppressions). ` +
+        `Type escapes are not allowed: type the value instead.`
     );
   }
 
@@ -148,6 +164,8 @@ export function auditTypeEscapes() {
       explicitAny: files.reduce((sum, file) => sum + file.explicitAny, 0),
       asAny: files.reduce((sum, file) => sum + file.asAny, 0),
       suppressions: files.reduce((sum, file) => sum + file.suppressions, 0),
+      doubleCasts: files.reduce((sum, file) => sum + file.doubleCasts, 0),
+      asNever: files.reduce((sum, file) => sum + file.asNever, 0),
       drizzleRowCasts: files.reduce((sum, file) => sum + file.drizzleRowCasts, 0),
       typeEscapeTotal: files.reduce((sum, file) => sum + file.total, 0),
     },
@@ -169,7 +187,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { summary } = report;
     console.log(
       `Type escapes verified across ${summary.scannedFiles} files: ${summary.typeEscapeTotal} total ` +
-        `(${summary.explicitAny} \`: any\`, ${summary.asAny} \`as any\`, ${summary.suppressions} suppressions) ` +
+        `(${summary.explicitAny} \`: any\`, ${summary.asAny} \`as any\`, ${summary.doubleCasts} \`as unknown as\`, ` +
+        `${summary.asNever} \`as never\`, ${summary.suppressions} suppressions) ` +
         `in ${summary.filesWithEscapes} files.`
     );
   }

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -24,6 +25,46 @@ interface OptionalVoucherDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (voucher: Voucher) => void;
+}
+
+function isStockTransferType(voucher: Voucher | null): boolean {
+  return !!(
+    voucher &&
+    (voucher.voucherType === "Stock Transfer" ||
+      voucher.voucherType === "StockTransfer" ||
+      voucher.voucherType === "Transfer")
+  );
+}
+
+async function fetchTransferRevisions(voucherId: number) {
+  const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${voucherId}/revisions`);
+  if (!response.ok) throw new Error("Could not load revision history");
+  const data = await response.json();
+  return Array.isArray(data) ? data : (data?.revisions ?? []);
+}
+
+/** Balance per entry id; lookups that fail are left out. */
+async function fetchEntryBalances(displayEntries: ReturnType<typeof selectBalanceDisplayEntries>) {
+  const results: Record<number, string> = {};
+  await Promise.all(
+    displayEntries.map(async (entry) => {
+      const url = entryBalanceUrl(entry);
+      if (!url) return;
+      try {
+        const response = await fetch(url, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          results[entry.id] = data.balance?.toString() || "0";
+        }
+      } catch {
+        // Balance lookups are supplementary; voucher details still render without them.
+      }
+    })
+  );
+  return results;
 }
 
 export function OptionalVoucherDetailsDialog({
@@ -80,12 +121,7 @@ export function OptionalVoucherDetailsDialog({
     return viewVoucherEntriesRaw.purchaseOrder ?? null;
   }, [viewVoucherEntriesRaw]);
 
-  const isStockTransferVoucher = !!(
-    voucher &&
-    (voucher.voucherType === "Stock Transfer" ||
-      voucher.voucherType === "StockTransfer" ||
-      voucher.voucherType === "Transfer")
-  );
+  const isStockTransferVoucher = isStockTransferType(voucher);
 
   const {
     data: voucherRevisions = [],
@@ -102,12 +138,7 @@ export function OptionalVoucherDetailsDialog({
             "optional-voucher-transfer-revisions"
           )
         : [],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/stock-transfers/by-voucher/${voucher!.id}/revisions`);
-      if (!response.ok) throw new Error("Could not load revision history");
-      const data = await response.json();
-      return Array.isArray(data) ? data : (data?.revisions ?? []);
-    },
+    queryFn: () => fetchTransferRevisions(defined(voucher, "voucher").id),
     enabled: open && !!voucher && isStockTransferVoucher,
     retry: 1,
   });
@@ -121,7 +152,10 @@ export function OptionalVoucherDetailsDialog({
         )
       : [],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/suppliers/${purchaseOrderData!.supplierId}/balance`);
+      const response = await apiRequest(
+        "GET",
+        `/api/suppliers/${defined(purchaseOrderData, "purchase order").supplierId}/balance`
+      );
       if (!response.ok) return null;
       const data = await response.json();
       return data?.balance?.toString() ?? null;
@@ -147,7 +181,9 @@ export function OptionalVoucherDetailsDialog({
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => setCashAccountBalance(data?.balance?.toString() || "0"))
-      .catch(() => {});
+      .catch(() => {
+        // The cash balance is informational; the dialog keeps its previous value on failure.
+      });
   }, [cashAccountId, open]);
 
   useEffect(() => {
@@ -157,26 +193,7 @@ export function OptionalVoucherDetailsDialog({
     }
 
     const displayEntries = selectBalanceDisplayEntries(voucher.voucherType, viewVoucherEntries);
-    const results: Record<number, string> = {};
-
-    Promise.all(
-      displayEntries.map(async (entry) => {
-        const url = entryBalanceUrl(entry);
-        if (!url) return;
-        try {
-          const response = await fetch(url, {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (response.ok) {
-            const data = await response.json();
-            results[entry.id] = data.balance?.toString() || "0";
-          }
-        } catch {
-          // Balance lookups are supplementary; voucher details still render without them.
-        }
-      })
-    ).then(() => setEntryBalances(results));
+    void fetchEntryBalances(displayEntries).then((results) => setEntryBalances(results));
   }, [open, voucher, viewVoucherEntries]);
 
   return (

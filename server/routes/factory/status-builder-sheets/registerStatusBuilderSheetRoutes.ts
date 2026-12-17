@@ -10,6 +10,7 @@ import { statusBuilderSheets } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { createSheetInput, updateSheetInput } from "./factoryStatusBuilderSheetsRoutesSchemas";
+import { getSessionCompanyId } from "../../../lib/requestContext";
 
 export type SRow = { id?: string; label: string; cells: unknown[] };
 
@@ -101,7 +102,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
   // ── List all sheets ────────────────────────────────────────────────────────
   app.get("/api/factory/status-builder/sheets", requireAuth, async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const sheets = await db
         .select()
         .from(statusBuilderSheets)
@@ -116,7 +117,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
   // ── Create a new blank sheet ───────────────────────────────────────────────
   app.post("/api/factory/status-builder/sheets", requireAuth, validateRequest(createSheetInput), async (req, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const { name } = req.body;
       if (!name?.trim()) return res.status(400).json({ message: "Sheet name is required" });
 
@@ -152,7 +153,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
     validateRequest(updateSheetInput),
     async (req: Request, res) => {
       try {
-        const companyId = req.session.currentCompanyId!;
+        const companyId = getSessionCompanyId(req);
         const input = validatedInput(req, updateSheetInput);
         const { id } = input.params;
         const { name, columns, rows } = input.body;
@@ -201,7 +202,7 @@ export function registerStatusBuilderSheetRoutes(app: Express) {
   // ── Change history log ─────────────────────────────────────────────────────
   app.get("/api/factory/status-builder/log", requireAuth, async (req: Request, res) => {
     try {
-      const companyId = req.session.currentCompanyId!;
+      const companyId = getSessionCompanyId(req);
       const sheetId = parseOptionalId(req.query.sheetId as string | undefined);
       const limit = Math.min(parseInt((req.query.limit as string) || "200") || 200, 1000);
 

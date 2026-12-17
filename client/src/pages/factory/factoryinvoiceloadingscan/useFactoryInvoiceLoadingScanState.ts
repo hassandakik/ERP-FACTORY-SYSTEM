@@ -60,7 +60,7 @@ export function useFactoryInvoiceLoadingScanState() {
     },
     onSuccess: (data, barcode) => {
       setScanInput("");
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       flashFeedback("success", `Scanned: ${data.bale?.referenceNumber || data.loadingBale?.baleReference}`);
       setCameraScanFeedback({
         type: "success",
@@ -90,7 +90,7 @@ export function useFactoryInvoiceLoadingScanState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Removed", description: "Bale removed and returned to unloaded." });
     },
     onError: (err) => {
@@ -106,7 +106,7 @@ export function useFactoryInvoiceLoadingScanState() {
     },
     onSuccess: () => {
       setActiveSessionId(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Completed", description: "Loading session completed successfully." });
     },
     onError: (err) => {
@@ -122,7 +122,7 @@ export function useFactoryInvoiceLoadingScanState() {
     },
     onSuccess: () => {
       setActiveSessionId(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
       toast({ title: "Cancelled", description: "Loading session cancelled." });
     },
     onError: (err) => {

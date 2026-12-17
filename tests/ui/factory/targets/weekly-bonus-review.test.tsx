@@ -4,6 +4,7 @@
  * and an immutable approve / reject decision sent with the review token and
  * the exact proposed amount. Read-only users cannot decide.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProductionBonusWeeklyPreviewPanel } from "@/pages/factory/productiontargets/ProductionBonusWeeklyPreviewPanel";
@@ -108,7 +109,10 @@ describe("Weekly flat bonus review", () => {
     const page = mount();
     await screen.findByText("Ali", { selector: "p.font-medium" });
     expect(page.api.callsTo("GET", PREVIEW)[0].query.toString()).toBe("weekOf=2026-11-11");
-    expect(screen.getByText("2026-11-09 to 2026-11-15").parentElement!.textContent).toBe(
+    expect(
+      defined(screen.getByText("2026-11-09 to 2026-11-15").parentElement, "...6-11-09 to 2026-11-15').parentElement")
+        .textContent
+    ).toBe(
       "2026-11-09 to 2026-11-156 saved production days182 credited bales1 eligible workersUSD 50.00 proposedPreview · not payable"
     );
     expect(

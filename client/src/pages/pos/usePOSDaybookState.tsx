@@ -189,12 +189,12 @@ function usePOSDaybookOptionalSale({
       return voucher;
     },
     onSuccess: (voucher) => {
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers/optional"] });
-      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/optional"] });
+      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos"] });
       setOptionalVoucher(null);
       setSelectedVoucher(null);
       toast({

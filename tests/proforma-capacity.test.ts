@@ -5,6 +5,7 @@ import {
   getProformaCapacitySnapshot,
   type ProformaCapacityExecutor,
 } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
+import { defined } from "@shared/defined";
 
 const baseProforma = {
   id: 71,
@@ -97,7 +98,7 @@ describe("authoritative proforma capacity engine", () => {
       ]
     );
 
-    const article = findProformaCapacityArticle(snapshot, "hmd12630")!;
+    const article = defined(findProformaCapacityArticle(snapshot, "hmd12630"), "article");
     expect(article.requestedQty).toBe(42);
     expect(article.totalConsumedQty).toBe(109);
     expect(article.remainingQty).toBe(0);
@@ -118,7 +119,7 @@ describe("authoritative proforma capacity engine", () => {
       ]
     );
 
-    const extra = findProformaCapacityArticle(snapshot, " extra ")!;
+    const extra = defined(findProformaCapacityArticle(snapshot, " extra "), "extra");
     expect(extra).toEqual(
       expect.objectContaining({
         isOnProforma: false,
@@ -152,7 +153,7 @@ describe("authoritative proforma capacity engine", () => {
       ]
     );
 
-    const articleA = findProformaCapacityArticle(snapshot, "a")!;
+    const articleA = defined(findProformaCapacityArticle(snapshot, "a"), "articleA");
     expect(articleA.requestedQty).toBe(4);
     expect(articleA.currentOrderLoadedQty).toBe(3);
     expect(articleA.contributions).toHaveLength(1);
@@ -160,7 +161,7 @@ describe("authoritative proforma capacity engine", () => {
       expect.objectContaining({ orderId: 170, loadedQty: 3, isCurrentOrder: true })
     );
 
-    const articleB = findProformaCapacityArticle(snapshot, "b")!;
+    const articleB = defined(findProformaCapacityArticle(snapshot, "b"), "articleB");
     expect(articleB.requestedQty).toBe(0);
     expect(articleB.totalConsumedQty).toBe(0);
   });
@@ -176,13 +177,13 @@ describe("authoritative proforma capacity engine", () => {
           { normalizedArticleCode: "a", orderId: 170, orderStatus: "LOADING", loadedQty: 1 },
         ],
       });
-    const executor = { execute } as unknown as ProformaCapacityExecutor;
+    const executor = { execute } as ProformaCapacityExecutor;
 
-    const snapshot = await getProformaCapacitySnapshot(executor, options);
+    const snapshot = defined(await getProformaCapacitySnapshot(executor, options), "snapshot");
 
     expect(execute).toHaveBeenCalledTimes(3);
     expect(snapshot).not.toBeNull();
-    expect(findProformaCapacityArticle(snapshot!, "A")).toEqual(
+    expect(findProformaCapacityArticle(snapshot, "A")).toEqual(
       expect.objectContaining({
         requestedQty: 5,
         currentOrderLoadedQty: 1,
@@ -195,7 +196,7 @@ describe("authoritative proforma capacity engine", () => {
 
   it("returns null without reading lines or loading contributions when the proforma is unavailable", async () => {
     const execute = vi.fn().mockResolvedValueOnce({ rows: [] });
-    const executor = { execute } as unknown as ProformaCapacityExecutor;
+    const executor = { execute } as ProformaCapacityExecutor;
 
     await expect(getProformaCapacitySnapshot(executor, options)).resolves.toBeNull();
     expect(execute).toHaveBeenCalledTimes(1);

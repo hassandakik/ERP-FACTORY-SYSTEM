@@ -2,6 +2,7 @@
  * POS container detail (client/src/pages/pos/POSContainerDetail.tsx): item
  * quantities without cost or freight, search, and the no-cost Excel export.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSContainerDetail from "@/pages/pos/POSContainerDetail";
@@ -68,7 +69,7 @@ describe("POS container detail", () => {
   });
 
   it("shows a loading state first", () => {
-    openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", () => new Promise(() => {})) });
+    openDetail({ api: (api) => api.get("/api/pos/containers-otw/:id", () => new Promise(() => undefined)) });
     expect(screen.getByTestId("pos-container-detail-loading")).toBeInTheDocument();
   });
 
@@ -105,7 +106,7 @@ describe("POS container detail", () => {
     const { ExcelJS } = await import("@/lib/excelHelper");
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await downloads[0].blob.arrayBuffer());
-    const sheet = workbook.getWorksheet("Container Items")!;
+    const sheet = defined(workbook.getWorksheet("Container Items"), "workbook.getWorksheet('Container Items')");
     expect(sheet.getRow(4).getCell(3).value).toBe("Rice 25kg");
     expect(sheet.getRow(5).getCell(3).value).toBe("Sugar 50kg");
   });
@@ -125,7 +126,7 @@ describe("POS container detail", () => {
     const { ExcelJS } = await import("@/lib/excelHelper");
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await downloads[0].blob.arrayBuffer());
-    const sheet = workbook.getWorksheet("Container Items")!;
+    const sheet = defined(workbook.getWorksheet("Container Items"), "workbook.getWorksheet('Container Items')");
     expect(sheet.getRow(2).getCell(4).value).toBe("TRUCK: ABZ 123");
     expect(sheet.getRow(3).values).toEqual([undefined, "NO", "BARCODE", "DESCRIPTION", "Q'TY"]);
     expect(sheet.getRow(5).values).toEqual([undefined, 2, "C2", "Sugar 50kg", 40.5]);

@@ -15,6 +15,7 @@ import { eq, and } from "drizzle-orm";
 import { requireNonSP } from "./containerHelpers";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The handler parses the body with insertContainerSchema itself (companyId is
 // replaced by the session's company after a mismatch check on Number(companyId)).
@@ -23,7 +24,19 @@ const createContainerInput = {
   body: insertContainerSchema.extend({ companyId: z.union([z.number(), z.string()]).nullable().optional() }).strict(),
 } satisfies RequestSchemas;
 
-import { assertLegacyContainerPurchasingAllowed,PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
+import {
+  assertLegacyContainerPurchasingAllowed,
+  PropertiesPurchasingRequired,
+} from "../../services/intercompany/propertiesPurchasingPolicy";
+
+/** Manual container cost fields (not in the base schema); an unparseable amount reads as NaN. */
+function manualContainerCost(body: { itemName?: string | null; ratePerKg?: unknown; totalKg?: unknown }) {
+  const itemName = body.itemName?.trim();
+  const ratePerKg = body.ratePerKg ? (parseMoneyInput(body.ratePerKg)?.toNumber() ?? NaN) : 0;
+  const totalKg = body.totalKg ? (parseMoneyInput(body.totalKg)?.toNumber() ?? NaN) : 0;
+  const hasManualCostData = itemName && ratePerKg > 0 && totalKg > 0;
+  return { itemName, ratePerKg, totalKg, hasManualCostData };
+}
 
 export function registerContainerListCreateRoutes(app: Express) {
   app.get("/api/containers", requireAuth, requireNonPOS, async (req, res) => {
@@ -107,10 +120,7 @@ export function registerContainerListCreateRoutes(app: Express) {
         }
 
         // Extract manual container cost data from request body (not in base schema)
-        const itemName = req.body.itemName?.trim();
-        const ratePerKg = req.body.ratePerKg ? (parseMoneyInput(req.body.ratePerKg)?.toNumber() ?? NaN) : 0;
-        const totalKg = req.body.totalKg ? (parseMoneyInput(req.body.totalKg)?.toNumber() ?? NaN) : 0;
-        const hasManualCostData = itemName && ratePerKg > 0 && totalKg > 0;
+        const { itemName, ratePerKg, totalKg, hasManualCostData } = manualContainerCost(req.body);
 
         // Validate supplier required for manual containers with cost data
         if (hasManualCostData && !data.supplierId) {
@@ -124,14 +134,14 @@ export function registerContainerListCreateRoutes(app: Express) {
         // could leave a voucher header or a one-sided debit line behind.
         const companyId = req.session.currentCompanyId;
         const container = await db.transaction(async (tx) => {
-          await assertLegacyContainerPurchasingAllowed(companyId,tx);
+          await assertLegacyContainerPurchasingAllowed(companyId, tx);
           const [container] = await tx.insert(containers).values(data).returning();
           // Phase 21 (B): the create audit commits with the container.
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
-              companyId: req.session.currentCompanyId!,
+              companyId: req.session.currentCompanyId,
               action: "create",
               tableName: "containers",
               recordId: container.id,
@@ -206,7 +216,8 @@ export function registerContainerListCreateRoutes(app: Express) {
           durationMs: Date.now() - _t,
           error,
         });
-        if(error instanceof PropertiesPurchasingRequired)return res.status(409).json({code:error.code,message:error.message});
+        if (error instanceof PropertiesPurchasingRequired)
+          return res.status(409).json({ code: error.code, message: error.message });
         if ((error as { name?: string }).name === "ZodError") {
           return res.status(400).json({
             message: "Validation error",

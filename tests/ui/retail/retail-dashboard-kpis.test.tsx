@@ -2,20 +2,24 @@
  * Retail dashboard: KPI tiles, the ranking and stock tables, the reconciliation
  * banner and the report request built from the period and location filters.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import { CLEAN_AUDIT, DASHBOARD, DASHBOARD_URL, openDashboard } from "./retail-dashboard-page";
 
 function tile(title: string) {
-  return screen
-    .getByText(title, { selector: "[data-responsive-stat-card] span" })
-    .closest<HTMLElement>("[data-responsive-stat-card]")!;
+  return defined(
+    screen
+      .getByText(title, { selector: "[data-responsive-stat-card] span" })
+      .closest<HTMLElement>("[data-responsive-stat-card]"),
+    "...ement>('[data-responsive-stat-card]')"
+  );
 }
 
 /** Body rows of the card titled `title`. */
 function tableRows(title: string) {
   let card = screen.getByText(title);
-  while (!card.querySelector("table")) card = card.parentElement!;
+  while (!card.querySelector("table")) card = defined(card.parentElement, "card.parentElement");
   return within(card)
     .getAllByRole("row")
     .slice(1)
@@ -79,7 +83,11 @@ describe("Retail dashboard — figures", () => {
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-30" } });
     await waitFor(() =>
-      expect(Object.fromEntries(page.api.callsTo("GET", DASHBOARD_URL).at(-1)!.query)).toEqual({
+      expect(
+        Object.fromEntries(
+          defined(page.api.callsTo("GET", DASHBOARD_URL).at(-1), "....callsTo('GET', DASHBOARD_URL).at(-1)").query
+        )
+      ).toEqual({
         from: new Date("2026-11-01T00:00:00").toISOString(),
         to: new Date("2026-11-30T23:59:59.999").toISOString(),
         slowMovingDays: "60",

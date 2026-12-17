@@ -9,6 +9,7 @@ import {
   sanitizeSignalPath,
 } from "../server/services/security/permissionMonitor";
 import { classifyRefusal } from "../server/middleware/permissionResponseObserver";
+import { defined } from "@shared/defined";
 
 describe("permission monitoring signals", () => {
   beforeEach(() => {
@@ -36,7 +37,7 @@ describe("permission monitoring signals", () => {
       path: "/api/suppliers?password=hunter2",
       detail: { password: "hunter2", token: "t", sessionId: "s", revision: 3 },
     });
-    const [, payload] = warn.mock.calls[0]!;
+    const [, payload] = defined(warn.mock.calls[0], "warn.mock.calls[0]");
     const text = JSON.stringify(payload);
     expect(text).not.toContain("hunter2");
     expect(text).not.toContain("token");

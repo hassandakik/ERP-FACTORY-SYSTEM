@@ -22,20 +22,7 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
       ) : (
         <div className="space-y-2">
           {/* Phones read one card per product by default; the full matrix stays one tap away. */}
-          {m.isPhoneLayout && (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={m.phoneTableView}
-                onClick={() => m.setPhoneTableView((current) => !current)}
-                data-testid="button-comparison-table-view"
-              >
-                {m.phoneTableView ? "Card view" : "Table view"}
-              </Button>
-            </div>
-          )}
+          {m.isPhoneLayout && <div className="flex justify-end">{renderComparisonViewButton(m)}</div>}
           <div
             className={cn(
               "overflow-hidden",
@@ -175,5 +162,20 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
         </div>
       )}
     </>
+  );
+}
+
+function renderComparisonViewButton(m: ProductionComparisonModel) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-pressed={m.phoneTableView}
+      onClick={() => m.setPhoneTableView((current) => !current)}
+      data-testid="button-comparison-table-view"
+    >
+      {m.phoneTableView ? "Card view" : "Table view"}
+    </Button>
   );
 }

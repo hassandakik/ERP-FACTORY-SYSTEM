@@ -3,7 +3,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
 import {
   advanceCurrentSessionAfterPasswordChange,
   replacePasswordAndRevokeSessions,
@@ -216,8 +216,8 @@ export function registerUserAccountRoutes(app: Express) {
           }
           await logAudit(
             {
-              userId: req.user!.id,
-              username: req.user!.username || req.session.username || "unknown",
+              userId: getAuthenticatedUserId(req),
+              username: req.user?.username || req.session.username || "unknown",
               companyId: req.session.currentCompanyId,
               action: "create",
               tableName: "user_company_roles",

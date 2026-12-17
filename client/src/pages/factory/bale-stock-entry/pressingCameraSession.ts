@@ -80,7 +80,9 @@ function attachVideoTrack(run: CameraRun, deps: CameraSessionDeps, stream: Media
       .applyConstraints({
         advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet],
       })
-      .catch(() => {});
+      .catch(() => {
+        // Unsupported focus hint: the browser keeps its current camera settings.
+      });
   }
 }
 
@@ -114,10 +116,15 @@ function keepScreenAwake(run: CameraRun) {
     void wakeLock
       .request("screen")
       .then((lock) => {
-        if (run.canceled) void lock.release().catch(() => {});
+        if (run.canceled)
+          void lock.release().catch(() => {
+            // The lock may already be released by the browser; scanning has stopped anyway.
+          });
         else run.screenLock = lock;
       })
-      .catch(() => {});
+      .catch(() => {
+        // Wake lock refused: scanning works without it, the screen may just dim.
+      });
   }
 }
 
@@ -184,7 +191,9 @@ function startPressingCameraSession(deps: CameraSessionDeps): () => void {
     if (run.timer !== undefined) clearTimeout(run.timer);
     run.cameraTrack?.removeEventListener?.("ended", onTrackEnded);
     stopCameraStream(run);
-    void run.screenLock?.release().catch(() => {});
+    void run.screenLock?.release().catch(() => {
+      // The lock may already be released by the browser (e.g. tab hidden).
+    });
     run.decoder?.dispose();
     run.decoder = null;
     trackRef.current = null;

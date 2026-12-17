@@ -29,7 +29,7 @@ const BASE = "/api/factory/customer-orders/7/loading-dispatches";
 
 function mount() {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   client.setQueryData(["/api/auth/me"], { currentCompanyId: 1, role: "Admin" });
   client.setQueryData([`${BASE}/comparison`, 1], {

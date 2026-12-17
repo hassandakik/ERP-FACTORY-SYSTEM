@@ -48,9 +48,9 @@ function hydratedDisplayRate(
   voucherCurrency: string | null | undefined,
   view: EditView
 ): number {
-  if (isUsdLocalView(voucherCurrency, view)) {
+  if (isUsdLocalView(voucherCurrency, view) && view.quote != null) {
     return new Decimal(usdRate)
-      .times(view.quote!)
+      .times(view.quote)
       .toDecimalPlaces(view.display === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
       .toNumber();
   }

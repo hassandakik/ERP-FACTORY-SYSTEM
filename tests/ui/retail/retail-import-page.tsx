@@ -57,7 +57,7 @@ export function csvFile(text: string, name = "sack.csv"): File {
 
 export function openImport(
   options: RenderPageOptions = {},
-  onOpenChange: (open: boolean) => void = () => {}
+  onOpenChange: (open: boolean) => void = () => undefined
 ): RenderedPage {
   return renderPage(
     <>

@@ -12,6 +12,10 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
+import { voidAsync } from "@/lib/voidAsync";
+
+const EMPLOYEE_FORM_DESCRIPTION =
+  "Save employee details and choose whether they work in the warehouse or on the shop floor.";
 
 export // Employee Form Component
 function EmployeeForm({
@@ -26,11 +30,11 @@ function EmployeeForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={Users} title="New employee" description="Save employee details and choose whether they work in the warehouse or on the shop floor.">
+    <CreateFormShell icon={Users} title="New employee" description={EMPLOYEE_FORM_DESCRIPTION}>
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
@@ -104,7 +108,9 @@ function EmployeeForm({
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
+                  <FormLabel>
+                    Phone <span className="text-muted-foreground font-normal">(optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="Contact number" type="tel" data-testid="input-phone" />
                   </FormControl>
@@ -119,14 +125,11 @@ function EmployeeForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Opening Balance</FormLabel>
-                  <FormDescription>Positive = Credit (owed to employee). Negative = Debit (employee advance).</FormDescription>
+                  <FormDescription>
+                    Positive = Credit (owed to employee). Negative = Debit (employee advance).
+                  </FormDescription>
                   <FormControl>
-                    <NumericInput
-                      {...field}
-                      step="0.01"
-                      placeholder="0.00"
-                      data-testid="input-opening-balance"
-                    />
+                    <NumericInput {...field} step="0.01" placeholder="0.00" data-testid="input-opening-balance" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

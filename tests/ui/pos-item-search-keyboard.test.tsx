@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { createRef, useRef, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -88,7 +89,7 @@ function GridToSidebarHarness({
     setHighlightedIndex,
     setRows,
     toast: onToast,
-    focusCell: () => {},
+    focusCell: () => undefined,
     focusInventoryPicker: () => sidebarSearch.current?.focus(),
     selectItem: onSelect,
   });
@@ -192,8 +193,8 @@ describe("POS sale-row keyboard and sidebar pointer integration", () => {
     fireEvent.keyDown(grid, { key: "ArrowRight" });
     expect(document.activeElement).toBe(screen.getByTestId("input-product-search"));
     expect(onToast).not.toHaveBeenCalled();
-    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
-    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    fireEvent.keyDown(defined(document.activeElement, "document.activeElement"), { key: "ArrowDown" });
+    fireEvent.keyDown(defined(document.activeElement, "document.activeElement"), { key: "Enter" });
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ code: "SH-2" }));
   });
 
@@ -251,7 +252,7 @@ function ActualSaleSelectionHarness() {
     lastSoldPrices: {},
     activeCurrency: "USD",
     exchangeRate: 1,
-    focusCell: () => {},
+    focusCell: () => undefined,
   });
   const nav = usePosKeyboardNavigation({
     rows,
@@ -262,8 +263,8 @@ function ActualSaleSelectionHarness() {
     setSelectedCell,
     setHighlightedIndex,
     setRows,
-    toast: () => {},
-    focusCell: () => {},
+    toast: () => undefined,
+    focusCell: () => undefined,
     selectItem,
   });
   return (

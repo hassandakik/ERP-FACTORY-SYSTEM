@@ -1,13 +1,12 @@
 // Extracted from ./CreateProformaV5DetailsForm.tsx
 import type React from "react";
 import { Button } from "@/components/ui/button";
-import { BookmarkCheck, CheckCircle, CheckCircle2, SlidersHorizontal } from "lucide-react";
+import { BookmarkCheck,CheckCircle,CheckCircle2,SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 
 export function CreateProformaV5StockToolbar({
   appliedPrice,
-  applyCatalogProductionPrice,
   applyCatalogSellingPrice,
   articleRows,
   customerId,
@@ -24,11 +23,11 @@ export function CreateProformaV5StockToolbar({
   setSellingPrices,
   setShowGarbageWipers,
   setShowNegativeOnly,
-  setShowZeroItems,
   showGarbageWipers,
-  showNegativeOnly,
   showZeroItems,
+  setShowZeroItems,
   zeroItemCount,
+  showNegativeOnly,
 }: Pick<
   Pick<
     ReturnType<typeof useCreateProformaV5DrawerState>,
@@ -63,11 +62,11 @@ export function CreateProformaV5StockToolbar({
     | "setSendToLoading"
     | "setShowGarbageWipers"
     | "setShowNegativeOnly"
-    | "setShowZeroItems"
     | "showGarbageWipers"
-    | "showNegativeOnly"
     | "showZeroItems"
+    | "setShowZeroItems"
     | "zeroItemCount"
+    | "showNegativeOnly"
   >,
   | "appliedPrice"
   | "applyCatalogProductionPrice"
@@ -87,11 +86,11 @@ export function CreateProformaV5StockToolbar({
   | "setSellingPrices"
   | "setShowGarbageWipers"
   | "setShowNegativeOnly"
-  | "setShowZeroItems"
   | "showGarbageWipers"
-  | "showNegativeOnly"
   | "showZeroItems"
+  | "setShowZeroItems"
   | "zeroItemCount"
+  | "showNegativeOnly"
 >) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
@@ -101,7 +100,8 @@ export function CreateProformaV5StockToolbar({
         <Button
           size="sm"
           variant={showZeroItems ? "secondary" : "outline"}
-          onClick={() => setShowZeroItems((v) => !v)}
+          onClick={() => setShowZeroItems((value) => !value)}
+          aria-pressed={showZeroItems}
           data-testid="button-v5-toggle-zero"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
@@ -120,7 +120,9 @@ export function CreateProformaV5StockToolbar({
           data-testid="button-v5-hide-non-positive"
           className="h-9 rounded-full px-4 text-xs font-semibold"
         >
-          {hideNonPositive ? `Show all (${nonPositiveCount} hidden)` : `Hide 0 & neg (${nonPositiveCount})`}
+          {hideNonPositive
+            ? `Show all balances (${nonPositiveCount} hidden)`
+            : `Positive Balance Only (${nonPositiveCount} hidden)`}
         </Button>
       )}
 
@@ -172,23 +174,7 @@ export function CreateProformaV5StockToolbar({
         {appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
         Sell Price
       </Button>
-      <Button
-        size="sm"
-        variant={appliedPrice === "prod" ? "secondary" : "outline"}
-        onClick={() => {
-          applyCatalogProductionPrice();
-          setAppliedPrice("prod");
-        }}
-        disabled={!productsQuery.data}
-        data-testid="button-v5-apply-prod-price"
-        className={cn(
-          "h-9 rounded-full px-4 text-xs font-semibold",
-          appliedPrice === "prod" && "ring-2 ring-violet-500/40"
-        )}
-      >
-        {appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-        Prod Price
-      </Button>
+
       {customerId && (
         <Button
           size="sm"
@@ -229,12 +215,16 @@ export function CreateProformaV5StockToolbar({
         </Button>
       )}
 
-      {draftStatus === "saved" && (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
-          <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
-          Draft autosaved
-        </span>
-      )}
+      {draftStatus === "saved" && renderCreateProformaV5StockToolbarSpan()}
     </div>
+  );
+}
+
+function renderCreateProformaV5StockToolbarSpan() {
+  return (
+    <span className="flex items-center gap-1 text-xs text-muted-foreground ms-1">
+      <CheckCircle className="h-3 w-3 text-success-soft-foreground" />
+      Draft autosaved
+    </span>
   );
 }

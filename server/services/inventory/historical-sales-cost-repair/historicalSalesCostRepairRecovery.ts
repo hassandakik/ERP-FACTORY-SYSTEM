@@ -32,6 +32,7 @@ export {
 } from "./historicalSalesCostRepairRecoveryHelpers";
 import { historicalSalesCostRepairRecoveryStep } from "./historicalSalesCostRepairRecoveryStep";
 import { splitRecoveredMergeOpenings } from "./splitRecoveredMergeOpenings";
+import { defined } from "@shared/defined";
 
 export type MergedRecoveryResult = {
   recoveredKeys: Set<string>;
@@ -138,7 +139,7 @@ export function recoverHistoricalMergedSales(input: {
         movements: allMovements,
         mergeAtMs: mergeAtMs,
       });
-      const expectedAtMerge = sourceAtMergeByLocation.get(locationId)!;
+      const expectedAtMerge = defined(sourceAtMergeByLocation.get(locationId), "source state at merge");
       if (!stateQuantityValueMatches(replay.stateAtMerge, expectedAtMerge)) {
         forwardFailure = {
           locationId,
@@ -185,14 +186,11 @@ export function recoverHistoricalMergedSales(input: {
     }
 
     const targetSaleIds = new Set(
-      input.legacyMovements
-        .filter(
-          (movement) =>
-            movement.stockItemId === sourceItemId &&
-            movement.sale &&
-            sourceTargetLocations.includes(movement.locationId)
-        )
-        .map((movement) => movement.sale!.salesItemId)
+      input.legacyMovements.flatMap((movement) =>
+        movement.stockItemId === sourceItemId && movement.sale && sourceTargetLocations.includes(movement.locationId)
+          ? [movement.sale.salesItemId]
+          : []
+      )
     );
     const recoveredSaleIds = new Set(tempProposals.map((proposal) => proposal.salesItemId));
     if ([...targetSaleIds].some((saleId) => !recoveredSaleIds.has(saleId))) {

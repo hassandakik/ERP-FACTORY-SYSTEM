@@ -58,6 +58,7 @@ import {
   type V3LoadFinalizeResult,
   type LoadBaleRow,
 } from "./v3LoadInvoiceHelpers";
+import { defined } from "@shared/defined";
 export {
   V3_LOAD_NOT_LOADING_MESSAGE,
   V3_LOAD_PROFORMA_MISSING_MESSAGE,
@@ -208,7 +209,7 @@ export async function finalizeV3LoadTx(
 
   await tx.insert(customerOrderBales).values(
     bales.map((bale) => {
-      const line = pricing.get(String(bale.article_code ?? "").toLowerCase())!;
+      const line = defined(pricing.get(String(bale.article_code ?? "").toLowerCase()), "proforma pricing line");
       const weight = toMoney(bale.weight_kg ?? 0);
       const perKg = toMoney(line.pricePerKg ?? 0);
       const price =
@@ -217,7 +218,7 @@ export async function finalizeV3LoadTx(
         orderId: order.id,
         baleId: bale.bale_id,
         baleReference: bale.bale_reference,
-        locationId: bale.erp_location_id!,
+        locationId: defined(bale.erp_location_id, "bale ERP location"),
         weight: weight.toFixed(3),
         articleCode: bale.article_code,
         baleName: bale.product_name,

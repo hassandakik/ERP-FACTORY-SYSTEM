@@ -1,6 +1,8 @@
+import { requestSystemBack } from "@/lib/system-back";
 import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
+import { clientLog } from "@/lib/clientLog";
 
 interface Props {
   children: ReactNode;
@@ -52,6 +54,10 @@ function hardNavigate(path: string) {
   window.location.href = path + (path.includes("?") ? "&" : "?") + "_r=" + Date.now();
 }
 
+function goBack() {
+  if (!requestSystemBack()) window.history.back();
+}
+
 function clearRetries(path: string) {
   try {
     sessionStorage.removeItem("chunkRetry:" + path);
@@ -77,11 +83,9 @@ export class ErrorBoundary extends Component<Props, State> {
     if (error instanceof Error) {
       normalized = error;
     } else {
-      const errorLike =
-        error && typeof error === "object" ? (error as { message?: unknown; stack?: unknown }) : null;
+      const errorLike = error && typeof error === "object" ? (error as { message?: unknown; stack?: unknown }) : null;
       const message = typeof errorLike?.message === "string" ? errorLike.message : "";
-      const stackFirstLine =
-        typeof errorLike?.stack === "string" ? errorLike.stack.split("\n")[0] ?? "" : "";
+      const stackFirstLine = typeof errorLike?.stack === "string" ? (errorLike.stack.split("\n")[0] ?? "") : "";
       normalized = new Error(message || stackFirstLine || String(error) || "Unknown error");
     }
     return { hasError: true, error: normalized, isChunkError: isChunk };
@@ -100,7 +104,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown, info: { componentStack: string }) {
-    console.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
+    clientLog.error("[ErrorBoundary] Uncaught error:", error, info.componentStack);
 
     if (isChunkLoadError(error)) {
       // In development, Vite HMR handles reconnection — never auto-reload here.
@@ -144,7 +148,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   download all pages.
                 </p>
               </div>
-              <Button variant="outline" onClick={() => window.history.back()} data-testid="button-go-back-offline">
+              <Button variant="outline" onClick={goBack} data-testid="button-go-back-offline">
                 Go back
               </Button>
             </div>
@@ -184,7 +188,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <Button variant="outline" onClick={this.handleReset} data-testid="button-try-again">
               Try again
             </Button>
-            <Button variant="ghost" onClick={() => window.history.back()} data-testid="button-go-back">
+            <Button variant="ghost" onClick={goBack} data-testid="button-go-back">
               Go back
             </Button>
           </div>

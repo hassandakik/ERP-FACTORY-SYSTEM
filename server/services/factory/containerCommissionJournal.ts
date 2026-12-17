@@ -60,6 +60,7 @@ import { retireVouchersTx } from "../accounting/voucher-retirement/voucherRetire
 import { systemAccountIdsTx } from "../accounting/perpetualInventory/linkedJournal";
 import { resolveStoredFxRate } from "./currencyConversion";
 import { postFactoryVoucherTx } from "./factory-voucher-posting/factoryVoucherPosting";
+import { defined } from "@shared/defined";
 
 export const CONTAINER_COMMISSION_SOURCE = "factory-container-commission";
 
@@ -99,7 +100,7 @@ interface CommissionRow {
 }
 
 async function rowsOf<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 /** USD per unit when known: 1 for USD, a confirmed positive stored rate otherwise (as the memo reads it). */
@@ -183,7 +184,10 @@ async function importCostAccountIdTx(tx: DbTransaction, companyId: number, conta
          LIMIT 1`
   );
   if (charged) return Number(charged.ledger_account_id);
-  return (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get("FACTORY_IMPORT_COST")!;
+  return defined(
+    (await systemAccountIdsTx(tx, companyId, ["FACTORY_IMPORT_COST"])).get("FACTORY_IMPORT_COST"),
+    "FACTORY_IMPORT_COST system account"
+  );
 }
 
 /**

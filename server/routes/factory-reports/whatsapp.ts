@@ -13,6 +13,7 @@ import { factorySettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The handler keeps its "imageBase64 is required" check and String() reads.
 const optionalText = z.string().nullable().optional();
@@ -100,8 +101,8 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
 
           try {
             await logAudit({
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "send_whatsapp",
               tableName: "reports",
@@ -250,8 +251,8 @@ export function registerFactoryMixBatchWhatsappRoutes(app: Express, requireAuth:
           const waCompanyId = req.session.factoryCompanyId || req.session.currentCompanyId;
           if (waCompanyId) {
             await logAudit({
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId: waCompanyId,
               action: "send_whatsapp",
               tableName: "reports",

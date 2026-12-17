@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyWave6InventoryState, parseWave6RepairConfig } from "../server/startup/inventoryValuationRepair.mjs";
+import { defined } from "@shared/defined";
 
 const REPAIR = {
   repairKey: "wave6-shmix3-20260911",
@@ -35,21 +36,21 @@ describe("inventory valuation Wave 6 guarded repair", () => {
   });
 
   it("classifies only the exact pre-repair snapshot as ready", () => {
-    const config = parseWave6RepairConfig(JSON.stringify(REPAIR));
+    const config = defined(parseWave6RepairConfig(JSON.stringify(REPAIR)), "config");
     expect(config).not.toBeNull();
-    expect(classifyWave6InventoryState(BEFORE, config!, 0)).toBe("ready");
+    expect(classifyWave6InventoryState(BEFORE, config, 0)).toBe("ready");
 
-    expect(classifyWave6InventoryState({ ...BEFORE, quantity: "16.000" }, config!, 0)).toBe("conflict");
-    expect(classifyWave6InventoryState({ ...BEFORE, average_rate: "33.93" }, config!, 0)).toBe("conflict");
-    expect(classifyWave6InventoryState({ ...BEFORE, total_value: "576.57" }, config!, 0)).toBe("conflict");
+    expect(classifyWave6InventoryState({ ...BEFORE, quantity: "16.000" }, config, 0)).toBe("conflict");
+    expect(classifyWave6InventoryState({ ...BEFORE, average_rate: "33.93" }, config, 0)).toBe("conflict");
+    expect(classifyWave6InventoryState({ ...BEFORE, total_value: "576.57" }, config, 0)).toBe("conflict");
     expect(
-      classifyWave6InventoryState({ ...BEFORE, last_updated_text: "2026-09-11T12:44:00.000000Z" }, config!, 0)
+      classifyWave6InventoryState({ ...BEFORE, last_updated_text: "2026-09-11T12:44:00.000000Z" }, config, 0)
     ).toBe("conflict");
-    expect(classifyWave6InventoryState(BEFORE, config!, 1)).toBe("conflict");
+    expect(classifyWave6InventoryState(BEFORE, config, 1)).toBe("conflict");
   });
 
   it("is idempotent after the exact target valuation is already present", () => {
-    const config = parseWave6RepairConfig(JSON.stringify(REPAIR));
+    const config = defined(parseWave6RepairConfig(JSON.stringify(REPAIR)), "config");
     expect(config).not.toBeNull();
 
     expect(
@@ -60,7 +61,7 @@ describe("inventory valuation Wave 6 guarded repair", () => {
           total_value: REPAIR.targetValue,
           last_updated_text: "2026-09-11T18:00:00.000000Z",
         },
-        config!,
+        config,
         0
       )
     ).toBe("already-applied");

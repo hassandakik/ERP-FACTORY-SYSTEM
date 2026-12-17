@@ -3,7 +3,7 @@ import { deferred, notificationRouteHarness, runNotificationHandler } from "./he
 import { PostingValidationError } from "../server/services/accounting/postingValidationError";
 
 const h = vi.hoisted(() => ({
-  dispatch: vi.fn(async (_input: Record<string, unknown>) => {}),
+  dispatch: vi.fn(async (_input: Record<string, unknown>) => undefined),
   transaction: vi.fn(),
   selectResults: [] as unknown[][],
   ruleCompanies: [] as Array<{ companyId: number }>,
@@ -52,12 +52,12 @@ vi.mock("../server/routes/helpers/_helpers", () => ({
   getCurrentExchangeRate: async () => 1,
   snapshotVoucherEntries: async (entries: unknown[]) => entries,
   buildVoucherChangesForCreate: () => ({}),
-  logAudit: async () => {},
+  logAudit: async () => undefined,
 }));
 vi.mock("../server/routes/intercompany-notification/intercompanyNotificationRoutes", () => ({
-  triggerIntercompanyNotifications: async () => {},
+  triggerIntercompanyNotifications: async () => undefined,
 }));
-vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => {} }));
+vi.mock("../server/lib/transporterAllocation", () => ({ autoReallocateLoansAccounts: async () => undefined }));
 vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: async () => null,
 }));
@@ -72,7 +72,7 @@ vi.mock("../server/services/accounting/database-posting-dependencies/databasePos
   createDatabasePostingDependencies: () => ({}),
 }));
 vi.mock("../server/services/accounting/employeeBalancePosting", () => ({
-  applyEmployeeBalanceDeltasTx: async () => {},
+  applyEmployeeBalanceDeltasTx: async () => undefined,
 }));
 vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJournal", () => ({
   matchGoldenCoastOwnerWithdrawalJournal: async () => null,
@@ -80,8 +80,8 @@ vi.mock("../server/services/accounting/golden-coast/goldenCoastOwnerWithdrawalJo
 vi.mock("../server/routes/vouchers/centralJournalCreateRouteHelpers", () => ({
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM: "GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM",
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE: "Confirm the template",
-  syncJournalToOrderCharge: async () => {},
-  writeFactoryDaybook: async () => {},
+  syncJournalToOrderCharge: async () => undefined,
+  writeFactoryDaybook: async () => undefined,
   postingStatus: () => 400,
 }));
 vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
@@ -90,7 +90,7 @@ vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", (
 }));
 vi.mock("../server/services/accounting/journalVoucherPosting", () => ({
   postJournalVoucherTx: h.postJournalVoucher,
-  checkJournalVoucherInput: () => {},
+  checkJournalVoucherInput: () => undefined,
   JournalVoucherInputError: class extends Error {},
 }));
 vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
@@ -104,7 +104,7 @@ vi.mock("../server/services/accounting/voucher/voucherWithEntriesCreate", () => 
 vi.mock("../server/services/accounting/centralGenericVoucherCreate", () => ({
   postCentralGenericVoucherTx: h.postCentralVoucher,
 }));
-vi.mock("../server/edge/edgeVoucherOutbox", () => ({ captureEdgeVoucherTx: async () => {} }));
+vi.mock("../server/edge/edgeVoucherOutbox", () => ({ captureEdgeVoucherTx: async () => undefined }));
 vi.mock("../server/services/scheduler/overdueCustomerQuery", () => ({
   loadOverdueCustomerBalances: h.loadOverdueBalances,
 }));
@@ -177,7 +177,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("ERP event registry and nonblocking dispatch", () => {
   it("makes every registered ERP event available for recipient configuration", () => {
-    const configured = new Set(EVENT_TYPES.map(({ id }) => id));
+    const configured = new Set<string>(EVENT_TYPES.map(({ id }) => id));
     const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("ERP_"));
     expect(registered.length).toBeGreaterThan(0);
     for (const event of registered) expect(configured.has(event)).toBe(true);
@@ -206,7 +206,7 @@ describe("ERP event registry and nonblocking dispatch", () => {
   });
 
   it("does not wait for delivery and contains rejected delivery promises", async () => {
-    const delivery = deferred<void>();
+    const delivery = deferred<undefined>();
     h.dispatch.mockReturnValueOnce(delivery.promise);
     expect(notifyErpCommitted("ERP_VOUCHER_POSTED", 4, "voucher", 91, null, "  JV-91  ", "Posted")).toBeUndefined();
     expect(h.dispatch).toHaveBeenCalledWith(
@@ -266,13 +266,17 @@ describe("ERP notifications at real route success boundaries", () => {
 
   it("does not emit from a refused voucher workflow", async () => {
     h.createWithEntries.mockRejectedValueOnce(new PostingValidationError("POSTING_UNBALANCED", "Unbalanced"));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 400 });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({
+      status: 400,
+    });
     expect(h.dispatch).not.toHaveBeenCalled();
   });
 
   it("keeps a successful response when notification delivery rejects", async () => {
     h.dispatch.mockRejectedValueOnce(new Error("Push unavailable"));
-    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({ status: 200 });
+    expect(await voucherRoute("POST", "/api/vouchers/with-entries", { body: withEntriesInput })).toMatchObject({
+      status: 200,
+    });
   });
 
   it.each([false, true])("emits central posting only for a new commit (replayed=%s)", async (replayed) => {

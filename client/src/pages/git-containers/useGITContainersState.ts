@@ -19,6 +19,7 @@ import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { voidAsync } from "@/lib/voidAsync";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
   const formatDisplayUsd = useDisplayUsdFormatter();
   const { data: user, isLoading: userLoading } = useQuery(authenticatedUserQueryOptions());
@@ -96,7 +97,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
 
   const { importMutation, undoImportMutation } = useGITContainersData({
     isSupplierPartner: selectedCompany?.companyType === "supplier_partner",
-    refetch,
+    refetch: voidAsync(refetch),
     toast,
     setImportResult,
   });
@@ -115,7 +116,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   // translates them with the active company’s rate without modifying postings.
   const summaryFormat = formatDisplayUsd;
   const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
-  const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
+  const totalTransport = summaryFormat(data?.summary?.totalTransport ?? localSummary.totalTransportUsd, 0);
+  const totalDuty = summaryFormat(data?.summary?.totalDuty ?? localSummary.totalDutyUsd, 0);
 
   const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
   const containerNumbers =
@@ -233,7 +235,8 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     toast,
     toggleOtwCol,
     totalCost,
-    totalTransportDuty,
+    totalTransport,
+    totalDuty,
     transporterFilters,
     transporters,
     truckFilters,

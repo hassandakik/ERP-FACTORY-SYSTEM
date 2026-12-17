@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { GreenChat } from "./ContainersWhatsAppSectionTypes";
 import { useContainersWhatsAppSectionState } from "./useContainersWhatsAppSectionState";
+import { voidAsync } from "@/lib/voidAsync";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   value: String(i),
@@ -167,7 +168,7 @@ export function ContainersWhatsAppSection() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={loadChats}
+                    onClick={voidAsync(loadChats)}
                     disabled={chatsLoading || !settings?.hasCredentials}
                     data-testid="button-load-containers-wa-chats"
                   >

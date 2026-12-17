@@ -97,6 +97,7 @@ describe("Phase 4 allocation review", () => {
         expectedVersion: 1,
         confirmNewPayable: true,
       });
+      if (!("voucherId" in pending)) throw new Error("Confirmed sack intake did not return a voucher");
       const plan = await previewSackSubmission(w.companyId, draft.operationId);
       expect(plan).toMatchObject({ quantity: 200, baseTotal: "200.000000", averageCost: "1.000000" });
       expect(
@@ -115,6 +116,7 @@ describe("Phase 4 allocation review", () => {
         voucherId: pending.voucherId,
         replayed: false,
       });
+      if (!("reclassificationVoucherId" in submitted)) throw new Error("Submitted sack did not return a voucher");
       const result = readSubmittedSack(draft.operationId, submitted);
       expect(result.batches.map((r) => r.status)).toEqual(["receiving", "receiving"]);
       expect(result.batches.every((r) => r.locationId === w.locationId && r.sackId === draft.operationId)).toBe(true);

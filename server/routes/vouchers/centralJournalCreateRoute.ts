@@ -25,6 +25,7 @@ import {
   writeFactoryDaybook,
   postingStatus,
 } from "./centralJournalCreateRouteHelpers";
+import { getSessionUserId } from "../../lib/requestContext";
 export {
   GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM,
   GC_OWNER_WITHDRAWAL_TEMPLATE_MESSAGE,
@@ -153,7 +154,7 @@ async function createActiveJournal(req: Request, res: Response, next: NextFuncti
         const auditEntries = await snapshotVoucherEntries(posted.entries, tx);
         await logAudit(
           {
-            userId: userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "create",

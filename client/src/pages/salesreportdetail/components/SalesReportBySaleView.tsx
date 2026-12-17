@@ -6,15 +6,17 @@
  * presentational — grouping and P/L filtering live in useSalesReportDetailModel.
  */
 
+import { useSaleStock } from "../useSaleStock";
 import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExpandHeadCell } from "./ExpandHeadCell";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { formatNumericValue, profitColor } from "../utils";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
+import { renderTableFooter } from "./salesReportTotals";
 
 /** Item name that opens its Stock Query in a new tab when the viewer may open it. */
 function StockQueryItemName({ href, name }: { href: string | null | undefined; name: string }) {
@@ -33,6 +35,7 @@ function StockQueryItemName({ href, name }: { href: string | null | undefined; n
 
 export function SalesReportBySaleView({
   voucherGroups,
+  allCompanies = false,
   stockQueryHref,
   expandedVouchers,
   toggleVoucher,
@@ -40,6 +43,7 @@ export function SalesReportBySaleView({
   plFilter,
   formatAmount,
 }: SalesReportBySaleViewProps) {
+  const stockFor = useSaleStock(voucherGroups, expandedVouchers, allCompanies);
   return (
     <Card>
       <CardContent className="p-0">
@@ -48,6 +52,7 @@ export function SalesReportBySaleView({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <ExpandHeadCell />
+                <TableHead className="text-end whitespace-nowrap">Qty in Stock</TableHead>
                 <TableHead>Location</TableHead>
                 {col("qty") && <TableHead className="text-end">Qty</TableHead>}
                 {col("costPrice") && <TableHead className="text-end">Cost Price</TableHead>}
@@ -80,6 +85,7 @@ export function SalesReportBySaleView({
                           <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         )}
                       </TableCell>
+                      <TableCell />
                       <TableCell className="py-2 text-sm text-muted-foreground">{vg.locationName}</TableCell>
                       {col("qty") && (
                         <TableCell className="text-end font-mono py-2">{formatNumber(vg.totalQty)}</TableCell>
@@ -128,6 +134,7 @@ export function SalesReportBySaleView({
                         return (
                           <TableRow key={item.id} data-testid={`row-vitem-${item.id}`} className="text-xs bg-muted/10">
                             <TableCell className="py-1 w-6"></TableCell>
+                            <TableCell className="text-end font-mono py-1">{stockFor(item)}</TableCell>
                             <TableCell className="py-1 ps-6 text-muted-foreground">
                               <StockQueryItemName href={href} name={item.stockItemName} />
                             </TableCell>
@@ -174,41 +181,7 @@ export function SalesReportBySaleView({
                 );
               })}
             </TableBody>
-            <TableFooter className="sticky bottom-0 bg-background border-t">
-              <TableRow className="font-semibold">
-                <TableCell></TableCell>
-                <TableCell>
-                  Total ({voucherGroups.length} sale{voucherGroups.length !== 1 ? "s" : ""}
-                  {plFilter !== "all" ? `, ${plFilter === "gain" ? "gaining" : "losing"} only` : ""})
-                </TableCell>
-                {col("qty") && (
-                  <TableCell className="text-end font-mono">
-                    {formatNumber(voucherGroups.reduce((s, v) => s + v.totalQty, 0))}
-                  </TableCell>
-                )}
-                {col("costPrice") && <TableCell></TableCell>}
-                {col("pricePerBale") && <TableCell></TableCell>}
-                {col("costProfitBale") && <TableCell></TableCell>}
-                {col("hassanPrice") && <TableCell></TableCell>}
-                {col("hassanProfitBale") && <TableCell></TableCell>}
-                {col("hassanProfitTotal") && (
-                  <TableCell
-                    className={`text-end font-mono ${profitColor(
-                      voucherGroups.reduce((s, v) => s + v.configuredProfit, 0)
-                    )}`}
-                  >
-                    {formatAmount(Math.abs(voucherGroups.reduce((s, v) => s + v.configuredProfit, 0)))}
-                  </TableCell>
-                )}
-                {col("costProfitTotal") && (
-                  <TableCell
-                    className={`text-end font-mono ${profitColor(voucherGroups.reduce((s, v) => s + v.costProfit, 0))}`}
-                  >
-                    {formatAmount(Math.abs(voucherGroups.reduce((s, v) => s + v.costProfit, 0)))}
-                  </TableCell>
-                )}
-              </TableRow>
-            </TableFooter>
+            {renderTableFooter(voucherGroups, plFilter, col, formatAmount)}
           </Table>
         </div>
 
@@ -275,6 +248,10 @@ export function SalesReportBySaleView({
                             <StockQueryItemName href={href} name={item.stockItemName} />
                           </div>
                           <div className="grid grid-cols-2 gap-1 mt-1">
+                            <div>
+                              <span className="text-muted-foreground">Qty in Stock </span>
+                              <span className="font-mono">{stockFor(item)}</span>
+                            </div>
                             <div>
                               <span className="text-muted-foreground">Qty: </span>
                               <span className="font-mono">{formatNumericValue(item.quantity)}</span>

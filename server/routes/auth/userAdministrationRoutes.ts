@@ -3,7 +3,7 @@ import type { Express } from "express";
 
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { getAuthenticatedUserId, getErrorMessage } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { erpUserPageAccess, userCompanyRoles } from "@shared/schema";
 import { refuseInactiveCreateOnlyAssignment } from "../../services/security/createOnlyActivation";
@@ -144,8 +144,8 @@ export function registerUserAdministrationRoutes(app: Express) {
             }
             await logAudit(
               {
-                userId: req.user!.id,
-                username: req.user!.username || req.session.username || "unknown",
+                userId: getAuthenticatedUserId(req),
+                username: req.user?.username || req.session.username || "unknown",
                 companyId: req.session.currentCompanyId,
                 action: "update",
                 tableName: "user_company_roles",
@@ -201,8 +201,8 @@ export function registerUserAdministrationRoutes(app: Express) {
           if (oldRecord) {
             await logAudit(
               {
-                userId: req.user!.id,
-                username: req.user!.username || req.session.username || "unknown",
+                userId: getAuthenticatedUserId(req),
+                username: req.user?.username || req.session.username || "unknown",
                 companyId: req.session.currentCompanyId,
                 action: "delete",
                 tableName: "user_company_roles",

@@ -10,7 +10,7 @@ function job(source: string, name: string): string {
   const index = source.indexOf(marker);
   if (index < 0) throw new Error("Missing workflow job: " + name);
   const remaining = source.slice(index + marker.length);
-  const next = remaining.search(/\n  [a-z][a-z0-9-]*:\n/);
+  const next = remaining.search(/\n {2}[a-z][a-z0-9-]*:\n/);
   return next < 0 ? remaining : remaining.slice(0, next);
 }
 

@@ -1,3 +1,5 @@
+import { isVoucherPayment, voucherValue, paymentDisplay } from "./supplierPaymentDisplay";
+import { useSupplierSystemRates } from "./useSupplierSystemRates";
 import { Badge } from "@/components/ui/badge";
 import { SupplierStatement } from "./SupplierStatement";
 import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveContainerDialog";
@@ -6,23 +8,6 @@ import type { StatementDisplayRow } from "./factorySupplierTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
-
-interface VoucherPayment {
-  id: number;
-  currency?: string | null;
-  debitAmount?: string | number | null;
-  exchangeRate?: string | number | null;
-  voucherDate: string;
-  voucherNumber: string;
-  description?: string | null;
-  optional?: boolean | null;
-}
-
-function isVoucherPayment(value: unknown): value is VoucherPayment {
-  return (
-    typeof value === "object" && value !== null && "id" in value && "voucherDate" in value && "voucherNumber" in value
-  );
-}
 
 function typeBadge(type: string) {
   return (
@@ -33,10 +18,15 @@ function typeBadge(type: string) {
 }
 
 export function FactorySupplierStatementBranch({ model }: { model: SuppliersModel }) {
-  if (!model.statementSupplierId) return null;
   const rows = model.statementData?.statement || [];
   const payments = model.statementData?.payments || [];
   const voucherPayments = (model.statementData?.voucherPayments || []).filter(isVoucherPayment);
+  const vouchers = voucherPayments.map(voucherValue);
+  const rates = useSupplierSystemRates(model.statementData?.supplier.companyId, [
+    ...payments.map((p) => p.currencyCode),
+    ...vouchers.map((v) => v.currency),
+  ]);
+  if (!model.statementSupplierId) return null;
   const fxTransfers = model.statementData?.fxTransfers || [];
   const openingCommissions = model.statementData?.obCommissions || [];
   const allRows: StatementDisplayRow[] = [];
@@ -62,13 +52,14 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       key: `p-${payment.id}`,
       date: payment.date,
       type: "payment",
-      ref:
-        payment.currencyCode !== "USD"
-          ? `Payment #${payment.id} (${payment.currencyCode} ${model.formatNum(payment.amount)} @ ${parseFloat(payment.fxRateToUsd).toFixed(4)})`
-          : `Payment #${payment.id}`,
-      filterRef: `Payment #${payment.id}`,
+      ...paymentDisplay(
+        `Payment #${payment.id}`,
+        payment.currencyCode,
+        Number(payment.amountUsd),
+        rates,
+        model.formatNum
+      ),
       detail: payment.notes || undefined,
-      amount: model.formatNum(payment.amount),
       amountVal: parseFloat(payment.amountUsd),
       rowCc: "USD",
       onDelete: model.canChangeExistingRecords
@@ -77,23 +68,14 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
     });
   }
 
-  for (const payment of voucherPayments) {
-    const currency = payment.currency || "USD";
-    const debitAmount = parseFloat(String(payment.debitAmount || "0"));
-    const exchangeRate = parseFloat(String(payment.exchangeRate || "1")) || 1;
-    const usdAmount = currency === "USD" ? debitAmount : debitAmount / exchangeRate;
+  for (const { payment, currency, usdAmount } of vouchers) {
     allRows.push({
       key: `vp-${payment.id}`,
       date: payment.voucherDate,
       type: "payment",
-      ref:
-        currency !== "USD"
-          ? `${payment.voucherNumber} (${currency} ${model.formatNum(String(debitAmount))} @ ${exchangeRate.toFixed(4)})`
-          : payment.voucherNumber,
-      filterRef: payment.voucherNumber,
+      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum),
       detail: payment.description || undefined,
-      amount: model.formatNum(String(debitAmount)),
-      amountVal: payment.optional ? 0 : usdAmount,
+      amountVal: payment.optional ? 0 : (usdAmount ?? 0),
       rowCc: "USD",
       optional: !!payment.optional,
     });
@@ -219,7 +201,9 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         deleteFxTransferMutation={model.deleteFxTransferMutation}
         statDateFilter={model.statDateFilter}
         setStatDateFilter={model.setStatDateFilter}
-        onEditPayment={() => {}}
+        onEditPayment={() => {
+          // Payments are not editable from this statement view; only deletion is offered.
+        }}
         onDeletePayment={(id) => model.wrapAdminAction(() => model.deletePaymentMutation.mutate(id), "Delete Payment")}
         setEditObComm={model.setEditObComm}
         statusDisplayLabel={model.statusDisplayLabel}

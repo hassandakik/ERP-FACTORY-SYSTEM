@@ -33,7 +33,15 @@ export function sha256(value: unknown): string {
     .digest("hex");
 }
 
-export function normalizedPath(req: Request): string {
+/** The request fields that locate a voucher write: its path and claimed company. */
+export interface VoucherPathCompanyRequest {
+  path?: string;
+  originalUrl?: string;
+  body?: unknown;
+  session?: { userId?: unknown; factoryCompanyId?: unknown; currentCompanyId?: unknown } | null;
+}
+
+export function normalizedPath(req: Pick<VoucherPathCompanyRequest, "path" | "originalUrl">): string {
   return (req.path || req.originalUrl || "").split("?")[0];
 }
 
@@ -42,7 +50,7 @@ function positiveInteger(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function resolveVoucherPathCompanyId(req: Request): number | null {
+export function resolveVoucherPathCompanyId(req: VoucherPathCompanyRequest): number | null {
   if (!req.session?.userId) return null;
   const path = normalizedPath(req);
   const body = isVoucherRequestPayload(req.body) ? req.body : {};

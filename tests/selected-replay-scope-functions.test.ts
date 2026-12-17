@@ -15,6 +15,96 @@ import {
   normalizeReplayWriteScope,
   replayWriteScopesEqual,
 } from "../server/services/factory/historical-replay/selectedScope";
+import type {
+  HistoricalReplayPreviewResult,
+  ReplayBatchRow,
+  ReplayContainerRow,
+  ReplaySourceRow,
+  ReplaySummary,
+  ReplaySupplierRow,
+} from "../server/services/factory/historical-replay/types";
+
+// Complete preview rows: each test names the fields it is about and the rest
+// take neutral values (falsy flags, null optionals, zero counts).
+const supplierRow = (row: Partial<ReplaySupplierRow> & Pick<ReplaySupplierRow, "supplierId">): ReplaySupplierRow => ({
+  supplierName: "",
+  startingRate: 0,
+  endingExpectedRate: 0,
+  currentStoredRate: 0,
+  replayRemainingKg: 0,
+  authoritativeRemainingKg: 0,
+  safeToRepair: false,
+  reasons: [],
+  eventCount: 0,
+  affectedContainerCount: 0,
+  affectedSourceCount: 0,
+  affectedBatchCount: 0,
+  affectedBaleCount: 0,
+  ...row,
+});
+const sourceRow = (row: Partial<ReplaySourceRow> & Pick<ReplaySourceRow, "sourceId" | "batchId">): ReplaySourceRow => ({
+  batchCode: "",
+  batchDate: null,
+  supplierId: null,
+  containerId: null,
+  pricingBasis: "",
+  storedCostPerKg: 0,
+  expectedHistoricalCostPerKg: 0,
+  storedTotalCost: 0,
+  expectedTotalCost: 0,
+  weightKg: 0,
+  safeToRepair: false,
+  reason: null,
+  ...row,
+});
+const batchRow = (row: Partial<ReplayBatchRow> & Pick<ReplayBatchRow, "batchId">): ReplayBatchRow => ({
+  batchCode: "",
+  status: "",
+  batchDate: null,
+  storedCostPerKg: 0,
+  expectedCostPerKg: 0,
+  storedTotalCost: 0,
+  expectedTotalCost: 0,
+  affectedBales: 0,
+  ...row,
+});
+const containerRow = (
+  row: Partial<ReplayContainerRow> & Pick<ReplayContainerRow, "containerId">
+): ReplayContainerRow => ({
+  containerNumber: "",
+  status: "",
+  supplierId: null,
+  eventDate: null,
+  storedCostPerKgUsd: 0,
+  canonicalCostPerKgUsd: 0,
+  storedTotalUsd: 0,
+  canonicalTotalUsd: 0,
+  fxUnresolved: false,
+  safeToRepair: false,
+  reason: null,
+  scanReason: "ACTIVE_RAW_STOCK",
+  ...row,
+});
+const EMPTY_SUMMARY: ReplaySummary = {
+  totalReceivedContainers: 0,
+  containersScanned: 0,
+  omittedContainers: 0,
+  canonicalContainerMismatches: 0,
+  suppliersScanned: 0,
+  safeSuppliers: 0,
+  manualReviewSuppliers: 0,
+  supplierPricedSourcesScanned: 0,
+  sourceMismatches: 0,
+  batchesToUpdate: 0,
+  completedBatchesToUpdate: 0,
+  balesToUpdate: 0,
+  finalizedBalesToUpdate: 0,
+  unresolvedFx: 0,
+  missingDates: 0,
+  quantityTimelineMismatches: 0,
+  ambiguousEventOrdering: 0,
+  scanCoverageError: false,
+};
 
 describe("phase 31 selected historical replay scope function gaps", () => {
   it("builds the finalized-bale SQL clause for both replay modes", () => {
@@ -68,33 +158,33 @@ describe("phase 31 selected historical replay scope function gaps", () => {
 
   it("fingerprints only the selected/scope rows and stays stable across input ordering", () => {
     const supplierRows = [
-      {
+      supplierRow({
         supplierId: 9,
         endingExpectedRate: 0.62,
         replayRemainingKg: 90,
         authoritativeRemainingKg: 90,
         currentStoredRate: 0.61,
         safeToRepair: true,
-      },
-      {
+      }),
+      supplierRow({
         supplierId: 2,
         endingExpectedRate: 0.51,
         replayRemainingKg: 120,
         authoritativeRemainingKg: 120,
         currentStoredRate: 0.5,
         safeToRepair: true,
-      },
-      {
+      }),
+      supplierRow({
         supplierId: 77,
         endingExpectedRate: 9,
         replayRemainingKg: 1,
         authoritativeRemainingKg: 1,
         currentStoredRate: 9,
         safeToRepair: false,
-      },
+      }),
     ];
     const sourceRows = [
-      {
+      sourceRow({
         sourceId: 22,
         batchId: 6,
         supplierId: 9,
@@ -103,8 +193,8 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         weightKg: 20,
         storedCostPerKg: 0.61,
         expectedHistoricalCostPerKg: 0.62,
-      },
-      {
+      }),
+      sourceRow({
         sourceId: 11,
         batchId: 4,
         supplierId: 2,
@@ -113,8 +203,8 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         weightKg: 10,
         storedCostPerKg: 0.5,
         expectedHistoricalCostPerKg: 0.51,
-      },
-      {
+      }),
+      sourceRow({
         sourceId: 99,
         batchId: 99,
         supplierId: 77,
@@ -123,28 +213,28 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         weightKg: 1,
         storedCostPerKg: 9,
         expectedHistoricalCostPerKg: 9,
-      },
+      }),
     ];
     const batchRows = [
-      {
+      batchRow({
         batchId: 6,
         status: "ACTIVE",
         storedCostPerKg: 0.61,
         expectedCostPerKg: 0.62,
         storedTotalCost: 61,
         expectedTotalCost: 62,
-      },
-      {
+      }),
+      batchRow({
         batchId: 4,
         status: "COMPLETED",
         storedCostPerKg: 0.5,
         expectedCostPerKg: 0.51,
         storedTotalCost: 50,
         expectedTotalCost: 51,
-      },
+      }),
     ];
     const containerRows = [
-      {
+      containerRow({
         containerId: 30,
         supplierId: 9,
         storedCostPerKgUsd: 0.61,
@@ -152,8 +242,8 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         storedTotalUsd: 610,
         canonicalTotalUsd: 620,
         safeToRepair: true,
-      },
-      {
+      }),
+      containerRow({
         containerId: 10,
         supplierId: 2,
         storedCostPerKgUsd: 0.5,
@@ -161,11 +251,11 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         storedTotalUsd: 500,
         canonicalTotalUsd: 510,
         safeToRepair: true,
-      },
+      }),
     ];
 
-    const preview = {
-      summary: {},
+    const preview: HistoricalReplayPreviewResult = {
+      summary: EMPTY_SUMMARY,
       supplierRows,
       sourceRows,
       batchRows,
@@ -185,7 +275,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const first = computeReplayFingerprint(
       7,
       [9, 2, 9],
-      preview as never,
+      preview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       scope
     );
@@ -199,7 +289,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const second = computeReplayFingerprint(
       7,
       [2, 9],
-      reorderedPreview as never,
+      reorderedPreview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       { ...scope, supplierIds: [2, 9], sourceIdsToUpdate: [11, 22] }
     );
@@ -214,7 +304,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
     const changed = computeReplayFingerprint(
       7,
       [2, 9],
-      changedPreview as never,
+      changedPreview,
       { includeCompletedBatches: true, includeFinalizedBales: false },
       scope
     );
@@ -230,7 +320,7 @@ describe("phase 31 selected historical replay scope function gaps", () => {
         selectedSupplierIds: new Set<number>(),
         includeCompletedBatches: false,
         includeFinalizedBales: false,
-        executor: executor as never,
+        executor: executor,
       })
     ).resolves.toEqual({
       supplierIds: [],

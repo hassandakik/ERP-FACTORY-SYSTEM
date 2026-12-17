@@ -16,29 +16,7 @@ import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChange
 import type { UseMutationResult } from "@tanstack/react-query";
 import { labelled } from "../shared/factoryA11yProps";
 
-export function FactoryCustomerStatementTab({
-  filterDestination,
-  setFilterDestination,
-  filterDateFrom,
-  filterDateTo,
-  setFilterDateFrom,
-  setFilterDateTo,
-  hasFilters,
-  filteredHistory,
-  statement,
-  totals,
-  statementRules,
-  formatDisplayDate,
-  navigate,
-  recordChanges,
-  rowNotes,
-  saveRowNote,
-  savingRowNote,
-  setRowNotes,
-  draftNote,
-  setDraftNote,
-  saveNoteMutation,
-}: {
+export function FactoryCustomerStatementTab(props: {
   filterDestination: string;
   setFilterDestination: Dispatch<SetStateAction<string>>;
   filterDateFrom: string;
@@ -63,51 +41,52 @@ export function FactoryCustomerStatementTab({
 }) {
   return (
     <TabsContent value="statement">
-      <FactoryCustomerStatementFilters
-        filterDestination={filterDestination}
-        setFilterDestination={setFilterDestination}
-        filterDateFrom={filterDateFrom}
-        filterDateTo={filterDateTo}
-        setFilterDateFrom={setFilterDateFrom}
-        setFilterDateTo={setFilterDateTo}
-        hasFilters={hasFilters}
-        rowCount={{ visible: filteredHistory.length, total: statement.balanceHistory.length }}
-      />
+      {renderFactoryCustomerStatementFilters({
+        filterDestination: props.filterDestination,
+        setFilterDestination: props.setFilterDestination,
+        filterDateFrom: props.filterDateFrom,
+        filterDateTo: props.filterDateTo,
+        setFilterDateFrom: props.setFilterDateFrom,
+        setFilterDateTo: props.setFilterDateTo,
+        hasFilters: props.hasFilters,
+        filteredHistory: props.filteredHistory,
+        statement: props.statement,
+      })}
 
       {/* Totals bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">Total Bales</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-bales">
-            {fmtNum(totals.totalBales)}
+            {fmtNum(props.totals.totalBales)}
           </p>
         </div>
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">Total Invoiced</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-debit">
-            {fmtMoney(totals.totalAmountDebit)}
+            {fmtMoney(props.totals.totalAmountDebit)}
           </p>
         </div>
         <div className="rounded-xl border p-3">
           <p className="text-xs text-muted-foreground mb-0.5">Total Paid</p>
           <p className="text-lg font-bold font-mono" data-testid="text-total-credit">
-            {fmtMoney(totals.totalAmountCredit)}
+            {fmtMoney(props.totals.totalAmountCredit)}
           </p>
         </div>
       </div>
 
       {/* Statement table */}
-      {statementRules.controls}
+      {props.statementRules.controls}
       <FactoryCustomerStatementTransactionsTable
-        filteredHistory={filteredHistory}
-        formatDisplayDate={formatDisplayDate}
-        hasFilters={hasFilters || (statementRules.noMatches ? "columns" : "")}
-        navigate={navigate}
-        recordChanges={recordChanges}
-        rowNotes={rowNotes}
-        saveRowNote={saveRowNote}
-        savingRowNote={savingRowNote}
-        setRowNotes={setRowNotes}
+        filteredHistory={props.filteredHistory}
+        formatDisplayDate={props.formatDisplayDate}
+        hasFilters={props.hasFilters || (props.statementRules.noMatches ? "columns" : "")}
+        navigate={props.navigate}
+        recordChanges={props.recordChanges}
+        rowNotes={props.rowNotes}
+        saveRowNote={props.saveRowNote}
+        savingRowNote={props.savingRowNote}
+        setRowNotes={props.setRowNotes}
       />
 
       {/* Statement Note */}
@@ -115,22 +94,22 @@ export function FactoryCustomerStatementTab({
         <p className="text-sm font-semibold">Statement Note</p>
         <p className="text-xs text-muted-foreground">This note appears on exported PDF and Excel statements.</p>
         <Textarea
-          value={draftNote ?? ""}
-          onChange={(e) => setDraftNote(e.target.value)}
+          value={props.draftNote ?? ""}
+          onChange={(e) => props.setDraftNote(e.target.value)}
           placeholder="Add a note for this customer's statement..."
           rows={3}
-          readOnly={!recordChanges.allowed}
-          title={recordChanges.reason ?? undefined}
+          readOnly={!props.recordChanges.allowed}
+          title={props.recordChanges.reason ?? undefined}
           {...labelled("Statement Note", "textarea-statement-note")}
         />
-        {recordChanges.allowed && (
+        {props.recordChanges.allowed && (
           <Button
             size="sm"
-            onClick={() => saveNoteMutation.mutate(draftNote ?? "")}
-            disabled={saveNoteMutation.isPending}
+            onClick={() => props.saveNoteMutation.mutate(props.draftNote ?? "")}
+            disabled={props.saveNoteMutation.isPending}
             data-testid="button-save-statement-note"
           >
-            {saveNoteMutation.isPending ? "Saving…" : "Save Note"}
+            {props.saveNoteMutation.isPending ? "Saving…" : "Save Note"}
           </Button>
         )}
       </div>
@@ -138,7 +117,7 @@ export function FactoryCustomerStatementTab({
   );
 }
 
-export function FactoryCustomerStatementFilters({
+function renderFactoryCustomerStatementFilters({
   filterDestination,
   setFilterDestination,
   filterDateFrom,
@@ -146,24 +125,52 @@ export function FactoryCustomerStatementFilters({
   setFilterDateFrom,
   setFilterDateTo,
   hasFilters,
-  rowCount,
-}: Pick<
-  ReturnType<typeof useFactoryCustomerStatementState>,
-  | "filterDestination"
-  | "setFilterDestination"
-  | "filterDateFrom"
-  | "filterDateTo"
-  | "setFilterDateFrom"
-  | "setFilterDateTo"
-  | "hasFilters"
-> & { rowCount?: { visible: number; total: number } }) {
+  filteredHistory,
+  statement,
+}: {
+  filterDestination: string;
+  setFilterDestination: React.Dispatch<React.SetStateAction<string>>;
+  filterDateFrom: string;
+  filterDateTo: string;
+  setFilterDateFrom: React.Dispatch<React.SetStateAction<string>>;
+  setFilterDateTo: React.Dispatch<React.SetStateAction<string>>;
+  hasFilters: string;
+  filteredHistory: BalanceEntry[];
+  statement: StatementData;
+}) {
+  return (
+    <FactoryCustomerStatementFilters
+      filterDestination={filterDestination}
+      setFilterDestination={setFilterDestination}
+      filterDateFrom={filterDateFrom}
+      filterDateTo={filterDateTo}
+      setFilterDateFrom={setFilterDateFrom}
+      setFilterDateTo={setFilterDateTo}
+      hasFilters={hasFilters}
+      rowCount={{ visible: filteredHistory.length, total: statement.balanceHistory.length }}
+    />
+  );
+}
+
+export function FactoryCustomerStatementFilters(
+  props: Pick<
+    ReturnType<typeof useFactoryCustomerStatementState>,
+    | "filterDestination"
+    | "setFilterDestination"
+    | "filterDateFrom"
+    | "filterDateTo"
+    | "setFilterDateFrom"
+    | "setFilterDateTo"
+    | "hasFilters"
+  > & { rowCount?: { visible: number; total: number } }
+) {
   return (
     <div className="flex flex-wrap items-end gap-3 mb-4">
       <div className="flex flex-col gap-1">
         <label className="text-xs text-muted-foreground font-medium">Destination</label>
         <SearchField
-          value={filterDestination}
-          onValueChange={setFilterDestination}
+          value={props.filterDestination}
+          onValueChange={props.setFilterDestination}
           placeholder="Filter by destination…"
           wrapperClassName="w-full sm:w-48"
           data-testid="input-filter-destination"
@@ -173,25 +180,25 @@ export function FactoryCustomerStatementFilters({
         <label className="text-xs text-muted-foreground font-medium">Period</label>
         <PeriodFilter
           value={{
-            fromDate: filterDateFrom,
-            toDate: filterDateTo,
-            preset: filterDateFrom || filterDateTo ? "custom" : "all_time",
+            fromDate: props.filterDateFrom,
+            toDate: props.filterDateTo,
+            preset: props.filterDateFrom || props.filterDateTo ? "custom" : "all_time",
           }}
           onChange={(v) => {
-            setFilterDateFrom(v.fromDate);
-            setFilterDateTo(v.toDate);
+            props.setFilterDateFrom(v.fromDate);
+            props.setFilterDateTo(v.toDate);
           }}
           data-testid="customer-statement-period"
         />
       </div>
-      {hasFilters && (
+      {props.hasFilters && (
         <Button
           variant="ghost"
           size="sm"
           onClick={() => {
-            setFilterDestination("");
-            setFilterDateFrom("");
-            setFilterDateTo("");
+            props.setFilterDestination("");
+            props.setFilterDateFrom("");
+            props.setFilterDateTo("");
           }}
           data-testid="button-clear-filters"
         >
@@ -199,9 +206,9 @@ export function FactoryCustomerStatementFilters({
           Clear filters
         </Button>
       )}
-      {rowCount && (
+      {props.rowCount && (
         <p className="text-xs text-muted-foreground ms-auto self-end">
-          {rowCount.visible} of {rowCount.total} rows
+          {props.rowCount.visible} of {props.rowCount.total} rows
         </p>
       )}
     </div>

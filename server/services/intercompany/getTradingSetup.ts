@@ -23,6 +23,7 @@ import {
 } from "../security/companyRequestRuntimeContext";
 import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { resolveIntercompanyImportLines, type IntercompanyImportTxContext } from "./resolveIntercompanyImportLines";
+import { defined } from "@shared/defined";
 export {
   IMPORT_LOCK,
   validatedAccounts,
@@ -52,7 +53,12 @@ export function withinTrustedPair<T>(source: number, destinations: number[], ope
   );
 }
 
-export async function eligibleDestinations(sourceCompanyId: number, userId: string, role: string, allowAdminImport = false) {
+export async function eligibleDestinations(
+  sourceCompanyId: number,
+  userId: string,
+  role: string,
+  allowAdminImport = false
+) {
   const [source] = await db.select().from(companies).where(eq(companies.id, sourceCompanyId));
   const adminImport = allowAdminImport && hasRolePermission(role, "company.admin");
   if (adminImport && (source?.companyType !== "properties" || !source.active)) {
@@ -62,21 +68,30 @@ export async function eligibleDestinations(sourceCompanyId: number, userId: stri
     source?.companyType === "properties" && source.active,
     "Trading is available only from an active Properties company"
   );
-  assert(hasRolePermission(role, "company.owner_or_developer") || adminImport, "Only Owners and Developers, or authorized Admins, may import containers");
+  assert(
+    hasRolePermission(role, "company.owner_or_developer") || adminImport,
+    "Only Owners and Developers, or authorized Admins, may import containers"
+  );
   const memberships = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.userId, userId));
-  if (adminImport && !memberships.some((m) => m.companyId === sourceCompanyId && hasRolePermission(m.role, "company.admin"))) {
+  if (
+    adminImport &&
+    !memberships.some((m) => m.companyId === sourceCompanyId && hasRolePermission(m.role, "company.admin"))
+  ) {
     throw new TradingImportError(403, "An active Properties Admin assignment is required");
   }
   const ids = memberships
-    .filter((m) => hasRolePermission(m.role, "company.owner_or_developer") || (adminImport && hasRolePermission(m.role, "company.admin")))
+    .filter(
+      (m) =>
+        hasRolePermission(m.role, "company.owner_or_developer") ||
+        (adminImport && hasRolePermission(m.role, "company.admin"))
+    )
     .map((m) => m.companyId);
-  const candidates =
-    hasRolePermission(role, "system.developer")
-      ? await db.select().from(companies).where(eq(companies.active, true))
-      : await db
-          .select()
-          .from(companies)
-          .where(and(eq(companies.active, true), inArray(companies.id, ids.length ? ids : [-1])));
+  const candidates = hasRolePermission(role, "system.developer")
+    ? await db.select().from(companies).where(eq(companies.active, true))
+    : await db
+        .select()
+        .from(companies)
+        .where(and(eq(companies.active, true), inArray(companies.id, ids.length ? ids : [-1])));
   return candidates.filter((c) => c.id !== sourceCompanyId && c.companyType === "erp" && c.active);
 }
 
@@ -125,13 +140,19 @@ export async function getTradingSetup(sourceCompanyId: number, userId: string, r
       ]);
       if (hasRolePermission(role, "company.admin")) {
         const authorizedIds = new Set(destinations.map((destination) => destination.id));
-        const enabled = policies.filter((policy) => policy.tradeEnabled && authorizedIds.has(policy.destinationCompanyId));
+        const enabled = policies.filter(
+          (policy) => policy.tradeEnabled && authorizedIds.has(policy.destinationCompanyId)
+        );
         const configuredIds = new Set(enabled.map((policy) => policy.destinationCompanyId));
         return {
           sourceCompanyId,
           destinations: destinations.filter((destination) => configuredIds.has(destination.id)),
-          accounts: accounts.filter((account) => account.companyId === sourceCompanyId || configuredIds.has(account.companyId)),
-          suppliers: suppliers.filter((supplier) => supplier.companyId === sourceCompanyId || configuredIds.has(supplier.companyId)),
+          accounts: accounts.filter(
+            (account) => account.companyId === sourceCompanyId || configuredIds.has(account.companyId)
+          ),
+          suppliers: suppliers.filter(
+            (supplier) => supplier.companyId === sourceCompanyId || configuredIds.has(supplier.companyId)
+          ),
           policies: enabled,
         };
       }
@@ -157,7 +178,10 @@ export async function postIntercompanyImportTxStep1(tx: DbTransaction, ctx: Inte
   } = await resolveIntercompanyImportLines(tx, ctx);
   const plannedRows = new Map(plannedStock.assignments.map((row) => [row.key, row]));
   const mapped = plans.map((plan) => {
-    const policy = policies.find((p) => p.id === plan.relationshipId)!;
+    const policy = defined(
+      policies.find((p) => p.id === plan.relationshipId),
+      `trading relationship ${plan.relationshipId}`
+    );
     const items = plan.lines.map((line) => {
       const verified = plannedRows.get(verifiedStockRowKey(plan.containerNumber, line.rowNum));
       assert(
@@ -171,7 +195,12 @@ export async function postIntercompanyImportTxStep1(tx: DbTransaction, ctx: Inte
         destinationItemAutoCreated: Boolean(verified.creationKey),
       };
     });
-    return { plan, policy, items, accounts: mappedAccounts.get(policy.id)! };
+    return {
+      plan,
+      policy,
+      items,
+      accounts: defined(mappedAccounts.get(policy.id), `mapped accounts for relationship ${policy.id}`),
+    };
   });
   const fingerprint = createHash("sha256")
     .update(JSON.stringify({ file: preview.sha256, input }))

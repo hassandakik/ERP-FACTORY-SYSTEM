@@ -15,6 +15,7 @@ import { registerOrderProformaNoteAndDeleteRoutes } from "./registerOrderProform
 
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, type RequestSchemas } from "../../../../lib/validateRequest";
+import { getSessionUserId } from "../../../../lib/requestContext";
 
 // The handler keeps its 1-200 character check and its booking-info role rule.
 const createLoadingAgentInput = {
@@ -123,8 +124,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_customer_orders",
@@ -240,8 +241,8 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
             .returning();
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_customer_orders",

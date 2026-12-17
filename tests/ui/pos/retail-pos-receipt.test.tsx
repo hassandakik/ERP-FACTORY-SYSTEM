@@ -2,6 +2,7 @@
  * Retail POS receipt: after a sale the screen summarises it and prints a thermal
  * receipt at the chosen paper width, with the money lines a customer checks.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { returnableSale } from "./retailPosFixtures";
@@ -51,7 +52,10 @@ describe("Retail POS receipt", () => {
 
   it("summarises the completed sale with its tenders", async () => {
     await completeSale();
-    const summary = screen.getByText("Sale #915").closest("div")!.parentElement!;
+    const summary = defined(
+      defined(screen.getByText("Sale #915").closest("div"), "getByText('Sale #915').closest('div')").parentElement,
+      "... #915').closest('div')!.parentElement"
+    );
     expect(summary).toHaveTextContent(/81\.00/);
     expect(summary).toHaveTextContent("2 × Linen Shirt · Blue · M");
     expect(summary).toHaveTextContent(/On account \(unpaid\).*31\.00/);
@@ -62,12 +66,13 @@ describe("Retail POS receipt", () => {
     await page.user.click(screen.getByRole("button", { name: "Print receipt" }));
     await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
 
-    const receipt = document.getElementById("retail-receipt-print-root")!;
+    const receipt = defined(document.getElementById("retail-receipt-print-root"), "#retail-receipt-print-root");
     expect(receipt.style.getPropertyValue("--rr-paper-width")).toBe("80mm");
     const text = within(receipt);
     expect(text.getByText("Receipt #915")).toBeInTheDocument();
     expect(text.getByText("Customer: Amina Diallo")).toBeInTheDocument();
-    const line = (label: string) => text.getByText(label).closest(".rr-line")!.textContent;
+    const line = (label: string) =>
+      defined(text.getByText(label).closest(".rr-line"), "....getByText(label).closest('.rr-line')").textContent;
     expect(line("Subtotal")).toMatch(/90\.00/);
     expect(line("TOTAL")).toMatch(/81\.00/);
     expect(line("CHANGE")).toMatch(/10\.00/);
@@ -85,9 +90,12 @@ describe("Retail POS receipt", () => {
     await page.user.click(await screen.findByRole("option", { name: "58 mm" }));
     await page.user.click(screen.getByRole("button", { name: "Print receipt" }));
     await waitFor(() => expect(window.print).toHaveBeenCalled());
-    expect(document.getElementById("retail-receipt-print-root")!.style.getPropertyValue("--rr-paper-width")).toBe(
-      "58mm"
-    );
+    expect(
+      defined(
+        document.getElementById("retail-receipt-print-root"),
+        "#retail-receipt-print-root"
+      ).style.getPropertyValue("--rr-paper-width")
+    ).toBe("58mm");
     expect(window.localStorage.getItem("retail-pos-receipt-width")).toBe("58");
   });
 });

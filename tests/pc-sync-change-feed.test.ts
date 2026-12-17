@@ -14,6 +14,7 @@ import { pool } from "../server/db";
 import { loadPcSyncPolicy, readPublicSchema, resolvePcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { readPrimaryKeys, renderChangeFeedInstallSql } from "../scripts/pc-sync/changeFeedSql.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcsync_${Date.now()}`;
 const FEED_TABLES = ["companies", "locations", "vouchers", "stock_transfer_vouchers", "users", "user_company_roles"];
@@ -28,8 +29,8 @@ type Change = {
   txid: string;
   table: string;
   op: string;
-  key: Record<string, any>;
-  row: Record<string, any> | null;
+  key: Record<string, unknown>;
+  row: Record<string, unknown> | null;
 };
 
 async function insertVoucher(companyId: number, client: { query: typeof pool.query } = pool): Promise<number> {
@@ -119,7 +120,7 @@ describe("PC sync change feed: installed", () => {
     try {
       const { rules, problems } = resolvePcSyncPolicy(loadPcSyncPolicy(), await readPublicSchema(client));
       expect(problems).toEqual([]);
-      const subset = new Map(FEED_TABLES.map((table) => [table, rules.get(table)]));
+      const subset = new Map(FEED_TABLES.map((table) => [table, defined(rules.get(table), "rules.get(table)")]));
       await client.query(renderChangeFeedInstallSql(subset, await readPrimaryKeys(client)));
     } finally {
       client.release();

@@ -219,10 +219,11 @@ export async function getSupplierBalanceForContext(
     }),
     getVoucherEntriesBySupplierBatched(supplier.id, voucherCompanyId),
   ]);
-  const entries = options.endDate
+  const endDate = options.endDate;
+  const entries = endDate
     ? allEntries.filter((entry) => {
         const day = isoDay(entry.voucherDate);
-        return day === null || day <= options.endDate!;
+        return day === null || day <= endDate;
       })
     : allEntries;
 

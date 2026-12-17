@@ -23,7 +23,10 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
-import { resolveFactoryFxRateToUsd, type FactoryFxRateResolution } from "../../../services/factory/factoryFxRateReadOnly";
+import {
+  resolveFactoryFxRateToUsd,
+  type FactoryFxRateResolution,
+} from "../../../services/factory/factoryFxRateReadOnly";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { factoryFxRates, insertFactoryFxRateSchema } from "@shared/schema";
 import {
@@ -32,6 +35,7 @@ import {
   saveFactoryFxRate,
   saveFetchedFactoryFxRate,
 } from "../../../services/accounting/exchange-rate-writes/exchangeRateWrites";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 /** Saving or removing a rate (wave 14, owner decision 2); Developer passes requireRole too. */
 const RATE_EDITOR_ROLES = ["Admin", "Owner"] as const;
@@ -162,7 +166,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
           return res.status(400).json({ message: "Date must be YYYY-MM-DD format" });
         }
         const { rate, created } = await saveFetchedFactoryFxRate(
-          { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
+          { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
           { currencyCode, effectiveDate }
         );
         res.status(created ? 201 : 200).json({ ...rate, created });
@@ -191,7 +195,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
           source: "manual",
         });
         const rate = await saveFactoryFxRate(
-          { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
+          { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
           {
             currencyCode: parsed.currencyCode.trim().toUpperCase(),
             rateToUsd: parsed.rateToUsd,
@@ -218,7 +222,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const rateId = validatedInput(req, removeRateRowInput).params.id;
         const result = await removeFactoryFxRateById(
-          { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
+          { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
           rateId
         );
         if (!result) return res.status(404).json({ message: "Rate not found or already removed" });
@@ -244,7 +248,7 @@ export function registerFactoryFxRatesRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const currency = req.params.currency.toUpperCase();
         const result = await deleteFactoryFxRates(
-          { userId: req.session.userId!, username: req.session.username || "unknown", companyId },
+          { userId: getSessionUserId(req), username: req.session.username || "unknown", companyId },
           currency
         );
         res.json({ ok: true, ...result });

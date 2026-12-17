@@ -97,7 +97,14 @@ const EXTERNAL_OR_DESTRUCTIVE =
   /(whatsapp|openai|gemini|track|trace|webhook|remote-control|permanent-delete|rebuild|purge)/i;
 const moduleLoaders = import.meta.glob("../server/routes/**/*.ts");
 
-type Handler = (req: Record<string, any>, res: Record<string, any>, next: (error?: unknown) => void) => unknown;
+type ResponseDouble = {
+  statusCode: number;
+  headersSent: boolean;
+  body: unknown;
+  [key: string]: unknown;
+};
+
+type Handler = (req: Record<string, unknown>, res: ResponseDouble, next: (error?: unknown) => void) => unknown;
 
 type Registration = {
   method: string;
@@ -233,7 +240,7 @@ function bodyFor(ctx: TestContext, sequence: number, alternate: boolean): Record
 }
 
 function responseDouble() {
-  const res: Record<string, any> = {
+  const res: ResponseDouble = {
     statusCode: 200,
     headersSent: false,
     locals: {},
@@ -331,7 +338,7 @@ function requestDouble(route: Registration, ctx: TestContext, sequence: number, 
   };
 }
 
-async function invokeWithBudget(handler: Handler, req: Record<string, any>, res: Record<string, any>): Promise<void> {
+async function invokeWithBudget(handler: Handler, req: Record<string, unknown>, res: ResponseDouble): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   await Promise.race([
     Promise.resolve()

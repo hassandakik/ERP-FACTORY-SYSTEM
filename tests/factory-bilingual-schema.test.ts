@@ -205,7 +205,7 @@ describe("Phase 2 Factory bilingual schema", () => {
           category_ar: arabicCategoryName,
         });
       } finally {
-        await client.query("ROLLBACK").catch(() => {});
+        await client.query("ROLLBACK").catch(() => undefined);
         client.release();
       }
     }

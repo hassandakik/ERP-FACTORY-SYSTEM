@@ -106,7 +106,7 @@ export function registerV5ContainerPlanAllocationRoutes(app: Express): void {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         if (!planId || !customerId) return res.status(400).json({ message: "Invalid plan or customer id" });
 
-        const client = pool as unknown as PlannerQueryable;
+        const client: PlannerQueryable = pool;
         const header = await loadPlanHeader(client, companyId, planId, false);
         if (!header) return res.status(404).json({ message: "Container plan not found" });
 

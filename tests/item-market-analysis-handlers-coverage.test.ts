@@ -17,24 +17,30 @@ import { describe, expect, it } from "vitest";
 import type { FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item } from "./helpers/voucherReadFixture";
 import { denySalesReport, erpWorld, secondCompany } from "./helpers/itemMarketFixture";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
 import { registerItemMarketAnalysisRoutes } from "../server/routes/stats/registerItemMarketAnalysisRoutes";
 
-type Handler = (req: Request, res: Response) => Promise<unknown>;
-const handlers = new Map<string, Handler>();
-const record =
-  (method: string) =>
-  (path: string, ...chain: unknown[]) =>
-    handlers.set(`${method} ${path}`, chain[chain.length - 1] as Handler);
-registerItemMarketAnalysisRoutes({ get: record("GET"), post: record("POST") } as never);
+const app = appWithRoutes(registerItemMarketAnalysisRoutes);
+
+/** The response members the item market handlers call. */
+interface MarketResponseDouble {
+  status(code: number): MarketResponseDouble;
+  json(value: unknown): MarketResponseDouble;
+  setHeader(name: string, value: string | number | readonly string[]): MarketResponseDouble;
+}
+/** A request whose session may lack an active company (null), as the handlers must refuse. */
+type MarketRequestDouble = Omit<RequestDouble, "session"> & {
+  session: Omit<NonNullable<RequestDouble["session"]>, "currentCompanyId"> & { currentCompanyId: number | null };
+};
 
 async function invoke(
   route: string,
   w: FactoryWorld,
-  input: { query?: Record<string, unknown>; body?: unknown; role?: string; companyId?: number | null }
+  input: { query?: Request["query"]; body?: unknown; role?: string; companyId?: number | null }
 ) {
   let status = 200;
-  let payload: any;
-  const res = {
+  let payload: unknown;
+  const res: MarketResponseDouble = {
     status(code: number) {
       status = code;
       return res;
@@ -50,11 +56,9 @@ async function invoke(
     userId: w.userId,
     currentRole: input.role ?? "Admin",
   };
-  await handlers.get(route)!(
-    { query: input.query ?? {}, body: input.body ?? {}, session } as unknown as Request,
-    res as unknown as Response
-  );
-  return { status, body: payload };
+  const request: MarketRequestDouble = { query: input.query ?? {}, body: input.body ?? {}, session };
+  await routeHandler(app, route)(request as Request, res as Response, () => undefined);
+  return { status, body: payload as { message?: string; code?: string } };
 }
 
 const PRICES = "GET /api/reports/item-market-analysis/sale-prices";

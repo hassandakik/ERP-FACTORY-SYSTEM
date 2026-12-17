@@ -131,7 +131,7 @@ export async function claimDueStockReport() {
   if (pdfState?.status !== "sent") {
     let pdfBuf: Awaited<ReturnType<typeof generateStockPdf>>["buffer"] | null = null;
     try {
-      let generated: Awaited<ReturnType<typeof generateStockPdf>>;
+      let generated: Awaited<ReturnType<typeof generateStockPdf>> | null;
       try {
         generated = await generateStockPdf(row.company_id, company.name, undefined, undefined, true);
         pdfBuf = generated.buffer;
@@ -151,7 +151,7 @@ export async function claimDueStockReport() {
             error,
           });
         }
-        generated = null as never;
+        generated = null;
       }
 
       if (pdfBuf && generated) {

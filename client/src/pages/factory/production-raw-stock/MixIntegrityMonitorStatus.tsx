@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck } from "lucide-react";
 import type { MixPhase7MonitorStatus } from "@/pages/factory/production-raw-stock/useMixIntegrityAuditState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function MixIntegrityMonitorStatus({
   handleRefreshMonitor,
@@ -25,7 +26,7 @@ export function MixIntegrityMonitorStatus({
           type="button"
           variant="outline"
           size="sm"
-          onClick={handleRefreshMonitor}
+          onClick={voidAsync(handleRefreshMonitor)}
           disabled={isRefreshingMonitor}
           data-testid="button-refresh-mix-integrity-status"
         >
@@ -48,7 +49,7 @@ export function MixIntegrityMonitorStatus({
               : "Automatic checking disabled in server settings"}
             .{" "}
             {phase7Monitor.initialized
-              ? "Last successful check: " + new Date(phase7Monitor.lastSuccessAt!).toLocaleString()
+              ? "Last successful check: " + new Date(phase7Monitor.lastSuccessAt ?? 0).toLocaleString()
               : "Awaiting the first successful scan to establish a historical baseline."}
           </p>
           {phase7Monitor.stale && (

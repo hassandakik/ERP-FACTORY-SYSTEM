@@ -112,7 +112,9 @@ export function registerOrderLoadingCreateRoute(app: Express) {
           entityId: order.id,
           triggeredByUserId: req.session?.userId ?? null,
           companyId,
-        }).catch(() => {});
+        }).catch(() => {
+          // Notifications are best-effort; the loading is already created.
+        });
 
         res.json(order);
       } catch (error: unknown) {

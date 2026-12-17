@@ -17,14 +17,14 @@ export async function unitemizedInventoryMovementsAfter(
   companyId: number,
   asOfDate: string
 ): Promise<Map<number | null, Decimal>> {
-  const result = await executor.execute(sql`
+  const result = await executor.execute<{ location_id: number | null; value: string }>(sql`
     SELECT location_id, SUM(value_delta)::text AS value
       FROM inventory_value_movements
      WHERE company_id = ${companyId} AND stock_item_id IS NULL AND movement_date > ${asOfDate}::date
      GROUP BY location_id
   `);
   const byLocation = new Map<number | null, Decimal>();
-  for (const row of result.rows as unknown as { location_id: number | null; value: string }[]) {
+  for (const row of result.rows) {
     byLocation.set(row.location_id === null ? null : Number(row.location_id), toMoney(row.value));
   }
   return byLocation;

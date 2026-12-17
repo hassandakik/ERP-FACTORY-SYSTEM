@@ -133,10 +133,10 @@ export function useAccountsLegacyDialogsState() {
     onSuccess: (_, ids) => {
       toast({ title: `Deleted ${ids.length} voucher(s)` });
       setSelectedVoucherIds(new Set());
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["account-statement", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/vouchers/search", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["account-statement", selectedCompany?.id] });
+      void queryClient.invalidateQueries({ queryKey: [accountsListUrl, selectedCompany?.id] });
     },
     onError: (err: ClientErrorLike) => {
       toast({ title: "Delete failed", description: err?.message ?? "Unknown error", variant: "destructive" });

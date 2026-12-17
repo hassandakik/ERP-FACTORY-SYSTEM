@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ArrowRightLeft, BookOpen, ChevronDown, Trash2 } from "lucide-react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
-import type { FxTransfer } from "./factorySupplierTypes";
+import type { FxTransfer, StatementResponse } from "./factorySupplierTypes";
+import type { SupplierStatementLedgerData } from "./SupplierStatementRowsTypes";
 import { fxTransferColumns, fxTransferDirection } from "./supplierStatementColumns";
 import { useCompany } from "@/contexts/CompanyContext";
 import { SupplierStatementRows } from "./SupplierStatementRows";
@@ -23,8 +24,11 @@ interface SupplierFxSettlementLogProps {
   formatNum: SupplierStatementProps["formatNum"];
   canChangeExistingRecords: boolean;
   wrapAdminAction: SupplierStatementProps["wrapAdminAction"];
-  deleteFxTransferMutation: SupplierStatementProps["deleteFxTransferMutation"];
+  deleteFxTransferMutation: FxTransferDeletion;
 }
+
+/** The part of the delete mutation an FX transfer row uses. */
+type FxTransferDeletion = Pick<SupplierStatementProps["deleteFxTransferMutation"], "mutate" | "isPending">;
 
 type FxTransferRowProps = Pick<
   SupplierFxSettlementLogProps,
@@ -161,7 +165,7 @@ export function SupplierStatementTransfers({
   onEditPayment,
   onDeletePayment,
 }: {
-  statementData: NonNullable<SupplierStatementProps["statementData"]>;
+  statementData: SupplierStatementLedgerData & Pick<StatementResponse, "fxTransfers">;
   toggleStmtSection: SupplierStatementProps["toggleStmtSection"];
   collapsedStmtSections: SupplierStatementProps["collapsedStmtSections"];
   statementSupplierId: SupplierStatementProps["statementSupplierId"];
@@ -169,7 +173,7 @@ export function SupplierStatementTransfers({
   formatNum: SupplierStatementProps["formatNum"];
   canChangeExistingRecords: Exclude<SupplierStatementProps["canChangeExistingRecords"], undefined>;
   wrapAdminAction: SupplierStatementProps["wrapAdminAction"];
-  deleteFxTransferMutation: SupplierStatementProps["deleteFxTransferMutation"];
+  deleteFxTransferMutation: FxTransferDeletion;
   primaryCc: SupplierStatementProps["primaryCc"];
   sfTotalPurchases: SupplierStatementProps["sfTotalPurchases"];
   sfTotalPayments: SupplierStatementProps["sfTotalPayments"];
@@ -186,6 +190,7 @@ export function SupplierStatementTransfers({
   onDeletePayment: SupplierStatementProps["onDeletePayment"];
 }) {
   const companyId = useCompany().selectedCompany?.id ?? "none";
+  const purchaseTotals = { sfTotalPurchases, sfTotalPayments, sfPurchasesQty, sfTxCount };
   return (
     <>
       <SupplierFxSettlementLog
@@ -219,10 +224,7 @@ export function SupplierStatementTransfers({
             <SupplierStatementRows
               statementData={statementData}
               primaryCc={primaryCc}
-              sfTotalPurchases={sfTotalPurchases}
-              sfTotalPayments={sfTotalPayments}
-              sfPurchasesQty={sfPurchasesQty}
-              sfTxCount={sfTxCount}
+              {...purchaseTotals}
               currencyTotals={currencyTotals}
               statDateFilter={statDateFilter}
               filterScope={`${companyId}:${statementSupplierId}:${statDateFilter}`}

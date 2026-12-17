@@ -11,7 +11,6 @@
  * only be rejected; the cloud keeps its state. The factory daybook row the live
  * route writes is written too, best effort, as there.
  */
-import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
@@ -26,6 +25,7 @@ import { ZambiaVoucherRateError } from "../services/accounting/zambia/zambiaVouc
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9JournalInputs } from "./journalEnvelope.mjs";
 import { throwIfClosedPeriod } from "./closedPeriod";
+import { clientTransaction } from "../lib/clientTransaction";
 
 type Queryable = Pick<PoolClient, "query">;
 
@@ -121,7 +121,7 @@ async function writeFactoryDaybookTx(
 
 async function apply(client: Queryable, event: Phase9JournalEvent): Promise<Phase9JournalApplyResult> {
   const j = event.payload.journal;
-  const tx = drizzle(client as PoolClient, { schema }) as unknown as DbTransaction;
+  const tx = clientTransaction(client as PoolClient);
   try {
     const posted = await postJournalVoucherTx(tx, {
       companyId: event.companyId,

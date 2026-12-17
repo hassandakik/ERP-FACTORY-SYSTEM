@@ -1,11 +1,13 @@
+import { useEscapeBack } from "@/hooks/use-escape-back";
+import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
 // Extracted from ./EditableTransferDetail.tsx to keep that module under the source-size cap.
 import type { KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtQty } from "../utils";
-import { useEditableTransferDetailState } from "./useEditableTransferDetailState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { type TransferDetailProps } from "./TransferDetailProps";
 
 // ─── Detail shell ─────────────────────────────────────────────────────────────
 
@@ -43,32 +45,10 @@ export function EditableTransferDetailSection({
   setPanelSearch,
   totalItems,
   updateExtraQty,
-}: Pick<
-  ReturnType<typeof useEditableTransferDetailState>,
-  | "addExtraItem"
-  | "deltaRefs"
-  | "deltas"
-  | "extraItems"
-  | "focusRelative"
-  | "getDeltaNum"
-  | "hasChanges"
-  | "myItems"
-  | "normalizeDelta"
-  | "openPanel"
-  | "panelActiveIdx"
-  | "panelMatches"
-  | "panelOpen"
-  | "panelSearch"
-  | "removeExtra"
-  | "searchBarRef"
-  | "setDeltaVal"
-  | "setPanelActiveIdx"
-  | "setPanelOpen"
-  | "setPanelSearch"
-  | "totalItems"
-  | "updateExtraQty"
->) {
+}: TransferDetailProps) {
   const { t } = useModuleTranslation(posCatalog);
+  useUnsavedEdits(hasChanges);
+  useEscapeBack(panelOpen ? () => setPanelOpen(false) : null, { priority: "layer" });
 
   return (
     <div className="border rounded-md overflow-hidden">

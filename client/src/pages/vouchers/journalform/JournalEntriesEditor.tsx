@@ -13,6 +13,7 @@ import { VoucherActionBar, VoucherOptionalSwitch } from "../VoucherActionBar";
 import { useJournalEntriesEditorState, type Model } from "./useJournalEntriesEditorState";
 import { JournalEntriesEditorSection } from "./JournalEntriesEditorSection";
 import { JournalEntriesMobileCards } from "./JournalEntriesMobileCards";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function JournalEntriesEditor(props: { model: Model }) {
   const {
@@ -177,32 +178,42 @@ export function JournalEntriesEditor(props: { model: Model }) {
           />
         }
         secondary={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={
-                  journalEntries.filter((entry) => entry.accountId > 0 && parseFloat(entry.amount) > 0).length === 0
-                }
-                data-testid="button-export-journal-voucher"
-              >
-                <FileDown className="h-4 w-4 me-2" />
-                Export
-                <ChevronDown className="h-4 w-4 ms-1" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleExportJournalVoucher(false)} data-testid="export-journal-summary">
-                Summary Export
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExportJournalVoucher(true)} data-testid="export-journal-detailed">
-                Detailed Export
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <JournalExportMenu
+            disabled={
+              journalEntries.filter((entry) => entry.accountId > 0 && parseFloat(entry.amount) > 0).length === 0
+            }
+            onExport={handleExportJournalVoucher}
+          />
         }
       />
     </>
+  );
+}
+
+function JournalExportMenu({
+  disabled,
+  onExport,
+}: {
+  disabled: boolean;
+  onExport: (detailed: boolean) => Promise<void>;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" disabled={disabled} data-testid="button-export-journal-voucher">
+          <FileDown className="h-4 w-4 me-2" />
+          Export
+          <ChevronDown className="h-4 w-4 ms-1" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={voidAsync(() => onExport(false))} data-testid="export-journal-summary">
+          Summary Export
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={voidAsync(() => onExport(true))} data-testid="export-journal-detailed">
+          Detailed Export
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

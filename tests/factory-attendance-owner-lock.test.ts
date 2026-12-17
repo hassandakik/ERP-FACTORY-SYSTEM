@@ -25,12 +25,12 @@ function pastAttendanceDate(): string {
 }
 
 function requester(role: string): Request {
-  return { session: { userId: "owner-user", currentRole: role }, user: { id: "owner-user" } } as unknown as Request;
+  return { session: { userId: "owner-user", currentRole: role }, user: { id: "owner-user" } } as Request;
 }
 
 function response() {
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
-  return res as unknown as Response & typeof res;
+  return res as Response & typeof res;
 }
 
 function mockCompanyRequester(user: { id: string; username: string; active: boolean; role: string }) {

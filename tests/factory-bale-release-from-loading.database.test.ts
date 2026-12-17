@@ -13,27 +13,24 @@ vi.mock("../server/auth", async (importOriginal) => ({
 }));
 
 import { sql } from "drizzle-orm";
+import type { Request, Response } from "express";
 import { db } from "../server/db";
 import { registerOrderBaleRemovalRoutes } from "../server/routes/factory/customer-orders/bale-scanning/remove";
+import { appWithRoutes, routeChains, type RequestDouble } from "./helpers/routeCapture";
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const databaseDescribe = hasDatabase ? describe : describe.skip;
 
-type Handler = (req: any, res: any, next: () => void) => unknown;
-const routes = new Map<string, Handler[]>();
-const app: any = new Proxy(
-  {},
-  {
-    get:
-      (_target, method: string) =>
-      (path: string, ...handlers: Handler[]) =>
-        routes.set(`${method.toUpperCase()} ${path}`, handlers),
-  }
-);
-registerOrderBaleRemovalRoutes(app);
+interface ReleaseResponse {
+  statusCode: number;
+  body?: unknown;
+  status(code: number): ReleaseResponse;
+  json(body: unknown): ReleaseResponse;
+}
+const routes = routeChains(appWithRoutes(registerOrderBaleRemovalRoutes));
 
 async function release(companyId: number, baleId: number | string, role = "Admin") {
-  const res: any = {
+  const res: ReleaseResponse = {
     statusCode: 200,
     body: undefined,
     status(code: number) {
@@ -45,20 +42,20 @@ async function release(companyId: number, baleId: number | string, role = "Admin
       return res;
     },
   };
-  const req = {
+  const req: RequestDouble = {
     params: { id: String(baleId) },
     query: {},
     session: { factoryCompanyId: companyId, username: "tester" },
     user: { id: "release-test-user", username: "tester", role },
   };
-  for (const handler of routes.get("POST /api/factory/bales/:id/release-from-loading")!) {
+  for (const handler of routes.get("POST /api/factory/bales/:id/release-from-loading") ?? []) {
     let advanced = false;
-    await handler(req, res, () => {
+    await handler(req as Request, res as Response, () => {
       advanced = true;
     });
     if (!advanced) break;
   }
-  return res as { statusCode: number; body: any };
+  return res;
 }
 
 databaseDescribe("POST /api/factory/bales/:id/release-from-loading", () => {
@@ -67,7 +64,7 @@ databaseDescribe("POST /api/factory/bales/:id/release-from-loading", () => {
   const ids: Record<string, number> = {};
 
   const one = async (query: ReturnType<typeof sql>) => {
-    const result: any = await db.execute(query);
+    const result = await db.execute(query);
     return Number(result.rows[0]?.id);
   };
   const bale = (code: string) =>
@@ -80,7 +77,7 @@ databaseDescribe("POST /api/factory/bales/:id/release-from-loading", () => {
     db.execute(sql`INSERT INTO customer_order_bales (order_id, bale_id, bale_reference, location_id, weight, price_used, scanned_at)
       VALUES (${orderId}, ${baleId}, 'B', ${ids.location}, 50, ${price}, now())`);
   const state = async (baleId: number, orderId: number) => {
-    const result: any = await db.execute(sql`
+    const result = await db.execute(sql`
       SELECT (SELECT status FROM factory_bales WHERE id = ${baleId}) AS bale_status,
              (SELECT COUNT(*)::int FROM customer_order_bales WHERE bale_id = ${baleId}) AS links,
              (SELECT COUNT(*)::int FROM customer_order_bale_removals WHERE bale_id = ${baleId} AND order_id = ${orderId}) AS removals,

@@ -8,6 +8,7 @@ import { BarChart3, FileSpreadsheet } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useSpReportsState, type ReportTab } from "./useSpReportsState";
 import { SpReportsTabsSectionTabsContent } from "./SpReportsTabsSectionTabsContent";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function SpReportsTabsSection({
   accounts,
@@ -185,7 +186,7 @@ export function SpReportsTabsSection({
                 kind="excel"
                 label="Export Excel (Template Form)"
                 busy={exporting}
-                onClick={handleExportSalesForm}
+                onClick={voidAsync(handleExportSalesForm)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
                 variant="outline"
                 data-testid="button-sp-export-sales-form"
@@ -194,7 +195,7 @@ export function SpReportsTabsSection({
                 kind="excel"
                 label="Export Excel (System Sales Form)"
                 busy={exportingV2}
-                onClick={handleExportSalesFormV2}
+                onClick={voidAsync(handleExportSalesFormV2)}
                 disabled={exporting || exportingV2 || !exportFrom || !exportTo}
                 variant="default"
                 data-testid="button-sp-export-sales-form-v2"

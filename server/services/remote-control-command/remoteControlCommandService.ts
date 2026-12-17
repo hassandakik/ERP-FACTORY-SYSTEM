@@ -272,4 +272,4 @@ export function resetRemoteMouseCommandStateForTests(): void {
 }
 
 const cleanupTimer = setInterval(() => cleanupRemoteMouseCommandState(), 3000);
-(cleanupTimer as unknown as { unref?: () => void }).unref?.();
+cleanupTimer.unref?.();

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { buildErpSupplierReturnMatchWorkbook } from "./erpSupplierReturnMatchWorkbook";
@@ -28,15 +29,17 @@ describe("ERP supplier return pre-application Excel review", () => {
         { row: 4, code: "NOTFOUND", quantity: "3", status: "not-found", valid: false },
       ],
     });
-    const sheet = wb.getWorksheet("Matched Containers")!;
+    const sheet = defined(wb.getWorksheet("Matched Containers"), "Matched Containers worksheet");
     expect(sheet.getRow(1).getCell(1).value).toBe("Ref Number");
     expect(sheet.getRow(2).getCell(1).value).toBe("OFFLOAD-93");
     expect(sheet.getRow(2).getCell(2).value).toBe("000047");
     expect(sheet.getRow(2).getCell(3).value).toBe("Blue Bale");
     expect(sheet.getRow(2).getCell(4).value).toBe(2);
     expect(sheet.getRow(2).getCell(14).value).toBe(9);
-    expect(wb.getWorksheet("Unmatched - Review")!.getRow(2).getCell(15).value).toBe("not-found");
-    const summary = wb.getWorksheet("Quantity Summary")!;
+    expect(
+      defined(wb.getWorksheet("Unmatched - Review"), "Unmatched - Review worksheet").getRow(2).getCell(15).value
+    ).toBe("not-found");
+    const summary = defined(wb.getWorksheet("Quantity Summary"), "Quantity Summary worksheet");
     expect(summary.getRow(9).getCell(4).value).toBe(3);
     expect(summary.getRow(9).getCell(5).value).toBe(13.5);
     expect(summary.getRow(10).getCell(4).value).toBe(3);
@@ -70,12 +73,14 @@ describe("ERP supplier return pre-application Excel review", () => {
         },
       ],
     });
-    const sheet = wb.getWorksheet("Matched Containers")!;
+    const sheet = defined(wb.getWorksheet("Matched Containers"), "Matched Containers worksheet");
     expect(sheet.getRow(2).getCell(2).value).toBe("'+INJ");
     expect(sheet.getRow(2).getCell(3).value).toBe("'@NAME");
     expect(sheet.getRow(2).getCell(5).value).toBe("'-C2");
     expect(sheet.getRow(2).getCell(6).value).toBe("'=BAD()");
-    expect(wb.getWorksheet("Quantity Summary")!.getRow(1).getCell(2).value).toBe("'=HYPERLINK(1)");
+    expect(defined(wb.getWorksheet("Quantity Summary"), "Quantity Summary worksheet").getRow(1).getCell(2).value).toBe(
+      "'=HYPERLINK(1)"
+    );
   });
   it("exports 17 + 1 source splits against one requested quantity without double counting", () => {
     const wb = new ExcelJS.Workbook();
@@ -124,16 +129,18 @@ describe("ERP supplier return pre-application Excel review", () => {
         },
       ],
     });
-    const matched = wb.getWorksheet("Matched Containers")!;
+    const matched = defined(wb.getWorksheet("Matched Containers"), "Matched Containers worksheet");
     expect(matched.getRow(2).getCell(17).value).toBe(18);
     expect(matched.getRow(2).getCell(18).value).toBe(17);
     expect(matched.getRow(3).getCell(18).value).toBe(1);
     expect(matched.getRow(2).getCell(21).value).toBe(1105);
-    const original = wb.getWorksheet("Input Row Allocations")!;
+    const original = defined(wb.getWorksheet("Input Row Allocations"), "Input Row Allocations worksheet");
     expect(original.getRow(2).getCell(3).value).toBe(18);
     expect(original.getRow(2).getCell(4).value).toBe(18);
     expect(original.getRow(2).getCell(5).value).toBe(0);
-    expect(wb.getWorksheet("Quantity Summary")!.getRow(11).getCell(4).value).toBe(18);
+    expect(defined(wb.getWorksheet("Quantity Summary"), "Quantity Summary worksheet").getRow(11).getCell(4).value).toBe(
+      18
+    );
   });
 
   it("keeps incomplete source allocation visible in the input row review", () => {
@@ -141,7 +148,7 @@ describe("ERP supplier return pre-application Excel review", () => {
     buildErpSupplierReturnMatchWorkbook(wb, {
       entries: [{ row: 2, code: "A", requestedQuantity: "18", quantity: "17", status: "partial", valid: false }],
     });
-    const review = wb.getWorksheet("Input Row Allocations")!;
+    const review = defined(wb.getWorksheet("Input Row Allocations"), "Input Row Allocations worksheet");
     expect(review.getRow(2).getCell(3).value).toBe(18);
     expect(review.getRow(2).getCell(4).value).toBe(0);
     expect(review.getRow(2).getCell(5).value).toBe(18);

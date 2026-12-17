@@ -58,15 +58,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
 
         if (!batch) return res.status(404).json({ message: "Mix batch not found" });
 
-        const bales = await db
-          .select({
-            id: factoryBales.id,
-            weightKg: factoryBales.weightKg,
-            mixBatchId: factoryBales.mixBatchId,
-            status: factoryBales.status,
-          })
-          .from(factoryBales)
-          .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
+        const bales = await loadBales(companyId, baleIds);
 
         if (bales.length !== baleIds.length) {
           return res.status(400).json({ message: "One or more bale IDs are invalid" });
@@ -161,8 +153,14 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
           sourceBatchCode: sql<string>`(SELECT batch_code FROM factory_mix_batches WHERE id = ${factoryMixBatchSources.sourceBatchId} AND company_id = ${companyId})`,
         })
         .from(factoryMixBatchSources)
-        .leftJoin(factoryContainers, and(eq(factoryMixBatchSources.containerId, factoryContainers.id), eq(factoryContainers.companyId, companyId)))
-        .leftJoin(factorySuppliers, and(eq(factoryMixBatchSources.supplierId, factorySuppliers.id), eq(factorySuppliers.companyId, companyId)))
+        .leftJoin(
+          factoryContainers,
+          and(eq(factoryMixBatchSources.containerId, factoryContainers.id), eq(factoryContainers.companyId, companyId))
+        )
+        .leftJoin(
+          factorySuppliers,
+          and(eq(factoryMixBatchSources.supplierId, factorySuppliers.id), eq(factorySuppliers.companyId, companyId))
+        )
         .where(eq(factoryMixBatchSources.mixBatchId, id));
 
       // Historical source details MUST return recorded values. Replacing a
@@ -176,7 +174,7 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
           (toMoney(src.costPerKg).lessThanOrEqualTo(0) || toMoney(src.totalCost).lessThanOrEqualTo(0)),
       }));
       res.set("Cache-Control", "private, no-store");
-      res.json(recordedSources.map(row => maskMixCosts(row, reportAccess.visibility.costs)));
+      res.json(recordedSources.map((row) => maskMixCosts(row, reportAccess.visibility.costs)));
     } catch (error: unknown) {
       logger.error("Error fetching mix batch sources:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -186,4 +184,16 @@ export function registerFactoryMixBatchSourceRoutes(app: Express) {
   // ───────────────────────────────────────────────
   // 6b. Mix Batch Daily Consumption
   // ───────────────────────────────────────────────
+}
+
+async function loadBales(companyId: number, baleIds: number[]) {
+  return await db
+    .select({
+      id: factoryBales.id,
+      weightKg: factoryBales.weightKg,
+      mixBatchId: factoryBales.mixBatchId,
+      status: factoryBales.status,
+    })
+    .from(factoryBales)
+    .where(and(eq(factoryBales.companyId, companyId), inArray(factoryBales.id, baleIds)));
 }

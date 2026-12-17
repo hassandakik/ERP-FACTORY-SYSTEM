@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deferred, notificationRouteHarness } from "./helpers/notificationRouteHarness";
 
 const h = vi.hoisted(() => ({
-  dispatchNotification: vi.fn(async (_opts: Record<string, unknown>) => {}),
+  dispatchNotification: vi.fn(async (_opts: Record<string, unknown>) => undefined),
   transaction: vi.fn(),
   execute: vi.fn(),
   commit: vi.fn(),
@@ -43,13 +43,15 @@ vi.mock("../server/services/factory/rawStockOffload/offloadStockTx", () => ({
   insertOffloadAdditionalChargesTx: vi.fn(),
 }));
 vi.mock("../server/routes/factory/raw-stock/rawStockReverseOffloadRoute", () => ({
-  registerRawStockReverseOffloadRoute: () => {},
+  registerRawStockReverseOffloadRoute: () => undefined,
 }));
-vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
-vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => {} }));
-vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => {} }));
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({
+  postFactoryVoucherTx: vi.fn(),
+}));
+vi.mock("../server/routes/helpers/auditHelpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 vi.mock("../server/services/factory/containerCommissionJournal", () => ({
-  syncContainerCommissionJournalTx: async () => {},
+  syncContainerCommissionJournalTx: async () => undefined,
 }));
 
 import { EVENT_TYPES } from "../client/src/pages/notification-settings/NotificationSettingsEventCatalog";
@@ -136,8 +138,12 @@ beforeEach(() => {
 
 describe("Factory notification helper contracts", () => {
   it("makes every registered Factory event available for recipient configuration", () => {
-    const configured = new Set(EVENT_TYPES.map(({ id }) => id));
-    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter((event) => event.startsWith("FACTORY_"));
+    const configured = new Set<string>(EVENT_TYPES.map(({ id }) => id));
+    // Ignore-proforma approvals go straight to the company's Admin/Owner approvers, not to configurable rules.
+    const approverDirected = new Set<string>([NOTIFICATION_EVENT_TYPES.FACTORY_IGNORE_PROFORMA_APPROVAL]);
+    const registered = Object.values(NOTIFICATION_EVENT_TYPES).filter(
+      (event) => event.startsWith("FACTORY_") && !approverDirected.has(event)
+    );
     expect(registered.length).toBeGreaterThan(0);
     for (const event of registered) expect(configured.has(event)).toBe(true);
   });
@@ -224,7 +230,7 @@ describe("Factory notification helper contracts", () => {
   });
 
   it("returns immediately and contains delivery rejection", async () => {
-    const delivery = deferred<void>();
+    const delivery = deferred<undefined>();
     h.dispatchNotification.mockReturnValueOnce(delivery.promise);
     expect(
       notifyFactoryCommitted({
@@ -316,11 +322,11 @@ describe("Factory container receipt notifications", () => {
         containerNumber: "RAW-7",
         totalKg: "100",
         status: "PARTIALLY_RECEIVED",
-      };
+      } as Parameters<typeof writeFirstReceiptStockTx>[1]["request"]["container"];
       const reads: unknown[][] = [[container], [{ ...rawStock, receivedKg: "5" }]];
       if (replayed) reads.push([{ id: 101 }]);
-      const tx = {
-        select: () => {
+      const txDouble: Pick<Parameters<typeof writeFirstReceiptStockTx>[0], "select" | "insert" | "update"> = {
+        select: vi.fn().mockImplementation(() => {
           const result = reads.shift() ?? [];
           return {
             from: () => ({
@@ -330,25 +336,31 @@ describe("Factory container receipt notifications", () => {
               }),
             }),
           };
-        },
-        insert: (table: unknown) => ({
-          values: () => ({ returning: async () => (table === factoryRawStock ? [rawStock] : [{ id: 101 }]) }),
         }),
-        update: () => ({
+        insert: vi.fn().mockImplementation((table: unknown) => ({
+          values: () => ({ returning: async () => (table === factoryRawStock ? [rawStock] : [{ id: 101 }]) }),
+        })),
+        update: vi.fn().mockImplementation(() => ({
           set: () => ({
             where: () => ({
               returning: async () => [rawStock],
               then: (resolve: (result: unknown[]) => unknown) => Promise.resolve([]).then(resolve),
             }),
           }),
-        }),
+        })),
       };
+      const tx = txDouble as Parameters<typeof writeFirstReceiptStockTx>[0];
+      type Plan = Parameters<typeof writeFirstReceiptStockTx>[1];
+      const noAllocations: Plan["receipt"]["mixBatchAllocationsArr"] = [];
+      const noCharges: Plan["charges"]["additionalChargesArr"] = [];
       const plan = {
         request: {
           companyId: 3,
           containerId: 7,
+          receivedKg: "5",
           container,
           body: { idempotencyKey: replayed ? "receipt-101" : undefined },
+          materialSupplier: undefined,
         },
         receipt: {
           isSubsequentReceipt,
@@ -357,17 +369,17 @@ describe("Factory container receipt notifications", () => {
           offloadDate: "2026-11-24",
           declaredKg: "100",
           dReceivedKg: new Decimal(5),
-          mixBatchAllocationsArr: [],
+          mixBatchAllocationsArr: noAllocations,
         },
-        charges: { additionalChargesArr: [] },
+        charges: { additionalChargesArr: noCharges },
         costing: {
           dCostPerKgUsd: new Decimal(1),
           dInclusiveCostPerKg: new Decimal(1),
           newStatus: "PARTIALLY_RECEIVED",
         },
-      } as unknown as Parameters<typeof writeFirstReceiptStockTx>[1];
+      } as Plan;
       const write = isSubsequentReceipt ? writeSubsequentReceiptTx : writeFirstReceiptStockTx;
-      const offload = await write(tx as unknown as Parameters<typeof write>[0], plan, "operator-1");
+      const offload = await write(tx, plan, "operator-1");
       expect(offload).toMatchObject({ rawStock: { id: 70 }, receiptId: 101 });
       if (isSubsequentReceipt) expect(offload.replayed).toBe(replayed);
     }

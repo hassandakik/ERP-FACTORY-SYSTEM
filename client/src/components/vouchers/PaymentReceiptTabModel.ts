@@ -187,7 +187,7 @@ export function usePaymentReceiptTabModel({
           (fxSupplierEurBalance === null ||
             (fxSupplierEurBasis !== "native-ledger" && total > fxSupplierEurBalance))) ||
         !Number.isFinite(fxEurRequired) ||
-        fxEurRequired > Number(fxWallet!.state.eur)));
+        fxEurRequired > Number(fxWallet?.state.eur)));
   // An FX wallet payment pays out in the payout currency, so its total says which one.
   const totalLabel = total > 0 ? (isFxPayment ? `${fxPayoutCurrency} ${total.toFixed(2)}` : formatAmount(total)) : "—";
 

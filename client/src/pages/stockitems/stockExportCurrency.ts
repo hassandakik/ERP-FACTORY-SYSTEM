@@ -51,8 +51,12 @@ export function indexStockExportMetadata(
   }
   const aliasMap = new Map<number, string[]>();
   for (const alias of aliasData) {
-    if (!aliasMap.has(alias.stockItemId)) aliasMap.set(alias.stockItemId, []);
-    aliasMap.get(alias.stockItemId)!.push(alias.aliasCode);
+    let aliases = aliasMap.get(alias.stockItemId);
+    if (!aliases) {
+      aliases = [];
+      aliasMap.set(alias.stockItemId, aliases);
+    }
+    aliases.push(alias.aliasCode);
   }
   return { priceMap, aliasMap };
 }

@@ -29,6 +29,24 @@ const gcStockOpeningInput = {
   }),
 } satisfies RequestSchemas;
 
+function mappedLocationId(locMap: Map<number, number>, locationId: unknown): number | undefined {
+  return locationId ? locMap.get(pn(locationId)) : undefined;
+}
+
+function locationReconEntry(input: {
+  sourceLocs: Array<{ id: number; name: string }>;
+  srcLocId: number;
+  srcQty: unknown;
+  tgtQty: unknown;
+}): { location: string; sourceQty: number; targetQty: number } {
+  const locNameRow = input.sourceLocs.find((l) => pn(l.id) === input.srcLocId);
+  return {
+    location: locNameRow?.name ?? `location #${input.srcLocId}`,
+    sourceQty: Math.round(pn(input.srcQty) * 1000) / 1000,
+    targetQty: Math.round(pn(input.tgtQty) * 1000) / 1000,
+  };
+}
+
 export function registerSpMigrationStockOpeningRoutes(app: Express) {
   // POST /api/sp/migration/gc-stock-opening
   // Requires: { sourceCompanyId, targetCompanyId, companyNameConfirm, confirmation: "MIGRATE" }
@@ -114,8 +132,9 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
           const avgRate = pn(row.average_rate);
 
           let targetLocId: number;
-          if (row.location_id && locMap.has(pn(row.location_id))) {
-            targetLocId = locMap.get(pn(row.location_id))!;
+          const mappedLocId = mappedLocationId(locMap, row.location_id);
+          if (mappedLocId !== undefined) {
+            targetLocId = mappedLocId;
           } else {
             // Fall back to (create-once) "Unassigned" location for rows with no source location
             const unassigned = (
@@ -214,12 +233,7 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
             SELECT COALESCE(SUM(quantity), 0) AS q FROM inventory WHERE company_id = ${targetId} AND location_id = ${tgtLocId}
           `)
           ).rows[0];
-          const locNameRow = sourceLocs.find((l) => pn(l.id) === srcLocId);
-          perLocationRecon.push({
-            location: locNameRow?.name ?? `location #${srcLocId}`,
-            sourceQty: Math.round(pn(srcTotal.q) * 1000) / 1000,
-            targetQty: Math.round(pn(tgtTotal.q) * 1000) / 1000,
-          });
+          perLocationRecon.push(locationReconEntry({ sourceLocs, srcLocId, srcQty: srcTotal.q, tgtQty: tgtTotal.q }));
         }
 
         summary.push(`Opening stock movements created: ${movementsCreated}, skipped (already existed): ${skipped}`);
@@ -246,7 +260,7 @@ export function registerSpMigrationStockOpeningRoutes(app: Express) {
           .execute(
             sql`UPDATE sp_migration_rehearsal_runs SET status = 'failed', error_message = ${getErrorMessage(err)}, completed_at = now() WHERE id = ${runId}`
           )
-          .catch(() => {});
+          .catch(() => undefined); // Best-effort; the original error is logged and returned below.
         logger.error("[SP Migration] gc-stock-opening error:", {
           sourceCompanyId: sourceId,
           targetCompanyId: targetId,

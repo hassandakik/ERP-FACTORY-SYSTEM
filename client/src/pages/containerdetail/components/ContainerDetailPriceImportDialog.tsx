@@ -52,7 +52,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
             onDrop={(e) => {
               e.preventDefault();
               const file = e.dataTransfer.files[0];
-              if (file) handlePriceImportFile(file);
+              if (file) void handlePriceImportFile(file);
             }}
             data-testid="dropzone-price-import"
           >
@@ -72,7 +72,7 @@ export function ContainerDetailPriceImportDialog({ model }: { model: Model }) {
               data-testid="input-price-import-file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) handlePriceImportFile(file);
+                if (file) void handlePriceImportFile(file);
                 e.target.value = "";
               }}
             />

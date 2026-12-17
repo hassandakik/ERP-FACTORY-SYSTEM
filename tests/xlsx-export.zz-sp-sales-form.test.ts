@@ -22,13 +22,16 @@
  * blocking location cleanup and causing a new company to be created).
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 import request from "supertest";
+import type { Stream } from "node:stream";
 import ExcelJS from "exceljs";
 import { db, pool } from "../server/db";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { factoryBales } from "../shared/schema/factory";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "xlsexpsp";
 const BALE_FINALIZED_DATE = "2000-06-15";
@@ -42,7 +45,7 @@ let seededBaleId: number | null = null;
 
 async function loadWorkbook(body: Buffer): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(body);
+  await wb.xlsx.load(toArrayBuffer(body));
   return wb;
 }
 
@@ -50,12 +53,17 @@ function isValidXlsxMagic(buf: Buffer): boolean {
   return buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
 }
 
-function getBinary(agentOrApp: any, url: string): request.Test {
-  const req =
-    typeof agentOrApp.get === "function"
-      ? (agentOrApp as ReturnType<typeof request.agent>).get(url)
-      : request(agentOrApp).get(url);
-  return req.buffer(true).parse((_res: any, fn: any) => {
+type TestAgent = ReturnType<typeof request.agent>;
+type TestApp = Parameters<typeof request>[0];
+
+function isTestAgent(candidate: TestAgent | TestApp): candidate is TestAgent {
+  const raw: unknown = candidate;
+  return typeof (raw as { get?: unknown }).get === "function";
+}
+
+function getBinary(agentOrApp: TestAgent | TestApp, url: string): request.Test {
+  const req = isTestAgent(agentOrApp) ? agentOrApp.get(url) : request(agentOrApp).get(url);
+  return req.buffer(true).parse((_res: Stream, fn: (error: Error | null, body: Buffer) => void) => {
     const chunks: Buffer[] = [];
     _res.on("data", (c: Buffer) => chunks.push(c));
     _res.on("end", () => fn(null, Buffer.concat(chunks)));
@@ -223,16 +231,24 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
     // Best-effort individual deletes so company-type restore always runs.
     try {
       await pool.query("DELETE FROM sp_sale_lines WHERE sale_id = $1", [spSaleId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_sales WHERE id = $1", [spSaleId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_stock_movements WHERE id = $1", [spMovId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     try {
       await pool.query("DELETE FROM sp_stock_movements WHERE id = $1", [spOnDateMovId]);
-    } catch {}
+    } catch {
+      // Best-effort cleanup: a missing or already-deleted row must not stop the company-type restore below.
+    }
     // Restore company type — runs even if deletions above partially fail.
     await pool.query("UPDATE companies SET company_type = 'erp' WHERE id = $1", [ctx.companyId]);
   }, 15000);
@@ -247,9 +263,9 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
   // ── 2. Date clearing ─────────────────────────────────────────────────────
   it("ENTRY date row: cells for day 6+ are null — no date after July 6", async () => {
     const wb = await loadWorkbook(await getExportBuf());
-    const ws = wb.getWorksheet("ENTRY");
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     expect(ws).toBeTruthy();
-    const dateRow = ws!.getRow(3);
+    const dateRow = ws.getRow(3);
 
     // First triplet beyond export range: d=6, col = E_DATE_START + 6*3 = 25
     const firstUnused = E_DATE_START + DAY_COUNT * 3;
@@ -263,7 +279,7 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
 
   it("ENTRY date row: last exported day triplet (day 5 = July 6) has a non-null value", async () => {
     const wb = await loadWorkbook(await getExportBuf());
-    const ws = wb.getWorksheet("ENTRY")!;
+    const ws = defined(wb.getWorksheet("ENTRY"), '"ENTRY" worksheet');
     // Day 5 first col: E_DATE_START + 5*3 = 22
     const lastDayCol = E_DATE_START + (DAY_COUNT - 1) * 3;
     expect(ws.getRow(3).getCell(lastDayCol).value).not.toBeNull();
@@ -279,8 +295,10 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
       if (!ws) continue;
       ws.eachRow({ includeEmpty: false }, (row) => {
         row.eachCell({ includeEmpty: false }, (cell) => {
-          const v = cell.value as any;
-          const result = v?.result ?? (typeof v === "string" ? v : null);
+          const v = cell.value;
+          const result =
+            (v !== null && typeof v === "object" && "result" in v ? v.result : undefined) ??
+            (typeof v === "string" ? v : null);
           if (typeof result === "string" && result.includes("#DIV/0!")) errors.push(`${name}!${cell.address}`);
         });
       });
@@ -318,7 +336,7 @@ describe("XLSX Export — SP Sales Form (July 1–6 verification)", () => {
       for (const d of [0, 1, 3, 4, 5]) {
         // days with no sales
         const c = S_DATE_START + d;
-        const raw = row.getCell(c).value as any;
+        const raw = row.getCell(c).value;
         // Skip formula cells — the export code intentionally leaves template
         // formulas intact (isFormula guard in spSalesFormExport).  Those cells
         // are not plain sale quantities and won't be picked up by SUMIFS.

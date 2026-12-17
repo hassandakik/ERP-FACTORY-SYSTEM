@@ -12,6 +12,7 @@ import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryEmployeePayrollTabDialog } from "./FactoryEmployeePayrollTabDialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 type EmployeeRow = ReturnType<typeof useFactoryEmployeePayrollTabState>["employees"][number];
 const employeeColumns = defineLoadedTableColumns(
@@ -151,7 +152,7 @@ export default function FactoryEmployeePayrollTab() {
         totalMonthlyBase={totalMonthlyBase}
         canRun={recordChanges.allowed}
         previewLoading={previewLoading}
-        onRun={openPayroll}
+        onRun={voidAsync(openPayroll)}
       />
 
       {listComplete ? (

@@ -15,6 +15,7 @@ import { getSystemDiagnosticsCopy, type SystemDiagnosticsCopy } from "@/i18n/sys
 import type { OperationalDiagnosticReport } from "@shared/operationalDiagnosticReport";
 import { AccountingIntegrityPanel } from "./AccountingIntegrityPanel";
 import { ConvergenceIntegrityPanel } from "./ConvergenceIntegrityPanel";
+import { voidAsync } from "@/lib/voidAsync";
 
 const endpoint = "/api/admin/operational-monitoring";
 
@@ -51,7 +52,7 @@ function DiagnosticActions({ report, copy }: EvidenceProps) {
         {report.generatedAt}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={copyReport}>
+        <Button variant="outline" size="sm" onClick={voidAsync(copyReport)}>
           <Copy className="me-2 h-4 w-4" /> {copy.copy}
         </Button>
         <Button variant="outline" size="sm" onClick={downloadReport}>

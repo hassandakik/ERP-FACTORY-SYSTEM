@@ -175,6 +175,9 @@ jobs:
       - name: No type escapes
         if: always() && steps.install.outcome == 'success'
         run: npm run audit:type-escapes
+      - name: Tests type-check with zero errors
+        if: always() && steps.install.outcome == 'success'
+        run: npm run check:tests
       - name: Cleaned maintenance scripts type gate
         if: always() && steps.install.outcome == 'success'
         run: npm run verify:clean-maintenance-types
@@ -333,6 +336,9 @@ jobs:
       - name: Lint report has zero warnings and errors
         if: always() && steps.lint.conclusion != 'skipped'
         run: npm run audit:lint-ratchet
+      - name: Promise lint has zero findings
+        if: always() && steps.install.outcome == 'success'
+        run: npm run lint:promises
       - name: Format changed source files
         id: format_check
         if: always() && steps.install.outcome == 'success'
@@ -432,7 +438,7 @@ jobs:
       pull-requests: read
 
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

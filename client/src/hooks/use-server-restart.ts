@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 const POLL_INTERVAL_MS = 8_000;
 
@@ -30,10 +31,10 @@ export function useServerRestart() {
       } catch {
         // server not yet ready — try again next tick
       }
-      timer = setTimeout(check, POLL_INTERVAL_MS);
+      timer = setTimeout(voidAsync(check), POLL_INTERVAL_MS);
     }
 
-    timer = setTimeout(check, POLL_INTERVAL_MS);
+    timer = setTimeout(voidAsync(check), POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
   }, []);
 }

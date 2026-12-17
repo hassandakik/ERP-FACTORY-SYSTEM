@@ -9,8 +9,8 @@ vi.mock("../server/db", () => ({
 import { db, pool } from "../server/db";
 import { getGlobalDaybookFeed } from "../server/routes/global/globalDaybookFeed";
 
-const query = pool.query as unknown as Mock;
-const execute = db.execute as unknown as Mock;
+const query = pool.query as Mock;
+const execute = db.execute as Mock;
 const linkedOffloadSchema = (present: boolean) => execute.mockResolvedValue({ rows: [{ present }] });
 
 beforeEach(() => {
@@ -77,6 +77,17 @@ describe("All Daybook cross-company offload feed", () => {
     expect(statements[0]).toMatch(/"voucherDate" DESC, id DESC\s+LIMIT/);
     expect(statements[2]).toContain("j.\"entryType\" = 'voucher'");
     expect(statements[2]).toContain("COUNT(DISTINCT");
+  });
+
+  it("groups the exact displayed receipt journal without changing posted summary totals", async () => {
+    await getGlobalDaybookFeed({ targetCompanyIds: [17], page: 1, limit: 50 });
+    const [page, count, summary] = query.mock.calls.map(([sql]) => String(sql));
+    for (const sql of [page, count]) {
+      expect(sql).toContain('receipt."receiptJournalId" = candidate.id');
+      expect(sql).toContain('receipt."companyId" = candidate."companyId"');
+    }
+    expect(summary).toContain("FROM combined j");
+    expect(summary).not.toContain("FROM display_rows");
   });
 
   it("applies Offload, date, company and optional filters before the union", async () => {

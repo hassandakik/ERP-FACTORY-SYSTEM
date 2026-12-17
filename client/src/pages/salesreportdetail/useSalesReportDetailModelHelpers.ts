@@ -5,8 +5,9 @@ import type { ItemGroup, SalesReportItem, VoucherGroup } from "./types";
 export function groupItemsByStockItem(filteredItems: SalesReportItem[], allCompanies: boolean): ItemGroup[] {
   const itemGroupMap = new Map<number, ItemGroup>();
   filteredItems.forEach((item) => {
-    if (!itemGroupMap.has(item.stockItemId)) {
-      itemGroupMap.set(item.stockItemId, {
+    let g = itemGroupMap.get(item.stockItemId);
+    if (!g) {
+      g = {
         stockItemId: item.stockItemId,
         stockItemName: item.stockItemName,
         stockItemCode: item.stockItemCode,
@@ -17,9 +18,9 @@ export function groupItemsByStockItem(filteredItems: SalesReportItem[], allCompa
         costProfit: 0,
         configuredProfit: 0,
         locationBreakdown: [],
-      });
+      };
+      itemGroupMap.set(item.stockItemId, g);
     }
-    const g = itemGroupMap.get(item.stockItemId)!;
     const qty = parseFloat(item.quantity);
     g.totalQty += qty;
     g.totalSales += parseFloat(item.totalSales || "0");
@@ -72,8 +73,9 @@ export function groupItemsByStockItem(filteredItems: SalesReportItem[], allCompa
 export function groupItemsByVoucher(baseFilteredItems: SalesReportItem[]): VoucherGroup[] {
   const voucherGroupMap = new Map<number, VoucherGroup>();
   baseFilteredItems.forEach((item) => {
-    if (!voucherGroupMap.has(item.voucherId)) {
-      voucherGroupMap.set(item.voucherId, {
+    let g = voucherGroupMap.get(item.voucherId);
+    if (!g) {
+      g = {
         voucherId: item.voucherId,
         voucherNumber: item.voucherNumber,
         voucherDate: item.voucherDate,
@@ -86,9 +88,9 @@ export function groupItemsByVoucher(baseFilteredItems: SalesReportItem[]): Vouch
         costProfit: 0,
         configuredProfit: 0,
         items: [],
-      });
+      };
+      voucherGroupMap.set(item.voucherId, g);
     }
-    const g = voucherGroupMap.get(item.voucherId)!;
     g.totalQty += parseFloat(item.quantity);
     g.totalSales += parseFloat(item.totalSales || "0");
     g.totalCost += parseFloat(item.totalCost || "0");

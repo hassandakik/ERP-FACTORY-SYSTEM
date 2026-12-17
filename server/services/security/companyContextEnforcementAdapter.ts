@@ -1,5 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
 import type { SessionData } from "express-session";
+
+interface RequestWithSecurityCompany extends Request {
+  securityCompanyId?: number | null;
+}
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { persistSecurityEvent } from "./securityAuditRuntime";
@@ -155,7 +159,8 @@ export function requireExplicitCompanyContext(options: CompanyContextOptions = {
     if (isPinnedCompanyRoute(requestPath)) {
       (req.session as { factoryCompanyId: unknown }).factoryCompanyId = decision.companyId;
     }
-    (req as unknown as { securityCompanyId: number | null }).securityCompanyId = decision.companyId;
+    const scopedRequest: RequestWithSecurityCompany = req;
+    scopedRequest.securityCompanyId = decision.companyId;
     next();
   };
 }

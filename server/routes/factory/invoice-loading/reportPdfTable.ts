@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import bidiFactory, { type EmbeddingLevels } from "bidi-js";
+import { defined } from "@shared/defined";
 
 const fontDirectory = path.join(process.cwd(), "server", "fonts", "loading-report");
 let fontCoverage: { dejavu: RegExp; noto: RegExp } | undefined;
@@ -109,7 +110,7 @@ function layoutLine(
   if (runs.length <= 1) return { runs, width, rtl };
 
   const start = characters[0].index;
-  const end = characters.at(-1)!.end;
+  const end = defined(characters.at(-1), "last character").end;
   const segmentAt = new Map<number, number>();
   for (const [index, segment] of segments.entries()) {
     for (const character of segment.characters) segmentAt.set(character.index, index);

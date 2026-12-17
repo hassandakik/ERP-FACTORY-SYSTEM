@@ -28,6 +28,16 @@ describe("FX agent EUR settlement and Net Position", () => {
     expect(state.eur).toBe("8996.851102"); // Settings never mutates EUR units
   });
 
+  it("credits EUR from its linked USD payment without consuming wallet USD twice", () => {
+    const state = replayFxAgentWallet("0", [{
+      kind: "USD_TO_EUR", fundedByVoucher: true, sourceAmount: "7050.42",
+      targetAmount: "6550", sourceBookUsd: "7050.42",
+    }]);
+    expect(state).toEqual({ usd: "0.000000", eur: "6550.000000",
+      eurBookUsd: "7050.420000", totalBookUsd: "7050.420000" });
+    expect(walletCurrentUsd(state, "1.12")).toBe("7336.00");
+  });
+
   it("settles a USD supplier at a chosen rate, keeping remaining EUR", () => {
     const converted = {
       kind: "USD_TO_EUR" as const,

@@ -58,7 +58,7 @@ function setFlags(flags: Partial<Record<(typeof FLAGS)[number], string>>) {
 }
 
 /** The worker interval timers created through `spy` since it was installed. */
-function sweepTimers(spy: ReturnType<typeof vi.spyOn>) {
+function sweepTimers(spy: { mock: { calls: unknown[][]; results: Array<{ value: unknown }> } }) {
   return spy.mock.calls
     .map((call, index) => ({ delay: call[1], timer: spy.mock.results[index]?.value as NodeJS.Timeout }))
     .filter((entry) => entry.delay === SWEEP_MS)
@@ -132,7 +132,7 @@ describe("STO WhatsApp workers at shutdown", () => {
       if (timers.includes(timer as NodeJS.Timeout)) h.order.push("clearInterval");
       return clearTimeout(timer as NodeJS.Timeout);
     });
-    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as typeof process.exit);
     const before = new Set([...process.listeners("SIGTERM"), ...process.listeners("SIGINT")]);
     registerGracefulShutdown();
     const added = (signal: "SIGTERM" | "SIGINT") => process.listeners(signal).filter((fn) => !before.has(fn));

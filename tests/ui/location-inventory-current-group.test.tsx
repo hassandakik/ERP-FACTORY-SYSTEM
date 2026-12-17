@@ -38,7 +38,10 @@ function selection(items: InventoryItem[], groupId: number | null = 9): StockGro
   };
 }
 
-function params(inventoryData: InventoryItem[], selectedGroup: StockGroupSummary) {
+function params(
+  inventoryData: InventoryItem[],
+  selectedGroup: StockGroupSummary
+): Parameters<typeof useStockGroupSummaries>[0] {
   return {
     openingInventoryData: [],
     inventoryData,

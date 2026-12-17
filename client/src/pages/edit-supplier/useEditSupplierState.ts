@@ -93,9 +93,9 @@ export function useEditSupplierState() {
         title: "Updated",
         description: `Supplier "${data.legalName}" updated successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/suppliers/stats"] });
+      void queryClient.invalidateQueries({
         queryKey: [`/api/suppliers/${supplierId}`],
       });
       navigate(selectedCompany?.companyType === "properties" ? "/properties/suppliers" : "/suppliers");

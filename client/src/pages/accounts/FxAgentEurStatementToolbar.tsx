@@ -8,6 +8,7 @@ import type { useFxAgentEurStatementState } from "./fxEurStatementUrl";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function FxAgentEurStatementToolbar({
   data,
@@ -66,7 +67,7 @@ export function FxAgentEurStatementToolbar({
         <Button
           size="sm"
           variant="outline"
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             try {
               await downloadFromUrl(exportUrl(".pdf"), {
                 fileName: exportFileName("EUR statement", "pdf", {
@@ -81,7 +82,7 @@ export function FxAgentEurStatementToolbar({
                 variant: "destructive",
               });
             }
-          }}
+          })}
           data-testid="fx-agent-export-eur-pdf"
         >
           <FileDown className="w-4 h-4 me-1" /> EUR PDF

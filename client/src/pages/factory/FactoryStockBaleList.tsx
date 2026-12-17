@@ -77,6 +77,12 @@ const stockBaleColumns = defineLoadedTableColumns(
   }
 );
 
+async function fetchStockBales(queryParams: URLSearchParams): Promise<StockBale[]> {
+  const res = await fetch(`/api/factory/bale-stock-list?${queryParams}`, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to load bales");
+  return res.json();
+}
+
 export default function FactoryStockBaleList() {
   const { selectedCompany } = useCompany();
   const mhd = useFactoryMhdView();
@@ -91,7 +97,8 @@ export default function FactoryStockBaleList() {
 
   const handleBack = () => {
     if (backUrl) navigate(backUrl);
-    else navigate(-1 as unknown as -1 & (string | URL));
+    // wouter takes a path, not a history delta: it has always received -1 here and turned it into "-1".
+    else navigate(String(-1));
   };
   useEscapeBack(handleBack);
 
@@ -103,11 +110,7 @@ export default function FactoryStockBaleList() {
 
   const { data: bales = [], isLoading } = useQuery<StockBale[]>({
     queryKey: companyQueryKey("/api/factory/bale-stock-list", selectedCompany?.id, articleCode, locationId),
-    queryFn: async () => {
-      const res = await fetch(`/api/factory/bale-stock-list?${queryParams}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load bales");
-      return res.json();
-    },
+    queryFn: () => fetchStockBales(queryParams),
     enabled: Boolean(selectedCompany?.id) && !!articleCode,
   });
 
@@ -249,7 +252,7 @@ export default function FactoryStockBaleList() {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
+          void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
           setWeightEditBale(null);
         }}
       />

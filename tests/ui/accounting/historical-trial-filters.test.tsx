@@ -34,7 +34,7 @@ const ACCOUNTS = [
 ];
 
 function table(scope: string) {
-  return <HistoricalTrialBalanceTable accounts={ACCOUNTS as never} scope={scope} />;
+  return <HistoricalTrialBalanceTable accounts={ACCOUNTS} scope={scope} />;
 }
 
 describe("historical trial balance column filters", () => {

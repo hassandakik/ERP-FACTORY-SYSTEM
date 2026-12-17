@@ -12,7 +12,7 @@ import { phase9VoucherSnapshotTx } from "./paymentSnapshot";
 
 /** The digest, with the voucher locked; null if it is not a Purchase voucher of this company with an order. */
 export async function phase9PurchaseSnapshotTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   companyId: number,
   voucherId: number
 ): Promise<string | null> {

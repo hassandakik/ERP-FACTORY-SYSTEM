@@ -99,13 +99,10 @@ export function registerOrderPricingRoutes(app: Express) {
                 // Priority 2: catalogue price via bale→product chain (baleId lookup)
                 // Priority 3: proforma price
                 const rawPrice =
-                  codeKey && cataloguePriceMap.has(codeKey)
-                    ? cataloguePriceMap.get(codeKey)!
-                    : bale.baleId && baleIdPriceMap.has(bale.baleId)
-                      ? baleIdPriceMap.get(bale.baleId)!
-                      : codeKey && proformaMap.has(codeKey)
-                        ? proformaMap.get(codeKey)!
-                        : null;
+                  (codeKey ? cataloguePriceMap.get(codeKey) : undefined) ??
+                  (bale.baleId ? baleIdPriceMap.get(bale.baleId) : undefined) ??
+                  (codeKey ? proformaMap.get(codeKey) : undefined) ??
+                  null;
                 // Skip if the price is 0 (not yet set) or already identical
                 const price = changedPrice(rawPrice, bale.priceUsed);
                 if (price) updates.push({ baleRowId: bale.id, price });
@@ -178,11 +175,9 @@ export function registerOrderPricingRoutes(app: Express) {
             for (const bale of orderBales) {
               const codeKey = bale.articleCode?.toLowerCase().trim();
               const rawPrice =
-                codeKey && catalogueProdMap.has(codeKey)
-                  ? catalogueProdMap.get(codeKey)!
-                  : bale.baleId && baleIdProdMap.has(bale.baleId)
-                    ? baleIdProdMap.get(bale.baleId)!
-                    : null;
+                (codeKey ? catalogueProdMap.get(codeKey) : undefined) ??
+                (bale.baleId ? baleIdProdMap.get(bale.baleId) : undefined) ??
+                null;
               const price = changedPrice(rawPrice, bale.priceUsed);
               if (price) updates.push({ baleRowId: bale.id, price });
             }

@@ -9,30 +9,34 @@
  * transfer legs and malformed amounts must be rejected rather than aggregated
  * into a clean-looking total.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadDatabaseAccountingConvergenceSnapshots } from "../server/services/accounting/databaseConvergenceAdapter";
 import { summarizeCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/canonicalStockTransferEvidence";
 import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
 
+type ReadTx = Parameters<typeof loadDatabaseAccountingConvergenceSnapshots>[0]["tx"];
+
 /** A read transaction whose select chain resolves to the supplied rows. */
-function selectTx(rows: Record<string, unknown>[]) {
+function selectTx(rows: Record<string, unknown>[]): ReadTx {
   const query: Record<string, unknown> = {};
   for (const stage of ["from", "innerJoin", "leftJoin", "where", "groupBy"]) {
     query[stage] = () => query;
   }
   query.then = (resolve: (value: Record<string, unknown>[]) => unknown) => Promise.resolve(rows).then(resolve);
-  return {
-    select: () => query,
-    execute: async () => ({ rows: [] }),
-  } as never;
+  const double: Pick<ReadTx, "select" | "execute"> = {
+    select: vi.fn().mockImplementation(() => query),
+    execute: vi.fn().mockImplementation(async () => ({ rows: [] })),
+  };
+  return double as ReadTx;
 }
 
 /** A transaction whose raw execute resolves to the supplied rows. */
-function executeTx(rows: Record<string, unknown>[]) {
-  return {
-    execute: async () => ({ rows }),
-    select: () => ({}) as never,
-  } as never;
+function executeTx(rows: Record<string, unknown>[]): ReadTx {
+  const double: Pick<ReadTx, "select" | "execute"> = {
+    execute: vi.fn().mockImplementation(async () => ({ rows })),
+    select: vi.fn().mockImplementation(() => ({})),
+  };
+  return double as ReadTx;
 }
 
 const accountingRow = {

@@ -60,8 +60,14 @@ function conditionSql<Field extends string>(
   }
   const cast = columns.kinds[field] === "number" ? "::numeric" : "::date";
   const value = typed(columns, field);
+  const { end } = condition;
+  if (condition.operator === "between") {
+    // A range without an upper bound (unvalidated input) matches nothing, as BETWEEN ... AND NULL would.
+    if (end === undefined) return "FALSE";
+    const low = `${bind(condition.value)}${cast}`;
+    return `${value} BETWEEN ${low} AND ${bind(end)}${cast}`;
+  }
   const first = `${bind(condition.value)}${cast}`;
-  if (condition.operator === "between") return `${value} BETWEEN ${first} AND ${bind(condition.end!)}${cast}`;
   const operators = { equals: "=", gte: ">=", lte: "<=", gt: ">", lt: "<" } as const;
   const operator = operators[condition.operator as keyof typeof operators];
   // Unvalidated operators (callers that skip the contract) match nothing rather than build bad SQL.

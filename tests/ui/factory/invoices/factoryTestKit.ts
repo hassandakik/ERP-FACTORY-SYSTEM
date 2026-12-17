@@ -1,6 +1,7 @@
 /**
  * Small helpers shared by the Factory invoice and customer page tests.
  */
+import { defined } from "@shared/defined";
 import { screen } from "@testing-library/react";
 import type { FakeApi } from "../../fakeApi";
 import type { RenderedPage } from "../../pageHarness";
@@ -25,7 +26,7 @@ export function serveFile(api: FakeApi, path: string, text: string, contentType:
         headers: { "Content-Type": contentType },
       });
     }
-    return inner!(input, init);
+    return defined(inner, "inner")(input, init);
   });
 }
 

@@ -141,7 +141,7 @@ describe("parent company posting scope", () => {
     );
 
     expect(error).toBeInstanceOf(ParentCompanyPostingScopeError);
-    expect((error as ParentCompanyPostingScopeError).status).toBe(403);
+    expect((error as InstanceType<typeof ParentCompanyPostingScopeError>).status).toBe(403);
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -155,7 +155,7 @@ describe("parent company posting scope", () => {
     );
 
     expect(error).toBeInstanceOf(ParentCompanyPostingScopeError);
-    expect((error as ParentCompanyPostingScopeError).status).toBe(403);
+    expect((error as InstanceType<typeof ParentCompanyPostingScopeError>).status).toBe(403);
     expect(run).not.toHaveBeenCalled();
   });
 

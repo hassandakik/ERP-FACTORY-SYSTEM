@@ -47,7 +47,7 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     },
     onSuccess: () => {
       setNewCatName("");
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Save failed", description: e.message, variant: "destructive" }),
   });
@@ -66,8 +66,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     },
     onSuccess: () => {
       setEditingId(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });
@@ -84,9 +84,9 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     },
     onSuccess: () => {
       setDeletingId(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
   });
@@ -104,8 +104,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
     },
     onError: (e: ClientErrorLike) => toast({ title: "Update failed", description: e.message, variant: "destructive" }),
   });

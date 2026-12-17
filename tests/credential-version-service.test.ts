@@ -1,11 +1,28 @@
-import { describe, expect, it, vi } from "vitest";
+import type { Session } from "express-session";
+import { describe, expect, it, vi, type Mock } from "vitest";
+import type { Database, DatabasePool } from "../server/db";
 import { decideSessionSecurity } from "../server/services/security/sessionSecurityPolicy";
 import {
+  type CredentialVersionSession,
   hydrateActiveCredentialVersion,
   revokeUserCompanySessions,
   revokeUserSessions,
 } from "../server/services/security/credentialVersionService";
 import { advanceCurrentSessionAfterPasswordChange } from "../server/services/security/userPasswordChangeService";
+
+type PasswordChangeSession = Session & {
+  credentialVersion?: number;
+  activeCredentialVersion?: number;
+  credentialVersionCheckedAt?: number;
+  passwordConfirmedAt?: number;
+};
+
+/** A pool double whose query is the given mock. */
+function poolWith(query: Mock<() => Promise<{ rowCount: number }>>): DatabasePool {
+  const pool: Partial<DatabasePool> = {};
+  Object.assign(pool, { query });
+  return pool as DatabasePool;
+}
 
 function selectDb(version: number) {
   const execute = vi.fn(async () => undefined);
@@ -13,13 +30,15 @@ function selectDb(version: number) {
   const where = vi.fn(() => ({ limit }));
   const from = vi.fn(() => ({ where }));
   const select = vi.fn(() => ({ from }));
-  return { db: { execute, select }, execute, select, from, where, limit };
+  const db: Partial<Database> = {};
+  Object.assign(db, { execute, select });
+  return { db: db as Database, execute, select, from, where, limit };
 }
 
 describe("credential version lifecycle", () => {
   it("hydrates a legacy session once from the persistent version", async () => {
     const { db } = selectDb(4);
-    const session: any = { userId: "user-1" };
+    const session: CredentialVersionSession = { userId: "user-1" };
 
     await expect(hydrateActiveCredentialVersion(db, session, { now: 1000 })).resolves.toBe(4);
     expect(session.credentialVersion).toBe(4);
@@ -29,7 +48,7 @@ describe("credential version lifecycle", () => {
 
   it("uses the bounded cache before refreshing persistence", async () => {
     const { db, select } = selectDb(7);
-    const session: any = {
+    const session: CredentialVersionSession = {
       userId: "user-2",
       credentialVersion: 7,
       activeCredentialVersion: 7,
@@ -62,13 +81,13 @@ describe("credential version lifecycle", () => {
 
   it("revokes every session for a rotated user", async () => {
     const query = vi.fn(async () => ({ rowCount: 2 }));
-    await revokeUserSessions({ query }, "user-4");
+    await revokeUserSessions(poolWith(query), "user-4");
     expect(query).toHaveBeenCalledWith(`DELETE FROM session WHERE sess->>'userId' = $1`, ["user-4"]);
   });
 
   it("can preserve the current session while revoking the others", async () => {
     const query = vi.fn(async () => ({ rowCount: 1 }));
-    await revokeUserSessions({ query }, "user-5", "sid-current");
+    await revokeUserSessions(poolWith(query), "user-5", "sid-current");
     expect(query).toHaveBeenCalledWith(`DELETE FROM session WHERE sess->>'userId' = $1 AND sid <> $2`, [
       "user-5",
       "sid-current",
@@ -77,7 +96,7 @@ describe("credential version lifecycle", () => {
 
   it("revokes only sessions operating in the affected company", async () => {
     const query = vi.fn(async () => ({ rowCount: 1 }));
-    await revokeUserCompanySessions({ query }, "user-6", 42);
+    await revokeUserCompanySessions(poolWith(query), "user-6", 42);
     expect(query).toHaveBeenCalledWith(
       `DELETE FROM session WHERE sess->>'userId' = $1 AND sess->>'currentCompanyId' = $2`,
       ["user-6", "42"]
@@ -85,12 +104,12 @@ describe("credential version lifecycle", () => {
   });
 
   it("advances the verified current session after a self-service password change", () => {
-    const session: any = {
+    const session = {
       credentialVersion: 2,
       activeCredentialVersion: 2,
       credentialVersionCheckedAt: 500,
       passwordConfirmedAt: 400,
-    };
+    } as PasswordChangeSession;
 
     advanceCurrentSessionAfterPasswordChange(session, 3, 1000);
 

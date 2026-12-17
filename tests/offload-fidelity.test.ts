@@ -30,6 +30,7 @@ import { reconcilePerpetualInventory } from "../server/services/accounting/perpe
 import { companyStockValuation } from "../server/services/inventory/stock-valuation/stockValuation";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w11off";
 const day = (offset: number) => {
@@ -71,7 +72,11 @@ async function stock(stockItemId: number) {
 
 async function inventoryDifference(asOf = today) {
   const reconciliation = await reconcilePerpetualInventory(db, ctx.companyId, asOf);
-  const line = (code: string) => reconciliation.lines.find((candidate) => candidate.accountCode === code)!;
+  const line = (code: string) =>
+    defined(
+      reconciliation.lines.find((candidate) => candidate.accountCode === code),
+      "lines.find(...)"
+    );
   return {
     inventory: line("INVENTORY"),
     goodsInTransit: line("GOODS_IN_TRANSIT"),
@@ -256,7 +261,7 @@ describe("offload fidelity under perpetual inventory", () => {
 
   it("re-prices a charge after a partial sale: on-hand share to inventory, sold share to COGS", async () => {
     await sell(itemB, 10); // 14 B left
-    const before = await stock(itemB);
+    const before = defined(await stock(itemB), "before");
     const { rows: duty } = await pool.query(
       `SELECT id, voucher_date::text AS voucher_date FROM vouchers
         WHERE company_id = $1 AND voucher_number LIKE $2 AND deleted_at IS NULL`,
@@ -283,7 +288,7 @@ describe("offload fidelity under perpetual inventory", () => {
     // +30.00 over 30 bales: A +10.00 (5 of its 10 still on hand: +5.00),
     // B +20.00 (14 of its 20 on hand: +14.00).
     expect(await stock(itemA)).toEqual(["5.000", "45.00"]);
-    expect(await stock(itemB)).toEqual(["14.000", (Number(before![1]) + 14).toFixed(2)]);
+    expect(await stock(itemB)).toEqual(["14.000", (Number(before[1]) + 14).toFixed(2)]);
     expect(await journalLines(`STOCK-IN-${c1.containerId}`)).toEqual([
       ["COGS", "11.00", "0.00"],
       ["DUTIES", "0.00", "60.00"],

@@ -8,6 +8,7 @@
  * credential whitespace normalisation, the 401 fallback to the POS instance,
  * and provider failures.
  */
+import type { RequestHandler } from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const wa = vi.hoisted(() => ({
@@ -26,9 +27,9 @@ const IMAGE = `data:image/png;base64,${Buffer.from("png").toString("base64")}`;
 const tag = `frw${Date.now().toString(36)}`;
 let companyId = 0;
 let saved: Record<string, unknown> | undefined;
-const passThrough = (_req: unknown, _res: unknown, next?: () => unknown) => next?.();
+const passThrough: RequestHandler = (_req, _res, next) => next();
 const { app, call } = createFakeRouteApp(() => ({ companyId, today: "2026-03-01" }));
-registerFactoryMixBatchWhatsappRoutes(app, passThrough as never, db);
+registerFactoryMixBatchWhatsappRoutes(app, passThrough, db);
 
 const send = (body: Record<string, unknown>, session: Record<string, unknown> = {}) => call(ROUTE, { body, session });
 

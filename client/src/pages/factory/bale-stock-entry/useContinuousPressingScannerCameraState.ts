@@ -113,21 +113,7 @@ export function useContinuousPressingScannerCameraState(
 
   // Audio is initialized as part of an explicit user gesture; browsers that
   // prohibit audio, especially iOS, degrade to the visible feedback.
-  const unlockAudio = () => {
-    if (audioRef.current) {
-      void audioRef.current.resume().catch(() => {});
-      return;
-    }
-    try {
-      const Ctor = window.AudioContext ?? (window as WebkitAudio).webkitAudioContext;
-      if (!Ctor) return;
-      const context = new Ctor();
-      audioRef.current = context;
-      void context.resume().catch(() => {});
-    } catch {
-      /* Visual feedback remains available. */
-    }
-  };
+  const unlockAudio = buildUnlockAudio(audioRef);
   const feedback = useCallback((kind: PressingScanOutcome["kind"]) => {
     const frequency = kind === "confirmed" ? 880 : kind === "duplicate" || kind === "rejected" ? 240 : 530;
     const context = audioRef.current;
@@ -160,7 +146,9 @@ export function useContinuousPressingScannerCameraState(
   useEffect(
     () => () => {
       // Closing the tab or unmounting must not leave an AudioContext running.
-      void audioRef.current?.close().catch(() => {});
+      void audioRef.current?.close().catch(() => {
+        // The context may already be closed; nothing else holds it after unmount.
+      });
       audioRef.current = null;
     },
     []
@@ -261,5 +249,27 @@ export function useContinuousPressingScannerCameraState(
     running,
     unlockAudio,
     handleRead,
+  };
+}
+
+function buildUnlockAudio(audioRef: React.RefObject<AudioContextLike | null>) {
+  return () => {
+    if (audioRef.current) {
+      void audioRef.current.resume().catch(() => {
+        // Audio refused: scanning falls back to visible feedback.
+      });
+      return;
+    }
+    try {
+      const Ctor = window.AudioContext ?? (window as WebkitAudio).webkitAudioContext;
+      if (!Ctor) return;
+      const context = new Ctor();
+      audioRef.current = context;
+      void context.resume().catch(() => {
+        // Audio refused: scanning falls back to visible feedback.
+      });
+    } catch {
+      /* Visual feedback remains available. */
+    }
   };
 }

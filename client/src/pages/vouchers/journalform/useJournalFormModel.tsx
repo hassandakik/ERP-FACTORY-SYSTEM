@@ -289,7 +289,7 @@ function useJournalFormRowActions({
       const voucherDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : new Date();
       journalForm.reset({ ...emptyJournal(), ...draft, voucherDate });
     }
-    discardJournalDraft();
+    void discardJournalDraft();
   };
   return { handleAccountCreated, handleJournalKeyDown, handleOpenCreateAccountModal, restoreJournalDraft };
 }

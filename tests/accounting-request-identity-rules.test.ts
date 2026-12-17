@@ -80,7 +80,7 @@ describe("isProtectedAccountingRequest", () => {
     expect(rules.isProtectedAccountingRequest(method, url, data)).toBe(true);
   });
 
-  it.each([
+  it.each<[string, string, unknown, string]>([
     ["GET", "/api/vouchers/journal", journal, "a read"],
     ["PUT", "/api/vouchers/journal", journal, "another verb"],
     ["POST", "/api/vouchers/journal", { ...journal, optional: true }, "an optional journal"],

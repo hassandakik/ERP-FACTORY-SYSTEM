@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FiscalCloseReviewCardSectionContent, useFiscalCloseReviewState } from "./FiscalCloseReviewCardSectionContent";
+import { voidAsync } from "@/lib/voidAsync";
 export { useFiscalCloseReviewState } from "./FiscalCloseReviewCardSectionContent";
 
 export function FiscalCloseReviewCardSection({
@@ -57,7 +58,11 @@ export function FiscalCloseReviewCardSection({
           date periods that are still open, review only; a close cannot include today.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" disabled={!canQuery || readiness.isFetching} onClick={() => readiness.refetch()}>
+          <Button
+            variant="outline"
+            disabled={!canQuery || readiness.isFetching}
+            onClick={voidAsync(() => readiness.refetch())}
+          >
             Refresh financial evidence
           </Button>
           <span className="text-xs text-muted-foreground">

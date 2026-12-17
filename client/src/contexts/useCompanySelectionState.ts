@@ -1,15 +1,13 @@
 // Extracted from ./CompanyContext.tsx
+import { defined } from "@shared/defined";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
-import {
-  cancelCompanySessionQueries,
-  isCompanySessionQueryKey,
-  removeCompanySessionQueries,
-} from "@/lib/companyQueryScope";
+import { cancelCompanySessionQueries, removeCompanySessionQueries } from "@/lib/companyQueryScope";
+import { refetchAuthenticatedUser, refetchCompanySessionQueries } from "./companySessionRefetch";
 import { createCompanySwitchQueue, type CompanySwitchQueue } from "@/lib/companySwitchQueue";
 import { publishCompanySessionCommit } from "@/lib/companySessionSync";
 import { announceCompanyWorkspaceTransition } from "@/lib/companyWorkspaceEvents";
@@ -162,22 +160,25 @@ export function useCompanySelectionState() {
   const companiesRef = useRef(companies);
   companiesRef.current = companies;
 
-  const commitCompanySelection = useCallback((company: Company, options: CompanyCommitOptions) => {
-    const previousCompany = selectedCompanyRef.current;
-    activateCompanyCacheScope(company.id);
-    if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
-    setAppTimezone(null);
-    lastSyncedCompanyId.current = options.serverSynced ? company.id : null;
-    selectedCompanyRef.current = company;
-    setSelectedCompany(company);
-    if (options.persist !== false) localStorage.setItem("selectedCompanyId", company.id.toString());
-    // Do not carry the previous company's document/detail URL into Retail.
-    // Do this only on a real company change, not initial boot or a deep link.
-    if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
-      navigate(retailWorkspaceLandingPath(company.role), { replace: true });
-    }
-    if (options.prefetch) prefetchReferenceData(company.id, company.role);
-  }, [navigate]);
+  const commitCompanySelection = useCallback(
+    (company: Company, options: CompanyCommitOptions) => {
+      const previousCompany = selectedCompanyRef.current;
+      activateCompanyCacheScope(company.id);
+      if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
+      setAppTimezone(null);
+      lastSyncedCompanyId.current = options.serverSynced ? company.id : null;
+      selectedCompanyRef.current = company;
+      setSelectedCompany(company);
+      if (options.persist !== false) localStorage.setItem("selectedCompanyId", company.id.toString());
+      // Do not carry the previous company's document/detail URL into Retail.
+      // Do this only on a real company change, not initial boot or a deep link.
+      if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
+        navigate(retailWorkspaceLandingPath(company.role), { replace: true });
+      }
+      if (options.prefetch) prefetchReferenceData(company.id, company.role);
+    },
+    [navigate]
+  );
 
   /**
    * Adopts the company the server session already points at.
@@ -233,13 +234,7 @@ export function useCompanySelectionState() {
         // after the server session changes so realtime events follow this company.
         refreshRealtimeSessionScope();
 
-        if (isInitialActivation) {
-          void queryClient.invalidateQueries({
-            queryKey: [API.auth.me.path],
-            exact: true,
-            refetchType: "active",
-          });
-        }
+        if (isInitialActivation) refetchAuthenticatedUser();
 
         return true;
       } finally {
@@ -248,12 +243,7 @@ export function useCompanySelectionState() {
         resumeCompanyCacheScope();
         // Do not start recovery reads until the old company's scope is
         // verified again. They would otherwise fail against transition mode.
-        if (refusedSwitch) {
-          void queryClient.invalidateQueries({
-            predicate: (query) => isCompanySessionQueryKey(query.queryKey),
-            refetchType: "active",
-          });
-        }
+        if (refusedSwitch) refetchCompanySessionQueries();
       }
     },
     [commitCompanySelection]
@@ -261,7 +251,7 @@ export function useCompanySelectionState() {
 
   const selectCompany = useCallback(
     (company: Company, options: CompanySelectionOptions = {}) =>
-      switchQueueRef.current!.enqueue(() => performCompanySelection(company, options)),
+      defined(switchQueueRef.current, "company switch queue").enqueue(() => performCompanySelection(company, options)),
     [performCompanySelection]
   );
 

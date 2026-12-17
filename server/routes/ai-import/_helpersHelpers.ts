@@ -1,5 +1,5 @@
 // Extracted from ./_helpers.ts
-import { db } from "../../db";
+import type { DatabaseOrTransaction } from "../../db";
 import { logAudit } from "../helpers/_helpers";
 import { stockItems, customers, suppliers } from "@shared/schema";
 import { type MappedCustomer, type MappedStockItem, type MappedSupplier } from "./_helpersValidateStockItemRows";
@@ -10,7 +10,7 @@ export async function postRows(
   username: string,
   importType: string,
   rows: { id: number; mappedData: unknown }[],
-  tx: typeof db
+  tx: DatabaseOrTransaction
 ): Promise<{ rowId: number; recordType: string; recordId: number }[]> {
   switch (importType) {
     case "stock_items":
@@ -30,7 +30,7 @@ export async function postStockItemRows(
   userId: string,
   username: string,
   rows: { id: number; mappedData: unknown }[],
-  tx: typeof db
+  tx: DatabaseOrTransaction
 ) {
   const results: { rowId: number; recordType: string; recordId: number }[] = [];
   for (const row of rows) {
@@ -76,7 +76,7 @@ export async function postCustomerRows(
   userId: string,
   username: string,
   rows: { id: number; mappedData: unknown }[],
-  tx: typeof db
+  tx: DatabaseOrTransaction
 ) {
   const results: { rowId: number; recordType: string; recordId: number }[] = [];
   for (const row of rows) {
@@ -120,7 +120,7 @@ export async function postSupplierRows(
   userId: string,
   username: string,
   rows: { id: number; mappedData: unknown }[],
-  tx: typeof db
+  tx: DatabaseOrTransaction
 ) {
   const results: { rowId: number; recordType: string; recordId: number }[] = [];
   for (const row of rows) {

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { buildProductionTargetBonusReport } from "@shared/productionTargetBonusReporting";
@@ -40,12 +41,14 @@ describe("production bonus formatted Excel report", () => {
       "Bonus History",
       "Worker Statements",
     ]);
-    expect(book.getWorksheet("Bonus Overview")!.getRow(6).getCell(4).value).toBe(1);
-    const history = book.getWorksheet("Bonus History")!;
+    expect(defined(book.getWorksheet("Bonus Overview"), "Bonus Overview worksheet").getRow(6).getCell(4).value).toBe(1);
+    const history = defined(book.getWorksheet("Bonus History"), "Bonus History worksheet");
     expect(history.getRow(6).getCell(3).value).toBe("'=2+2");
     expect(history.getRow(6).getCell(10).value).toBe(1);
     expect(history.getRow(6).getCell(15).value).toBe(77);
-    expect(book.getWorksheet("Worker Statements")!.getRow(6).getCell(11).value).toBe(1);
+    expect(
+      defined(book.getWorksheet("Worker Statements"), "Worker Statements worksheet").getRow(6).getCell(11).value
+    ).toBe(1);
     const buffer = await book.xlsx.writeBuffer();
     expect(buffer.byteLength).toBeGreaterThan(1000);
   });
@@ -67,6 +70,6 @@ describe("production bonus formatted Excel report", () => {
     });
     const book = buildProductionBonusReportWorkbook(report, ExcelJS.Workbook);
     // Workbook totals are recomputed from source rows; injected summary ignored.
-    expect(book.getWorksheet("Bonus Overview")!.rowCount).toBeLessThan(8);
+    expect(defined(book.getWorksheet("Bonus Overview"), "Bonus Overview worksheet").rowCount).toBeLessThan(8);
   });
 });

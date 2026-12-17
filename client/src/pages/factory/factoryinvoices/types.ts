@@ -25,6 +25,7 @@ export interface CustomerOrder {
   subtotalBales: string;
   freightAmount: string;
   otherChargesTotal: string;
+  tripChargesTotal?: string;
   grandTotal: string;
   totalQtyBales: number;
   totalWeightKg: string;

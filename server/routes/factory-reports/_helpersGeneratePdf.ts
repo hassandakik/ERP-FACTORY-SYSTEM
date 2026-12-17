@@ -5,6 +5,15 @@ import fs from "fs";
 
 export const hmdLogo = path.join(process.cwd(), "server", "hmd-logo.png");
 
+/**
+ * What the supplier-usage report writers need from the HTTP response: a
+ * writable stream to pipe or end the file into, plus `setHeader`. An Express
+ * `Response` is one.
+ */
+export interface ReportDownloadResponse extends NodeJS.WritableStream {
+  setHeader(name: string, value: number | string | readonly string[]): unknown;
+}
+
 export function addPdfBranding(doc: PDFKit.PDFDocument) {
   if (fs.existsSync(hmdLogo)) {
     try {
@@ -56,7 +65,7 @@ export type SupplierUsageSummaryRow = {
 };
 
 export async function generatePdf(
-  res: import("express").Response,
+  res: ReportDownloadResponse,
   companyName: string,
   startDate: string,
   endDate: string,

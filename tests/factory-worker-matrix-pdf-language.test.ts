@@ -8,8 +8,19 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  pdf: vi.fn(async () => Buffer.from("%PDF")),
-  send: vi.fn(async () => ({ success: true })),
+  pdf: vi.fn(
+    async (
+      _groups: Array<{ bales: Array<{ productName: string }> }>,
+      _date: string,
+      _companyName: string,
+      _language: string
+    ) => Buffer.from("%PDF")
+  ),
+  send: vi.fn(
+    async (_chatId: string, _fileBuffer: Buffer, _fileName: string, _caption: string, _mimeType?: string) => ({
+      success: true,
+    })
+  ),
 }));
 vi.mock("../server/lib/workerBalesBilingualPdfGenerator", () => ({ generateBilingualWorkerBalesPdf: h.pdf }));
 vi.mock("../server/services/whatsappService", async (importOriginal) => ({
@@ -19,6 +30,7 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
 
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeTestServer } from "./setup";
+import { defined } from "@shared/defined";
 
 const DATE = "2026-11-03";
 const SEND = "/api/factory/bales/send-worker-pdf-whatsapp";
@@ -57,17 +69,17 @@ describe("Worker Matrix PDF language", () => {
       );
 
       const names = () =>
-        (h.pdf.mock.calls.at(-1)![0] as Array<{ bales: Array<{ productName: string }> }>)
+        defined(h.pdf.mock.calls.at(-1), "h.pdf.mock.calls .at(-1)")[0]
           .flatMap((group) => group.bales.map((entry) => entry.productName))
           .sort();
 
       const arabic = await world.agent.post(SEND).send({ date: DATE, lang: "ar" });
       expect(arabic.status, arabic.text).toBe(200);
       expect(arabic.body.language).toBe("ar");
-      expect(h.pdf.mock.calls.at(-1)![3]).toBe("ar");
+      expect(defined(h.pdf.mock.calls.at(-1), "h.pdf.mock.calls.at(-1)")[3]).toBe("ar");
       // Snapshot Arabic first; a bale with no Arabic anywhere falls back to English.
       expect(names()).toEqual(["Jeans", "قمصان (مجمدة)"]);
-      const [chatId, , fileName, caption] = h.send.mock.calls.at(-1)!;
+      const [chatId, , fileName, caption] = defined(h.send.mock.calls.at(-1), "h.send.mock.calls.at(-1)");
       expect(chatId).toBe("group@g.us");
       expect(fileName).toMatch(/ AR\.pdf$/);
       expect(caption).toContain("تقرير بالات العمال");
@@ -75,7 +87,7 @@ describe("Worker Matrix PDF language", () => {
       const english = await world.agent.post(SEND).send({ date: DATE });
       expect(english.status, english.text).toBe(200);
       expect(names()).toEqual(["Jeans", "Shirts (frozen)"]);
-      expect(h.send.mock.calls.at(-1)![2]).toMatch(/ EN\.pdf$/);
+      expect(defined(h.send.mock.calls.at(-1), "h.send.mock.calls.at(-1)")[2]).toMatch(/ EN\.pdf$/);
 
       const empty = await world.agent.post(SEND).send({ date: "2026-11-04", lang: "ar" });
       expect(empty.status).toBe(404);

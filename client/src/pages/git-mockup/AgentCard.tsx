@@ -9,6 +9,7 @@ import { useAgentCardState } from "./useAgentCardState";
 import { AgentCardSection, AgentCardStats } from "./AgentCardSection";
 import { AgentCardNote } from "./AgentCardNote";
 import { ReplacePrepaidContainerDialog } from "./ReplacePrepaidContainerDialog";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function AgentCard(props: { agent: AgentDutySummary; companyId: number; waGroupChatId?: string }) {
   const {
@@ -83,7 +84,7 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={sendToWhatsApp}
+              onClick={voidAsync(sendToWhatsApp)}
               disabled={waSending}
               title={`Send ${agentName} balance to WhatsApp`}
               data-testid={`button-wa-send-${agentName}`}

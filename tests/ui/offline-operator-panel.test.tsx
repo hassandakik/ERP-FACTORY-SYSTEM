@@ -12,7 +12,7 @@ function CompanyScope({ children }: { children: ReactNode }) {
   const value = {
     selectedCompany: { id: companyScope.id, role: companyScope.role },
     isSyncingCompany: companyScope.switching,
-  } as unknown as ContextType<typeof CompanyContext>;
+  } as ContextType<typeof CompanyContext>;
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 

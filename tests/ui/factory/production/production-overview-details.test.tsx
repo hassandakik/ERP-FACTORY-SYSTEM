@@ -3,12 +3,13 @@
  * the mix batch table and its read-only batch dialog, the Excel export of
  * both (only the file save mocked), hidden costs, and the access states.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
+import { screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
 import { respond } from "../../pageHarness";
-import { REPORT, openOverview } from "./productionOverviewFixtures";
+import { REPORT,openOverview } from "./productionOverviewFixtures";
 
 const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob: mocks.downloadBlob }));
@@ -34,6 +35,7 @@ describe("Production breakdown", () => {
     expect(card).toHaveTextContent("Totals342,900.5 kg$4,200");
     await page.user.click(within(summer).getByRole("button", { name: /Summer/ }));
     const row = within(summer).getByTestId("row-product-SUM-A");
+    expect(within(summer).getByText("Selling / Bale")).toBeInTheDocument();
     expect(
       within(row)
         .getAllByRole("cell")
@@ -100,13 +102,15 @@ describe("Production overview export", () => {
     const book = await readFromBuffer(await blob.arrayBuffer());
     const rows = (sheetName: string) => {
       const out: unknown[][] = [];
-      book.getWorksheet(sheetName)!.eachRow((row) => out.push((row.values as unknown[]).slice(1)));
+      defined(book.getWorksheet(sheetName), "book.getWorksheet(sheetName)").eachRow((row) =>
+        out.push((row.values as unknown[]).slice(1))
+      );
       return out;
     };
     const products = rows("Products");
     const header = products.findIndex((row) => row[0] === "Category");
     expect(products.slice(header, header + 4)).toEqual([
-      ["Category", "Article Code", "Product", "Qty", "Weight (kg)", "Cost / Bale", "Value"],
+      ["Category", "Article Code", "Product", "Qty", "Weight (kg)", "Selling / Bale", "Value"],
       ["Summer", "SUM-A", "Summer Mix A", 20, 1800, 120, 2400],
       ["Winter", "WIN-B", "Winter Coats", 10, 900, 150, 1500],
       ["Wipers & Garbage", "WIP-1", "Cotton Wipers", 3, 150, 100, 300],

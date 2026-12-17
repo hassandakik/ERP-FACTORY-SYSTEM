@@ -22,8 +22,15 @@ const eur70 = group("eur-70", "RECEIPT", "EUR", 70);
 const usd60 = group("usd-60", "PAYMENT", "USD", 60);
 const fillers = Array.from({ length: 98 }, (_, index) => group(`f-${index}`, `TYPE_${index}`, "USD", 0));
 
+/** What the table reads; an unset status filter is the empty string. */
+type TableModel = Partial<Omit<FactoryDaybookModel, "filteredEntries" | "periodFilter" | "statusFilter">> & {
+  filteredEntries: object[];
+  periodFilter: Pick<FactoryDaybookModel["periodFilter"], "fromDate" | "toDate">;
+  statusFilter: string;
+};
+
 function model(rows: CondensedRow[], showAmounts = true, txTypeFilter = ""): FactoryDaybookModel {
-  return {
+  const state: TableModel = {
     isLoading: false,
     isError: false,
     error: null,
@@ -40,8 +47,8 @@ function model(rows: CondensedRow[], showAmounts = true, txTypeFilter = ""): Fac
     clearFilters: vi.fn(),
     expandedRowKey: null,
     setExpandedRowKey: vi.fn(),
-    getEntriesForCondensedRow: () => [],
-  } as unknown as FactoryDaybookModel;
+  };
+  return state as FactoryDaybookModel;
 }
 
 describe("Factory Daybook date currency totals", () => {

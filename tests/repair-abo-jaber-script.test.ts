@@ -14,6 +14,7 @@ import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toMoney } from "../server/lib/money";
 import { REVIEWED_IMPORT_PAYABLES } from "../scripts/reclassify-factory-import-payables-20261015";
+import { defined } from "@shared/defined";
 
 interface PostedLine {
   factorySupplierId?: number;
@@ -107,14 +108,17 @@ const tx = {
       return { rows: [{ eur: eur.plus(state.balanceShift).toFixed(2), usd: usd.toFixed(2) }] };
     }
     if (/FROM factory_containers/.test(text)) {
-      const row = byContainer.get(Number(params[1]))!;
+      const row = defined(byContainer.get(Number(params[1])), "row");
       return { rows: [{ id: row.container, supplier_id: row.currentSupplier, deleted_at: null, company_id: 12 }] };
     }
     if (/FROM factory_suppliers/.test(text)) {
       return { rows: [{ id: Number(params[1]), parent_id: 43, company_id: 12 }] };
     }
     if (/AND e\.id=/.test(text)) {
-      const row = rows.find((candidate) => candidate.originalVoucher === Number(params[1]))!;
+      const row = defined(
+        rows.find((candidate) => candidate.originalVoucher === Number(params[1])),
+        "row"
+      );
       return {
         rows: [
           {
@@ -138,7 +142,7 @@ const tx = {
     if (/v\.voucher_number=/.test(text)) {
       const number = String(params[1]);
       const container = Number(number.split("-").at(-1));
-      const row = byContainer.get(container)!;
+      const row = defined(byContainer.get(container), "row");
       if (number.startsWith("FACTORY-PAYABLE-RECLASS-REV-")) {
         return { rows: journalLines(row.currentSupplier, JABER, row.eur, row.usd) };
       }
@@ -182,7 +186,7 @@ describe("ABO JABER one-time payee reattribution", () => {
     });
     expect(state.posted).toHaveLength(9);
     for (const voucher of state.posted) {
-      const row = byContainer.get(Number(voucher.voucherNumber.split("-").at(-1)))!;
+      const row = defined(byContainer.get(Number(voucher.voucherNumber.split("-").at(-1))), "row");
       expect(voucher.voucherNumber).toBe(`FACTORY-PAYABLE-RECLASS-JABER-20261015-${row.container}`);
       expect(voucher).toMatchObject({ companyId: 12, currency: "EUR", fxRateToUsd: "1.18" });
       expect(

@@ -32,8 +32,25 @@ import {
 const PREFIX = "spmigcov_p2sales";
 let pair: SpMigrationPair;
 const ids: Record<string, number> = {};
-const { call } = captureRouteHandlers((app) => registerSpMigrationPhase2Routes(app));
-const importSales = (body: Record<string, unknown>) => call("POST /api/sp/migration/gc-sales-readonly", { body });
+const { call: callRoute } = captureRouteHandlers((app) => registerSpMigrationPhase2Routes(app));
+
+interface MessageBody {
+  message: string;
+}
+interface SalesRunBody extends MessageBody {
+  runId: string;
+  reconciliation: unknown;
+  suspenseReview: { count: number };
+  warnings: unknown;
+}
+
+/** Calls a captured route; `T` describes the JSON body this test reads. */
+async function call<T = MessageBody>(route: string, req?: Record<string, unknown>) {
+  const result = await callRoute(route, req);
+  return { status: result.status, body: result.body as T };
+}
+const importSales = (body: Record<string, unknown>) =>
+  call<SalesRunBody>("POST /api/sp/migration/gc-sales-readonly", { body });
 
 beforeAll(async () => {
   pair = await createSpMigrationPair(PREFIX);
@@ -180,7 +197,9 @@ describe("gc-sales-readonly copy", () => {
   });
 
   it("serves the suspense review for the pair", async () => {
-    const review = await call("GET /api/sp/migration/gc-suspense-review", { query: pairBody(pair) });
+    const review = await call<{ count: number; items: unknown[] }>("GET /api/sp/migration/gc-suspense-review", {
+      query: pairBody(pair),
+    });
     expect(review.status).toBe(200);
     expect(review.body.count).toBe(1);
     expect(review.body.items[0]).toMatchObject({

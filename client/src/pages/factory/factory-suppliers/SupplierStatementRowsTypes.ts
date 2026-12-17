@@ -1,8 +1,11 @@
 // Extracted from ./SupplierStatementRows.tsx
 import { StatementResponse, type StatementDisplayRow } from "./factorySupplierTypes";
 
+/** The statement fields the ledger reads: the supplier name for its export header. */
+export type SupplierStatementLedgerData = { supplier: Pick<StatementResponse["supplier"], "name"> };
+
 export interface SupplierStatementRowsProps {
-  statementData: StatementResponse;
+  statementData: SupplierStatementLedgerData;
   primaryCc: string;
   sfTotalPurchases: number;
   sfTotalPayments: number;

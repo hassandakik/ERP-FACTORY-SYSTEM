@@ -8,6 +8,7 @@ import { DailyScanSection } from "./DailyScanSection";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { DailyScanContent } from "./DailyScanContent";
 import { DailyScanFeedback } from "./DailyScanFeedback";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function DailyScan() {
   const {
@@ -62,7 +63,7 @@ export default function DailyScan() {
           ref={scanRef}
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleScan()}
+          onKeyDown={voidAsync((e) => e.key === "Enter" && handleScan())}
           placeholder="Scan bale ref code / barcode…"
           className="daily-scan-input font-mono"
           data-testid="input-daily-scan-ref"

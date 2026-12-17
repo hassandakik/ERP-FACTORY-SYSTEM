@@ -149,6 +149,18 @@ vi.mock("../server/services/accounting/voucher-retirement/voucherRetirement", ()
 }));
 
 import { applyPostOffloadChargeMutation } from "../server/services/factory/post-offload-charge/apply";
+import type { DbTransaction } from "../server/db";
+
+/** The transaction members the charge mutation calls (the rest of the work is mocked). */
+interface ChargeTxDouble {
+  execute?(query: unknown): unknown;
+  select?(fields?: unknown): unknown;
+  insert?(table: unknown): unknown;
+  update?(table: unknown): unknown;
+  delete?(table: unknown): unknown;
+}
+const txDouble: ChargeTxDouble = harness.tx;
+const dbTx = txDouble as DbTransaction;
 
 const container = {
   id: 9,
@@ -197,14 +209,14 @@ describe("post-offload charge mutation positive paths", () => {
   it("fails closed before changing costing when no ledger destination exists", async () => {
     harness.selectResults.push([container]);
     await expect(
-      applyPostOffloadChargeMutation(harness.tx, {
+      applyPostOffloadChargeMutation(dbTx, {
         action: "CREATE",
         companyId: 4,
         containerId: 9,
         txDate: "2026-08-11",
         chargeData: { ...chargeData, ledgerAccountId: null, supplierId: null },
         accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 0 },
-      } as never)
+      })
     ).rejects.toThrow(/requires exactly one/);
     expect(harness.insertedValues).toHaveLength(0);
     expect(harness.updatedValues).toHaveLength(0);
@@ -214,14 +226,14 @@ describe("post-offload charge mutation positive paths", () => {
   it("rejects cross-company ledger posting before writing a charge", async () => {
     harness.selectResults.push([container]);
     await expect(
-      applyPostOffloadChargeMutation(harness.tx, {
+      applyPostOffloadChargeMutation(dbTx, {
         action: "CREATE",
         companyId: 4,
         containerId: 9,
         txDate: "2026-08-11",
         chargeData,
         accountingCtx: { voucherCompanyId: 12, chargesPayableAcctId: 88 },
-      } as never)
+      })
     ).rejects.toThrow(/requires exactly one/);
     expect(harness.insertedValues).toHaveLength(0);
   });
@@ -232,7 +244,7 @@ describe("post-offload charge mutation positive paths", () => {
     harness.computeCorrectContainerCost.mockReturnValueOnce(oldCost).mockReturnValueOnce(newCost);
     harness.returningResults.push([{ id: 41, ...chargeData }]);
 
-    const result = await applyPostOffloadChargeMutation(harness.tx, {
+    const result = await applyPostOffloadChargeMutation(dbTx, {
       action: "CREATE",
       companyId: 4,
       containerId: 9,
@@ -240,7 +252,7 @@ describe("post-offload charge mutation positive paths", () => {
       userId: "user-7",
       chargeData,
       accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-    } as never);
+    });
 
     expect(result).toMatchObject({
       chargeId: 41,
@@ -307,7 +319,7 @@ describe("post-offload charge mutation positive paths", () => {
       .mockResolvedValueOnce([{ id: 41, amount: "60" }]);
     harness.computeCorrectContainerCost.mockReturnValueOnce(oldCost).mockReturnValueOnce(newCost);
 
-    const result = await applyPostOffloadChargeMutation(harness.tx, {
+    const result = await applyPostOffloadChargeMutation(dbTx, {
       action: "EDIT",
       companyId: 4,
       containerId: 9,
@@ -317,7 +329,7 @@ describe("post-offload charge mutation positive paths", () => {
       userId: "user-7",
       chargeData,
       accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-    } as never);
+    });
 
     expect(result).toMatchObject({ action: "EDIT", chargeId: 41, fullContainerValueDeltaUsd: "120.000000" });
     expect(harness.deletedTables).toContain(harness.tables.voucherEntries);
@@ -351,7 +363,7 @@ describe("post-offload charge mutation positive paths", () => {
     harness.selectResults.push([container], [existing]);
 
     await expect(
-      applyPostOffloadChargeMutation(harness.tx, {
+      applyPostOffloadChargeMutation(dbTx, {
         action: "EDIT",
         companyId: 4,
         containerId: 9,
@@ -361,7 +373,7 @@ describe("post-offload charge mutation positive paths", () => {
         userId: "user-7",
         chargeData: { ...chargeData, ledgerAccountId: null, supplierId: 66 },
         accountingCtx: { voucherCompanyId: 4, chargesPayableAcctId: 88 },
-      } as never)
+      })
     ).rejects.toThrow(/missing historical voucher\/daybook links/);
     expect(harness.cascadeContainerCostChange).not.toHaveBeenCalled();
     expect(harness.postFactoryVoucherTx).not.toHaveBeenCalled();
@@ -392,7 +404,7 @@ describe("post-offload charge mutation positive paths", () => {
     harness.computeCorrectContainerCost.mockReturnValueOnce(newCost).mockReturnValueOnce(oldCost);
     harness.writeDaybookEntry.mockResolvedValue({ id: 302 });
 
-    const result = await applyPostOffloadChargeMutation(harness.tx, {
+    const result = await applyPostOffloadChargeMutation(dbTx, {
       action: "UNDO",
       companyId: 4,
       containerId: 9,
@@ -400,7 +412,7 @@ describe("post-offload charge mutation positive paths", () => {
       expectedVersion: 3,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({
       action: "UNDO",
@@ -443,16 +455,16 @@ describe("post-offload charge mutation positive paths", () => {
     };
     harness.selectResults.push([container], [legacyCharge]);
 
-    const result = await applyPostOffloadChargeMutation(harness.tx, {
+    const result = await applyPostOffloadChargeMutation(dbTx, {
       action: "LEGACY_REBUILD",
       companyId: 4,
       containerId: 9,
       chargeId: 41,
       expectedVersion: 1,
-      legacyBaselineRate: "4.5",
+      legacyBaselineRate: 4.5,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({
       action: "LEGACY_REBUILD",
@@ -476,14 +488,14 @@ describe("post-offload charge mutation positive paths", () => {
   it("returns the persisted reversal for an already-undone retry without cascading again", async () => {
     harness.selectResults.push([container], [{ id: 41, deletedAt: new Date(), reversalDaybookEntryId: 302 }]);
 
-    const result = await applyPostOffloadChargeMutation(harness.tx, {
+    const result = await applyPostOffloadChargeMutation(dbTx, {
       action: "UNDO",
       companyId: 4,
       containerId: 9,
       chargeId: 41,
       txDate: "2026-08-11",
       userId: "user-7",
-    } as never);
+    });
 
     expect(result).toMatchObject({ action: "UNDO", alreadyUndone: true, reversalDaybookEntryId: 302 });
     expect(harness.cascadeContainerCostChange).not.toHaveBeenCalled();

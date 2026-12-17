@@ -3,6 +3,7 @@
  * toolbar (the same on desktop and phone) filters the complete company-scoped
  * rows. Grand totals, drill-down and the original exports keep every row.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
@@ -43,9 +44,7 @@ async function exportedRows(page: Page) {
   await page.user.click(screen.getByTestId("button-export-menu"));
   await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
   await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
-    { sheets: Array<{ rows: unknown[] }> },
-  ];
+  const [workbook] = defined(excel.exportOperationalWorkbook.mock.lastCall, "...portOperationalWorkbook.mock.lastCall");
   return workbook.sheets[0].rows;
 }
 

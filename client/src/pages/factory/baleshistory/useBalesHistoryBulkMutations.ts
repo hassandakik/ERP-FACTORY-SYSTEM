@@ -50,9 +50,9 @@ export function useBalesHistoryBulkMutations({
       return response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.mixBatches.path] });
       toast({ title: "Bales Removed", description: `${result.removed} bale(s) removed from stock` });
       setSelectedIds(new Set());
       setRemoveDialogOpen(false);
@@ -84,7 +84,7 @@ export function useBalesHistoryBulkMutations({
         title: "Names updated",
         description: `Updated ${data.updated} bale${data.updated !== 1 ? "s" : ""}, skipped ${data.skipped}.`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
     },
     onError: (err: Error) => {
       if (err?._handledGlobally) return;
@@ -114,8 +114,8 @@ export function useBalesHistoryBulkMutations({
         title: "Bales reimported",
         description: `Successfully reimported ${data.imported} bale(s) (${parseFloat(data.totalWeight).toFixed(1)} kg).`,
       });
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
     },
     onError: (err: Error) => {
       if (err?._handledGlobally) return;

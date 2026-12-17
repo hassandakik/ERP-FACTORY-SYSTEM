@@ -49,7 +49,7 @@ export { capturePhase9StockItemCreateTx } from "./stockOutboxHelpers2.ts";
 
 /** Record the committed movement in the SAME transaction; no-op off the LAN primary. */
 export async function capturePhase9StockAdjustTx(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   evidence: Phase9StockAdjustEvidence
 ): Promise<void> {
   const config = readFactoryEdgeConfiguration();

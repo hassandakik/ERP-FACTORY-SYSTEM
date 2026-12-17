@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pool } from "../server/db";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "ctplan4";
 const ARTICLE_A = "CTP4-A";
@@ -69,7 +70,7 @@ async function baleCodeFor(articleCode: string): Promise<string> {
 function containerSummary(summary: AssignmentSummary, containerId: number): AssignmentSummaryContainer {
   const container = summary.containers.find((entry) => entry.containerId === containerId);
   expect(container).toBeTruthy();
-  return container!;
+  return defined(container, "container");
 }
 
 beforeAll(async () => {
@@ -220,10 +221,10 @@ describe("Factory container planner phase 4 API", () => {
     }
 
     expect(summary).toBeTruthy();
-    expect(summary!.remainingTotal).toBe(0);
-    expect(summary!.assignedTotal).toBe(8);
-    expect(summary!.isPlanFullyAssigned).toBe(true);
-    expect(summary!.containers.every((container) => container.isFullyAssigned)).toBe(true);
+    expect(defined(summary, "summary").remainingTotal).toBe(0);
+    expect(defined(summary, "summary").assignedTotal).toBe(8);
+    expect(defined(summary, "summary").isPlanFullyAssigned).toBe(true);
+    expect(defined(summary, "summary").containers.every((container) => container.isFullyAssigned)).toBe(true);
 
     const bales = await agent.get(`/api/factory/v5/container-plans/${planId}/bales`);
     expect(bales.body.unassignedStock).toHaveLength(0);

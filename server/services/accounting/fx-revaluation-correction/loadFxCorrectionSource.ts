@@ -99,7 +99,9 @@ async function readSource(companyId: number, voucherId: number) {
 }
 
 export async function loadFxCorrectionSource(companyId: number, voucherId: number, date: string) {
-  if (!Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0) {
+  const hasInvalidIds = () =>
+    !Number.isSafeInteger(companyId) || companyId <= 0 || !Number.isSafeInteger(voucherId) || voucherId <= 0;
+  if (hasInvalidIds()) {
     throw new FxCorrectionError(400, "FX_CORRECTION_SCOPE_INVALID", "Invalid company or voucher.");
   }
   const targetDate = validDate(date);
@@ -133,12 +135,7 @@ export async function loadFxCorrectionSource(companyId: number, voucherId: numbe
     blockers.push("Source lines are not a valid protected FX journal.");
   }
   for (const entry of sourceFx) {
-    if (
-      !entry.transaction_debit_amount ||
-      !entry.transaction_credit_amount ||
-      new Decimal(entry.transaction_debit_amount).abs().gt(0) ||
-      new Decimal(entry.transaction_credit_amount).abs().gt(0)
-    ) {
+    if (hasMissingTransactionAmounts(entry)) {
       blockers.push("An original FX line has unverified native-currency amounts.");
     }
   }
@@ -171,4 +168,13 @@ export async function loadFxCorrectionSource(companyId: number, voucherId: numbe
     }
   }
   return { targetDate, source, originalEntries, originalDate, reversalDate, today, blockers, valuation, rates };
+}
+
+function hasMissingTransactionAmounts(entry: OriginalEntry) {
+  return (
+    !entry.transaction_debit_amount ||
+    !entry.transaction_credit_amount ||
+    new Decimal(entry.transaction_debit_amount).abs().gt(0) ||
+    new Decimal(entry.transaction_credit_amount).abs().gt(0)
+  );
 }

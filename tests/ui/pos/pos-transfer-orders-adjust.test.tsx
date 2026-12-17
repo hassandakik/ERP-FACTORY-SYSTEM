@@ -51,7 +51,7 @@ async function addExtra(page: RenderedPage, search: string) {
 
 describe("Adjusting a transfer order", () => {
   it("shows a loading state, then the order lines with their quantities", async () => {
-    let release: (value: unknown) => void = () => {};
+    let release: (value: unknown) => void = () => undefined;
     const page = openTransferOrders({
       api: (api) =>
         api.get(

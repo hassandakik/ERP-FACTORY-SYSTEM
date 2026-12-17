@@ -6,6 +6,7 @@
  * zero-downtime deploys don't leave zombie connections. The pool closes only
  * after in-flight requests drain (see registerGracefulShutdown).
  */
+import { execSync } from "node:child_process";
 import type { Server } from "node:http";
 import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
@@ -17,6 +18,7 @@ import { stopCompanyFxRateCacheRelay } from "../services/accounting/invalidateCo
 import { stopReadMicrocacheCoordinator } from "../routes/performance/readMicrocache";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
+import { voidAsync } from "@shared/voidAsync";
 
 export function listenWithRetry(server: Server, port: number, onListening: () => void): void {
   // Called only after migrations have completed (see startServer below).
@@ -33,7 +35,6 @@ export function listenWithRetry(server: Server, port: number, onListening: () =>
     if (err.code === "EADDRINUSE") {
       logger.warn(`Port ${port} in use — killing zombie process and retrying...`);
       try {
-        const { execSync } = require("child_process");
         execSync(`fuser -k ${port}/tcp`, { stdio: "ignore" });
       } catch {
         // Failure here is non-fatal and the surrounding flow continues deliberately.
@@ -125,6 +126,12 @@ export function registerGracefulShutdown(): void {
     await closeBackgroundWorkAndPool();
     process.exit(0);
   };
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
-  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on(
+    "SIGTERM",
+    voidAsync(() => shutdown("SIGTERM"))
+  );
+  process.on(
+    "SIGINT",
+    voidAsync(() => shutdown("SIGINT"))
+  );
 }

@@ -89,7 +89,7 @@ async function postFakeJournal(sameClient, entry) {
 }
 
 if (!url) {
-  test("PostgreSQL 17 integration requires explicit disposable test DB", { skip: true }, () => {});
+  test("PostgreSQL 17 integration requires explicit disposable test DB", { skip: true }, () => undefined);
 } else {
   test("phase8 schema + restricted cloud writer, ACK loss, rollback, sequence order, revocation", async () => {
     await maintenance.connect();

@@ -1,4 +1,5 @@
 // Extracted from ./CustomerLoading.tsx to keep that module under the source-size cap.
+import { defined } from "@shared/defined";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,7 +85,7 @@ export function useCustomerLoadingData() {
     queryKey: ["/api/factory/customer-loading/history", customerId, historyProduct?.id],
     queryFn: () =>
       readJson<HistoryResponse>(
-        `/api/factory/customer-loading/history?customerId=${encodeURIComponent(customerId)}&productId=${historyProduct!.id}`
+        `/api/factory/customer-loading/history?customerId=${encodeURIComponent(customerId)}&productId=${defined(historyProduct, "history product").id}`
       ),
     enabled: Boolean(customerId && historyProduct),
     staleTime: 30_000,

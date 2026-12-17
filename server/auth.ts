@@ -38,12 +38,9 @@ async function enforceCredentialAwareSession(
   options: { requireCompanyContext: boolean; requireRecentPasswordConfirmation?: boolean }
 ) {
   if (req.session.userId) {
-    await hydrateActiveCredentialVersion(
-      db,
-      req.session as unknown as Parameters<typeof hydrateActiveCredentialVersion>[1]
-    );
+    await hydrateActiveCredentialVersion(db, req.session as Parameters<typeof hydrateActiveCredentialVersion>[1]);
   }
-  return enforceRuntimeSession(req.session as unknown as Parameters<typeof enforceRuntimeSession>[0], options);
+  return enforceRuntimeSession(req.session as Parameters<typeof enforceRuntimeSession>[0], options);
 }
 
 export async function requireLogin(req: Request, res: Response, next: NextFunction) {
@@ -106,38 +103,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       daybookEditDays: req.session.daybookEditDays ?? 0,
       canAccessCustomers: req.session.canAccessCustomers ?? false,
       canDeleteRecords: req.session.canDeleteRecords ?? false,
-    } as unknown as {
-      id: string | undefined;
-      username: string | undefined;
-      role: string;
-      assignedLocationId: number | null;
-      posStation: number | null;
-      cashAccountId: number | null;
-      canSellNegativeStock: boolean;
-      posViewOnly: boolean;
-      daybookEditDays: number;
-      canAccessCustomers: boolean;
-      canDeleteRecords: boolean;
-    } & (
-      | ({
-          id: string;
-          active: boolean;
-          createdAt: Date;
-          username: string;
-          password: string;
-          chatbotEnabled: boolean;
-          hiddenErpCostFields: string[];
-        } & {
-          role?: string;
-          assignedLocationId?: number | null;
-          posStation?: number | null;
-          cashAccountId?: number | null;
-          canSellNegativeStock?: boolean;
-          daybookEditDays?: number;
-          canAccessCustomers?: boolean;
-        })
-      | undefined
-    );
+    } as NonNullable<Request["user"]>;
 
     next();
   } catch (error) {

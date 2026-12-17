@@ -6,6 +6,7 @@
  * boundary with the committed manifest; named policies are stubbed so only the
  * scope stage and permission keys decide.
  */
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Drizzle select chain stub that finds no rows. */
@@ -106,12 +107,15 @@ function request(
       userId: input.userId === undefined ? "user-1" : input.userId,
       currentCompanyId: input.currentCompanyId === undefined ? 10 : input.currentCompanyId,
       currentRole: input.currentRole ?? "Manager",
-    },
-  } as any;
+    } as Request["session"],
+  } as Request;
 }
 
-function responseDouble() {
-  const res: any = { statusCode: 200, body: undefined };
+type ResponseDouble = Response & { body: unknown; ended: Promise<void> };
+
+function responseDouble(): ResponseDouble {
+  const base: Partial<Response> = { statusCode: 200 };
+  const res: ResponseDouble = Object.assign(base as Response, { body: undefined as unknown, ended: Promise.resolve() });
   res.ended = new Promise<void>((resolve) => {
     res.status = vi.fn((statusCode: number) => {
       res.statusCode = statusCode;
@@ -126,14 +130,14 @@ function responseDouble() {
   return res;
 }
 
-const manifest = routeAccessManifestJson as unknown as RouteAccessManifest;
+const manifest = routeAccessManifestJson as RouteAccessManifest;
 const resolver = new RouteAccessResolver(manifest);
 const allowEveryPolicy = Object.fromEntries(
   ACCESS_POLICY_NAMES.map((name) => [name, (async () => true) as AccessPolicy])
 ) as Record<AccessPolicyName, AccessPolicy>;
 const boundary = createManifestAccessBoundary({ manifest, policies: allowEveryPolicy });
 
-async function runBoundary(req: any) {
+async function runBoundary(req: Request) {
   const res = responseDouble();
   let requestContext: unknown;
   let databaseContext: unknown;
@@ -444,10 +448,10 @@ describe("access boundary :companyId path parameter", () => {
 
   // The :companyId URL parameter is authorized by the boundary from the
   // matched route, so each case names a registered route that declares one.
-  async function runParam(req: any, raw: string) {
+  async function runParam(req: Request, raw: string) {
     if (req.path === "/api/vouchers") {
-      req.path = `/api/company-accounts/${raw}`;
-      req.originalUrl = req.path;
+      const path = `/api/company-accounts/${raw}`;
+      Object.assign(req, { path, originalUrl: path });
     }
     const { res, next } = await runBoundary(req);
     return { res, next };

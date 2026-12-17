@@ -17,7 +17,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { pool, type DbTransaction } from "../server/db";
+import { pool } from "../server/db";
 import { phase9JournalEditEnvelope, type Phase9JournalVoucherRef } from "../server/edge/journalEnvelope.mjs";
 import { phase9VoucherSnapshotTx } from "../server/edge/paymentSnapshot";
 import { capturePcJournalEditTx, pcJournalEditSnapshotTx } from "../server/routes/vouchers/journalPcCapture";
@@ -25,6 +25,7 @@ import { loadPcSyncPolicy } from "../server/offline/pcSync/tablePolicy.mjs";
 import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = `pcjedit_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -57,14 +58,12 @@ async function digest(voucherId: number): Promise<string> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const value = await phase9VoucherSnapshotTx(
-      drizzle(client, { schema }) as unknown as DbTransaction,
-      ctx.companyId,
-      voucherId,
-      ["Journal"]
+    const value = defined(
+      await phase9VoucherSnapshotTx(drizzle(client, { schema }), ctx.companyId, voucherId, ["Journal"]),
+      "value"
     );
     await client.query("ROLLBACK");
-    return value!;
+    return value;
   } finally {
     client.release();
   }
@@ -230,11 +229,11 @@ describe("PC offline journal edits: on the PC", () => {
     await admin.connect();
     await admin.query("DROP DATABASE IF EXISTS pcsync_local_journal_edit_test WITH (FORCE)");
     await admin.query("CREATE DATABASE pcsync_local_journal_edit_test");
-    const url = databaseUrlFor(process.env.DATABASE_URL!, "pcsync_local_journal_edit_test");
+    const url = databaseUrlFor(defined(process.env.DATABASE_URL, "DATABASE_URL"), "pcsync_local_journal_edit_test");
     applyMigrations(url);
     local = new Client({ connectionString: url, ssl: false });
     await local.connect();
-    await prepareLocalDatabase(local, loadPcSyncPolicy().redact);
+    await prepareLocalDatabase(local, defined(loadPcSyncPolicy().redact, "loadPcSyncPolicy().redact"));
     await local.query("INSERT INTO companies (id, code, name) VALUES (7, 'PC7', 'PC Company')");
   }, 120_000);
 
@@ -265,8 +264,7 @@ describe("PC offline journal edits: on the PC", () => {
     };
     process.env.OFFLINE_PC_LOCAL_MODE = "entry";
     try {
-      const expected = await pcDb.transaction(async (t) => {
-        const tx = t as unknown as DbTransaction;
+      const expected = await pcDb.transaction(async (tx) => {
         const seen = await pcJournalEditSnapshotTx(tx, 7, 501, null);
         await capturePcJournalEditTx(tx, {
           companyId: 7,
@@ -285,9 +283,9 @@ describe("PC offline journal edits: on the PC", () => {
         beforeSha256: expected,
         journal: { notes: "fixed", currency: "USD", optional: false, entries: [{ amount: "11" }, { amount: "11" }] },
       });
-      await expect(
-        pcDb.transaction((t) => pcJournalEditSnapshotTx(t as unknown as DbTransaction, 7, 501, { otherCompanyId: 9 }))
-      ).rejects.toThrow("OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED");
+      await expect(pcDb.transaction((t) => pcJournalEditSnapshotTx(t, 7, 501, { otherCompanyId: 9 }))).rejects.toThrow(
+        "OFFLINE_PC_LOCAL_CHANGE_NOT_SUPPORTED"
+      );
     } finally {
       delete process.env.OFFLINE_PC_LOCAL_MODE;
     }

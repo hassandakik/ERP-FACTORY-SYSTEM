@@ -6,6 +6,7 @@ import {
   trackingColumnKinds,
   trackingColumnValues,
 } from "../../shared/trackingColumnHeaders";
+import { defined } from "@shared/defined";
 
 const rows = [
   { containerNumber: "T2", trackingLocation: "PORT", supplierCode: "EG", numberPlate: null, eta: "2028-02-29" },
@@ -15,14 +16,40 @@ const rows = [
 
 describe("Tracking column headers", () => {
   it("allows all 20 displayed data fields but rejects undisplayed raw fields", () => {
-    expect(trackingColumnFields).toEqual(["container","supplier","company","shopName","eta","cost","freight","truck","location","borderDate","maxOffload","delayed","docs","docsSent","transporter","transportFee","agent","dutyFee","notes","blDocs"]);
-    expect(trackingColumnContract.parse('{"filters":{"transportFee":{"mode":"include","values":["0"]}}}')).not.toBeNull();
+    expect(trackingColumnFields).toEqual([
+      "container",
+      "supplier",
+      "company",
+      "shopName",
+      "eta",
+      "cost",
+      "freight",
+      "truck",
+      "location",
+      "borderDate",
+      "maxOffload",
+      "delayed",
+      "docs",
+      "docsSent",
+      "transporter",
+      "transportFee",
+      "agent",
+      "dutyFee",
+      "notes",
+      "blDocs",
+    ]);
+    expect(
+      trackingColumnContract.parse('{"filters":{"transportFee":{"mode":"include","values":["0"]}}}')
+    ).not.toBeNull();
     expect(trackingColumnContract.parse('{"filters":{},"sort":{"field":"grandTotal","direction":"desc"}}')).toBeNull();
   });
   it("combines headers, sorts truck identifiers naturally, and keeps blank values selectable", () => {
-    const state = trackingColumnContract.parse(
-      '{"filters":{"supplier":{"mode":"include","values":["EG"]},"location":{"mode":"exclude","values":["ROAD"]}},"sort":{"field":"container","direction":"desc"}}'
-    )!;
+    const state = defined(
+      trackingColumnContract.parse(
+        '{"filters":{"supplier":{"mode":"include","values":["EG"]},"location":{"mode":"exclude","values":["ROAD"]}},"sort":{"field":"container","direction":"desc"}}'
+      ),
+      "state"
+    );
     expect(applyLoadedColumnHeaders(rows, state, trackingColumnValues).map((row) => row.containerNumber)).toEqual([
       "T2",
     ]);
@@ -38,16 +65,19 @@ describe("Tracking column headers", () => {
 });
 
 it("supports typed ETA and text conditions, sorts ISO dates in descending order, and facets blanks", () => {
-  const state = trackingColumnContract.parse(
-    JSON.stringify({
-      filters: {},
-      conditions: {
-        supplier: { operator: "contains", value: "eg" },
-        eta: { operator: "between", value: "2028-02-29", end: "2028-03-01" },
-      },
-      sort: { field: "eta", direction: "desc" },
-    })
-  )!;
+  const state = defined(
+    trackingColumnContract.parse(
+      JSON.stringify({
+        filters: {},
+        conditions: {
+          supplier: { operator: "contains", value: "eg" },
+          eta: { operator: "between", value: "2028-02-29", end: "2028-03-01" },
+        },
+        sort: { field: "eta", direction: "desc" },
+      })
+    ),
+    "state"
+  );
   expect(
     applyLoadedColumnHeaders(rows, state, trackingColumnValues, trackingColumnKinds).map((row) => row.containerNumber)
   ).toEqual(["T11", "T2"]);
@@ -55,7 +85,10 @@ it("supports typed ETA and text conditions, sorts ISO dates in descending order,
     "2028-02-29",
     "2028-03-01",
   ]);
-  const blank = trackingColumnContract.parse('{"filters":{"eta":{"mode":"include","values":[null]}}}')!;
+  const blank = defined(
+    trackingColumnContract.parse('{"filters":{"eta":{"mode":"include","values":[null]}}}'),
+    "blank"
+  );
   expect(applyLoadedColumnHeaders(rows, blank, trackingColumnValues, trackingColumnKinds)).toEqual([rows[2]]);
   expect(trackingColumnValues.eta({ ...rows[0], eta: "2028-02-29T23:00:00-07:00" })).toBeNull();
 });
@@ -74,18 +107,54 @@ it("rejects impossible dates and non-allowlisted conditions", () => {
 
 it("filters and sorts the added columns across the entire row set using typed values", () => {
   const data = [
-    { containerNumber: "A", companyName: "LUBUMBASHI", shopName: "Hadi #1", grandTotal: "100.00", poFreight: "0", daysDelayed: 0, docReceived: false, maxOffloadDate: null },
-    { containerNumber: "B", companyName: "LUBUMBASHI", shopName: "Hadi #2", grandTotal: "20.00", poFreight: "15", daysDelayed: 2, docReceived: true, maxOffloadDate: "2026-12-15", transporter: "FARHAT", transportFee: "12000", agent: "NCA", dutyFee: "8000", docsSentDate: "2026-12-10", borderDate: "2026-12-04", trackingDescription: "Ready", blDocs: "BL-1" },
+    {
+      containerNumber: "A",
+      companyName: "LUBUMBASHI",
+      shopName: "Hadi #1",
+      grandTotal: "100.00",
+      poFreight: "0",
+      daysDelayed: 0,
+      docReceived: false,
+      maxOffloadDate: null,
+    },
+    {
+      containerNumber: "B",
+      companyName: "LUBUMBASHI",
+      shopName: "Hadi #2",
+      grandTotal: "20.00",
+      poFreight: "15",
+      daysDelayed: 2,
+      docReceived: true,
+      maxOffloadDate: "2026-12-15",
+      transporter: "FARHAT",
+      transportFee: "12000",
+      agent: "NCA",
+      dutyFee: "8000",
+      docsSentDate: "2026-12-10",
+      borderDate: "2026-12-04",
+      trackingDescription: "Ready",
+      blDocs: "BL-1",
+    },
     { containerNumber: "C", companyName: "KINSHASA", grandTotal: "9", docReceived: true },
   ];
-  const state = trackingColumnContract.parse(JSON.stringify({
-    filters: { company: { mode: "include", values: ["LUBUMBASHI"] } },
-    conditions: { cost: { operator: "gte", value: "20" } },
-    sort: { field: "cost", direction: "asc" },
-  }))!;
-  expect(applyLoadedColumnHeaders(data, state, trackingColumnValues, trackingColumnKinds).map(row => row.containerNumber)).toEqual(["B", "A"]);
+  const state = defined(
+    trackingColumnContract.parse(
+      JSON.stringify({
+        filters: { company: { mode: "include", values: ["LUBUMBASHI"] } },
+        conditions: { cost: { operator: "gte", value: "20" } },
+        sort: { field: "cost", direction: "asc" },
+      })
+    ),
+    "state"
+  );
+  expect(
+    applyLoadedColumnHeaders(data, state, trackingColumnValues, trackingColumnKinds).map((row) => row.containerNumber)
+  ).toEqual(["B", "A"]);
   expect(loadedColumnFacet(data, state, trackingColumnValues, "freight", trackingColumnKinds)).toEqual(["15", null]);
-  expect(loadedColumnFacet(data, state, trackingColumnValues, "docs", trackingColumnKinds)).toEqual(["Missing", "Received"]);
+  expect(loadedColumnFacet(data, state, trackingColumnValues, "docs", trackingColumnKinds)).toEqual([
+    "Missing",
+    "Received",
+  ]);
   expect(trackingColumnValues.delayed(data[0])).toBeNull();
   expect(trackingColumnValues.maxOffload(data[1])).toBe("2026-12-15");
   expect(trackingColumnValues.dutyFee(data[1])).toBe("8000");

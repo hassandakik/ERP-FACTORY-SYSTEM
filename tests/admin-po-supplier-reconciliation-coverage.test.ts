@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { closeBooks } from "./helpers/dispatchFlowFixture";
+import { defined } from "@shared/defined";
 
 const URL = "/api/admin/po-supplier-reconciliation";
 
@@ -133,7 +134,10 @@ describe("PO supplier reconciliation dry run", () => {
       expect(results[duplicate.poId]).toMatchObject({ status: "duplicate" });
       expect(results[missing.poId]).toMatchObject({ status: "missing", voucherIds: [] });
       expect(res.body.counts).toMatchObject({ matched: 1, amount_mismatch: 1, duplicate: 1, missing: 1 });
-      expect(await supplierCredits(w, duplicate.voucherId!)).toEqual([{ c: "50.00" }, { c: "50.00" }]);
+      expect(await supplierCredits(w, defined(duplicate.voucherId, "duplicate.voucherId"))).toEqual([
+        { c: "50.00" },
+        { c: "50.00" },
+      ]);
     });
   });
 
@@ -187,8 +191,8 @@ describe("PO supplier reconciliation apply", () => {
       expect(results[noCredit.poId]).toMatchObject({ repairStatus: "manual_review", status: "missing" });
       expect(results[matched.poId]).toMatchObject({ repairStatus: "not_requested" });
 
-      expect(await supplierCredits(w, duplicate.voucherId!)).toEqual([{ c: "100.00" }]);
-      expect(await supplierCredits(w, unbalanced.voucherId!)).toEqual([{ c: "90.00" }]);
+      expect(await supplierCredits(w, defined(duplicate.voucherId, "duplicate.voucherId"))).toEqual([{ c: "100.00" }]);
+      expect(await supplierCredits(w, defined(unbalanced.voucherId, "unbalanced.voucherId"))).toEqual([{ c: "90.00" }]);
       const audit = await w.q(
         `SELECT record_identifier FROM audit_log WHERE company_id = $1 AND action = 'reconcile' AND table_name = 'po_supplier_payables'`,
         [w.companyId]
@@ -205,7 +209,10 @@ describe("PO supplier reconciliation apply", () => {
       expect(res.status).toBe(200);
       expect(byPo(res.body)[duplicate.poId]).toMatchObject({ repairStatus: "manual_review", status: "duplicate" });
       expect(res.body.repaired).toBe(0);
-      expect(await supplierCredits(w, duplicate.voucherId!)).toEqual([{ c: "60.00" }, { c: "40.00" }]);
+      expect(await supplierCredits(w, defined(duplicate.voucherId, "duplicate.voucherId"))).toEqual([
+        { c: "60.00" },
+        { c: "40.00" },
+      ]);
     });
   });
 });

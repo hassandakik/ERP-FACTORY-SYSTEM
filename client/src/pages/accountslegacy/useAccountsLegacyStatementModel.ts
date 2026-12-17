@@ -1,4 +1,5 @@
 // Extracted from ./useAccountsLegacyModel.ts: account list, filters and the continuous statement query.
+import { defined } from "@shared/defined";
 import { useMemo, useEffect } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { getQueryFn, queryClient } from "@/lib/queryClient";
@@ -7,36 +8,7 @@ import { completeAccountStatement } from "@/lib/completeAccountStatement";
 import { Account, Transaction } from "../accounts/accountTypes";
 import type { GroupOption } from "./useAccountsLegacyModel";
 import { useAccountsLegacyStatementSharing } from "./useAccountsLegacyStatementSharing";
-
-type AccountList = { accounts: Account[]; asOfDate: string };
-
-type StatementModelState = ReturnType<typeof useAccountsLegacyStatementSharing>["d"];
-
-/** Parent groups are only offered while editing a ledger (not a group) account. */
-function needsParentGroups(d: StatementModelState) {
-  return (
-    !!d.selectedCompany && d.editDialogOpen && !!d.alterSelectedAccount && d.alterSelectedAccount.subType !== "Group"
-  );
-}
-
-/**
- * Accounts query — includes the selected period end date so the list balance
- * is always computed through the same cut-off as the opened statement.
- */
-function useAccountsListQuery(d: StatementModelState) {
-  return useQuery<AccountList>({
-    queryKey: [d.accountsListUrl, d.selectedCompany?.id, d.periodFilter.toDate || null, "book-balance", d.appMode],
-    queryFn: (context) => {
-      const params = new URLSearchParams();
-      if (d.periodFilter.toDate) params.set("endDate", d.periodFilter.toDate);
-      // The Accounts page and its statements must reconcile with posted voucher
-      // USD amounts; current-rate FX values belong to the valuation report.
-      if (d.appMode !== "factory") params.set("balanceBasis", "book");
-      return getQueryFn<AccountList>({ on401: "throw" })({ ...context, queryKey: [`${d.accountsListUrl}?${params}`] });
-    },
-    enabled: !!d.selectedCompany && d.accountTabAccess.showViewAccounts,
-  });
-}
+import { needsParentGroups, useAccountsListQuery } from "./useAccountsListQuery";
 
 export function useAccountsLegacyStatementModel() {
   const {
@@ -117,7 +89,7 @@ export function useAccountsLegacyStatementModel() {
     queryFn: (context) =>
       getQueryFn<GroupOption[]>({ on401: "throw" })({
         ...context,
-        queryKey: [`/api/ledger-accounts/parent-groups?companyId=${d.selectedCompany!.id}`],
+        queryKey: [`/api/ledger-accounts/parent-groups?companyId=${defined(d.selectedCompany, "selected company").id}`],
       }),
     enabled: needsParentGroups(d),
   });

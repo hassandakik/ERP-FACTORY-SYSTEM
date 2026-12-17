@@ -105,11 +105,7 @@ export async function fetchSpGitContainers(
       supplierId: 0,
       supplierName: str(row.supplier_name),
       supplierCode: str(row.supplier_name),
-      status: isOffloaded
-        ? "OFFLOADED"
-        : SP_GIT_STATUSES.includes(row.logistics_status as (typeof SP_GIT_STATUSES)[number])
-          ? row.logistics_status!
-          : "OTW",
+      status: isOffloaded ? "OFFLOADED" : (SP_GIT_STATUSES.find((status) => status === row.logistics_status) ?? "OTW"),
       importDate: isoDate(row.invoice_date) || "",
       grandTotal: String(row.invoice_total_usd),
       itemName: null,

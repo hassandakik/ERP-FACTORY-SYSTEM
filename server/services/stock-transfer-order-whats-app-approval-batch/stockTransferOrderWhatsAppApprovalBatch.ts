@@ -19,6 +19,7 @@ import {
   type CreateStockTransferOrderApprovalDraftInput,
   type StockTransferOrderApprovalDraft,
 } from "./stockTransferOrderWhatsAppApprovalBatchHelpers";
+import { defined } from "@shared/defined";
 export {
   StockTransferOrderApprovalError,
   stockTransferOrderIntegerIdArray,
@@ -124,7 +125,7 @@ export async function createStockTransferOrderApprovalDraft(
         INSERT INTO stock_transfer_order_approval_batch_items
           (company_id,batch_id,transfer_id,voucher_number_snapshot,item_hash_snapshot)
         VALUES (${companyId},${batchId},${Number(order.transfer_id)},
-                ${String(order.voucher_number)},${hashes.get(Number(order.transfer_id))!})
+                ${String(order.voucher_number)},${defined(hashes.get(Number(order.transfer_id)), "transfer item hash")})
       `);
     }
     for (const revision of revisions) {

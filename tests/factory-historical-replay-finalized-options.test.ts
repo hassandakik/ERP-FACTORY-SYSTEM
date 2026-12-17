@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { replayBaleIdsForScope } from "../server/services/factory/historicalCostReplay";
+import { replayBaleIdsForScope, type ReplayWriteScope } from "../server/services/factory/historicalCostReplay";
 
 describe("Historical Replay finalized bale option", () => {
-  const scope: any = {
+  const scope: ReplayWriteScope = {
     supplierIds: [1],
     containerIdsToUpdate: [],
     rawStockIdsToUpdate: [],

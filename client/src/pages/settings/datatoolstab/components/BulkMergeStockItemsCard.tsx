@@ -15,6 +15,30 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+
+async function downloadTemplate() {
+  const { utils, writeFile } = await import("@/lib/excelHelper");
+  const wb = utils.book_new();
+  const ws = utils.aoa_to_sheet([
+    ["old_code", "keep_code"],
+    ["ITEM-OLD-001", "ITEM-KEEP-001"],
+  ]);
+  ws["!cols"] = [{ wch: 24 }, { wch: 24 }];
+  utils.book_append_sheet(wb, ws, "Merge Pairs");
+  await writeFile(wb, "bulk_merge_template.xlsx");
+}
+
+/** Old/keep code pairs from the uploaded sheet; rows missing either code are ignored. */
+function mergePairsFromRows(rows: Array<Record<string, unknown>>): BulkMergePairRow[] {
+  const parsed: BulkMergePairRow[] = [];
+  for (const row of rows) {
+    const oldCode = String(row.old_code ?? row.Old_Code ?? row.OLD_CODE ?? "").trim();
+    const keepCode = String(row.keep_code ?? row.Keep_Code ?? row.KEEP_CODE ?? "").trim();
+    if (oldCode && keepCode) parsed.push({ oldCode, keepCode });
+  }
+  return parsed;
+}
 
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -24,18 +48,6 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [results, setResults] = useState<BulkMergeResult[] | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-
-  async function downloadTemplate() {
-    const { utils, writeFile } = await import("@/lib/excelHelper");
-    const wb = utils.book_new();
-    const ws = utils.aoa_to_sheet([
-      ["old_code", "keep_code"],
-      ["ITEM-OLD-001", "ITEM-KEEP-001"],
-    ]);
-    ws["!cols"] = [{ wch: 24 }, { wch: 24 }];
-    utils.book_append_sheet(wb, ws, "Merge Pairs");
-    await writeFile(wb, "bulk_merge_template.xlsx");
-  }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { readFile, utils } = await import("@/lib/excelHelper");
@@ -50,12 +62,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const ws = wb.worksheets[0];
       if (!ws) throw new Error("No worksheet found in file");
       const rows = utils.sheet_to_json(ws);
-      const parsed: BulkMergePairRow[] = [];
-      for (const row of rows) {
-        const oldCode = String(row.old_code ?? row.Old_Code ?? row.OLD_CODE ?? "").trim();
-        const keepCode = String(row.keep_code ?? row.Keep_Code ?? row.KEEP_CODE ?? "").trim();
-        if (oldCode && keepCode) parsed.push({ oldCode, keepCode });
-      }
+      const parsed = mergePairsFromRows(rows);
       if (parsed.length === 0)
         throw new Error("No valid rows found. Check that the file has old_code and keep_code columns.");
       setParsedRows(parsed);
@@ -73,8 +80,8 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Bulk merge failed");
       setResults(data.results ?? []);
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
       toast({ title: `Bulk merge done — ${succeeded} of ${data.results.length} merged` });
     } catch (err) {
@@ -99,7 +106,12 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const bulkContent = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={downloadTemplate} data-testid="button-bulk-merge-template">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={voidAsync(downloadTemplate)}
+          data-testid="button-bulk-merge-template"
+        >
           <FileDown className="h-4 w-4 me-2" />
           Download Template
         </Button>
@@ -117,7 +129,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           type="file"
           accept=".xlsx,.xls"
           className="hidden"
-          onChange={handleFileChange}
+          onChange={voidAsync(handleFileChange)}
           data-testid="input-bulk-merge-file"
         />
       </div>
@@ -164,7 +176,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
             </Table>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleRun} disabled={isRunning} data-testid="button-bulk-merge-run">
+            <Button onClick={voidAsync(handleRun)} disabled={isRunning} data-testid="button-bulk-merge-run">
               {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
               {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
             </Button>

@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { act, screen, waitFor } from "@testing-library/react";
 import { choose } from "../invoices/factoryTestKit";
 import { BALES, DRESS_GROUP, lastQuery, openHistory, pageOf, rows } from "./balesHistoryFixtures";
@@ -17,7 +18,10 @@ describe("Bale Explorer requests", () => {
     await page.user.type(input, "REF");
     await screen.findByRole("status", { name: "Loading bales" });
     expect(input).toHaveFocus();
-    const pending = page.api.fetch.mock.calls.find(([url]) => String(url).includes("search=REF"))!;
+    const pending = defined(
+      page.api.fetch.mock.calls.find(([url]) => String(url).includes("search=REF")),
+      "...> String(url).includes('search=REF'))"
+    );
     try {
       await page.user.type(input, "-2");
       await waitFor(() => expect(lastQuery(page).search).toBe("REF-2"));

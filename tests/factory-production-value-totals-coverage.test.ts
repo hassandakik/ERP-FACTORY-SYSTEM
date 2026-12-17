@@ -46,7 +46,7 @@ function reportInputs(companyId: number, valuationMode: string, baleRows: unknow
     to: "2026-12-31",
     totalSellingValue: 0,
     totalProductionCostValue: 0,
-  } as unknown as Pvr1;
+  } as Pvr1;
 }
 
 async function company(client: PoolClient) {

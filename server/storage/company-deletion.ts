@@ -17,6 +17,7 @@ import {
   type PgLikeError,
 } from "./company-deletion-schema-metadata";
 import { buildDeletionConditions } from "./company-deletionConditions";
+import { defined } from "@shared/defined";
 export { COMPANY_HAS_HISTORY_MESSAGE, CompanyHasHistoryError } from "./company-deletion-schema-metadata";
 export type { CompanyDeletionActor } from "./company-deletion-schema-metadata";
 
@@ -112,7 +113,7 @@ function buildDeletionOrder(activeTables: Set<string>, foreignKeys: ForeignKey[]
     if (foreignKey.childTable === foreignKey.parentTable) continue;
     if (!activeTables.has(foreignKey.childTable) || !activeTables.has(foreignKey.parentTable)) continue;
 
-    const parents = parentsByChild.get(foreignKey.childTable)!;
+    const parents = defined(parentsByChild.get(foreignKey.childTable), "parents for active table");
     if (parents.has(foreignKey.parentTable)) continue;
     parents.add(foreignKey.parentTable);
     indegree.set(foreignKey.parentTable, (indegree.get(foreignKey.parentTable) ?? 0) + 1);
@@ -121,8 +122,7 @@ function buildDeletionOrder(activeTables: Set<string>, foreignKeys: ForeignKey[]
   const queue = [...activeTables].filter((table) => (indegree.get(table) ?? 0) === 0).sort();
   const order: string[] = [];
 
-  while (queue.length > 0) {
-    const table = queue.shift()!;
+  for (let table = queue.shift(); table !== undefined; table = queue.shift()) {
     order.push(table);
     for (const parent of parentsByChild.get(table) ?? []) {
       const next = (indegree.get(parent) ?? 0) - 1;

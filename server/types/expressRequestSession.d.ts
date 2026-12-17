@@ -18,6 +18,8 @@ declare global {
         canSellNegativeStock?: boolean;
         daybookEditDays?: number;
         canAccessCustomers?: boolean;
+        posViewOnly?: boolean;
+        canDeleteRecords?: boolean;
       };
     }
   }

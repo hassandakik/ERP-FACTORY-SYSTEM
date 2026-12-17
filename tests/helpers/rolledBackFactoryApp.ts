@@ -39,7 +39,7 @@ export interface FactoryWorld {
   /** Run one statement and return its first row's `id`. */
   one: (text: string, params?: unknown[]) => Promise<number>;
   /** Run one statement and return its rows. */
-  q: <T = Record<string, any>>(text: string, params?: unknown[]) => Promise<T[]>;
+  q: <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
   /** Change the logged-in user's role in this company (takes effect next request). */
   setRole: (role: string) => Promise<void>;
   /** Log in a fresh agent for another user of this company with the given role. */
@@ -73,18 +73,21 @@ export async function withFactoryWorld<T>(work: (world: FactoryWorld) => Promise
     // Routed BEGINs become savepoints, where `SET TRANSACTION` is illegal once
     // the outer transaction has run a query. Read-only snapshot routes issue
     // it first thing; let it pass as a no-op so those routes run unchanged.
-    const patched = client as unknown as { query: unknown };
-    const original = patched.query;
+    const original = client.query;
     const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
-    patched.query = (text: unknown, ...rest: unknown[]) => {
-      const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
-      if (typeof sql === "string" && /^\s*SET TRANSACTION\b/i.test(sql)) return query("SELECT 1");
-      return query(text, ...rest);
-    };
+    Object.defineProperty(client, "query", {
+      configurable: true,
+      writable: true,
+      value: (text: unknown, ...rest: unknown[]) => {
+        const sql = typeof text === "string" ? text : (text as { text?: string } | null)?.text;
+        if (typeof sql === "string" && /^\s*SET TRANSACTION\b/i.test(sql)) return query("SELECT 1");
+        return query(text, ...rest);
+      },
+    });
     try {
       return await seedAndRun(client, hash, app, work);
     } finally {
-      patched.query = original;
+      client.query = original;
     }
   });
 }
@@ -96,7 +99,7 @@ async function seedAndRun<T>(
   work: (world: FactoryWorld) => Promise<T>
 ): Promise<T> {
   const tag = `RB${process.pid}${Date.now().toString(36)}${++worldSeq}`.toUpperCase().slice(0, 18);
-  const q = async <R = Record<string, any>>(text: string, params: unknown[] = []) =>
+  const q = async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     (await client.query(text, params)).rows as R[];
   const one = async (text: string, params: unknown[] = []) => Number((await q<{ id: number }>(text, params))[0]?.id);
   const companyId = await one(

@@ -204,15 +204,13 @@ export function useSalesReportLegacyModel() {
     window.print();
   };
 
+  const reportSearch = { periodFilter, setPeriodFilter, searchTerm, setSearchTerm };
   return {
     reportScopeKey: isMultiCompanyMode ? multiSummaryUrl : singleSummaryUrl,
     selectedCompany,
-    periodFilter,
-    setPeriodFilter,
+    ...reportSearch,
     selectedLocations,
     selectedStockGroups,
-    searchTerm,
-    setSearchTerm,
     grouping,
     profitFilter,
     isMultiCompanyMode,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import { fetchEmployeeTransactionsPayload, readCompleteEmployeeTransactions } from "@/lib/api/payrollReads";
 import type { EmployeeStatementDialogProps } from "./EmployeeStatementDialog";
@@ -75,7 +76,8 @@ export function useEmployeeStatement(companyId?: number | null): EmployeeStateme
 
   const { data, isLoading: transactionsLoading } = useQuery<EmployeeStatementLines>({
     queryKey: ["/api/accounts/employee", statementEmployee?.id, companyId],
-    queryFn: ({ signal }) => readEmployeeStatement(statementEmployee!.id, companyId ?? null, signal),
+    queryFn: ({ signal }) =>
+      readEmployeeStatement(defined(statementEmployee, "statement employee").id, companyId ?? null, signal),
     enabled: !!statementEmployee,
   });
 

@@ -92,12 +92,14 @@ describe("build-time color-mix rewrite", () => {
     const plugin = cssColorMixPlugin();
     const transform = plugin.transform;
     if (typeof transform !== "function") throw new Error("expected a transform hook");
+    // The hook reads nothing from its plugin context.
+    const context = {} as ThisParameterType<typeof transform>;
 
-    expect(transform.call({} as never, "body{color:red}", "/app.css")).toBeNull();
-    expect(transform.call({} as never, "body{color:color-mix(in srgb, red 50%, transparent)}", "/app.ts")).toBeNull();
+    expect(transform.call(context, "body{color:red}", "/app.css")).toBeNull();
+    expect(transform.call(context, "body{color:color-mix(in srgb, red 50%, transparent)}", "/app.ts")).toBeNull();
 
     const result = transform.call(
-      {} as never,
+      context,
       "body{color:color-mix(in srgb, hsl(var(--primary)) 40%, transparent)}",
       "/client/src/styles/pos-shell.css"
     );

@@ -58,14 +58,14 @@ async function waitForJobLog(fragment: string) {
 /** Runs `work` with every routed query answered by `answer` instead of the database. */
 async function withFakeQueries(answer: (text: string) => Promise<unknown>, work: () => Promise<void>) {
   await withRolledBackPool(async (client) => {
-    const spy = vi.spyOn(client, "query").mockImplementation(((text: unknown) => {
+    const spy = vi.spyOn(client, "query").mockImplementation((text: unknown) => {
       const sql = typeof text === "string" ? text : String((text as { text?: string })?.text);
       // The scoped pool primes and resets session settings around each query.
       if (sql.includes("set_config(")) return Promise.resolve({ rowCount: 1, rows: [{}] });
       // This process is the only instance, so it always takes the job leases (lib/clusterJobLease).
       if (sql.includes("scheduler_job_leases")) return Promise.resolve({ rowCount: 1, rows: [{ job_name: "lease" }] });
       return answer(sql);
-    }) as never);
+    });
     try {
       await work();
     } finally {

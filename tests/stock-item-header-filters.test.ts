@@ -7,6 +7,7 @@ import {
   type StockItemHeaders,
 } from "../shared/stockItemHeaderFilters";
 import { loadStockItemsForExport } from "../client/src/pages/stockitems/stockItemsExport";
+import { defined } from "@shared/defined";
 
 const selected: StockItemHeaders = {
   filters: { group: { mode: "include", values: ["EG", "AJ"] }, category: { mode: "exclude", values: [null] } },
@@ -30,7 +31,7 @@ describe("Excel-style Stock Items column filters", () => {
   });
 
   it("carries the exact column selection and sorting through every export page", async () => {
-    const query = encodeStockItemHeaders(selected)!;
+    const query = defined(encodeStockItemHeaders(selected), "query");
     const seen: number[] = [];
     const rows = await loadStockItemsForExport(
       { search: "Blanket", stockGroupId: null, gradeId: null, categoryId: null, headerFilterQuery: query },

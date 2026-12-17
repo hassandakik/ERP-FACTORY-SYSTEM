@@ -111,7 +111,9 @@ function attachCameraTrack(session: CameraSession, track: MediaStreamTrack) {
       .applyConstraints({
         advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet],
       })
-      .catch(() => {});
+      .catch(() => {
+        // Unsupported focus hint: the browser keeps its current camera settings.
+      });
   }
 }
 

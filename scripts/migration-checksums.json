@@ -336,6 +336,34 @@
     {
       "id": "0084_transport_history",
       "checksum": "d7b15893cfa6a84136e47957ee8f78e79a5818dd849cdd16fd52bf76d74eebd5"
+    },
+    {
+      "id": "0085_lubumbashi_locked_freight",
+      "checksum": "6784b28741ab717237dd17d63db8c9d2859189c35665bdbaaea3b2034e5f5254"
+    },
+    {
+      "id": "0086_retail_order_reservations",
+      "checksum": "75d62068f66d920f951c185007ea2ef8fb95ce8ade434e8924eede1f9101a745"
+    },
+    {
+      "id": "0087_retail_order_whatsapp_outbox",
+      "checksum": "1da693c216fcab5c2553965526377c07c29fe2e45b8379b6acd865d35a1f05f0"
+    },
+    {
+      "id": "0088_retail_order_phone_verification",
+      "checksum": "81469da0ef5188a12c21a4ed9aa4d426f3d0566bffa56630a6d71e3d7ecd5240"
+    },
+    {
+      "id": "0089_retail_online_order_decisions",
+      "checksum": "8b2d759597ef2eb90473dd78b57c13d02c9a43910e98e5de0925afa36f1d9d3c"
+    },
+    {
+      "id": "0090_retail_online_fulfillment",
+      "checksum": "ac33af565a60ba3c7a7b8a6fe0953c83c98ab37a76f039ed06e7b2b2fafcccef"
+    },
+    {
+      "id": "0091_fx_wallet_payment_funding",
+      "checksum": "fa42bc7d0aae04a6e345a19906bd59bd355f4af70b7b37ed7f41dba9e6778066"
     }
   ]
 }

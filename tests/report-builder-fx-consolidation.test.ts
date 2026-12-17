@@ -203,7 +203,7 @@ function prepare(def = definition(), rows = accounts, links = [link], reportingD
       ["accounts", dataset("account-balances", rows)],
       ["links", dataset("intercompany-links", links)],
     ]),
-    consume: () => {},
+    consume: () => undefined,
     reportingDate,
   });
 }

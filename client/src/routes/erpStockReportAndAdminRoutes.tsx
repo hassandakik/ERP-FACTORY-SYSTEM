@@ -68,7 +68,7 @@ export function erpStockReportAndAdminRoutes({
     <>
       {canAccess("stock_query") ? (
         <Route path="/stock-query">
-          <Redirect to="/stock?tab=query" />
+          <Redirect replace to="/stock?tab=query" />
         </Route>
       ) : (
         <Route path="/stock-query">
@@ -77,7 +77,7 @@ export function erpStockReportAndAdminRoutes({
       )}
       {canAccess("stock_items") ? (
         <Route path="/offload-item-search">
-          <Redirect to="/stock?tab=offload" />
+          <Redirect replace to="/stock?tab=offload" />
         </Route>
       ) : (
         <Route path="/offload-item-search">
@@ -85,10 +85,7 @@ export function erpStockReportAndAdminRoutes({
         </Route>
       )}
       {canAccess("location_summary") && canAccess("stock_query") ? (
-        <Route path="/location-summary">
-          {/* Stock Query has no "summary" tab; open the Stock hub's query tab directly. */}
-          <Redirect replace to="/stock?tab=query" />
-        </Route>
+        renderRoute()
       ) : (
         <Route path="/location-summary">
           <Redirect replace to="/tracking" />
@@ -97,7 +94,7 @@ export function erpStockReportAndAdminRoutes({
       <Route path="/stock-transfer-order" component={StockTransferOrder} />
       <Route path="/sales-tools">{() => <SalesToolsHub access={erpAccess} />}</Route>
       <Route path="/stock-transfers">
-        <Redirect to="/sales-tools?tab=transfers" />
+        <Redirect replace to="/sales-tools?tab=transfers" />
       </Route>
       {G("/optional-vouchers", "optional_vouchers", OptionalVouchers)}
 
@@ -121,14 +118,14 @@ export function erpStockReportAndAdminRoutes({
       {G("/sales-report/comparison", "sales_report", SalesReportComparison)}
 
       {R("/company-transfer", true, CompanyTransfer)}
-      {R("/net-profit-report", true, NetProfitReport)}
+      {G("/net-profit-report", "analytics", NetProfitReport)}
       {R("/spreadsheet", true, SpreadsheetEditor)}
       {R("/live-sheets", true, LiveSheets)}
 
       {/* The combined view lives behind the toggle on Inventory → On The Way. */}
       {canAccess("stock_otw") ? (
         <Route path="/combined-inventory">
-          <Redirect replace to="/inventory?tab=on-the-way" />
+          <Redirect replace to="/inventory?tab=on-the-way&view=combined" />
         </Route>
       ) : canAccess("stock_items") ? (
         <Route path="/combined-inventory">
@@ -143,7 +140,7 @@ export function erpStockReportAndAdminRoutes({
       {G("/bale-ledger", "stock_items", BaleLedger)}
       {canAccess("pos_daybook") ? (
         <Route path="/pos-daybook">
-          <Redirect to="/sales-tools?tab=daybook" />
+          <Redirect replace to="/sales-tools?tab=daybook" />
         </Route>
       ) : (
         <Route path="/pos-daybook">
@@ -151,10 +148,10 @@ export function erpStockReportAndAdminRoutes({
         </Route>
       )}
       <Route path="/pos-price-list">
-        <Redirect to="/sales-tools?tab=pricelist" />
+        <Redirect replace to="/sales-tools?tab=pricelist" />
       </Route>
       <Route path="/price-list">
-        <Redirect to="/sales-tools?tab=pricelist" />
+        <Redirect replace to="/sales-tools?tab=pricelist" />
       </Route>
       {G("/opening-stock", "stock_items", OpeningStockSummary)}
       {G("/opening-stock/:groupId", "stock_items", OpeningStockDetail)}
@@ -164,16 +161,16 @@ export function erpStockReportAndAdminRoutes({
       {R("/chat", true, Chat)}
 
       <Route path="/factory-production">
-        <Redirect to="/factory/raw-stock" />
+        <Redirect replace to="/factory/raw-stock" />
       </Route>
       <Route path="/bales">
-        <Redirect to="/factory/raw-stock" />
+        <Redirect replace to="/factory/raw-stock" />
       </Route>
       <Route path="/production-bales">
-        <Redirect to="/factory/stock-entry" />
+        <Redirect replace to="/factory/stock-entry" />
       </Route>
       <Route path="/bale-products">
-        <Redirect to="/factory/bale-products" />
+        <Redirect replace to="/factory/bale-products" />
       </Route>
 
       <Route path="/erp/rental/warehouses" component={ErpRentalWarehouses} />
@@ -213,14 +210,23 @@ export function erpStockReportAndAdminRoutes({
         <Redirect replace to="/sp/reports" />
       </Route>
       <Route path="/sp/migration">
-        <Redirect to="/sp/setup" />
+        <Redirect replace to="/sp/setup" />
       </Route>
       <Route path="/sp/gc-migration">
-        <Redirect to="/sp/setup" />
+        <Redirect replace to="/sp/setup" />
       </Route>
       <Route path="/sp/setup" component={SpSetup} />
 
       <Route component={NotFound} />
     </>
+  );
+}
+
+function renderRoute() {
+  return (
+    <Route path="/location-summary">
+      {/* Stock Query has no "summary" tab; open the Stock hub's query tab directly. */}
+      <Redirect replace to="/stock?tab=query" />
+    </Route>
   );
 }

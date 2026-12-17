@@ -139,7 +139,7 @@ export const archivedLocationCode = (locationId: number) => `ARCHIVED-LOC-${loca
 export const archivedLocationName = (locationId: number) => `Archived location #${locationId}`;
 
 export async function rows<T>(executor: Pick<DbTransaction, "execute">, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 function anomalyKind(quantity: Decimal, value: Decimal): InventoryAnomalyKind | null {

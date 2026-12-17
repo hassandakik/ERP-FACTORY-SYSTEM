@@ -22,6 +22,7 @@ import {
 } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { registerBaleWorkerAndWeightRoutes } from "./registerBaleWorkerAndWeightRoutes";
+import { getSessionUserId } from "../../../lib/requestContext";
 
 export function registerBalesMaintenanceRoutes(app: Express) {
   app.patch(
@@ -64,8 +65,8 @@ export function registerBalesMaintenanceRoutes(app: Express) {
 
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "bales",
@@ -188,8 +189,8 @@ export function registerBalesMaintenanceRoutes(app: Express) {
           const repackResult = { originalBale, newBale, newRefNum };
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_bales",

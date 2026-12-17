@@ -64,25 +64,24 @@ vi.mock("../server/db", async () => {
   };
 });
 
+import type { Request, Response } from "express";
 import { registerReportsClosingStockRoutes } from "../server/routes/reports/reportsClosingStockRoutes";
+import { captureRoutes, routeHandler, type RequestDouble } from "./helpers/fakeRouteApp";
 
-type Handler = (req: unknown, res: unknown) => Promise<void>;
-const handlers = new Map<string, Handler>();
-registerReportsClosingStockRoutes({
-  get: (path: string, ...rest: unknown[]) => handlers.set(`GET ${path}`, rest[rest.length - 1] as Handler),
-  post: (path: string, ...rest: unknown[]) => handlers.set(`POST ${path}`, rest[rest.length - 1] as Handler),
-} as never);
+const routes = captureRoutes(registerReportsClosingStockRoutes);
 
-async function call(key: string, req: Record<string, unknown> = {}) {
+async function call(key: string, req: RequestDouble = {}) {
   let body: Record<string, unknown> = {};
-  const res = {
+  const double: Pick<Response, "status" | "json"> = {
     status: () => res,
     json: (value: typeof body) => {
       body = value;
       return res;
     },
   };
-  await handlers.get(key)!({ session: { currentCompanyId: 7 }, params: {}, body: {}, ...req }, res);
+  const res = double as Response;
+  const request: RequestDouble = { session: { currentCompanyId: 7 }, params: {}, body: {}, ...req };
+  await routeHandler(routes, key)(request as Request, res, () => undefined);
   return body;
 }
 

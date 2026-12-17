@@ -5,6 +5,9 @@ import {
   detectSmartProvider,
 } from "../server/chat/intent";
 
+/** A NULL text column, which the declared type does not admit. */
+const missingText: unknown = null;
+
 const LOCATIONS = [
   { id: 1, name: "Kolwezi", code: null },
   { id: 2, name: "Kolwezi 2", code: "K2" },
@@ -14,7 +17,7 @@ const LOCATIONS = [
   { id: 14, name: "Hadi 4", code: null },
   { id: 20, name: "X", code: null },
   { id: 21, name: "", code: null },
-  { id: 22, name: null as unknown as string, code: null },
+  { id: 22, name: missingText as string, code: null },
   { id: 30, name: "Lubumbashi", code: null },
 ];
 

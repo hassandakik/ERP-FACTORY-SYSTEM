@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import { getCurrencyDisplayMetadata, isSupportedAccountingCurrency } from "./currencyCatalog";
+import { defined } from "./defined";
 
 /** Metadata is nullable for legacy unposted drafts, never inferred from prices. */
 export type DraftCurrencyMetadata = { currencyCode: string | null; exchangeRate: string | null };
@@ -53,14 +54,14 @@ export function projectDraftPrice(
   const unit = new Decimal(value);
   if (!unit.isFinite() || unit.lt(0)) throw new Error("Invalid draft price.");
   validateDraftQuote(source, target, currentQuote);
-  const usd = source === "USD" ? unit : unit.div(currentQuote!);
+  const usd = source === "USD" ? unit : unit.div(defined(currentQuote, "approved exchange rate"));
   const display =
     source === target
       ? unit
       : target === "USD"
         ? usd
         : usd
-            .times(currentQuote!)
+            .times(defined(currentQuote, "approved exchange rate"))
             .toDecimalPlaces(getCurrencyDisplayMetadata(target).fractionDigits, Decimal.ROUND_HALF_UP);
   return { rate: display.toNumber(), rateUSD: usd.toNumber() };
 }

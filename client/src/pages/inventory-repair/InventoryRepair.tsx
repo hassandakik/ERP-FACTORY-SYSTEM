@@ -23,6 +23,7 @@ import { Loader2, AlertTriangle, CheckCircle, Search, Wrench } from "lucide-reac
 import { InventoryRepairSummaryCard, type RebuildResult } from "./InventoryRepairSummaryCard";
 import { InventoryRepairValueRepairControls, type ValueRepairRow } from "./InventoryRepairValueRepairControls";
 import { InventoryRepairValueRepairTable } from "./InventoryRepairValueRepairTable";
+import { voidAsync } from "@/lib/voidAsync";
 
 export default function InventoryRepair() {
   const company = useOptionalCompany()?.selectedCompany;
@@ -139,7 +140,7 @@ function InventoryRepairBody() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button
-            onClick={() => runRebuild(true)}
+            onClick={voidAsync(() => runRebuild(true))}
             disabled={loading}
             variant="outline"
             data-testid="button-preview-discrepancies"
@@ -179,7 +180,7 @@ function InventoryRepairBody() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel data-testid="button-cancel-fix">Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => runRebuild(false)} data-testid="button-confirm-fix">
+                <AlertDialogAction onClick={voidAsync(() => runRebuild(false))} data-testid="button-confirm-fix">
                   Yes, Apply Fixes
                 </AlertDialogAction>
               </AlertDialogFooter>

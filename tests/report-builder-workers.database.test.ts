@@ -46,6 +46,7 @@ import { sweepExpiredReportArtifacts } from "../server/services/reportBuilder/au
 import type { ReportApiGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
 import { db } from "../server/db";
 import { blankTemplateDefinition, templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
+import { defined } from "@shared/defined";
 
 let storageRoot = "";
 let store: PrivateArchiveStore;
@@ -179,21 +180,21 @@ async function runRows(companyId: number) {
 async function validatedScheduledRun(world: World) {
   const now = new Date();
   const [due] = await world.scope(() => listDueReportSchedules(world.grant, now));
-  const runId = await world.scope(() => enqueueScheduleOccurrence(due, world.grant, now));
+  const runId = defined(await world.scope(() => enqueueScheduleOccurrence(due, world.grant, now)), "runId");
   expect(runId).toBeTruthy();
   const [candidate] = await world.scope(() => listClaimableScheduledRuns(world.grant, now));
   const claim = await world.scope(() => claimScheduledRun(candidate, world.grant, now));
   expect(claim).not.toBeNull();
   const result = await world.scope(() =>
     generateClaimedReport(
-      scheduledCommand({ ...due, versionId: world.versionId }, new Date(claim!.scheduledFor)),
-      claim!,
+      scheduledCommand({ ...due, versionId: world.versionId }, new Date(defined(claim, "claim").scheduledFor)),
+      defined(claim, "claim"),
       world.grant,
       store
     )
   );
   expect(result.state).toBe("validated");
-  return { runId: runId!, artifactSha256: result.artifactSha256! };
+  return { runId: runId, artifactSha256: defined(result.artifactSha256, "result.artifactSha256") };
 }
 
 describe("Report Builder workers on real PostgreSQL", () => {
@@ -241,7 +242,7 @@ describe("Report Builder workers on real PostgreSQL", () => {
     const { rows } = await pool.query("SELECT next_run_at FROM report_schedules WHERE company_id = $1", [
       world.companyId,
     ]);
-    expect(new Date(rows[0].next_run_at).getTime()).toBeGreaterThan(due.nextRunAt!.getTime());
+    expect(new Date(rows[0].next_run_at).getTime()).toBeGreaterThan(defined(due.nextRunAt, "due.nextRunAt").getTime());
     expect(await world.scope(() => enqueueScheduleOccurrence(due, world.grant, now))).toBeNull();
     expect(await runRows(world.companyId)).toHaveLength(1);
   });
@@ -260,7 +261,7 @@ describe("Report Builder workers on real PostgreSQL", () => {
     expect(winners).toHaveLength(1);
     const [run] = await runRows(world.companyId);
     expect(run.state).toBe("running");
-    expect(run.claim_token).toBe(winners[0]!.token);
+    expect(run.claim_token).toBe(defined(winners[0], "winners[0]").token);
   });
 
   it("rejects a stale claim token after its lease expires and another worker reclaims the run", async () => {
@@ -269,23 +270,23 @@ describe("Report Builder workers on real PostgreSQL", () => {
     const [due] = await world.scope(() => listDueReportSchedules(world.grant, now));
     await world.scope(() => enqueueScheduleOccurrence(due, world.grant, now));
     const [candidate] = await world.scope(() => listClaimableScheduledRuns(world.grant, now));
-    const first = await world.scope(() => claimScheduledRun(candidate, world.grant, now));
+    const first = defined(await world.scope(() => claimScheduledRun(candidate, world.grant, now)), "first");
     expect(first).not.toBeNull();
     await pool.query("UPDATE report_runs SET claim_expires_at = now() - interval '1 second' WHERE company_id = $1", [
       world.companyId,
     ]);
     const later = new Date();
     const [expired] = await world.scope(() => listClaimableScheduledRuns(world.grant, later));
-    const second = await world.scope(() => claimScheduledRun(expired, world.grant, later));
+    const second = defined(await world.scope(() => claimScheduledRun(expired, world.grant, later)), "second");
     expect(second).not.toBeNull();
-    expect(second!.token).not.toBe(first!.token);
-    const command = scheduledCommand({ ...due, versionId: world.versionId }, new Date(first!.scheduledFor));
+    expect(second.token).not.toBe(first.token);
+    const command = scheduledCommand({ ...due, versionId: world.versionId }, new Date(first.scheduledFor));
     const context = { companyId: world.companyId, actorId: world.actorId, grant: world.grant };
     await expect(
-      world.scope(() => db.transaction((tx) => assertScheduledClaim(tx, context, command, first!)))
+      world.scope(() => db.transaction((tx) => assertScheduledClaim(tx, context, command, first)))
     ).rejects.toMatchObject({ code: "CONFLICT" });
     await expect(
-      world.scope(() => db.transaction((tx) => assertScheduledClaim(tx, context, command, second!)))
+      world.scope(() => db.transaction((tx) => assertScheduledClaim(tx, context, command, second)))
     ).resolves.toBeTruthy();
   });
 
@@ -348,7 +349,11 @@ describe("Report Builder workers on real PostgreSQL", () => {
     // The crashed sender's late result is refused, nothing is due, and a manual retry is refused.
     await expect(
       world.scope(() =>
-        finishReportDelivery(claim!, { outcome: "accepted", messageId: "synthetic-message-2" }, world.grant)
+        finishReportDelivery(
+          defined(claim, "claim"),
+          { outcome: "accepted", messageId: "synthetic-message-2" },
+          world.grant
+        )
       )
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await world.scope(() => listDueReportDeliveries(world.grant))).toHaveLength(0);
@@ -382,7 +387,11 @@ describe("Report Builder workers on real PostgreSQL", () => {
     await expect(store.get({ companyId: world.companyId, key, maxBytes: 10 * 1024 * 1024 })).resolves.toBeTruthy();
 
     await world.scope(() =>
-      finishReportDelivery(claim!, { outcome: "failed", code: "SYNTHETIC_PROVIDER_REJECTED" }, world.grant)
+      finishReportDelivery(
+        defined(claim, "claim"),
+        { outcome: "failed", code: "SYNTHETIC_PROVIDER_REJECTED" },
+        world.grant
+      )
     );
     const removedSweep = await world.scope(() => sweepExpiredReportArtifacts(maintenance, store));
     expect(removedSweep).toMatchObject({ removed: 1, protected: 0, failed: 0 });

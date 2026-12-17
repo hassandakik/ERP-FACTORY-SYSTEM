@@ -79,16 +79,22 @@ export function mapTargetAccount(
   method: string;
   reviewStatus: "mapped" | "review" | "unmapped";
 } {
-  if (sourceAccount?.sub_type && targetAccounts.bySubType.has(String(sourceAccount.sub_type))) {
+  const subTypeMatch = sourceAccount?.sub_type
+    ? targetAccounts.bySubType.get(String(sourceAccount.sub_type))
+    : undefined;
+  if (subTypeMatch) {
     return {
-      targetAccountId: pn(targetAccounts.bySubType.get(String(sourceAccount.sub_type))!.id),
+      targetAccountId: pn(subTypeMatch.id),
       method: "exact_sub_type",
       reviewStatus: "mapped",
     };
   }
-  if (sourceAccount?.code && targetAccounts.byCode.has(String(sourceAccount.code).trim().toLowerCase())) {
+  const codeMatch = sourceAccount?.code
+    ? targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())
+    : undefined;
+  if (codeMatch) {
     return {
-      targetAccountId: pn(targetAccounts.byCode.get(String(sourceAccount.code).trim().toLowerCase())!.id),
+      targetAccountId: pn(codeMatch.id),
       method: "exact_code",
       reviewStatus: "mapped",
     };

@@ -19,6 +19,7 @@ import {
   type ScheduledWhatsAppClaim,
 } from "../server/services/scheduler/scheduledWhatsAppDelivery";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
+import { defined } from "@shared/defined";
 
 let seq = 0;
 
@@ -75,7 +76,7 @@ describe("scheduled WhatsApp delivery", () => {
   it("claims an occurrence once and delivers every attachment", async () => {
     await withRolledBackPool(async (client) => {
       const input = occurrence({ companyId: null });
-      const claim = await claimScheduledWhatsAppOccurrence(input);
+      const claim = defined(await claimScheduledWhatsAppOccurrence(input), "claim");
       expect(claim).toMatchObject({
         acquired: true,
         status: "claimed",
@@ -92,34 +93,34 @@ describe("scheduled WhatsApp delivery", () => {
 
       // A second worker sees the live lease and does not acquire it.
       const second = await claimScheduledWhatsAppOccurrence(input);
-      expect(second).toMatchObject({ id: claim!.id, acquired: false, status: "claimed" });
+      expect(second).toMatchObject({ id: claim.id, acquired: false, status: "claimed" });
 
-      expect(await beginScheduledWhatsAppAttachmentAttempt(claim!, "pdf")).toBe(1);
-      expect(await occurrenceRow(client, claim!)).toMatchObject({ status: "delivering", started: true });
+      expect(await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf")).toBe(1);
+      expect(await occurrenceRow(client, claim)).toMatchObject({ status: "delivering", started: true });
       // Already sending: a second start is refused.
-      expect(await beginScheduledWhatsAppAttachmentAttempt(claim!, "pdf")).toBeNull();
-      await finishScheduledWhatsAppAttachmentAttempt({ claim: claim!, attachmentKey: "pdf", success: true });
-      expect(await beginScheduledWhatsAppAttachmentAttempt(claim!, "xlsx")).toBe(1);
+      expect(await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf")).toBeNull();
+      await finishScheduledWhatsAppAttachmentAttempt({ claim: claim, attachmentKey: "pdf", success: true });
+      expect(await beginScheduledWhatsAppAttachmentAttempt(claim, "xlsx")).toBe(1);
       await finishScheduledWhatsAppAttachmentAttempt({
-        claim: claim!,
+        claim: claim,
         attachmentKey: "xlsx",
         success: true,
         error: null,
       });
 
-      await expect(finalizeScheduledWhatsAppOccurrence(claim!)).resolves.toEqual({
+      await expect(finalizeScheduledWhatsAppOccurrence(claim)).resolves.toEqual({
         allSent: true,
         status: "sent",
         error: null,
       });
-      expect(await occurrenceRow(client, claim!)).toMatchObject({ status: "sent", claim_token: null, completed: true });
-      expect(await attachments(client, claim!)).toEqual([
+      expect(await occurrenceRow(client, claim)).toMatchObject({ status: "sent", claim_token: null, completed: true });
+      expect(await attachments(client, claim)).toEqual([
         { key: "pdf", status: "sent", attempt_count: 1, last_error: null, sent: true },
         { key: "xlsx", status: "sent", attempt_count: 1, last_error: null, sent: true },
       ]);
 
       // A sent occurrence is never claimed again.
-      await expireLease(client, claim!);
+      await expireLease(client, claim);
       await expect(claimScheduledWhatsAppOccurrence(input)).resolves.toMatchObject({ acquired: false, status: "sent" });
       await expect(
         claimRetryableScheduledWhatsAppOccurrence({
@@ -147,10 +148,10 @@ describe("scheduled WhatsApp delivery", () => {
       );
       const input = occurrence({ companyId });
       await expect(claimScheduledWhatsAppOccurrence(input, { allowCreate: false })).resolves.toBeNull();
-      const claim = await claimScheduledWhatsAppOccurrence(input);
+      const claim = defined(await claimScheduledWhatsAppOccurrence(input), "claim");
       expect(claim?.occurrenceKey).toContain(`:company-${companyId}:`);
       await expect(claimScheduledWhatsAppOccurrence(input, { allowCreate: false })).resolves.toMatchObject({
-        id: claim!.id,
+        id: claim.id,
         acquired: false,
       });
     });
@@ -159,7 +160,7 @@ describe("scheduled WhatsApp delivery", () => {
   it("marks a partial delivery and lets a retry resume only what failed", async () => {
     await withRolledBackPool(async (client) => {
       const input = occurrence();
-      const claim = (await claimScheduledWhatsAppOccurrence(input))!;
+      const claim = defined(await claimScheduledWhatsAppOccurrence(input), "claim");
       await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
       await finishScheduledWhatsAppAttachmentAttempt({ claim, attachmentKey: "pdf", success: true });
       expect(
@@ -184,14 +185,14 @@ describe("scheduled WhatsApp delivery", () => {
       await expect(
         claimRetryableScheduledWhatsAppOccurrence({ ...retryInput, recipientChatId: "other@g.us" })
       ).resolves.toBeNull();
-      const retry = await claimRetryableScheduledWhatsAppOccurrence(retryInput);
+      const retry = defined(await claimRetryableScheduledWhatsAppOccurrence(retryInput), "retry");
       expect(retry).toMatchObject({ id: claim.id, acquired: true, status: "claimed" });
-      expect(retry!.claimToken).not.toBe(claim.claimToken);
-      expect(retry!.attachments.map((a) => [a.key, a.status, a.attemptCount])).toEqual([
+      expect(retry.claimToken).not.toBe(claim.claimToken);
+      expect(retry.attachments.map((a) => [a.key, a.status, a.attemptCount])).toEqual([
         ["pdf", "sent", 1],
         ["xlsx", "failed", 1],
       ]);
-      expect(retry!.attachments[0].sentAt).toBeInstanceOf(Date);
+      expect(retry.attachments[0].sentAt).toBeInstanceOf(Date);
       expect(logger.info).toHaveBeenCalledWith(
         "[ScheduledWhatsApp] retry occurrence claimed",
         expect.objectContaining({ result: "retry_claimed" })
@@ -199,15 +200,15 @@ describe("scheduled WhatsApp delivery", () => {
 
       // The old lease token no longer controls the occurrence.
       expect(await beginScheduledWhatsAppAttachmentAttempt(claim, "xlsx")).toBeNull();
-      expect(await beginScheduledWhatsAppAttachmentAttempt(retry!, "pdf")).toBeNull();
-      expect(await beginScheduledWhatsAppAttachmentAttempt(retry!, "xlsx")).toBe(2);
+      expect(await beginScheduledWhatsAppAttachmentAttempt(retry, "pdf")).toBeNull();
+      expect(await beginScheduledWhatsAppAttachmentAttempt(retry, "xlsx")).toBe(2);
       await finishScheduledWhatsAppAttachmentAttempt({
-        claim: retry!,
+        claim: retry,
         attachmentKey: "xlsx",
         success: false,
         error: "Green API 500",
       });
-      await expect(finalizeScheduledWhatsAppOccurrence(retry!)).resolves.toEqual({
+      await expect(finalizeScheduledWhatsAppOccurrence(retry)).resolves.toEqual({
         allSent: false,
         status: "partial",
         error: "Green API 500",
@@ -217,7 +218,7 @@ describe("scheduled WhatsApp delivery", () => {
 
   it("fails an occurrence where nothing was sent", async () => {
     await withRolledBackPool(async (client) => {
-      const claim = (await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })))!;
+      const claim = defined(await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })), "claim");
       expect(
         await recordScheduledWhatsAppAttachmentPreparationFailure({ claim, attachmentKey: "pdf", error: "" })
       ).toBe(1);
@@ -253,7 +254,10 @@ describe("scheduled WhatsApp delivery", () => {
       expect(await beginScheduledWhatsAppAttachmentAttempt({ ...claim, claimToken: null }, "pdf")).toBeNull();
 
       // A lease that has run out no longer authorises writes.
-      const expired = (await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })))!;
+      const expired = defined(
+        await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })),
+        "expired"
+      );
       await expireLease(client, expired);
       expect(await beginScheduledWhatsAppAttachmentAttempt(expired, "pdf")).toBeNull();
       expect(
@@ -265,7 +269,7 @@ describe("scheduled WhatsApp delivery", () => {
   it("keeps an uncertain upload blocked from automatic recovery", async () => {
     await withRolledBackPool(async (client) => {
       const input = occurrence({ attachmentKeys: ["pdf"] });
-      const claim = (await claimScheduledWhatsAppOccurrence(input))!;
+      const claim = defined(await claimScheduledWhatsAppOccurrence(input), "claim");
       await beginScheduledWhatsAppAttachmentAttempt(claim, "pdf");
       await recordScheduledWhatsAppAttachmentUncertain({
         claim,
@@ -308,47 +312,47 @@ describe("scheduled WhatsApp delivery", () => {
   it("recovers abandoned claims and expired deliveries", async () => {
     await withRolledBackPool(async (client) => {
       const input = occurrence({ attachmentKeys: ["pdf"] });
-      const abandoned = (await claimScheduledWhatsAppOccurrence(input))!;
+      const abandoned = defined(await claimScheduledWhatsAppOccurrence(input), "abandoned");
       // Claimed but never started, lease expired: another worker may take it.
       await expireLease(client, abandoned);
-      const takeover = await claimScheduledWhatsAppOccurrence(input);
+      const takeover = defined(await claimScheduledWhatsAppOccurrence(input), "takeover");
       expect(takeover).toMatchObject({ acquired: true, status: "claimed" });
-      expect(takeover!.claimToken).not.toBe(abandoned.claimToken);
+      expect(takeover.claimToken).not.toBe(abandoned.claimToken);
 
       // Delivering with nothing left in "sending" and an expired lease is retryable.
-      await beginScheduledWhatsAppAttachmentAttempt(takeover!, "pdf");
+      await beginScheduledWhatsAppAttachmentAttempt(takeover, "pdf");
       await finishScheduledWhatsAppAttachmentAttempt({
-        claim: takeover!,
+        claim: takeover,
         attachmentKey: "pdf",
         success: false,
         error: "boom",
       });
-      expect(await occurrenceRow(client, takeover!)).toMatchObject({ status: "delivering", leased: true });
+      expect(await occurrenceRow(client, takeover)).toMatchObject({ status: "delivering", leased: true });
       const retryInput = {
         jobType: input.jobType,
         recipientKey: input.recipientKey,
         recipientChatId: input.recipientChatId,
       };
       await expect(claimRetryableScheduledWhatsAppOccurrence(retryInput)).resolves.toBeNull();
-      await expireLease(client, takeover!);
+      await expireLease(client, takeover);
       // A scheduled tick never takes over a delivery; only the retry path does.
       await expect(claimScheduledWhatsAppOccurrence(input)).resolves.toMatchObject({
         acquired: false,
         status: "delivering",
       });
-      const resumed = await claimRetryableScheduledWhatsAppOccurrence(retryInput);
+      const resumed = defined(await claimRetryableScheduledWhatsAppOccurrence(retryInput), "resumed");
       expect(resumed).toMatchObject({ acquired: true, status: "claimed" });
 
       // A worker that dies after re-claiming a started delivery, before it
       // sends anything, leaves a recoverable claim once the lease expires.
       await expect(claimRetryableScheduledWhatsAppOccurrence(retryInput)).resolves.toBeNull();
-      await expireLease(client, resumed!);
-      const recovered = await claimRetryableScheduledWhatsAppOccurrence(retryInput);
-      expect(recovered).toMatchObject({ id: resumed!.id, acquired: true, status: "claimed" });
-      expect(recovered!.claimToken).not.toBe(resumed!.claimToken);
+      await expireLease(client, resumed);
+      const recovered = defined(await claimRetryableScheduledWhatsAppOccurrence(retryInput), "recovered");
+      expect(recovered).toMatchObject({ id: resumed.id, acquired: true, status: "claimed" });
+      expect(recovered.claimToken).not.toBe(resumed.claimToken);
 
       // Anything older than the 36-hour retry window is left alone.
-      const stale = (await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })))!;
+      const stale = defined(await claimScheduledWhatsAppOccurrence(occurrence({ attachmentKeys: ["pdf"] })), "stale");
       await client.query(
         "UPDATE scheduled_whatsapp_occurrences SET status='failed', claim_token=NULL, created_at = now() - interval '37 hours' WHERE id=$1",
         [stale.id]

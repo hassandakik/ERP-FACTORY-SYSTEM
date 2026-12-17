@@ -33,16 +33,16 @@ export function BaleWeightEditDialog({
   const form = useFormDialogForm(weightSchema, { weightKg: "" });
 
   const mutation = useMutation({
-    mutationFn: async (newWeight: string) => {
+    mutationFn: async ({ target, newWeight }: { target: WeightEditBale; newWeight: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const w = parseFloat(newWeight);
       if (isNaN(w) || w <= 0) throw new Error("Enter a valid positive weight.");
-      return apiRequest("PATCH", `/api/factory/bales/${bale!.id}/weight`, { weightKg: w.toFixed(3) });
+      return apiRequest("PATCH", `/api/factory/bales/${target.id}/weight`, { weightKg: w.toFixed(3) });
     },
-    onSuccess: (_result, newWeight) => {
+    onSuccess: (_result, { target, newWeight }) => {
       toast({
         title: "Weight corrected",
-        description: `${bale!.referenceNumber}: ${Number(bale!.weightKg).toFixed(3)} kg → ${parseFloat(newWeight).toFixed(3)} kg. Updated in bale, loads, invoices, and orders.`,
+        description: `${target.referenceNumber}: ${Number(target.weightKg).toFixed(3)} kg → ${parseFloat(newWeight).toFixed(3)} kg. Updated in bale, loads, invoices, and orders.`,
       });
       onClose();
       onSuccess();
@@ -60,7 +60,7 @@ export function BaleWeightEditDialog({
       onOpenChange={(open) => !open && onClose()}
       form={form}
       title="Correct Bale Weight"
-      onSubmit={(values) => mutation.mutateAsync(values.weightKg)}
+      onSubmit={(values) => mutation.mutateAsync({ target: bale, newWeight: values.weightKg })}
       pending={mutation.isPending}
       submitLabel="Save Weight"
       hideSubmit={!recordChanges.allowed}

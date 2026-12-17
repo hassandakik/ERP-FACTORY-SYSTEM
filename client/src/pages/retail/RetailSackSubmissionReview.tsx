@@ -12,6 +12,7 @@ import type { SackContentsRecord } from "./RetailSackContents";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { voidAsync } from "@/lib/voidAsync";
 
 type AllocationLine = {
   rowNumber: number;
@@ -223,7 +224,7 @@ function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: Ret
       {canPost && (
         <Button
           disabled={busy || !record.submissionAvailable || plan.version !== record.version || preview.isFetching}
-          onClick={async () => {
+          onClick={voidAsync(async () => {
             if (
               (await confirmAction({
                 title: "Submit this counted sack to receiving inventory?",
@@ -234,7 +235,7 @@ function ReviewedAllocation({ props, view }: { props: SubmissionProps; view: Ret
               (await reviewIsCurrent())
             )
               submit.mutate(plan);
-          }}
+          })}
         >
           {submit.isPending ? "Submitting…" : "Submit sack"}
         </Button>

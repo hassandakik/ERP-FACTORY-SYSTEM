@@ -11,11 +11,10 @@ import {
 } from "./useFactoryLoadingDispatchFinanceState";
 import { FactoryLoadingDispatchFinanceDispatchTripChargeForm } from "./FactoryLoadingDispatchFinanceDispatchTripChargeForm";
 import { formatNumber } from "@/lib/format/numbers";
+import { voidAsync } from "@/lib/voidAsync";
 const money = (value: string | undefined) => {
   const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed)
-    ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : "—";
+  return Number.isFinite(parsed) ? formatNumber(parsed, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 };
 
 export default function FactoryLoadingDispatchFinance(props: Props) {
@@ -43,10 +42,7 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
   } = useFactoryLoadingDispatchFinanceState(props);
 
   return (
-    <Card
-      className="border-border bg-white dark:bg-card"
-      data-testid="dispatch-trip-financial-preview"
-    >
+    <Card className="border-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-preview">
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Trip finances</h3>
@@ -177,14 +173,14 @@ export default function FactoryLoadingDispatchFinance(props: Props) {
                               variant="ghost"
                               aria-label={"Remove " + c.name}
                               disabled={busy}
-                              onClick={async () => {
+                              onClick={voidAsync(async () => {
                                 const confirmed = await confirmAction({
                                   title: "Remove this draft charge?",
                                   confirmText: "Remove",
                                   tone: "destructive",
                                 });
                                 if (confirmed) remove.mutate(c.id);
-                              }}
+                              })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>

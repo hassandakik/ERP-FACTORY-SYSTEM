@@ -25,6 +25,64 @@ import type { MergeLogEntry } from "../types";
 import { MergeHistoryTable } from "./MergeHistoryTable";
 import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
+
+function UnmergeConfirmDialog({
+  unmergeTarget,
+  setUnmergeTarget,
+  isUnmerging,
+  onConfirm,
+}: {
+  unmergeTarget: MergeLogEntry | null;
+  setUnmergeTarget: (target: MergeLogEntry | null) => void;
+  isUnmerging: boolean;
+  onConfirm: () => Promise<void>;
+}) {
+  return (
+    <AlertDialog
+      open={!!unmergeTarget}
+      onOpenChange={(open) => {
+        if (!open) setUnmergeTarget(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Unmerge this item?</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3">
+              <p>
+                This will restore <strong>{unmergeTarget?.mergedItemName}</strong> as a separate active item and revert
+                inventory quantities back to the pre-merge state.
+              </p>
+              <Alert>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  Any selling prices that were deleted during the merge (because the kept item already had a price for
+                  that location) cannot be recovered automatically. You may need to re-enter them manually.
+                </AlertDescription>
+              </Alert>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction onClick={voidAsync(onConfirm)} disabled={isUnmerging} data-testid="button-unmerge-confirm">
+            {isUnmerging ? (
+              <>
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                Unmerging…
+              </>
+            ) : (
+              "Yes, unmerge it"
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -59,9 +117,9 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || "Unmerge failed");
       toast({ title: "Unmerge complete", description: data.message });
       setUnmergeTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Unmerge failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -81,9 +139,9 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || "Restore failed");
       toast({ title: "Item restored", description: data.message });
       setHistoricalRestoreTarget(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Restore failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -110,48 +168,12 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       <>
         {historyContent}
         {/* Unmerge confirmation dialog */}
-        <AlertDialog
-          open={!!unmergeTarget}
-          onOpenChange={(open) => {
-            if (!open) setUnmergeTarget(null);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Unmerge this item?</AlertDialogTitle>
-              <AlertDialogDescription asChild>
-                <div className="space-y-3">
-                  <p>
-                    This will restore <strong>{unmergeTarget?.mergedItemName}</strong> as a separate active item and
-                    revert inventory quantities back to the pre-merge state.
-                  </p>
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      Any selling prices that were deleted during the merge (because the kept item already had a price
-                      for that location) cannot be recovered automatically. You may need to re-enter them manually.
-                    </AlertDescription>
-                  </Alert>
-                </div>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
-                {isUnmerging ? (
-                  <>
-                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                    Unmerging…
-                  </>
-                ) : (
-                  "Yes, unmerge it"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <UnmergeConfirmDialog
+          unmergeTarget={unmergeTarget}
+          setUnmergeTarget={setUnmergeTarget}
+          isUnmerging={isUnmerging}
+          onConfirm={handleUnmerge}
+        />
 
         {/* Historical restore confirmation dialog */}
         <RestoreMergedItemDialog
@@ -178,48 +200,12 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       <CardContent>{historyContent}</CardContent>
 
       {/* Unmerge confirmation dialog */}
-      <AlertDialog
-        open={!!unmergeTarget}
-        onOpenChange={(open) => {
-          if (!open) setUnmergeTarget(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Unmerge this item?</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-3">
-                <p>
-                  This will restore <strong>{unmergeTarget?.mergedItemName}</strong> as a separate active item and
-                  revert inventory quantities back to the pre-merge state.
-                </p>
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    Any selling prices that were deleted during the merge (because the kept item already had a price for
-                    that location) cannot be recovered automatically. You may need to re-enter them manually.
-                  </AlertDescription>
-                </Alert>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isUnmerging} data-testid="button-unmerge-cancel">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
-              {isUnmerging ? (
-                <>
-                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                  Unmerging…
-                </>
-              ) : (
-                "Yes, unmerge it"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <UnmergeConfirmDialog
+        unmergeTarget={unmergeTarget}
+        setUnmergeTarget={setUnmergeTarget}
+        isUnmerging={isUnmerging}
+        onConfirm={handleUnmerge}
+      />
 
       {/* Historical restore confirmation dialog */}
       <AlertDialog
@@ -259,7 +245,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleHistoricalRestore}
+              onClick={voidAsync(handleHistoricalRestore)}
               disabled={isHistoricalRestoring}
               data-testid="button-hist-restore-confirm"
             >

@@ -1,0 +1,131 @@
+// Extracted from ./correctLinkedReceipt.ts
+import { and, eq } from "drizzle-orm";
+import { setInventoryValuationTx } from "../inventory/inventory-balance-writes/inventoryBalanceWrites";
+import { inventory } from "@shared/schema";
+import { type DbTransaction } from "../../db";
+import { reverseInventoryByExactValue } from "../../inventoryHelper";
+import { MoneyDecimal } from "../../lib/money";
+import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
+import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
+import { auditDigest, validCutoverDate } from "./payment-core/cutoverAuditCore";
+import { verifyPristineLinkedReceiptStockTx } from "./verifyLinkedReceiptStock";
+import { rejectEdit, type EditIdentity, validateRequestKey } from "./tradeSync";
+import { validateLinkedReceiptInput, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
+import { defined } from "@shared/defined";
+
+export type CorrectLinkedReceiptInput = {
+  tradeId: number;
+  expectedVersion: number;
+  receiptId: number;
+  requestKey: string;
+  action: "reverse" | "replace";
+  postingDate: string;
+  reason: string;
+  confirmedLocalChargeCorrection: boolean;
+  localChargeEvidence?: string;
+  replacement?: Omit<
+    ReceiveIntercompanyTradeInput,
+    "tradeId" | "expectedVersion" | "requestKey" | "postingDate" | "reason"
+  >;
+};
+type Proof = Awaited<ReturnType<typeof verifyPristineLinkedReceiptStockTx>>;
+export const money = (value: string) => new MoneyDecimal(value);
+
+function replacementInput(input: CorrectLinkedReceiptInput): ReceiveIntercompanyTradeInput | null {
+  if (!input.replacement) return null;
+  return {
+    ...input.replacement,
+    tradeId: input.tradeId,
+    expectedVersion: input.expectedVersion,
+    requestKey: "replace-" + auditDigest({ tradeId: input.tradeId, receiptId: input.receiptId, key: input.requestKey }),
+    postingDate: input.postingDate,
+    reason: input.reason,
+  };
+}
+export function validate(input: CorrectLinkedReceiptInput) {
+  validateRequestKey(input.requestKey);
+  if (
+    [input.tradeId, input.expectedVersion, input.receiptId].some((n) => !Number.isSafeInteger(n) || n <= 0) ||
+    !validCutoverDate(input.postingDate) ||
+    input.reason.trim().length < 3 ||
+    input.reason.length > 1000 ||
+    (input.localChargeEvidence?.length ?? 0) > 2000 ||
+    !["reverse", "replace"].includes(input.action) ||
+    (input.action === "replace") !== Boolean(input.replacement)
+  )
+    rejectEdit("A current receipt, correction date and reason are required", "IC_RECEIPT_CORRECTION_INPUT", 422);
+  const replacement = replacementInput(input);
+  if (replacement) validateLinkedReceiptInput(replacement);
+  return replacement;
+}
+
+export async function reverseStockTx(tx: DbTransaction, proof: Proof, day: string, actor: EditIdentity) {
+  const { receipt, items, images } = proof;
+  const adapter = createDatabaseStockMovementAdapter();
+  const movementIds: number[] = [];
+  for (const row of items) {
+    const original = defined(images.get(row.stockItemId), `receipt stock image ${row.stockItemId}`);
+    const removed = await reverseInventoryByExactValue(
+      tx,
+      receipt.locationId,
+      row.stockItemId,
+      Number(row.quantity),
+      row.valueMoved,
+      receipt.destinationCompanyId,
+      "intercompany-destination-receipt-reversal",
+      receipt.id
+    );
+    const scope = and(
+      eq(inventory.companyId, receipt.destinationCompanyId),
+      eq(inventory.locationId, receipt.locationId),
+      eq(inventory.stockItemId, row.stockItemId)
+    );
+    const [remaining] = await tx.select().from(inventory).where(scope).for("update");
+    if (
+      !removed ||
+      !money(removed.valueDelta).eq(money(row.valueMoved).negated()) ||
+      !remaining ||
+      !money(remaining.quantity).eq(original.before.quantity) ||
+      !money(remaining.totalValue).eq(original.before.totalValue)
+    )
+      throw new Error("Receipt compensation did not restore the exact pre-receipt quantity and value");
+    // Restore the pre-receipt cost memory through the inventory service; quantity and value are verified above.
+    await setInventoryValuationTx(tx, {
+      companyId: receipt.destinationCompanyId,
+      locationId: receipt.locationId,
+      stockItemId: row.stockItemId,
+      before: remaining,
+      averageRate: original.before.costMemory,
+      totalValue: remaining.totalValue,
+    });
+    const movement = await postStockMovementTx(
+      tx,
+      {
+        companyId: receipt.destinationCompanyId,
+        stockItemId: row.stockItemId,
+        kind: "reversal",
+        fromLocationId: receipt.locationId,
+        quantity: row.quantity,
+        unitCost: money(row.valueMoved).div(row.quantity).toFixed(6),
+        reversalOfMovementId: row.canonicalMovementId,
+        occurredAt: day + "T12:00:00.000Z",
+        allowNegativeStock: false,
+        source: {
+          sourceType: "intercompany-destination-receipt-reversal",
+          sourceId: String(receipt.id),
+          idempotencyKey: "ic-linked-receipt-reversal:" + receipt.id + ":" + row.stockItemId,
+        },
+        actor: { userId: actor.actorUserId, reason: "Exact linked offload compensation" },
+      },
+      adapter
+    );
+    if (
+      movement.idempotent ||
+      movement.movements.length !== 1 ||
+      !money(movement.value).toDecimalPlaces(2).eq(row.valueMoved)
+    )
+      throw new Error("Canonical receipt compensation differs from verified stock evidence");
+    movementIds.push(movement.movements[0].id);
+  }
+  return movementIds;
+}

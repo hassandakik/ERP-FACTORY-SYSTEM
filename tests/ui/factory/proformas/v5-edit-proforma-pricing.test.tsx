@@ -2,11 +2,12 @@
  * V5 Edit Proforma price shortcuts and stock filters: catalogue prices, saved
  * agreed prices for the customer, and which product rows stay in view.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";
 import { chooseOption } from "./factoryProformasPage";
-import { openEdit, tile } from "./v5ProformaPage";
+import { openEdit,tile } from "./v5ProformaPage";
 
 const PROFORMA = {
   id: 41,
@@ -40,7 +41,11 @@ async function openOld(extra?: (api: FakeApi) => void) {
 }
 
 const shownRows = () =>
-  screen.queryAllByTestId(/^row-v5-edit-/).map((row) => row.getAttribute("data-testid")!.replace("row-v5-edit-", ""));
+  screen
+    .queryAllByTestId(/^row-v5-edit-/)
+    .map((row) =>
+      defined(row.getAttribute("data-testid"), "row.getAttribute('data-testid')").replace("row-v5-edit-", "")
+    );
 
 describe("V5 Edit Proforma pricing and filters", () => {
   it("asks an old proforma for its destination and applies saved agreed prices per bale", async () => {
@@ -94,11 +99,10 @@ describe("V5 Edit Proforma pricing and filters", () => {
     );
   });
 
-  it("fills catalogue selling and production prices", async () => {
+  it("fills catalogue selling prices", async () => {
     const page = await openOld();
     await page.user.click(screen.getByTestId("button-edit-v5-mode-bale-A1"));
-    await page.user.click(screen.getByTestId("button-edit-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("30");
+    expect(screen.queryByTestId("button-edit-v5-apply-prod-price")).toBeNull();
     await page.user.click(screen.getByTestId("button-edit-v5-apply-sell-price"));
     expect(screen.getByTestId("input-edit-v5-price-A1")).toHaveValue("40");
     expect(screen.getByTestId("input-edit-v5-price-B2")).toHaveValue("55");

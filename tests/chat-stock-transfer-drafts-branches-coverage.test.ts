@@ -7,14 +7,21 @@
  * and database are mocked at the module boundary (same harness as
  * stock-transfer-drafts.test.ts).
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { AIProvider } from "../server/chat/aiProviders";
+
+interface SelectBuilder {
+  from: Mock<() => SelectBuilder>;
+  where: Mock<() => SelectBuilder>;
+  limit: Mock<() => SelectBuilder>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const h = vi.hoisted(() => {
   const state = { selectResults: [] as unknown[][] };
   const select = vi.fn(() => {
     const result = state.selectResults.shift() ?? [];
-    const builder: any = {
+    const builder: SelectBuilder = {
       from: vi.fn(() => builder),
       where: vi.fn(() => builder),
       limit: vi.fn(() => builder),

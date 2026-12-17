@@ -7,6 +7,16 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const TEST_PREFIX = "rentalrecon";
 
+interface PostingRow {
+  name: string;
+  debit_amount: string;
+  credit_amount: string;
+}
+interface RentalPaymentBody {
+  contractId: number;
+  postingStatus: string;
+}
+
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let testUnitId: number;
@@ -144,11 +154,11 @@ describe("Rental payment accounting and reconciliation", () => {
       [firstMonth[0].accrual_voucher_id]
     );
     const initialExpense = recognized
-      .filter((x: any) => x.name.includes("Rent Expense"))
-      .reduce((sum: number, x: any) => sum + Number(x.debit_amount), 0);
+      .filter((x: PostingRow) => x.name.includes("Rent Expense"))
+      .reduce((sum: number, x: PostingRow) => sum + Number(x.debit_amount), 0);
     const initialPayable = recognized
-      .filter((x: any) => x.name === "Accrued Rent Payable")
-      .reduce((sum: number, x: any) => sum + Number(x.credit_amount), 0);
+      .filter((x: PostingRow) => x.name === "Accrued Rent Payable")
+      .reduce((sum: number, x: PostingRow) => sum + Number(x.credit_amount), 0);
     expect(initialExpense).toBe(500);
     expect(initialPayable).toBe(300);
 
@@ -177,7 +187,9 @@ describe("Rental payment accounting and reconciliation", () => {
        WHERE ve.voucher_id=$1 AND ve.debit_amount::numeric>0`,
       [postedVoucher[0].voucher_id]
     );
-    expect(settlement.some((x: any) => x.name === "Accrued Rent Payable" && Number(x.debit_amount) === 300)).toBe(true);
+    expect(
+      settlement.some((x: PostingRow) => x.name === "Accrued Rent Payable" && Number(x.debit_amount) === 300)
+    ).toBe(true);
 
     const result = await runRentalReconciliation(ctx.companyId, "ERP", todayStr());
     expect(result.balances.tenantRentPayable).toBe(0);
@@ -260,18 +272,18 @@ describe("Rental payment accounting and reconciliation", () => {
     );
     expect(
       postings
-        .filter((x: any) => x.name.includes("Rent Expense"))
-        .reduce((a: number, x: any) => a + Number(x.debit_amount), 0)
+        .filter((x: PostingRow) => x.name.includes("Rent Expense"))
+        .reduce((a: number, x: PostingRow) => a + Number(x.debit_amount), 0)
     ).toBe(500);
     expect(
       postings
-        .filter((x: any) => x.name === "Prepaid Rent")
-        .reduce((a: number, x: any) => a + Number(x.credit_amount), 0)
+        .filter((x: PostingRow) => x.name === "Prepaid Rent")
+        .reduce((a: number, x: PostingRow) => a + Number(x.credit_amount), 0)
     ).toBe(200);
     expect(
       postings
-        .filter((x: any) => x.name === "Accrued Rent Payable")
-        .reduce((a: number, x: any) => a + Number(x.credit_amount), 0)
+        .filter((x: PostingRow) => x.name === "Accrued Rent Payable")
+        .reduce((a: number, x: PostingRow) => a + Number(x.credit_amount), 0)
     ).toBe(300);
 
     const report = await runRentalReconciliation(ctx.companyId, "ERP", nextDay);
@@ -459,7 +471,7 @@ describe("Rental payment accounting and reconciliation", () => {
 
     const payments = await q("SELECT posting_status FROM property_payments WHERE contract_id = $1", [testContractId]);
     expect(payments.length).toBeGreaterThan(0);
-    payments.forEach((payment: any) => expect(payment.posting_status).toBe("POSTED"));
+    payments.forEach((payment: { posting_status: string }) => expect(payment.posting_status).toBe("POSTED"));
   });
 
   it("replays a protected bulk rent payment without posting it twice", async () => {
@@ -544,7 +556,7 @@ describe("Rental payment accounting and reconciliation", () => {
 
     const all = await agent.get("/api/erp/rental/payments");
     expect(all.status).toBe(200);
-    const ownPayments = all.body.filter((payment: any) => payment.contractId === testContractId);
+    const ownPayments = (all.body as RentalPaymentBody[]).filter((payment) => payment.contractId === testContractId);
     expect(ownPayments.length).toBeGreaterThan(0);
     expect(ownPayments[0]).toHaveProperty("postingStatus");
     expect(ownPayments[0]).toHaveProperty("paymentGroupId");
@@ -552,7 +564,7 @@ describe("Rental payment accounting and reconciliation", () => {
 
     const scheduled = await agent.get("/api/erp/rental/payments?status=SCHEDULED");
     expect(scheduled.status).toBe(200);
-    scheduled.body.forEach((payment: any) => expect(payment.postingStatus).toBe("SCHEDULED"));
+    (scheduled.body as RentalPaymentBody[]).forEach((payment) => expect(payment.postingStatus).toBe("SCHEDULED"));
   });
 
   it("allocates a multi-month immediate payment without leaving scheduled rows", async () => {
@@ -567,7 +579,7 @@ describe("Rental payment accounting and reconciliation", () => {
       [testContractId]
     );
     expect(payments.length).toBeGreaterThanOrEqual(1);
-    payments.forEach((payment: any) => expect(payment.posting_status).toBe("POSTED"));
+    payments.forEach((payment: { posting_status: string }) => expect(payment.posting_status).toBe("POSTED"));
   });
 
   it("reports no future-posting or paid-amount drift after a clean payment", async () => {

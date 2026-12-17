@@ -31,7 +31,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 
 export const eur = (amount: string) =>
-  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function fxEurStatementUrl(walletId: number, period: PeriodFilterValue, extension = "", showDeleted = false) {
   const params = new URLSearchParams();
@@ -100,14 +100,14 @@ export function useFxAgentEurStatementState({
       return next;
     });
   const invalidateFx = () => {
-    queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-    queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-    queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-    queryClient.invalidateQueries({ queryKey: ["account-statement"] });
-    queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-    queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+    void queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
+    void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+    void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+    void queryClient.invalidateQueries({ queryKey: ["account-statement"] });
+    void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+    void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
     setSelectedIds(new Set());
   };
   const deleteMutation = useMutation({
@@ -265,7 +265,7 @@ export function FxAgentEurStatementAlertDialogSection({
             disabled={deleteMutation.isPending || selectedPayments.length === 0}
             onClick={(event) => {
               event.preventDefault();
-              deleteMutation.mutate(selectedPayments.map((op) => op.voucherId!));
+              deleteMutation.mutate(selectedPayments.flatMap((op) => (op.voucherId == null ? [] : [op.voucherId])));
             }}
             data-testid="fx-agent-eur-confirm-delete"
           >

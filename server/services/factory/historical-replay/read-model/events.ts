@@ -13,6 +13,7 @@ import {
   rowToCamel,
   numeric,
 } from "../types";
+import { defined } from "@shared/defined";
 
 export interface ContainerReceiptEvent {
   containerId: number;
@@ -117,7 +118,7 @@ export async function buildAdjustmentEvents(
       }
 
       return {
-        supplierId: row.supplierId!,
+        supplierId: defined(row.supplierId, "adjustment supplier id"),
         effectiveDate: row.date ? String(row.date).slice(0, 10) : "",
         kind,
         adjustKg: numeric(row.kg),

@@ -110,7 +110,7 @@ export function registerStatementHandoverRoutes(app: Express) {
     requireRole("Admin", "Developer"),
     validateRequest(listStatementHandoversInput),
     async (req: Request, res: Response) => {
-      const query = req.query as unknown as { srcCompanyId: number; destCompanyId: number };
+      const query = req.query;
       const body = {
         srcCompanyId: Number(query.srcCompanyId),
         destCompanyId: Number(query.destCompanyId),

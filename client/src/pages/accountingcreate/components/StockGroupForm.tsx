@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormButtons } from "./FormButtons";
+import { voidAsync } from "@/lib/voidAsync";
 
 export // Stock Group Form Component
 function StockGroupForm({
@@ -24,11 +25,15 @@ function StockGroupForm({
   isPending: boolean;
 }) {
   return (
-    <CreateFormShell icon={FolderTree} title="New stock group" description="Organize stock items into an easy-to-find group.">
+    <CreateFormShell
+      icon={FolderTree}
+      title="New stock group"
+      description="Organize stock items into an easy-to-find group."
+    >
       <Form {...form}>
         <form
           noValidate
-          onSubmit={form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false))}
+          onSubmit={voidAsync(form.handleSubmit((data: AccountingFormValues) => onSubmit(data, false)))}
           className="space-y-6"
         >
           <div className="grid grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2">
@@ -60,7 +65,9 @@ function StockGroupForm({
             />
           </div>
 
-          <p className="text-xs text-muted-foreground">The stock group code will match the name automatically (up to 50 characters).</p>
+          <p className="text-xs text-muted-foreground">
+            The stock group code will match the name automatically (up to 50 characters).
+          </p>
           <FormButtons onCancel={onCancel} isPending={isPending} submitLabel="Create group" />
         </form>
       </Form>

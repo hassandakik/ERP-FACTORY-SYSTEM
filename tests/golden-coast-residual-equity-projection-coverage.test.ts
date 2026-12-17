@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AccountBalance } from "../server/netPositionHelper";
 import { projectGoldenCoastResidualEquity } from "../server/routes/stats/goldenCoastResidualEquityProjection";
+import type { LedgerRow } from "../server/routes/stats/separateGoldenCoastSalesCash";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 type Row = {
@@ -39,7 +40,7 @@ const base: Row[] = [
 function project(extra: Row[], balances: Array<[number, number, number]> = [], body: Record<string, unknown> = {}) {
   return projectGoldenCoastResidualEquity({
     body: { forUs: { accounts: [], total: 0 }, onUs: { accounts: [], total: 0 }, ...body },
-    companyAccounts: [...base, ...extra] as never,
+    companyAccounts: [...base, ...extra] as LedgerRow[],
     accountBalances: new Map<number, AccountBalance>(balances.map(([id, debit, credit]) => [id, { debit, credit }])),
   });
 }
@@ -55,12 +56,12 @@ describe("Golden Coast residual equity projection rules", () => {
   it("leaves bodies without both sides or without Golden Coast roles unchanged", () => {
     const bare = { forUs: { accounts: [] } };
     expect(
-      projectGoldenCoastResidualEquity({ body: bare, companyAccounts: base as never, accountBalances: new Map() })
+      projectGoldenCoastResidualEquity({ body: bare, companyAccounts: base as LedgerRow[], accountBalances: new Map() })
     ).toBe(bare);
     const body = { forUs: { accounts: [] }, onUs: { accounts: [] } };
     const onlyFresh = [base[0], { ...base[1], active: false }];
     expect(
-      projectGoldenCoastResidualEquity({ body, companyAccounts: onlyFresh as never, accountBalances: new Map() })
+      projectGoldenCoastResidualEquity({ body, companyAccounts: onlyFresh as LedgerRow[], accountBalances: new Map() })
     ).toBe(body);
   });
 

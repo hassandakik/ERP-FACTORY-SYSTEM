@@ -291,4 +291,4 @@ export function cleanupRemoteControlState(now = Date.now()): void {
 }
 
 const cleanupTimer = setInterval(() => cleanupRemoteControlState(), 3000);
-(cleanupTimer as unknown as { unref?: () => void }).unref?.();
+cleanupTimer.unref?.();

@@ -39,16 +39,7 @@ export async function calculateNetPositionAsOf(
   toDate: string // YYYY-MM-DD
 ): Promise<NetPositionSnapshot> {
   const companyRow = await storage.getCompanyById(companyId);
-  if (companyRow?.companyType === "erp") {
-    const report = await readCanonicalErpNetPosition(companyId, toDate);
-    return {
-      forUsTotal: report.forUs.total, onUsTotal: report.onUs.total,
-      netPosition: report.netPosition, netPositionLabel: report.netPositionLabel,
-      forUsLines: report.forUs.accounts.map(row => ({ label: row.name, value: row.value, category: row.category, side: "forUs" })),
-      onUsLines: report.onUs.accounts.map(row => ({ label: row.name, value: row.value, category: row.category, side: "onUs" })),
-      notInLedger: report.notInLedger,
-    };
-  }
+  if (companyRow?.companyType === "erp") return canonicalSnapshot(companyId, toDate);
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const isSupplierPartner = isSupplierPartnerCompany(companyRow?.companyType);
 
@@ -76,12 +67,7 @@ export async function calculateNetPositionAsOf(
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
 
-  const forUsLines: NetPositionLineItem[] = classified.forUsAccounts.map((a) => ({
-    label: a.name,
-    value: round2(a.value),
-    category: a.category,
-    side: "forUs",
-  }));
+  const forUsLines: NetPositionLineItem[] = buildForUsLines(classified);
   const onUsLines: NetPositionLineItem[] = classified.onUsAccounts.map((a) => ({
     label: a.name,
     value: round2(a.value),
@@ -155,5 +141,37 @@ export async function calculateNetPositionAsOf(
     forUsLines,
     onUsLines,
     notInLedger: parties.notInLedger,
+  };
+}
+
+function buildForUsLines(classified: import("../netPositionHelperModel").ClassifyResult): NetPositionLineItem[] {
+  return classified.forUsAccounts.map((a) => ({
+    label: a.name,
+    value: round2(a.value),
+    category: a.category,
+    side: "forUs",
+  }));
+}
+
+async function canonicalSnapshot(companyId: number, toDate: string): Promise<NetPositionSnapshot> {
+  const report = await readCanonicalErpNetPosition(companyId, toDate);
+  return {
+    forUsTotal: report.forUs.total,
+    onUsTotal: report.onUs.total,
+    netPosition: report.netPosition,
+    netPositionLabel: report.netPositionLabel,
+    forUsLines: report.forUs.accounts.map((row) => ({
+      label: row.name,
+      value: row.value,
+      category: row.category,
+      side: "forUs",
+    })),
+    onUsLines: report.onUs.accounts.map((row) => ({
+      label: row.name,
+      value: row.value,
+      category: row.category,
+      side: "onUs",
+    })),
+    notInLedger: report.notInLedger,
   };
 }

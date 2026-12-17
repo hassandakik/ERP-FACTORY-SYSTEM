@@ -100,7 +100,7 @@ export function useIntercompanyPosTabState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/intercompany-pos-config"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/intercompany-pos-config"] });
       toast({ title: "Saved", description: "Intercompany POS transfer config saved." });
     },
     onError: (err: ClientErrorLike) => {

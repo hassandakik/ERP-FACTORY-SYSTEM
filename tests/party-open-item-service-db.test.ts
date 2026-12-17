@@ -171,17 +171,19 @@ describe("validateOpenItemTarget", () => {
   });
 
   it("rejects bad ids, domains and dates as 400s", () => {
+    const domainFromRequest: string = "rental";
+    const rental = domainFromRequest as Parameters<typeof validateOpenItemTarget>[0]["domain"];
     for (const [target, code] of [
       [{ ...ok, companyId: 0 }, "OPEN_ITEM_ID_INVALID"],
       [{ ...ok, partyId: 1.5 }, "OPEN_ITEM_ID_INVALID"],
       [{ ...ok, partyId: Number.MAX_SAFE_INTEGER + 1 }, "OPEN_ITEM_ID_INVALID"],
-      [{ ...ok, domain: "rental" }, "OPEN_ITEM_DOMAIN_INVALID"],
+      [{ ...ok, domain: rental }, "OPEN_ITEM_DOMAIN_INVALID"],
       [{ ...ok, asOfDate: "2026-02-30" }, "OPEN_ITEM_DATE_INVALID"],
       [{ ...ok, asOfDate: "2026-2-3" }, "OPEN_ITEM_DATE_INVALID"],
     ] as const) {
       let caught: unknown;
       try {
-        validateOpenItemTarget(target as never);
+        validateOpenItemTarget(target);
       } catch (error) {
         caught = error;
       }

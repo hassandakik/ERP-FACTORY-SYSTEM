@@ -18,26 +18,22 @@ import { describe, expect, it } from "vitest";
 
 import { registerSpOffloadRoutes } from "../server/routes/sp/offload/spOffloadRoutes";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { appWithRoutes, routeHandler, type RequestDouble } from "./helpers/routeCapture";
+import type { Request, Response } from "express";
 
-type Handler = (req: unknown, res: unknown, next: () => void) => Promise<unknown> | unknown;
-const handlers = new Map<string, Handler>();
-registerSpOffloadRoutes(
-  new Proxy(
-    {},
-    {
-      get:
-        (_target, method: string) =>
-        (path: string, ...chain: Handler[]) =>
-          handlers.set(`${method.toUpperCase()} ${path}`, chain[chain.length - 1]),
-    }
-  ) as never
-);
+const app = appWithRoutes(registerSpOffloadRoutes);
+
+/** The part of Express's response the offload handler writes to. */
+interface JsonResponse {
+  status(code: number): JsonResponse;
+  json(body: unknown): JsonResponse;
+}
 
 /** Invoke a handler itself (after requireAuth) as the world's Admin. */
 async function direct(w: FactoryWorld, route: string, body: Record<string, unknown> = {}) {
   let status = 200;
-  let payload: any;
-  const res = {
+  let payload: unknown;
+  const res: JsonResponse = {
     status(code: number) {
       status = code;
       return res;
@@ -47,15 +43,15 @@ async function direct(w: FactoryWorld, route: string, body: Record<string, unkno
       return res;
     },
   };
-  const req = {
+  const req: RequestDouble = {
     body,
     query: {},
     params: {},
     headers: {},
     session: { currentCompanyId: w.companyId, userId: w.userId },
   };
-  await handlers.get(route)!(req, res, () => undefined);
-  return { status, body: payload };
+  await routeHandler(app, route)(req as Request, res as Response, () => undefined);
+  return { status, body: payload as Record<string, unknown> };
 }
 
 interface SpWorld {

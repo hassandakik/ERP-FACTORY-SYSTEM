@@ -1,3 +1,8 @@
+import {
+  inspectMigrationVouchersTx,
+  clearingEntry,
+  destinationEntries,
+} from "../../services/admin/migrationVoucherPlan";
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";
@@ -9,28 +14,16 @@ import { validateRequest } from "../../lib/validateRequest";
 import { executeAccountMigrationInput } from "./accountMigrationWriteSchemas";
 import { logger } from "../../lib/logger";
 import {
-  isGoldenCoastProgrammeVoucher,
-  READONLY_MIGRATED_VOUCHER_MESSAGE,
-  voucherMutationBlockReason,
-} from "../../lib/migratedVoucherGuard";
-import {
   infrastructurePostingIdentity,
   insertInfrastructureVoucherTx,
 } from "../../services/accounting/infrastructureVoucherIdentity";
-import { ledgerAccounts, voucherEntries, vouchers } from "@shared/schema";
+import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { detachAccountMigrationControlReferences } from "./accountMigrationControlReferences";
 import { detachMigrationCustomerLinks } from "../../services/accounting/accountMigration/customerLinks";
-import {
-  buildMigrationVoucherPlan,
-  canRetainDeletedDestinationVoucher,
-  migrationClearingAmounts,
-  migrationDestinationTotal,
-  type MigrationEntryLike,
-} from "./accountMigrationBalancePlan";
+import { migrationDestinationTotal } from "./accountMigrationBalancePlan";
 import {
   AccountMigrationConflict,
   applyAccountMigrationDatabaseScope,
-  baseAmount,
   getOrCreateMigrationClearingAccount,
   idArray,
   lockCompanies,
@@ -44,6 +37,7 @@ import {
 import { finishAccountMigrationExecuteTx, loadAccountMigrationExecutePlanTx } from "./accountMigrationExecuteTx";
 import { executePropertiesFreightHandoverTx } from "../../services/intercompany/propertiesFreightHandover";
 import { withTradeScope } from "../../services/intercompany/tradeSync";
+import { defined } from "@shared/defined";
 
 export function registerAccountMigrationExecuteRoutes(app: Express) {
   app.post(
@@ -159,57 +153,13 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
 
           stage = "inspect-voucher-history";
           if (touchedVoucherIds.length > 0) {
-            const [touchedVoucherRows, touchedEntries] = await Promise.all([
-              tx.select().from(vouchers).where(inArray(vouchers.id, touchedVoucherIds)).for("update"),
-              tx.select().from(voucherEntries).where(inArray(voucherEntries.voucherId, touchedVoucherIds)),
-            ]);
-            if (touchedVoucherRows.length !== touchedVoucherIds.length) {
-              throw new AccountMigrationConflict("One or more historical vouchers no longer exist. Refresh and retry.");
-            }
-            const foreignVoucher = touchedVoucherRows.find(
-              (voucher) =>
-                voucher.companyId !== srcCompanyId && !canRetainDeletedDestinationVoucher(voucher, destCompanyId)
+            const voucherPlans = await inspectMigrationVouchersTx(
+              tx,
+              touchedVoucherIds,
+              srcCompanyId,
+              destCompanyId,
+              selectedAccountSet
             );
-            if (foreignVoucher) {
-              throw new AccountMigrationConflict(
-                `Voucher ${foreignVoucher.voucherNumber} belongs to another company. This account contains history from an older cross-company migration; move it back to its original company before migrating it again.`
-              );
-            }
-            const protectedVoucher = touchedVoucherRows.find((voucher) => isGoldenCoastProgrammeVoucher(voucher));
-            if (protectedVoucher) {
-              throw new AccountMigrationConflict(
-                `Voucher ${protectedVoucher.voucherNumber} is controlled by the Golden Coast accounting programme and cannot be moved by account migration.`
-              );
-            }
-
-            const entriesByVoucher = new Map<number, MigrationEntryLike[]>();
-            for (const entry of touchedEntries) {
-              const rows = entriesByVoucher.get(entry.voucherId) ?? [];
-              rows.push(entry);
-              entriesByVoucher.set(entry.voucherId, rows);
-            }
-            const voucherById = new Map(touchedVoucherRows.map((voucher) => [voucher.id, voucher]));
-            // The account now belongs to the destination. Its already-deleted
-            // destination history is correctly scoped without changing any
-            // voucher or line. A later Move Back treats that pre-existing
-            // destination history as current history and safely returns it.
-            const sourceVoucherIds = touchedVoucherIds.filter(
-              (voucherId) => voucherById.get(voucherId)!.companyId === srcCompanyId
-            );
-            const voucherPlans = sourceVoucherIds.map((voucherId) => {
-              const plan = buildMigrationVoucherPlan(
-                voucherId,
-                entriesByVoucher.get(voucherId) ?? [],
-                selectedAccountSet
-              );
-              const sourceVoucher = voucherById.get(voucherId)!;
-              const mutationReason = voucherMutationBlockReason(sourceVoucher);
-              return {
-                plan,
-                sourceVoucher,
-                moveIntact: plan.isExclusive && mutationReason !== READONLY_MIGRATED_VOUCHER_MESSAGE,
-              };
-            });
             exclusiveVoucherIds = voucherPlans.filter((item) => item.moveIntact).map((item) => item.plan.voucherId);
             const sharedPlans = voucherPlans.filter((item) => !item.moveIntact);
 
@@ -276,47 +226,22 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
               );
 
               if (plan.selectedEntries.length > 0) {
-                await tx.insert(voucherEntries).values(
-                  plan.selectedEntries.map((entry) => ({
-                    voucherId: destinationVoucher.id,
-                    ledgerAccountId: entry.ledgerAccountId,
-                    debitAmount: entry.debitAmount ?? "0",
-                    creditAmount: entry.creditAmount ?? "0",
-                    narration: entry.narration
-                      ? `Moved from ${sourceVoucher.voucherNumber} - ${entry.narration}`
-                      : `Moved from ${sourceVoucher.voucherNumber}`,
-                    transactionCurrency: entry.transactionCurrency,
-                    transactionDebitAmount: entry.transactionDebitAmount,
-                    transactionCreditAmount: entry.transactionCreditAmount,
-                    baseDebitAmount: entry.baseDebitAmount ?? baseAmount(entry.debitAmount),
-                    baseCreditAmount: entry.baseCreditAmount ?? baseAmount(entry.creditAmount),
-                    historicalExchangeRate: entry.historicalExchangeRate,
-                    rateConvention: entry.rateConvention,
-                  }))
-                );
+                await tx
+                  .insert(voucherEntries)
+                  .values(destinationEntries(plan, destinationVoucher.id, sourceVoucher.voucherNumber));
               }
 
-              const clearing = migrationClearingAmounts(plan);
-              if (clearing) {
-                await tx.insert(voucherEntries).values({
-                  voucherId: destinationVoucher.id,
-                  ledgerAccountId: destinationClearingAccountId,
-                  debitAmount: clearing.debitAmount,
-                  creditAmount: clearing.creditAmount,
-                  narration: `Account migration clearing for ${sourceVoucher.voucherNumber}`,
-                  transactionCurrency: "USD",
-                  transactionDebitAmount: baseAmount(clearing.debitAmount),
-                  transactionCreditAmount: baseAmount(clearing.creditAmount),
-                  baseDebitAmount: baseAmount(clearing.debitAmount),
-                  baseCreditAmount: baseAmount(clearing.creditAmount),
-                  historicalExchangeRate: "1.0000000000",
-                  rateConvention: "IDENTITY",
-                });
-              }
+              const clearing = clearingEntry(
+                plan,
+                destinationVoucher.id,
+                destinationClearingAccountId,
+                sourceVoucher.voucherNumber
+              );
+              if (clearing) await tx.insert(voucherEntries).values(clearing);
 
               const remappedEntries = plan.selectedEntries.map((entry) => ({
                 entryId: entry.id,
-                originalLedgerAccountId: entry.ledgerAccountId!,
+                originalLedgerAccountId: defined(entry.ledgerAccountId, "selected entry ledger account"),
               }));
               if (remappedEntries.length > 0) {
                 await tx

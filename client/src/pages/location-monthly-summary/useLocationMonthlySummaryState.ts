@@ -1,4 +1,5 @@
-import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
+import { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
+export { locationMonthlyScopeKey } from "./locationMonthlyScopeKey";
 // Extracted from ./LocationMonthlySummary.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
@@ -20,77 +21,13 @@ import {
 } from "@shared/stockMovementMonthlyHeaders";
 import { useCompany } from "@/contexts/CompanyContext";
 import { formatNumber } from "@/lib/format/numbers";
-
-const useView = scopedHistoryViewState("location-monthly");
-
-export interface MonthlyData {
-  month: number;
-  monthName: string;
-  openingQty: number;
-  openingValue: number;
-  openingRate: number;
-  inwardQty: number;
-  inwardValue: number;
-  inwardRate: number;
-  outwardQty: number;
-  outwardValue: number;
-  outwardRate: number;
-  soldQty?: number;
-  soldValue?: number;
-  soldRate?: number;
-  closingQty: number;
-  closingValue: number;
-  closingRate: number;
-}
-
-/** Transaction row from GET /api/locations/:id/stock-items/:id/monthly-detail. */
-interface MonthlyDetailTx {
-  type: string;
-  date: string;
-  reference: string;
-  qty: number;
-  rate: number;
-  value: number;
-}
-
-/** Response of the monthly-detail drill-down endpoint. */
-interface MonthlyDetailResponse {
-  inTransactions: MonthlyDetailTx[];
-  outTransactions: MonthlyDetailTx[];
-}
-
-interface LocationMonthlySummaryData {
-  stockItem: {
-    id: number;
-    code: string;
-    name: string;
-    uom: string;
-  };
-  location?: {
-    id: number;
-    code: string;
-    name: string;
-  };
-  year: number;
-  monthlyData: MonthlyData[];
-  grandTotal: {
-    openingQty: number;
-    openingValue: number;
-    openingRate: number;
-    inwardQty: number;
-    inwardValue: number;
-    inwardRate: number;
-    outwardQty: number;
-    outwardValue: number;
-    outwardRate: number;
-    soldQty?: number;
-    soldValue?: number;
-    soldRate?: number;
-    closingQty: number;
-    closingValue: number;
-    closingRate: number;
-  };
-}
+import {
+  useView,
+  type MonthlyData,
+  type MonthlyDetailResponse,
+  type LocationMonthlySummaryData,
+} from "./LocationMonthlySummaryData";
+export { type MonthlyData } from "./LocationMonthlySummaryData";
 
 export function toSafeNumber(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value);
@@ -122,17 +59,6 @@ export function projectLocationMonthlySales<
     outwardValue: row.soldValue ?? row.outwardValue,
     outwardRate: row.soldRate ?? row.outwardRate,
   };
-}
-
-export function locationMonthlyScopeKey(input: {
-  companyId?: number;
-  role?: string | null;
-  stockItemId: number;
-  locationId: number;
-  fromDate: string;
-  toDate: string;
-}) {
-  return `${input.companyId ?? "none"}:${input.role ?? "erp"}:${input.stockItemId}:${input.locationId}:${input.fromDate}:${input.toDate}`;
 }
 
 export function useLocationMonthlySummaryState({ posUser }: { posUser?: AuthMe } = {}) {

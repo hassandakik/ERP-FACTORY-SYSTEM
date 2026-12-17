@@ -9,6 +9,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { StockTransferOrderWaSettings } from "@/pages/settings/StockTransferOrderApprovalSettings";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function StockTransferOrderRecentApprovalRequests({
   recent,
@@ -80,7 +81,7 @@ export function StockTransferOrderRecentApprovalRequests({
                 size="sm"
                 variant="ghost"
                 disabled={cancel.isPending}
-                onClick={async () => {
+                onClick={voidAsync(async () => {
                   if (
                     await confirmAction({
                       title: "Cancel this approval request? Check WhatsApp delivery first.",
@@ -89,7 +90,7 @@ export function StockTransferOrderRecentApprovalRequests({
                   ) {
                     cancel.mutate(batch.id);
                   }
-                }}
+                })}
               >
                 <XCircle className="h-3 w-3 me-1" /> Cancel
               </Button>

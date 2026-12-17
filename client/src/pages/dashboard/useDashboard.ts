@@ -62,7 +62,7 @@ export function useDashboard() {
       return await modeApiRequest("DELETE", `/api/dashboard-payable-accounts/${id}`);
     },
     onSuccess: () => {
-      queryClient.refetchQueries({
+      void queryClient.refetchQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
       toast({
@@ -90,7 +90,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
       });
     },
@@ -103,7 +103,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
       });
     },
@@ -199,6 +199,7 @@ export function useDashboard() {
   const importCycleBalance = importCycleData?.netImportCycleBalance ?? null;
   const isImportCycleBalanced = importCycleBalance !== null && Math.abs(importCycleBalance) < 1;
 
+  const accountDialogs = { isAddDialogOpen, setIsAddDialogOpen, isAddPayableDialogOpen, setIsAddPayableDialogOpen };
   return {
     selectedCompany,
     formatAmount,
@@ -208,10 +209,7 @@ export function useDashboard() {
     setLocation,
     isFactoryMode,
     isViewer,
-    isAddDialogOpen,
-    setIsAddDialogOpen,
-    isAddPayableDialogOpen,
-    setIsAddPayableDialogOpen,
+    ...accountDialogs,
     selectedAccountId,
     setSelectedAccountId,
     selectedPayableAccountId,

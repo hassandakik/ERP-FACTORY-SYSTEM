@@ -3,6 +3,7 @@
  * an editor change quantities, lines and notes of a transfer that has not been
  * dispatched, saving against the revision it loaded.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
@@ -116,7 +117,10 @@ describe("Retail stock transfer voucher dialog", () => {
     const belt = await within(dialog()).findByRole("button", { name: "Canvas Belt · Tan · L · 200003" });
     expect(within(dialog()).queryByRole("button", { name: /Wool Scarf/ })).toBeNull();
     expect(within(dialog()).queryByRole("button", { name: /Linen Shirt ·/ })).toBeNull();
-    const search = page.api.callsTo("GET", "/api/pos/retail/items").at(-1)!;
+    const search = defined(
+      page.api.callsTo("GET", "/api/pos/retail/items").at(-1),
+      "...GET', '/api/pos/retail/items').at(-1)"
+    );
     expect(search.query.get("locationId")).toBe("5");
     expect(search.query.get("search")).toBe("be");
     await page.user.click(belt);

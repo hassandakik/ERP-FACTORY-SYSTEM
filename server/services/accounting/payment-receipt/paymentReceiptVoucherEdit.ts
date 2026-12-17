@@ -52,14 +52,11 @@ export function paymentReceiptEditPlan(
   prior: { currency: string | null; exchangeRate: unknown; voucherDate?: unknown },
   body: Pick<PaymentReceiptEditBody, "voucherDate" | "currency" | "exchangeRate" | "entries">
 ): PaymentReceiptEditPlan | null {
-  assertLockedZmwVoucherEdit(
-    prior as never,
-    {
-      voucherDate: body.voucherDate,
-      currency: body.currency,
-      exchangeRate: body.exchangeRate,
-    } as never
-  );
+  assertLockedZmwVoucherEdit(prior, {
+    voucherDate: body.voucherDate,
+    currency: body.currency,
+    exchangeRate: body.exchangeRate,
+  });
   // Only a posted Kwacha voucher locks its currency and rate on edit; the
   // existing USD/CFA PATCH contract (caller-supplied currency/rate) is kept.
   const priorIsZmw = String(prior.currency || "USD").toUpperCase() === "ZMW";

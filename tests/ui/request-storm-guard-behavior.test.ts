@@ -20,8 +20,8 @@ function json(body: unknown, init: ResponseInit = {}): Response {
 }
 
 async function installGuard(underlying: Underlying): Promise<typeof fetch> {
-  globalThis.fetch = underlying as unknown as typeof fetch;
-  window.fetch = underlying as unknown as typeof fetch;
+  globalThis.fetch = underlying as typeof fetch;
+  window.fetch = underlying as typeof fetch;
   await import("@/lib/requestStormGuard");
   return window.fetch;
 }
@@ -44,7 +44,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   vi.resetModules();
-  delete (window as any).__requestStormGuardInstalled;
+  delete (window as Window & { __requestStormGuardInstalled?: unknown }).__requestStormGuardInstalled;
   visibility = "visible";
   now = 1_000_000;
   vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -53,7 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  delete (window as any).__requestStormGuardInstalled;
+  delete (window as Window & { __requestStormGuardInstalled?: unknown }).__requestStormGuardInstalled;
   vi.restoreAllMocks();
 });
 
@@ -165,7 +165,7 @@ describe("request storm guard — stalled upstream requests", () => {
     vi.useFakeTimers();
     try {
       const underlying: Underlying = vi.fn(async (input) => {
-        if (String(input).includes("/api/hung-")) return new Promise<Response>(() => {});
+        if (String(input).includes("/api/hung-")) return new Promise<Response>(() => undefined);
         return json({ ok: true });
       });
       const guarded = await installGuard(underlying);

@@ -3,6 +3,7 @@
  * exact parameters, the dropdown choices come from the location-scoped facets,
  * stale choices are dropped when the facets change, and Clear all resets.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { RenderedPage } from "../pageHarness";
@@ -105,7 +106,7 @@ describe("Retail inventory filters", () => {
     await expectQuery(page, { stockStatus: "all", sack: "SACK-9" });
     expect(screen.getByText(/Showing current stock of variants received in matching supplier receipts/)).toBeTruthy();
     const facetCall = page.api.callsTo("GET", "/api/retail/catalog-facets").at(-1);
-    expect(Object.fromEntries(facetCall!.query.entries())).toEqual({
+    expect(Object.fromEntries(defined(facetCall, "facetCall").query.entries())).toEqual({
       scope: "inventory",
       stockStatus: "all",
       archived: "exclude",

@@ -61,7 +61,7 @@ export interface FactoryStockValuation {
 }
 
 async function rows<T>(executor: DatabaseOrTransaction, query: ReturnType<typeof sql>): Promise<T[]> {
-  return (await executor.execute(query)).rows as unknown as T[];
+  return (await executor.execute(query)).rows as T[];
 }
 
 export async function factoryStockValuation(

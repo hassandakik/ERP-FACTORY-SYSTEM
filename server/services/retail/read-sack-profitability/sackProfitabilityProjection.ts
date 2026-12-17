@@ -17,6 +17,7 @@ import {
 } from "./sackProfitabilityEvidence";
 import { MoneyDecimal } from "../../../lib/money";
 import { counts, type Measures, add, measures, type Group, group, groups } from "./sackProfitabilityMeasures";
+import { defined } from "@shared/defined";
 const normalize = (s: string) => s.trim().toLowerCase();
 type ItemGroup = {
   info: Omit<SackProfitItem, keyof SackProfitMetrics>;
@@ -83,8 +84,8 @@ function groupItems(data: ReceiptIndex, names: Snapshot["names"], f: ProfitFilte
   const { index, itemsByRow, lookup } = data;
   const itemGroups: ItemGroups = new Map();
   for (const [key, pieces] of index) {
-    const si = itemsByRow.get(key)!,
-      h = lookup.get(pieces[0].sackId)!;
+    const si = defined(itemsByRow.get(key), `source item ${key}`),
+      h = defined(lookup.get(pieces[0].sackId), `sack source ${pieces[0].sackId}`);
     for (const p of pieces) {
       assertPhysicalEvidence(p);
       if (matchesItem(p, si, h, f)) addItem(itemGroups, names, si, h, p);

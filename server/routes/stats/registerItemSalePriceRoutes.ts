@@ -25,6 +25,7 @@ import {
 import { storage } from "../../storage";
 import { exportSalePricesSchema, first, salePriceQuerySchema } from "./itemMarketAnalysisRoutesParseStockGroupNames";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { defined } from "@shared/defined";
 
 const exportSalePricesInput = { query: emptyQuery, body: exportSalePricesSchema } satisfies RequestSchemas;
 
@@ -199,7 +200,7 @@ export function registerItemSalePriceRoutes(app: Express) {
           async () => {
             const result = [];
             for (const entry of companyItems) {
-              const company = byId.get(entry.companyId)!;
+              const company = defined(byId.get(entry.companyId), "validated sale-price company");
               const assignment =
                 entry.companyId === activeCompanyId
                   ? undefined

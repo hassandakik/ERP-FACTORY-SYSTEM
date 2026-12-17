@@ -138,13 +138,7 @@ export function ProformaCard(props: ProformaCardProps) {
             <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 rtl:-scale-x-100" />
           )}
           <span className="truncate text-base font-bold tracking-tight sm:text-lg">{proforma.name}</span>
-          <Badge
-            variant="outline"
-            className="shrink-0 text-xs"
-            data-testid={`badge-proforma-destination-${proforma.id}`}
-          >
-            {proforma.destination ? `Destination: ${proforma.destination}` : "Destination not linked"}
-          </Badge>
+          {renderBadge(proforma)}
           {proforma.isActive && (
             <Badge
               className="border-transparent bg-success-soft text-success-soft-foreground shrink-0 rounded-full border-success-soft-border px-2.5 text-white no-default-hover-elevate no-default-active-elevate"
@@ -281,5 +275,13 @@ export function ProformaCard(props: ProformaCardProps) {
         />
       )}
     </div>
+  );
+}
+
+function renderBadge(proforma: Proforma) {
+  return (
+    <Badge variant="outline" className="shrink-0 text-xs" data-testid={`badge-proforma-destination-${proforma.id}`}>
+      {proforma.destination ? `Destination: ${proforma.destination}` : "Destination not linked"}
+    </Badge>
   );
 }

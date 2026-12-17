@@ -1,6 +1,8 @@
 // The two dialog forms of the Stock Items page: assign a category to the checked items, and
 // adjust stock by hand. Each hook owns its dialog state and request; the adjust hook also owns
 // the full item list it offers (read when the dialog is opened).
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MinusCircle, PlusCircle } from "lucide-react";
@@ -41,6 +43,7 @@ export function useAdjustStockDialog(locations: Location[]) {
   });
 
   const adjustStockMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: { stockItemId: number; locationId: number; quantity: number; type: AdjustType }) =>
       apiRequest("POST", STOCK_ITEMS_PATHS.quickAdjust, data),
     onSuccess: () => {
@@ -54,7 +57,15 @@ export function useAdjustStockDialog(locations: Location[]) {
       setType("add");
       toast({ title: "Updated", description: "Stock adjusted successfully" });
     },
-    onError: (error: Error) => {
+    onError: (error: ClientErrorLike) => {
+      if (error.name === "OfflineQueued") {
+        setOpen(false);
+        setStockItemId("");
+        setLocationId("");
+        setQuantity("");
+        setType("add");
+        return;
+      }
       if (error._handledGlobally) return;
       toast({ title: "Update failed", description: error.message || "Failed to adjust stock", variant: "destructive" });
     },
@@ -216,7 +227,7 @@ export function useAssignCategoryDialog(selection: StockItemSelection, stockCate
       setPendingCategoryId("");
       toast({ title: "Updated", description: "Category assigned successfully" });
     },
-    onError: (error: Error) => {
+    onError: (error: ClientErrorLike) => {
       if (error._handledGlobally) return;
       toast({
         title: "Update failed",

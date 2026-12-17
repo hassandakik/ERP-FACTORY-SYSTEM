@@ -126,7 +126,8 @@ export function registerPosShiftRoutes(app: Express): void {
       if (!userId || !username) {
         return res.status(401).json({ message: "User not authenticated" });
       }
-      if (!req.session.currentCompanyId) {
+      const companyId = req.session.currentCompanyId;
+      if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
 
@@ -138,7 +139,7 @@ export function registerPosShiftRoutes(app: Express): void {
 
       // Verify location belongs to current company
       const location = await storage.getLocationById(locationId);
-      if (!location || location.companyId !== req.session.currentCompanyId) {
+      if (!location || location.companyId !== companyId) {
         return res.status(403).json({ message: "Access denied: Invalid location" });
       }
 
@@ -147,9 +148,7 @@ export function registerPosShiftRoutes(app: Express): void {
         const assignedLocs = await db
           .select({ locationId: userLocations.locationId })
           .from(userLocations)
-          .where(
-            and(eq(userLocations.userId, req.user.id), eq(userLocations.companyId, req.session.currentCompanyId!))
-          );
+          .where(and(eq(userLocations.userId, req.user.id), eq(userLocations.companyId, companyId)));
         const allowedIds = assignedLocs.map((l) => l.locationId);
         if (!allowedIds.includes(locationId)) {
           return res.status(403).json({ message: "You can only open shifts at your assigned location" });
@@ -168,17 +167,17 @@ export function registerPosShiftRoutes(app: Express): void {
       const [company] = await db
         .select({ companyType: companies.companyType })
         .from(companies)
-        .where(eq(companies.id, req.session.currentCompanyId))
+        .where(eq(companies.id, companyId))
         .limit(1);
       // Retail cash belongs to the ledger. Do not trust an openingCash amount
       // from the browser or post a second opening accounting entry.
       const requestedAccountId = cashAccountId == null ? null : Number(cashAccountId);
       const drawer =
         company?.companyType === "retail"
-          ? await getRetailCashDrawerBalance(req.session.currentCompanyId, locationId, requestedAccountId)
+          ? await getRetailCashDrawerBalance(companyId, locationId, requestedAccountId)
           : null;
       const shift = await storage.openShift({
-        companyId: req.session.currentCompanyId,
+        companyId: companyId,
         locationId,
         userId,
         username,

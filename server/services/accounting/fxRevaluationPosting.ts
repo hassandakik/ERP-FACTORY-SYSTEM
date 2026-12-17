@@ -33,6 +33,7 @@ import type { MonetaryFxCategory, MonetaryFxRate } from "./monetary-fx/monetaryF
 import { ensureSystemAccounts } from "./system-accounts/systemAccounts";
 import { findLegacyManualFxConflicts, legacyManualFxConflictReason } from "./shared/legacyManualFxGuard";
 import { postedFxRevaluationAdjustmentUsd } from "./shared/fxRevaluationAmount";
+import { defined } from "@shared/defined";
 
 export const FX_REVALUATION_SOURCE_TYPE = "fx-unrealized-revaluation";
 /** The only line kind the database accepts with a base amount and no native amount (migration 0011). */
@@ -98,6 +99,25 @@ async function revaluationCount(executor: Pick<typeof db, "execute">, companyId:
  * difference. Safe to call after every rate save: it posts only what is still
  * outstanding, and two simultaneous calls cannot both post the same difference.
  */
+/** The USD gain or loss line that balances the revaluation lines. */
+function netGainEntry(accountId: number, netGain: Decimal): VoucherEntryInsertFields {
+  const text = netGain.abs().toFixed(2);
+  const gain = netGain.gt(0);
+  return {
+    ledgerAccountId: accountId,
+    debitAmount: gain ? "0" : text,
+    creditAmount: gain ? text : "0",
+    narration: gain ? "Unrealized FX gain on rate change" : "Unrealized FX loss on rate change",
+    transactionCurrency: "USD",
+    transactionDebitAmount: gain ? "0" : text,
+    transactionCreditAmount: gain ? text : "0",
+    baseDebitAmount: gain ? "0" : text,
+    baseCreditAmount: gain ? text : "0",
+    historicalExchangeRate: "1.0000000000",
+    rateConvention: "IDENTITY",
+  };
+}
+
 export async function postFxRevaluation(input: {
   companyId: number;
   actor: { userId: string; username: string };
@@ -191,7 +211,7 @@ export async function postFxRevaluation(input: {
         const amount = new Decimal(line.adjustmentUsd);
         const text = amount.abs().toFixed(2);
         const debit = amount.gt(0);
-        const rate = rates.get(line.currency)!;
+        const rate = defined(rates.get(line.currency), `revaluation rate for ${line.currency}`);
         const perUsd = foreignPerUsd(rate);
         const entry: VoucherEntryInsertFields = {
           debitAmount: debit ? text : "0",
@@ -213,25 +233,12 @@ export async function postFxRevaluation(input: {
         } else entry.ledgerAccountId = row.id;
         entries.push(entry);
       });
-      if (!netGain.isZero()) {
-        const text = netGain.abs().toFixed(2);
-        const gain = netGain.gt(0);
-        entries.push({
-          ledgerAccountId: status.accountId,
-          debitAmount: gain ? "0" : text,
-          creditAmount: gain ? text : "0",
-          narration: gain ? "Unrealized FX gain on rate change" : "Unrealized FX loss on rate change",
-          transactionCurrency: "USD",
-          transactionDebitAmount: gain ? "0" : text,
-          transactionCreditAmount: gain ? text : "0",
-          baseDebitAmount: gain ? "0" : text,
-          baseCreditAmount: gain ? text : "0",
-          historicalExchangeRate: "1.0000000000",
-          rateConvention: "IDENTITY",
-        });
-      }
+      if (!netGain.isZero()) entries.push(netGainEntry(status.accountId, netGain));
       const rateText = [...new Set(lines.map((line) => line.currency))]
-        .map((currency) => `1 USD = ${new Decimal(foreignPerUsd(rates.get(currency)!)).toFixed(4)} ${currency}`)
+        .map(
+          (currency) =>
+            `1 USD = ${new Decimal(foreignPerUsd(defined(rates.get(currency), `revaluation rate for ${currency}`))).toFixed(4)} ${currency}`
+        )
         .join(", ");
       const voucher = await postErpEntriesTx(tx, {
         companyId,

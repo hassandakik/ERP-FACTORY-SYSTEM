@@ -15,18 +15,23 @@ import { describe, expect, it } from "vitest";
 import { captureResponse } from "./voucherPathto6Boundary";
 
 /** Minimal stand-in for Express's json/send delegation. */
+interface JsonSendDouble {
+  json(value: unknown): JsonSendDouble;
+  send(value: unknown): JsonSendDouble;
+}
+
 function fakeResponse(): Response {
-  const res = {
+  const res: JsonSendDouble = {
     json(value: unknown) {
       // Express serializes, then routes through send() — the delegation that
       // used to clobber the captured object.
-      return (res as unknown as Response).send(JSON.stringify(value) as never);
+      return res.send(JSON.stringify(value));
     },
     send(_value: unknown) {
       return res;
     },
   };
-  return res as unknown as Response;
+  return res as Response;
 }
 
 describe("voucher-path response capture", () => {
@@ -46,7 +51,7 @@ describe("voucher-path response capture", () => {
     const res = fakeResponse();
     const captured = captureResponse(res);
 
-    res.send("plain text" as never);
+    res.send("plain text");
 
     expect(captured.read()).toBe("plain text");
   });

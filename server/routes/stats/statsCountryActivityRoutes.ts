@@ -5,7 +5,41 @@ import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { loadCountryActivityCompanies } from "./loadCountryActivityCompanies";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
-import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../services/security/databaseScopeRuntimeContext";
+import { loadOffloadsResult } from "../../services/stats/loadOffloadsResult";
+
+// Helper: normalize any date value from pg to a YYYY-MM-DD string
+function toDateKey(raw: unknown): string {
+  if (!raw) return "";
+  if (raw instanceof Date) return raw.toISOString().substring(0, 10);
+  if (typeof raw === "string") return raw.substring(0, 10);
+  return String(raw).substring(0, 10);
+}
+
+type ContainerEntry = {
+  id: number;
+  containerNumber: string;
+  supplierCode: string | null;
+  locationName: string | null;
+};
+type ImportedContainerEntry = {
+  id: number;
+  containerNumber: string;
+  supplierCode: string | null;
+  shopName: string | null;
+};
+type LocationEntry = { locationId: number; locationName: string; count: number };
+type DayEntry = {
+  offloads: number;
+  purchases: number;
+  locations: LocationEntry[];
+  containers: ContainerEntry[];
+  importedContainers: ImportedContainerEntry[];
+};
+type DayMap = Map<string, DayEntry>;
 
 export function registerStatsCountryActivityRoutes(app: Express) {
   app.get("/api/stats/country-activity", requireAuth, async (_req, res) => {
@@ -20,157 +54,35 @@ export function registerStatsCountryActivityRoutes(app: Express) {
 
       const context = await getActiveCompanyPermissionContext(_req);
       res.setHeader("Cache-Control", "private, no-store");
-      return await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(context.companyId, companyIds, "authorized-companies"), async () => {
-      // Helper: normalize any date value from pg to a YYYY-MM-DD string
-      const toDateKey = (raw: unknown): string => {
-        if (!raw) return "";
-        if (raw instanceof Date) return raw.toISOString().substring(0, 10);
-        if (typeof raw === "string") return raw.substring(0, 10);
-        return String(raw).substring(0, 10);
-      };
+      return await runWithDatabaseScopeRuntimeContext(
+        createTenantDatabaseScope(context.companyId, companyIds, "authorized-companies"),
+        async () => {
+          const companyDayMap = new Map<number, DayMap>();
+          for (const c of companies) companyDayMap.set(Number(c.id), new Map<string, DayEntry>());
 
-      type ContainerEntry = {
-        id: number;
-        containerNumber: string;
-        supplierCode: string | null;
-        locationName: string | null;
-      };
-      type ImportedContainerEntry = {
-        id: number;
-        containerNumber: string;
-        supplierCode: string | null;
-        shopName: string | null;
-      };
-      type LocationEntry = { locationId: number; locationName: string; count: number };
-      type DayEntry = {
-        offloads: number;
-        purchases: number;
-        locations: LocationEntry[];
-        containers: ContainerEntry[];
-        importedContainers: ImportedContainerEntry[];
-      };
-      type DayMap = Map<string, DayEntry>;
-
-      const companyDayMap = new Map<number, DayMap>();
-      for (const c of companies) companyDayMap.set(Number(c.id), new Map<string, DayEntry>());
-
-      const ensureDay = (rawCompanyId: unknown, day: string): DayEntry | null => {
-        const companyId = Number(rawCompanyId);
-        const m = companyDayMap.get(companyId);
-        if (!m) return null;
-        if (!m.has(day))
-          m.set(day, { offloads: 0, purchases: 0, locations: [], containers: [], importedContainers: [] });
-        return m.get(day)!;
-      };
-
-      // ── 2. Offloaded containers per company per day (with container details) ──
-      try {
-        const companyIdList = companyIds.join(",");
-
-        // Aggregate with container details via json_agg
-        const offloadsResult = await pool.query<{
-          company_id: string;
-          day: unknown;
-          cnt: string;
-          containers: unknown;
-        }>(
-          `
-          SELECT
-            c.company_id::text,
-            co.offloaded_at::date AS day,
-            COUNT(*)::text        AS cnt,
-            json_agg(
-              json_build_object(
-                'id',              c.id,
-                'containerNumber', COALESCE(c.container_number, ''),
-                'supplierCode',    s.code,
-                'locationName',    l.name
-              )
-              ORDER BY c.container_number
-            ) AS containers
-          FROM container_offloads co
-          JOIN containers c ON c.id = co.container_id
-          LEFT JOIN suppliers s ON s.id = c.supplier_id
-          LEFT JOIN locations l ON l.id = co.location_id
-          WHERE c.company_id IN (${companyIdList})
-            AND co.offloaded_at::date BETWEEN $1::date AND $2::date
-          GROUP BY c.company_id, co.offloaded_at::date
-        `,
-          [startDateStr, endDateStr]
-        );
-
-        for (const row of offloadsResult.rows) {
-          const entry = ensureDay(row.company_id, toDateKey(row.day));
-          if (entry) {
-            entry.offloads = parseInt(row.cnt);
-            const rawContainers = typeof row.containers === "string" ? JSON.parse(row.containers) : row.containers;
-            if (Array.isArray(rawContainers)) {
-              entry.containers = rawContainers.map((c) => ({
-                id: Number(c.id),
-                containerNumber: c.containerNumber || "",
-                supplierCode: c.supplierCode ?? null,
-                locationName: c.locationName ?? null,
-              }));
+          const ensureDay = (rawCompanyId: unknown, day: string): DayEntry | null => {
+            const companyId = Number(rawCompanyId);
+            const m = companyDayMap.get(companyId);
+            if (!m) return null;
+            let entry = m.get(day);
+            if (!entry) {
+              entry = { offloads: 0, purchases: 0, locations: [], containers: [], importedContainers: [] };
+              m.set(day, entry);
             }
-          }
-        }
+            return entry;
+          };
 
-        // Location breakdown
-        try {
-          const locResult = await pool.query<{
-            company_id: string;
-            day: unknown;
-            location_id: string;
-            location_name: string;
-            cnt: string;
-          }>(
-            `
-            SELECT
-              c.company_id::text,
-              co.offloaded_at::date AS day,
-              co.location_id::text,
-              l.name                AS location_name,
-              COUNT(*)::text        AS cnt
-            FROM container_offloads co
-            JOIN containers c ON c.id = co.container_id
-            JOIN locations l  ON l.id  = co.location_id
-            WHERE c.company_id IN (${companyIdList})
-              AND co.offloaded_at::date BETWEEN $1::date AND $2::date
-            GROUP BY c.company_id, co.offloaded_at::date, co.location_id, l.name
-            ORDER BY co.offloaded_at::date DESC, COUNT(*) DESC
-          `,
-            [startDateStr, endDateStr]
-          );
+          await addOffloadedContainers(companyIds, startDateStr, endDateStr, ensureDay);
 
-          for (const row of locResult.rows) {
-            const entry = ensureDay(row.company_id, toDateKey(row.day));
-            if (entry) {
-              entry.locations.push({
-                locationId: parseInt(row.location_id),
-                locationName: row.location_name,
-                count: parseInt(row.cnt),
-              });
-            }
-          }
-        } catch (_locErr: unknown) {
-          logger.error("[country-activity] location breakdown failed (non-fatal):", {
-            error: getErrorMessage(_locErr),
-          });
-        }
-      } catch (_offloadErr: unknown) {
-        logger.error("[country-activity] offloads query failed (non-fatal):", { error: getErrorMessage(_offloadErr) });
-      }
-
-      // ── 3. Containers imported per company per day ────────────────────────
-      try {
-        const companyIdList = companyIds.join(",");
-        const purchasesResult = await pool.query<{
-          company_id: string;
-          day: unknown;
-          cnt: string;
-          containers: unknown;
-        }>(
-          `
+          // ── 3. Containers imported per company per day ────────────────────────
+          try {
+            const purchasesResult = await pool.query<{
+              company_id: string;
+              day: unknown;
+              cnt: string;
+              containers: unknown;
+            }>(
+              `
           SELECT
             c.company_id::text,
             c.created_at::date AS day,
@@ -186,97 +98,182 @@ export function registerStatsCountryActivityRoutes(app: Express) {
             ) AS containers
           FROM containers c
           LEFT JOIN suppliers s ON s.id = c.supplier_id
-          WHERE c.company_id IN (${companyIdList})
+          WHERE c.company_id = ANY($3::int[])
             AND c.created_at::date BETWEEN $1::date AND $2::date
           GROUP BY c.company_id, c.created_at::date
         `,
-          [startDateStr, endDateStr]
-        );
+              [startDateStr, endDateStr, companyIds]
+            );
 
-        for (const row of purchasesResult.rows) {
-          const entry = ensureDay(row.company_id, toDateKey(row.day));
-          if (entry) {
-            entry.purchases = parseInt(row.cnt);
-            const rawContainers = typeof row.containers === "string" ? JSON.parse(row.containers) : row.containers;
-            if (Array.isArray(rawContainers)) {
-              entry.importedContainers = rawContainers.map((c) => ({
-                id: Number(c.id),
-                containerNumber: c.containerNumber || "",
-                supplierCode: c.supplierCode ?? null,
-                shopName: c.shopName ?? null,
-              }));
+            for (const row of purchasesResult.rows) {
+              const entry = ensureDay(row.company_id, toDateKey(row.day));
+              if (entry) {
+                entry.purchases = parseInt(row.cnt);
+                const rawContainers = typeof row.containers === "string" ? JSON.parse(row.containers) : row.containers;
+                if (Array.isArray(rawContainers)) {
+                  entry.importedContainers = rawContainers.map((c) => ({
+                    id: Number(c.id),
+                    containerNumber: c.containerNumber || "",
+                    supplierCode: c.supplierCode ?? null,
+                    shopName: c.shopName ?? null,
+                  }));
+                }
+              }
             }
+          } catch (_poErr: unknown) {
+            logger.error("[country-activity] containers (imports) query failed (non-fatal):", {
+              error: getErrorMessage(_poErr),
+            });
           }
-        }
-      } catch (_poErr: unknown) {
-        logger.error("[country-activity] containers (imports) query failed (non-fatal):", {
-          error: getErrorMessage(_poErr),
-        });
-      }
 
-      // ── 4. Build date spine ──────────────────────────────────────────────
-      let dateSeries: string[] = [];
-      try {
-        const datesResult = await pool.query<{ day: unknown }>(
-          `
+          // ── 4. Build date spine ──────────────────────────────────────────────
+          let dateSeries: string[] = [];
+          try {
+            const datesResult = await pool.query<{ day: unknown }>(
+              `
           SELECT gs::date AS day
           FROM generate_series($1::date, $2::date, INTERVAL '1 day') AS gs
           ORDER BY day DESC
         `,
-          [startDateStr, endDateStr]
-        );
-        dateSeries = datesResult.rows.map((r) => toDateKey(r.day));
-      } catch (_dsErr: unknown) {
-        logger.error("[country-activity] generate_series failed, using JS fallback:", {
-          error: getErrorMessage(_dsErr),
-        });
-        const cur = new Date(endDateStr + "T00:00:00");
-        const start = new Date(startDateStr + "T00:00:00");
-        while (cur >= start) {
-          dateSeries.push(cur.toISOString().substring(0, 10));
-          cur.setDate(cur.getDate() - 1);
+              [startDateStr, endDateStr]
+            );
+            dateSeries = datesResult.rows.map((r) => toDateKey(r.day));
+          } catch (_dsErr: unknown) {
+            logger.error("[country-activity] generate_series failed, using JS fallback:", {
+              error: getErrorMessage(_dsErr),
+            });
+            const cur = new Date(endDateStr + "T00:00:00");
+            const start = new Date(startDateStr + "T00:00:00");
+            while (cur >= start) {
+              dateSeries.push(cur.toISOString().substring(0, 10));
+              cur.setDate(cur.getDate() - 1);
+            }
+          }
+
+          // ── 5. Assemble response ─────────────────────────────────────────────
+          const result = summarizeCountryActivity(companies, companyDayMap, dateSeries);
+
+          result.sort((a, b) => {
+            const aActive = a.totalOffloads + a.totalPurchases;
+            const bActive = b.totalOffloads + b.totalPurchases;
+            if (bActive !== aActive) return bActive - aActive;
+            return a.name.localeCompare(b.name);
+          });
+
+          return res.json({ companies: result, days, startDate: startDateStr, endDate: endDateStr, dateSeries });
         }
-      }
-
-      // ── 5. Assemble response ─────────────────────────────────────────────
-      const result = companies.map((c) => {
-        const dayMap = companyDayMap.get(Number(c.id));
-        const dailyData = dateSeries.map((day) => {
-          const entry = dayMap?.get(day) ?? {
-            offloads: 0,
-            purchases: 0,
-            locations: [],
-            containers: [],
-            importedContainers: [],
-          };
-          return {
-            date: day,
-            offloads: entry.offloads,
-            purchases: entry.purchases,
-            locations: entry.locations,
-            containers: entry.containers,
-            importedContainers: entry.importedContainers,
-          };
-        });
-
-        const totalOffloads = dailyData.reduce((s, d) => s + d.offloads, 0);
-        const totalPurchases = dailyData.reduce((s, d) => s + d.purchases, 0);
-
-        return { id: c.id, name: c.name, code: c.code, totalOffloads, totalPurchases, days: dailyData };
-      });
-
-      result.sort((a, b) => {
-        const aActive = a.totalOffloads + a.totalPurchases;
-        const bActive = b.totalOffloads + b.totalPurchases;
-        if (bActive !== aActive) return bActive - aActive;
-        return a.name.localeCompare(b.name);
-      });
-
-      return res.json({ companies: result, days, startDate: startDateStr, endDate: endDateStr, dateSeries });
-      });
+      );
     } catch (err: unknown) {
       logger.error("GET /api/stats/country-activity error:", { error: err });
       res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch country activity" });
     }
   });
+}
+
+function summarizeCountryActivity(
+  companies: { id: number; name: string; code: string }[],
+  companyDayMap: Map<number, DayMap>,
+  dateSeries: string[]
+) {
+  return companies.map((c) => {
+    const dayMap = companyDayMap.get(Number(c.id));
+    const dailyData = dateSeries.map((day) => {
+      const entry = dayMap?.get(day) ?? {
+        offloads: 0,
+        purchases: 0,
+        locations: [],
+        containers: [],
+        importedContainers: [],
+      };
+      return {
+        date: day,
+        offloads: entry.offloads,
+        purchases: entry.purchases,
+        locations: entry.locations,
+        containers: entry.containers,
+        importedContainers: entry.importedContainers,
+      };
+    });
+
+    const totalOffloads = dailyData.reduce((s, d) => s + d.offloads, 0);
+    const totalPurchases = dailyData.reduce((s, d) => s + d.purchases, 0);
+
+    return { id: c.id, name: c.name, code: c.code, totalOffloads, totalPurchases, days: dailyData };
+  });
+}
+
+async function addOffloadedContainers(
+  companyIds: number[],
+  startDateStr: string,
+  endDateStr: string,
+  ensureDay: (rawCompanyId: unknown, day: string) => DayEntry | null
+) {
+  // ── 2. Offloaded containers per company per day (with container details) ──
+  try {
+    // Aggregate with container details via json_agg
+    const offloadsResult = await loadOffloadsResult(companyIds, startDateStr, endDateStr);
+
+    for (const row of offloadsResult.rows) {
+      const entry = ensureDay(row.company_id, toDateKey(row.day));
+      if (entry) {
+        entry.offloads = parseInt(row.cnt);
+        const rawContainers = typeof row.containers === "string" ? JSON.parse(row.containers) : row.containers;
+        if (Array.isArray(rawContainers)) {
+          entry.containers = rawContainers.map((c) => ({
+            id: Number(c.id),
+            containerNumber: c.containerNumber || "",
+            supplierCode: c.supplierCode ?? null,
+            locationName: c.locationName ?? null,
+          }));
+        }
+      }
+    }
+
+    // Location breakdown
+    try {
+      const locResult = await pool.query<{
+        company_id: string;
+        day: unknown;
+        location_id: string;
+        location_name: string;
+        cnt: string;
+      }>(
+        `
+            SELECT
+              c.company_id::text,
+              co.offloaded_at::date AS day,
+              co.location_id::text,
+              l.name                AS location_name,
+              COUNT(*)::text        AS cnt
+            FROM container_offloads co
+            JOIN containers c ON c.id = co.container_id
+            JOIN locations l  ON l.id  = co.location_id
+            WHERE c.company_id = ANY($3::int[])
+              AND co.offloaded_at::date BETWEEN $1::date AND $2::date
+            GROUP BY c.company_id, co.offloaded_at::date, co.location_id, l.name
+            ORDER BY co.offloaded_at::date DESC, COUNT(*) DESC
+          `,
+        [startDateStr, endDateStr, companyIds]
+      );
+
+      for (const row of locResult.rows) {
+        const entry = ensureDay(row.company_id, toDateKey(row.day));
+        if (entry) {
+          entry.locations.push({
+            locationId: parseInt(row.location_id),
+            locationName: row.location_name,
+            count: parseInt(row.cnt),
+          });
+        }
+      }
+    } catch (_locErr: unknown) {
+      logger.error("[country-activity] location breakdown failed (non-fatal):", {
+        error: getErrorMessage(_locErr),
+      });
+    }
+  } catch (_offloadErr: unknown) {
+    logger.error("[country-activity] offloads query failed (non-fatal):", {
+      error: getErrorMessage(_offloadErr),
+    });
+  }
 }

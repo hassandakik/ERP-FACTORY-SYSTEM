@@ -18,6 +18,7 @@ import {
   serializeSchedule,
 } from "./locationWhatsappScheduleRoutesHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const requireCostPriceAccess = requireSensitiveAccess("fld_cost_price");
 const requireTotalValueAccess = requireSensitiveAccess("fld_total_value");
@@ -32,12 +33,12 @@ function requireCostScheduleAccess(req: Request, res: Response, next: NextFuncti
     next();
     return;
   }
-  requireCostPriceAccess(req, res, (error?: unknown) => {
+  void requireCostPriceAccess(req, res, (error?: unknown) => {
     if (error) {
       next(error);
       return;
     }
-    requireTotalValueAccess(req, res, next);
+    void requireTotalValueAccess(req, res, next);
   });
 }
 
@@ -171,7 +172,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
             .status(400)
             .json({ message: "Link and enable the location WhatsApp group before enabling automatic stock reports" });
         }
-        if (enabled && !destinationRow.whatsapp_group_chat_id!.endsWith("@g.us")) {
+        if (enabled && !destinationRow.whatsapp_group_chat_id?.endsWith("@g.us")) {
           return res.status(400).json({ message: "The linked WhatsApp destination is not a valid group" });
         }
 
@@ -197,7 +198,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
             VALUES (
               ${locationId}, ${companyId}, ${enabled}, ${frequency}, ${`{${daysOfWeek.join(",")}}`}::integer[],
               ${sendTime}, ${timezone}, ${includeCost}, ${includeZeroStock}, ${includeNegativeStock},
-              ${stockGroupId}, ${categoryId}, ${req.session.userId!}, now()
+              ${stockGroupId}, ${categoryId}, ${getSessionUserId(req)}, now()
             )
             ON CONFLICT (location_id) DO UPDATE SET
               company_id = EXCLUDED.company_id,
@@ -220,7 +221,7 @@ export function registerLocationWhatsappScheduleRoutes(app: Express) {
           `);
           await logAudit(
             {
-              userId: req.session.userId!,
+              userId: getSessionUserId(req),
               username: req.session.username || "unknown",
               companyId,
               action: "update_location_whatsapp_stock_schedule",

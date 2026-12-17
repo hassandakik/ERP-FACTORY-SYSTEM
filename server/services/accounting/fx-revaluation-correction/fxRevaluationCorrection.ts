@@ -56,28 +56,9 @@ export async function applyFxCorrection(input: {
       input.targetDate,
       input.amountOverrides
     );
-    if (
-      preview.lines.some((line) => line.manuallyOverridden) &&
-      (input.reason.trim().length < 20 || input.reason.trim() === "FX revaluation posted on the wrong business date")
-    ) {
-      throw new FxCorrectionError(
-        400,
-        "FX_CORRECTION_OVERRIDE_REASON_REQUIRED",
-        "Explain why the manually adjusted USD amounts differ from the automatic calculation."
-      );
-    }
-    if (preview.status !== "ready" || preview.previewKey !== input.previewKey) {
-      throw new FxCorrectionError(
-        409,
-        "FX_CORRECTION_PREVIEW_STALE",
-        "The rate, voucher or ledger changed. Refresh the preview before confirming."
-      );
-    }
-    if (preview.targetDate === preview.originalDate && !preview.lines.some((line) => line.manuallyOverridden)) {
-      throw new FxCorrectionError(400, "FX_CORRECTION_NO_AMOUNT_CHANGE", "Change at least one USD amount before saving.");
-    }
+    validateCorrectionReview(preview, input);
     const status = (await ensureSystemAccounts(tx, input.companyId, ["FX-REVALUATION"]))[0];
-    if (!status || !("accountId" in status) || !["ok", "created", "reused_by_name"].includes(status.state)) {
+    if (!status || !("accountId" in status) || !isUsableAccountStatus(status.state)) {
       throw new FxCorrectionError(
         409,
         "FX_CORRECTION_COUNTER_INVALID",
@@ -165,15 +146,7 @@ export async function applyFxCorrection(input: {
               previewKey: preview.previewKey,
               bookOverrideKeys: preview.bookOverrideKeys,
               reason: input.reason,
-              manualUsdAdjustments: preview.lines
-                .filter((line) => line.manuallyOverridden)
-                .map((line) => ({
-                  accountKind: line.accountKind,
-                  accountId: line.accountId,
-                  currency: line.currency,
-                  automaticUsd: line.automaticAdjustmentUsd,
-                  approvedUsd: line.adjustmentUsd,
-                })),
+              manualUsdAdjustments: buildManualUsdAdjustments(preview),
             },
           },
         },
@@ -188,4 +161,46 @@ export async function applyFxCorrection(input: {
       targetDate: preview.targetDate,
     };
   });
+}
+
+function buildManualUsdAdjustments(preview: import("./buildFxCorrectionPreview").FxCorrectionPreview) {
+  return preview.lines
+    .filter((line) => line.manuallyOverridden)
+    .map((line) => ({
+      accountKind: line.accountKind,
+      accountId: line.accountId,
+      currency: line.currency,
+      automaticUsd: line.automaticAdjustmentUsd,
+      approvedUsd: line.adjustmentUsd,
+    }));
+}
+
+function isUsableAccountStatus(status: string) {
+  return ["ok", "created", "reused_by_name"].includes(status);
+}
+
+function validateCorrectionReview(
+  preview: Awaited<ReturnType<typeof previewFxCorrection>>["preview"],
+  input: Parameters<typeof applyFxCorrection>[0]
+) {
+  if (
+    preview.lines.some((line) => line.manuallyOverridden) &&
+    (input.reason.trim().length < 20 || input.reason.trim() === "FX revaluation posted on the wrong business date")
+  ) {
+    throw new FxCorrectionError(
+      400,
+      "FX_CORRECTION_OVERRIDE_REASON_REQUIRED",
+      "Explain why the manually adjusted USD amounts differ from the automatic calculation."
+    );
+  }
+  if (preview.status !== "ready" || preview.previewKey !== input.previewKey) {
+    throw new FxCorrectionError(
+      409,
+      "FX_CORRECTION_PREVIEW_STALE",
+      "The rate, voucher or ledger changed. Refresh the preview before confirming."
+    );
+  }
+  if (preview.targetDate === preview.originalDate && !preview.lines.some((line) => line.manuallyOverridden)) {
+    throw new FxCorrectionError(400, "FX_CORRECTION_NO_AMOUNT_CHANGE", "Change at least one USD amount before saving.");
+  }
 }

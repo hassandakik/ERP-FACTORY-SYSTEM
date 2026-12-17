@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 
 type Handler = (event: Record<string, unknown>) => void;
 const ORIGIN = "https://erp.example";
@@ -39,14 +40,17 @@ function loadServiceWorker(cacheNames: string[] = []) {
   const caches = {
     open: vi.fn(async (name: string) => {
       if (!stores.has(name)) stores.set(name, new Map());
-      const store = stores.get(name)!;
+      const store = defined(stores.get(name), "store");
       return {
         put: async (key: string | Request, value: Response) =>
           void store.set(typeof key === "string" ? key : new URL(key.url).pathname, value),
-        match: async (key: string) => store.get(key),
-        addAll: async () => undefined,
-        keys: async () => [],
-        delete: async () => true,
+        match: async (key: string | Request) => store.get(typeof key === "string" ? key : new URL(key.url).pathname),
+        addAll: async (requests: Request[]) => {
+          for (const item of requests) store.set(new URL(item.url).pathname, new Response("prepared asset"));
+        },
+        keys: async () => [...store.keys()].map((key) => new WorkerRequest(key)),
+        delete: async (key: string | Request) =>
+          store.delete(typeof key === "string" ? key : new URL(key.url).pathname),
       };
     }),
     keys: vi.fn(async () => [...stores.keys()]),
@@ -78,7 +82,10 @@ function loadServiceWorker(cacheNames: string[] = []) {
   const fire = async (name: string, extra: Record<string, unknown> = {}) => {
     const waits: Array<Promise<unknown>> = [];
     let response: Promise<Response> | undefined;
-    handlers.get(name)!({
+    defined(
+      handlers.get(name),
+      "handlers.get(name)"
+    )({
       ...extra,
       waitUntil: (promise: Promise<unknown>) => waits.push(promise),
       respondWith: (value: Promise<Response>) => (response = value),
@@ -111,8 +118,8 @@ describe("service worker", () => {
         preloadResponse,
       });
 
-    const preloaded = await navigate(Promise.resolve(html()));
-    expect(await preloaded!.text()).toBe("<html>shell</html>");
+    const preloaded = defined(await navigate(Promise.resolve(html())), "preloaded");
+    expect(await preloaded.text()).toBe("<html>shell</html>");
     expect(sw.fetch).not.toHaveBeenCalled();
     const shellCache = [...sw.stores.entries()].find(([name]) => isVersionedErpCache(name));
     expect(shellCache?.[1].has("/")).toBe(true);
@@ -122,22 +129,48 @@ describe("service worker", () => {
     expect(sw.fetch.mock.calls[0][1]).toEqual({ cache: "no-store" });
 
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
-    const offline = await navigate(Promise.resolve(undefined));
-    expect(await offline!.text()).toBe("<html>shell</html>");
+    const offline = defined(await navigate(Promise.resolve(undefined)), "offline");
+    expect(await offline.text()).toBe("<html>shell</html>");
+  });
+
+  it("keeps a prepared public app shell separate from ordinary cache eviction", async () => {
+    const sw = loadServiceWorker();
+    const entry = "/assets/index-abcdef.js";
+    const asset = "/assets/viewer-abcdef.js";
+    const shell = `<html><script type="module" src="${entry}"></script></html>`;
+    const reply = vi.fn();
+    sw.fetch.mockResolvedValueOnce(new Response(shell, { headers: { "content-type": "text/html" } }));
+    await sw.fire("message", {
+      data: { type: "PREPARE_OFFLINE_SHELL", entry, assets: [asset] },
+      ports: [{ postMessage: reply }],
+    });
+    expect(reply).toHaveBeenLastCalledWith({ ready: true });
+    await sw.fire("activate");
+    for (const [name, store] of sw.stores) if (isVersionedErpCache(name)) store.clear();
+    sw.fetch.mockRejectedValueOnce(new Error("offline"));
+    const offline = await sw.fire("fetch", { request: navigationRequest("/daybook") });
+    expect(await defined(offline, "offline").text()).toBe(shell);
+    const chunk = await sw.fire("fetch", { request: new Request(ORIGIN + asset) });
+    expect(await defined(chunk, "chunk").text()).toBe("prepared asset");
+    await sw.fire("message", {
+      data: { type: "PREPARE_OFFLINE_SHELL", entry, assets: ["/api/accounts"] },
+      ports: [{ postMessage: reply }],
+    });
+    expect(reply).toHaveBeenLastCalledWith({ ready: false });
   });
 
   it("sends API reads to the network with no-store and never caches them", async () => {
     const sw = loadServiceWorker();
     const api = () => sw.fire("fetch", { request: new Request(`${ORIGIN}/api/companies`) });
-    expect(await (await api())!.text()).toBe("network");
+    expect(await defined(await api(), "(await api())").text()).toBe("network");
     expect(sw.fetch.mock.calls[0][1]).toEqual({ cache: "no-store" });
     expect(sw.caches.open).not.toHaveBeenCalled();
     expect(sw.caches.match).not.toHaveBeenCalled();
 
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
-    const offline = await api();
-    expect(offline!.status).toBe(503);
-    expect(await offline!.json()).toEqual({ error: "Offline", offline: true });
+    const offline = defined(await api(), "offline");
+    expect(offline.status).toBe(503);
+    expect(await offline.json()).toEqual({ error: "Offline", offline: true });
   });
 
   it("revalidates Retail photos but never serves a stale private photo offline", async () => {
@@ -158,6 +191,6 @@ describe("service worker", () => {
     expect(sw.caches.open).not.toHaveBeenCalled();
 
     sw.fetch.mockRejectedValueOnce(new Error("offline"));
-    expect((await get("/api/retail/media/5?v=2"))!.status).toBe(503);
+    expect(defined(await get("/api/retail/media/5?v=2"), '(await get("/api/retail/media...').status).toBe(503);
   });
 });

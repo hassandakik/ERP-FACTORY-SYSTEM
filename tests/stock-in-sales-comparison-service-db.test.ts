@@ -278,7 +278,7 @@ describe("getStockInSalesComparison", () => {
         companyId: w.companyId,
         startDate: "2026-03-01",
         endDate: "2026-03-31",
-        grouping: "monthly" as never,
+        grouping: "monthly",
         sideA: { locationId: w.kolwezi, stockGroupIds: [] },
         sideB: { locationId: w.hadi, stockGroupIds: [w.bales] },
       });
@@ -399,7 +399,7 @@ describe("getStockInSalesComparison", () => {
           companyId: w.companyId,
           startDate: "2026-03-01",
           endDate: "2026-03-31",
-          grouping: "monthly" as never,
+          grouping: "monthly",
           search,
           sideA: { locationId: w.kolwezi, stockGroupIds: [] },
           sideB: { locationId: w.hadi, stockGroupIds: [] },
@@ -436,7 +436,7 @@ describe("getStockInSalesComparison", () => {
       report.byLocation = new Map();
       const result = await getStockInSalesComparison({
         companyId: w.companyId,
-        grouping: "monthly" as never,
+        grouping: "monthly",
         sideA: { locationId: w.kolwezi, stockGroupIds: [w.bales] },
         sideB: { locationId: w.hadi, stockGroupIds: [w.shoes] },
       });
@@ -466,7 +466,7 @@ describe("getStockInSalesComparison", () => {
         companyId: w.companyId,
         startDate: "2026-03-01",
         endDate: "2026-03-31",
-        grouping: "monthly" as never,
+        grouping: "monthly",
         sideA: { locationId: w.kolwezi, stockGroupIds: [w.shoes] },
         sideB: { locationId: w.hadi, stockGroupIds: [] },
       });

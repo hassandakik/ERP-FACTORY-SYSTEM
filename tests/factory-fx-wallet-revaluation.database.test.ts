@@ -6,6 +6,7 @@ import { companyBusinessDate } from "../server/services/accounting/companyBusine
 import { FACTORY_WALLET_REVALUATION_SOURCE } from "../server/services/factory/factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
 import { assertVoucherEditableTx } from "../server/services/accounting/voucherCorrection";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
+import { defined } from "@shared/defined";
 
 const PREFIX = "fxwalletreval";
 let ctx: TestContext;
@@ -130,7 +131,10 @@ describe("Factory USD-only wallet revaluation lifecycle", () => {
       expect(Number(active[0].native_credit)).toBe(0);
     }
     expect(await journals()).toHaveLength(3);
-    const live = (await journals()).find((v) => v.active)!;
+    const live = defined(
+      (await journals()).find((v) => v.active),
+      "active journal"
+    );
     await saveRate("1.12");
     expect(await journals()).toHaveLength(3);
     await expect(

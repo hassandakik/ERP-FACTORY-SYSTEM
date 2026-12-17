@@ -22,6 +22,7 @@ import { LocationWhatsappReportTypeField } from "./LocationWhatsappReportTypeFie
 import { LocationWhatsappStockToggles } from "./LocationWhatsappStockToggles";
 import { LocationWhatsappStockFilters } from "./LocationWhatsappStockFilters";
 import { useLocationWhatsappScheduleState } from "./useLocationWhatsappScheduleState";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function LocationWhatsappScheduleDialog({
   location,
@@ -125,7 +126,7 @@ export function LocationWhatsappScheduleDialog({
                   ? scheduleQuery.error.message
                   : releaseDebtEnglish("Could not load this schedule.")}
               </p>
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => scheduleQuery.refetch()}>
+              <Button variant="outline" size="sm" className="mt-3" onClick={voidAsync(() => scheduleQuery.refetch())}>
                 {releaseDebtEnglish("Retry loading")}
               </Button>
             </div>

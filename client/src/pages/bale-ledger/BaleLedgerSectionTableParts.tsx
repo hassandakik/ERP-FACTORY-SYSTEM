@@ -1,13 +1,13 @@
 import {
-  StockReportColumnControls,
-  useStockReportColumnMenus,
-  type StockReportColumn,
+StockReportColumnControls,
+useStockReportColumnMenus,
+type StockReportColumn,
 } from "../stock-ledger/stockReportColumnMenus";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
+import { ViewUsd,ViewUsdText } from "@/components/ViewUsd";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { TableCell,TableRow } from "@/components/ui/table";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
@@ -66,8 +66,13 @@ const BALE_COLUMNS: StockReportColumn<BaleDetail>[] = [
   { id: "ref", label: "Ref #", kind: "text", value: (row) => row.ref || null },
   { id: "weight", label: "Weight (kg)", kind: "number", value: (row) => row.weightKg },
   { id: "quantity", label: "Qty", kind: "number", value: () => 1 },
-  { id: "average", label: "Avg Cost/Bale", kind: "number", value: (row) => (row.totalCost > 0 ? row.totalCost : null) },
-  { id: "value", label: "Total Cost", kind: "number", value: (row) => (row.totalCost > 0 ? row.totalCost : null) },
+  { id: "average", label: "Avg Sell/Bale", kind: "number", value: (row) => (row.totalCost > 0 ? row.totalCost : null) },
+  {
+    id: "value",
+    label: "Total Sell Value",
+    kind: "number",
+    value: (row) => (row.totalCost > 0 ? row.totalCost : null),
+  },
 ];
 
 export function BaleDetailRows({
@@ -148,8 +153,8 @@ export function BaleDetailRows({
                 <th className="text-start py-1 pe-4 font-medium text-muted-foreground">Ref #</th>
                 <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Weight (kg)</th>
                 <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Qty</th>
-                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Avg Cost/Bale</th>
-                <th className="text-end py-1 font-medium text-muted-foreground">Total Cost</th>
+                <th className="text-end py-1 pe-4 font-medium text-muted-foreground">Avg Sell/Bale</th>
+                <th className="text-end py-1 font-medium text-muted-foreground">Total Sell Value</th>
               </tr>
             </thead>
             <tbody>

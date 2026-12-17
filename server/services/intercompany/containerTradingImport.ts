@@ -1,3 +1,4 @@
+import { matchesTradingSupplierIdentity } from "./trading-provisioning/tradingProvisioningPlan";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -15,7 +16,6 @@ import { sumMoney } from "../../lib/money";
 
 import {
   assert,
-  normalizedName,
   validateWorkbookSelections,
   type IntercompanyImportInput,
   type WorkbookPreview,
@@ -104,7 +104,7 @@ export async function setTradingRelationship(
           )
         );
       assert(
-        partner && normalizedName(partner.legalName) === normalizedName(source.name),
+        partner && matchesTradingSupplierIdentity(partner, source.name, fields),
         "Destination supplier must be registered with exactly the Properties company name"
       );
       const [existing] = await tx

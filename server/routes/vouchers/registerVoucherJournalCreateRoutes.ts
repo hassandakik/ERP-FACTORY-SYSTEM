@@ -6,7 +6,10 @@ import { journalBodyFields } from "./voucherWriteInputSchemas";
 import { errorBody, errorStatus } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  erpRequestSourceId,
+  sessionPostingActor,
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   checkJournalVoucherInput,
   JournalVoucherInputError,
@@ -19,6 +22,7 @@ import { checkVoucherWhatsAppPrompt } from "./voucherWhatsappPrompt";
 import { factoryDaybookEntries as fde, factorySettings as fSettings } from "@shared/schema";
 import { erpRateToDaybookFxRateToUsd } from "../../services/accounting/currencyAmounts";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { getSessionCompanyId } from "../../lib/requestContext";
 
 /** The journal form body. Active journals are posted by centralJournalCreateRoute.ts first. */
 const createJournalInput = {
@@ -29,6 +33,32 @@ const createJournalInput = {
     goldenCoastOwnerWithdrawalTemplate: z.boolean().optional(),
   }),
 } satisfies RequestSchemas;
+
+// The Daybook currency, amounts and rate of a posted journal voucher.
+function journalDaybookAmounts(voucher: {
+  currency: string | null;
+  totalAmount: string | null;
+  exchangeRate: string | null;
+}) {
+  const daybookCurrencyJ = voucher.currency || "USD";
+  // vouchers.totalAmount now stores the historical base (USD) amount.
+  const daybookBaseTotalJ = toMoney(voucher.totalAmount);
+  const daybookRateJ = voucher.exchangeRate ? toMoney(voucher.exchangeRate) : new MoneyDecimal(1);
+  // Reconstruct the original CFA total: base × rate (TRANSACTION_PER_BASE).
+  const daybookAmtCurrencyJ =
+    daybookCurrencyJ !== "USD" && daybookRateJ.greaterThan(0)
+      ? daybookBaseTotalJ.times(daybookRateJ)
+      : daybookBaseTotalJ;
+  // factory_daybook_entries.fx_rate_to_usd expects USD-per-foreign-unit.
+  // The ERP voucher stores CFA-per-USD, so we store the inverse.
+  const daybookFxRateToUsdJ = erpRateToDaybookFxRateToUsd(daybookCurrencyJ, "USD", voucher.exchangeRate);
+  return {
+    currencyCode: daybookCurrencyJ,
+    amountCurrency: daybookAmtCurrencyJ.toFixed(),
+    fxRateToUsd: daybookFxRateToUsdJ,
+    amountUsd: daybookBaseTotalJ.toFixed(),
+  };
+}
 
 export function registerVoucherJournalCreateRoutes(app: Express) {
   app.post(
@@ -72,12 +102,13 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
           if (error instanceof JournalVoucherInputError) return res.status(400).json({ message: error.message });
           throw error;
         }
+        const companyId = getSessionCompanyId(req);
         let result: { voucher: Awaited<ReturnType<typeof postJournalVoucherTx>>["voucher"]; entries: unknown[] };
         let replayed = false;
         try {
           const posted = await db.transaction((tx) =>
             postJournalVoucherTx(tx, {
-              companyId: req.session.currentCompanyId!,
+              companyId,
               voucherDate,
               entries,
               notes: notes || null,
@@ -100,27 +131,9 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
 
         // Write to factory daybook if this company has factory settings
         try {
-          const cid = req.session.currentCompanyId!;
+          const cid = companyId;
           const [fSetting] = await db.select().from(fSettings).where(eq(fSettings.companyId, cid));
           if (fSetting) {
-            const daybookCurrencyJ = result.voucher.currency || "USD";
-            // vouchers.totalAmount now stores the historical base (USD) amount.
-            const daybookBaseTotalJ = toMoney(result.voucher.totalAmount);
-            const daybookRateJ = result.voucher.exchangeRate
-              ? toMoney(result.voucher.exchangeRate)
-              : new MoneyDecimal(1);
-            // Reconstruct the original CFA total: base × rate (TRANSACTION_PER_BASE).
-            const daybookAmtCurrencyJ =
-              daybookCurrencyJ !== "USD" && daybookRateJ.greaterThan(0)
-                ? daybookBaseTotalJ.times(daybookRateJ)
-                : daybookBaseTotalJ;
-            // factory_daybook_entries.fx_rate_to_usd expects USD-per-foreign-unit.
-            // The ERP voucher stores CFA-per-USD, so we store the inverse.
-            const daybookFxRateToUsdJ = erpRateToDaybookFxRateToUsd(
-              daybookCurrencyJ,
-              "USD",
-              result.voucher.exchangeRate
-            );
             await db.insert(fde).values({
               companyId: cid,
               txDate: result.voucher.voucherDate,
@@ -128,10 +141,7 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
               referenceId: result.voucher.id,
               referenceTable: "vouchers",
               description: result.voucher.description || `Journal voucher #${result.voucher.voucherNumber}`,
-              currencyCode: daybookCurrencyJ,
-              amountCurrency: daybookAmtCurrencyJ.toFixed(),
-              fxRateToUsd: daybookFxRateToUsdJ,
-              amountUsd: daybookBaseTotalJ.toFixed(),
+              ...journalDaybookAmounts(result.voucher),
               createdBy: null,
             });
           }
@@ -147,10 +157,12 @@ export function registerVoucherJournalCreateRoutes(app: Express) {
         };
         try {
           waJournalResult = await checkVoucherWhatsAppPrompt({
-            companyId: req.session.currentCompanyId!,
+            companyId,
             voucherType: "Journal",
             voucherDate,
-            preferred: mainAccountId ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" } : undefined,
+            preferred: mainAccountId
+              ? { accountId: mainAccountId, accountType: mainAccountType || "ledger" }
+              : undefined,
             entries,
           });
         } catch (waErr: unknown) {

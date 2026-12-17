@@ -2,13 +2,18 @@ import React from "react";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+interface QueryOptionsSeen {
+  queryKey?: readonly unknown[];
+  enabled?: boolean;
+}
+
 const harness = vi.hoisted(() => ({
-  queryOptions: [] as any[],
+  queryOptions: [] as QueryOptionsSeen[],
   invalidateQueries: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: (options: any) => {
+  useQuery: (options: QueryOptionsSeen) => {
     harness.queryOptions.push(options);
     return { data: [], isFetched: true, isLoading: false };
   },

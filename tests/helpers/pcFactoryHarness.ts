@@ -75,7 +75,7 @@ export async function createPcFactoryHarness(
       () => copy.lease()
     )
   );
-  const pcServer = (await registerRoutes(pcApp)) as unknown as { close?: () => void };
+  const pcServer = await registerRoutes(pcApp);
   // Replays go to the cloud's app, never to the PC's.
   setReplayApp(ctx.app);
   const pc = request.agent(pcApp);
@@ -130,7 +130,7 @@ export async function createPcFactoryHarness(
     async close() {
       delete process.env.OFFLINE_PC_SYNC_ENABLED;
       delete process.env.OFFLINE_BROWSER_SYNC_ENABLED;
-      pcServer?.close?.();
+      pcServer.close();
       await copy.close();
       await pool.query("ALTER TABLE factory_edge_applied_events DISABLE TRIGGER USER");
       await pool.query("DELETE FROM factory_edge_applied_events WHERE site_id = $1::uuid", [deviceId]);

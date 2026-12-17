@@ -101,8 +101,8 @@ export function GroupConsolidationScopeCard({
               variant="outline"
               disabled={!ready}
               onClick={() => {
-                report.refetch();
-                if (tab === "transfers") transfers.refetch();
+                void report.refetch();
+                if (tab === "transfers") void transfers.refetch();
               }}
             >
               Refresh financial workpaper

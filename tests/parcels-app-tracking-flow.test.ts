@@ -81,7 +81,7 @@ describe("trackContainer", () => {
   it("treats shipments without a uuid as done and defaults the destination", async () => {
     const only = shipment({ trackingId: "DIFFERENT" });
     fetchMock.mockResolvedValueOnce(json({ shipments: [only] }));
-    const result = await track("MSKU1234567", undefined as unknown as string);
+    const result = await track("MSKU1234567", undefined);
     expect(result).toMatchObject({ success: true, shipment: only });
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).shipments[0]).toEqual({
       trackingId: "MSKU1234567",
@@ -211,7 +211,7 @@ describe("shipment helpers", () => {
     );
     expect(
       deriveEstimatedDeliveryDate(
-        shipment({ attributes: [{ l: "plannedArrivalDate", val: "2026-11-04" }, { l: "eta", val: 5 }, null as never] })
+        shipment({ attributes: [{ l: "plannedArrivalDate", val: "2026-11-04" }, { l: "eta", val: 5 }, null] })
       )
     ).toBe("2026-11-04");
     expect(deriveEstimatedDeliveryDate(shipment({ attributes: { etaPortOfDischarge: "2026-11-05" } }))).toBe(

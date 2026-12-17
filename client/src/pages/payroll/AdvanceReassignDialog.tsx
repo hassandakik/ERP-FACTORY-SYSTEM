@@ -38,11 +38,11 @@ export function AdvanceReassignDialog({ target, workers, companyId, apiRequest, 
     },
     onSuccess: () => {
       toast({ title: "Advance updated", description: "The advance is now assigned to the selected worker." });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", companyId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", companyId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", companyId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
-      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances", companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/salary-advance-deductions", companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
       onClose();
     },
     onError: (error: Error) => {

@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, type Query } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, type Query, type QueryKey } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
   resetWsInvalidationManagerForTests,
@@ -13,8 +13,11 @@ function wrapper(client: QueryClient) {
   );
 }
 
+/** A real cache entry for `key` (the invalidation predicate reads only its key). */
 function queryWithKey(key: string): Query {
-  return { queryKey: [key] } as unknown as Query;
+  const keyClient = new QueryClient();
+  const queryKey: QueryKey = [key];
+  return keyClient.getQueryCache().build(keyClient, { queryKey });
 }
 
 describe("Wave 2 live-page websocket events", () => {
@@ -42,7 +45,7 @@ describe("Wave 2 live-page websocket events", () => {
     visibility = "visible";
     resetWsInvalidationManagerForTests();
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", FakeSocket as unknown as typeof WebSocket);
+    vi.stubGlobal("WebSocket", FakeSocket);
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(true);
   });
@@ -62,7 +65,8 @@ describe("Wave 2 live-page websocket events", () => {
     sockets[0].receive({ type: "invalidate", topics: ["scans"] });
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0].predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/factory/daily-bale-scans"))).toBe(true);
     expect(predicate(queryWithKey("/api/factory/ground-scan-items"))).toBe(true);
     expect(predicate(queryWithKey("/api/factory/customer-orders"))).toBe(false);
@@ -77,7 +81,8 @@ describe("Wave 2 live-page websocket events", () => {
     for (const topic of ["inventory", "pos", "containers"] as const) {
       sockets[0].receive({ type: "invalidate", topics: [topic] });
       vi.advanceTimersByTime(400);
-      const predicate = invalidate.mock.calls.at(-1)?.[0].predicate!;
+      const predicate = invalidate.mock.calls.at(-1)?.[0]?.predicate;
+      if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
       expect(predicate(queryWithKey("/api/factory/ground-scan-items"))).toBe(true);
       if (topic !== "containers") {
         expect(predicate(queryWithKey("/api/factory/stock-entry/in-stock-locations"))).toBe(true);
@@ -94,7 +99,8 @@ describe("Wave 2 live-page websocket events", () => {
     sockets[0].receive({ type: "invalidate", topics: ["presence"] });
     vi.advanceTimersByTime(400);
 
-    const predicate = invalidate.mock.calls[0]?.[0].predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/user-presence"))).toBe(true);
     expect(predicate(queryWithKey("/api/user-presence/user-7/activity"))).toBe(true);
     expect(predicate(queryWithKey("/api/chat/users"))).toBe(false);
@@ -126,7 +132,8 @@ describe("Wave 2 live-page websocket events", () => {
 
     expect(events).toHaveLength(1);
     expect(invalidate).toHaveBeenCalledTimes(1);
-    const predicate = invalidate.mock.calls[0]?.[0].predicate!;
+    const predicate = invalidate.mock.calls[0]?.[0]?.predicate;
+    if (!predicate) throw new Error("expected invalidateQueries to be called with a predicate");
     expect(predicate(queryWithKey("/api/chat/users"))).toBe(true);
     expect(predicate(queryWithKey("/api/chat/unread-count"))).toBe(true);
     expect(predicate(queryWithKey("/api/chat/conversations"))).toBe(false);

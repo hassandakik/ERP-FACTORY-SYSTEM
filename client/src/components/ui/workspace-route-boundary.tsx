@@ -1,3 +1,4 @@
+import { RetainedWorkspace } from "./retained-workspace";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -100,19 +101,21 @@ export function WorkspaceRouteBoundary({
   fill,
 }: WorkspaceRouteBoundaryProps) {
   return (
-    <ErrorBoundary resetKey={resetKey}>
-      <Suspense
-        fallback={
-          // The workspace padding lives on the route content (not on the scroll container, so
-          // sticky headers stick at its true top); the loading card needs the same inset.
-          <RouteLoadingFallback title={loadingTitle} description={loadingDescription} fill={fill} />
-        }
-      >
-        <WorkspaceConsistencyBoundary className={className} fill={fill} routeKey={resetKey}>
-          {children}
-        </WorkspaceConsistencyBoundary>
-      </Suspense>
-    </ErrorBoundary>
+    <RetainedWorkspace>
+      <ErrorBoundary resetKey={resetKey}>
+        <Suspense
+          fallback={
+            // The workspace padding lives on the route content (not on the scroll container, so
+            // sticky headers stick at its true top); the loading card needs the same inset.
+            <RouteLoadingFallback title={loadingTitle} description={loadingDescription} fill={fill} />
+          }
+        >
+          <WorkspaceConsistencyBoundary className={className} fill={fill} routeKey={resetKey}>
+            {children}
+          </WorkspaceConsistencyBoundary>
+        </Suspense>
+      </ErrorBoundary>
+    </RetainedWorkspace>
   );
 }
 

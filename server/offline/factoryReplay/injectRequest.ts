@@ -10,7 +10,7 @@
  */
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 
 let replayApp: Express | null = null;
 
@@ -57,7 +57,7 @@ export function injectRequest(app: Express, request: InjectedRequest): Promise<I
     "content-type": "application/json",
     "content-length": String(payload.length),
   };
-  (req as unknown as { session: Record<string, unknown> }).session = request.session;
+  Object.assign(req, { session: request.session });
   req.push(payload);
   req.push(null);
 
@@ -86,7 +86,7 @@ export function injectRequest(app: Express, request: InjectedRequest): Promise<I
       return res;
     }) as typeof res.end;
     try {
-      app(req as unknown as Parameters<Express>[0], res as unknown as Parameters<Express>[1], (error?: unknown) => {
+      app(req as Request, res as Response, (error?: unknown) => {
         if (error) reject(error instanceof Error ? error : new Error(String(error)));
         else if (!done) {
           done = true;

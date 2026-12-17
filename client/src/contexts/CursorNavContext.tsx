@@ -16,8 +16,12 @@ interface CursorNavContextValue {
 
 const CursorNavContext = createContext<CursorNavContextValue>({
   config: null,
-  registerCursorNav: () => {},
-  clearCursorNav: () => {},
+  registerCursorNav: () => {
+    // Default before CursorNavProvider mounts: nowhere to register cursor navigation.
+  },
+  clearCursorNav: () => {
+    // Default before CursorNavProvider mounts: no cursor navigation to clear.
+  },
 });
 
 export function CursorNavProvider({ children }: { children: React.ReactNode }) {

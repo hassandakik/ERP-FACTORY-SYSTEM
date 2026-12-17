@@ -11,6 +11,8 @@ import { StockTransferMobileEntries } from "./StockTransferMobileEntries";
 import { StockTransferSidebars } from "./StockTransferSidebars";
 import { StockTransferTotals } from "./StockTransferTotals";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
+import { voidAsync } from "@/lib/voidAsync";
+import { clientLog } from "@/lib/clientLog";
 
 /** The POS "From" location: a select when the cashier works at several locations. */
 function PosSourcePicker({ model }: { model: StockTransferFormModel }) {
@@ -204,17 +206,19 @@ export function StockTransferFormView({ model }: { model: StockTransferFormModel
         <form
           noValidate
           className={model.isPOS ? "pos-transfer-panel" : undefined}
-          onSubmit={stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
-            console.error("Stock Transfer Form Validation Errors:", errors);
-            toast({
-              title: "Form Validation Error",
-              description:
-                Object.values(errors)
-                  .map((error) => error?.message || JSON.stringify(error))
-                  .join(", ") || "Please check all fields",
-              variant: "destructive",
-            });
-          })}
+          onSubmit={voidAsync(
+            stockTransferForm.handleSubmit(submitReportingFailuresOnce(onStockTransferSubmit), (errors) => {
+              clientLog.error("Stock Transfer Form Validation Errors:", errors);
+              toast({
+                title: "Form Validation Error",
+                description:
+                  Object.values(errors)
+                    .map((error) => error?.message || JSON.stringify(error))
+                    .join(", ") || "Please check all fields",
+                variant: "destructive",
+              });
+            })
+          )}
         >
           <StockTransferHeader model={model} />
           <div className="flex flex-col xl:flex-row gap-4">

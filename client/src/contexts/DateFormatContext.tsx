@@ -32,7 +32,7 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
       return apiRequest("PUT", "/api/user-preferences", { dateFormat: newFormat });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
+      void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
     },
   });
 

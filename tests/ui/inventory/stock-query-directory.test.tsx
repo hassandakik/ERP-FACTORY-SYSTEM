@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import StockQuery from "@/pages/StockQuery";
 import { renderPage } from "../pageHarness";
@@ -31,10 +32,13 @@ describe("Stock Query redacted directory", () => {
     await page.user.click(within(picker).getByRole("checkbox", { name: "Inactive" }));
     await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
     await waitFor(() => {
-      const call = page.api
-        .callsTo("GET", URL)
-        .filter(({ query }) => !query.has("headerField"))
-        .at(-1)!;
+      const call = defined(
+        page.api
+          .callsTo("GET", URL)
+          .filter(({ query }) => !query.has("headerField"))
+          .at(-1),
+        "...=> !query.has('headerField')) .at(-1)"
+      );
       expect(JSON.parse(call.query.get("headerFilters") ?? "{}")).toMatchObject({
         filters: { status: { mode: "include", values: ["Inactive"] } },
       });

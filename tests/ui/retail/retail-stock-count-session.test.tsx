@@ -3,6 +3,7 @@
  * numbers of each line, scanning and keying counts, and the exact requests
  * each action sends.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { RenderedPage } from "../pageHarness";
@@ -57,7 +58,12 @@ describe("Retail stock count — counting", () => {
     await openSession(page);
     expect(screen.getByText("2 · 1 uncounted")).toBeInTheDocument();
     expect(
-      within(screen.getByText("Variance", { selector: "div" }).parentElement!).getByText("0 · -12.5")
+      within(
+        defined(
+          screen.getByText("Variance", { selector: "div" }).parentElement,
+          "...', { selector: 'div' }).parentElement"
+        )
+      ).getByText("0 · -12.5")
     ).toBeInTheDocument();
     const cells = (row: HTMLElement) =>
       within(row)

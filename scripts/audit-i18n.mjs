@@ -222,6 +222,9 @@ const reviewedTechnicalValues = new Set([
   "text",
   // Phone-number input placeholder showing the literal international format to type.
   "+961XXXXXXXX",
+  // The failure message of defined() (shared/defined.ts): a broken internal
+  // invariant, reported to developers and logs; a request never reaches it.
+  "Expected ${what} to be defined",
   // Startup configuration refusal written to the deployment log only.
   "CSRF_ENFORCE=0 is not allowed in production unless CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1 is set.",
   // Intercompany cutover voucher narrations stored on the ledger, like the statement handover

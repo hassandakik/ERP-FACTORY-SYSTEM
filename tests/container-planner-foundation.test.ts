@@ -4,6 +4,7 @@ import {
   normalizeContainerCapacity,
   type ContainerPlannerSourceRow,
 } from "../shared/containerPlanner";
+import { defined } from "@shared/defined";
 
 function row(
   articleCode: string,
@@ -42,9 +43,9 @@ describe("Factory container planner phase 1", () => {
     const cwr = preview.products.find((product) => product.articleCode === "CWR");
 
     expect(cwr).toBeDefined();
-    expect(cwr!.allocations).toHaveLength(9);
-    expect(cwr!.allocations.reduce((sum, value) => sum + value, 0)).toBe(98);
-    expect(new Set(cwr!.allocations)).toEqual(new Set([10, 11]));
+    expect(defined(cwr, "cwr").allocations).toHaveLength(9);
+    expect(defined(cwr, "cwr").allocations.reduce((sum, value) => sum + value, 0)).toBe(98);
+    expect(new Set(defined(cwr, "cwr").allocations)).toEqual(new Set([10, 11]));
   });
 
   it("uses only positive free-to-promise stock and keeps shortages out of the plan", () => {

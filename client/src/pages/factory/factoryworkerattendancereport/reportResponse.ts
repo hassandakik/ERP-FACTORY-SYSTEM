@@ -5,10 +5,29 @@ import type { AttendanceReportData } from "./types";
  * index.html when a backend route is missing. Never feed that markup to JSON.parse.
  */
 export class AttendanceReportRequestError extends Error {
-  constructor(message: string, public readonly status: number, public readonly retryable: boolean) {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly retryable: boolean
+  ) {
     super(message);
     this.name = "AttendanceReportRequestError";
   }
+}
+
+/** The fields the report page cannot render without; the rest are read defensively. */
+function hasAttendanceReportShape(
+  record: Record<string, unknown> | null
+): record is Record<string, unknown> & AttendanceReportData {
+  return (
+    !!record &&
+    Array.isArray(record.dates) &&
+    Array.isArray(record.workers) &&
+    typeof record.startDate === "string" &&
+    typeof record.endDate === "string" &&
+    !!record.totals &&
+    typeof record.totals === "object"
+  );
 }
 
 export async function readAttendanceReportResponse(response: Response): Promise<AttendanceReportData> {
@@ -35,9 +54,8 @@ export async function readAttendanceReportResponse(response: Response): Promise<
     );
   }
 
-  const record = payload && typeof payload === "object" && !Array.isArray(payload)
-    ? (payload as Record<string, unknown>)
-    : null;
+  const record =
+    payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as Record<string, unknown>) : null;
 
   if (!response.ok) {
     throw new AttendanceReportRequestError(
@@ -49,15 +67,7 @@ export async function readAttendanceReportResponse(response: Response): Promise<
     );
   }
 
-  if (
-    !record ||
-    !Array.isArray(record.dates) ||
-    !Array.isArray(record.workers) ||
-    typeof record.startDate !== "string" ||
-    typeof record.endDate !== "string" ||
-    !record.totals ||
-    typeof record.totals !== "object"
-  ) {
+  if (!hasAttendanceReportShape(record)) {
     throw new AttendanceReportRequestError(
       "Attendance report response is incomplete. Please try again.",
       status,
@@ -65,5 +75,5 @@ export async function readAttendanceReportResponse(response: Response): Promise<
     );
   }
 
-  return record as unknown as AttendanceReportData;
+  return record;
 }

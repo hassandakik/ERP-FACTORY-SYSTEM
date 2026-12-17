@@ -5,11 +5,10 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { localizeApiErrorMessage } from "@shared/i18n/serverMessages";
 import { getInterfaceLanguage } from "@/i18n/interfaceLanguageStore";
-import { QueryCache, QueryClient, QueryFunction } from "@tanstack/react-query";
+import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { staleTimeForQueryKey } from "./queryPolicies";
 import { isAbortError } from "./abortError";
-import { toast } from "@/hooks/use-toast";
-import { createQueryErrorSurface, installQueryErrorReadTracking } from "./queryErrorSurface";
+import { installQueryErrorReadTracking } from "./queryErrorSurface";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot, isCompanyOwnedApiRead } from "./companyCacheScope";
 import {
   AUTH_PATHS,
@@ -21,13 +20,8 @@ import {
   type UnauthorizedBehavior,
 } from "./queryClientGetAppDate";
 import { API } from "@/lib/api/endpoints";
-
-/* ── Session-expiry redirect ─────────────────────────────────────────────── */
-// Single-fire: only after /api/auth/me confirms the session is truly gone do
-// we redirect to /login. This prevents false logouts caused by business
-// endpoints that legitimately return 401 (permission-based, POS-gated, etc.)
-// while the user's session is still perfectly valid.
-export let _sessionExpiredHandled = false;
+import { _sessionExpiredHandled, globalQueryCache, setSessionExpiredHandled } from "./globalQueryCache";
+export { _sessionExpiredHandled } from "./globalQueryCache";
 
 function scheduleSessionExpiredRedirect() {
   if (_sessionExpiredHandled) return;
@@ -42,7 +36,7 @@ function scheduleSessionExpiredRedirect() {
   // global fetch interceptor rejects protected API work locally, so mounted
   // pollers/heartbeats cannot keep generating 401 traffic while navigation
   // to the login page is still settling.
-  _sessionExpiredHandled = true;
+  setSessionExpiredHandled(true);
   void import("./offline/offlineReadCache").then(({ revokeOfflineReadScope }) => revokeOfflineReadScope());
   resetCsrfToken();
   void queryClient.cancelQueries();
@@ -100,7 +94,7 @@ export async function handlePossibleSessionExpiry(
 
 /** @internal – reset state between tests only */
 export function _testOnly_resetSessionExpired() {
-  _sessionExpiredHandled = false;
+  setSessionExpiredHandled(false);
   _sessionVerificationPromise = null;
 }
 
@@ -203,7 +197,8 @@ export async function readApiJson(
     signal: querySignal,
     on401: unauthorizedBehavior,
     cache,
-  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache }
+    headers,
+  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache; headers?: Record<string, string> }
 ) {
   // Callers that genuinely need hidden system accounts request
   // ?includeHidden=true explicitly. Do not globally upgrade every Factory
@@ -233,7 +228,7 @@ export async function readApiJson(
       credentials: "include",
       cache,
       signal: controller.signal,
-      headers: { "X-Client-Date": getAppDate() },
+      headers: { ...headers, "X-Client-Date": getAppDate() },
     });
 
     clearTimeout(timeoutId);
@@ -271,34 +266,6 @@ export async function readApiJson(
 // Every other failure goes to the global query error surface, which toasts once
 // for queries whose screen shows no error UI of its own (see queryErrorSurface).
 installQueryErrorReadTracking();
-const queryErrorSurface = createQueryErrorSurface({
-  notify: ({ title, description }) => toast({ title, description, variant: "destructive" }),
-  isSuppressed: () => _sessionExpiredHandled,
-});
-
-const globalQueryCache = new QueryCache({
-  onError: (error: ClientErrorLike, query) => {
-    // NOTE: 401 handling is intentionally NOT here. The global fetch interceptor
-    // is the single source of session-expiry detection; it verifies /api/auth/me
-    // before redirecting. Handling 401 here too would bypass that check and cause
-    // false logouts on business endpoints that return 401 for non-session reasons.
-    if (error?.name !== "AbortError") {
-      queryErrorSurface.report(error, query);
-      return;
-    }
-    // A confirmed expired session intentionally cancels active queries. Do not
-    // convert those cancellations back into refetches while the login redirect
-    // is in progress.
-    if (_sessionExpiredHandled) return;
-    // Swallow — schedule a transparent recovery refetch if the component is still mounted
-    const observerCount = query.getObserversCount();
-    setTimeout(() => {
-      if (observerCount > 0 && query.state.status === "error") {
-        query.fetch();
-      }
-    }, 50);
-  },
-});
 
 export const queryClient = new QueryClient({
   queryCache: globalQueryCache,

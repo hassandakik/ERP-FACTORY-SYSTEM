@@ -117,7 +117,7 @@ describe("Retail inventory quick photos", () => {
       render(<RetailQuickPhotoButton product={product} variants={[red]} disabledReason={null} />);
       fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
       const native = screen.getByLabelText("Capture variant photo") as HTMLInputElement;
-      const openNative = vi.spyOn(native, "click").mockImplementation(() => {});
+      const openNative = vi.spyOn(native, "click").mockImplementation(() => undefined);
       expect(native.accept).toBe("image/*");
       expect(native.getAttribute("capture")).toBe("environment");
       fireEvent.click(screen.getByRole("button", { name: "Take photo" }));

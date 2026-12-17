@@ -23,28 +23,10 @@ import {
   resolveBrand,
   validateLocations,
 } from "./retailRoutesLoadProducts";
+import { defined } from "@shared/defined";
 
 export function registerRetailProductCatalogRoutes(app: Express) {
-  app.post(
-    "/api/retail/brands",
-    requireAuth,
-    requireNonPOS,
-    validateRequest(createRetailBrandInput),
-    async (req, res) => {
-      try {
-        const companyId = await requireRetailCompany(req, res);
-        if (!companyId) return;
-
-        const name = String(req.body?.name ?? "").trim();
-        if (!name) return res.status(400).json({ message: "Brand name is required" });
-
-        const brand = await getOrCreateBrand(db, companyId, name);
-        res.status(201).json(brand);
-      } catch (error) {
-        res.status(400).json({ message: getErrorMessage(error) });
-      }
-    }
-  );
+  registerPostRetailBrands(app);
 
   app.get("/api/retail/products", requireAuth, async (req, res) => {
     try {
@@ -161,7 +143,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
             input.variants.filter((variant) => !variant.barcode).length
           );
           for (const variantInput of input.variants) {
-            const barcode = variantInput.barcode || generatedBarcodes.shift()!;
+            const barcode = variantInput.barcode || defined(generatedBarcodes.shift(), "allocated retail barcode");
             const [variant] = await tx
               .insert(retailProductVariants)
               .values({
@@ -186,7 +168,7 @@ export function registerRetailProductCatalogRoutes(app: Express) {
                 variantId: variant.id,
                 cost: variantInput.cost,
                 stocks: variantInput.stocks,
-                createdBy: req.user!.id,
+                createdBy: defined(req.user, "authenticated user").id,
                 referenceType: "retail_product_create",
                 referenceId: String(product.id),
                 eventPrefix: `product-create:${product.id}`,
@@ -199,6 +181,29 @@ export function registerRetailProductCatalogRoutes(app: Express) {
 
         const [product] = await loadProducts(companyId, productId);
         res.status(201).json(product);
+      } catch (error) {
+        res.status(400).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+}
+
+function registerPostRetailBrands(app: Express) {
+  app.post(
+    "/api/retail/brands",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(createRetailBrandInput),
+    async (req, res) => {
+      try {
+        const companyId = await requireRetailCompany(req, res);
+        if (!companyId) return;
+
+        const name = String(req.body?.name ?? "").trim();
+        if (!name) return res.status(400).json({ message: "Brand name is required" });
+
+        const brand = await getOrCreateBrand(db, companyId, name);
+        res.status(201).json(brand);
       } catch (error) {
         res.status(400).json({ message: getErrorMessage(error) });
       }

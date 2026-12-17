@@ -48,7 +48,7 @@ function row(containerId: number, overrides: Partial<Row> = {}): Row {
 }
 
 function ok(body: unknown) {
-  return { ok: true, json: async () => body } as unknown as Response;
+  return { ok: true, json: async () => body } as Response;
 }
 
 function renderModel() {
@@ -167,7 +167,7 @@ describe("raw stock recalculation model", () => {
     apiRequest.mockResolvedValue({
       ok: false,
       json: async () => ({ message: "Exchange rate missing for 2026-03" }),
-    } as unknown as Response);
+    } as Response);
 
     const { result } = renderModel();
     await waitFor(() => expect(result.current.isPreviewError).toBe(true));

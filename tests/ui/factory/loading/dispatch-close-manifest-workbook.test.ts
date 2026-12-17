@@ -20,38 +20,111 @@ function cells(sheet: ExcelJS.Worksheet, row: number): unknown[] {
 const scope = { companyId: 1, orderId: 42, dispatchId: 7 };
 const target: DispatchClosureTarget = { ...scope, closureId: "91", revision: 2 };
 
-type Scan = Record<string, unknown>;
+type Scan = Report["scans"][number];
 
-function scanFixture(overrides: Scan = {}): Scan {
+// Price, cost and private fields the workbook must never forward.
+const PRIVATE_SCAN_FIELDS = { cost: 83, sellingPrice: 99, destination: "Private address" };
+const PRIVATE_AUDIT_ENTRY = {
+  id: "1",
+  dispatchId: "7",
+  eventType: "CLOSED",
+  actorUsername: "auditor",
+  createdAt: "2026-12-01T10:00:00Z",
+  details: { note: "Private audit details", price: 222 },
+};
+
+function scanFixture(overrides: Partial<Scan> = {}): Scan {
   return {
+    ...PRIVATE_SCAN_FIELDS,
     dispatchId: "7",
     baleId: 101,
     baleReference: "000123",
+    articleCode: "SH-1",
     productName: "Mixed shirts",
     weightKg: 50.5,
-    cost: 83,
-    sellingPrice: 99,
-    destination: "Private address",
     ...overrides,
   };
 }
 
-function manifest(overrides: Record<string, unknown> = {}, scans: Scan[] | null = null): Report {
+const LOADING: Report["loading"] = {
+  orderId: 42,
+  companyName: "Factory",
+  customerName: "Private customer",
+  proformaName: null,
+  containerNumber: null,
+  status: "LOADING",
+};
+const TRIP: NonNullable<Report["trip"]> = {
+  id: "7",
+  dispatchNumber: 1,
+  status: "CLOSED",
+  truckPlate: null,
+  driverName: null,
+  destination: "Private address",
+  notes: null,
+  containerNumberSnapshot: null,
+  createdByUsername: null,
+  createdAt: null,
+  closedAt: null,
+  closedByUsername: null,
+};
+const CLOSURE: NonNullable<Report["closure"]> = {
+  id: "91",
+  revision: 2,
+  closedByUsername: "closer",
+  closedAt: "2026-12-01T10:00:00Z",
+  discrepancyReason: null,
+  approvedWithDiscrepancies: false,
+  reopenedAt: null,
+  reopenReason: null,
+};
+const SUMMARY: Report["comparison"]["summary"] = {
+  loadedBales: 2,
+  loadedWeightKg: 100.125,
+  expectedBales: null,
+  verifiedBales: 2,
+  expectedWeightKg: null,
+  verifiedWeightKg: 100.125,
+  matchedBales: 2,
+  missingBales: null,
+  unexpectedBales: 0,
+  crossTripMisplacedBales: 0,
+  duplicateBales: 0,
+  progressPercent: null,
+  weightDifferenceKg: null,
+};
+
+function comparison(summary: Partial<Report["comparison"]["summary"]>): Report["comparison"] {
+  return {
+    articles: [],
+    missingBales: [],
+    unexpectedBales: [],
+    crossTripBales: [],
+    duplicateBales: [],
+    trips: [],
+    summary: { ...SUMMARY, ...summary },
+  };
+}
+
+function manifest(overrides: Partial<Report> = {}, scans: Scan[] | null = null): Report {
   const rows = scans ?? [
     scanFixture(),
     scanFixture({ baleId: 102, baleReference: "=000124", productName: " =1+1", weightKg: 49.625 }),
   ];
   return {
     source: "CLOSURE",
-    loading: { orderId: 42, customerName: "Private customer" },
-    trip: { id: "7", status: "CLOSED" },
-    closure: { id: "91", revision: 2 },
+    generatedAt: "2026-12-01T10:00:00Z",
+    loading: LOADING,
+    trip: TRIP,
+    closure: CLOSURE,
     manifestAvailable: true,
-    comparison: { summary: { verifiedBales: 2, verifiedWeightKg: 100.125 } },
+    comparison: comparison({}),
     scans: rows,
-    audit: [{ details: { note: "Private audit details", price: 222 } }],
+    notices: [],
+    audit: [PRIVATE_AUDIT_ENTRY],
+    auditTruncated: false,
     ...overrides,
-  } as unknown as Report;
+  };
 }
 
 describe("parseDispatchClosureTarget", () => {
@@ -101,7 +174,7 @@ describe("buildDispatchCloseManifestSpec", () => {
 
   it("counts a bale once when a historical anomaly repeated its scan", () => {
     const scans = [scanFixture({ weightKg: 1 }), scanFixture(), scanFixture({ baleId: 102, baleReference: "B2" })];
-    const report = manifest({ comparison: { summary: { verifiedBales: 2, verifiedWeightKg: 101 } } }, scans);
+    const report = manifest({ comparison: comparison({ verifiedBales: 2, verifiedWeightKg: 101 }) }, scans);
     const sheetSpec = buildDispatchCloseManifestSpec(report, target).sheets[0];
     expect(sheetSpec.kind === "table" && sheetSpec.rows).toEqual([
       { barcode: "000123", item: "Mixed shirts", qty: 1, kg: 50.5 },
@@ -114,16 +187,16 @@ describe("buildDispatchCloseManifestSpec", () => {
   const incomplete = "The saved manifest contains an incomplete bale record.";
   it.each([
     ["a live (unsigned) report", manifest({ source: "LIVE" }), unavailable],
-    ["another order", manifest({ loading: { orderId: 43 } }), unavailable],
-    ["another dispatch", manifest({ trip: { id: "8", status: "CLOSED" } }), unavailable],
-    ["a reopened dispatch", manifest({ trip: { id: "7", status: "OPEN" } }), unavailable],
-    ["another closure", manifest({ closure: { id: "92", revision: 2 } }), unavailable],
-    ["a wrong revision", manifest({ closure: { id: "91", revision: 1 } }), unavailable],
+    ["another order", manifest({ loading: { ...LOADING, orderId: 43 } }), unavailable],
+    ["another dispatch", manifest({ trip: { ...TRIP, id: "8" } }), unavailable],
+    ["a reopened dispatch", manifest({ trip: { ...TRIP, status: "OPEN" } }), unavailable],
+    ["another closure", manifest({ closure: { ...CLOSURE, id: "92" } }), unavailable],
+    ["a wrong revision", manifest({ closure: { ...CLOSURE, revision: 1 } }), unavailable],
     ["a manifest marked unavailable", manifest({ manifestAvailable: false }), unavailable],
     ["an empty manifest", manifest({}, []), unavailable],
     ["a scan from another dispatch", manifest({}, [scanFixture({ dispatchId: "8" })]), incomplete],
     ["a missing barcode", manifest({}, [scanFixture({ baleReference: "  " })]), incomplete],
-    ["a missing item name", manifest({}, [scanFixture({ productName: null })]), incomplete],
+    ["a blank item name", manifest({}, [scanFixture({ productName: "   " })]), incomplete],
     ["a negative weight", manifest({}, [scanFixture({ weightKg: -1 })]), incomplete],
     ["a non-numeric weight", manifest({}, [scanFixture({ weightKg: Number.NaN })]), incomplete],
     ["an invalid bale id", manifest({}, [scanFixture({ baleId: 0 })]), incomplete],
@@ -135,7 +208,7 @@ describe("buildDispatchCloseManifestSpec", () => {
     ["an incomplete manifest", manifest({}, [scanFixture()]), "The saved manifest does not match the closure totals."],
     [
       "a weight mismatch",
-      manifest({ comparison: { summary: { verifiedBales: 2, verifiedWeightKg: 100 } } }),
+      manifest({ comparison: comparison({ verifiedBales: 2, verifiedWeightKg: 100 }) }),
       "The saved manifest does not match the closure totals.",
     ],
   ])("refuses %s", (_case, report, message) => {

@@ -28,8 +28,15 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
 import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
+import { voidAsync } from "@/lib/voidAsync";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
+
+function refreshContainerExtraItems(endpoint: string) {
+  void queryClient.invalidateQueries({ queryKey: [endpoint] });
+  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
+}
 
 export function ContainerExtraItemsDialog({
   orderId,
@@ -100,11 +107,7 @@ export function ContainerExtraItemsDialog({
       .slice(0, 60);
   }, [products, search]);
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: [endpoint] });
-    queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
-  };
+  const refresh = () => refreshContainerExtraItems(endpoint);
   const save = useMutation({
     mutationFn: async () => {
       const res = await request("PUT", endpoint, {
@@ -222,7 +225,9 @@ export function ContainerExtraItemsDialog({
               <p className="text-xs text-destructive">Enter a valid non-negative price with up to 4 decimals.</p>
             )}
             {!suggestedPrice && !priceInput.trim() && (
-              <p className="text-xs text-warning-soft-foreground">No price set. You can still save now, then edit the price later.</p>
+              <p className="text-xs text-warning-soft-foreground">
+                No price set. You can still save now, then edit the price later.
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
               Saving an existing row replaces its extra quantity; it does not change the master's requested quantity.
@@ -262,9 +267,9 @@ export function ContainerExtraItemsDialog({
                 size="icon"
                 aria-label={`Remove ${item.articleCode}`}
                 disabled={remove.isPending}
-                onClick={async () => {
+                onClick={voidAsync(async () => {
                   if (await confirmDestructive("Remove")) remove.mutate(item.articleCode);
-                }}
+                })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

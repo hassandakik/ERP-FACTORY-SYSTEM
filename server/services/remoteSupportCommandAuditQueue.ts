@@ -78,7 +78,7 @@ function scheduleFlush(): void {
     flushTimer = null;
     void flushRemoteSupportCommandAudits().catch(() => undefined);
   }, FLUSH_INTERVAL_MS);
-  (flushTimer as unknown as { unref?: () => void }).unref?.();
+  flushTimer.unref?.();
 }
 
 function isPointerMoveRow(row: AuditRow): boolean {

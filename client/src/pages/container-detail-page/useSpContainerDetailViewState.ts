@@ -86,8 +86,8 @@ export function useSpContainerDetailViewState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/sp/containers/${id}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
       toast({ title: "Container updated", description: "Accounting voucher has been regenerated." });
       setShowEditDialog(false);
     },

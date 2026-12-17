@@ -1,5 +1,7 @@
 import fs from "node:fs";
+import type { IncomingHttpHeaders } from "node:http";
 import path from "node:path";
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const context = vi.hoisted(() => ({ get: vi.fn() }));
@@ -53,9 +55,9 @@ const writes = manifest.routes
   .map((row) => /^([A-Z-]+) (\/\S+) \[/.exec(row))
   .filter((match): match is RegExpExecArray => match !== null)
   .filter((match) => !["GET", "HEAD", "OPTIONS"].includes(match[1]) && match[2].startsWith("/api/"));
-const verifiedSignatures = Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat();
+const verifiedSignatures: readonly string[] = Object.values(CREATE_ONLY_VERIFIED_CREATE_SIGNATURES).flat();
 
-function response() {
+function response(): Pick<Response, "status" | "json"> {
   return { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
 }
 
@@ -217,17 +219,17 @@ describe("Create Only per-route guard middleware", () => {
     context.get.mockResolvedValue({ role: "Create Only", companyId: 7, developerBypass: false });
   });
   const createOnlyRequest = (body: unknown) =>
-    ({ body, headers: {}, session: { currentRole: "Create Only", currentCompanyId: 7 } }) as never;
+    ({ body, headers: {}, session: { currentRole: "Create Only", currentCompanyId: 7 } }) as Request;
 
   it("lets a clean new supplier through and refuses an opening balance before the handler runs", async () => {
     const guard = requireCreateOnlyVerifiedCreate("suppliers");
     const allowed = vi.fn();
-    await guard(createOnlyRequest({ name: "New supplier" }), response() as never, allowed);
+    await guard(createOnlyRequest({ name: "New supplier" }), response() as Response, allowed);
     expect(allowed).toHaveBeenCalledOnce();
 
     const denied = vi.fn();
     const res = response();
-    await guard(createOnlyRequest({ name: "New supplier", openingBalance: "900" }), res as never, denied);
+    await guard(createOnlyRequest({ name: "New supplier", openingBalance: "900" }), res as Response, denied);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(denied).not.toHaveBeenCalled();
   });
@@ -236,7 +238,7 @@ describe("Create Only per-route guard middleware", () => {
     permissions.rows = [{ role: "Create Only", featureKey: "page_customers", enabled: false }];
     const next = vi.fn();
     const res = response();
-    await requireCreateOnlyVerifiedCreate("customers")(createOnlyRequest({ name: "C" }), res as never, next);
+    await requireCreateOnlyVerifiedCreate("customers")(createOnlyRequest({ name: "C" }), res as Response, next);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
@@ -244,8 +246,8 @@ describe("Create Only per-route guard middleware", () => {
   it("passes every other role straight to the existing route guards", async () => {
     for (const role of LEGACY_ROLES) {
       const next = vi.fn();
-      const req = { body: { openingBalance: "900" }, headers: {}, session: { currentRole: role } } as never;
-      await requireCreateOnlyVerifiedCreate("suppliers")(req, response() as never, next);
+      const req = { body: { openingBalance: "900" }, headers: {}, session: { currentRole: role } } as Request;
+      await requireCreateOnlyVerifiedCreate("suppliers")(req, response() as Response, next);
       expect(next, role).toHaveBeenCalledOnce();
     }
     expect(context.get).not.toHaveBeenCalled();
@@ -255,7 +257,7 @@ describe("Create Only per-route guard middleware", () => {
     context.get.mockResolvedValueOnce({ role: "Create Only", companyId: 0, developerBypass: false });
     const next = vi.fn();
     const res = response();
-    await requireCreateOnlyVerifiedCreate("stockItems")(createOnlyRequest({ name: "I" }), res as never, next);
+    await requireCreateOnlyVerifiedCreate("stockItems")(createOnlyRequest({ name: "I" }), res as Response, next);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(next).not.toHaveBeenCalled();
   });
@@ -263,7 +265,10 @@ describe("Create Only per-route guard middleware", () => {
 
 describe("Create Only dates", () => {
   const now = new Date("2026-11-07T10:00:00Z");
-  const withHeader = (value?: string) => ({ headers: value ? { "x-client-date": value } : {} }) as never;
+  const withHeader = (value?: string) => {
+    const headers: IncomingHttpHeaders = value ? { "x-client-date": value } : {};
+    return { headers } as Request;
+  };
 
   it("accepts the browser date only within a day of the server date", () => {
     expect(getTrustedClientDate(withHeader("2026-11-07"), now)).toBe("2026-11-07");
@@ -279,13 +284,14 @@ describe("Create Only dates", () => {
     const run = async (voucherDate: string, header?: string) => {
       const next = vi.fn();
       const res = response();
+      const headers: IncomingHttpHeaders = header ? { "x-client-date": header } : {};
       const req = {
         user: { role: "Create Only" },
         body: { voucherDate },
-        headers: header ? { "x-client-date": header } : {},
+        headers,
         session: {},
-      } as never;
-      await canModifyDate("voucherDate")(req, res as never, next);
+      } as Request;
+      await canModifyDate("voucherDate")(req, res as Response, next);
       return { next, res };
     };
     expect((await run(today)).next).toHaveBeenCalledOnce();

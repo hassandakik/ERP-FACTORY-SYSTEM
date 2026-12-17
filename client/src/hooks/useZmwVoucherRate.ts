@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -18,7 +19,7 @@ export function useZmwVoucherRate(voucherDate: string | null | undefined) {
         companyId: String(companyId),
         fromCurrency: "USD",
         toCurrency: "ZMW",
-        asOf: voucherDate!,
+        asOf: defined(voucherDate, "voucher date"),
       });
       const response = await fetch("/api/exchange-rates/latest?" + query.toString(), { credentials: "include" });
       if (!response.ok) throw new Error("No approved company/date USD/ZMW rate available");

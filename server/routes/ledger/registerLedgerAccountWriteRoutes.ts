@@ -13,6 +13,7 @@ import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { registerLedgerAccountUpdateRoutes } from "./registerLedgerAccountUpdateRoutes";
 import { createLedgerAccountTx, LedgerAccountCreateRefusal } from "./ledgerAccountCreate";
 import { capturePcLedgerAccountCreateTx } from "./ledgerAccountPcCapture";
+import { getSessionUserId } from "../../lib/requestContext";
 
 export function registerLedgerAccountWriteRoutes(app: Express) {
   app.post(
@@ -33,7 +34,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
           });
         }
 
-        const actor = { userId: req.session.userId!, username: req.session.username || "unknown" };
+        const actor = { userId: getSessionUserId(req), username: req.session.username || "unknown" };
         const account = await db.transaction(async (tx) => {
           const created = await createLedgerAccountTx(tx, parsed, actor);
           // On a PC in entry mode the account is recorded for the cloud, where it
@@ -124,7 +125,7 @@ export function registerLedgerAccountWriteRoutes(app: Express) {
               .returning();
             await logAudit(
               {
-                userId: req.session.userId!,
+                userId: getSessionUserId(req),
                 username: req.session.username || "unknown",
                 companyId,
                 action: "update",

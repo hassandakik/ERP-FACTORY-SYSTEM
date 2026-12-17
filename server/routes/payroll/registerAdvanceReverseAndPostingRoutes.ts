@@ -23,6 +23,7 @@ import { getFactoryCompanyId, writeDaybookEntry } from "./advanceRouteHelpers";
 import { registerUnvoucheredAdvancesRoute } from "./advanceReadRoutes";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
+import { getSessionUserId } from "../../lib/requestContext";
 
 const numeric = z.union([z.number(), z.string()]);
 
@@ -114,8 +115,8 @@ export function registerAdvanceReverseAndPostingRoutes(app: Express) {
           });
           await logAudit(
             {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
+              userId: getSessionUserId(req),
+              username: req.session.username || getSessionUserId(req),
               companyId,
               action: "update",
               tableName: "factory_worker_advances",

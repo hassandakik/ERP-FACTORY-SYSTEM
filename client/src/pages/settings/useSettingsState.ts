@@ -39,6 +39,7 @@ interface SettingsSidebarItem {
   icon: LucideIcon;
   devOnly?: boolean;
   adminOnly?: boolean;
+  systemAdminOnly?: boolean;
   href?: string;
 }
 
@@ -64,7 +65,7 @@ export function useSettingsState() {
   const canManageSessions = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
   const effectiveRole = currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "";
   const isDeveloperMode = hasRolePermission(effectiveRole, "system.developer");
-  const canAccessSystemTools = isDeveloperMode || hasRolePermission(effectiveRole, "company.admin");
+  const canAccessSystemTools = hasRolePermission(effectiveRole, "system.admin");
   const canAccessAdminSections = canManageSessions && ["Admin", "Owner", "Developer"].includes(effectiveRole);
 
   const sidebarGroups = [
@@ -81,7 +82,7 @@ export function useSettingsState() {
       label: "Users & Access",
       items: [
         { key: "users-permissions", label: "Users & Permissions", icon: Users },
-        { key: "sessions-hub", label: "Sessions & Users", icon: Shield, devOnly: true },
+        { key: "sessions-hub", label: "Sessions & Users", icon: Shield, systemAdminOnly: true },
       ],
     },
     {
@@ -92,13 +93,13 @@ export function useSettingsState() {
     },
     {
       label: "WhatsApp",
-      items: isDeveloperMode
-        ? [{ key: "scheduled-whatsapp-messages", label: "Scheduled Messages", icon: MessageSquareText, devOnly: true }]
-        : [],
+      items: [
+        { key: "scheduled-whatsapp-messages", label: "Scheduled Messages", icon: MessageSquareText, systemAdminOnly: true },
+      ],
     },
     {
       label: "Accounting",
-      items: [{ key: "recurring-journals", label: "Recurring Journals", icon: CalendarClock, devOnly: true }],
+      items: [{ key: "recurring-journals", label: "Recurring Journals", icon: CalendarClock, systemAdminOnly: true }],
     },
     {
       label: "Tools",
@@ -112,7 +113,7 @@ export function useSettingsState() {
     },
     {
       label: "POS",
-      items: appMode !== "factory" ? [{ key: "pos-setup", label: "POS Setup", icon: ShoppingCart, devOnly: true }] : [],
+      items: appMode !== "factory" ? [{ key: "pos-setup", label: "POS Setup", icon: ShoppingCart, systemAdminOnly: true }] : [],
     },
     {
       label: "Factory",
@@ -141,7 +142,7 @@ export function useSettingsState() {
     },
     {
       label: "System",
-      items: [{ key: "system", label: "System Tools", icon: Wrench }],
+      items: [{ key: "system", label: "System Tools", icon: Wrench, systemAdminOnly: true }],
     },
   ];
 
@@ -150,7 +151,7 @@ export function useSettingsState() {
       (item) =>
         (!item.devOnly || isDeveloperMode) &&
         (!item.adminOnly || canAccessAdminSections) &&
-        (item.key !== "system" || canAccessSystemTools)
+        (!item.systemAdminOnly || canAccessSystemTools)
     );
   // Non-developers should never see headings with no accessible Settings pages.
   // Developers retain the full Settings taxonomy, including empty groups.

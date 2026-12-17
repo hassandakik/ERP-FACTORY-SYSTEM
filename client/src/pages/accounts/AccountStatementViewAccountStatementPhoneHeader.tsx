@@ -7,6 +7,35 @@ import { FxAgentNativeBalance } from "./FxAgentNativeBalance";
 import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
 import { drCrClass } from "@/lib/formatNumber";
 import { useAccountStatementViewState } from "./useAccountStatementViewState";
+import { voidAsync } from "@/lib/voidAsync";
+
+type StatementBalanceProps = Pick<
+  ReturnType<typeof useAccountStatementViewState>,
+  "balSide" | "displayClosingBalance" | "formatAmount" | "nativeWallet" | "showNativeBalance"
+>;
+
+function PhoneStatementBalance({
+  balSide,
+  displayClosingBalance,
+  formatAmount,
+  nativeWallet,
+  showNativeBalance,
+}: StatementBalanceProps) {
+  return showNativeBalance && nativeWallet ? (
+    <div className="mt-2">
+      <FxAgentNativeBalance wallet={nativeWallet} compact />
+    </div>
+  ) : (
+    <p
+      className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
+      dir="ltr"
+      style={{ textAlign: "start" }}
+    >
+      {formatAmount(Math.abs(displayClosingBalance))}
+      <span className="ms-1 text-sm font-normal opacity-70">{balSide(displayClosingBalance)}</span>
+    </p>
+  );
+}
 
 export function AccountStatementViewAccountStatementPhoneHeader({
   appMode,
@@ -126,19 +155,19 @@ export function AccountStatementViewAccountStatementPhoneHeader({
               {
                 label: isEurTab ? "Export PDF (EUR)" : "Export PDF (English)",
                 icon: FileDown,
-                onSelect: () => openPdf("en"),
+                onSelect: () => void openPdf("en"),
                 testId: "button-pdf-en",
               },
               !isEurTab && {
                 label: "Export PDF (Français)",
                 icon: FileDown,
-                onSelect: () => openPdf("fr"),
+                onSelect: () => void openPdf("fr"),
                 testId: "button-pdf-fr",
               },
               !isEurTab && {
                 label: "Export PDF (العربية)",
                 icon: FileDown,
-                onSelect: () => openPdf("ar"),
+                onSelect: () => void openPdf("ar"),
                 testId: "button-pdf-ar",
               },
               !isEurTab && {
@@ -160,21 +189,15 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             ]}
           />
         </div>
-        {!hideBalances &&
-          (showNativeBalance ? (
-            <div className="mt-2">
-              <FxAgentNativeBalance wallet={nativeWallet!} compact />
-            </div>
-          ) : (
-            <p
-              className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${drCrClass(balSide(displayClosingBalance))}`}
-              dir="ltr"
-              style={{ textAlign: "start" }}
-            >
-              {formatAmount(Math.abs(displayClosingBalance))}
-              <span className="ms-1 text-sm font-normal opacity-70">{balSide(displayClosingBalance)}</span>
-            </p>
-          ))}
+        {!hideBalances && (
+          <PhoneStatementBalance
+            balSide={balSide}
+            displayClosingBalance={displayClosingBalance}
+            formatAmount={formatAmount}
+            nativeWallet={nativeWallet}
+            showNativeBalance={showNativeBalance}
+          />
+        )}
         {/* The everyday actions stay one tap away; exports in other languages, WhatsApp
                 settings and deleted-voucher controls remain in the Actions menu. */}
         <div className="mt-3 grid grid-cols-2 gap-2 *:min-h-11" data-testid="account-statement-phone-actions">
@@ -182,7 +205,7 @@ export function AccountStatementViewAccountStatementPhoneHeader({
             type="button"
             variant="outline"
             className={showWhatsApp && waRule?.enabled && !isEurTab ? undefined : "col-span-2"}
-            onClick={() => openPdf(phonePdfLanguage)}
+            onClick={voidAsync(() => openPdf(phonePdfLanguage))}
             data-testid="button-pdf-phone"
           >
             <FileDown className="me-2 h-4 w-4" aria-hidden="true" />

@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { db } from "../server/db";
+import { autoProvisionTradingRelationship } from "../server/services/intercompany/trading-provisioning/tradingAccountProvisioning";
 import { postIntercompanyImport } from "../server/services/intercompany/containerTradingImport";
 import {
   assertUsdPair,
@@ -39,7 +40,10 @@ function world<T>(work: (w: IntercompanyTradeWorld) => Promise<T>) {
 }
 
 /** A one-container, one-line workbook whose only item is verified Properties stock. */
-async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: string; container?: string; poNumber?: string } = {}) {
+async function workbook(
+  w: IntercompanyTradeWorld,
+  overrides: { supplierCode?: string; container?: string; poNumber?: string } = {}
+) {
   const code = `SI-${w.tag}`;
   await w.q(
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bales', 'kg') ON CONFLICT DO NOTHING`,
@@ -78,6 +82,7 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
             rate: 5,
             lineTotal: 10,
             currency: "USD",
+            currencyExplicit: true,
             freight: 0,
             surcharge: 0,
             fumigation: 0,
@@ -148,10 +153,19 @@ describe("trading setup and destinations", () => {
       expect(all.every((d) => d.companyType === "erp")).toBe(true);
       const loner = await w.otherUser([[w.sourceCompanyId, "Owner"]]);
       expect(await eligibleDestinations(w.sourceCompanyId, loner, "Owner")).toEqual([]);
-      await expect(getTradingSetup(w.sourceCompanyId, w.userId, "Admin")).rejects.toThrow(/Properties Admin assignment/);
-      const admin = await w.otherUser([[w.sourceCompanyId, "Admin"], [w.destinationCompanyId, "Admin"]]);
-      expect((await getTradingSetup(w.sourceCompanyId, admin, "Admin")).destinations.map((d) => d.id)).toEqual([w.destinationCompanyId]);
-      await expect(eligibleDestinations(w.sourceCompanyId, admin, "Admin")).rejects.toThrow(/Only Owners and Developers/);
+      await expect(getTradingSetup(w.sourceCompanyId, w.userId, "Admin")).rejects.toThrow(
+        /Properties Admin assignment/
+      );
+      const admin = await w.otherUser([
+        [w.sourceCompanyId, "Admin"],
+        [w.destinationCompanyId, "Admin"],
+      ]);
+      expect((await getTradingSetup(w.sourceCompanyId, admin, "Admin")).destinations.map((d) => d.id)).toEqual([
+        w.destinationCompanyId,
+      ]);
+      await expect(eligibleDestinations(w.sourceCompanyId, admin, "Admin")).rejects.toThrow(
+        /Only Owners and Developers/
+      );
       const adminWithoutDestination = await w.otherUser([[w.sourceCompanyId, "Admin"]]);
       expect((await getTradingSetup(w.sourceCompanyId, adminWithoutDestination, "Admin")).destinations).toEqual([]);
       await expect(getTradingSetup(w.destinationCompanyId, w.userId, "Owner")).rejects.toThrow(
@@ -187,8 +201,12 @@ describe("trusted pair scope and account checks", () => {
       sourceChargeAccrualAccountId: 14,
       destinationGitAccountId: 21,
     } as Policy;
-    const acct = (id: number, companyId: number, accountType: string, deletedAt: Date | null = null) =>
-      ({ id, companyId, accountType, deletedAt }) as never;
+    const acct = (id: number, companyId: number, accountType: string, deletedAt: Date | null = null) => ({
+      id,
+      companyId,
+      accountType,
+      deletedAt,
+    });
     const all = [
       acct(10, 1, "Asset"),
       acct(20, 2, "Liability"),
@@ -299,11 +317,15 @@ describe("container import refusals before posting", () => {
         `SELECT p.supplier_id,s.legal_name FROM intercompany_trades t
          JOIN purchase_orders p ON p.id=t.destination_po_id
          JOIN suppliers s ON s.id=p.supplier_id AND s.company_id=p.company_id
-         WHERE t.relationship_id=$1 ORDER BY p.id`, [w.relationshipId],
+         WHERE t.relationship_id=$1 ORDER BY p.id`,
+        [w.relationshipId]
       );
       expect(rows).toEqual(Array(2).fill({ supplier_id: w.partnerSupplierId, legal_name: "LUBUMBASHI GOODS CREDIT" }));
       const wrong = await w.supplier(w.destinationCompanyId, "UNRELATED", "An unrelated vendor");
-      await w.q("UPDATE intercompany_relationship_policies SET destination_supplier_id=$2 WHERE id=$1", [w.relationshipId,wrong]);
+      await w.q("UPDATE intercompany_relationship_policies SET destination_supplier_id=$2 WHERE id=$1", [
+        w.relationshipId,
+        wrong,
+      ]);
       const third = await workbook(w, { container: w.tag + "BADLINK", poNumber: "PO-3" });
       await refused(w, () => importAs(w, third), /Destination supplier must be the source Properties company/);
     }));
@@ -318,16 +340,26 @@ describe("container import refusals before posting", () => {
       const parentCredit = await w.ledger(w.destinationCompanyId, "NEW-PARENT", "Liability");
       const parentReceivable = await w.ledger(w.sourceCompanyId, "NEW-CHILD", "Asset");
       await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2", [w.sourceCompanyId, w.destinationCompanyId]);
-      await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [String(w.sourceCompanyId)]);
-      await w.q("INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id", [w.destinationCompanyId, parentCredit]);
-      await w.q(`INSERT INTO properties_purchasing_enrollments(erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,new_parent_receivable_account_id,cutover_digest,effective_date)
+      await w.q(
+        "INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        [String(w.sourceCompanyId)]
+      );
+      await w.q(
+        "INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id",
+        [w.destinationCompanyId, parentCredit]
+      );
+      await w.q(
+        `INSERT INTO properties_purchasing_enrollments(erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,new_parent_receivable_account_id,cutover_digest,effective_date)
         VALUES($1,$2,$3,$4,$5,repeat('e',64),'2026-06-01')`,
-        [w.destinationCompanyId, w.sourceCompanyId, w.relationshipId, parentCredit, parentReceivable]);
+        [w.destinationCompanyId, w.sourceCompanyId, w.relationshipId, parentCredit, parentReceivable]
+      );
       // Enrollment alone is not sufficient: only the exact resale reporting pair proves the creditor.
       await refused(w, () => importAs(w, wb), /Destination supplier must be the source Properties company/);
-      await w.q(`INSERT INTO properties_cutover_reporting_pairs(erp_company_id,pair_kind,left_company_id,left_ledger_account_id,right_company_id,right_supplier_id,cutover_digest,effective_date)
+      await w.q(
+        `INSERT INTO properties_cutover_reporting_pairs(erp_company_id,pair_kind,left_company_id,left_ledger_account_id,right_company_id,right_supplier_id,cutover_digest,effective_date)
         VALUES($1,'resale',$2,$3,$1,$4,repeat('e',64),'2026-06-01')`,
-        [w.destinationCompanyId, w.sourceCompanyId, w.accounts.sourceReceivableAccountId, w.partnerSupplierId]);
+        [w.destinationCompanyId, w.sourceCompanyId, w.accounts.sourceReceivableAccountId, w.partnerSupplierId]
+      );
 
       expect(await batches(w)).toBe(0);
       await importAs(w, wb);
@@ -336,7 +368,9 @@ describe("container import refusals before posting", () => {
         `SELECT p.supplier_id, ve.credit_amount::text AS credited FROM intercompany_trades t
          JOIN purchase_orders p ON p.id=t.destination_po_id AND p.company_id=t.destination_company_id
          JOIN voucher_entries ve ON ve.voucher_id=p.voucher_id AND ve.company_id=p.company_id AND ve.supplier_id=p.supplier_id
-         WHERE t.relationship_id=$1 AND ve.credit_amount>0`, [w.relationshipId]);
+         WHERE t.relationship_id=$1 AND ve.credit_amount>0`,
+        [w.relationshipId]
+      );
       expect(rows).toHaveLength(1);
       expect(rows[0].supplier_id).toBe(w.partnerSupplierId);
       expect(Number(rows[0].credited)).toBe(10);
@@ -410,7 +444,7 @@ describe("container import posting", () => {
         [created[0].id]
       );
       expect([Number(item.qty), Number(item.value), Number(item.price)]).toEqual([0, 0, 0]);
-      const [event] = await w.q(
+      const [event] = await w.q<{ payload: Record<string, unknown> }>(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]
@@ -437,7 +471,7 @@ describe("container import posting", () => {
         ]
       );
       expect(internal).toEqual([]);
-      const [event] = await w.q(
+      const [event] = await w.q<{ payload: Record<string, unknown> }>(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]
@@ -488,5 +522,43 @@ describe("container import posting", () => {
         ])
       ).toHaveLength(0);
       expect(await batches(w)).toBe(0);
+    }));
+});
+
+describe("approved Jnah Goods Credit trading pair", () => {
+  it("reuses the existing supplier and credits its statement once without changing the opening balance", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client, { fixedCompanyIds: { source: 13, destination: 17 } });
+      await w.q(`UPDATE companies SET name='★ HASSAN TRADING ★' WHERE id=$1`, [w.sourceCompanyId]);
+      await w.q(
+        `UPDATE suppliers SET code='JNAHGO', legal_name='JNAH GOODS CREDIT', opening_balance='33.00'
+        WHERE id=$1`,
+        [w.partnerSupplierId]
+      );
+      const first = await autoProvisionTradingRelationship({
+        sourceCompanyId: w.sourceCompanyId,
+        destinationCompanyId: w.destinationCompanyId,
+        userId: w.userId,
+        username: "owner",
+        role: "Owner",
+      });
+      expect(first).toMatchObject({ status: "already_ready", createdSupplier: false, supplierId: w.partnerSupplierId });
+
+      const wb = await workbook(w, { poNumber: "PO-SYNTHETIC-JNAH" });
+      await importAs(w, wb);
+      await expect(importAs(w, wb)).rejects.toMatchObject({ status: 409 });
+      expect(await batches(w)).toBe(1);
+
+      const credits = await w.q<{ supplier_id: number; credit: string; opening_balance: string }>(
+        `SELECT entry.supplier_id, entry.credit_amount::text AS credit, s.opening_balance::text AS opening_balance
+         FROM intercompany_trades t JOIN purchase_orders po ON po.id=t.destination_po_id
+         JOIN voucher_entries entry ON entry.voucher_id=po.voucher_id AND entry.company_id=po.company_id
+         JOIN suppliers s ON s.id=entry.supplier_id AND s.company_id=entry.company_id
+         WHERE t.relationship_id=$1 AND entry.credit_amount>0`,
+        [w.relationshipId]
+      );
+      expect(credits.map((row) => [row.supplier_id, Number(row.credit), Number(row.opening_balance)])).toEqual([
+        [w.partnerSupplierId, 10, 33],
+      ]);
     }));
 });

@@ -11,6 +11,7 @@ import { registerBankAccountRoutes } from "./bankAccountRoutes";
 import { fixedAssets, insertFixedAssetSchema } from "@shared/schema";
 import { buildAuditChanges } from "../../services/audit";
 import { toMoney } from "../../lib/money";
+import { getSessionUserId } from "../../lib/requestContext";
 
 // The fixed_assets columns as JSON types; the handler still parses with insertFixedAssetSchema.
 const nullableString = z.string().nullable().optional();
@@ -125,7 +126,7 @@ export function registerFixedAssetRoutes(app: Express) {
         const [created] = await tx.insert(fixedAssets).values(parsed).returning();
         await logAudit(
           {
-            userId: req.session.userId!,
+            userId: getSessionUserId(req),
             username: req.session.username || "unknown",
             companyId,
             action: "create",

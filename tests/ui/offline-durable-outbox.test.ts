@@ -1,8 +1,9 @@
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineOperation } from "@/lib/offline/operationContract";
 
 const state = vi.hoisted(() => ({
-  records: new Map<string, any>(),
+  records: new Map<string, OfflineOperation>(),
   serial: 0,
   failStorage: false,
 }));
@@ -23,7 +24,8 @@ vi.mock("@/lib/db", () => ({
       bulkGet: async (ids: string[]) => ids.map((id) => state.records.get(id)),
       where: (field: string) => ({
         equals: (value: unknown) => ({
-          toArray: async () => [...state.records.values()].filter((row) => row[field] === value),
+          toArray: async () =>
+            [...state.records.values()].filter((row) => row[field as keyof OfflineOperation] === value),
         }),
       }),
     },
@@ -143,7 +145,7 @@ describe("durable outbox — capture before delivery", () => {
     ]) {
       state.records.clear();
       const row = await queue();
-      Object.assign(state.records.get(row.id), changed);
+      Object.assign(defined(state.records.get(row.id), "state.records.get(row.id)"), changed);
       const { transport, calls } = transportFor();
       expect(await deliverOfflineOperations(transport)).toMatchObject({ rejected: 1 });
       expect(state.records.get(row.id)).toMatchObject({
@@ -227,13 +229,13 @@ describe("durable outbox — capture before delivery", () => {
     const first = transportFor("network");
     expect(await deliverOfflineOperations(first.transport)).toMatchObject({ retried: 1 });
     expect(state.records.get(row.id)).toMatchObject({ state: "pending", attempts: 1 });
-    state.records.get(row.id).nextAttemptAt = 0;
+    defined(state.records.get(row.id), "state.records.get(row.id)").nextAttemptAt = 0;
     const second = transportFor();
     await deliverOfflineOperations(second.transport);
     const firstHeader = new Headers(first.calls[2]?.init?.headers).get("X-Idempotency-Key");
     const secondHeader = new Headers(second.calls[2]?.init?.headers).get("X-Idempotency-Key");
     expect([firstHeader, secondHeader]).toEqual([row.id, row.id]);
-    expect(state.records.get(row.id).state).toBe("acknowledged");
+    expect(defined(state.records.get(row.id), "state.records.get(row.id)").state).toBe("acknowledged");
   });
 
   it("refuses to replay for another user or another company", async () => {
@@ -242,7 +244,7 @@ describe("durable outbox — capture before delivery", () => {
     const { transport, calls } = transportFor(201, { companyId: 7, userId: "operator-1" });
     await deliverOfflineOperations(transport);
     expect(calls).toHaveLength(2);
-    expect(state.records.get(row.id).state).toBe("pending");
+    expect(defined(state.records.get(row.id), "state.records.get(row.id)").state).toBe("pending");
     const otherUser = transportFor(201, { companyId: 6, userId: "operator-2" });
     await deliverOfflineOperations(otherUser.transport);
     expect(otherUser.calls).toHaveLength(2);
@@ -251,12 +253,12 @@ describe("durable outbox — capture before delivery", () => {
   it("does not overtake an earlier operation waiting for retry", async () => {
     const first = await queue();
     const second = await queue();
-    state.records.get(first.id).nextAttemptAt = Date.now() + 100000;
+    defined(state.records.get(first.id), "state.records.get(first.id)").nextAttemptAt = Date.now() + 100000;
     const { transport, calls } = transportFor();
     const { deliverOfflineOperations } = await import("@/lib/offline/durableOutbox");
     await deliverOfflineOperations(transport);
     expect(calls).toHaveLength(2);
-    expect(state.records.get(second.id).state).toBe("pending");
+    expect(defined(state.records.get(second.id), "state.records.get(second.id)").state).toBe("pending");
   });
 
   it("retains conflicts and terminal rejections for operator review", async () => {
@@ -276,12 +278,12 @@ describe("durable outbox — capture before delivery", () => {
   it("blocks later writes until an earlier rejection is reviewed", async () => {
     const earlier = await queue();
     const later = await queue();
-    state.records.get(earlier.id).state = "conflict";
+    defined(state.records.get(earlier.id), "state.records.get(earlier.id)").state = "conflict";
     const { transport, calls } = transportFor();
     const { deliverOfflineOperations } = await import("@/lib/offline/durableOutbox");
     await deliverOfflineOperations(transport);
     expect(calls).toHaveLength(2);
-    expect(state.records.get(later.id).state).toBe("pending");
+    expect(defined(state.records.get(later.id), "state.records.get(later.id)").state).toBe("pending");
   });
 
   it("pauses without deleting requests when session authentication fails", async () => {
@@ -290,7 +292,7 @@ describe("durable outbox — capture before delivery", () => {
     const { transport } = transportFor(401);
     await deliverOfflineOperations(transport);
     // Session checks succeeded, but the business write was rejected for auth.
-    expect(state.records.get(row.id).state).toBe("pending");
+    expect(defined(state.records.get(row.id), "state.records.get(row.id)").state).toBe("pending");
   });
 
   it("retains legacy queues for explicit migration instead of auto-replaying", async () => {

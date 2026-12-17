@@ -5,6 +5,7 @@
  * legacy Back-button upgrade ignores modified clicks, non-back controls and
  * pages with no tracked previous entry.
  */
+import { defined } from "@shared/defined";
 import {
   canGoBackToPreviousErpLocation,
   goBackToPreviousErpLocation,
@@ -24,7 +25,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (cleanups.length) cleanups.pop()!();
+  while (cleanups.length) defined(cleanups.pop(), "cleanups.pop()")();
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });
@@ -86,7 +87,7 @@ describe("ERP navigation history edges", () => {
 
   it("upgrades a legacy Back button only for a plain primary click with a tracked previous page", () => {
     install();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     vi.spyOn(window.history, "length", "get").mockReturnValue(3);
     const { icon } = backButton("button-back-to-list");
     const other = backButton("button-save");

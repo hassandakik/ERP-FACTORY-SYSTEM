@@ -12,29 +12,25 @@ import {
 import { db, type DbTransaction } from "../../db";
 import { validCutoverDate } from "./payment-core/cutoverAuditCore";
 import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
-import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { sumMoney } from "../../lib/money";
 import { cents } from "./payment-core/tradeRevisionMath";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey, withTradeScope } from "./tradeSync";
 import { type PaymentCurrency } from "./payment-core/paymentMoney";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, releasePaymentAllocationsTx } from "./payment-core/paymentAllocationCore";
-import { accessiblePaymentPair, accountTarget } from "./accessiblePaymentPair";
-import { paymentLines } from "./confirmMirroredPayment";
+import { accessiblePaymentPair } from "./accessiblePaymentPair";
 import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
 import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
 import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
+import {
+  type MirroredReversalInput,
+  postPaymentReversalVouchersTx,
+  recordPaymentReversalAuditTx,
+} from "./postPaymentReversalVouchersTx";
+export { type MirroredReversalInput } from "./postPaymentReversalVouchersTx";
 export { accessiblePaymentPair } from "./accessiblePaymentPair";
 export type { CashRef, ManualPoChoice, MirroredPaymentInput } from "./accessiblePaymentPair";
 export { confirmMirroredPayment } from "./confirmMirroredPayment";
-export type MirroredReversalInput = {
-  paymentId: number;
-  requestKey: string;
-  reversalDate: string;
-  reason: string;
-  confirmedSourceReversal: boolean;
-  confirmedDestinationReversal: boolean;
-};
 function validateReversal(input: MirroredReversalInput, historical = false) {
   postingDay(input.reversalDate);
   if (!validCutoverDate(input.reversalDate)) rejectEdit("Invalid reversal calendar date");
@@ -249,94 +245,4 @@ async function reversePaymentTx(
     sourceReversalVoucherId: src.voucher.id,
     destinationReversalVoucherId: dst.voucher.id,
   };
-}
-
-type IntercompanyPaymentRow = typeof intercompanyContainerPayments.$inferSelect;
-type ReversalVoucher = Awaited<ReturnType<typeof postErpVoucherTx>>;
-
-// Post the source and destination reversal journals, in that order, against the
-// ORIGINAL payment's accounts and historical rate.
-async function postPaymentReversalVouchersTx(
-  tx: DbTransaction,
-  payment: IntercompanyPaymentRow,
-  input: MirroredReversalInput,
-  actor: EditIdentity,
-  currency: PaymentCurrency
-) {
-  const src = await postErpVoucherTx(tx, {
-    companyId: payment.sourceCompanyId,
-    voucherType: "Payment",
-    voucherDate: input.reversalDate,
-    currency,
-    exchangeRate: payment.historicalRate,
-    sourceModule: "INTERCOMPANY_CONTAINER",
-    description: "Actual reversal of Properties receipt " + payment.transferReference,
-    source: { type: "ic-paired-receipt-reversed", id: input.requestKey },
-    actor: { userId: actor.actorUserId, reason: input.reason.trim() },
-    lines: paymentLines(
-      payment.baseAmount,
-      currency,
-      payment.transactionAmount,
-      payment.historicalRate,
-      { ledgerAccountId: payment.sourceReceivableAccountId },
-      accountTarget({ type: payment.sourceCashType as "bank" | "cash", id: payment.sourceCashId })
-    ),
-  });
-  const dst = await postErpVoucherTx(tx, {
-    companyId: payment.destinationCompanyId,
-    voucherType: "Receipt",
-    voucherDate: input.reversalDate,
-    currency,
-    exchangeRate: payment.historicalRate,
-    sourceModule: "INTERCOMPANY_CONTAINER",
-    description: "Actual reversal of destination payment " + payment.transferReference,
-    source: { type: "ic-paired-payment-reversed", id: input.requestKey },
-    actor: { userId: actor.actorUserId, reason: input.reason.trim() },
-    lines: paymentLines(
-      payment.baseAmount,
-      currency,
-      payment.transactionAmount,
-      payment.historicalRate,
-      accountTarget({ type: payment.destinationCashType as "bank" | "cash", id: payment.destinationCashId }),
-      { supplierId: payment.destinationSupplierId }
-    ),
-  });
-  return { src, dst };
-}
-
-async function recordPaymentReversalAuditTx(
-  tx: DbTransaction,
-  payment: IntercompanyPaymentRow,
-  input: MirroredReversalInput,
-  actor: EditIdentity,
-  reversal: {
-    currency: PaymentCurrency;
-    releases: Awaited<ReturnType<typeof releasePaymentAllocationsTx>>;
-    historical: boolean;
-    committed: boolean;
-    src: ReversalVoucher;
-    dst: ReversalVoucher;
-  }
-) {
-  const { currency, releases, historical, committed, src, dst } = reversal;
-  await tx.insert(intercompanyAuditEvents).values({
-    eventKey: "ic-payment-reversal:" + payment.id,
-    relationshipId: payment.relationshipId,
-    sourceCompanyId: payment.sourceCompanyId,
-    actorUserId: actor.actorUserId,
-    eventType: "intercompany-paired-cash-reversed",
-    sourceReference: payment.transferReference,
-    payload: {
-      originalPaymentId: payment.id,
-      originalCurrency: currency,
-      historicalRate: payment.historicalRate,
-      reversalDate: input.reversalDate,
-      reversalKey: input.requestKey,
-      reversedAllocations: releases,
-      ...(historical ? { historicalRehearsal: true, noMigrationCreditApplied: true } : {}),
-      ...(committed ? { historicalCommitted: true, noMigrationCreditApplied: true } : {}),
-      sourceReversalVoucherId: src.voucher.id,
-      destinationReversalVoucherId: dst.voucher.id,
-    },
-  });
 }

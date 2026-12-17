@@ -3,6 +3,7 @@
  * (grouped by article), and post the return with the exact request; plus the
  * return history and the blocked / refused paths.
  */
+import { defined } from "@shared/defined";
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond, type RenderedPage } from "../../pageHarness";
 import { completeReadAnswer } from "../../completeReadStubs";
@@ -90,7 +91,7 @@ async function pickInvoice(page: RenderedPage) {
 }
 
 function groupHeader(text: string): HTMLElement {
-  return screen.getByText(new RegExp(text)).closest("label")!;
+  return defined(screen.getByText(new RegExp(text)).closest("label"), "...xt(new RegExp(text)).closest('label')");
 }
 
 describe("Finalized sale returns", () => {
@@ -105,10 +106,10 @@ describe("Finalized sale returns", () => {
     await page.user.type(screen.getByLabelText("Search invoice / container / customer"), "41");
     await waitFor(() => expect(screen.queryByRole("button", { name: /INV-40/ })).not.toBeInTheDocument());
     expect(
-      page.api
-        .callsTo("GET", RETURNS + "/orders")
-        .at(-1)!
-        .query.get("search")
+      defined(
+        page.api.callsTo("GET", RETURNS + "/orders").at(-1),
+        "...o('GET', RETURNS + '/orders') .at(-1)"
+      ).query.get("search")
     ).toBe("41");
     await page.user.type(screen.getByLabelText("Search invoice / container / customer"), "9");
     expect(await screen.findByText("No finalized loading found.")).toBeInTheDocument();
@@ -124,12 +125,24 @@ describe("Finalized sale returns", () => {
     expect(screen.getByText("R-103").closest("label")).toHaveTextContent(
       "R-103800.00 · 40 kgAlready physically in stock"
     );
-    expect(within(screen.getByText("R-104").closest("label")!).getByRole("checkbox")).toBeDisabled();
+    expect(
+      within(defined(screen.getByText("R-104").closest("label"), "getByText('R-104').closest('label')")).getByRole(
+        "checkbox"
+      )
+    ).toBeDisabled();
 
     await page.user.click(within(tops).getByRole("checkbox"));
     expect(tops).toHaveTextContent("2 selected");
-    await page.user.click(within(screen.getByText("R-103").closest("label")!).getByRole("checkbox"));
-    await page.user.click(within(screen.getByText("R-102").closest("label")!).getByRole("checkbox"));
+    await page.user.click(
+      within(defined(screen.getByText("R-103").closest("label"), "getByText('R-103').closest('label')")).getByRole(
+        "checkbox"
+      )
+    );
+    await page.user.click(
+      within(defined(screen.getByText("R-102").closest("label"), "getByText('R-102').closest('label')")).getByRole(
+        "checkbox"
+      )
+    );
     expect(screen.getByText(/bales selected/).textContent).toContain(
       "2 bales selected · Historic bale-price total 2,000.50."
     );
@@ -182,7 +195,11 @@ describe("Finalized sale returns", () => {
     await pickInvoice(page);
     expect(screen.getByText("Invoice is on a posted dispatch trip")).toBeInTheDocument();
     expect(within(groupHeader("Ladies Tops · LT-1")).getByRole("checkbox")).toBeDisabled();
-    expect(within(screen.getByText("R-101").closest("label")!).getByRole("checkbox")).toBeDisabled();
+    expect(
+      within(defined(screen.getByText("R-101").closest("label"), "getByText('R-101').closest('label')")).getByRole(
+        "checkbox"
+      )
+    ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Return selected bales and adjust invoice" })).toBeDisabled();
     expect(page.writes()).toEqual([]);
   });
@@ -196,7 +213,11 @@ describe("Finalized sale returns", () => {
       },
     });
     await pickInvoice(page);
-    await page.user.click(within(screen.getByText("R-101").closest("label")!).getByRole("checkbox"));
+    await page.user.click(
+      within(defined(screen.getByText("R-101").closest("label"), "getByText('R-101').closest('label')")).getByRole(
+        "checkbox"
+      )
+    );
     await page.user.type(screen.getByLabelText("Reason"), "Damaged");
     await page.user.click(screen.getByRole("checkbox", { name: /These exact bales were physically returned/ }));
     await page.user.click(screen.getByRole("button", { name: "Return selected bales and adjust invoice" }));
@@ -223,7 +244,10 @@ describe("Finalized sale returns", () => {
     openReturns({
       api: (api) => api.get(RETURNS + "/history", (request) => completeReadAnswer(request.url, returnHistory)),
     });
-    const row = (await screen.findByText("R-101, R-102")).closest("tr")!;
+    const row = defined(
+      (await screen.findByText("R-101, R-102")).closest("tr"),
+      "...ByText('R-101, R-102')).closest('tr')"
+    );
     expect(
       within(row)
         .getAllByRole("cell")

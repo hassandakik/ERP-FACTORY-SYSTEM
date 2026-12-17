@@ -92,14 +92,14 @@ describe("monthly production Excel drill-down", () => {
     const workerLinks: string[] = [];
     workers.eachRow((row) => {
       const value = row.getCell(2).value;
-      if (value && typeof value === "object" && "formula" in value) workerLinks.push(value.formula);
+      if (value && typeof value === "object" && "formula" in value) workerLinks.push(value.formula ?? "");
     });
     expect(workerLinks.some((formula) => formula.includes("#'Daily Summary'!A"))).toBe(true);
 
     const dailyLinks: string[] = [];
     daily.eachRow((row) => {
       const value = row.getCell(3).value;
-      if (value && typeof value === "object" && "formula" in value) dailyLinks.push(value.formula);
+      if (value && typeof value === "object" && "formula" in value) dailyLinks.push(value.formula ?? "");
     });
     expect(dailyLinks.some((formula) => formula.includes("#'Bale References'!A"))).toBe(true);
     expect(references.rowCount).toBe(3 + bales.length);

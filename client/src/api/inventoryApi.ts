@@ -16,7 +16,7 @@ export function locationInventoryLightUrl(locationId: number, includePricing = f
 /** Invalidate every cached full/light representation for exactly one location. */
 export function invalidateLocationInventoryQueries(locationId: number | null | undefined): void {
   if (!locationId || locationId <= 0) return;
-  queryClient.invalidateQueries({
+  void queryClient.invalidateQueries({
     predicate: keyStartsWith(`/api/locations/${locationId}/inventory`),
     refetchType: "active",
   });

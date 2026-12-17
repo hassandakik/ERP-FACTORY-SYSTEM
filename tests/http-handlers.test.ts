@@ -50,12 +50,12 @@ describe("HttpError", () => {
 
 describe("getAuthenticatedUserId", () => {
   it("returns the id when a user is present", () => {
-    expect(getAuthenticatedUserId({ user: { id: "u1" } } as never)).toBe("u1");
+    expect(getAuthenticatedUserId({ user: { id: "u1" } })).toBe("u1");
   });
 
   it("throws a 401 HttpError when no user id is present", () => {
     try {
-      getAuthenticatedUserId({ user: undefined } as never);
+      getAuthenticatedUserId({ user: undefined });
       throw new Error("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(HttpError);
@@ -115,14 +115,14 @@ describe("sendHttpError", () => {
 
   it("uses the HttpError's status code and message", () => {
     const res = fakeRes();
-    sendHttpError(res as never, new HttpError(422, "invalid"));
+    sendHttpError(res, new HttpError(422, "invalid"));
     expect(res.statusCode).toBe(422);
     expect(res.body).toEqual({ message: "invalid" });
   });
 
   it("sends { code, params, message } for a coded HttpError, with the catalogue's English", () => {
     const res = fakeRes();
-    sendHttpError(res as never, HttpError.coded(400, "FACTORY_COMPANY_REQUIRED"));
+    sendHttpError(res, HttpError.coded(400, "FACTORY_COMPANY_REQUIRED"));
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ code: "FACTORY_COMPANY_REQUIRED", message: "Factory company required" });
 
@@ -136,7 +136,7 @@ describe("sendHttpError", () => {
 
   it("maps database uniqueness conflicts to 409 without leaking constraint details", () => {
     const res = fakeRes();
-    sendHttpError(res as never, {
+    sendHttpError(res, {
       code: "23505",
       constraint: "secret_internal_constraint_name",
       detail: "Key (company_id, code) already exists",
@@ -148,7 +148,7 @@ describe("sendHttpError", () => {
   it("maps serialization/deadlock conflicts to retryable 409 responses", () => {
     for (const code of ["40001", "40P01", "55P03"]) {
       const res = fakeRes();
-      sendHttpError(res as never, { code });
+      sendHttpError(res, { code });
       expect(res.statusCode).toBe(409);
       expect(res.body).toEqual({ message: "The record changed concurrently. Reload and try again." });
     }
@@ -156,14 +156,14 @@ describe("sendHttpError", () => {
 
   it("maps unknown errors to 500 with a safe message", () => {
     const res = fakeRes();
-    sendHttpError(res as never, new Error("db exploded"));
+    sendHttpError(res, new Error("db exploded"));
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ message: "db exploded" });
   });
 
   it("maps non-Error throws to 500 with the fallback message", () => {
     const res = fakeRes();
-    sendHttpError(res as never, "weird");
+    sendHttpError(res, "weird");
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ message: "Unexpected server error" });
   });

@@ -6,7 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
-import { queryClient } from "@/lib/queryClient";
+import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { readFinalizedReturnImport } from "./finalizedSaleReturnImportFile";
 import { buildFinalizedReturnMatchWorkbook } from "./finalizedSaleReturnMatchWorkbook";
 import { exportFileName } from "@/lib/exportFile";
@@ -22,6 +22,24 @@ import {
   type Outcome,
 } from "./FinalizedSaleReturnImportHelpers";
 import { API } from "@/lib/api/endpoints";
+
+function groupMatchedRowsByInvoice(rows: PreviewRow[]) {
+  const grouped = new Map<number, InvoiceGroup>();
+  for (const row of rows) {
+    if (row.status !== "matched" || row.orderId == null || row.baleId == null || !row.grandTotal) continue;
+    const group = grouped.get(row.orderId) ?? {
+      orderId: row.orderId,
+      invoiceNumber: row.invoiceNumber || "",
+      containerNumber: row.containerNumber || null,
+      customerName: row.customerName || null,
+      grandTotal: row.grandTotal,
+      rows: [],
+    };
+    group.rows.push(row as PreviewRow & { baleId: number; orderId: number });
+    grouped.set(row.orderId, group);
+  }
+  return [...grouped.values()];
+}
 
 export function useFinalizedSaleReturnImportState() {
   const { selectedCompany } = useCompany();
@@ -58,23 +76,7 @@ export function useFinalizedSaleReturnImportState() {
     setOutcomes({});
   }, [selectedCompany?.id]);
 
-  const groups = useMemo(() => {
-    const grouped = new Map<number, InvoiceGroup>();
-    for (const row of preview?.rows ?? []) {
-      if (row.status !== "matched" || row.orderId == null || row.baleId == null || !row.grandTotal) continue;
-      const group = grouped.get(row.orderId) ?? {
-        orderId: row.orderId,
-        invoiceNumber: row.invoiceNumber || "",
-        containerNumber: row.containerNumber || null,
-        customerName: row.customerName || null,
-        grandTotal: row.grandTotal,
-        rows: [],
-      };
-      group.rows.push(row as PreviewRow & { baleId: number; orderId: number });
-      grouped.set(row.orderId, group);
-    }
-    return [...grouped.values()];
-  }, [preview]);
+  const groups = useMemo(() => groupMatchedRowsByInvoice(preview?.rows ?? []), [preview]);
 
   const chosen = groups.filter((group) => selectedOrders.includes(group.orderId));
   const totalSelected = chosen.reduce((sum, group) => sum + group.rows.length, 0);
@@ -110,7 +112,9 @@ export function useFinalizedSaleReturnImportState() {
       const mapped = await postJson<Preview>(endpoint + "/import-preview", { references, customerId });
       if (mapped.customerId !== customerId) throw new Error(copy.importCustomerRequired);
       setPreview(mapped);
-      setSelectedOrders([...new Set(mapped.rows.filter((r) => r.status === "matched").map((r) => r.orderId!))]);
+      setSelectedOrders([
+        ...new Set(mapped.rows.flatMap((r) => (r.status === "matched" && r.orderId != null ? [r.orderId] : []))),
+      ]);
     } catch (error) {
       toast({
         title: copy.importReadFailed,
@@ -212,7 +216,7 @@ export function useFinalizedSaleReturnImportState() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [endpoint + "/orders"] }),
       queryClient.invalidateQueries({ queryKey: [endpoint + "/history"] }),
-      queryClient.invalidateQueries({ queryKey: [API.factory.customerOrders.path] }),
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) }),
       queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock"] }),
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] }),

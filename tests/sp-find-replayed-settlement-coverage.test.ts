@@ -22,7 +22,7 @@ import {
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const DIGEST = "a".repeat(64);
-const tx = db as unknown as DatabaseTransaction;
+const tx: Pick<DatabaseTransaction, "select"> = db;
 
 interface World {
   client: PoolClient;

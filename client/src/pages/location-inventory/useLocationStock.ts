@@ -27,6 +27,16 @@ function useInventoryAt(url: string | null, companyId: number | undefined) {
   });
 }
 
+type StockLocation = UseLocationStockParams["selection"]["location"];
+
+function currentInventoryUrl(location: StockLocation, includeZero: boolean) {
+  return location ? locationInventoryFullUrl(location.id, includeZero ? "includeZero=true" : "") : null;
+}
+
+function asOfInventoryUrl(location: StockLocation, date: string) {
+  return location && date ? locationInventoryFullUrl(location.id, `asOfDate=${encodeURIComponent(date)}`) : null;
+}
+
 export function useLocationStock({ posUser, companyId, selection, filters, period }: UseLocationStockParams) {
   const { location, group, viewAllItems, showNegativeStock } = selection;
   const { fromDate, asOfDate, showZeroStock } = period;
@@ -37,15 +47,13 @@ export function useLocationStock({ posUser, companyId, selection, filters, perio
   // share the same TanStack Query cache entry and in-flight request.
   // The flat item list must be able to select zero even if the group toggle is off.
   const includeZero = showZeroStock || viewAllItems;
-  const currentUrl = location ? locationInventoryFullUrl(location.id, includeZero ? "includeZero=true" : "") : null;
+  const currentUrl = currentInventoryUrl(location, includeZero);
   const current = useInventoryAt(currentUrl, companyId);
 
-  const openingUrl =
-    location && fromDate ? locationInventoryFullUrl(location.id, `asOfDate=${encodeURIComponent(fromDate)}`) : null;
+  const openingUrl = asOfInventoryUrl(location, fromDate);
   const opening = useInventoryAt(openingUrl, companyId);
 
-  const closingUrl =
-    location && asOfDate ? locationInventoryFullUrl(location.id, `asOfDate=${encodeURIComponent(asOfDate)}`) : null;
+  const closingUrl = asOfInventoryUrl(location, asOfDate);
   const closing = useInventoryAt(closingUrl, companyId);
 
   // Treat the historical movement inputs as a pair. A rejected or malformed
@@ -54,9 +62,9 @@ export function useLocationStock({ posUser, companyId, selection, filters, perio
     opening.isSuccess && closing.isSuccess && Array.isArray(opening.data) && Array.isArray(closing.data);
 
   const summaries = useStockGroupSummaries({
-    openingInventoryData: movementReady ? opening.data! : [],
+    openingInventoryData: movementReady ? (opening.data ?? []) : [],
     inventoryData: current.data ?? [],
-    closingInventoryData: movementReady ? closing.data! : [],
+    closingInventoryData: movementReady ? (closing.data ?? []) : [],
     openingInventoryLoading: opening.isLoading,
     closingInventoryLoading: closing.isLoading,
     inventoryLoading: current.isLoading,

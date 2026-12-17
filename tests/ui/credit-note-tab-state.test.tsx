@@ -8,6 +8,7 @@
  * location, a quantity, an item or a rate; and edit mode, which keeps the
  * original voucher's locked currency and rate.
  */
+import { defined } from "@shared/defined";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,12 +81,16 @@ const formValues = {
 };
 
 function renderEditor(editVoucherId?: number) {
-  return renderHook(() => useCreditNoteTabState({ allAccounts: [], editVoucherId } as never));
+  return renderHook(() => useCreditNoteTabState({ allAccounts: [], editVoucherId }));
 }
 
-const stockItem = (hook: Hook, id: number) => hook.filteredItems.find((item) => item.id === id)!;
+const stockItem = (hook: Hook, id: number) =>
+  defined(
+    hook.filteredItems.find((item) => item.id === id),
+    "...dItems.find((item) => item.id === id)"
+  );
 
-async function submit(hook: { current: Hook }, values: Partial<typeof formValues> = {}) {
+async function submit(hook: { current: Hook }, values: Partial<Parameters<Hook["onSubmit"]>[0]> = {}) {
   await act(async () => {
     await hook.current.onSubmit({ ...formValues, ...values });
   });
@@ -357,7 +362,7 @@ describe("editing a saved note", () => {
     const { result } = renderEditor(55);
     await submit(result, { voucherDate: "2026-10-30", cashAccountId: 9, cashAccountType: "bank" });
 
-    const [method, url, body] = harness.apiRequest.mock.calls.at(-1)!;
+    const [method, url, body] = defined(harness.apiRequest.mock.calls.at(-1), "harness.apiRequest.mock.calls.at(-1)");
     expect([method, url]).toEqual(["PATCH", "/api/credit-notes/55"]);
     expect(body).not.toHaveProperty("noteType");
     expect(body).toMatchObject({

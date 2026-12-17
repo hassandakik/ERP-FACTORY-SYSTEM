@@ -6,6 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatNumber } from "@/lib/formatNumber";
 import type { QuantityPickerState } from "../../stocktransferorder/types";
+import { voidAsync } from "@/lib/voidAsync";
 
 type QuantityPickerDialogProps = {
   editVoucherId: number | null;
@@ -59,7 +60,7 @@ export function QuantityPickerDialog({
               onChange={(event) => setPickerQuantity(event.target.value)}
               placeholder={editVoucherId ? "e.g. -1 to reduce" : "Enter quantity"}
               onKeyDown={(event) => {
-                if (event.key === "Enter") handleAddToOrder();
+                if (event.key === "Enter") void handleAddToOrder();
               }}
               data-testid="input-picker-quantity"
             />
@@ -76,7 +77,7 @@ export function QuantityPickerDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleAddToOrder}
+            onClick={voidAsync(handleAddToOrder)}
             disabled={
               !pickerQuantity ||
               parseFloat(pickerQuantity) === 0 ||

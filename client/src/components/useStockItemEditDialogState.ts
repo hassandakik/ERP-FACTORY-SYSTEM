@@ -76,10 +76,10 @@ export function useStockItemEditDialogState({
       return await apiRequest("PATCH", `/api/stock-items/${stockItemId}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
-      queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [`/api/stock-items/${stockItemId}`] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/pos/stock-items"] });
       toast({
         title: "Stock Item Updated",
         description: "The stock item has been updated successfully.",
@@ -102,8 +102,8 @@ export function useStockItemEditDialogState({
       return await apiRequest("DELETE", `/api/stock-items/${stockItemId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
-      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Stock Item Deleted",
         description: "The stock item has been deleted successfully.",

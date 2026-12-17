@@ -31,8 +31,8 @@ function normalize(value: unknown): string | null {
 }
 
 function sameLine(existing: VoucherEntry, next: NewEntry): boolean {
-  const before = existing as unknown as Record<string, unknown>;
-  const after = next as unknown as Record<string, unknown>;
+  const before: Record<string, unknown> = existing;
+  const after: Record<string, unknown> = next;
   return COLUMNS.every(([key, column]) => {
     // An omitted column with a database default takes that default on insert,
     // which is what the existing row already holds.

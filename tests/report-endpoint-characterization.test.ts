@@ -26,6 +26,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
 import { pool } from "../server/db";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
+import { toArrayBuffer } from "../server/lib/bufferCompatibility";
 
 /**
  * Two fixtures: the factory endpoints resolve a factory-type company and answer
@@ -295,13 +296,13 @@ function shapeOf(value: unknown, depth = 0): string {
 async function workbookValues(buffer: Buffer): Promise<unknown> {
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer as any);
+  await workbook.xlsx.load(toArrayBuffer(buffer));
   return workbook.worksheets.map((sheet) => {
     const rows: unknown[][] = [];
     sheet.eachRow({ includeEmpty: true }, (row) => {
       rows.push(
         (row.values as unknown[]).map((cell) =>
-          cell && typeof cell === "object" && "result" in (cell as any) ? (cell as any).result : cell
+          cell && typeof cell === "object" && "result" in cell ? cell.result : cell
         )
       );
     });

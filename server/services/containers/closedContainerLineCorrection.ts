@@ -27,6 +27,7 @@ import {
   verifyOriginalPurchaseVoucherTx,
   type ContainerLineSource,
 } from "./closedContainerLineSource";
+import { defined } from "@shared/defined";
 
 export type ContainerLinePayload = {
   poId: number;
@@ -50,10 +51,7 @@ export type ContainerLinePayload = {
   periodic: boolean;
 };
 export async function readContainerLineCorrections(executor: DatabaseOrTransaction, companyId: number, poId: number) {
-  const r =
-    await executor.execute(sql`SELECT source_id AS "poLineId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason,actor_id AS "actorId",created_at AS "createdAt"
- FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-line' AND payload->>'poId'=${String(poId)} ORDER BY source_id,revision`);
-  return r.rows as unknown as {
+  const r = await executor.execute<{
     poLineId: number;
     revision: number;
     voucherId: number;
@@ -62,7 +60,9 @@ export async function readContainerLineCorrections(executor: DatabaseOrTransacti
     reason: string;
     actorId: string;
     createdAt: string;
-  }[];
+  }>(sql`SELECT source_id AS "poLineId",revision,correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason,actor_id AS "actorId",created_at AS "createdAt"
+ FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-line' AND payload->>'poId'=${String(poId)} ORDER BY source_id,revision`);
+  return r.rows;
 }
 
 /** Original PO lines with the effective (latest corrected) unit cost; the
@@ -154,7 +154,7 @@ async function buildLineCorrectionLinesTx(
   const lines: ErpVoucherLine[] = [signed({ supplierId: plan.s.supplierId }, plan.keptDelta.negated())];
   if (amounts.perpetual) {
     const inventoryId = (await getOrCreateInventoryControlAccount(tx, companyId)).id,
-      cogsId = (await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS")!;
+      cogsId = defined((await systemAccountIdsTx(tx, companyId, ["COGS"])).get("COGS"), "COGS system account");
     if (!stockDelta.isZero()) lines.push(signed({ ledgerAccountId: inventoryId }, stockDelta));
     if (!sold.isZero()) lines.push(signed({ ledgerAccountId: cogsId }, sold));
   } else lines.push(signed({ ledgerAccountId: plan.purchasesAccountId }, plan.keptDelta));

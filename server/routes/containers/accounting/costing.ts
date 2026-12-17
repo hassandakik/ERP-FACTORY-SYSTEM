@@ -7,17 +7,24 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { assertLegacyPurchasingRepairAllowed, PropertiesPurchasingRequired } from "../../../services/intercompany/propertiesPurchasingPolicy";
+import {
+  assertLegacyPurchasingRepairAllowed,
+  PropertiesPurchasingRequired,
+} from "../../../services/intercompany/propertiesPurchasingPolicy";
 import { db } from "../../../db";
-import { storage } from "../../../storage";
+
 import { requireAuth, requireRole, requireNonPOS } from "../../../auth";
 import { containers, containerCharges, purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { differsByMoreThanTolerance as differs, syncIntercoParentVoucher } from "../containerHelpers";
 import { moneyString, toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  sessionRetirementActor,
+} from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { resyncPoVoucherCosting } from "./costingVoucherResync";
 import {
+  checkedParentCompany,
   containerNumbersAcrossCompanies,
   containerTotals,
   poExactAmounts,
@@ -27,6 +34,8 @@ import {
   syncAllVouchersResponse,
 } from "./costingHelpers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
+import { parentFreightOptions } from "./costingParentFreight";
+import { readContainerTotals } from "../../../services/containers/accounting/readContainerTotals";
 
 const syncAllVouchersInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
@@ -43,9 +52,7 @@ export function registerContainerCostingRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         await assertLegacyPurchasingRepairAllowed([companyId]);
-        const parentCompanyId = await storage.getParentCompanyId();
-        if(parentCompanyId)await assertLegacyPurchasingRepairAllowed([parentCompanyId]);
-
+        const parentCompanyId = await checkedParentCompany();
         const companyIdsToProcess = await resolveCompanyIdsToProcess(companyId, parentCompanyId);
 
         await assertLegacyPurchasingRepairAllowed(companyIdsToProcess);
@@ -122,13 +129,7 @@ export function registerContainerCostingRoutes(app: Express) {
                 po.poNumber,
                 grossTotal,
                 cNum,
-                hasParentFreight
-                  ? {
-                      freightAmount: poFreight,
-                      freightParentAccountId: poFreightParentAccountId!,
-                      subsidiaryCompanyId: po.companyId,
-                    }
-                  : undefined
+                parentFreightOptions({ hasParentFreight, poFreight, poFreightParentAccountId }, po.companyId)
               );
               if (svResult.updated) {
                 poCounts.updatedParentVouchers++;
@@ -211,16 +212,7 @@ export function registerContainerCostingRoutes(app: Express) {
               cid
             );
 
-            const [existingContainer] = await db
-              .select({
-                id: containers.id,
-                itemsTotal: containers.itemsTotal,
-                chargesTotal: containers.chargesTotal,
-                grandTotal: containers.grandTotal,
-              })
-              .from(containers)
-              .where(eq(containers.id, cid))
-              .limit(1);
+            const existingContainer = await readContainerTotals(cid, companyIdsToProcess);
 
             if (existingContainer) {
               const mismatch =
@@ -235,14 +227,14 @@ export function registerContainerCostingRoutes(app: Express) {
                     chargesTotal: moneyString(containerChargesTotal),
                     grandTotal: moneyString(containerGrandTotal),
                   })
-                  .where(eq(containers.id, cid));
+                  .where(and(eq(containers.id, cid), inArray(containers.companyId, companyIdsToProcess)));
                 updatedContainers++;
               }
             }
 
             // ── Repair container_charges rows ────────────────────────────────
             // Aggregate each charge type across all POs for this container
-            if (cid) {
+            if (cid && existingContainer) {
               const summedCharges = summedContainerCharges(chargeSums);
               for (const { chargeType, amount } of summedCharges) {
                 const [existingCharge] = await db
@@ -295,7 +287,8 @@ export function registerContainerCostingRoutes(app: Express) {
           })
         );
       } catch (error: unknown) {
-        if (error instanceof PropertiesPurchasingRequired) return res.status(409).json({ code: error.code, message: error.message });
+        if (error instanceof PropertiesPurchasingRequired)
+          return res.status(409).json({ code: error.code, message: error.message });
         logger.error("[SyncAll] Fatal error:", { error });
         res.status(500).json({ message: getErrorMessage(error) });
       }

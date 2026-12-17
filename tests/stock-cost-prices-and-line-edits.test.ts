@@ -85,7 +85,8 @@ describe("location cost-price import", () => {
     withFactoryWorld(async (w) => {
       const stocked = await item(w);
       const notHere = await item(w);
-      const code = async (id: number) => (await w.q(`SELECT code FROM stock_items WHERE id = $1`, [id]))[0].code;
+      const code = async (id: number) =>
+        (await w.q<{ code: string }>(`SELECT code FROM stock_items WHERE id = $1`, [id]))[0].code;
       await w.q(
         `INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value)
          VALUES ($1, $2, $3, 4, 1, 4)`,
@@ -116,7 +117,7 @@ describe("location cost-price import", () => {
         [stocked]
       );
       expect([Number(inventory.q), Number(inventory.rate), Number(inventory.value)]).toEqual([4, 2.5, 10]);
-      const audits = await w.q(
+      const audits = await w.q<{ username: string; changes: { averageRate: { new: unknown } } }>(
         `SELECT username, changes FROM audit_log WHERE company_id = $1 AND table_name = 'inventory'`,
         [w.companyId]
       );
@@ -138,7 +139,7 @@ describe("location cost-price import", () => {
          VALUES ($1, '2026-10-01', '{}'::jsonb, 'test')`,
         [w.companyId]
       );
-      const [{ code }] = await w.q(`SELECT code FROM stock_items WHERE id = $1`, [stocked]);
+      const [{ code }] = await w.q<{ code: string }>(`SELECT code FROM stock_items WHERE id = $1`, [stocked]);
       await expect(
         updateCostPricesByBarcode(w.locationId, w.companyId, [{ barcode: code, costPrice: "9" }])
       ).rejects.toBeInstanceOf(InventoryCutoverRefusalError);

@@ -105,8 +105,8 @@ export function useSpOffloadDialogModel({
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/sp/stock"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/containers"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/sp/stock"] });
       toast({ title: "Offload recorded", description: "Goods OTW reversed and stock created." });
       onOpenChange(false);
       setChargeLines([]);

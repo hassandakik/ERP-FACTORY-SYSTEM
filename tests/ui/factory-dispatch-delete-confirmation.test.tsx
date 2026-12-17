@@ -49,7 +49,7 @@ function Harness() {
 
 function mount(role: string, status = "OPEN") {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => {}) } },
+    defaultOptions: { queries: { retry: false, staleTime: Infinity, queryFn: () => new Promise(() => undefined) } },
   });
   const trip = { id: 11, dispatchNumber: 2, status, scannedBales: 2, scannedWeightKg: 40 };
   client.setQueryData(["/api/auth/me"], { currentCompanyId: 1, role });

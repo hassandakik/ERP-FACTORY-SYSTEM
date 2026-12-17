@@ -39,14 +39,20 @@ vi.mock("@/contexts/ApplicationLanguageContext", () => ({
 }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
-import { useNormalIntercompanyVoucher } from "@/pages/vouchers/useNormalIntercompanyVoucher";
+import {
+  type IntercompanyVoucherMirror,
+  useNormalIntercompanyVoucher,
+} from "@/pages/vouchers/useNormalIntercompanyVoucher";
+import type { UseFormReturn } from "react-hook-form";
+import type { RequestDelegate } from "@/lib/factoryApiHelpers";
+import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import IntercompanyVoucherHistory from "@/pages/vouchers/IntercompanyVoucherHistory";
 import { useVoucherSaveMutation } from "@/pages/vouchers/useVoucherSaveMutation";
 import { buildVoucherSidebarGroups } from "@/pages/vouchers/voucherSidebarGroups";
 import { INTERCOMPANY_VOUCHER_EN } from "@/i18n/intercompanyVoucherTranslations";
 
 const PREVIEW = "/api/intercompany-container-trading/payments/voucher-preview";
-const json = (body: unknown) => ({ ok: true, json: async () => body });
+const json = (body: unknown) => ({ ok: true, json: async () => body }) as Response;
 
 beforeEach(() => {
   mocks.privileged.mockReset();
@@ -66,7 +72,7 @@ function Harness({ onReady }: { onReady: (api: ReturnType<typeof useNormalInterc
     voucherType: "Payment",
     paymentAccountType: "bank",
     paymentAccountId: 8,
-    entries: [{ accountType: "supplier", accountId: 303, amount: "100" }] as never,
+    entries: [{ accountType: "supplier", accountId: 303, accountName: "Supplier 303", amount: "100" }],
   });
   onReady(api);
   return <div>{api.details}</div>;
@@ -86,17 +92,26 @@ function mountHarness() {
 
 describe("local ERP supplier settlement", () => {
   it("classifies a mixed supplier and expense voucher as local even when paired preview is disabled for editing", () => {
-    const wrapper = ({children}: {children: React.ReactNode}) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
-    const { result, rerender } = renderHook(({ enabled }: { enabled: boolean }) =>
-      useNormalIntercompanyVoucher({
-        companyId: 20, enabled, allowLocalSupplierVouchers: true, voucherType: "Payment",
-        paymentAccountType: "ledger", paymentAccountId: 8,
-        entries: [
-          { accountType: "ledger", accountId: 111, amount: "6" },
-          { accountType: "ledger", accountId: 111, amount: "4" },
-          { accountType: "supplier", accountId: 303, amount: "15000" },
-        ] as never,
-      }), { wrapper, initialProps: { enabled: false } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client()}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) =>
+        useNormalIntercompanyVoucher({
+          companyId: 20,
+          enabled,
+          allowLocalSupplierVouchers: true,
+          voucherType: "Payment",
+          paymentAccountType: "ledger",
+          paymentAccountId: 8,
+          entries: [
+            { accountType: "ledger", accountId: 111, accountName: "Expenses", amount: "6" },
+            { accountType: "ledger", accountId: 111, accountName: "Expenses", amount: "4" },
+            { accountType: "supplier", accountId: 303, accountName: "Supplier 303", amount: "15000" },
+          ],
+        }),
+      { wrapper, initialProps: { enabled: false } }
+    );
     expect(result.current.localSupplierVoucher).toBe(true);
     expect(result.current.buildMirror()).toBeUndefined();
     rerender({ enabled: true });
@@ -105,13 +120,22 @@ describe("local ERP supplier settlement", () => {
     expect(mocks.privileged).not.toHaveBeenCalled();
   });
   it("does not require a paired preview for the default supplier payment or receipt", () => {
-    const wrapper = ({children}: {children: React.ReactNode}) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>;
-    const { result, rerender } = renderHook(({ voucherType }: { voucherType: "Payment" | "Receipt" }) =>
-      useNormalIntercompanyVoucher({
-        companyId: 20, enabled: true, allowLocalSupplierVouchers: true, voucherType,
-        paymentAccountType: "bank", paymentAccountId: 8,
-        entries: [{ accountType: "supplier", accountId: 303, amount: "100" }] as never,
-      }), { wrapper, initialProps: { voucherType: "Payment" as "Payment" | "Receipt" } });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={client()}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ voucherType }: { voucherType: "Payment" | "Receipt" }) =>
+        useNormalIntercompanyVoucher({
+          companyId: 20,
+          enabled: true,
+          allowLocalSupplierVouchers: true,
+          voucherType,
+          paymentAccountType: "bank",
+          paymentAccountId: 8,
+          entries: [{ accountType: "supplier", accountId: 303, accountName: "Supplier 303", amount: "100" }],
+        }),
+      { wrapper, initialProps: { voucherType: "Payment" as "Payment" | "Receipt" } }
+    );
     expect(result.current.localSupplierVoucher).toBe(true);
     expect(result.current.buildMirror()).toBeUndefined();
     rerender({ voucherType: "Receipt" });
@@ -122,6 +146,30 @@ describe("local ERP supplier settlement", () => {
 });
 
 describe("linked-account check on a normal voucher", () => {
+  it("rechecks a mobile receipt when an existing form row is filled in place", async () => {
+    mocks.privileged.mockResolvedValue(json({ matched: true,
+      match: { relationshipId: 44, sourceCompanyId: 10, destinationCompanyId: 20, role: "source-receipt" },
+      counterpartCashAccounts: [{ id: 6, companyId: 20, type: "bank", name: "Jnah Bank" }],
+      purchaseOrders: [], creditTotal: [],
+    }));
+    const entries: VoucherFormData["entries"] = [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }];
+    const queryClient = client();
+    const { result, rerender } = renderHook(() => useNormalIntercompanyVoucher({
+      companyId: 10, enabled: true, voucherType: "Receipt", paymentAccountType: "bank",
+      paymentAccountId: 8, entries,
+    }), { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+    expect(result.current.buildMirror()).toBeUndefined();
+    entries[0] = { accountType: "ledger", accountId: 303, accountName: "Intercompany Receivable - JNAH", amount: "6000" };
+    rerender();
+    expect(() => result.current.buildMirror()).toThrow(/Checking the linked company account/);
+    await waitFor(() => expect(result.current.previewQuery.isSuccess).toBe(true));
+    expect(mocks.privileged).toHaveBeenCalledWith("POST", PREVIEW, {
+      voucherType: "Receipt", paymentAccountType: "bank", paymentAccountId: 8,
+      entries: [{ accountType: "ledger", accountId: 303 }],
+    }, 12_000);
+    expect(() => result.current.buildMirror()).toThrow(/confirm both movements/);
+  });
+
   it("asks once with a bounded, non-queued request and shows nothing for an unrelated voucher", async () => {
     mocks.privileged.mockResolvedValue(json({ matched: false }));
     const api = mountHarness();
@@ -147,10 +195,18 @@ describe("linked-account check on a normal voucher", () => {
     const api = mountHarness();
     const alert = await screen.findByTestId("ic-normal-error");
     expect(alert).toHaveTextContent("503: offline");
-    expect(() => api().buildMirror()).toThrow(/Verify the linked intercompany account before posting/);
+    expect(() => api().buildMirror()).toThrow("503: offline");
     fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
     await waitFor(() => expect(mocks.privileged).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByTestId("ic-normal-error")).not.toBeInTheDocument());
+  });
+
+  it("reports the actual finance-permission refusal rather than claiming both companies are offline", async () => {
+    const message = "Actual intercompany money transfers require verified finance permissions in both Properties and destination ERP";
+    mocks.privileged.mockRejectedValue(Object.assign(new Error(message), { status: 403, code: "IC_PAYMENT_PAIR_MEMBERSHIP" }));
+    const api = mountHarness();
+    await screen.findByTestId("ic-normal-error");
+    expect(() => api().buildMirror()).toThrow(message);
   });
 
   it("builds the mirror only with the counterpart account, transfer proof and both confirmations", async () => {
@@ -185,9 +241,16 @@ describe("linked-account check on a normal voucher", () => {
   });
 });
 
+type Submission = Parameters<ReturnType<typeof useVoucherSaveMutation>["mutate"]>[0];
+
 describe("saving a voucher", () => {
-  function saveHook(voucherIdToEdit: number | null, modeApiRequest = vi.fn(async () => json({ id: 1 }))) {
-    const form = { reset: vi.fn(), getValues: vi.fn(() => ({})), setValue: vi.fn() };
+  function saveHook(
+    voucherIdToEdit: number | null,
+    modeApiRequest = vi.fn<RequestDelegate>(async () => json({ id: 1 }))
+  ) {
+    // The save only resets the form after a successful post.
+    const reset: UseFormReturn<VoucherFormData>["reset"] = () => undefined;
+    const form = { reset } as UseFormReturn<VoucherFormData>;
     const { result } = renderHook(
       () =>
         useVoucherSaveMutation({
@@ -197,9 +260,9 @@ describe("saving a voucher", () => {
           fxWalletDraft: null,
           postWalletPayment: vi.fn(),
           resetWalletPayment: vi.fn(),
-          selectedCurrency: "USD" as never,
+          selectedCurrency: "USD",
           voucherEffectiveDate: "",
-          modeApiRequest: modeApiRequest as never,
+          modeApiRequest: modeApiRequest,
           paymentPostingCurrency: "USD",
           paymentPostingRate: null,
           paymentAccountType: "bank",
@@ -207,7 +270,7 @@ describe("saving a voucher", () => {
           selectedCompany: { id: 20 },
           modePrefix: "",
           setLocation: vi.fn(),
-          form: form as never,
+          form: form,
           toast: mocks.toast,
           setWaPendingPrompt: vi.fn(),
           discardPaymentDraft: vi.fn(),
@@ -216,18 +279,17 @@ describe("saving a voucher", () => {
     );
     return { result, modeApiRequest };
   }
-  const formData = (mirror?: unknown) =>
-    ({
-      voucherDate: new Date("2026-06-10T00:00:00"),
-      paymentAccountType: "bank",
-      paymentAccountId: 8,
-      paymentAccountName: "Bank",
-      entries: [{ accountType: "supplier", accountId: 303, amount: "100" }],
-      notes: "Container payment",
-      optional: false,
-      ...(mirror ? { intercompanyMirror: mirror } : {}),
-    }) as never;
-  const mirror = {
+  const formData = (mirror?: IntercompanyVoucherMirror): Submission => ({
+    voucherDate: new Date("2026-06-10T00:00:00"),
+    paymentAccountType: "bank",
+    paymentAccountId: 8,
+    paymentAccountName: "Bank",
+    entries: [{ accountType: "supplier", accountId: 303, accountName: "Supplier 303", amount: "100" }],
+    notes: "Container payment",
+    optional: false,
+    ...(mirror ? { intercompanyMirror: mirror } : {}),
+  });
+  const mirror: IntercompanyVoucherMirror = {
     counterpartCashAccount: { type: "bank", id: 6 },
     transferReference: "TRF-2026-77",
     confirmationEvidence: "Bank slip 7781",

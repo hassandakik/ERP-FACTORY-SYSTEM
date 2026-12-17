@@ -53,7 +53,7 @@ describe("reads", () => {
       signal: new AbortController().signal,
       meta: undefined,
       client: queryClient,
-    } as never);
+    });
     expect(await apiGet(API.auth.me.path)).toEqual(viaQueryFn);
   });
 

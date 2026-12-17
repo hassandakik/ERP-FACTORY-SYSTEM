@@ -55,7 +55,7 @@ import { getErpRouteFeatureKeys } from "@shared/erpRouteAccess";
 
 const properties = (role: string) => ({ companyType: "properties" as const, role });
 
-function client(queryFn: (key: readonly unknown[]) => unknown = () => new Promise(() => {})) {
+function client(queryFn: (key: readonly unknown[]) => unknown = () => new Promise(() => undefined)) {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, queryFn: ({ queryKey }) => queryFn(queryKey) as Promise<unknown> } },
   });
@@ -97,7 +97,7 @@ describe("Stock and Inventory hubs", () => {
   });
 
   it("points the Inventory hub's Stock shortcut at the first permitted Stock tab", () => {
-    const access = (keys: string[]) => ({ fullAccess: false, pageKeys: [...keys, "location_inventory"] }) as never;
+    const access = (keys: string[]) => ({ fullAccess: false, pageKeys: [...keys, "location_inventory"] });
     const hrefs: Array<string | null> = [];
     for (const keys of [["stock_items", "stock_otw"], ["stock_query"], ["stock_otw"]]) {
       render(<InventoryHub access={access(keys)} />);
@@ -135,7 +135,10 @@ describe("Properties Stock navigation", () => {
       });
       return { memory, result };
     };
-    const sale = { voucherId: 31, posStation: 2, saleDate: "2026-11-02 10:00:00" } as never;
+    // The sale click reads only the voucher, station and date.
+    const sale = { voucherId: 31, posStation: 2, saleDate: "2026-11-02 10:00:00" } as Parameters<
+      ReturnType<typeof useStockItemDetailState>["handleSaleClick"]
+    >[0];
 
     const props = hook("/properties/stock-query/5");
     props.result.current.handleBack();
@@ -203,7 +206,7 @@ describe("On The Way data", () => {
       <StockOTW />,
       client((key) => {
         keys.push(String(key[0]));
-        return new Promise(() => {});
+        return new Promise(() => undefined);
       })
     );
     await waitFor(() =>

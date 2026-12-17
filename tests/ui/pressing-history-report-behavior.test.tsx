@@ -7,6 +7,7 @@
  * condensed history lists product names and exports every matching row;
  * corrections open only for target editors. Workers see none of the team tools.
  */
+import { defined } from "@shared/defined";
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -138,7 +139,7 @@ function server(supervisor: boolean) {
 }
 
 const reportRequests = () => requests.filter((url) => url.pathname === "/api/factory/pressing-machines/report");
-const lastReport = () => reportRequests().at(-1)!.searchParams;
+const lastReport = () => defined(reportRequests().at(-1), "reportRequests().at(-1)").searchParams;
 
 function mount() {
   return render(

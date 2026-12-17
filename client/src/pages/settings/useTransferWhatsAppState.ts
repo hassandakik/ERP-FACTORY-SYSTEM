@@ -76,7 +76,7 @@ export function useTransferWhatsAppState() {
         const err = await res.json().catch(() => ({ message: "Failed to save" }));
         throw new Error(err.message);
       }
-      queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
       toast({ title: "Saved", description: `Transfer WA group updated for company.` });
     } catch (e) {
       toast({ title: "Save failed", description: getErrorDetails(e).message, variant: "destructive" });
@@ -99,7 +99,7 @@ export function useTransferWhatsAppState() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+      void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
       toast({ title: "Saved", description: `Transfer group updated for location.` });
       setLocDialogOpen(false);
     },
@@ -110,7 +110,7 @@ export function useTransferWhatsAppState() {
     setEditingLoc(loc);
     setSelectedChatId(loc.transferWaGroupChatId ?? "");
     setChatSearch("");
-    loadChats();
+    void loadChats();
     setLocDialogOpen(true);
   }
 

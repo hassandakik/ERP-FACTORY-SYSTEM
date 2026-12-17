@@ -49,21 +49,7 @@ export function OpeningStockImport() {
     const ext = file.name.split(".").pop()?.toLowerCase();
 
     const parse = (rows: Record<string, unknown>[]) => {
-      const parsed: OpeningStockRow[] = rows
-        .map((row) => ({
-          supplier: String(row.supplier || row.Supplier || "").trim(),
-          kg: String(row.kg || row.Kg || row.KG || "").trim(),
-          costPerKg: String(row.costPerKg || row.cost_per_kg || row["Cost Per Kg"] || row["costperkg"] || "").trim(),
-          currency: String(row.currency || row.Currency || "USD").trim(),
-          fxRateToUsd: String(
-            row.fxRateToUsd || row.fx_rate_to_usd || row["FX Rate"] || row["fxratetousd"] || "1"
-          ).trim(),
-          openingDate: String(
-            row.openingDate || row.opening_date || row["Opening Date"] || row["openingdate"] || ""
-          ).trim(),
-          notes: String(row.notes || row.Notes || "").trim(),
-        }))
-        .filter((r: OpeningStockRow) => r.supplier);
+      const parsed: OpeningStockRow[] = buildParsed(rows);
       setCsvData(parsed);
       setMode("csv");
     };
@@ -147,7 +133,9 @@ export function OpeningStockImport() {
         description="Import opening stock by supplier with per-supplier currency and rate. Existing bale consumption will be auto-deducted via FIFO allocation."
         templateType="opening-raw-stock"
         onFileUpload={handleFileUpload}
-        onManual={() => {}}
+        onManual={() => {
+          // Opening stock has no manual-entry mode; only file import is supported.
+        }}
       />
     );
   }
@@ -211,4 +199,20 @@ export function OpeningStockImport() {
       </CardContent>
     </Card>
   );
+}
+
+function buildParsed(rows: Record<string, unknown>[]) {
+  return rows
+    .map((row) => ({
+      supplier: String(row.supplier || row.Supplier || "").trim(),
+      kg: String(row.kg || row.Kg || row.KG || "").trim(),
+      costPerKg: String(row.costPerKg || row.cost_per_kg || row["Cost Per Kg"] || row["costperkg"] || "").trim(),
+      currency: String(row.currency || row.Currency || "USD").trim(),
+      fxRateToUsd: String(row.fxRateToUsd || row.fx_rate_to_usd || row["FX Rate"] || row["fxratetousd"] || "1").trim(),
+      openingDate: String(
+        row.openingDate || row.opening_date || row["Opening Date"] || row["openingdate"] || ""
+      ).trim(),
+      notes: String(row.notes || row.Notes || "").trim(),
+    }))
+    .filter((r: OpeningStockRow) => r.supplier);
 }

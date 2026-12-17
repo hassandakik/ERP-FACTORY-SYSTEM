@@ -115,7 +115,8 @@ describe("decideSessionSecurity credential version", () => {
     expect(decide({ credentialVersion: 1.5 }, { activeCredentialVersion: 1.5 })).toEqual(
       invalid("SESSION_CREDENTIALS_REVOKED")
     );
-    expect(decide({ credentialVersion: "4" as unknown as number })).toEqual(invalid("SESSION_CREDENTIALS_REVOKED"));
+    const textVersion: Record<string, unknown> = { credentialVersion: "4" };
+    expect(decide({ ...textVersion })).toEqual(invalid("SESSION_CREDENTIALS_REVOKED"));
     expect(decide({ credentialVersion: null })).toEqual(invalid("SESSION_CREDENTIALS_REVOKED"));
   });
 });

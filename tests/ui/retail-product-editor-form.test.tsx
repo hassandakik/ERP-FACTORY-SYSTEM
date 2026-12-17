@@ -4,6 +4,7 @@
  * uploads through /api/files/upload; and saving generates the hidden internal
  * product code without a manually entered name.
  */
+import { defined } from "@shared/defined";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProductEditor } from "@/pages/retail/RetailProductEditor";
@@ -24,7 +25,12 @@ function fieldFor(label: string) {
 describe("Retail product form", () => {
   it("uploads real photos and saves with a generated internal code, without SKU, URL or description fields", async () => {
     const page = renderPage(
-      <ProductEditor open onOpenChange={() => undefined} brands={[]} locations={[{ id: 1, name: "Main" } as never]} />,
+      <ProductEditor
+        open
+        onOpenChange={() => undefined}
+        brands={[]}
+        locations={[{ id: 1, code: "MAIN", name: "Main" }]}
+      />,
       {
         axe: AXE,
         api: (api) => {
@@ -42,7 +48,9 @@ describe("Retail product form", () => {
 
     const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(fileInput?.accept).toBe("image/jpeg,image/png,image/webp,image/gif");
-    fireEvent.change(fileInput!, { target: { files: [new File(["png"], "tee.png", { type: "image/png" })] } });
+    fireEvent.change(defined(fileInput, "fileInput"), {
+      target: { files: [new File(["png"], "tee.png", { type: "image/png" })] },
+    });
     await waitFor(() => expect(page.api.callsTo("POST", "/api/files/upload")).toHaveLength(1));
     expect(await screen.findByAltText("Product photo 1")).toBeTruthy();
 

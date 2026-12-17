@@ -7,6 +7,33 @@ import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { parseFinalizeLoadingRequest } from "./parseFinalizeLoadingRequest";
 import { prepareLoadingFinalizationTx } from "./prepareLoadingFinalizationTx";
 import { writeLoadingFinalizationTx } from "./writeLoadingFinalizationTx";
+import { defined } from "@shared/defined";
+
+/** Proforma lines still owed after the bales loaded across every related loading, each with its remaining quantity. */
+function remainingProformaLines(
+  proformaLines: (typeof customerProformaLines.$inferSelect)[],
+  relatedBales: { articleCode: string | null }[]
+) {
+  const normalizeArticleCode = (value: string | null | undefined) => (value || "").trim().toLowerCase();
+  const loadedByArticle = new Map<string, number>();
+  for (const bale of relatedBales) {
+    const articleCode = normalizeArticleCode(bale.articleCode);
+    if (!articleCode) continue;
+    loadedByArticle.set(articleCode, (loadedByArticle.get(articleCode) || 0) + 1);
+  }
+  // Apply loaded bales once across duplicate/case-variant article lines,
+  // retaining each source line's own pricing for whatever remains.
+  const unallocatedLoadedByArticle = new Map(loadedByArticle);
+  const remainingLines = proformaLines.flatMap((line) => {
+    const articleCode = normalizeArticleCode(line.articleCode);
+    const loaded = unallocatedLoadedByArticle.get(articleCode) || 0;
+    const appliedLoaded = Math.min(line.quantity, loaded);
+    unallocatedLoadedByArticle.set(articleCode, loaded - appliedLoaded);
+    const quantity = line.quantity - appliedLoaded;
+    return quantity > 0 ? [{ line, quantity }] : [];
+  });
+  return remainingLines;
+}
 
 export async function finalizeOrderLoading(
   {
@@ -79,24 +106,7 @@ export async function finalizeOrderLoading(
               .from(customerOrderBales)
               .where(inArray(customerOrderBales.orderId, relatedOrderIds))
           : [];
-      const normalizeArticleCode = (value: string | null | undefined) => (value || "").trim().toLowerCase();
-      const loadedByArticle = new Map<string, number>();
-      for (const bale of relatedBales) {
-        const articleCode = normalizeArticleCode(bale.articleCode);
-        if (!articleCode) continue;
-        loadedByArticle.set(articleCode, (loadedByArticle.get(articleCode) || 0) + 1);
-      }
-      // Apply loaded bales once across duplicate/case-variant article lines,
-      // retaining each source line's own pricing for whatever remains.
-      const unallocatedLoadedByArticle = new Map(loadedByArticle);
-      const remainingLines = proformaLines.flatMap((line) => {
-        const articleCode = normalizeArticleCode(line.articleCode);
-        const loaded = unallocatedLoadedByArticle.get(articleCode) || 0;
-        const appliedLoaded = Math.min(line.quantity, loaded);
-        unallocatedLoadedByArticle.set(articleCode, loaded - appliedLoaded);
-        const quantity = line.quantity - appliedLoaded;
-        return quantity > 0 ? [{ line, quantity }] : [];
-      });
+      const remainingLines = remainingProformaLines(proformaLines, relatedBales);
       const remainingTotal = remainingLines.reduce((sum, { quantity }) => sum + quantity, 0);
 
       if (proforma && remainingTotal > 0) {
@@ -112,10 +122,11 @@ export async function finalizeOrderLoading(
             status: "ACTIVE",
           })
           .returning();
+        const carriedOverProformaId = defined(carriedOverProforma, "carried-over proforma").id;
 
         await tx.insert(customerProformaLines).values(
           remainingLines.map(({ line, quantity }) => ({
-            proformaId: carriedOverProforma!.id,
+            proformaId: carriedOverProformaId,
             articleCode: line.articleCode,
             productName: line.productName,
             quantity,

@@ -20,24 +20,20 @@ vi.mock("../server/services/excelAppearanceSettings", () => ({
 }));
 
 import { registerExcelAppearanceRoutes } from "../server/routes/excelAppearanceRoutes";
+import { captureRouteHandlers } from "./helpers/fakeRouteApp";
+import { defined } from "@shared/defined";
 
-type Handler = (req: any, res: any) => Promise<unknown>;
 function harness() {
-  const handlers = new Map<string, Handler>();
-  const app = {
-    get: (path: string, ...args: unknown[]) => handlers.set("GET " + path, args.at(-1) as Handler),
-    put: (path: string, ...args: unknown[]) => handlers.set("PUT " + path, args.at(-1) as Handler),
-  };
-  registerExcelAppearanceRoutes(app as never);
+  const handlers = captureRouteHandlers(registerExcelAppearanceRoutes);
   const response = () => {
     const res = {
       statusCode: 200,
-      status: vi.fn((status: number) => {
+      status: vi.fn().mockImplementation((status: number) => {
         res.statusCode = status;
         return res;
       }),
       setHeader: vi.fn(),
-      json: vi.fn((payload: unknown) => payload),
+      json: vi.fn().mockImplementation((payload: unknown) => payload),
     };
     return res;
   };
@@ -58,7 +54,7 @@ describe("Excel appearance API per-company and active-role boundaries", () => {
   it("reads only the session-selected company, never a supplied company ID", async () => {
     const { handlers, response } = harness();
     const res = response();
-    await handlers.get("GET /api/excel-export/appearance")!(
+    await defined(handlers.get("GET /api/excel-export/appearance"), "GET /api/excel-export/appearance handler")(
       {
         session: { currentCompanyId: 7, currentRole: "POS" },
         query: { companyId: "99" },
@@ -78,7 +74,7 @@ describe("Excel appearance API per-company and active-role boundaries", () => {
   it("rejects View-Only role even if the base user originally has Admin access", async () => {
     const { handlers, response } = harness();
     const res = response();
-    await handlers.get("PUT /api/excel-export/appearance")!(
+    await defined(handlers.get("PUT /api/excel-export/appearance"), "PUT /api/excel-export/appearance handler")(
       {
         session: { currentCompanyId: 7, currentRole: "View Only" },
         user: { role: "Admin" },
@@ -93,7 +89,7 @@ describe("Excel appearance API per-company and active-role boundaries", () => {
   it("writes only the current company for active Admin, never a body companyId", async () => {
     const { handlers, response } = harness();
     const res = response();
-    await handlers.get("PUT /api/excel-export/appearance")!(
+    await defined(handlers.get("PUT /api/excel-export/appearance"), "PUT /api/excel-export/appearance handler")(
       {
         session: { currentCompanyId: 2, currentRole: "Admin" },
         body: DEFAULT_EXCEL_APPEARANCE_SETTINGS,
@@ -107,7 +103,7 @@ describe("Excel appearance API per-company and active-role boundaries", () => {
   it("returns 400 when the session has no selected company", async () => {
     const { handlers, response } = harness();
     const res = response();
-    await handlers.get("PUT /api/excel-export/appearance")!(
+    await defined(handlers.get("PUT /api/excel-export/appearance"), "PUT /api/excel-export/appearance handler")(
       {
         session: { currentCompanyId: null, currentRole: "Developer" },
         body: DEFAULT_EXCEL_APPEARANCE_SETTINGS,

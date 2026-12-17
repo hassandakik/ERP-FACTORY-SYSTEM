@@ -7,6 +7,7 @@
  * the dialog shows the previous read with no column rules.
  */
 import React from "react";
+import { defined } from "@shared/defined";
 import { screen, within } from "@testing-library/react";
 import { renderPage, type RenderedPage } from "../pageHarness";
 import { respond, type FakeApi } from "../fakeApi";
@@ -16,13 +17,32 @@ import type { StatementEmployee } from "@/pages/payroll/payrollContracts";
 
 const PATH = "/api/accounts/employee/:id/transactions";
 
-const employee = {
+const employee: StatementEmployee = {
   id: 7,
+  companyId: 1,
+  code: "E-7",
   firstName: "Amina",
   lastName: "Okello",
-  code: "E-7",
+  email: null,
+  phone: null,
+  joinDate: "2026-01-01",
+  department: null,
+  employeeType: "Employee",
+  monthlySalary: "0",
+  monthlySalaryZmw: null,
+  openingBalance: "0",
+  currentBalance: "60",
+  totalDeposits: "0",
+  totalWithdrawals: "0",
+  active: true,
+  salesBonusPct: null,
+  salesBonusPctSourceCompanyId: null,
+  salesBonusPctLocationId: null,
+  balesBonusRate: null,
+  deletedAt: null,
+  createdAt: new Date("2026-01-01T00:00:00Z"),
   calculatedBalance: "60",
-} as unknown as StatementEmployee;
+};
 
 const line = (entryId: number, type: string, date: string, debit: string, credit: string, text: string) => ({
   entryId,
@@ -102,7 +122,7 @@ describe("Payroll employee statement column filters", () => {
     expect(screen.queryByTestId("employee-statement-line-2")).toBeNull();
     expect(screen.queryByTestId("employee-statement-line-3")).toBeNull();
     expect(screen.getByTestId("employee-statement-filtered")).toHaveTextContent(/1.*3/);
-    const total = screen.getByText("Total").closest("tr")!;
+    const total = defined(screen.getByText("Total").closest("tr"), "total row");
     expect(within(total).getByText(money(40))).toBeInTheDocument();
     expect(within(total).getByText(money(100))).toBeInTheDocument();
     expect(page.writes()).toEqual([]);

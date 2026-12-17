@@ -10,6 +10,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../server/services/security/databaseScopeRuntimeContext";
 import { makeReportWorkerGrant } from "../server/services/reportBuilder/report-grant/reportGrant";
+import { defined } from "@shared/defined";
 import { createHmdReportHistoryBinding } from "../server/services/hmdConnector/reportHistoryBinding";
 import { createHmdCurrentStateSourceBindings } from "../server/services/hmdConnector/reportSourceBindings";
 import { createPhase11Reporting } from "../../hmd-system-connector/src/reports/index.mjs";
@@ -182,7 +183,13 @@ describe("configured automation with current database authorization", () => {
           createTenantDatabaseScope(world.companyId, [], "authorized-companies"),
           async () => {
             const grant = await makeReportWorkerGrant(world.userId, world.companyId);
-            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
+            expect(
+              await defined(grant.canExecuteSchedule, "grant.canExecuteSchedule")(
+                world.companyId,
+                templateId,
+                scheduleId
+              )
+            ).toBe(true);
             const sourceBindings = createHmdCurrentStateSourceBindings({
               erpCommit: "e82a2aa88b69db311f8878f76053e9295c320be7",
               principalUserId: world.userId,
@@ -285,20 +292,44 @@ describe("configured automation with current database authorization", () => {
             );
             expect(await grant.canDeliverReport(send)).toBe(false);
             await writePolicy({ version: 1, owners: [] });
-            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            expect(
+              await defined(grant.canExecuteSchedule, "grant.canExecuteSchedule")(
+                world.companyId,
+                templateId,
+                scheduleId
+              )
+            ).toBe(false);
             await writePolicy(policy);
             await world.q(
               "DELETE FROM user_security_permissions WHERE user_id = $1 AND company_id = $2 AND permission = 'reports.builder.use'",
               [world.userId, world.companyId]
             );
-            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            expect(
+              await defined(grant.canExecuteSchedule, "grant.canExecuteSchedule")(
+                world.companyId,
+                templateId,
+                scheduleId
+              )
+            ).toBe(false);
             await world.q(
               "INSERT INTO user_security_permissions (user_id, company_id, permission, granted_by) VALUES ($1, $2, 'reports.builder.use', $1)",
               [world.userId, world.companyId]
             );
-            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(true);
+            expect(
+              await defined(grant.canExecuteSchedule, "grant.canExecuteSchedule")(
+                world.companyId,
+                templateId,
+                scheduleId
+              )
+            ).toBe(true);
             await world.setRole("Manager");
-            expect(await grant.canExecuteSchedule!(world.companyId, templateId, scheduleId)).toBe(false);
+            expect(
+              await defined(grant.canExecuteSchedule, "grant.canExecuteSchedule")(
+                world.companyId,
+                templateId,
+                scheduleId
+              )
+            ).toBe(false);
             await expect(
               operation.execute({}, reportActor, {
                 operationId: operation.id,

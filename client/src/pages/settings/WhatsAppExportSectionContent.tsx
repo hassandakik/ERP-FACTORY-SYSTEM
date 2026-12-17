@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Plus, Trash2, Users, CheckCircle, XCircle } from "lucide-react";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
 import { confirmDestructive } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export function WhatsAppExportSectionContent({
   addFromChat,
@@ -53,7 +54,7 @@ export function WhatsAppExportSectionContent({
         <Button
           size="default"
           variant="outline"
-          onClick={handleFetchChats}
+          onClick={voidAsync(handleFetchChats)}
           disabled={!settings?.hasCredentials || loadingChats}
           data-testid="button-wa-fetch-groups"
         >
@@ -183,9 +184,9 @@ export function WhatsAppExportSectionContent({
                   aria-label="Delete"
                   size="icon"
                   variant="ghost"
-                  onClick={async () => {
+                  onClick={voidAsync(async () => {
                     if (await confirmDestructive("Delete")) deleteRecipient.mutate(r.id);
-                  }}
+                  })}
                   disabled={deleteRecipient.isPending}
                   data-testid={`button-delete-wa-recipient-${r.id}`}
                 >

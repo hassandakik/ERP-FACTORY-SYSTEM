@@ -2,32 +2,33 @@
  * V5 Create Proforma stock view: the product filters, the catalogue / agreed
  * price shortcuts, keyboard movement between quantities and the phone layout.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { defined } from "@shared/defined";
+import { screen,waitFor,within } from "@testing-library/react";
 import { chooseOption } from "./factoryProformasPage";
-import { openCreate, tile, typeQty } from "./v5ProformaPage";
+import { openCreate,tile,typeQty } from "./v5ProformaPage";
 
 const shownRows = () =>
   screen
     .queryAllByTestId(/^row-v5-create-/)
-    .map((row) => row.getAttribute("data-testid")!.replace("row-v5-create-", ""));
+    .map((row) =>
+      defined(row.getAttribute("data-testid"), "row.getAttribute('data-testid')").replace("row-v5-create-", "")
+    );
 
 describe("V5 Create Proforma stock view", () => {
   it("narrows the products with the stock filters", async () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
-    expect(shownRows()).toEqual(["A1", "B2", "Z4"]);
-
-    await page.user.click(screen.getByRole("button", { name: "Hide 0-stock (1)" }));
     expect(shownRows()).toEqual(["A1", "B2"]);
     await page.user.click(screen.getByRole("button", { name: "Show 0-stock (1)" }));
+    expect(shownRows()).toEqual(["A1", "B2", "Z4"]);
 
-    await page.user.click(screen.getByRole("button", { name: "Hide 0 & neg (1)" }));
+    await page.user.click(screen.getByRole("button", { name: "Positive Balance Only (1 hidden)" }));
     expect(shownRows()).toEqual(["A1", "B2"]);
-    await page.user.click(screen.getByRole("button", { name: "Show all (1 hidden)" }));
+    await page.user.click(screen.getByRole("button", { name: "Show all balances (1 hidden)" }));
 
     await page.user.click(screen.getByRole("button", { name: "Negative Only (1)" }));
     expect(shownRows()).toEqual(["Z4"]);
-    expect(screen.getByText("Totals").closest("tr")).toHaveTextContent("(1 products)Total-2");
+    expect(screen.getByText("Totals").closest("tr")).toHaveTextContent("(1 products)Total0-2");
     await page.user.type(screen.getByTestId("input-v5-create-search"), "zz");
     expect(shownRows()).toEqual([]);
     await page.user.clear(screen.getByTestId("input-v5-create-search"));
@@ -54,16 +55,14 @@ describe("V5 Create Proforma stock view", () => {
     await page.user.click(screen.getByRole("button", { name: "Show Garbage/Wipers (1)" }));
     await typeQty(page, "W3", "1");
     await page.user.click(screen.getByRole("button", { name: "Hide Garbage/Wipers (1)" }));
-    expect(shownRows()).toEqual(["A1", "B2", "W3", "Z4"]);
+    expect(shownRows()).toEqual(["A1", "B2", "W3"]);
   });
 
-  it("fills prices from the catalogue selling or production price", async () => {
+  it("fills prices from the catalogue selling price", async () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
     await waitFor(() => expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("40"));
-    await page.user.click(screen.getByTestId("button-v5-apply-prod-price"));
-    expect(screen.getByTestId("input-v5-price-A1")).toHaveValue("30");
-    expect(screen.getByTestId("input-v5-price-B2")).toHaveValue("45");
+    expect(screen.queryByTestId("button-v5-apply-prod-price")).toBeNull();
     await page.user.clear(screen.getByTestId("input-v5-price-B2"));
     await page.user.type(screen.getByTestId("input-v5-price-B2"), "70");
     await page.user.click(screen.getByTestId("button-v5-apply-sell-price"));
@@ -96,9 +95,9 @@ describe("V5 Create Proforma stock view", () => {
     await page.user.click(screen.getByTestId("input-v5-qty-A1"));
     await page.user.keyboard("{Enter}");
     expect(screen.getByTestId("input-v5-qty-B2")).toHaveFocus();
-    await page.user.keyboard("{ArrowDown}");
-    expect(screen.getByTestId("input-v5-qty-Z4")).toHaveFocus();
     await page.user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("input-v5-qty-A1")).toHaveFocus();
+    await page.user.keyboard("{ArrowDown}");
     expect(screen.getByTestId("input-v5-qty-B2")).toHaveFocus();
     await page.user.keyboard("{Escape}");
     expect(screen.getByTestId("input-v5-qty-B2")).not.toHaveFocus();

@@ -12,12 +12,33 @@ import { StockTransferOrderHeader } from "./StockTransferOrderHeader";
 import { StockTransferOrderMatrix } from "./StockTransferOrderMatrix";
 import { StockTransferOrderPanel } from "./StockTransferOrderPanel";
 import type { useStockTransferOrderModel } from "./useStockTransferOrderModel";
+import { voidAsync } from "@/lib/voidAsync";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
 interface StockTransferOrderViewProps {
   model: Model;
   onSwitchToNormalView?: () => void;
+}
+
+function ValidationErrorsCard({ errors }: { errors: string[] }) {
+  return (
+    <Card className="border-destructive bg-destructive/5">
+      <CardContent className="py-3">
+        <div className="flex items-start gap-2">
+          <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-medium text-destructive">Validation Errors</p>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              {errors.map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTransferOrderViewProps) {
@@ -92,10 +113,10 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
             You have an unsaved draft. Restore it to continue where you left off.
           </span>
           <div className="flex gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={discardDraft} data-testid="button-discard-draft">
+            <Button size="sm" variant="outline" onClick={voidAsync(discardDraft)} data-testid="button-discard-draft">
               Discard
             </Button>
-            <Button size="sm" onClick={restoreDraft} data-testid="button-restore-draft">
+            <Button size="sm" onClick={voidAsync(restoreDraft)} data-testid="button-restore-draft">
               Restore Draft
             </Button>
           </div>
@@ -104,23 +125,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
 
       <StockTransferOrderHeader model={model} onSwitchToNormalView={onSwitchToNormalView} />
 
-      {validationErrors.length > 0 && (
-        <Card className="border-destructive bg-destructive/5">
-          <CardContent className="py-3">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="font-medium text-destructive">Validation Errors</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  {validationErrors.map((error, index) => (
-                    <li key={index}>{error}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {validationErrors.length > 0 && <ValidationErrorsCard errors={validationErrors} />}
 
       <div className="min-w-0 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)]">
         <StockTransferOrderMatrix model={model} />
@@ -131,7 +136,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         isEditing={!!editVoucherId}
         saving={model.isProcessing}
         disabled={model.orderItems.length === 0 || !model.destinationLocationId}
-        onSave={model.handleProcessOrder}
+        onSave={voidAsync(model.handleProcessOrder)}
         saveTestId="button-process-order"
         data-testid="transfer-order-actions"
         className="rounded-lg border"
@@ -150,7 +155,12 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
         }
         secondary={
           <>
-            <Button type="button" variant="outline" onClick={model.handleValidate} data-testid="button-validate-order">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={voidAsync(model.handleValidate)}
+              data-testid="button-validate-order"
+            >
               <Check className="h-4 w-4 me-1" />
               Validate
             </Button>
@@ -158,7 +168,7 @@ export function StockTransferOrderView({ model, onSwitchToNormalView }: StockTra
               <Button
                 type="button"
                 variant="outline"
-                onClick={model.handleSaveAsRevision}
+                onClick={voidAsync(model.handleSaveAsRevision)}
                 disabled={isSavingRevision || !model.destinationLocationId}
                 data-testid="button-save-as-revision"
               >

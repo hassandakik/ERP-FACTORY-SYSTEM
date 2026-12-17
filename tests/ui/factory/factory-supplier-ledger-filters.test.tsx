@@ -2,8 +2,7 @@ import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import { SupplierStatementTransfers } from "@/pages/factory/factory-suppliers/SupplierStatementTransfers";
-import type { SupplierStatementProps } from "@/pages/factory/factory-suppliers/SupplierStatement";
-import type { StatementDisplayRow, StatementResponse } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
+import type { FxTransfer, StatementDisplayRow } from "@/pages/factory/factory-suppliers/factorySupplierTypes";
 
 async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dialog: string, value: string) {
   await page.user.click(screen.getByTestId(testId));
@@ -13,7 +12,7 @@ async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dia
   await page.user.click(within(picker).getByRole("button", { name: "Apply" }));
 }
 
-const fxTransfers = [
+const fxTransfers: FxTransfer[] = [
   {
     id: 31,
     fromSupplierId: 7,
@@ -66,9 +65,9 @@ const rows: StatementDisplayRow[] = [
 const balanceByKey = { "c-1": { bal: 400, cc: "USD" }, "p-2": { bal: 300, cc: "USD" } };
 
 function renderLedger() {
-  const noop = () => {};
+  const noop = () => undefined;
   const props = {
-    statementData: { supplier: { id: 9, name: "Supplier Nine" }, fxTransfers } as unknown as StatementResponse,
+    statementData: { supplier: { name: "Supplier Nine" }, fxTransfers },
     toggleStmtSection: noop,
     collapsedStmtSections: new Set<string>(),
     statementSupplierId: 9,
@@ -76,10 +75,7 @@ function renderLedger() {
     formatNum: (value: string) => value,
     canChangeExistingRecords: false,
     wrapAdminAction: noop,
-    deleteFxTransferMutation: {
-      mutate: noop,
-      isPending: false,
-    } as unknown as SupplierStatementProps["deleteFxTransferMutation"],
+    deleteFxTransferMutation: { mutate: noop, isPending: false },
     primaryCc: "USD",
     sfTotalPurchases: 400,
     sfTotalPayments: 100,

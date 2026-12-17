@@ -1,13 +1,21 @@
 // Extracted from ./offlinePrepBuildPacks.ts
+import type { Table } from "dexie";
 import { asRecord, isRecord } from "@shared/typeGuards";
 import { type CachedEntity, db } from "./db";
+
+type OfflineDatabase = typeof db;
+
+/** Keys of the `db` tables that hold CachedEntity rows (the only tables a dataset can bulk-save into). */
+export type CachedEntityTableKey = {
+  [K in keyof OfflineDatabase]: OfflineDatabase[K] extends Table<CachedEntity, string | number> ? K : never;
+}[keyof OfflineDatabase];
 
 export interface DatasetSpec {
   id: string;
   label: string;
   endpoint: string;
   /** Dexie table key on `db` to bulk-save CachedEntities into, or null = offlinePackages */
-  tableKey: keyof typeof db | null;
+  tableKey: CachedEntityTableKey | null;
   /**
    * Extract the cacheable items from an API response.
    *
@@ -29,16 +37,21 @@ export interface DatasetResult {
   label: string;
   packId: string;
   success: boolean;
+  skipped?: boolean;
   count: number;
   error?: string;
+  /** Exact reviewed request prepared by this result. Kept in memory only. */
+  scope?: string;
+  state?: "complete" | "skipped" | "failed" | "cancelled";
 }
 
 export interface PrepProgress {
-  phase: "idle" | "sw" | "preparing" | "verifying" | "done" | "error";
+  phase: "idle" | "sw" | "preparing" | "verifying" | "done" | "error" | "cancelled";
   currentLabel: string;
   totalDatasets: number;
   completedDatasets: number;
   failedDatasets: number;
+  skippedDatasets?: number;
   percent: number;
   results: DatasetResult[];
   errors: string[];

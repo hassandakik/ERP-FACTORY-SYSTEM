@@ -1,7 +1,16 @@
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appWithRoutes, routeChains, type RequestDouble, type RouteHandle } from "./helpers/routeCapture";
+
+interface SelectBuilder {
+  from: () => SelectBuilder;
+  where: () => SelectBuilder;
+  limit: () => Promise<unknown[]>;
+  then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) => Promise<unknown>;
+}
 
 const harness = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: any[]) => unknown>(),
+  handlers: new Map<string, RouteHandle>(),
   selectResults: [] as unknown[][],
   poolQuery: vi.fn(),
   normalizeOpeningBalanceCurrency: vi.fn(),
@@ -52,7 +61,7 @@ vi.mock("../server/db", () => ({
   db: {
     select: vi.fn(() => {
       const result = harness.selectResults.shift() ?? [];
-      const builder: any = {
+      const builder: SelectBuilder = {
         from: vi.fn(() => builder),
         where: vi.fn(() => builder),
         limit: vi.fn(async () => result),
@@ -65,12 +74,20 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.poolQuery },
 }));
 
-import { normalizeAccountOpeningBalance, registerAccountCurrencyRoutes } from "../server/routes/ledger/accountCurrencyRoutes";
+import {
+  normalizeAccountOpeningBalance,
+  registerAccountCurrencyRoutes,
+} from "../server/routes/ledger/accountCurrencyRoutes";
 
-function resHarness() {
-  const res = { status: vi.fn(), json: vi.fn() };
-  res.status.mockReturnValue(res);
-  return res;
+function resHarness(): Response {
+  const res: Partial<Response> = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+  return res as Response;
+}
+
+async function callRoute(path: string, req: RequestDouble, res: Response): Promise<void> {
+  const handler = harness.handlers.get(path);
+  if (!handler) throw new Error(`route not registered: ${path}`);
+  await handler(req as Request, res, vi.fn());
 }
 
 describe("account currency and historical opening behavior", () => {
@@ -83,16 +100,17 @@ describe("account currency and historical opening behavior", () => {
     harness.getCashLedgerAccountSummary.mockReset();
     harness.getPartyBalance.mockReset();
     harness.normalizeOpeningBalanceCurrency.mockReset();
-    registerAccountCurrencyRoutes({
-      get: (path: string, ...callbacks: any[]) => harness.handlers.set(path, callbacks.at(-1)!),
-      // The Zambia USD/ZMW cash conversion route registers alongside the reads.
-      post: (path: string, ...callbacks: any[]) => harness.handlers.set(path, callbacks.at(-1)!),
-    } as never);
+    // The Zambia USD/ZMW cash conversion route registers (POST) alongside the reads.
+    const app = appWithRoutes(registerAccountCurrencyRoutes);
+    for (const [key, callbacks] of routeChains(app)) {
+      const handler = callbacks.at(-1);
+      if (handler) harness.handlers.set(key.slice(key.indexOf(" ") + 1), handler);
+    }
   });
 
   it("keeps a non-zero legacy opening explicitly unresolved when currency is not supplied", async () => {
     harness.selectResults.push([{ baseCurrency: "USD" }]);
-    const req: any = {
+    const req: RequestDouble = {
       method: "POST",
       path: "/api/ledger-accounts",
       session: { currentCompanyId: 4 },
@@ -101,7 +119,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(req as Request, res, next);
 
     expect(next).toHaveBeenCalledOnce();
     expect(req.body).toMatchObject({
@@ -122,7 +140,7 @@ describe("account currency and historical opening behavior", () => {
       openingBalanceHistoricalRate: "1.2",
       openingBalanceBaseAmount: "120",
     });
-    const req: any = {
+    const req: RequestDouble = {
       method: "POST",
       path: "/api/bank-accounts",
       session: { currentCompanyId: 4 },
@@ -135,7 +153,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(req as Request, res, next);
 
     expect(harness.normalizeOpeningBalanceCurrency).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -169,7 +187,7 @@ describe("account currency and historical opening behavior", () => {
         },
       ]
     );
-    const req: any = {
+    const req: RequestDouble = {
       method: "PATCH",
       path: "/api/ledger-accounts/7",
       session: { currentCompanyId: 4 },
@@ -178,7 +196,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(req as Request, res, next);
 
     expect(req.body).toMatchObject({
       openingBalance: "120",
@@ -205,7 +223,7 @@ describe("account currency and historical opening behavior", () => {
         },
       ]
     );
-    const req: any = {
+    const req: RequestDouble = {
       method: "PATCH",
       path: "/api/ledger-accounts/7",
       session: { currentCompanyId: 4 },
@@ -214,7 +232,7 @@ describe("account currency and historical opening behavior", () => {
     const res = resHarness();
     const next = vi.fn();
 
-    await normalizeAccountOpeningBalance(req, res as any, next);
+    await normalizeAccountOpeningBalance(req as Request, res, next);
     expect(req.body).toMatchObject({
       openingBalance: "130",
       openingBalanceNativeAmount: null,
@@ -226,14 +244,14 @@ describe("account currency and historical opening behavior", () => {
 
   it("does not allow account editing through another company scope", async () => {
     harness.selectResults.push([{ baseCurrency: "USD" }], []);
-    const req: any = {
+    const req: RequestDouble = {
       method: "PATCH",
       path: "/api/ledger-accounts/77",
       session: { currentCompanyId: 4 },
       body: { openingBalance: "10" },
     };
     const res = resHarness();
-    await normalizeAccountOpeningBalance(req, res as any, vi.fn());
+    await normalizeAccountOpeningBalance(req as Request, res, vi.fn());
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ message: "Account not found" });
   });
@@ -249,10 +267,7 @@ describe("account currency and historical opening behavior", () => {
       totalsProvisional: true,
     });
     const res = resHarness();
-    await harness.handlers.get("/api/accounts/ledger/:id/balance")!(
-      { session: { currentCompanyId: 4 }, params: { id: "7" } },
-      res
-    );
+    await callRoute("/api/accounts/ledger/:id/balance", { session: { currentCompanyId: 4 }, params: { id: "7" } }, res);
     expect(harness.getCashLedgerAccountSummary).toHaveBeenCalledWith(4, 7);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ balance: 125, totalsProvisional: true }));
   });
@@ -268,7 +283,8 @@ describe("account currency and historical opening behavior", () => {
     harness.getPartyBalance.mockResolvedValueOnce({ closing: "20458.00" });
     const res = resHarness();
 
-    await harness.handlers.get("/api/accounts/ledger/:id/balance")!(
+    await callRoute(
+      "/api/accounts/ledger/:id/balance",
       { session: { currentCompanyId: 9 }, params: { id: "380" }, query: { balanceBasis: "book" } },
       res
     );
@@ -291,7 +307,8 @@ describe("account currency and historical opening behavior", () => {
 
   it("rejects an invalid balance basis rather than silently changing the accounting view", async () => {
     const res = resHarness();
-    await harness.handlers.get("/api/accounts/ledger/:id/balance")!(
+    await callRoute(
+      "/api/accounts/ledger/:id/balance",
       { session: { currentCompanyId: 9 }, params: { id: "380" }, query: { balanceBasis: "invented" } },
       res
     );
@@ -317,10 +334,7 @@ describe("account currency and historical opening behavior", () => {
     });
     const res = resHarness();
 
-    await harness.handlers.get("/api/accounts/ledger/:id/balance")!(
-      { session: { currentCompanyId: 4 }, params: { id: "7" } },
-      res
-    );
+    await callRoute("/api/accounts/ledger/:id/balance", { session: { currentCompanyId: 4 }, params: { id: "7" } }, res);
 
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -343,7 +357,8 @@ describe("account currency and historical opening behavior", () => {
       totalsProvisional: false,
     });
     const res = resHarness();
-    await harness.handlers.get("/api/accounts/ledger/:id/currency-balances")!(
+    await callRoute(
+      "/api/accounts/ledger/:id/currency-balances",
       { session: { currentCompanyId: 4 }, params: { id: "7" } },
       res
     );
@@ -377,12 +392,12 @@ describe("account currency and historical opening behavior", () => {
       totalCurrent: "110",
     });
     const res = resHarness();
-    await harness.handlers.get("/api/bank-accounts/revaluation")!({ session: { currentCompanyId: 4 } }, res);
+    await callRoute("/api/bank-accounts/revaluation", { session: { currentCompanyId: 4 } }, res);
     expect(harness.getCashBankRevaluation).toHaveBeenCalledWith(4);
     expect(res.json).toHaveBeenCalledWith({ totalHistorical: "100", totalCurrent: "110" });
 
     const noCompany = resHarness();
-    await harness.handlers.get("/api/bank-accounts/revaluation")!({ session: {} }, noCompany);
+    await callRoute("/api/bank-accounts/revaluation", { session: {} }, noCompany);
     expect(noCompany.status).toHaveBeenCalledWith(400);
   });
 });

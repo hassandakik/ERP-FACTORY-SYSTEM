@@ -24,8 +24,12 @@ export function registerLocationPriceGroupRoutes(app: Express) {
       // Group by masterLocationId
       const map = new Map<number, number[]>();
       for (const r of rows) {
-        if (!map.has(r.masterLocationId)) map.set(r.masterLocationId, []);
-        map.get(r.masterLocationId)!.push(r.followerLocationId);
+        let bucket = map.get(r.masterLocationId);
+        if (!bucket) {
+          bucket = [];
+          map.set(r.masterLocationId, bucket);
+        }
+        bucket.push(r.followerLocationId);
       }
       const result = Array.from(map.entries()).map(([masterLocationId, followerLocationIds]) => ({
         masterLocationId,
