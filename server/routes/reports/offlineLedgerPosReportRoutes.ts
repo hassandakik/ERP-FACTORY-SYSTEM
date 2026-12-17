@@ -185,7 +185,8 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_accounting"),
     requirePageAccess("page_vouchers"),
-    voucherHistoryHandler
+    // Kept anonymous so the route manifest and connector evidence stay unchanged.
+    (req: Request, res: Response) => voucherHistoryHandler(req, res)
   );
 
   app.get(
