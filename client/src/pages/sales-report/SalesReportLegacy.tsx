@@ -17,7 +17,7 @@ export default function SalesReport() {
   const sr = useSalesReportLegacyModel();
 
   return (
-    <div className="container mx-auto space-y-6 p-0 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
       {/* Header */}
       <PageHeader
         title="Sales Report"

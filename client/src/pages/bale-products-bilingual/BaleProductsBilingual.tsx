@@ -84,7 +84,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
       data-bale-products-modern="true"
       dir={language === "ar" ? "rtl" : "ltr"}
     >
-      <div className="container mx-auto max-w-none px-3 pt-4 sm:px-6 sm:pt-6">
+      <div className="w-full min-w-0 max-w-full px-3 pt-4 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-3 shadow-sm dark:border-blue-400/20 dark:bg-card  ">
           <div className="flex items-center gap-2 flex-wrap">
             <Select

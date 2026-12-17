@@ -33,7 +33,7 @@ export default function FactoryBrokerVisualStatement() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-4 space-y-4 max-w-[1400px] mx-auto">
+    <div className="p-4 space-y-4 w-full min-w-0 max-w-full">
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
         <FileText className="h-5 w-5 text-muted-foreground shrink-0" />

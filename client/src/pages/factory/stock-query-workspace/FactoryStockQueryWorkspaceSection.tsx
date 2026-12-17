@@ -111,7 +111,7 @@ export function FactoryStockQueryWorkspaceSection({
       </div>
       <div className="px-3 pt-2">{productRules.controls}</div>
       <DataTable
-        maxHeight="440px"
+        maxHeight="var(--workspace-table-max-height)"
         minimumWidth="560px"
         wrapperClassName="rounded-none border-x-0 border-b-0"
         columns={[
