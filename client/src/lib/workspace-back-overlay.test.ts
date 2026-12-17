@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasAnyOpenDialog } from "./escape-overlays";
+import { hasAnyOpenDialog, ignoredEscape } from "./escape-overlays";
 import { backInterruption } from "./workspace-back";
 
 afterEach(() => {
@@ -8,6 +8,11 @@ afterEach(() => {
 });
 
 describe("browser Back overlay dismissal", () => {
+  it("ignores a repeated Escape keydown while the key is held", () => {
+    expect(ignoredEscape(new KeyboardEvent("keydown", { key: "Escape" }))).toBe(false);
+    expect(ignoredEscape(new KeyboardEvent("keydown", { key: "Escape", repeat: true }))).toBe(true);
+  });
+
   it("dismisses the top nested menu before its parent dialog", () => {
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");

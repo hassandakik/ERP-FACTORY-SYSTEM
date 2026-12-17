@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.16.5",
+    "date": "2026-12-17",
+    "changes": [
+      "Ignore repeated Escape keydown events while the key is held so one physical press cannot dismiss multiple layers."
+    ]
+  },
+  {
     "version": "3.16.4",
     "date": "2026-12-17",
     "changes": [

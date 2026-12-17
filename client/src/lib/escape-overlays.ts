@@ -55,6 +55,7 @@ export function hasAnyOpenDialog(): boolean {
 export function ignoredEscape(event: KeyboardEvent) {
   return (
     event.key !== "Escape" ||
+    event.repeat ||
     event.defaultPrevented ||
     event.isComposing ||
     event.keyCode === 229 ||
