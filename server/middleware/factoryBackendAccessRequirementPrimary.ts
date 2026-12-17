@@ -20,6 +20,15 @@ import {
   attendanceRequirement,
 } from "./factoryBackendAccessRequirementHelpers";
 
+/**
+ * Ground Scan and Ground Scan Items paths, once the caller has narrowed the path to
+ * the Stock Entry scan families. A plain prefix on purpose: hasPrefix matches whole
+ * segments, so it would send /ground-scan-items to the History tab instead.
+ */
+function isGroundScanPath(path: string): boolean {
+  return path.startsWith("/ground-scan");
+}
+
 export function resolvePrimaryRequirement(req: Request, path: string): FactoryApiAccessRequirement | null {
   // Pressing operators may create/print pressing batches and perform the
   // stock-entry workflow, but must not inherit access to scan history,
@@ -41,9 +50,7 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/stock-entry", [
       hasPrefix(path, "/daily-bale-scans")
         ? "hide_tab_stockentry_daily_scan"
-        : // A plain prefix: the guard above admits only /ground-scan and /ground-scan-items
-          // here, and hasPrefix would not match the second (it matches whole segments).
-          path.startsWith("/ground-scan")
+        : isGroundScanPath(path)
           ? "hide_tab_stockentry_ground_scan"
           : "hide_tab_stockentry_history",
     ]);

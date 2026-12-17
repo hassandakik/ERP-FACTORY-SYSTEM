@@ -153,7 +153,7 @@ type ResponseHarness = {
   headers: Record<string, string>;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
-  setHeader: (name: string, value: string) => ResponseHarness;
+  setHeader: (name: string, value: number | string | readonly string[]) => ResponseHarness;
 };
 
 const app = appWithRoutes(registerEmployeeNetPositionRoutes);
@@ -175,8 +175,8 @@ function resHarness() {
     statusCode: 200,
     body: undefined,
     headers: {},
-    setHeader: vi.fn((name: string, value: string) => {
-      res.headers[name.toLowerCase()] = value;
+    setHeader: vi.fn((name: string, value: number | string | readonly string[]) => {
+      res.headers[name.toLowerCase()] = String(value);
       return res;
     }),
     status: vi.fn((code: number) => {
