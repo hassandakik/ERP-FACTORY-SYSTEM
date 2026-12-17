@@ -644,3 +644,15 @@ Do not merge, force-push, reset, or overwrite either side. Reconcile the feature
 - No migration payment voucher has been created.
 - No merge or deployment has occurred.
 - Live apply remains disabled.
+
+
+## 25. Owner supplied Depot 1 lease-party name
+
+Owner supplied the exact lease-party/tenant display name for the proposed MALI DEPOT 1 contract as: **Mohammad Khtoun**.
+
+The live `property_contracts` schema stores this value in `tenant_name`. A read-only search of MALI's existing customer, supplier and employee records found:
+- No exact customer or supplier match for "Mohammad Khtoun".
+- An existing employee record #104, code `MOHKHA`, named "Mohammad Khatoun".
+- The employee spelling differs from the owner-supplied lease-party spelling. Do not automatically link the employee record or change the supplied contract name based on this similarity. Confirm party identity before linking an existing party record; otherwise use the exact owner-supplied tenant display name in the rental draft.
+
+This name is owner-provided setup data, not confirmation that the contract draft mechanism or rental expense account is ready. No contract has been created or activated.
