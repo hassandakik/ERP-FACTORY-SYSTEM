@@ -114,6 +114,37 @@ describe("automatic monthly payroll journal posting", () => {
     expect(afterReplay.rows[0]).toEqual({ current_balance: "1250.00", total_deposits: "1250.00" });
   });
 
+  it("aborts if a skipped employee receives a salary after the calculation snapshot", async () => {
+    const unpaidEmployee = await pool.query<{ id: number }>(
+      `INSERT INTO employees
+         (company_id, code, first_name, last_name, join_date, employee_type, monthly_salary, active, current_balance, total_deposits, total_withdrawals)
+       VALUES ($1, $2, 'Changed', 'Salary', '2025-01-01', 'Employee', '0', true, '0', '0', '0')
+       RETURNING id`,
+      [ctx.companyId, `${PREFIX.toUpperCase()}-E3`]
+    );
+    try {
+      const calculation = await calculateCompanyMonthlyPayroll(ctx.companyId, "2026-09");
+      expect(calculation.skipped).toMatchObject([{ employeeId: unpaidEmployee.rows[0].id, reason: "NO_SALARY_CONFIGURED" }]);
+      await pool.query(
+        "UPDATE employees SET monthly_salary = '500.00' WHERE id = $1 AND company_id = $2",
+        [unpaidEmployee.rows[0].id, ctx.companyId]
+      );
+
+      const result = await postCompanyMonthlyPayroll(calculation);
+      expect(result.status).toBe("failed");
+      expect(result.error).toContain("Salary was added or changed for skipped employee");
+
+      const postingRequests = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM accounting_posting_requests
+          WHERE company_id = $1 AND source_type = 'automatic-monthly-payroll' AND source_id = '2026-09'`,
+        [ctx.companyId]
+      );
+      expect(postingRequests.rows[0].count).toBe("0");
+    } finally {
+      await pool.query("DELETE FROM employees WHERE id = $1 AND company_id = $2", [unpaidEmployee.rows[0].id, ctx.companyId]);
+    }
+  });
+
   it("posts salaried employees while skipping an employee with no salary and leaving their balance untouched", async () => {
     const unpaidEmployee = await pool.query<{ id: number }>(
       `INSERT INTO employees
