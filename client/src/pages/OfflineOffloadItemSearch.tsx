@@ -3,6 +3,7 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Input } from "@/components/ui/input";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 
 type Row = {
   itemName: string;
@@ -28,7 +29,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/offload-item-search" ||
+      url.pathname !== API.offloads.itemSearch.path ||
       url.hash ||
       [...url.searchParams.keys()].some((key) => key !== "q") ||
       url.searchParams.getAll("q").length !== 1

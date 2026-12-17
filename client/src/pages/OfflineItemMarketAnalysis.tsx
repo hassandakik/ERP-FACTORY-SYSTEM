@@ -1,6 +1,7 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
 
 type Row = {
   companyId: number;
@@ -22,14 +23,14 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
-      read.variants.length ||
-      !read.page.startsWith("/item-market-analysis")
+      savedReadHasVariants(read) ||
+      !read.page?.startsWith("/item-market-analysis")
     )
       return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/reports/item-market-analysis" ||
+      url.pathname !== API.reports.itemMarketAnalysis.path ||
       url.hash ||
       url.searchParams.getAll("companyIds").length !== 1 ||
       url.searchParams.get("companyIds") !== String(companyId)

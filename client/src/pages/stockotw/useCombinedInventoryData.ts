@@ -14,7 +14,6 @@ import type {
   ViewMode,
 } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
-import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { idKey, nameKey, addContainerItems, isContainerDetailComplete, addInHandToRow } from "./addContainerItems";
@@ -33,7 +32,7 @@ export function useCombinedInventoryData() {
   // Capture the complete, quantity-only snapshot for the disconnected workspace.
   // Wait for the company session to be verified before requesting it.
   useQuery({
-    queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
+    queryKey: [API.offlineReports.combinedInventory.path, selectedCompany?.id],
     enabled: OFFLINE_PAGE_READS_ENABLED && scopeReady,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -49,7 +48,7 @@ export function useCombinedInventoryData() {
 
   const containerDetailsQueries = useQueries({
     queries: otwContainers.map((container) => ({
-      queryKey: [`/api/containers/${container.id}`, selectedCompany?.id, selectedCompany?.role],
+      queryKey: [`${API.containers.list.path}/${container.id}`, selectedCompany?.id, selectedCompany?.role],
       enabled: scopeReady && !!container.id,
     })),
   });

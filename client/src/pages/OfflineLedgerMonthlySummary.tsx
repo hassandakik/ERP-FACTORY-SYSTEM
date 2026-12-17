@@ -1,6 +1,7 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Month = { month: number; monthName: string; debit: number; credit: number; closingBalance: number };
 type SavedSummary = {
@@ -37,7 +38,7 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== `/api/reports/ledger-monthly-summary/${accountId}` || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` || url.hash)
       return null;
     if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
     if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)

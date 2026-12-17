@@ -3,6 +3,7 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { getOfflineBackgroundTransport } from "@/lib/offline/offlineBackgroundTransport";
 import { useOfflineReviewDraft } from "./useOfflineReviewDraft";
+import { API } from "@/lib/api/endpoints";
 
 const offloadDraft = z.strictObject({
   locationId: z.number().int().positive().nullable(),
@@ -34,7 +35,7 @@ export function useOffloadReviewDraft(options: {
       const scope = captureCompanyReadSnapshot();
       const transport = getOfflineBackgroundTransport();
       if (!transport || isKnownOffline() || !scope.companyId) throw new Error("Reconnect and verify the container before posting.");
-      const response = await transport(`/api/containers/${containerId}`, {
+      const response = await transport(`${API.containers.list.path}/${containerId}`, {
         credentials: "include", cache: "no-store", redirect: "error", signal: AbortSignal.timeout?.(15000),
       });
       if (!response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")) {

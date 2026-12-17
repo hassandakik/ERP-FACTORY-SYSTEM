@@ -1,6 +1,13 @@
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Row = Record<string, unknown>;
+type ComparisonItem = {
+  name: string;
+  group: string;
+  values: Map<string, { qty: number; sales: number; profit: number }>;
+};
 
 export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedStockQueryRead[]; now: number }) {
   const saved = reads
@@ -8,7 +15,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       try {
         if (
           read.expiresAt <= now ||
-          new URL(read.label, "https://offline.invalid").pathname !== "/api/dashboard/sales-report-comparison"
+          new URL(read.label, "https://offline.invalid").pathname !== API.dashboard.salesReportComparison.path
         )
           return null;
         const value = JSON.parse(read.body) as Row;
@@ -24,10 +31,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
   const companies = saved.companies as Row[];
   const rows = saved.rows as Row[];
   const codes = saved.companyCodes as string[];
-  const byItem = new Map<
-    string,
-    { name: string; group: string; values: Map<string, { qty: number; sales: number; profit: number }> }
-  >();
+  const byItem = new Map<string, ComparisonItem>();
   for (const row of rows) {
     const key = String(row.stockItemCode || row.stockItemName);
     const item = byItem.get(key) ?? {
@@ -44,6 +48,33 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
   }
   const money = (value: number) =>
     new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+  const columns: ReadonlyArray<DataTableColumnInput<[string, ComparisonItem]>> = [
+    {
+      id: "item",
+      header: "Item",
+      phone: "title",
+      cell: ([, item]) => (
+        <>
+          {item.name}
+          <span className="block text-xs text-muted-foreground">{item.group}</span>
+        </>
+      ),
+    },
+    ...codes.map((code): DataTableColumnInput<[string, ComparisonItem]> => ({
+      id: `company-${code}`,
+      header: `${code} sales / profit`,
+      align: "end",
+      cell: ([, item]) => {
+        const value = item.values.get(code);
+        return (
+          <>
+            {money(value?.sales ?? 0)} / {money(value?.profit ?? 0)}
+            <span className="block text-xs text-muted-foreground">Qty {value?.qty ?? 0}</span>
+          </>
+        );
+      },
+    })),
+  ];
   return (
     <section className="space-y-4 p-4 md:p-6" aria-labelledby="offline-sales-comparison-heading">
       <h2 id="offline-sales-comparison-heading" className="text-xl font-semibold">
@@ -53,39 +84,13 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
         {companies.map((company) => String(company.name)).join(" · ")} · {String(saved.startDate)} to{" "}
         {String(saved.endDate)} · captured {new Date(String(saved.capturedAt)).toLocaleString()}
       </p>
-      <div className="overflow-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <th className="p-2 text-left">Item</th>
-              {codes.map((code) => (
-                <th key={code} className="p-2 text-right">
-                  {code} sales / profit
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {[...byItem.entries()].map(([key, item]) => (
-              <tr key={key} className="border-t">
-                <td className="p-2">
-                  {item.name}
-                  <span className="block text-xs text-muted-foreground">{item.group}</span>
-                </td>
-                {codes.map((code) => {
-                  const value = item.values.get(code);
-                  return (
-                    <td key={code} className="p-2 text-right">
-                      {money(value?.sales ?? 0)} / {money(value?.profit ?? 0)}
-                      <span className="block text-xs text-muted-foreground">Qty {value?.qty ?? 0}</span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        rows={[...byItem.entries()]}
+        rowKey={([key]) => key}
+        scrollLabel="Saved sales comparison"
+        wrapperClassName="rounded-md border"
+      />
       <p className="text-xs text-muted-foreground">
         One exact multi-company capture. Reconnect to refresh access or change companies, dates, or filters.
       </p>

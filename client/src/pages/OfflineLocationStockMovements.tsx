@@ -1,6 +1,7 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Route = { locationId: number; stockItemId: number; year: number; month: number };
 type Movement = {
@@ -53,7 +54,7 @@ function parseSaved(read: SavedStockQueryRead, route: Route, now: number): Saved
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    const apiPath = `/api/locations/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`;
+    const apiPath = `${API.locations.list.path}/${route.locationId}/stock-items/${route.stockItemId}/vouchers/${route.year}/${route.month}`;
     if (url.origin !== "https://offline.invalid" || url.pathname !== apiPath || url.hash) return null;
     if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
     const startDate = url.searchParams.get("startDate"),

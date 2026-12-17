@@ -1,6 +1,7 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
 
 type Metrics = {
   openingStockQty: number;
@@ -25,17 +26,29 @@ const validMetrics = (row: Record<string, unknown>) =>
     "costProfit",
   ].every((key) => numeric(row[key]));
 
+function isMetrics(value: unknown): value is Metrics {
+  return (
+    !!value && typeof value === "object" && !Array.isArray(value) && validMetrics(value as Record<string, unknown>)
+  );
+}
+
+function isRow(value: unknown): value is Row {
+  if (!isMetrics(value)) return false;
+  const row: Record<string, unknown> = value;
+  return typeof row.periodKey === "string" && typeof row.periodStart === "string" && typeof row.periodEnd === "string";
+}
+
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
-      read.variants.length ||
-      !read.page.startsWith("/stock-in-sales-report")
+      savedReadHasVariants(read) ||
+      !read.page?.startsWith("/stock-in-sales-report")
     )
       return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.reports.stockInSales.path || url.hash)
       return null;
     const allowed = new Set([
       "startDate",
@@ -66,23 +79,14 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
       typeof value.summary !== "object"
     )
       return null;
-    const rows = value.rows as Array<Record<string, unknown>>;
-    if (
-      !validMetrics(value.summary as Record<string, unknown>) ||
-      !rows.every(
-        (row) =>
-          typeof row.periodKey === "string" &&
-          typeof row.periodStart === "string" &&
-          typeof row.periodEnd === "string" &&
-          validMetrics(row)
-      )
-    )
-      return null;
+    const rows: unknown[] = value.rows;
+    const summary: unknown = value.summary;
+    if (!isMetrics(summary) || !rows.every(isRow)) return null;
     return {
       cachedAt: read.cachedAt,
       filters: `${start || "beginning"} to ${end || "present"} · ${grouping}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}${url.searchParams.get("stockGroupIds") ? ` · groups ${url.searchParams.get("stockGroupIds")}` : ""}${url.searchParams.get("search") ? ` · search ${url.searchParams.get("search")}` : ""}`,
-      rows: rows as unknown as Row[],
-      summary: value.summary as unknown as Metrics,
+      rows,
+      summary,
     };
   } catch {
     return null;

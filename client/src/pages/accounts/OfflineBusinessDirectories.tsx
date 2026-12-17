@@ -3,6 +3,7 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedBusinessDirectory, type SafeDirectoryRow } from "./savedBusinessDirectories";
 import { parseSavedAccountBalances, parseSavedPartyBalances, type SafeBalanceRow } from "./savedBalanceDirectories";
+import { API } from "@/lib/api/endpoints";
 
 const formatAmount = (value: number) =>
   value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -103,7 +104,7 @@ export function OfflineAccountsDirectory({
     .filter((value): value is NonNullable<ReturnType<typeof parseSavedAccountBalances>> => value !== null)
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   const saved = reads
-    .map((r) => parseSavedBusinessDirectory(r, now, "/api/ledger-accounts", "/accounts"))
+    .map((r) => parseSavedBusinessDirectory(r, now, API.ledgerAccounts.list.path, "/accounts"))
     .filter((r) => r !== null)
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
@@ -132,12 +133,12 @@ export function OfflinePartiesDirectory({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
-  const balance = (label: "/api/offline-reports/supplier-balances" | "/api/offline-reports/customer-balances") =>
+  const balance = (label: typeof API.offlineReports.supplierBalances.path | typeof API.offlineReports.customerBalances.path) =>
     reads
       .map((read) => parseSavedPartyBalances(read, now, companyId, label))
       .filter((value): value is NonNullable<ReturnType<typeof parseSavedPartyBalances>> => value !== null)
       .sort((a, b) => b.cachedAt - a.cachedAt)[0];
-  const latest = (label: "/api/suppliers" | "/api/customers") =>
+  const latest = (label: typeof API.suppliers.list.path | typeof API.customers.list.path) =>
     reads
       .map((r) => parseSavedBusinessDirectory(r, now, label, "/parties"))
       .filter((r) => r !== null)
@@ -151,15 +152,15 @@ export function OfflinePartiesDirectory({
         Saved party balances · read only. Contacts, tax IDs, payment terms, statements, orders, exports, and edits
         require a connection.
       </p>
-      {balance("/api/offline-reports/supplier-balances") ? (
-        <BalanceDirectory companyId={companyId} title="Suppliers" saved={balance("/api/offline-reports/supplier-balances")} />
+      {balance(API.offlineReports.supplierBalances.path) ? (
+        <BalanceDirectory companyId={companyId} title="Suppliers" saved={balance(API.offlineReports.supplierBalances.path)} />
       ) : (
-        <Directory companyId={companyId} title="Suppliers" saved={latest("/api/suppliers")} />
+        <Directory companyId={companyId} title="Suppliers" saved={latest(API.suppliers.list.path)} />
       )}
-      {balance("/api/offline-reports/customer-balances") ? (
-        <BalanceDirectory companyId={companyId} title="Customers" saved={balance("/api/offline-reports/customer-balances")} />
+      {balance(API.offlineReports.customerBalances.path) ? (
+        <BalanceDirectory companyId={companyId} title="Customers" saved={balance(API.offlineReports.customerBalances.path)} />
       ) : (
-        <Directory companyId={companyId} title="Customers" saved={latest("/api/customers")} />
+        <Directory companyId={companyId} title="Customers" saved={latest(API.customers.list.path)} />
       )}
     </section>
   );

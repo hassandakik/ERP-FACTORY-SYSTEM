@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 
 type Row = {
   voucherType: "Sales" | "Stock Transfer" | "StockTransfer" | "Transfer";
@@ -31,7 +32,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/vouchers" ||
+      url.pathname !== API.vouchers.root.path ||
       url.hash ||
       [...url.searchParams.keys()].some((key) => !["startDate", "endDate", "locationId"].includes(key)) ||
       url.searchParams.getAll("startDate").length !== 1 ||

@@ -1,3 +1,5 @@
+import { API } from "@/lib/api/endpoints";
+
 export interface StockQueryItem {
   id: number;
   code: string;
@@ -12,6 +14,11 @@ export interface SavedStockQueryRead {
   cachedAt: number;
   expiresAt: number;
   variants?: unknown;
+}
+
+/** True unless the saved page read carries an empty variant list (exact, unfiltered capture). */
+export function savedReadHasVariants(read: SavedStockQueryRead): boolean {
+  return !Array.isArray(read.variants) || read.variants.length > 0;
 }
 
 export function isOfflineStockQueryRoute(path: string, search: string): boolean {
@@ -40,7 +47,7 @@ export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/stock-query/directory" || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockQuery.directory.path || url.hash)
       return null;
     const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
     for (const key of url.searchParams.keys()) {

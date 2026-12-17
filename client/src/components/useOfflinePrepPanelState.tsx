@@ -1,5 +1,6 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
 import { getErrorDetails } from "@shared/errorUtils";
+import { defined } from "@shared/defined";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Shield, WifiOff, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -127,11 +128,26 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
-        await prepareSelectedDaybookPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedInventoryPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedStockItemPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedSalesDetailPages(getVerifiedOfflineReadScope()!, controller.signal);
-        await prepareSelectedSingleCaptures(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedDaybookPages(
+          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
+          controller.signal
+        );
+        await prepareSelectedInventoryPages(
+          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
+          controller.signal
+        );
+        await prepareSelectedStockItemPages(
+          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
+          controller.signal
+        );
+        await prepareSelectedSalesDetailPages(
+          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
+          controller.signal
+        );
+        await prepareSelectedSingleCaptures(
+          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
+          controller.signal
+        );
         if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {

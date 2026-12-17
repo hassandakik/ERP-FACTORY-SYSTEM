@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 export interface SavedStockItem {
   id: number;
@@ -38,7 +39,7 @@ export function parseSavedStockItems(read: SavedStockQueryRead, now: number) {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/stock-items" || url.hash) return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.stockItems.list.path || url.hash) return null;
     for (const key of url.searchParams.keys()) {
       if (!["page", "pageSize", "search", "active"].includes(key) || url.searchParams.getAll(key).length !== 1) return null;
     }

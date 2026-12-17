@@ -1,6 +1,7 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 
 type Row = {
   stockItemId: number;
@@ -12,13 +13,26 @@ type Row = {
 };
 type Saved = { locationId: number; fromDate: string; toDate: string; rows: Row[]; cachedAt: number };
 
+function isRow(value: unknown): value is Row {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(row.stockItemId) &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    typeof row.stockGroupName === "string" &&
+    (row.sellingPrice === null || typeof row.sellingPrice === "string") &&
+    typeof row.quantity === "string"
+  );
+}
+
 function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
+    if (read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
+    if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
       return null;
-    if (!["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page)) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/price-list" || url.hash) return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.pos.priceList.path || url.hash) return null;
     const locationId = Number(url.searchParams.get("locationId"));
     if (!Number.isSafeInteger(locationId) || locationId <= 0 || url.searchParams.getAll("locationId").length !== 1)
       return null;
@@ -34,20 +48,9 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
       return null;
     const value: unknown = JSON.parse(read.body);
     if (!Array.isArray(value) || value.length > 100_000) return null;
-    const rows = value as Array<Record<string, unknown>>;
-    if (
-      !rows.every(
-        (row) =>
-          Number.isSafeInteger(row.stockItemId) &&
-          typeof row.code === "string" &&
-          typeof row.name === "string" &&
-          typeof row.stockGroupName === "string" &&
-          (row.sellingPrice === null || typeof row.sellingPrice === "string") &&
-          typeof row.quantity === "string"
-      )
-    )
-      return null;
-    return { locationId, fromDate, toDate, rows: rows as unknown as Row[], cachedAt: read.cachedAt };
+    const rows: unknown[] = value;
+    if (!rows.every(isRow)) return null;
+    return { locationId, fromDate, toDate, rows, cachedAt: read.cachedAt };
   } catch {
     return null;
   }

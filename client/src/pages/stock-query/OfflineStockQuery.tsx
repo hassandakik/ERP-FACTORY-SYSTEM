@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
-import { StockQueryResults } from "./StockQueryResults";
+import { StockQueryResults } from "@/pages/StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
+
+type SavedStockQueryPage = NonNullable<ReturnType<typeof parseSavedStockQuery>>;
 
 /** Read-only Stock Query at its ordinary URL, with no live session or data requests. */
 export function OfflineStockQuery({
@@ -18,7 +20,10 @@ export function OfflineStockQuery({
   const [page, setPage] = useState(1);
   const pages = reads
     .map((read) => parseSavedStockQuery(read, now))
-    .filter((read) => read !== null && read.search === query && read.headerFilters === "" && read.pageSize === 100)
+    .filter(
+      (read): read is SavedStockQueryPage =>
+        read !== null && read.search === query && read.headerFilters === "" && read.pageSize === 100
+    )
     .sort((a, b) => b.cachedAt - a.cachedAt);
   const current = pages.find((read) => read.page === page);
 

@@ -134,7 +134,7 @@ export function useOffloadSubmission(
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
         if (!canQueueOffload || !locationId || !receivingFingerprint) throw new Error("This receipt needs live verification. Save a draft instead.");
-        return captureOfflineWriteForSignedInUser(user, "POST", "/api/offline/queue/container-offload", {
+        return captureOfflineWriteForSignedInUser(user, "POST", API.offlineQueue.containerOffload.path, {
           containerId, locationId, offloadDate, receivingFingerprint,
           duties: duties.trim() || "0", dutiesAccountId: Number(duties) > 0 ? Number(dutiesAccountId) : null,
           transportFees: transportFees.trim() || "0", transportAccountId: Number(transportFees) > 0 ? Number(transportAccountId) : null,

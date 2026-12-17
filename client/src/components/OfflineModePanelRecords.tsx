@@ -18,6 +18,8 @@ import { browserText } from "@/lib/offline/browserTransactionMessages";
 import { isVerifiedOfflineReadVaultUnlocked } from "@/lib/offline/offlineReadCache";
 import { OfflineTransactionDetails } from "./OfflineTransactionDetails";
 import { statusPillClass } from "@/lib/statusColors";
+import { confirmAction } from "@/components/ConfirmHost";
+import { voidAsync } from "@/lib/voidAsync";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
   "saved-locally": "offlineMode.savedLocally",
@@ -82,12 +84,19 @@ function OfflineRecordActions({
     ? code === "OFFLINE_DISCARD_PENDING" ||
       (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
     : status === "failed" || record.state === "saved";
-  const confirm = (action: "approve" | "discard") =>
-    window.confirm(browserText(action) + " · " + record.id.slice(0, 8));
+  const confirmed = (action: "approve" | "discard") =>
+    confirmAction({
+      title: browserText(action) + " · " + record.id.slice(0, 8),
+      tone: action === "discard" ? "destructive" : "default",
+    });
   const run = (task: () => Promise<unknown>) => void act(async () => {
     if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
     await task();
   });
+  const runConfirmed = (action: "approve" | "discard", task: () => Promise<unknown>) =>
+    voidAsync(async () => {
+      if (await confirmed(action)) run(task);
+    });
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       {retry && <Button size="sm" variant="ghost" disabled={busy}
@@ -96,13 +105,13 @@ function OfflineRecordActions({
       </Button>}
       {record.state === "conflict" && record.conflictOverridable && reviewer && (
         <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => confirm("approve") && run(() => approveBrowserOperation(actor, record.id, record))}
+          onClick={runConfirmed("approve", () => approveBrowserOperation(actor, record.id, record))}
           data-testid="offline-mode-approve">
           {t("offlineMode.approve")}
         </Button>
       )}
       {discard && <Button size="sm" variant="ghost" disabled={busy} data-testid="offline-mode-discard"
-        onClick={() => confirm("discard") && run(async () => {
+        onClick={runConfirmed("discard", async () => {
           const result = await discardBrowserOperation(actor, record.id, undefined, record);
           if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
           if (result === "already-applied") setNotice(browserText("posted"));
