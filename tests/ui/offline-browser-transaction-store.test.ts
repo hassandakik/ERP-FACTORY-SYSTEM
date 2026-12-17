@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { defined } from "@shared/defined";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserDeviceKey, BrowserOperationRecord } from "../../client/src/lib/db";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   browserDeviceKey,
   editBrowserOperation,
@@ -11,61 +10,12 @@ import {
   saveBrowserOperation,
   updateBrowserOperation,
 } from "../../client/src/lib/offline/browserOutbox";
+import { installMemoryOfflineDb, type MemoryOfflineDb } from "./offline/memoryOfflineDb";
 
-// Serialize read/write transactions as IndexedDB does. WebCrypto remains real,
-// so concurrent calls still interleave before an append or revision check.
-const store = vi.hoisted(() => ({
-  rows: new Map<string, BrowserOperationRecord>(),
-  keys: new Map<string, BrowserDeviceKey>(),
-  tail: Promise.resolve(),
-  writing: false,
-}));
-vi.mock("../../client/src/lib/db", () => {
-  function table<T extends { id: string }>(map: Map<string, T>) {
-    return {
-      get: async (id: string) => structuredClone(map.get(id)),
-      put: async (value: T) => {
-        map.set(value.id, structuredClone(value));
-      },
-      add: async (value: T) => {
-        if (map.has(value.id)) throw new Error("ConstraintError");
-        map.set(value.id, structuredClone(value));
-      },
-    };
-  }
-  return {
-    db: {
-      browserDeviceKeys: table(store.keys),
-      browserOperations: {
-        ...table(store.rows),
-        where: () => ({
-          equals: ([companyId, userId]: [number, string]) => ({
-            toArray: async () =>
-              structuredClone(
-                [...store.rows.values()].filter((row) => row.companyId === companyId && row.userId === userId)
-              ),
-          }),
-        }),
-      },
-      transaction: (...args: unknown[]) => {
-        const execute = args.at(-1) as () => Promise<unknown>;
-        const next = store.tail.then(async () => {
-          store.writing = true;
-          try {
-            return await execute();
-          } finally {
-            store.writing = false;
-          }
-        });
-        store.tail = next.then(
-          () => undefined,
-          () => undefined
-        );
-        return next;
-      },
-    },
-  };
-});
+// The real browser outbox runs on in-memory IndexedDB tables: transactions are
+// serialized as IndexedDB does and WebCrypto remains real, so concurrent calls
+// still interleave before an append or revision check.
+let store: MemoryOfflineDb;
 
 const actor = { companyId: 7, userId: "u-1" };
 const kind = "stock.quick-adjust.v1";
@@ -78,8 +28,7 @@ const sale = () => ({
 });
 
 beforeEach(() => {
-  store.rows.clear();
-  store.keys.clear();
+  store = installMemoryOfflineDb();
 });
 
 describe("Offline transaction storage", () => {
@@ -98,7 +47,7 @@ describe("Offline transaction storage", () => {
     );
     expect(pair.filter(({ duplicate }) => !duplicate)).toHaveLength(1);
     expect(pair[0].record.id).toBe(pair[1].record.id);
-    expect(store.rows.size).toBe(1);
+    expect(store.browserOperations.rows.size).toBe(1);
     const row = pair[0].record;
     expect(JSON.stringify(row)).not.toMatch(/324\.75|confidential/);
     const device = await browserDeviceKey(actor);
@@ -165,12 +114,24 @@ describe("Offline transaction storage", () => {
     );
     expect(await updateBrowserOperation(actor, record.id, { state: "sending" }, record)).toBeNull();
     const lease = await updateBrowserOperation(actor, record.id, { state: "sending" }, edited);
-    const pending = await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(lease, "lease"));
+    const pending = await updateBrowserOperation(
+      actor,
+      record.id,
+      { state: "pending" },
+      defined(lease, "the sending lease")
+    );
     await expect(editBrowserOperation(actor, record.id, adjustment)).rejects.toThrow("OFFLINE_RECORD_ALREADY_SENT");
-    expect(await updateBrowserOperation(actor, record.id, { state: "synced" }, defined(lease, "lease"))).toBeNull();
-    const finished = await updateBrowserOperation(actor, record.id, { state: "synced" }, defined(pending, "pending"));
     expect(
-      await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(finished, "finished"))
+      await updateBrowserOperation(actor, record.id, { state: "synced" }, defined(lease, "the sending lease"))
+    ).toBeNull();
+    const finished = await updateBrowserOperation(
+      actor,
+      record.id,
+      { state: "synced" },
+      defined(pending, "the pending record")
+    );
+    expect(
+      await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(finished, "the synced record"))
     ).toBeNull();
     expect((await getBrowserOperation(actor, record.id))?.state).toBe("synced");
   });
@@ -191,7 +152,7 @@ describe("Offline transaction storage", () => {
     await expect(saveBrowserOperation({ ...actor, companyId: 8 }, "pos.sale.v1", input)).rejects.toThrow(
       "OFFLINE_BROWSER_DIVERGENT_REPLAY"
     );
-    expect(store.rows.size).toBe(1);
+    expect(store.browserOperations.rows.size).toBe(1);
   });
 
   it("keeps v1 records readable for recovery but refuses automatic delivery or editing", async () => {
@@ -208,7 +169,7 @@ describe("Offline transaction storage", () => {
       sealed: Buffer.from(cipher).toString("base64"),
       inputHash: Buffer.from(hash).toString("base64"),
     };
-    store.rows.set(record.id, legacy);
+    store.browserOperations.rows.set(record.id, legacy);
     expect(await openBrowserOperation(actor, legacy)).toEqual(adjustment);
     await expect(openBrowserOperation(actor, legacy, { forDelivery: true })).rejects.toThrow("OFFLINE_RECORD_LEGACY");
     await expect(editBrowserOperation(actor, record.id, adjustment)).rejects.toThrow("OFFLINE_RECORD_ALREADY_SENT");

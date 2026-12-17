@@ -42,6 +42,7 @@ import {
 import { isOfflineStockQueryRoute } from "@/pages/stock-query/savedStockQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatDateTime } from "@/lib/format";
 export function OfflineSavedWorkspace() {
   const {
     generation,
@@ -129,7 +130,7 @@ export function OfflineSavedWorkspace() {
           >
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
-                Company {ticket.companyId} · {new Date(ticket.verifiedAt).toLocaleString()}
+                Company {ticket.companyId} · {formatDateTime(ticket.verifiedAt)}
               </option>
             ))}
           </select>
@@ -148,7 +149,7 @@ export function OfflineSavedWorkspace() {
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
+          <p>Available until {formatDateTime(workspace.expiresAt)}</p>
           <Button
             variant="outline"
             onClick={() => {

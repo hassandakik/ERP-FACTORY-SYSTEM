@@ -3,6 +3,7 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { formatDateTime } from "@/lib/format";
 interface Props {
   companyId: number;
   reads: SavedStockQueryRead[];
@@ -44,7 +45,7 @@ export function OfflineSavedRecords({ companyId, reads, index, setIndex, search,
           </option>
         ))}
       </select>
-      {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
+      {read && <p>Saved at {formatDateTime(read.cachedAt)}</p>}
       {rows.length > 0 && (
         <>
           <Input

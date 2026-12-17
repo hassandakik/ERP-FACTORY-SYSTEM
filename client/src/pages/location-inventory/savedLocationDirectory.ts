@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export interface SavedInventoryLocation {
   id: number;
@@ -62,7 +63,7 @@ function projectLocation(value: unknown): SavedInventoryLocation | null {
 export function parseSavedLocationDirectory(read: SavedStockQueryRead, now: number) {
   if (
     read.page !== "/inventory" ||
-    read.label !== "/api/locations" ||
+    read.label !== offlineApi.locations ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants) ||
@@ -128,7 +129,7 @@ export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, 
   }
   if (
     read.page !== "/inventory" ||
-    url.pathname !== "/api/inventory" ||
+    url.pathname !== offlineApi.inventory ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants)

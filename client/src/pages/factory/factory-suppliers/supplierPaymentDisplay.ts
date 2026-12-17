@@ -1,3 +1,5 @@
+import { formatMoney } from "@/lib/format";
+
 interface VoucherPayment {
   id: number;
   transactionCurrency?: string | null;
@@ -43,13 +45,11 @@ export function paymentDisplay(
   const rate = rates.get(currency);
   const digits = rate && rate < 0.001 ? 8 : 4;
   const quote = rate
-    ? new Intl.NumberFormat("en-US", {
-        style: "currency",
+    ? formatMoney(Number(rate.toFixed(digits)), {
         currency: "USD",
-        useGrouping: false,
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
-      }).format(Number(rate.toFixed(digits))) +
+      }) +
       "/" +
       currency
     : `unavailable (${currency})`;

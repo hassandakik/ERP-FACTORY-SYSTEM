@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Group = {
   dateKey: string;
@@ -28,8 +30,7 @@ type Saved = {
 };
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const amount = (value: number) =>
-  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function exactOne(params: URLSearchParams, key: string) {
   const values = params.getAll(key);
@@ -43,12 +44,8 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
   if (read.page !== "/sales-report" || !isCurrentDefaultRead(read, now)) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    const prepared = url.pathname === "/api/offline-reports/sales-summary";
-    if (
-      url.origin !== "https://offline.invalid" ||
-      (!prepared && url.pathname !== "/api/sales-report/summary") ||
-      url.hash
-    )
+    const prepared = url.pathname === offlineApi.offlineSalesSummary;
+    if (url.origin !== "https://offline.invalid" || (!prepared && url.pathname !== offlineApi.salesSummary) || url.hash)
       return null;
     const filters = summaryFilters(url);
     if (!filters) return null;
@@ -145,8 +142,8 @@ export function OfflineSalesSummary({
             {saved.startDate} to {saved.endDate} · {saved.grouping} grouping
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. One authoritative response; no dates, filters, pages,
-            or snapshots are combined.
+            Saved at {formatDateTime(saved.cachedAt)}. One authoritative response; no dates, filters, pages, or
+            snapshots are combined.
           </p>
           <p>
             Total sales: {amount(saved.totals.totalSales)} · Cost: {amount(saved.totals.totalCost)} · Profit:{" "}

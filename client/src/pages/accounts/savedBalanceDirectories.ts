@@ -1,3 +1,4 @@
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
@@ -21,11 +22,7 @@ function side(value: unknown, rawBalance: unknown): "Dr" | "Cr" | null {
 }
 
 export function parseSavedAccountBalances(read: SavedStockQueryRead, now: number, companyId: number) {
-  if (
-    read.page !== "/accounts" ||
-    read.label !== "/api/offline-reports/account-balances" ||
-    !isCurrentDefaultRead(read, now)
-  )
+  if (read.page !== "/accounts" || read.label !== offlineApi.offlineAccountBalances || !isCurrentDefaultRead(read, now))
     return null;
   try {
     const payload: unknown = JSON.parse(read.body);
@@ -72,7 +69,7 @@ export function parseSavedPartyBalances(
   read: SavedStockQueryRead,
   now: number,
   companyId: number,
-  label: "/api/offline-reports/customer-balances" | "/api/offline-reports/supplier-balances"
+  label: typeof offlineApi.offlineCustomerBalances | typeof offlineApi.offlineSupplierBalances
 ) {
   if (read.page !== "/parties" || read.label !== label || !isCurrentDefaultRead(read, now)) return null;
   try {

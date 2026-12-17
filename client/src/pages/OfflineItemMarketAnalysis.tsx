@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Row = {
   companyId: number;
@@ -24,7 +26,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/reports/item-market-analysis" ||
+      url.pathname !== offlineApi.itemMarketAnalysis ||
       url.hash ||
       url.searchParams.getAll("companyIds").length !== 1 ||
       url.searchParams.get("companyIds") !== String(companyId)
@@ -88,7 +90,7 @@ export function OfflineItemMarketAnalysis({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Companies, filters, and captures are not combined.
+              Saved at {formatDateTime(capture.cachedAt)}. Companies, filters, and captures are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

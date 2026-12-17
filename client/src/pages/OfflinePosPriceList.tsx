@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Row = {
   stockItemId: number;
@@ -19,7 +21,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
     if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
       return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/price-list" || url.hash) return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.posPriceList || url.hash) return null;
     const locationId = Number(url.searchParams.get("locationId"));
     if (!Number.isSafeInteger(locationId) || locationId <= 0 || url.searchParams.getAll("locationId").length !== 1)
       return null;
@@ -83,7 +85,7 @@ export function OfflinePosPriceList({
           <section className="space-y-2" key={`${capture.locationId}:${capture.cachedAt}`}>
             <h3 className="font-medium">Location {capture.locationId}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}
+              Saved at {formatDateTime(capture.cachedAt)}
               {capture.fromDate || capture.toDate
                 ? ` · sales window ${capture.fromDate || "start"} to ${capture.toDate || "present"} (history not retained)`
                 : ""}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
 import { StockQueryResults } from "./StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
+import { formatDateTime } from "@/lib/format";
 
 /** Read-only Stock Query at its ordinary URL, with no live session or data requests. */
 export function OfflineStockQuery({
@@ -33,7 +34,7 @@ export function OfflineStockQuery({
         <p role="status">Stock Query page {page} was not saved for this company and search. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (

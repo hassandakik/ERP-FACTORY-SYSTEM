@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Metrics = {
   openingStockQty: number;
@@ -30,8 +32,7 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
-      return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.stockInSales || url.hash) return null;
     const allowed = new Set([
       "startDate",
       "endDate",
@@ -85,8 +86,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
   }
 }
 
-const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
-const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
+const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflineStockInSalesSummary({
   companyId,
@@ -117,7 +118,7 @@ export function OfflineStockInSalesSummary({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Captures and periods are not combined.
+              Saved at {formatDateTime(capture.cachedAt)}. Captures and periods are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

@@ -1,10 +1,11 @@
 import { isSnapshotRow, OfflineSnapshotError, pick, type Row } from "./offlineSnapshotFields";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 export function salesAndLedgerSnapshot(parsedUrl: URL, parsed: unknown): string | undefined {
   const path = parsedUrl.pathname;
-  if (path === "/api/sales-report/summary" || path === "/api/offline-reports/sales-summary")
+  if (path === offlineApi.salesSummary || path === offlineApi.offlineSalesSummary)
     return salesSummarySnapshot(parsed, path);
-  if (path === "/api/reports/stock-in-sales") return stockInSalesSnapshot(parsed);
-  if (path === "/api/reports/stock-in-sales/detail") return salesDetailSnapshot(parsed, parsedUrl);
+  if (path === offlineApi.stockInSales) return stockInSalesSnapshot(parsed);
+  if (path === offlineApi.stockInSalesDetail) return salesDetailSnapshot(parsed, parsedUrl);
   if (/^\/api\/reports\/ledger-vouchers\/\d+\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) return ledgerPeriodSnapshot(parsed);
   if (/^\/api\/reports\/ledger-monthly-summary\/\d+$/.test(path)) return ledgerMonthlySnapshot(parsed);
   if (/^\/api\/locations\/\d+\/stock-items\/\d+\/vouchers\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path))
@@ -17,7 +18,7 @@ function salesSummarySnapshot(parsed: unknown, path: string): string {
   const record = parsed as Row;
   if (!Array.isArray(record.groups)) throw new OfflineSnapshotError("OFFLINE_SALES_SUMMARY_GROUPS");
   return JSON.stringify({
-    ...(path === "/api/offline-reports/sales-summary"
+    ...(path === offlineApi.offlineSalesSummary
       ? {
           ...pick(record, ["basisVersion", "companyId", "capturedAt", "complete"]),
           scope:

@@ -15,6 +15,7 @@ import {
 } from "./saveVerifiedOfflineReadBatch";
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from "./secureSnapshotVault";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
+import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 
 const PREFIX = "page:v1:";
 const MAX_BODY = 2 * 1024 * 1024;
@@ -75,7 +76,7 @@ export function pageReadContext(
     const url = new URL(request?.url ?? String(input), window.location.origin);
     if (
       url.origin !== window.location.origin ||
-      !url.pathname.startsWith("/api/") ||
+      !url.pathname.startsWith(API_PATH_PREFIX) ||
       url.username ||
       url.password ||
       url.hash ||

@@ -2,6 +2,7 @@ import { pick, type Row } from "./offlineSnapshotFields";
 import { financialSnapshot } from "./financialSnapshot";
 import { inventorySnapshot } from "./inventorySnapshot";
 import { salesAndLedgerSnapshot } from "./salesAndLedgerSnapshot";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 /** Minimize sensitive business data before it is encrypted and persisted. */
 export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCompanyId?: number): string {
   const parsedUrl = new URL(url, "https://offline.invalid");
@@ -19,7 +20,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       : null;
   if (!Array.isArray(source)) return body;
   const keys =
-    path === "/api/inventory"
+    path === offlineApi.inventory
       ? [
           "inventoryId",
           "locationId",
@@ -33,13 +34,13 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
           "stockGroupName",
           "categoryName",
         ]
-      : path === "/api/locations"
+      : path === offlineApi.locations
         ? ["id", "code", "name", "city", "state", "country"]
-        : path === "/api/ledger-accounts"
+        : path === offlineApi.ledgerAccounts
           ? ["id", "code", "name", "active"]
-          : path === "/api/suppliers" || path === "/api/customers"
+          : path === offlineApi.suppliers || path === offlineApi.customers
             ? ["id", "code", "legalName", "active"]
-            : path === "/api/containers/active"
+            : path === offlineApi.containersActive
               ? ["id", "containerNumber", "status", "importDate", "eta", "itemName"]
               : null;
   if (!keys) return body;
@@ -49,9 +50,9 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   return JSON.stringify({
     ...record,
     data,
-    total: path === "/api/inventory" && Number.isSafeInteger(record.total) ? record.total : data.length,
-    page: path === "/api/inventory" && Number.isSafeInteger(record.page) ? record.page : 1,
-    pageSize: path === "/api/inventory" && Number.isSafeInteger(record.pageSize) ? record.pageSize : data.length,
-    totalPages: path === "/api/inventory" && Number.isSafeInteger(record.totalPages) ? record.totalPages : 1,
+    total: path === offlineApi.inventory && Number.isSafeInteger(record.total) ? record.total : data.length,
+    page: path === offlineApi.inventory && Number.isSafeInteger(record.page) ? record.page : 1,
+    pageSize: path === offlineApi.inventory && Number.isSafeInteger(record.pageSize) ? record.pageSize : data.length,
+    totalPages: path === offlineApi.inventory && Number.isSafeInteger(record.totalPages) ? record.totalPages : 1,
   });
 }

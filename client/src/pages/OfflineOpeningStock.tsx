@@ -1,6 +1,8 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -8,7 +10,7 @@ type Item = { id: number; code: string; name: string; uom: string; opening: Quan
 type DetailRoute = { groupId: number; requestedName: string };
 type PreparedScope = { companyId: number; locationIds: number[]; capturedAt: string; revision: string };
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const quantity = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const quantity = (value: number) => formatNumber(value, { maximumFractionDigits: 3 });
 
 export function parseOfflineOpeningStockDetailRoute(path: string, search: string): DetailRoute | null {
   const match = /^\/opening-stock\/(\d+)$/.exec(path);
@@ -70,7 +72,7 @@ function preparedScope(value: unknown, companyId: number): PreparedScope | null 
 
 function summary(read: SavedStockQueryRead, now: number, companyId: number) {
   try {
-    const value = common(read, "/opening-stock", "/api/reports/opening-stock-summary", now);
+    const value = common(read, "/opening-stock", offlineApi.openingStockSummary, now);
     if (!value || !Array.isArray(value.stockGroups) || value.stockGroups.length > 100_000) return null;
     const groups = value.stockGroups as Array<Record<string, unknown>>;
     if (
@@ -105,7 +107,7 @@ function detail(
 ) {
   try {
     const page = `/opening-stock/${route.groupId}`;
-    const api = `/api/reports/opening-stock-summary/${route.groupId}/items`;
+    const api = `${offlineApi.openingStockSummary}/${route.groupId}/items`;
     const value = common(read, page, api, now);
     const group = value?.stockGroup as Record<string, unknown> | null;
     if (
@@ -183,7 +185,7 @@ export function OfflineOpeningStockSummary({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}.
+            Saved at {formatDateTime(saved.cachedAt)}.
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}
@@ -245,8 +247,8 @@ export function OfflineOpeningStockDetail({
             {saved.group.name} ({saved.group.code})
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. Quantity-only configured opening and current counted
-            closing values; this is not a historical as-of balance.
+            Saved at {formatDateTime(saved.cachedAt)}. Quantity-only configured opening and current counted closing
+            values; this is not a historical as-of balance.
             {saved.scope
               ? ` Locations ${saved.scope.locationIds.join(", ")}; capture revision ${saved.scope.revision}.`
               : ""}{" "}

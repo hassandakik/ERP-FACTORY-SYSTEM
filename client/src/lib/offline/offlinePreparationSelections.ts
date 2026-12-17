@@ -1,5 +1,6 @@
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import type { OfflineReadRecipe } from "./offlineBackgroundCatalog";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 const BASIS = "offline-preparation-selections-v1" as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -327,7 +328,7 @@ export function plannedOfflinePreparationRecipes(actor: OfflineReadActor): Offli
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  return [{ page: "/daybook", url: `/api/daybook?${query}`, headers: [] }];
+  return [{ page: "/daybook", url: `${offlineApi.daybook}?${query}`, headers: [] }];
 }
 
 export function preparationVariantKey(actor: OfflineReadActor, recipe: OfflineReadRecipe): string {

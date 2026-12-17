@@ -1,5 +1,6 @@
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export type Spec = {
   key: string;
@@ -31,22 +32,22 @@ export function specs(actor: OfflineReadActor): Spec[][] {
   if (!selected) return [];
   const result: Spec[][] = [];
   if (selected.containers)
-    result.push([{ key: "containers", page: "/containers", url: "/api/containers/active", maxRows: 1_000 }]);
+    result.push([{ key: "containers", page: "/containers", url: offlineApi.containersActive, maxRows: 1_000 }]);
   if (selected.accounts)
-    result.push([{ key: "accounts", page: "/accounts", url: "/api/ledger-accounts", maxRows: 10_000 }]);
+    result.push([{ key: "accounts", page: "/accounts", url: offlineApi.ledgerAccounts, maxRows: 10_000 }]);
   if (selected.parties)
     result.push([
-      { key: "suppliers", page: "/parties", url: "/api/suppliers", maxRows: 10_000 },
-      { key: "customers", page: "/parties", url: "/api/customers", maxRows: 10_000 },
+      { key: "suppliers", page: "/parties", url: offlineApi.suppliers, maxRows: 10_000 },
+      { key: "customers", page: "/parties", url: offlineApi.customers, maxRows: 10_000 },
     ]);
   if (selected.posCustomers)
-    result.push([{ key: "posCustomers", page: "/pos-customers", url: "/api/pos/customers", maxRows: 100_000 }]);
+    result.push([{ key: "posCustomers", page: "/pos-customers", url: offlineApi.posCustomers, maxRows: 100_000 }]);
   if (selected.priceListLocationId)
     result.push([
       {
         key: "priceList",
         page: "/pos-price-list",
-        url: `/api/pos/price-list?locationId=${selected.priceListLocationId}`,
+        url: `${offlineApi.posPriceList}?locationId=${selected.priceListLocationId}`,
         maxRows: 100_000,
       },
     ]);
@@ -55,7 +56,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "combinedInventory",
         page: "/inventory",
-        url: "/api/offline-reports/combined-inventory",
+        url: offlineApi.offlineCombinedInventory,
         maxRows: 5_000,
         shape: "combined",
       },
@@ -65,7 +66,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "netPosition",
         page: "/net-position-details",
-        url: `/api/offline-reports/net-position-summary?currency=USD&toDate=${selected.netPositionToDate}`,
+        url: `${offlineApi.offlineNetPositionSummary}?currency=USD&toDate=${selected.netPositionToDate}`,
         maxRows: 1,
         shape: "netPosition",
       },
@@ -75,7 +76,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "netProfit",
         page: "/net-profit-report",
-        url: `/api/reports/net-profit-statement?startDate=${selected.netProfitStartDate}&endDate=${selected.netProfitEndDate}`,
+        url: `${offlineApi.netProfitStatement}?startDate=${selected.netProfitStartDate}&endDate=${selected.netProfitEndDate}`,
         maxRows: 1,
         shape: "netProfit",
       },
@@ -93,7 +94,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "supplierProfit",
         page: "/supplier-profit-reconciliation",
-        url: `/api/supplier-profit-reconciliation/report?${query}`,
+        url: `${offlineApi.supplierProfitReport}?${query}`,
         maxRows: 10_000,
         shape: "supplierProfit",
       },
@@ -111,7 +112,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "salesComparison",
         page: "/sales-report/comparison",
-        url: `/api/dashboard/sales-report-comparison?${query}`,
+        url: `${offlineApi.salesComparison}?${query}`,
         maxRows: 10_000,
         shape: "salesComparison",
       },
@@ -133,7 +134,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "salesSummary",
         page: "/sales-report",
-        url: `/api/offline-reports/sales-summary?${query}`,
+        url: `${offlineApi.offlineSalesSummary}?${query}`,
         maxRows: 10_000,
         shape: "salesSummary",
       },
@@ -148,7 +149,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "transferHistory",
         page: "/sales-tools?tab=transfers",
-        url: `/api/stock-transfers/list?${query}`,
+        url: `${offlineApi.stockTransferList}?${query}`,
         maxRows: 5_000,
         shape: "transferHistory",
       },
@@ -169,7 +170,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "stockInSales",
         page: "/stock-in-sales-report",
-        url: `/api/reports/stock-in-sales?${query}`,
+        url: `${offlineApi.stockInSales}?${query}`,
         maxRows: 10_000,
         shape: "stockInSales",
       },
@@ -188,7 +189,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "itemMarket",
         page: "/item-market-analysis",
-        url: `/api/reports/item-market-analysis?${query}`,
+        url: `${offlineApi.itemMarketAnalysis}?${query}`,
         maxRows: 10_000,
         shape: "itemMarket",
       },
@@ -202,8 +203,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "stockQueryPage",
         page: "/stock",
-        url: `/api/stock-query/directory?${query}`,
-        sourceUrl: `/api/offline-reports/stock-query-page?${query}`,
+        url: `${offlineApi.stockQueryDirectory}?${query}`,
+        sourceUrl: `${offlineApi.offlineStockQueryPage}?${query}`,
         maxRows: value.pageSize,
         shape: "stockQueryPage",
       },
@@ -215,8 +216,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "offloadSearch",
         page: "/stock",
-        url: `/api/offload-item-search?${query}`,
-        sourceUrl: `/api/offline-reports/offload-search?${query}`,
+        url: `${offlineApi.offloadItemSearch}?${query}`,
+        sourceUrl: `${offlineApi.offlineOffloadSearch}?${query}`,
         maxRows: 5_000,
         shape: "offloadSearch",
       },
@@ -232,8 +233,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "locationStockMovements",
         page: `/locations/${path}`,
-        url: `/api/locations/${path}?${normalQuery}`,
-        sourceUrl: `/api/offline-reports/location-stock-movements/${path}`,
+        url: `${offlineApi.locations}/${path}?${normalQuery}`,
+        sourceUrl: `${offlineApi.offlineLocationStockMovements}/${path}`,
         maxRows: 20_000,
         shape: "locationStockMovements",
       },
@@ -246,8 +247,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "ledgerMonthly",
         page: `/ledger-monthly/${accountId}`,
-        url: `/api/reports/ledger-monthly-summary/${accountId}?${query}`,
-        sourceUrl: `/api/offline-reports/ledger-monthly-summary/${accountId}?${query}`,
+        url: `${offlineApi.ledgerMonthlySummary}/${accountId}?${query}`,
+        sourceUrl: `${offlineApi.offlineLedgerMonthlySummary}/${accountId}?${query}`,
         maxRows: 12,
         shape: "ledgerMonthly",
       },
@@ -263,8 +264,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "ledgerPeriod",
         page: `/ledger-vouchers/${path}`,
-        url: `/api/reports/ledger-vouchers/${path}?${query}`,
-        sourceUrl: `/api/offline-reports/ledger-period-summary/${path}?${query}`,
+        url: `${offlineApi.ledgerVouchers}/${path}?${query}`,
+        sourceUrl: `${offlineApi.offlineLedgerPeriodSummary}/${path}?${query}`,
         maxRows: 1,
         shape: "ledgerPeriod",
       },
@@ -278,8 +279,8 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "posDaybook",
         page: "/pos-daybook",
-        url: `/api/vouchers?${normalQuery}`,
-        sourceUrl: `/api/offline-reports/pos-daybook?${sourceQuery}`,
+        url: `${offlineApi.vouchers}?${normalQuery}`,
+        sourceUrl: `${offlineApi.offlinePosDaybook}?${sourceQuery}`,
         maxRows: 20_000,
         shape: "posDaybook",
       },

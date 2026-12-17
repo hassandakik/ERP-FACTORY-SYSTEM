@@ -6,6 +6,7 @@ import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secure
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewDevice";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type SavedRead = SavedStockQueryRead;
 type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };
@@ -33,10 +34,10 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
   const opened = await openColdStartTicket(passphrase, ticket);
   if (!opened) return null;
   const identity = opened.identity;
-  const assignments = identity["/api/user/companies"];
+  const assignments = identity[offlineApi.userCompanies];
   const facts = parseVerifiedIdentityResponses(
-    identity["/api/auth/me"],
-    identity["/api/auth/session-company"],
+    identity[offlineApi.authMe],
+    identity[offlineApi.sessionCompany],
     assignments,
     ticket.companyId
   );
@@ -87,7 +88,7 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
       } else if (
         row.cachedAt === grant.preparedAt &&
         row.expiresAt === grant.expiresAt &&
-        !["/api/company-settings", "/api/my-erp-pages"].includes(row.url)
+        ![offlineApi.companySettings, offlineApi.myErpPages].some((url) => url === row.url)
       ) {
         reads.push({ label: row.url, body: plain, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
       }

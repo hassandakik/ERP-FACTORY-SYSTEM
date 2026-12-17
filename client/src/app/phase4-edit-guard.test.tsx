@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Form } from "@/components/ui/form";
 import { useDraftChanges } from "@/hooks/use-draft-changes";
 import { useSectionSave } from "@/hooks/use-section-save";
@@ -10,8 +10,6 @@ import { useVoucherEditGuard } from "@/pages/vouchers/useVoucherEditGuard";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { useAppNavigation } from "./useAppNavigation";
-
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 type Surface = "shared-form" | "settings" | "purchase-order" | "voucher" | "pos" | "retail";
 
@@ -68,7 +66,9 @@ function RetailEditor() {
   return (
     <>
       <input aria-label="retail" value={value} onChange={(event) => setValue(event.target.value)} />
-      <button type="button" onClick={() => setSaving(true)}>Start save</button>
+      <button type="button" onClick={() => setSaving(true)}>
+        Start save
+      </button>
     </>
   );
 }

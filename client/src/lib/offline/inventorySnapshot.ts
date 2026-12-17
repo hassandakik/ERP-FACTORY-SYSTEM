@@ -1,15 +1,16 @@
 import { isSnapshotRow, matchesSnapshotBasis, OfflineSnapshotError, pick, type Row } from "./offlineSnapshotFields";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 export function inventorySnapshot(parsedUrl: URL, parsed: unknown, activeCompanyId?: number): string | undefined {
   const path = parsedUrl.pathname;
-  if (path === "/api/offline-reports/combined-inventory")
+  if (path === offlineApi.offlineCombinedInventory)
     return combinedInventorySnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/stock-transfers/list") return stockTransfersSnapshot(parsed, parsedUrl);
-  if (path === "/api/reports/item-market-analysis") return itemMarketSnapshot(parsed, parsedUrl, activeCompanyId);
-  if (path === "/api/offload-item-search") return offloadSearchSnapshot(parsed);
-  if (path === "/api/pos/customers") return posCustomersSnapshot(parsed);
-  if (path === "/api/pos/price-list") return priceListSnapshot(parsed);
-  if (path === "/api/vouchers") return posDaybookSnapshot(parsed);
-  if (path === "/api/reports/opening-stock-summary") return openingStockSnapshot(parsed, activeCompanyId);
+  if (path === offlineApi.stockTransferList) return stockTransfersSnapshot(parsed, parsedUrl);
+  if (path === offlineApi.itemMarketAnalysis) return itemMarketSnapshot(parsed, parsedUrl, activeCompanyId);
+  if (path === offlineApi.offloadItemSearch) return offloadSearchSnapshot(parsed);
+  if (path === offlineApi.posCustomers) return posCustomersSnapshot(parsed);
+  if (path === offlineApi.posPriceList) return priceListSnapshot(parsed);
+  if (path === offlineApi.vouchers) return posDaybookSnapshot(parsed);
+  if (path === offlineApi.openingStockSummary) return openingStockSnapshot(parsed, activeCompanyId);
   if (/^\/api\/reports\/opening-stock-summary\/\d+\/items$/.test(path))
     return openingStockItemsSnapshot(parsed, activeCompanyId);
   return undefined;

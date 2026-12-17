@@ -12,6 +12,7 @@ import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
 import { specs, type Spec } from "./offlineCaptureSpecs";
 import { assertCompleteCapture } from "./validateOfflineCapture";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type OpeningStockQuantity = { quantity: number };
 type OpeningStockItem = {
@@ -125,10 +126,10 @@ async function prepareOpeningStock(
   const selectedLocationIds = [...selected].sort((a, b) => a - b);
   const query = new URLSearchParams();
   if (selectedLocationIds.length) query.set("locationIds", selectedLocationIds.join(","));
-  const sourceUrl = `/api/offline-reports/opening-stock${query.size ? `?${query}` : ""}`;
+  const sourceUrl = `${offlineApi.offlineOpeningStock}${query.size ? `?${query}` : ""}`;
   const transport = getOfflineBackgroundTransport();
   if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
-  const summaryContext = pageReadContext("/api/reports/opening-stock-summary", { signal }, company, "/opening-stock");
+  const summaryContext = pageReadContext(offlineApi.openingStockSummary, { signal }, company, "/opening-stock");
   if (!summaryContext) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
   const source = await transport(sourceUrl, {
     credentials: "include",
@@ -165,7 +166,7 @@ async function prepareOpeningStock(
     },
   ];
   for (const group of capture.groups) {
-    const url = `/api/reports/opening-stock-summary/${group.id}/items`;
+    const url = `${offlineApi.openingStockSummary}/${group.id}/items`;
     const context = pageReadContext(url, { signal }, company, `/opening-stock/${group.id}`);
     if (!context) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
     publication.push({
@@ -233,7 +234,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
   const ready: string[] = [];
   const openingSelection = loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds;
   if (openingSelection !== null && openingSelection !== undefined) {
-    const context = pageReadContext("/api/reports/opening-stock-summary", undefined, company, "/opening-stock");
+    const context = pageReadContext(offlineApi.openingStockSummary, undefined, company, "/opening-stock");
     const response = context ? await readPageResponse(context) : null;
     if (response) {
       try {
@@ -245,7 +246,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
           for (const group of groups) {
             const id = Number(group.id);
             const detailContext = pageReadContext(
-              `/api/reports/opening-stock-summary/${id}/items`,
+              `${offlineApi.openingStockSummary}/${id}/items`,
               undefined,
               company,
               `/opening-stock/${id}`

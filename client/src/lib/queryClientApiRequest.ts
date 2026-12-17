@@ -18,6 +18,7 @@ import {
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export async function apiRequest(
   method: string,
@@ -32,7 +33,7 @@ export async function apiRequest(
     (SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) &&
     changing &&
     offlineWritesBlocked() &&
-    !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)
+    ![offlineApi.authLogin, offlineApi.authLogout, offlineApi.csrfToken].some((path) => path === url)
   ) {
     const refusal = coldStartReadOnlyResponse();
     await throwIfResNotOk(refusal);
@@ -53,7 +54,7 @@ export async function apiRequest(
     }
     return captureOfflineWriteForSignedInUser(user, method, url, data);
   }
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === offlineApi.voucherWithEntries) {
     return submitConnectedVoucher(actionScope, data);
   }
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);

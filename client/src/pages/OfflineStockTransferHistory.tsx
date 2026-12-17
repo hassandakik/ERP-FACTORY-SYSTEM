@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime } from "@/lib/format";
 type Row = {
   voucherNumber: string;
   voucherDate: string;
@@ -16,7 +18,7 @@ function parse(read: SavedStockQueryRead, now: number) {
   if (read.page !== "/sales-tools?tab=transfers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== "/api/stock-transfers/list" ||
+    url.pathname !== offlineApi.stockTransferList ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   )
     return null;
@@ -49,7 +51,7 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
       ) : (
         <>
           <p>
-            Saved range {saved.start} to {saved.end} · captured {new Date(saved.cachedAt).toLocaleString()} · read only
+            Saved range {saved.start} to {saved.end} · captured {formatDateTime(saved.cachedAt)} · read only
           </p>
           <ErpListTable
             pageKey="offline-stock-transfer-history"

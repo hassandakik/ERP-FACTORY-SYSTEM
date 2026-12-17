@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
 type Capture = {
@@ -35,7 +37,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
     requestedPage.searchParams.sort();
     if (savedPage.pathname !== requestedPage.pathname || savedPage.search !== requestedPage.search) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/reports/stock-in-sales/detail" || url.searchParams.has("exportAll")) return null;
+    if (url.pathname !== offlineApi.stockInSalesDetail || url.searchParams.has("exportAll")) return null;
     const allowed = new Set([
       "startDate",
       "endDate",
@@ -99,8 +101,8 @@ function Rows({ rows }: { rows: Row[] }) {
           <TableCell>{row.activityDate}</TableCell>
           <TableCell>{row.locationName}</TableCell>
           <TableCell>{row.stockItemName}</TableCell>
-          <TableCell>{row.quantity.toLocaleString()}</TableCell>
-          <TableCell>{row.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+          <TableCell>{formatNumber(row.quantity, { maximumFractionDigits: 3 })}</TableCell>
+          <TableCell>{formatNumber(row.totalValue, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}</TableCell>
         </TableRow>
       ))}
     </>
@@ -136,7 +138,7 @@ export function OfflineSalesDetail({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.scope}</h3>
             <p className="text-sm text-muted-foreground">
-              {capture.pages} · saved {new Date(capture.cachedAt).toLocaleString()}
+              {capture.pages} · saved {formatDateTime(capture.cachedAt)}
               {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
             </p>
             <ErpListTable

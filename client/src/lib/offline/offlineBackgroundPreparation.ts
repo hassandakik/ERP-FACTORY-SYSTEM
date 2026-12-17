@@ -25,6 +25,7 @@ import {
   listOfflineRefreshRecipes,
 } from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
 export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
@@ -192,7 +193,7 @@ export function startOfflineBackgroundPreparation(
       // Prefer reviewed default screen requests, then previously seen exact
       // date/filter variants that pass the same catalog's validation.
       const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
-      const anchor = pageReadContext("/api/inventory", { signal: abort.signal }, company);
+      const anchor = pageReadContext(offlineApi.inventory, { signal: abort.signal }, company);
       if (anchor) {
         for (const raw of await listOfflineRefreshRecipes(anchor)) {
           const recipe = validateOfflineRecipe(raw, seeds);

@@ -2,6 +2,8 @@ import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Voucher = {
   id: number;
@@ -19,7 +21,7 @@ function parse(read: SavedStockQueryRead, now: number) {
   if (read.page !== "/vouchers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== "/api/offline-reports/voucher-history" ||
+    url.pathname !== offlineApi.offlineVoucherHistory ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   )
     return null;
@@ -78,7 +80,7 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
       ) : (
         <>
           <p>
-            Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}
+            Exact saved scope {saved.scope} · captured {formatDateTime(saved.cachedAt)}
           </p>
           <ErpListTable pageKey="offline-voucher-list" scrollLabel="Saved vouchers" mobileLayout="cards">
             <TableHeader>
