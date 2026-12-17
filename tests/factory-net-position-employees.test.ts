@@ -30,10 +30,6 @@ vi.mock("../server/db", async () => {
   };
 });
 
-vi.mock("../server/services/accounting/employeeLedgerAmounts", () => ({
-  loadEmployeeLedgerAmounts: vi.fn(async () => fake.ledgerAmounts),
-}));
-
 import { loadFactoryNetPositionEmployees } from "../server/services/factory/netPositionEmployees";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
@@ -72,7 +68,9 @@ describe("Factory Net Position dated employees", () => {
       [2, { currentBalance: "0.00" }],
     ]);
 
-    const result = await loadFactoryNetPositionEmployees(12, current);
+    const loadLedgerAmounts = vi.fn(async () => fake.ledgerAmounts as never);
+    const result = await loadFactoryNetPositionEmployees(12, current, loadLedgerAmounts);
+    expect(loadLedgerAmounts).toHaveBeenCalledWith(12);
     expect(result).toEqual([
       { id: 1, name: "Hassan Dakik", code: "HASDAK", balance: 0 },
       { id: 2, name: "Hadi Dakik", code: "HADDAK", balance: 0 },
