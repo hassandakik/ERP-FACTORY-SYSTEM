@@ -1,11 +1,18 @@
 [
   {
-    "version": "3.16.1",
+    "version": "3.16.2",
     "date": "2026-12-17",
     "changes": [
       "Dismiss the topmost visible dialog, popover or menu before browser Back, including native dialogs when focus is outside them.",
       "Keep shared form, settings, purchase-order, voucher, POS and Retail edits registered safely across rerenders and save operations.",
       "Defer optional global overlays until browser idle time and load the Factory command palette only when requested."
+    ]
+  },
+  {
+    "version": "3.16.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Simplify Settings refresh controls and target Admin/Owner accounts separately from regular users."
     ]
   },
   {

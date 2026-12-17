@@ -31,7 +31,7 @@ import { permissionResponseObserver } from "./middleware/permissionResponseObser
 import { registerWebSocketHttpFallback, setupWS } from "./wsServer";
 import { pool } from "./db";
 import { startCompanyFxRateCacheRelay } from "./services/accounting/invalidateCompanyFxRateCaches";
-import { readGlobalForceRefreshToken } from "./services/globalForceRefresh";
+import { getGlobalForceRefreshTarget, readGlobalForceRefreshToken } from "./services/globalForceRefresh";
 import { requestLogger } from "./middleware/requestLogger";
 import { serverErrorRedaction } from "./middleware/serverErrorRedaction";
 import { bandwidthDebugMiddleware } from "./middleware/bandwidthDebug";
@@ -56,7 +56,6 @@ import { startSchedulersIfEnabled } from "./startSchedulersIfEnabled";
 import { prepareServerListen } from "./prepareServerListen";
 import { runBootDataOperations } from "./runBootDataOperations";
 import { runBootHistoricalReconciliation } from "./runBootHistoricalReconciliation";
-import { isPrivilegedRole } from "./lib/privilegedRoles";
 
 registerProcessErrorHandlers();
 // A PC's local read-only copy (desktop app only) runs no background jobs.
@@ -209,7 +208,7 @@ void (async () => {
     try {
       // The server selects the signal using the authenticated session's
       // effective role. Never trust a client-provided role for this decision.
-      const target = isPrivilegedRole(req.session.currentRole ?? "") ? "privileged" : "regular";
+      const target = getGlobalForceRefreshTarget(req.session.currentRole);
       const forceRefreshToken = await readGlobalForceRefreshToken(target);
       res.json({ version: BUILD_VERSION, forceRefreshToken, refreshAudience: target });
     } catch (error) {
