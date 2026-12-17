@@ -12,7 +12,6 @@ test("supplier reference uses the system quote independently of the posted debit
   const { currency, usdAmount } = voucherValue({
     ...eur,
     transactionCurrency: "EUR",
-    transactionDebitAmount: "13411",
     baseDebitAmount: "14959.87",
     baseCreditAmount: "0",
   });
