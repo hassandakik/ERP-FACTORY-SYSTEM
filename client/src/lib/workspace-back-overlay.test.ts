@@ -49,6 +49,28 @@ describe("browser Back overlay dismissal", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("does not close a native parent dialog when a nested menu handles Escape", () => {
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    const close = vi.fn();
+    Object.defineProperty(dialog, "close", { configurable: true, value: close });
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    menu.dataset.state = "open";
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") menu.remove();
+    });
+    dialog.append(menu);
+    document.body.append(dialog);
+
+    const interrupt = backInterruption(true);
+    interrupt?.();
+
+    expect(menu.isConnected).toBe(false);
+    expect(dialog.open).toBe(true);
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it("does not treat a child of a closed overlay as an active Escape owner", () => {
     const closed = document.createElement("div");
     closed.dataset.state = "closed";

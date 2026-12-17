@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.16.4",
+    "date": "2026-12-17",
+    "changes": [
+      "Preserve one-layer-at-a-time Escape dismissal when a nested menu or popover is inside a native dialog.",
+      "Order open overlay candidates by document nesting and support browsers without the Popover API."
+    ]
+  },
+  {
     "version": "3.16.3",
     "date": "2026-12-17",
     "changes": [

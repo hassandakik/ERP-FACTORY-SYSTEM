@@ -31,22 +31,15 @@ export function dismissTopOpenOverlay() {
   // default action. Reproduce that action only if the component did not cancel it.
   const supportsPopover =
     typeof CSS !== "undefined" && CSS.supports?.("selector(:popover-open)") === true;
-  const popover = supportsPopover
-    ? target.closest<HTMLElement>(":popover-open") ??
-      overlay.closest<HTMLElement>(":popover-open") ??
-      (overlay.matches(":popover-open") ? (overlay as HTMLElement) : null)
-    : null;
+  const popover = supportsPopover && overlay.matches(":popover-open") ? (overlay as HTMLElement) : null;
   if (popover?.hidePopover) {
     popover.hidePopover();
     return;
   }
 
-  const dialog =
-    target.closest<HTMLDialogElement>("dialog[open]") ??
-    overlay.closest<HTMLDialogElement>("dialog[open]") ??
-    (overlay instanceof HTMLDialogElement ? overlay : null) ??
-    Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).at(-1) ??
-    null;
+  // Do not close a parent dialog when the top overlay was a nested menu,
+  // combobox or popover. Only a native dialog that owns Escape may be closed here.
+  const dialog = overlay instanceof HTMLDialogElement ? overlay : null;
   if (dialog?.open) {
     if (typeof dialog.requestClose === "function") dialog.requestClose();
     else if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();

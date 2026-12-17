@@ -38,7 +38,13 @@ export function topOpenOverlay(): Element | null {
       if (visibleOverlay(element)) matches.add(element);
     }
   }
-  return Array.from(matches).at(-1) ?? null;
+  const ordered = Array.from(matches).sort((left, right) => {
+    const relation = left.compareDocumentPosition(right);
+    if (relation & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (relation & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  });
+  return ordered.at(-1) ?? null;
 }
 
 /** Let the top control's own Escape handler run, including Radix portals and native dialogs. */
