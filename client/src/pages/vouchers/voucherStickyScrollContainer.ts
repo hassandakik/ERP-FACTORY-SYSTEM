@@ -16,3 +16,9 @@ export function markVoucherStickyScrollContainer(node: HTMLElement | null): (() 
     else delete container.dataset.voucherStickyActionsPresent;
   };
 }
+
+/** Props for a sticky voucher Save bar: the selector marker and the scroll-container ref. */
+export const voucherStickyActionsProps = {
+  "data-voucher-sticky-actions": "",
+  ref: markVoucherStickyScrollContainer,
+} as const;

@@ -8,7 +8,7 @@ import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { cn } from "@/lib/utils";
 import { VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActionBar";
 import { useVoucherShortcuts, voucherShortcutLabels } from "./useVoucherShortcuts";
-import { markVoucherStickyScrollContainer } from "./voucherStickyScrollContainer";
+import { voucherStickyActionsProps } from "./voucherStickyScrollContainer";
 
 /** The one pair of save labels every voucher form uses. */
 export const VOUCHER_SAVE_LABEL = "Save Voucher";
@@ -138,8 +138,7 @@ export function VoucherActionBar({
           className
         )}
         data-testid={testId}
-        data-voucher-sticky-actions=""
-        ref={markVoucherStickyScrollContainer}
+        {...voucherStickyActionsProps}
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 flex-wrap items-center gap-4">
