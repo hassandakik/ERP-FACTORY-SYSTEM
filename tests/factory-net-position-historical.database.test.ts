@@ -56,15 +56,22 @@ const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replac
 interface CallResponse {
   statusCode: number;
   body?: unknown;
+  headers: Record<string, string>;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
+  setHeader(name: string, value: string): CallResponse;
 }
 
 async function call<TBody = unknown>(path: string, companyId: number, query: Record<string, string>) {
   const res: CallResponse = {
     statusCode: 200,
+    headers: {},
     status(code: number) {
       res.statusCode = code;
+      return res;
+    },
+    setHeader(name: string, value: string) {
+      res.headers[name.toLowerCase()] = value;
       return res;
     },
     json(body: unknown) {
