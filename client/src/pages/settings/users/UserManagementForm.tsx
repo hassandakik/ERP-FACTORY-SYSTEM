@@ -202,6 +202,8 @@ export function UserManagementForm({
       {/* Card 4: Advanced Restrictions */}
       <AdvancedRestrictions
         user={user}
+        setHasErpAccess={setHasErpAccess}
+        setHasFactoryAccess={setHasFactoryAccess}
         isPrivileged={isPrivileged}
         isViewOnly={isViewOnly}
         hasFactoryAccess={hasFactoryAccess}
