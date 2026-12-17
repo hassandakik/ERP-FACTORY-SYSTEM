@@ -6,7 +6,8 @@
       "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
       "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
       "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
-      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks."
+      "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks.",
+      "Update Vite to 8.3.8 for the development server remote code execution advisory."
     ]
   },
   {
