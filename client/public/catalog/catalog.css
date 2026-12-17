@@ -57,3 +57,6 @@ html:has(#viewer[open]) { overflow: hidden }
 .photo-tools button { min-width: 46px; padding: 10px; background: #243f37; border-color: #57746c }
 #zoom-reset { min-width: 76px }
 #photo-close { background: #f7f7f3; color: #143931 }
+
+section[aria-label="Filters"] select { flex: 1 1 150px; min-width: 0; max-width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #ccd6d1; background: #fff; color: #143931 }
+@media (max-width: 600px) { section[aria-label="Filters"] select { flex-basis: 100% } }
