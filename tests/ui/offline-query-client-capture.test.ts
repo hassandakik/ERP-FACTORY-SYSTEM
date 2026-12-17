@@ -43,6 +43,10 @@ describe("apiRequest while known to be offline", () => {
     const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
     window.fetch = network as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
+    // The write is pinned to the company selected in this tab before capture.
+    const companyScope = await import("@/lib/companyCacheScope");
+    companyScope.activateCompanyCacheScope(7);
+    companyScope.rememberVerifiedServerCompanyRevision(7, "revision-1");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
     queryClient.setQueryData(["/api/auth/me"], { id: "u-1" });
 

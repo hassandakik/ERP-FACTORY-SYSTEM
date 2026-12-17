@@ -249,9 +249,9 @@ describe("global caches", () => {
         .catch(() => undefined);
     }
 
-    expect(toast.mock.calls.map(([arg]) => arg.description)).toEqual([
-      "Bale entry saved — will sync automatically when connected",
-      "Action saved — will sync automatically when connected",
+    expect(toast.mock.calls.map(([arg]) => [arg.title, arg.description])).toEqual([
+      ["Saved on this device", "Bale entry · Pending server confirmation"],
+      ["Saved on this device", "Pending server confirmation"],
     ]);
     expect((offline as { _handledGlobally?: boolean })._handledGlobally).toBe(true);
   });

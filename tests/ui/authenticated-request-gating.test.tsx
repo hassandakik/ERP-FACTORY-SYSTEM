@@ -42,9 +42,6 @@ vi.mock("@/components/OfflineColdStartGate", () => ({
 }));
 vi.mock("@/hooks/use-server-restart", () => ({ useServerRestart: () => undefined }));
 vi.mock("@/components/ConfirmHost", () => ({ ConfirmHost: () => null }));
-vi.mock("@/contexts/ConnectivityContext", () => ({
-  ConnectivityProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
 const requested = vi.hoisted(() => [] as string[]);
 vi.mock("@/lib/queryClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/queryClient")>();
