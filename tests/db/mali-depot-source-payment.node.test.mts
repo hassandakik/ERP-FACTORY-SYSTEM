@@ -55,7 +55,7 @@ before(async () => {
     const rent = await account("DEPOT-EXP", "Rent Depot", "Indirect Expense");
     expenseAccountId = await account("MALI-REC-EXP", "Rental Expenses - Mali", "Indirect Expense");
     const shop = await account("SHOP-EXP", "Fixture shop expense", "Indirect Expense");
-    const prepaid = await account("PREP-RENT", "Prepaid Rent", "Asset");
+    const prepaid = await account("PREP-RENT", "Prepaid Rent – Mali", "Asset");
     const cash = await account("MALI-CASH", "Mali Cash", "Cash");
     const unit = (
       await client.query(
@@ -77,9 +77,10 @@ before(async () => {
       payments: [],
     };
     for (const [i, amount] of [3947, 4018, 3763, 3676].entries()) {
-      const counter = amount + (i === 0 ? 5263 : 0);
+      const unrelatedPairs = [13, 1, 1, 4][i];
+      const counter = amount + unrelatedPairs + (i === 0 ? 5263 : 0);
       const date = ["2026-01-28", "2026-04-28", "2026-07-28", "2026-10-31"][i];
-      const number = i === 0 ? "PAYMENT-1769767729303" : `DEPOT-SYNTHETIC-${i}`;
+      const number = ["PAYMENT-1769767729303", "PAYMENT-1777394181466", "PAYMENT-1785254609035", "PV-9-2026-000013"][i];
       // Test against the known later corroborating date, never a fictitious same-day rate.
       const rate = [570, 560, 598, 612][i];
       await client.query(
@@ -113,13 +114,42 @@ before(async () => {
           )
         ).rows[0].id;
       const target = await entry(rent, amount, 0);
-      if (i === 0) await entry(shop, 5263, 0);
-      await entry(cash, 0, counter);
-      await client.query(
-        `INSERT INTO accounting_posting_requests(company_id,idempotency_key,request_fingerprint,source_id,source_type,voucher_id)
-        VALUES(9,$1,repeat('a',64),$1,'payment-receipt',$2)`,
-        [number, v]
-      );
+      await entry(cash, 0, amount);
+      if (i === 0) {
+        await entry(shop, 5263, 0);
+        await entry(cash, 0, 5263);
+      }
+      for (let j = 0; j < unrelatedPairs; j++) {
+        await entry(shop, 1, 0);
+        await entry(cash, 0, 1);
+      }
+      // Fixtures emulate the existing historical markers in a new, disposable DB.
+      if (i !== 3) {
+        await client.query("ALTER TABLE vouchers DISABLE TRIGGER vouchers_balance_guard_history_marker");
+        await client.query("UPDATE vouchers SET balance_guard_exempt_history=true, source_module=$2 WHERE id=$1", [
+          v,
+          i === 2 ? null : "ERP",
+        ]);
+        await client.query("ALTER TABLE vouchers ENABLE TRIGGER vouchers_balance_guard_history_marker");
+      } else {
+        await client.query("UPDATE vouchers SET posted_by_engine=true, source_module=NULL WHERE id=$1", [v]);
+      }
+      if (i >= 2) {
+        await client.query(
+          `INSERT INTO audit_log (user_id,username,company_id,action,table_name,record_id,record_identifier,changes)
+          VALUES ($1::varchar,$1::text,9,'create','vouchers',$2,$3,$4::jsonb)`,
+          [
+            actor.userId,
+            v,
+            number,
+            JSON.stringify({
+              voucherType: { new: "Payment" },
+              date: { new: date },
+              amount: { new: counter.toFixed(2) },
+            }),
+          ]
+        );
+      }
       oldRows.set(v, (await client.query("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [v])).rows);
       const periods = [0, 1, 2].map((j) => {
         const month = 2 + i * 3 + j;
@@ -137,6 +167,7 @@ before(async () => {
           i === 0
             ? "Fixture owner attests to the settlement of CFA 2,250,000 at 570 CFA/USD."
             : "Synthetic contemporaneous settlement document",
+        provenanceType: "LEGACY_VOUCHER_ADOPTION",
         periods,
       });
     }
@@ -186,9 +217,40 @@ test("four original posted payments stay intact; denied, stale and failed batche
   const wrongSettlement = structuredClone(batch);
   wrongSettlement.payments[0].settlementCfa = "2249999";
   assert.equal((await api.post(`${endpoint}/preview`).send(wrongSettlement)).status, 409);
+  const noAdoption = structuredClone(batch);
+  delete noAdoption.payments[2].provenanceType;
+  const refused = await api.post(`${endpoint}/preview`).send(noAdoption);
+  assert.equal(refused.status, 409);
+  assert.match(refused.body.code, /LEGACY_VOUCHER_ADOPTION_REQUIRED/);
+  await holder(async (client) => {
+    await client.query(
+      `INSERT INTO accounting_posting_requests(company_id,idempotency_key,request_fingerprint,source_id,source_type,voucher_id)
+       VALUES(9,'fixture-conflict',repeat('a',64),'fixture-conflict','payment-receipt',$1)`,
+      [batch.payments[0].voucherId]
+    );
+  });
+  const conflicting = await api.post(`${endpoint}/preview`).send(batch);
+  assert.equal(conflicting.status, 409);
+  assert.equal(conflicting.body.code, "LEGACY_VOUCHER_ADOPTION_CANONICAL_SOURCE_EXISTS");
+  await holder(async (client) => {
+    await client.query(
+      "DELETE FROM accounting_posting_requests WHERE company_id=9 AND idempotency_key='fixture-conflict'"
+    );
+  });
   const response = await api.post(`${endpoint}/preview`).send(batch);
   assert.equal(response.status, 200);
   assert.equal(response.body.payments.length, 4);
+  assert.deepEqual(
+    response.body.payments.map((p: { snapshot: { entries: unknown[] } }) => p.snapshot.entries.length),
+    [30, 4, 4, 10]
+  );
+  assert.equal(response.body.payments[0].provenance.type, "LEGACY_VOUCHER_ADOPTION");
+  assert.equal(response.body.payments[0].provenance.originalSourceModule, "ERP");
+  assert.equal(response.body.payments[0].provenance.history, true);
+  assert.equal(response.body.payments[2].provenance.matchedCreateAuditIds.length, 1);
+  assert.equal(response.body.payments[3].provenance.type, "LEGACY_VOUCHER_ADOPTION");
+  assert.equal(response.body.payments[3].provenance.originalSourceModule, null);
+  assert.equal(response.body.payments[3].provenance.postedByEngine, true);
   const [january, april] = response.body.payments;
   assert.equal(january.fx.type, "OWNER_ATTESTATION");
   assert.equal(january.fx.attestingOwnerId, actor.userId);
@@ -331,6 +393,23 @@ test("four original posted payments stay intact; denied, stale and failed batche
       )
     ).rows[0];
     assert.equal(event.n, 4);
+    const adopted = (
+      await client.query(
+        "SELECT changes->'voucherProvenance'->'new' AS evidence FROM audit_log WHERE company_id=9 AND action='migrate' AND record_identifier='PV-9-2026-000013'"
+      )
+    ).rows[0].evidence;
+    assert.equal(adopted.type, "LEGACY_VOUCHER_ADOPTION");
+    assert.equal(adopted.ownerId, actor.userId);
+    assert.equal(adopted.originalSourceModule, null);
+    assert.equal(
+      (await client.query("SELECT count(*)::int AS n FROM accounting_posting_requests WHERE company_id=9")).rows[0].n,
+      0
+    );
+    assert.equal(
+      (await client.query("SELECT source_module FROM vouchers WHERE id=$1", [batch.payments[3].voucherId])).rows[0]
+        .source_module,
+      null
+    );
     const proof = (
       await client.query(
         `SELECT changes->'historicalFxEvidence'->'new' AS evidence FROM audit_log
@@ -371,12 +450,12 @@ test("recognizes original USD book cost; successful undo reverses recognition an
   const input = {
     contractId: batch.contractId,
     expenseAccountId,
-    through: "2026-10-31",
+    through: "2026-12-17",
     reason: "Fixture month-end USD book cost and successful reversal",
   };
   const { planHash } = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "recognize");
   const first = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "recognize", planHash);
-  assert.equal(first.recognized?.length, 9);
+  assert.equal(first.recognized?.length, 10);
   const repeated = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "recognize");
   const second = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "recognize", repeated.planHash);
   assert.equal(second.recognized?.length, 0);
@@ -397,14 +476,14 @@ test("recognizes original USD book cost; successful undo reverses recognition an
     });
     return result;
   };
-  assert.deepEqual(await balance(), { prepaid: "3676.00", expense: "11728.00", cash: "20667.00" });
+  assert.deepEqual(await balance(), { prepaid: "2450.67", expense: "12953.33", cash: "20686.00" });
 
   const reverse = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "reverse");
   await pool.query(`CREATE FUNCTION test_depot_void_late() RETURNS trigger LANGUAGE plpgsql AS
     $$ BEGIN IF NEW.for_month=11 AND NEW.posting_status='VOID' THEN RAISE EXCEPTION 'fixture late undo failure'; END IF; RETURN NEW; END; $$;
     CREATE TRIGGER test_depot_void_late BEFORE UPDATE ON property_payments FOR EACH ROW EXECUTE FUNCTION test_depot_void_late();`);
   await assert.rejects(lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "reverse", reverse.planHash));
-  assert.deepEqual(await balance(), { prepaid: "3676.00", expense: "11728.00", cash: "20667.00" });
+  assert.deepEqual(await balance(), { prepaid: "2450.67", expense: "12953.33", cash: "20686.00" });
   await holder(async (client) => {
     const result = await client.query(
       `SELECT count(*)::int n FROM property_payments WHERE company_id=9 AND posting_status='VOID'`
@@ -422,7 +501,7 @@ test("recognizes original USD book cost; successful undo reverses recognition an
   await pool.query("DROP TRIGGER test_depot_void_late ON property_payments; DROP FUNCTION test_depot_void_late()");
   const undone = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "reverse", reverse.planHash);
   assert.equal(undone.reversed?.length, 4);
-  assert.deepEqual(await balance(), { prepaid: "0.00", expense: "0.00", cash: "20667.00" });
+  assert.deepEqual(await balance(), { prepaid: "0.00", expense: "0.00", cash: "20686.00" });
   await holder(async (client) => {
     assert.equal(
       (await client.query("SELECT count(*)::int n FROM property_payments WHERE company_id=9 AND posting_status='VOID'"))
@@ -435,7 +514,7 @@ test("recognizes original USD book cost; successful undo reverses recognition an
           "SELECT count(*)::int n FROM vouchers WHERE company_id=9 AND reversal_of_voucher_id IS NOT NULL"
         )
       ).rows[0].n,
-      9
+      10
     );
     for (const [v, original] of oldRows) {
       assert.deepEqual(

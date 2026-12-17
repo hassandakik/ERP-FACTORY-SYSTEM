@@ -34,3 +34,15 @@ The review endpoints end in `/recognize/preview` or `/reverse/preview` and take 
 ## Verification
 
 Run the allocation suite and the PostgreSQL integration test against a fresh migrated database named `erp_depot1_test` on loopback. The disposable fixture supplies an explicit January owner attestation and a separately dated later rate, with no January 28 exchange-rate row. Test fixtures are artificial and do not certify production records, posting provenance, accounting-period openness or historical FX evidence.
+
+## Legacy voucher provenance
+
+Supply `provenanceType: "LEGACY_VOUCHER_ADOPTION"` for an explicitly reviewed original without a canonical posting request. This option is restricted to the four reviewed Mali Depot 1 payment identities, with expected dates, USD rent debits, original module values and database origin markers. It is not a general fallback. The oldest ERP-tagged vouchers must carry the immutable pre-guard history marker. A voucher without the ERP tag must additionally match an existing Payment creation audit by company, voucher ID/number, date and total. A matching canonical posting request makes the adoption route ineligible. A missing or conflicting source proof, a source-document link, a non-standalone voucher or a changed approval digest refuses the transaction.
+
+The preview exposes the provenance class. Any future approved conversion records the original source voucher/entry, owner, reason, original module, history/engine markers and matching creation audit IDs in the atomic audit event. It never creates a posting request, changes a source tag or takes any other source document's place. The canonical route retains its original verified-manual-posting and linked-record checks.
+
+## Reporting cutoff and production setup
+
+Use the company's business date as the recognition cutoff. Recognition includes only completed calendar months. An open December period stays prepaid as of December 17; do not post it early or prorate this historical month-end workflow. Confirm the dedicated SHOP contract and prepaid asset against the account directory before release. Do not create an unheld active backdated contract through ordinary setup: that can create due periods that the scheduled posting worker processes. Confirm the ledger leaf for historical rental expense recognition separately, and never substitute a group account.
+
+The PostgreSQL rehearsal uses 48 synthetic voucher entries across the four sources, a dedicated test unit and contract, and a test prepaid asset. It verifies preview, authorization, recognition through December 17, refusal when real posting provenance already exists, preservation of all source lines except the reviewed expense account, subsequent audited reversal, and atomic rollback on failure.

@@ -201,6 +201,7 @@ async function applyReviewedPayment(
         sourceVoucher: { new: payment.snapshot.voucher },
         cashCreditPreserved: { new: payment.snapshot.cash },
         rentalAllocation: { new: link },
+        voucherProvenance: { new: payment.provenance },
         historicalCfaPerUsd: { new: payment.p.historicalCfaPerUsd },
         historicalFxEvidence: {
           new: {

@@ -18,6 +18,7 @@ type Review = {
   applyEnabled: boolean;
   payments: Array<{
     p: { historicalCfaPerUsd: string; fxEvidence: string };
+    provenance?: { type: "CANONICAL_MANUAL_POSTING" | "LEGACY_VOUCHER_ADOPTION" };
     pricing?: { settlementCfa: string; roundingResidualCfa: string };
     fx?:
       | { type: "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE"; narration: string; effectiveDate: string }
@@ -81,6 +82,11 @@ function VoucherReview({
       <p className="my-2 text-sm">
         Historical rate: {payment.p.historicalCfaPerUsd} CFA/USD. Evidence: {payment.p.fxEvidence}
       </p>
+      {payment.provenance?.type === "LEGACY_VOUCHER_ADOPTION" && (
+        <p className="my-2 text-sm">
+          Reviewed legacy voucher adoption. No source tags or posting requests will be added.
+        </p>
+      )}
       {payment.pricing && (
         <p className="my-2 text-sm">
           Evidenced settlement: CFA {payment.pricing.settlementCfa}; rounding residual: CFA{" "}

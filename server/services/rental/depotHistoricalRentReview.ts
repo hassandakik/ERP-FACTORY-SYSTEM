@@ -10,7 +10,7 @@ import {
 } from "@shared/schema";
 import Decimal from "decimal.js";
 import type { DbTransaction } from "../../db";
-import { assertStandalone } from "../accounting/manualVoucherValidation";
+import { reviewDepotVoucherProvenance } from "./depotHistoricalVoucherProvenance";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { buildHistoricalRentAllocation, refuseHistoricalRentConversion as refuse } from "./historicalRentAllocation";
 
@@ -27,6 +27,7 @@ export type DepotVoucherInput = {
   settlementCfa: string;
   fxEvidence: string;
   fxEvidenceType?: DepotFxEvidenceType;
+  provenanceType?: "LEGACY_VOUCHER_ADOPTION";
   periods: string[];
 };
 export type DepotBatchInput = {
@@ -220,7 +221,6 @@ export async function readDepotVoucher(
     voucher.voucherType !== "Payment" ||
     voucher.optional ||
     voucher.deletedAt ||
-    voucher.sourceModule !== "ERP" ||
     voucher.currency !== "USD" ||
     voucher.reversalOfVoucherId
   ) {
@@ -263,7 +263,15 @@ export async function reviewDepotVoucher(
       sql`${vouchers.companyId}=${companyId} AND ${vouchers.reversalOfVoucherId}=${p.voucherId} AND ${vouchers.deletedAt} IS NULL`
     );
   if (reversal.length) refuse("HISTORICAL_PAYMENT_ALREADY_REVERSED");
-  await assertStandalone(tx, companyId, p.voucherId);
+  const provenance = await reviewDepotVoucherProvenance(tx, {
+    companyId,
+    voucher: snapshot.voucher,
+    entryId: snapshot.target.id,
+    rentUsd: p.rentUsd,
+    ownerId: actor.userId,
+    reason: input.reason,
+    adoptLegacy: p.provenanceType === "LEGACY_VOUCHER_ADOPTION",
+  });
   const fx = await verifyDepotHistoricalFx(tx, {
     companyId,
     voucherNumber: snapshot.voucher.voucherNumber,
@@ -290,7 +298,7 @@ export async function reviewDepotVoucher(
     settlementCfa: p.settlementCfa,
     periods: p.periods,
   });
-  return { p, snapshot, fx, pricing, allocations: pricing.months };
+  return { p, snapshot, fx, pricing, provenance, allocations: pricing.months };
 }
 
 export async function getPristineDepotMonths(tx: DbTransaction, companyId: number, input: DepotBatchInput) {

@@ -25,6 +25,10 @@ export async function assertStandalone(tx: DbTransaction, companyId: number, vou
   `);
   if (!r.rows.length || r.rows.some((r) => !MANUAL_TYPES.has(String(r.source_type))))
     refuse("The original posting is not a verified standalone manual voucher. Correct its source document instead.");
+  await assertNoLinkedManualVoucherSources(tx, companyId, voucherId);
+}
+
+export async function assertNoLinkedManualVoucherSources(tx: DbTransaction, companyId: number, voucherId: number) {
   const links = await tx.execute(sql`
     SELECT EXISTS(SELECT 1 FROM purchase_orders WHERE voucher_id=${voucherId})
       OR EXISTS(SELECT 1 FROM property_payments WHERE voucher_id=${voucherId})
