@@ -190,10 +190,6 @@ export function calculateMonthlySalaryRows(input: {
         held.push(hold(employee, "INVALID_NATIVE_SALARY"));
         continue;
       }
-      if (native.eq(0)) {
-        skipped.push(skipNoSalary(employee));
-        continue;
-      }
       if (native.lt(0)) {
         held.push(hold(employee, "INVALID_NATIVE_SALARY"));
         continue;
@@ -223,27 +219,9 @@ export function calculateMonthlySalaryRows(input: {
       continue;
     }
 
-    if (employee.monthlySalary == null || employee.monthlySalary.trim() === "") {
-      skipped.push({
-        employeeId: employee.id,
-        employeeCode: employee.code,
-        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
-        reason: "NO_SALARY_CONFIGURED",
-      });
-      continue;
-    }
     const salary = parseMoneyInput(employee.monthlySalary);
     if (!salary) {
       held.push(hold(employee, "INVALID_SALARY"));
-      continue;
-    }
-    if (salary.eq(0)) {
-      skipped.push({
-        employeeId: employee.id,
-        employeeCode: employee.code,
-        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
-        reason: "NO_SALARY_CONFIGURED",
-      });
       continue;
     }
     if (salary.lt(0)) {
