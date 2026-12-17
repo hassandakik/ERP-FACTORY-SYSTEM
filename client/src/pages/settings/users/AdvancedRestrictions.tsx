@@ -129,8 +129,7 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     </label>
                   </div>
                 )}
-                {hasFactoryAccess && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20 space-y-2">
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <Factory className="h-4 w-4 text-emerald-600" />
                     Pressing Operator access
@@ -156,7 +155,8 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     Apply Pressing Operator access
                   </Button>
                 </div>
-                <AdvancedRestrictionsSection2
+                {hasFactoryAccess && (
+                  <AdvancedRestrictionsSection2
                     pageAccess={pageAccess}
                     setPageAccess={setPageAccess}
                     toggleGroup={toggleGroup}
