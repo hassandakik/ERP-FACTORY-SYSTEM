@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, lte } from "drizzle-orm";
-import { employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
+import { companies, employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { getExchangeRateForDate } from "../../storage/accounting/exchange-rates";
@@ -33,6 +33,13 @@ export async function calculateCompanyMonthlyPayroll(
 ): Promise<MonthlyPayrollCalculation> {
   const payrollDate = payrollPeriodEnd(payrollMonth);
   return runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), async () => {
+    const [company] = await db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(and(eq(companies.id, companyId), eq(companies.active, true), eq(companies.companyType, "erp")))
+      .limit(1);
+    if (!company) throw new Error("Automatic monthly payroll only supports active ERP companies.");
+
     const employeeRows: EmployeeSalaryRecord[] = await db
       .select({
         id: employees.id,
