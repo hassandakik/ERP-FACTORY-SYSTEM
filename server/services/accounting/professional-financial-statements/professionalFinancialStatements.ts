@@ -1,3 +1,5 @@
+import { empty, isStatementBalanced, classifyAccount, isNonBalanceSheetRole } from "./statementClassification";
+
 /**
  * Unified Accounting Phase 11: single-company financial statement workpaper.
  * READ ONLY. One canonical ledger, no posting/backdating/revaluing history.
@@ -14,7 +16,7 @@ import { companyBusinessDate } from "../companyBusinessDate";
 import { fxDay } from "../monetary-fx/monetaryFxRates";
 import { loadBalanceRows, type BalanceRow } from "../balances/ledgerBalanceEngine";
 import { buildTrialBalance } from "../integrity/trialBalance";
-import { isIndirectIncome } from "../account/accountClassification";
+
 import {
   dec,
   fmt,
@@ -26,7 +28,6 @@ import {
   type MetaRow,
   type BankLinkRow,
   type StatementLine,
-  type StatementSection,
   type SinglePeriodFinancialStatements,
   type ProfessionalFinancialPackage,
 } from "./professionalFinancialStatementsHelpers";
@@ -38,9 +39,7 @@ export type {
 } from "./professionalFinancialStatementsHelpers";
 
 const ZERO = new Decimal(0);
-function empty(): StatementSection {
-  return { lines: [], totalUsd: "0.00" };
-}
+
 function signedSheet(row: BalanceRow) {
   return row.masterOpening.plus(row.carriedForward).plus(row.periodDebit).minus(row.periodCredit);
 }
@@ -98,8 +97,7 @@ async function statementTx(
     const closing = signedSheet(row);
     const brought = row.masterOpening.plus(row.carriedForward);
     const role = classification(row, subtypes);
-    if (role === "equity" || role === "income" || role === "expense" || role === "cost_of_sales")
-      openingTotalEquity = openingTotalEquity.minus(brought);
+    if (isNonBalanceSheetRole(role)) openingTotalEquity = openingTotalEquity.minus(brought);
     if (cashAccount(row, subtypes, bankLinked)) {
       cashOpening = cashOpening.plus(row.masterOpening).plus(row.carriedForward);
       cashChange = cashChange.plus(row.periodDebit).minus(row.periodCredit);
@@ -126,13 +124,7 @@ async function statementTx(
     if (movement.isZero()) continue;
     const item = financialLine(row, role);
     if (role === "income") {
-      const code = String(row.code ?? "").toUpperCase();
-      const other =
-        isIndirectIncome(row.accountType, row.id === null ? null : subtypes.get(row.id)) ||
-        code === "OTHER_INCOME" ||
-        code.startsWith("OTHER_INCOME-") ||
-        code === "FX-REALIZED" ||
-        code.startsWith("FX-REALIZED-");
+      const other = classifyAccount(row, subtypes);
       append(other ? otherIncome : revenue, item, movement.negated());
     } else if (role === "cost_of_sales") append(costOfSales, item, movement);
     else if (role === "expense") append(operatingExpenses, item, movement);
@@ -159,22 +151,28 @@ async function statementTx(
     "For closed fiscal years, balance-sheet earnings include posted closing movements; period P&L excludes fiscal-close journals.",
   ];
   const unknownAbs = unknown.lines.reduce((n, r) => n.plus(dec(r.amountUsd).abs()), ZERO);
-  if (!trial.balanced || mismatch.abs().gt("0.01"))
-    blockers.push(`Trial balance/balance sheet discrepancy: USD ${fmt(mismatch)}; no balancing entry generated.`);
-  if (unknown.lines.length)
-    blockers.push(`${unknown.lines.length} unclassified financial position line(s): USD ${fmt(unknownAbs)} absolute.`);
-  if (controlDifference.abs().gt("0.01"))
-    blockers.push(
-      `Cash flow source line delta does not agree with canonical cash account activity: USD ${fmt(controlDifference)}.`
-    );
-  if (sourceCash.unclassified.abs().gt("0.01"))
-    blockers.push("Some cash movements have no verified operating/investing/financing classification.");
-  if (trial.openingSidesAssumed > 0)
-    warnings.push(`${trial.openingSidesAssumed} account opening(s) rely on the default Dr/Cr side.`);
-  if (sourceCash.truncated)
-    warnings.push(
-      "The cash-flow source voucher sample is capped at 250, but aggregate cash-flow totals cover all qualifying journals."
-    );
+  function collectBalanceWarnings() {
+    if (!trial.balanced || mismatch.abs().gt("0.01"))
+      blockers.push(`Trial balance/balance sheet discrepancy: USD ${fmt(mismatch)}; no balancing entry generated.`);
+    if (unknown.lines.length)
+      blockers.push(
+        `${unknown.lines.length} unclassified financial position line(s): USD ${fmt(unknownAbs)} absolute.`
+      );
+    if (controlDifference.abs().gt("0.01"))
+      blockers.push(
+        `Cash flow source line delta does not agree with canonical cash account activity: USD ${fmt(controlDifference)}.`
+      );
+    if (sourceCash.unclassified.abs().gt("0.01"))
+      blockers.push("Some cash movements have no verified operating/investing/financing classification.");
+    if (trial.openingSidesAssumed > 0)
+      warnings.push(`${trial.openingSidesAssumed} account opening(s) rely on the default Dr/Cr side.`);
+    if (sourceCash.truncated)
+      warnings.push(
+        "The cash-flow source voucher sample is capped at 250, but aggregate cash-flow totals cover all qualifying journals."
+      );
+  }
+
+  collectBalanceWarnings();
   return {
     companyId,
     fromDate,
@@ -190,7 +188,7 @@ async function statementTx(
       totalEquityIncludingEarningsUsd: fmt(adjEquity),
       reportedBalanceSheetDifferenceUsd: fmt(reportedDifference),
       assetsMinusLiabilitiesAndEquityUsd: fmt(mismatch),
-      balanced: trial.balanced && mismatch.abs().lte("0.01") && unknown.lines.length === 0,
+      balanced: isStatementBalanced(trial, mismatch, unknown),
     },
     profitAndLoss: {
       revenue,

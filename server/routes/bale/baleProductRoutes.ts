@@ -1,3 +1,4 @@
+import { readProductCode, resolveCategory, parseArticle } from "./baleProductImport";
 /**
  * Bale-product catalog + pending-barcode routes.
  *
@@ -195,20 +196,14 @@ export function registerBaleProductRoutes(app: Express) {
 
           for (const row of rows) {
             const itemNumber = row.itemNumber || row.item_number || row.ItemNumber;
-            let articleCode = (row.articleCode || row.article_code || row.ArticleCode || "") as string;
-            if (!articleCode && itemNumber) {
-              const num = parseInt(String(itemNumber));
-              if (!isNaN(num) && num >= 1 && num <= 99) {
-                articleCode = `HMD${String(num).padStart(2, "0")}000`;
-              }
-            }
+            const articleCode = parseArticle(row, itemNumber);
 
             if (!articleCode) continue;
 
             const name = (row.name || row.Name || row.product_name || "") as string;
             if (!name) continue;
 
-            const categoryName = String(row.category || row.Category || row.category_name || "").trim();
+            const categoryName = resolveCategory(row);
             let categoryId: number | null = null;
 
             if (categoryName) {
@@ -230,9 +225,7 @@ export function registerBaleProductRoutes(app: Express) {
               }
             }
 
-            const code = (row.code || row.Code || row.product_code || articleCode) as string;
-            const description = (row.description || row.Description || "") as string;
-            const weightPerBaleKg = row.weightPerBaleKg || row.weight_per_bale_kg || row.weight || undefined;
+            const { code, description, weightPerBaleKg } = readProductCode(row, articleCode);
             const active = parseActiveCell(row.active);
 
             const [existing] = await tx

@@ -1,3 +1,15 @@
+import {
+  money,
+  targetKey,
+  isFxCounter,
+  aggregate,
+  sameAdjustments,
+  checkBalances,
+  hasInvalidOffset,
+  classifyOriginal,
+  inspectCounterLines,
+  checkOriginalStatus,
+} from "./fxCorrectionChecks";
 /**
  * Phase 4: verify the complete, reviewed correction without changing books.
  *
@@ -5,7 +17,6 @@
  * posting services own the writes. This checker never bypasses their audit,
  * period, or company protections and NEVER initiates a posting.
  */
-import Decimal from "decimal.js";
 
 export type FxRepairAuditLine = {
   voucherId: number;
@@ -52,26 +63,6 @@ export type FxRepairAuditResult = {
   readonly: true;
 };
 
-function money(v: string): Decimal {
-  const value = new Decimal(v);
-  if (!value.isFinite()) throw new RangeError();
-  return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-}
-function signed(line: FxRepairAuditLine): Decimal {
-  return money(line.debitUsd).minus(money(line.creditUsd));
-}
-function targetKey(line: FxRepairAuditLine): string | null {
-  // Customer attribution wins over linked ledger; ledger wins over bank.
-  if (line.customerId !== null) return `customer:${line.customerId}`;
-  if (line.ledgerId !== null) return `ledger:${line.ledgerId}`;
-  if (line.bankId !== null) return `bank:${line.bankId}`;
-  return null;
-}
-function isFxCounter(line: FxRepairAuditLine): boolean {
-  // A known ledger code is required: a descriptive account name is not
-  // sufficient identity to authorize a financial correction.
-  return line.accountCode === "FX-REVALUATION" || line.accountCode === "FXREVGAI";
-}
 function lineIdentity(line: FxRepairAuditLine, mirror = false): string {
   return JSON.stringify([
     line.ledgerId,
@@ -81,8 +72,8 @@ function lineIdentity(line: FxRepairAuditLine, mirror = false): string {
     line.rateConvention,
     money(mirror ? line.creditUsd : line.debitUsd).toFixed(2),
     money(mirror ? line.debitUsd : line.creditUsd).toFixed(2),
-    money(mirror ? line.nativeCredit ?? "0" : line.nativeDebit ?? "0").toFixed(2),
-    money(mirror ? line.nativeDebit ?? "0" : line.nativeCredit ?? "0").toFixed(2),
+    money(mirror ? (line.nativeCredit ?? "0") : (line.nativeDebit ?? "0")).toFixed(2),
+    money(mirror ? (line.nativeDebit ?? "0") : (line.nativeCredit ?? "0")).toFixed(2),
   ]);
 }
 export function reversalMirrorsOriginal(
@@ -102,23 +93,6 @@ export function reversalMirrorsOriginal(
     copies.set(key, previous - 1);
   }
   return [...copies.values()].every((count) => count === 0);
-}
-function aggregate(
-  lines: readonly FxRepairAuditLine[],
-  only: (line: FxRepairAuditLine) => boolean
-): Map<string, Decimal> {
-  const result = new Map<string, Decimal>();
-  for (const line of lines) {
-    if (!only(line)) continue;
-    const key = targetKey(line);
-    if (key === null) continue;
-    result.set(key, (result.get(key) ?? new Decimal(0)).plus(signed(line)));
-  }
-  return result;
-}
-function sameAdjustments(expected: ReadonlyMap<string, Decimal>, actual: ReadonlyMap<string, Decimal>): boolean {
-  if (expected.size !== actual.size) return false;
-  return [...expected.entries()].every(([key, value]) => actual.get(key)?.eq(value) === true);
 }
 
 /**
@@ -151,37 +125,11 @@ export function assessManualFxCorrection(input: {
     blockers.push("ORIGINAL_VOUCHER_NOT_FOUND");
     return base;
   }
-  if (original.deleted || original.optional || original.reversalOfVoucherId !== null ||
-      original.sourceType !== "manual-journal") blockers.push("ORIGINAL_VOUCHER_NOT_POSTED_MANUAL");
-  const counterLines = original.lines.filter(isFxCounter);
-  const counter = counterLines.length === 1 ? counterLines[0] : null;
-  if (!counter) blockers.push("ORIGINAL_FX_COUNTER_AMBIGUOUS");
-  const cashLines = original.lines.filter((line) => {
-    const monetary =
-      ["cash", "bank", "loan", "loans", "customer"].includes(line.accountType?.toLowerCase() ?? "") ||
-      line.bankId !== null ||
-      line.customerId !== null;
-    return (
-      !isFxCounter(line) &&
-      line.currency?.trim().toUpperCase() === "USD" &&
-      line.rateConvention === "IDENTITY" &&
-      monetary
-    );
-  });
-  const originalByTarget = aggregate(cashLines, () => true);
-  const originalLoss = counter ? signed(counter) : new Decimal(0);
-  base.originalFxLossUsd = originalLoss.toFixed(2);
-  base.matchedAccountAdjustmentsUsd = Object.fromEntries(
-    [...originalByTarget.entries()].map(([key, value]) => [key, value.toFixed(2)])
-  );
-  if (originalByTarget.size === 0 || originalLoss.isZero()) blockers.push("ORIGINAL_FX_MOVEMENTS_MISSING");
-  if (original.lines.length !== cashLines.length + counterLines.length ||
-      ![...originalByTarget.values()].reduce((sum, value) => sum.plus(value), new Decimal(0))
-        .plus(originalLoss).isZero()) blockers.push("ORIGINAL_FX_VOUCHER_NOT_BALANCED");
+  checkOriginalStatus(original, blockers);
+  const { counter, originalByTarget, originalLoss } = inspectCounterLines(original, blockers, base);
   if (counter && counter.accountType !== "Indirect Expense") {
     // Only reviewed account editing can repair this. This verifier never edits.
-    if (blockers.length === 0) base.status = "reclassify_fx_account";
-    return { ...base, blockers: [...blockers, "FX_COUNTER_TYPE_NOT_INDIRECT_EXPENSE"] };
+    return classifyOriginal(blockers, base);
   }
   if (blockers.length) return base;
   const liveReversals = reversals.filter((v) => !v.deleted && !v.optional);
@@ -192,9 +140,7 @@ export function assessManualFxCorrection(input: {
   const reversal = liveReversals[0];
   if (!reversal) return { ...base, status: "reverse_original" };
   base.reversalVoucherId = reversal.id;
-  if (reversal.reversalOfVoucherId !== original.id ||
-      reversal.sourceType !== "voucher-reversal" ||
-      !reversalMirrorsOriginal(original.lines, reversal.lines)) {
+  if (isInvalidReversal(reversal, original)) {
     blockers.push("REVERSAL_DOES_NOT_EXACTLY_CANCEL_ORIGINAL");
     return base;
   }
@@ -208,21 +154,24 @@ export function assessManualFxCorrection(input: {
     if (voucher.id <= reversal.id || voucher.sourceType !== "fx-unrealized-revaluation") continue;
     const baseLines = voucher.lines.filter((line) => line.rateConvention === "BASE_ONLY_REVALUATION");
     if (baseLines.length !== originalByTarget.size) continue;
-    if (baseLines.some(
-      (line) => line.currency === null || line.currency.toUpperCase() === "USD" ||
-        money(line.nativeDebit ?? "0").abs().gt(0) || money(line.nativeCredit ?? "0").abs().gt(0)
-    )) continue;
+    if (
+      baseLines.some(
+        (line) =>
+          line.currency === null ||
+          line.currency.toUpperCase() === "USD" ||
+          money(line.nativeDebit ?? "0")
+            .abs()
+            .gt(0) ||
+          money(line.nativeCredit ?? "0")
+            .abs()
+            .gt(0)
+      )
+    )
+      continue;
     const byTarget = aggregate(baseLines, () => true);
     if (!sameAdjustments(originalByTarget, byTarget)) continue;
     const offset = voucher.lines.filter(isFxCounter);
-    if (
-      offset.length !== 1 ||
-      signed(offset[0]).toFixed(2) !== originalLoss.toFixed(2) ||
-      offset[0].accountType !== "Indirect Expense" ||
-      offset[0].currency !== "USD" ||
-      offset[0].rateConvention !== "IDENTITY" ||
-      voucher.lines.length !== baseLines.length + 1
-    ) continue;
+    if (hasInvalidOffset(offset, originalLoss, voucher, baseLines)) continue;
     matching.push(voucher);
   }
   if (matching.length > 1) {
@@ -245,22 +194,13 @@ export function assessManualFxCorrection(input: {
     return { ...base, status: "post_base_only" };
   }
   base.replacementVoucherId = matching[0].id;
-  const byKey = new Map(balances.map((row) => [row.accountKey, row]));
-  for (const key of originalByTarget.keys()) {
-    const row = byKey.get(key);
-    if (!row || row.provisional || row.currentTranslatedUsd === null) {
-      blockers.push(`ACCOUNT_VALUATION_UNRESOLVED:${key}`);
-      continue;
-    }
-    if (!money(row.currentTranslatedUsd).eq(money(row.bookClosingUsd))) {
-      blockers.push(`CLOSING_TRANSLATION_MISMATCH:${key}`);
-    }
-    const foreign = Object.fromEntries(
-      Object.entries(row.nativeBalancesByCurrency).filter(([currency]) => currency !== "USD")
-    );
-    if (Object.keys(foreign).length === 0) blockers.push(`FOREIGN_BALANCE_MISSING:${key}`);
-    base.untouchedNativeForeignBalances[key] = foreign;
-  }
-  if (blockers.length) return base;
-  return { ...base, status: "verified" };
+  return checkBalances(balances, originalByTarget, blockers, base);
+}
+
+function isInvalidReversal(reversal: FxRepairAuditVoucher, original: FxRepairAuditVoucher) {
+  return (
+    reversal.reversalOfVoucherId !== original.id ||
+    reversal.sourceType !== "voucher-reversal" ||
+    !reversalMirrorsOriginal(original.lines, reversal.lines)
+  );
 }

@@ -1,3 +1,10 @@
+import {
+  resolveInvalidInverse,
+  hasRecordedIssueRate,
+  reverseQuantity,
+  recoverCostMemory,
+  reverseExactValue,
+} from "./historicalReversalChecks";
 /** Reverse replay of historical inventory movements and the rate-only recoveries the rewind relies on. */
 import Decimal from "decimal.js";
 import {
@@ -7,7 +14,6 @@ import {
   INITIAL_OFFLOAD_SOURCE_TYPES,
   ZERO,
   applyHistoricalInventoryMovement,
-  applyHistoricalSalesRepairMovement,
   decimal,
   historicalStateRateMatchesValue,
   isExactValuationReset,
@@ -20,12 +26,10 @@ import {
   valuationResetStateMatches,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
-  legacyIssueRateOnlyRecovery,
-  statesEqual,
   statesEqualQuantityAndValue,
   type HistoricalInventoryReverseResult,
 } from "./historicalSalesCostRepairEngineReverseStatesEqual";
-import { canonicalRateOnlyRecovery, legacyExactReceiptRateOnlyRecovery } from "./canonicalRateOnlyRecovery";
+
 import { reverseHistoricalInventoryMovement } from "./reverseHistoricalInventoryMovement";
 export { statesEqual } from "./historicalSalesCostRepairEngineReverseStatesEqual";
 export type { HistoricalInventoryReverseResult } from "./historicalSalesCostRepairEngineReverseStatesEqual";
@@ -64,46 +68,10 @@ export function reverseHistoricalSalesRepairMovement(
     const exactValue = repairMoney(movement.exactValue);
 
     if (previousQty.gt(ZERO)) {
-      const beforeValue = repairMoney(stateAfter.totalValue.minus(exactValue));
-      if (beforeValue.lt(ZERO)) {
-        return { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
-      }
-      const beforeRate = repairRate(beforeValue.dividedBy(previousQty));
-      const stateBefore = rawHistoricalInventoryState(previousQty, beforeRate, beforeValue);
-      if (statesEqual(applyHistoricalSalesRepairMovement(stateBefore, movement), stateAfter)) {
-        return { reversible: true, stateBefore };
-      }
-      return (
-        legacyExactReceiptRateOnlyRecovery(stateAfter, movement) ??
-        canonicalRateOnlyRecovery(stateAfter, movement) ?? {
-          reversible: false,
-          reason: "MOVEMENT_INVERSE_INVALID",
-        }
-      );
+      return reverseExactValue(stateAfter, exactValue, previousQty, movement);
     }
 
-    if (input?.priorCostMemoryRate !== null && input?.priorCostMemoryRate !== undefined) {
-      const priorRate = repairRate(
-        Decimal.max(decimal(input.priorCostMemoryRate, "prior offload cost memory rate"), ZERO)
-      );
-      const stateBefore = rawHistoricalInventoryState(previousQty, priorRate, ZERO);
-      return statesEqual(applyHistoricalSalesRepairMovement(stateBefore, movement), stateAfter)
-        ? { reversible: true, stateBefore }
-        : { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
-    }
-
-    // V41: an exact-value offload into exactly empty stock fixes the after
-    // state independently of the erased cost memory.
-    if (
-      previousQty.isZero() &&
-      !statesEqualQuantityAndValue(
-        applyHistoricalSalesRepairMovement(rawHistoricalInventoryState(ZERO, ZERO, ZERO), movement),
-        stateAfter
-      )
-    ) {
-      return { reversible: false, reason: "MOVEMENT_INVERSE_INVALID" };
-    }
-    return { reversible: false, reason: "COST_MEMORY_IRREVERSIBLE" };
+    return recoverCostMemory(input, previousQty, movement, stateAfter);
   }
 
   if (
@@ -112,22 +80,7 @@ export function reverseHistoricalSalesRepairMovement(
     movement.exactValue !== null &&
     movement.exactValue !== undefined
   ) {
-    const previousQty = repairQuantity(stateAfter.quantity.plus(delta.abs()));
-    if (!previousQty.gt(ZERO)) {
-      return { reversible: false, reason: "COST_MEMORY_IRREVERSIBLE" };
-    }
-    const beforeValue = repairMoney(stateAfter.totalValue.plus(repairMoney(movement.exactValue)));
-    const beforeRate = repairRate(beforeValue.dividedBy(previousQty));
-    const stateBefore = rawHistoricalInventoryState(previousQty, beforeRate, beforeValue);
-    if (statesEqual(applyHistoricalSalesRepairMovement(stateBefore, movement), stateAfter)) {
-      return { reversible: true, stateBefore };
-    }
-    return (
-      canonicalRateOnlyRecovery(stateAfter, movement) ?? {
-        reversible: false,
-        reason: "MOVEMENT_INVERSE_INVALID",
-      }
-    );
+    return reverseQuantity(stateAfter, delta, movement.exactValue, movement);
   }
 
   // V31: a POS edit is a reversal receipt followed by a re-issue, both executed
@@ -150,15 +103,7 @@ export function reverseHistoricalSalesRepairMovement(
     priorCostMemoryRate: posJournalCostIgnored ? null : input?.priorCostMemoryRate,
   });
 
-  if (
-    primary.reversible &&
-    movement.evidence === "canonical" &&
-    !posJournalCostIgnored &&
-    (movement.sourceType === "pos-sale" || movement.sourceType === "canonical-sale-lifecycle-correction") &&
-    delta.lt(ZERO) &&
-    movement.unitCost !== null &&
-    movement.unitCost !== undefined
-  ) {
+  if (primary.reversible && hasRecordedIssueRate(movement, posJournalCostIgnored, delta)) {
     const recordedRate = repairRate(
       Decimal.max(decimal(movement.unitCost, "canonical recorded sale issue rate"), ZERO)
     );
@@ -183,11 +128,5 @@ export function reverseHistoricalSalesRepairMovement(
     }
   }
 
-  if (primary.reversible || primary.reason !== "MOVEMENT_INVERSE_INVALID") {
-    return primary;
-  }
-
-  return (
-    legacyIssueRateOnlyRecovery(stateAfter, movement) ?? canonicalRateOnlyRecovery(stateAfter, movement) ?? primary
-  );
+  return resolveInvalidInverse(primary, stateAfter, movement);
 }

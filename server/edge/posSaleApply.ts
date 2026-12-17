@@ -1,3 +1,6 @@
+import { validateAvailability } from "./saleResult";
+import type { CreatePosSaleResult } from "../services/pos/posSaleTypes";
+
 /**
  * Phase 9 cloud apply handler for `pos.sale.v1` (offline POS cash sales).
  *
@@ -124,10 +127,14 @@ async function apply(
   }
 
   const company = await client.query("SELECT company_type FROM companies WHERE id = $1", [event.companyId]);
-  const companyType = String(company.rows[0]?.company_type ?? "");
-  if (!company.rows.length || companyType === "supplier_partner" || companyType === "retail") {
-    throw new Phase9EventConflict("PHASE9_POS_COMPANY_UNSUPPORTED", { companyType });
+  function resolveCompanyMode() {
+    const companyType = String(company.rows[0]?.company_type ?? "");
+    if (!company.rows.length || companyType === "supplier_partner" || companyType === "retail") {
+      throw new Phase9EventConflict("PHASE9_POS_COMPANY_UNSUPPORTED", { companyType });
+    }
   }
+
+  resolveCompanyMode();
 
   // The payment account must still exist in the cloud: a Cash ledger (cash),
   // a bank account (bank) or a customer receivable ledger (credit).
@@ -184,16 +191,7 @@ async function apply(
       needed.set(line.stockItemId, (needed.get(line.stockItemId) ?? toMoney(0)).plus(toMoney(line.quantity)));
     }
     const onHand = await readOnHand(client, event.companyId, p.locationId, [...needed.keys()]);
-    for (const [stockItemId, quantity] of needed) {
-      const available = toMoney(onHand.get(stockItemId) ?? "0");
-      if (available.minus(quantity).isNegative()) {
-        throw new Phase9EventConflict(PHASE9_POS_NEGATIVE_CONFLICT, {
-          stockItemId,
-          available: available.toFixed(),
-          requested: quantity.toFixed(),
-        });
-      }
-    }
+    validateAvailability(needed, onHand);
   }
 
   const marker = `Offline sale ${p.lanInvoiceNumber} (offline price)`;
@@ -228,18 +226,7 @@ async function apply(
     },
     { isSpCompany: false }
   );
-  if (result.status !== 200 || !("voucher" in result.body) || !result.body.voucher) {
-    throw new Phase9EventConflict("PHASE9_POS_SALE_REFUSED", {
-      status: result.status,
-      message: refusalMessage(result.body),
-    });
-  }
-  const voucher = result.body.voucher as { id: number; voucherDate: string | Date };
-  return {
-    outcome: "_idempotent" in result.body && result.body._idempotent ? "already-present" : "cloud-applied",
-    cloudRef: Number(voucher.id),
-    businessDate: String(voucher.voucherDate).slice(0, 10),
-  };
+  return resolveSaleResult(result);
 }
 
 async function verify(
@@ -257,3 +244,18 @@ async function verify(
 }
 
 export const phase9PosSaleApplyHandler = Object.freeze({ authorize, apply, verify });
+
+function resolveSaleResult(result: CreatePosSaleResult): Phase9PosSaleApplyResult {
+  if (result.status !== 200 || !("voucher" in result.body) || !result.body.voucher) {
+    throw new Phase9EventConflict("PHASE9_POS_SALE_REFUSED", {
+      status: result.status,
+      message: refusalMessage(result.body),
+    });
+  }
+  const voucher = result.body.voucher as { id: number; voucherDate: string | Date };
+  return {
+    outcome: "_idempotent" in result.body && result.body._idempotent ? "already-present" : "cloud-applied",
+    cloudRef: Number(voucher.id),
+    businessDate: String(voucher.voucherDate).slice(0, 10),
+  };
+}

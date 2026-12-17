@@ -1,3 +1,4 @@
+import { resolvePostingTargets, validatePosting } from "./paymentReceiptTargets";
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import type { VoucherEntryInsertFields } from "../account/accountingTypes";
@@ -147,20 +148,7 @@ function fingerprint(input: {
 export async function buildPaymentReceiptPostingRequest(
   input: BuildPaymentReceiptPostingInput
 ): Promise<BuiltPaymentReceiptPosting> {
-  if (!Number.isInteger(input.companyId) || input.companyId <= 0) {
-    throw new PostingValidationError("POSTING_COMPANY_INVALID", "A valid companyId is required");
-  }
-  if (input.voucherType !== "Payment" && input.voucherType !== "Receipt") {
-    throw new PostingValidationError("POSTING_VOUCHER_TYPE_INVALID", "voucherType must be Payment or Receipt");
-  }
-  if (!input.voucherDate || !Array.isArray(input.entries) || input.entries.length === 0) {
-    throw new PostingValidationError(
-      "POSTING_ENTRIES_REQUIRED",
-      "A Payment/Receipt requires a date and at least one line"
-    );
-  }
-
-  const voucherType = input.voucherType;
+  const voucherType = validatePosting(input);
   const paymentAccountId = positiveId(input.paymentAccountId, "paymentAccountId");
   const paymentTarget = await input.resolveTarget(input.paymentAccountType, paymentAccountId);
   const currency = String(input.currency || "USD")
@@ -187,22 +175,12 @@ export async function buildPaymentReceiptPostingRequest(
       positiveId(line.accountId, `entries[${index}].accountId`)
     );
 
-    const drTarget =
-      voucherType === "Payment"
-        ? liabilityPaymentAccount
-          ? paymentTarget
-          : contraTarget
-        : liabilityPaymentAccount
-          ? contraTarget
-          : paymentTarget;
-    const crTarget =
-      voucherType === "Payment"
-        ? liabilityPaymentAccount
-          ? contraTarget
-          : paymentTarget
-        : liabilityPaymentAccount
-          ? paymentTarget
-          : contraTarget;
+    const { drTarget, crTarget } = resolvePostingTargets(
+      voucherType,
+      liabilityPaymentAccount,
+      paymentTarget,
+      contraTarget
+    );
     const paymentIsDebit =
       (voucherType === "Payment" && liabilityPaymentAccount) || (voucherType === "Receipt" && !liabilityPaymentAccount);
 

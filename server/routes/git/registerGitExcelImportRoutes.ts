@@ -1,3 +1,13 @@
+import {
+  applyDocumentReceipt,
+  applyFreightStatus,
+  readCharges,
+  applyTransportFields,
+  findContainerMatches,
+  isInstructionRow,
+  readImportRow,
+  indexContainers,
+} from "./gitExcelRows";
 // Extracted from ./gitImportRoutes.ts to keep that module under the source-size cap.
 import type { Express, NextFunction, Request, Response } from "express";
 import { randomUUID } from "crypto";
@@ -10,16 +20,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { containers } from "../../../shared/schema";
 import { eq, or, sql } from "drizzle-orm";
 import { gitUpload, importUndoStore, pruneImportUndoStore } from "./_helpers";
-import {
-  COL,
-  norm,
-  parseImportAmount,
-  STATUS_CANONICAL,
-  toDateStr,
-  toOptStr,
-  toStr,
-  VALID_FREIGHT,
-} from "./gitImportExcelParsing";
+import { STATUS_CANONICAL, toOptStr } from "./gitImportExcelParsing";
 
 // Multipart upload of a single `file`; no form fields are read.
 const importExcelInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
@@ -79,10 +80,7 @@ export function registerGitExcelImportRoutes(app: Express) {
             )
           );
         const byNumber = new Map<string, typeof allContainers>();
-        for (const candidate of allContainers) {
-          const key = candidate.containerNumber.trim().toUpperCase();
-          byNumber.set(key, [...(byNumber.get(key) ?? []), candidate]);
-        }
+        indexContainers(allContainers, byNumber);
         let updated = 0;
         let skipped = 0;
         let notFound = 0;
@@ -97,18 +95,7 @@ export function registerGitExcelImportRoutes(app: Express) {
           // Build two maps from each raw column:
           //   rawMap  — raw cell value (for date/number fields that need special parsing)
           //   row     — string representation of each mapped field (for text/status fields)
-          const rawMap: Record<string, unknown> = {};
-          const row: Record<string, string> = {};
-          for (const [rawKey, rawVal] of Object.entries(raw)) {
-            const mapped = COL[norm(rawKey)];
-            if (mapped) {
-              rawMap[mapped] = rawVal;
-              row[mapped] = toStr(rawVal);
-            }
-          }
-
-          // ── Container number is the only required field ──────────────────────
-          const ctrNum = row.containerNumber?.trim().toUpperCase() ?? "";
+          const { rawMap, ctrNum } = readImportRow(raw);
 
           // Skip blank rows
           if (!ctrNum) {
@@ -125,21 +112,11 @@ export function registerGitExcelImportRoutes(app: Express) {
             continue;
           }
           const lowerCtr = ctrNum.toLowerCase();
-          if (
-            lowerCtr.includes("required") ||
-            lowerCtr.includes("used to match") ||
-            lowerCtr.includes("container #") ||
-            lowerCtr.includes("yyyy-mm-dd") ||
-            lowerCtr.startsWith("e.g")
-          ) {
+          if (isInstructionRow(lowerCtr) || lowerCtr.startsWith("e.g")) {
             skipped++;
             continue;
           }
-          const candidates = byNumber.get(ctrNum) ?? [];
-          // Prefer local records where the same number also exists in the parent;
-          // never silently update an arbitrary container when matches are ambiguous.
-          const owned = candidates.filter((candidate) => candidate.companyId === selectedCompanyId);
-          const matches = owned.length ? owned : candidates;
+          const matches = findContainerMatches(byNumber, ctrNum, selectedCompanyId);
           if (matches.length > 1) {
             errors.push(`Row ${rowNum}: "${ctrNum}" matches multiple containers; use a unique container number`);
             skipped++;
@@ -169,55 +146,9 @@ export function registerGitExcelImportRoutes(app: Express) {
           }
 
           // ── Optional text fields: 0 / "0" treated as blank ──────────────────
-          const numberPlate = toOptStr(rawMap.numberPlate);
-          if (numberPlate) updateData.numberPlate = numberPlate;
+          applyTransportFields(rawMap, updateData);
 
-          const transporter = toOptStr(rawMap.transporter);
-          if (transporter) updateData.transporter = transporter;
-
-          const trackingLocation = toOptStr(rawMap.trackingLocation);
-          if (trackingLocation) updateData.trackingLocation = trackingLocation;
-
-          const agent = toOptStr(rawMap.agent);
-          if (agent) updateData.agent = agent;
-
-          const trackingDescription = toOptStr(rawMap.trackingDescription);
-          if (trackingDescription) updateData.trackingDescription = trackingDescription;
-
-          const trackingLink = toOptStr(rawMap.trackingLink);
-          if (trackingLink) updateData.trackingLink = trackingLink;
-
-          const shopName = toOptStr(rawMap.shopName);
-          if (shopName) updateData.shopName = shopName;
-
-          // ── Date fields: serial numbers + blanks safely handled ──────────────
-          const etaDate = toDateStr(rawMap.eta);
-          if (etaDate) updateData.eta = etaDate;
-
-          const borderDate = toDateStr(rawMap.borderDate);
-          if (borderDate) updateData.borderDate = borderDate;
-
-          const docsSentDate = toDateStr(rawMap.docsSentDate);
-          if (docsSentDate) updateData.docsSentDate = docsSentDate;
-
-          // ── Numeric money fields: 0 is a valid value ─────────────────────────
-          // Thousands separators are accepted; any cell that is not exactly one
-          // amount is reported for the row, never truncated to its leading digits.
-          let badAmount: string | null = null;
-          for (const [field, label] of [
-            ["dutyFee", "duty fee"],
-            ["transportFee", "transport fee"],
-          ] as const) {
-            const value = rawMap[field];
-            // A blank cell (including one holding only spaces) leaves the fee unchanged.
-            if (value === undefined || value === null || String(value).trim() === "") continue;
-            const amount = parseImportAmount(value);
-            if (amount === null) {
-              badAmount = `invalid ${label} "${toStr(value)}"`;
-              break;
-            }
-            updateData[field] = amount;
-          }
+          const badAmount = readCharges(rawMap, updateData);
           if (badAmount) {
             errors.push(`Row ${rowNum} (${ctrNum}): ${badAmount} — use a plain number such as 1250.50`);
             skipped++;
@@ -226,18 +157,12 @@ export function registerGitExcelImportRoutes(app: Express) {
 
           // ── Freight status (optional) ─────────────────────────────────────────
           const freightStatus = toOptStr(rawMap.freightStatus);
-          if (freightStatus && VALID_FREIGHT.has(freightStatus)) {
-            updateData.freightStatus = freightStatus;
-          }
+          applyFreightStatus(freightStatus, updateData);
 
           // ── Docs Received: YES/Y/1/true → true, NO/N/0/false/blank → false ───
           if (rawMap.docReceived !== undefined) {
             const v = String(rawMap.docReceived).trim().toLowerCase();
-            if (v === "yes" || v === "y" || v === "true" || v === "1") {
-              updateData.docReceived = true;
-            } else if (v === "no" || v === "n" || v === "false" || v === "0" || v === "") {
-              updateData.docReceived = false;
-            }
+            applyDocumentReceipt(v, updateData);
           }
 
           // When ETA is set via import, mark it as manual so ParcelsApp doesn't overwrite it immediately
@@ -254,11 +179,15 @@ export function registerGitExcelImportRoutes(app: Express) {
           // Capture "before" snapshot for undo (only keys we're about to overwrite)
           const prevData: Record<string, unknown> = {};
           const [current] = await db.select().from(containers).where(eq(containers.id, match.id)).limit(1);
-          if (current) {
-            for (const key of Object.keys(updateData)) {
-              prevData[key] = (current as { [key: string]: unknown })[key] ?? null;
+          function rememberCurrentValues() {
+            if (current) {
+              for (const key of Object.keys(updateData)) {
+                prevData[key] = (current as { [key: string]: unknown })[key] ?? null;
+              }
             }
           }
+
+          rememberCurrentValues();
 
           await db.update(containers).set(updateData).where(eq(containers.id, match.id));
           undoChanges.push({ id: match.id, containerNumber: ctrNum, prevData });

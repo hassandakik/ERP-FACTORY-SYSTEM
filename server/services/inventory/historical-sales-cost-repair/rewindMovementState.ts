@@ -1,20 +1,22 @@
+import {
+  buildBranchKey,
+  compareSignatures,
+  updatePromotedHistory,
+  selectSurvivors,
+  reverseAlternate,
+  updatePrimaryHistory,
+  classifyBranches,
+  recordAmbiguity,
+  usesLegacySale,
+  skipsCheckpoint,
+} from "./rewindBranches";
+
 // Extracted from ./historicalSalesCostRepairRewind.ts: a stage of historicalSalesCostRepairRewind.
 import Decimal from "decimal.js";
-import {
-  repairQuantity,
-  repairRate,
-  type HistoricalInventoryState,
-  type HistoricalSalesRepairProposal,
-} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
-import {
-  historicalSaleProposalFromState,
-  historicalIssueInverseCandidates,
-  isLiveRateIssueWithUnpinnedRate,
-  isRecordedLiveRateObservation,
-} from "./historicalSalesCostRepairEngineReplay";
+import { repairRate } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
+import { historicalIssueInverseCandidates } from "./historicalSalesCostRepairEngineReplay";
 import { reverseHistoricalSalesRepairMovement } from "./historicalSalesCostRepairEngineReverse";
 import {
-  RewindAlternate,
   legacyInverseNotUniqueBlock,
   traceState,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
@@ -63,12 +65,7 @@ export function rewindMovementState({
     REWIND_BRANCH_LIMIT,
   } = hrw1;
   const key = movementKey(movement);
-  if (
-    !checkpointTargetKeys.has(key) ||
-    unavailableKeys.has(key) ||
-    forwardReplayResolvedKeys.has(key) ||
-    rewindBoundaryReached.has(key)
-  ) {
+  if (skipsCheckpoint(checkpointTargetKeys, key, unavailableKeys, forwardReplayResolvedKeys, rewindBoundaryReached)) {
     return { done: true as const, value: undefined };
   }
   const stateAfter = rewindStates.get(key);
@@ -80,12 +77,7 @@ export function rewindMovementState({
   // V49 measurement: a legacy sale whose own inverse has several exact
   // pre-issue rates is priced on the primary choice (rate unchanged across
   // the issue); count them so the residual uncertainty is reported.
-  if (
-    movement.evidence === "legacy" &&
-    movement.sale &&
-    reversed.reversible &&
-    isLiveRateIssueWithUnpinnedRate(movement)
-  ) {
+  if (movement.sale && reversed.reversible && usesLegacySale(movement)) {
     const primaryBefore = reversed.stateBefore;
     const alternatives = historicalIssueInverseCandidates(stateAfter, movement).filter(
       (candidate) => !historicalInventoryStatesEqual(candidate, primaryBefore)
@@ -96,10 +88,7 @@ export function rewindMovementState({
           repairRate(candidate.averageRate).minus(repairRate(primaryBefore.averageRate)).abs()
         )
       );
-      const entry = legacyInverseAmbiguity.get(key) ?? { sales: 0, maxSpread: new Decimal(0) };
-      entry.sales += 1;
-      if (spread.gt(entry.maxSpread)) entry.maxSpread = spread;
-      legacyInverseAmbiguity.set(key, entry);
+      recordAmbiguity(legacyInverseAmbiguity, key, spread);
       // V50 strict proof: the sale's own cost is not uniquely determined.
       if (!forwardResetProvenSaleIds.has(movement.sale.salesItemId)) {
         checks.push(legacyInverseNotUniqueBlock(companyId, movement, primaryBefore, alternatives, "checkpoint rewind"));
@@ -109,16 +98,20 @@ export function rewindMovementState({
 
   // V45: advance and branch the alternates, then let recorded evidence
   // prune them or replace a contradicted primary.
-  const branchable = movement.evidence === "canonical" && isLiveRateIssueWithUnpinnedRate(movement);
-  const currentAlternates = rewindAlternates.get(key) ?? [];
-  if ((branchable || currentAlternates.length > 0) && !branchOverflowKeys.has(key)) {
-    const primaryHistory = primaryHistoryByKey.get(key) ?? new Map<number, HistoricalSalesRepairProposal>();
-    const withSale = (history: Map<number, HistoricalSalesRepairProposal>, state: HistoricalInventoryState) => {
-      if (!movement.sale || forwardResetProvenSaleIds.has(movement.sale.salesItemId)) return history;
-      return new Map(history).set(movement.sale.salesItemId, historicalSaleProposalFromState(movement, state));
-    };
-    const next: RewindAlternate[] = [];
-    const finished = finishedAlternates.get(key) ?? [];
+  const { branchable, currentAlternates, hasBranches } = classifyBranches(
+    movement,
+    rewindAlternates,
+    key,
+    branchOverflowKeys
+  );
+  if (hasBranches) {
+    const { primaryHistory, withSale, next, finished } = updatePrimaryHistory(
+      primaryHistoryByKey,
+      key,
+      movement,
+      forwardResetProvenSaleIds,
+      finishedAlternates
+    );
     if (branchable) {
       for (const candidate of historicalIssueInverseCandidates(stateAfter, movement)) {
         if (reversed.reversible && historicalInventoryStatesEqual(candidate, reversed.stateBefore)) continue;
@@ -126,36 +119,16 @@ export function rewindMovementState({
       }
     }
     for (const alternate of currentAlternates) {
-      const alternateReversed = reverseHistoricalSalesRepairMovement(alternate.state, movement, {
-        priorCostMemoryRate: priorCostMemoryRateHints.get(movement.movementId) ?? null,
-      });
-      const befores: HistoricalInventoryState[] = [];
-      if (alternateReversed.reversible) befores.push(alternateReversed.stateBefore);
-      else if (alternateReversed.reason === "COST_MEMORY_IRREVERSIBLE") finished.push(alternate);
-      if (branchable) {
-        for (const candidate of historicalIssueInverseCandidates(alternate.state, movement)) {
-          if (!befores.some((before) => historicalInventoryStatesEqual(before, candidate))) befores.push(candidate);
-        }
-      }
+      const befores = reverseAlternate(alternate, movement, priorCostMemoryRateHints, finished, branchable);
       for (const before of befores) next.push({ state: before, history: withSale(alternate.history, before) });
     }
 
-    let surviving = next;
-    let promotedBy: string | null = null;
-    if (isRecordedLiveRateObservation(movement)) {
-      const recorded = repairRate(defined(movement.unitCost, "recorded unit cost"));
-      surviving = next.filter((alternate) => repairRate(alternate.state.averageRate).eq(recorded));
-      const primaryAgrees = reversed.reversible && repairRate(reversed.stateBefore.averageRate).eq(recorded);
-      if (!primaryAgrees && surviving.length > 0) promotedBy = "recorded live rate " + recorded.toFixed(2);
-    } else if (!reversed.reversible && reversed.reason === "MOVEMENT_INVERSE_INVALID" && surviving.length > 0) {
-      promotedBy = "exact inverse";
-    }
+    const { surviving, promotedBy } = selectSurvivors(next, movement, reversed);
     if (promotedBy) {
       const promoted = defined(surviving.shift(), "surviving alternate");
       reversed = { reversible: true, stateBefore: promoted.state };
       const promotedHistory = new Map(promoted.history);
-      if (movement.sale) promotedHistory.delete(movement.sale.salesItemId);
-      for (const [salesItemId, proposal] of promotedHistory) proposalsBySaleId.set(salesItemId, proposal);
+      updatePromotedHistory(movement, promotedHistory, proposalsBySaleId);
       primaryHistoryByKey.set(key, promotedHistory);
       checks.push({
         companyId,
@@ -169,17 +142,7 @@ export function rewindMovementState({
     }
 
     const primaryNow = primaryHistoryByKey.get(key) ?? primaryHistory;
-    const primarySignature = reversed.reversible
-      ? branchSignature(reversed.stateBefore, withSale(primaryNow, reversed.stateBefore))
-      : null;
-    const seen = new Set<string>(primarySignature ? [primarySignature] : []);
-    const deduped: RewindAlternate[] = [];
-    for (const alternate of surviving) {
-      const signature = branchSignature(alternate.state, alternate.history);
-      if (seen.has(signature)) continue;
-      seen.add(signature);
-      deduped.push(alternate);
-    }
+    const deduped = compareSignatures(reversed, branchSignature, withSale, primaryNow, surviving);
     if (deduped.length > REWIND_BRANCH_LIMIT) {
       branchOverflowKeys.add(key);
       rewindAlternates.set(key, []);
@@ -189,25 +152,7 @@ export function rewindMovementState({
     finishedAlternates.set(key, finished);
   }
   const alternateCount = rewindAlternates.get(key)?.length ?? 0;
-  traceRewind(
-    key,
-    [
-      movement.createdAt ?? movement.occurredAt,
-      movement.movementId,
-      movement.sourceType + (movement.canonicalPosRole ? "/" + movement.canonicalPosRole : ""),
-      "dq=" + repairQuantity(movement.quantityDelta).toFixed(3),
-      "uc=" + (movement.unitCost == null ? "-" : String(movement.unitCost)),
-      "ev=" + (movement.exactValue == null ? "-" : String(movement.exactValue)),
-      "after=" + traceState(stateAfter),
-      reversed.reversible
-        ? "before=" + traceState(reversed.stateBefore) + (reversed.recovery ? " via " + reversed.recovery : "")
-        : "IRREVERSIBLE " + reversed.reason,
-      movement.sale ? "sale=" + movement.sale.salesItemId : "",
-      alternateCount > 0 ? "alts=" + alternateCount : "",
-    ]
-      .filter(Boolean)
-      .join(" ")
-  );
+  traceRewind(key, buildBranchKey(movement, stateAfter, reversed, alternateCount));
 
   return { done: false as const, key, stateAfter, reversed };
 }

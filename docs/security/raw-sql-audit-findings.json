@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8998,
+    "scannedFiles": 9014,
     "perRoot": {
-      "server": 4830,
+      "server": 4846,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -3447,7 +3447,7 @@
       "findingId": "RSQL-0145",
       "id": "1966d5b5e7e141e359cb",
       "path": "server/lib/maerskDirectScraper.ts",
-      "line": 208,
+      "line": 170,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "scrapeMaerskDirect",
@@ -3486,7 +3486,7 @@
       "findingId": "RSQL-0146",
       "id": "165d86eca5190446e231",
       "path": "server/lib/maerskDirectScraper.ts",
-      "line": 248,
+      "line": 197,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "scrapeMaerskDirect",

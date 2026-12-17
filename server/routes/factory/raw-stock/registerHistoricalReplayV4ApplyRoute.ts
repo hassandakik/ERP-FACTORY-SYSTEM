@@ -1,3 +1,5 @@
+import { respondToFailure, respondToConflict, isReplayConflict, summarizeScope } from "./historicalReplayResponses";
+
 // Extracted from ./registerHistoricalReplayRoutesV4.ts
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
@@ -17,7 +19,6 @@ import {
   REPLAY_ALGORITHM_VERSION,
   replayBaleIdsForScope,
   type ReplayQueryExecutor,
-  StaleTokenError,
 } from "../../../services/factory/historicalCostReplay";
 import {
   ExpiredRepairTokenError,
@@ -42,9 +43,14 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
     requireRole(...ADMIN_ROLES),
     validateRequest(historicalReplayApplyInput),
     async (req, res) => {
-      const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
-      const userId = String(req.session.userId ?? "");
-      const username = req.session.username ?? null;
+      function readReplayContext() {
+        const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
+        const userId = String(req.session.userId ?? "");
+        const username = req.session.username ?? null;
+        return { companyId, userId, username };
+      }
+
+      const { companyId, userId, username } = readReplayContext();
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
       const providedToken = req.body?.confirmationToken;
@@ -122,17 +128,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
                 includeCompletedBatches: wantsCompletedBatches,
                 includeFinalizedBales: wantsFinalizedBales,
               },
-              scope: {
-                suppliers: normalizedScope.supplierIds.length,
-                containers: normalizedScope.containerIdsToUpdate.length,
-                rawStockRows: normalizedScope.rawStockIdsToUpdate.length,
-                supplierSources: normalizedScope.sourceIdsToUpdate.length,
-                batches: normalizedScope.batchIdsToUpdate.length,
-                availableBales: normalizedScope.availableBaleIdsToUpdate.length,
-                finalizedBales: wantsFinalizedBales ? normalizedScope.finalizedBaleIdsToUpdate.length : 0,
-                excludedFinalizedBales: wantsFinalizedBales ? 0 : normalizedScope.finalizedBaleIdsToUpdate.length,
-                blockedBatches: normalizedScope.blockedBatches.length,
-              },
+              scope: summarizeScope(normalizedScope, wantsFinalizedBales),
             });
           } catch (error) {
             await prepareClient.query("ROLLBACK");
@@ -254,17 +250,8 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
 
         return res.json({ success: true, ...result });
       } catch (error: unknown) {
-        if (
-          error instanceof StaleTokenError ||
-          (error as { code?: string }).code === "STALE_TOKEN" ||
-          (error as { code?: string }).code === "HISTORICAL_REPLAY_SCOPE_VIOLATION" ||
-          (error as { code?: string }).code === "HISTORICAL_REPLAY_INVARIANT_VIOLATION" ||
-          (error as { code?: string }).code === "HISTORICAL_REPLAY_DOWNSTREAM_UNRECONCILED"
-        ) {
-          return res.status(409).json({
-            message: getErrorMessage(error),
-            code: (error as { code?: string }).code ?? "STALE_TOKEN",
-          });
+        if (isReplayConflict(error)) {
+          return res.status(409).json(respondToConflict(error));
         }
         if (error instanceof RepairTokenConfigurationError) {
           return res.status(500).json({
@@ -273,9 +260,7 @@ export function registerHistoricalReplayV4ApplyRoute(app: Express) {
           });
         }
         logger.error("[historical-replay v4 apply] error:", { error: error });
-        return res.status(500).json({
-          message: getErrorMessage(error) || "Failed to apply historical replay",
-        });
+        return res.status(500).json(respondToFailure(error));
       }
     }
   );

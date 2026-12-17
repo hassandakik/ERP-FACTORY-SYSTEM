@@ -1,3 +1,5 @@
+import { buildReviewState, calculateFreeStock, indexRawStock, rejectLinkedProduction } from "./mixBatchConstraints";
+
 /**
  * Phase 2: read-only review of a proposed mix-batch source edit.
  *
@@ -119,11 +121,7 @@ export async function prepareMixSourceEditReview(
       .where(and(eq(factoryMixBatchSources.sourceBatchId, batch.id), isNull(factoryMixBatches.deletedAt)))
       .limit(1),
   ]);
-  if (linkedBales.length || linkedPressing.length || linkedUsage.length || linkedDownstreamMix.length) {
-    warnings.push(
-      "This mix has dependent bale, pressing, consumption or downstream mix records; reconcile them before editing sources."
-    );
-  }
+  rejectLinkedProduction(linkedBales, linkedPressing, linkedUsage, linkedDownstreamMix, warnings);
   const { supplierIds, proposedSuppliers, proposedBatches } = proposedSourceWeights(proposed, oldBySupplier.keys());
   let estimatedCost = new MoneyDecimal(0);
   let costAvailable = true;
@@ -134,38 +132,8 @@ export async function prepareMixSourceEditReview(
   for (const supplierId of supplierIds) {
     const rate = await supplierLockedUsdRate(executor, companyId, supplierId);
     const raw = await getStableSupplierCost(executor, companyId, supplierId, opts);
-    const rowByContainer = new Map(raw.rows.map((row) => [row.containerId, row]));
-    let releasedKg = new MoneyDecimal(0);
-    for (const old of oldBySupplier.get(supplierId) ?? []) {
-      if (old.containerId === null) {
-        warnings.push(
-          `Supplier #${supplierId} has unallocated legacy/manual sources; their original stock impact cannot be proven for automatic reversal.`
-        );
-        continue;
-      }
-      const row = rowByContainer.get(old.containerId);
-      if (!row) {
-        warnings.push(`Supplier #${supplierId} has a source/container ownership mismatch; correct that link first.`);
-        continue;
-      }
-      if (toMoney(row.usedKg).lessThan(toMoney(oldByContainer.get(old.containerId) ?? 0))) {
-        warnings.push(`Supplier #${supplierId} has insufficient recorded consumption to reverse safely.`);
-      }
-      releasedKg = releasedKg.plus(old.weightKg);
-    }
-    const free = raw.rows.reduce(
-      (sum, row) => sum.plus(toMoney(row.receivedKg).minus(toMoney(row.usedKg))),
-      new MoneyDecimal(0)
-    );
-    const nextKg = proposedSuppliers.get(supplierId) ?? new MoneyDecimal(0);
-    if (!raw.rows.length && nextKg.gt(0)) {
-      warnings.push(
-        `Supplier #${supplierId} has no raw-stock allocation rows; its edit needs a separately reviewed manual-material reconciliation.`
-      );
-    }
-    if (raw.rows.length && nextKg.gt(free.plus(releasedKg).plus(0.001))) {
-      warnings.push(`Supplier #${supplierId} does not have enough available kilograms for the proposed allocation.`);
-    }
+    const releasedKg = indexRawStock(raw, oldBySupplier, supplierId, warnings, oldByContainer);
+    const nextKg = calculateFreeStock(raw, proposedSuppliers, supplierId, warnings, releasedKg);
     if (nextKg.gt(0)) {
       if (rate === null) {
         warnings.push(`Supplier #${supplierId} has no current locked USD rate; confirm its rate before editing.`);
@@ -209,19 +177,24 @@ export async function prepareMixSourceEditReview(
       warnings.push(`Source batch #${upstreamId} is unavailable or belongs to a different company.`);
       continue;
     }
-    const oldKg = oldByBatch.get(upstreamId) ?? new MoneyDecimal(0);
-    const requestedKg = proposedBatches.get(upstreamId) ?? new MoneyDecimal(0);
-    if (!["OPEN", "ACTIVE", "CARRY_FORWARD"].includes(upstream.status) && !requestedKg.eq(oldKg)) {
-      warnings.push(
-        `Source batch ${upstream.batchCode} is completed/closed; its historical usage cannot be changed in this workflow.`
-      );
+    function calculateUpstreamAdjustment() {
+      const oldKg = oldByBatch.get(upstreamId) ?? new MoneyDecimal(0);
+      const requestedKg = proposedBatches.get(upstreamId) ?? new MoneyDecimal(0);
+      if (!["OPEN", "ACTIVE", "CARRY_FORWARD"].includes(upstream.status) && !requestedKg.eq(oldKg)) {
+        warnings.push(
+          `Source batch ${upstream.batchCode} is completed/closed; its historical usage cannot be changed in this workflow.`
+        );
+      }
+      if (toMoney(upstream.usedKg).lt(oldKg)) {
+        warnings.push(`Source batch ${upstream.batchCode} has less used material than this mix references.`);
+      }
+      if (requestedKg.gt(toMoney(upstream.totalWeightKg).minus(toMoney(upstream.usedKg)).plus(oldKg).plus(0.001))) {
+        warnings.push(`Source batch ${upstream.batchCode} has insufficient remaining kilograms.`);
+      }
+      return requestedKg;
     }
-    if (toMoney(upstream.usedKg).lt(oldKg)) {
-      warnings.push(`Source batch ${upstream.batchCode} has less used material than this mix references.`);
-    }
-    if (requestedKg.gt(toMoney(upstream.totalWeightKg).minus(toMoney(upstream.usedKg)).plus(oldKg).plus(0.001))) {
-      warnings.push(`Source batch ${upstream.batchCode} has insufficient remaining kilograms.`);
-    }
+
+    const requestedKg = calculateUpstreamAdjustment();
     if (requestedKg.gt(0)) {
       if (toMoney(upstream.costPerKg).lessThanOrEqualTo(0)) {
         warnings.push(`Source batch ${upstream.batchCode} has no recorded USD cost.`);
@@ -255,16 +228,7 @@ export async function prepareMixSourceEditReview(
   const reviewHash = mixEditReviewHash({
     companyId,
     batchId: batch.id,
-    state: {
-      status: batch.status,
-      updatedAt: batch.updatedAt?.toISOString() ?? null,
-      kg: batch.totalWeightKg,
-      used: batch.usedKg,
-      cost: batch.totalCost,
-      date: batch.batchDate ?? null,
-      name: batch.name ?? null,
-      notes: batch.notes ?? null,
-    },
+    state: buildReviewState(batch),
     old: normalizedOld,
     proposed,
     live: snapshot,

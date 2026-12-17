@@ -72,54 +72,8 @@ export async function computeImportCycleAccountBalances(companyId: number, snaps
     const parentType = account.parentType || "UNKNOWN";
     const name = account.name?.toUpperCase() || "";
     const side = account.currentBalanceSide || "Dr";
-    let bucket = "uncategorized";
-    let signedBalance = balanceRaw;
-
-    if (parentType === "SUPPLIER") {
-      bucket = "supplierBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "DUTY_AGENT") {
-      bucket = "dutyAgentBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "TRANSPORTER_AGENT") {
-      bucket = "transporterAgentBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "LOAN") {
-      bucket = "loansBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "LIABILITY") {
-      bucket = "liabilityBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "PROFIT") {
-      bucket = "profitBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "INCOME" || parentType === "SALES") {
-      bucket = "incomeBalance";
-      signedBalance = side === "Cr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "ASSET") {
-      bucket = "assetBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "INDIRECT_EXPENSE" || parentType === "OPERATING_EXPENSE") {
-      bucket = "indirectExpenseBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "GOVERNMENT_TAXES") {
-      bucket = "governmentTaxesBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "SALARY_ADVANCE") {
-      bucket = "salaryAdvancesBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "CASH") {
-      bucket = "cashBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (parentType === "BANK") {
-      bucket = "bankBalance";
-      signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-    } else if (name.includes("SALARY") || name.includes("PAYROLL") || name.includes("WAGE")) {
-      if (parentType?.includes("EXPENSE")) {
-        bucket = "payrollExpenseBalance";
-        signedBalance = side === "Dr" ? balanceRaw : -balanceRaw;
-      }
-    }
+    const [bucket, normalSide] = reconciliationBucket(parentType, name);
+    const signedBalance = !normalSide || side === normalSide ? balanceRaw : -balanceRaw;
 
     reconBuckets[bucket] = round2((reconBuckets[bucket] || 0) + signedBalance);
     accountContributions.push({
@@ -230,4 +184,31 @@ export async function computeImportCycleAccountBalances(companyId: number, snaps
     uncategorizedAccounts,
     variances,
   };
+}
+
+const reconciliationRules = new Map<string, readonly [string, "Cr" | "Dr"]>([
+  ["SUPPLIER", ["supplierBalance", "Cr"]],
+  ["DUTY_AGENT", ["dutyAgentBalance", "Cr"]],
+  ["TRANSPORTER_AGENT", ["transporterAgentBalance", "Cr"]],
+  ["LOAN", ["loansBalance", "Cr"]],
+  ["LIABILITY", ["liabilityBalance", "Cr"]],
+  ["PROFIT", ["profitBalance", "Cr"]],
+  ["INCOME", ["incomeBalance", "Cr"]],
+  ["SALES", ["incomeBalance", "Cr"]],
+  ["ASSET", ["assetBalance", "Dr"]],
+  ["INDIRECT_EXPENSE", ["indirectExpenseBalance", "Dr"]],
+  ["OPERATING_EXPENSE", ["indirectExpenseBalance", "Dr"]],
+  ["GOVERNMENT_TAXES", ["governmentTaxesBalance", "Dr"]],
+  ["SALARY_ADVANCE", ["salaryAdvancesBalance", "Dr"]],
+  ["CASH", ["cashBalance", "Dr"]],
+  ["BANK", ["bankBalance", "Dr"]],
+]);
+
+function reconciliationBucket(parentType: string, name: string) {
+  const rule = reconciliationRules.get(parentType);
+  if (rule) return rule;
+  if (parentType.includes("EXPENSE") && /SALARY|PAYROLL|WAGE/.test(name)) {
+    return ["payrollExpenseBalance", "Dr"] as const;
+  }
+  return ["uncategorized", null] as const;
 }
