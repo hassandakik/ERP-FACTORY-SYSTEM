@@ -152,6 +152,11 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
       const context = await scope(req);
       const dispatchId = parseId(req.params.dispatchId);
       if (dispatchId === null) throw new OverviewError(400, "DISPATCH_TRIP_ID_INVALID", "Invalid trip ID");
+      const includeCostsParam = req.query.includeCosts;
+      if (includeCostsParam !== undefined && includeCostsParam !== "true" && includeCostsParam !== "false") {
+        throw new OverviewError(400, "DISPATCH_INVOICE_OPTION_INVALID", "includeCosts must be true or false");
+      }
+      const includeCosts = includeCostsParam !== "false";
       const data = await loadPostedTripInvoiceData(context, dispatchId);
       const h = data.header;
       const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
@@ -163,9 +168,9 @@ export function registerFactoryDispatchOrderOverviewRoutes(app: Express): void {
         );
       if (cents(h.goods) + cents(h.billable) - cents(h.discounts) !== cents(h.total))
         throw new OverviewError(409, "DISPATCH_INVOICE_TOTAL_MISMATCH", "Posted trip totals are inconsistent");
-      const wb = buildPostedTripInvoiceWorkbook(data, context.orderId);
+      const wb = buildPostedTripInvoiceWorkbook(data, context.orderId, { includeCosts });
       const file = buildSafeFilename(
-        ["Factory_Trip_Invoice", String(h.tripNumber), "Order", String(context.orderId)],
+        ["Factory_Trip_Invoice", String(h.tripNumber), "Order", String(context.orderId), includeCosts ? "with_costs" : "without_costs"],
         "xlsx"
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
