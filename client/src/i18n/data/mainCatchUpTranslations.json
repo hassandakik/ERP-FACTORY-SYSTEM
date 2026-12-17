@@ -9338,5 +9338,20 @@
     "en": "Zambia uses posted sales less Sales Report costs. Sales returns, Access Cash and unrealized FX are included once.",
     "ar": "تستخدم زامبيا المبيعات المرحّلة ناقص تكلفة المبيعات في التقرير. تُحتسب مرتجعات المبيعات والفائض النقدي وفروقات الصرف غير المحققة مرة واحدة.",
     "fr": "En Zambie, le coût des ventes du rapport est déduit des ventes comptabilisées. Les retours, les excédents de caisse et les écarts de change latents sont comptés une seule fois."
+  },
+  {
+    "en": "Save these inputs as an offline draft, replacing the previous draft for this form?",
+    "ar": "هل تريد حفظ هذه المدخلات كمسودة دون اتصال، لتحل محل المسودة السابقة لهذا النموذج؟",
+    "fr": "Enregistrer ces saisies comme brouillon hors ligne, en remplaçant le brouillon précédent de ce formulaire ?"
+  },
+  {
+    "en": "Replace the current form inputs with the saved draft?",
+    "ar": "هل تريد استبدال مدخلات النموذج الحالية بالمسودة المحفوظة؟",
+    "fr": "Remplacer les saisies actuelles du formulaire par le brouillon enregistré ?"
+  },
+  {
+    "en": "Discard this device's saved draft? This will not change any posted record.",
+    "ar": "هل تريد تجاهل المسودة المحفوظة على هذا الجهاز؟ لن يؤدي ذلك إلى تغيير أي سجل مرحّل.",
+    "fr": "Supprimer le brouillon enregistré sur cet appareil ? Aucun enregistrement comptabilisé ne sera modifié."
   }
 ]
