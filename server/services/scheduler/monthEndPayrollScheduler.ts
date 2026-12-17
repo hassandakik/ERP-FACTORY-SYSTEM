@@ -119,6 +119,11 @@ export function monthEndPayrollPeriodAt(
  * no company allowlist or one-time enrollment step: companies created later
  * are picked up automatically, and a missing company_settings row means UTC,
  * matching companyBusinessDate's existing fallback.
+ *
+ * Salary expense accounts are not pre-created during discovery. The existing
+ * payroll posting path resolves company-scoped SALARY_EXPENSE / SAL_EXP_<GROUP>
+ * accounts and creates a missing account in the posting transaction, avoiding
+ * chart-of-accounts changes before a payroll voucher is actually posted.
  */
 export async function findMonthEndPayrollCandidates(now: Date = new Date()): Promise<MonthEndPayrollCandidate[]> {
   const { rows } = await pool.query<CompanyTimezoneRow>(
