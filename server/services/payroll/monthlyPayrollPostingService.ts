@@ -20,6 +20,7 @@ export type MonthlyPayrollPostingResult = {
   status: "posted" | "already-posted" | "held" | "no-employees" | "previous-posting-retired" | "failed";
   voucherId?: number;
   employeeCount: number;
+  skippedEmployeeCount?: number;
   totalSalary: string;
   heldReasons?: Record<string, number>;
   error?: string;
@@ -33,9 +34,9 @@ function heldReasonCounts(calculation: MonthlyPayrollCalculation): Record<string
 }
 
 /**
- * The salary engine deliberately refuses partial company payrolls. Until every
- * eligible ERP Employee has a valid, unambiguous salary, the company receives
- * no payroll voucher. Factory Workers are not part of this ERP Employee flow.
+ * Employees without a configured positive salary are intentionally excluded.
+ * Remaining employees are posted together; ambiguous or invalid payroll inputs
+ * still hold the company batch. Factory Workers are not part of this flow.
  */
 export async function postCompanyMonthlyPayroll(
   calculation: MonthlyPayrollCalculation
@@ -76,6 +77,7 @@ export async function postCompanyMonthlyPayroll(
                   status: existingVoucher && existingVoucher.deletedAt == null ? "already-posted" : "previous-posting-retired",
                   voucherId: existingRequest.voucherId,
                   employeeCount: rows.length,
+                  skippedEmployeeCount: calculation.skippedEmployees,
                   totalSalary,
                 } satisfies MonthlyPayrollPostingResult;
               }
@@ -96,6 +98,7 @@ export async function postCompanyMonthlyPayroll(
                   payrollMonth,
                   status: "no-employees",
                   employeeCount: 0,
+                  skippedEmployeeCount: calculation.skippedEmployees,
                   totalSalary: "0.00",
                 } satisfies MonthlyPayrollPostingResult;
               }
@@ -202,6 +205,7 @@ export async function postCompanyMonthlyPayroll(
           payrollMonth,
           status: "failed",
           employeeCount: rows.length,
+          skippedEmployeeCount: calculation.skippedEmployees,
           totalSalary,
           error: getErrorMessage(error),
         };
