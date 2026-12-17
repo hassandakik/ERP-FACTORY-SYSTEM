@@ -1,16 +1,25 @@
 [
   {
-    "version": "3.15.7",
+    "version": "3.16.1",
     "date": "2026-12-17",
     "changes": [
       "Dismiss the topmost visible dialog, popover or menu before browser Back, including native dialogs when focus is outside them.",
       "Keep shared form, settings, purchase-order, voucher, POS and Retail edits registered safely across rerenders and save operations.",
       "Defer optional global overlays until browser idle time and load the Factory command palette only when requested."
     ]
-  },{
+  },
+  {
+    "version": "3.16.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."
+    ]
+  },
+  {
     "version": "3.15.6",
     "date": "2026-12-17",
     "changes": [
+      "Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports.",
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
       "Restore the same visible stock row and nested table position when returning with Esc or Back.",
       "Ask before leaving an edited POS sale with Esc or browser Back.",
@@ -21,47 +30,65 @@
   {
     "version": "3.15.5",
     "date": "2026-12-17",
-    "changes": ["Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."]
+    "changes": [
+      "Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."
+    ]
   },
   {
     "version": "3.15.4",
     "date": "2026-12-17",
-    "changes": ["Show separate Transport and Duty totals on Containers OTW."]
+    "changes": [
+      "Show separate Transport and Duty totals on Containers OTW."
+    ]
   },
   {
     "version": "3.15.3",
     "date": "2026-12-17",
-    "changes": ["Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."]
+    "changes": [
+      "Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."
+    ]
   },
   {
     "version": "3.15.2",
     "date": "2026-12-17",
-    "changes": ["Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."]
+    "changes": [
+      "Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."
+    ]
   },
   {
     "version": "3.15.1",
     "date": "2026-12-17",
-    "changes": ["Synchronize the database schema manifest with the EUR wallet funding migration."]
+    "changes": [
+      "Synchronize the database schema manifest with the EUR wallet funding migration."
+    ]
   },
   {
     "version": "3.15.0",
     "date": "2026-12-17",
-    "changes": ["Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."]
+    "changes": [
+      "Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."
+    ]
   },
   {
     "version": "3.14.6",
     "date": "2026-12-17",
-    "changes": ["Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."]
+    "changes": [
+      "Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."
+    ]
   },
   {
     "version": "3.14.5",
     "date": "2026-12-17",
-    "changes": ["Save a linked receivable in Properties without recording a cash payment in the other company."]
+    "changes": [
+      "Save a linked receivable in Properties without recording a cash payment in the other company."
+    ]
   },
   {
     "version": "3.14.4",
     "date": "2026-12-17",
-    "changes": ["Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."]
+    "changes": [
+      "Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."
+    ]
   },
   {
     "version": "3.14.3",
