@@ -1,5 +1,7 @@
 name: Desktop Responsive Audit
 on:
+  push:
+    branches: [feature/shared-responsive-workspace]
   pull_request:
     branches: [main]
     paths:
