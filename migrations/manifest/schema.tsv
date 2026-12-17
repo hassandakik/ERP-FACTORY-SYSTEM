@@ -934,6 +934,7 @@ column	public.customer_order_bales.bale_name_ar	{"type":"text","notNull":false,"
 column	public.customer_order_bales.bale_name_fr	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.bale_reference	{"type":"character varying(100)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.id	{"type":"integer","notNull":true,"default":"nextval('customer_order_bales_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.customer_order_bales.legacy_duplicate	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.order_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.customer_order_bales.price_used	{"type":"numeric(20,2)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -9015,6 +9016,7 @@ index	public.customer_order_bale_removals_order_id_idx	{"table":"public.customer
 index	public.customer_order_bale_removals_pkey	{"table":"public.customer_order_bale_removals","def":"CREATE UNIQUE INDEX customer_order_bale_removals_pkey ON public.customer_order_bale_removals USING btree (id)","valid":true,"constraint":true}
 index	public.customer_order_bales_bale_idx	{"table":"public.customer_order_bales","def":"CREATE INDEX customer_order_bales_bale_idx ON public.customer_order_bales USING btree (bale_id)","valid":true,"constraint":false}
 index	public.customer_order_bales_history_pkey	{"table":"public.customer_order_bales_history","def":"CREATE UNIQUE INDEX customer_order_bales_history_pkey ON public.customer_order_bales_history USING btree (id)","valid":true,"constraint":true}
+index	public.customer_order_bales_order_bale_unique	{"table":"public.customer_order_bales","def":"CREATE UNIQUE INDEX customer_order_bales_order_bale_unique ON public.customer_order_bales USING btree (order_id, bale_id) WHERE (legacy_duplicate = false)","valid":true,"constraint":false}
 index	public.customer_order_bales_order_idx	{"table":"public.customer_order_bales","def":"CREATE INDEX customer_order_bales_order_idx ON public.customer_order_bales USING btree (order_id)","valid":true,"constraint":false}
 index	public.customer_order_bales_pkey	{"table":"public.customer_order_bales","def":"CREATE UNIQUE INDEX customer_order_bales_pkey ON public.customer_order_bales USING btree (id)","valid":true,"constraint":true}
 index	public.customer_order_charges_order_idx	{"table":"public.customer_order_charges","def":"CREATE INDEX customer_order_charges_order_idx ON public.customer_order_charges USING btree (order_id)","valid":true,"constraint":false}

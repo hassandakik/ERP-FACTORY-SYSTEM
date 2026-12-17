@@ -364,6 +364,10 @@
     {
       "id": "0091_fx_wallet_payment_funding",
       "checksum": "fa42bc7d0aae04a6e345a19906bd59bd355f4af70b7b37ed7f41dba9e6778066"
+    },
+    {
+      "id": "0092_customer_order_bale_unique",
+      "checksum": "d5836140ab1e3a14da38844d6bb301bbb18317140cd8f27862058e2d5d235444"
     }
   ]
 }
