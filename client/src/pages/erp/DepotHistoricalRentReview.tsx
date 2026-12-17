@@ -19,7 +19,13 @@ type Review = {
   payments: Array<{
     p: { historicalCfaPerUsd: string; fxEvidence: string };
     pricing?: { settlementCfa: string; roundingResidualCfa: string };
-    fx?: { narration: string; effectiveDate: string; recordedRate: string };
+    fx?:
+      | { type: "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE"; narration: string; effectiveDate: string }
+      | {
+          type: "OWNER_ATTESTATION";
+          effectiveDate: string;
+          corroboration: { effectiveDate: string; recordedRate: string } | null;
+        };
     snapshot: {
       voucher: { voucherNumber: string; voucherDate: string; totalAmount: string };
       target: { id: number };
@@ -81,7 +87,16 @@ function VoucherReview({
           {payment.pricing.roundingResidualCfa}. No rounding entry will be posted.
         </p>
       )}
-      {payment.fx && <p className="my-2 text-sm">Voucher narration: {payment.fx.narration}</p>}
+      {payment.fx?.type === "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE" && (
+        <p className="my-2 text-sm">Voucher narration and same-day ERP rate: {payment.fx.narration}</p>
+      )}
+      {payment.fx?.type === "OWNER_ATTESTATION" && (
+        <p className="my-2 text-sm">
+          Owner-attested rate for {payment.fx.effectiveDate}, not a same-day ERP rate record.
+          {payment.fx.corroboration &&
+            ` Later corroboration only: ${payment.fx.corroboration.effectiveDate}, ${payment.fx.corroboration.recordedRate} CFA/USD.`}
+        </p>
+      )}
       <ul className="my-2 text-sm">
         {allocations.map((month) => (
           <li key={`${month.year}-${month.month}`}>

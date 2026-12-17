@@ -79,12 +79,12 @@ before(async () => {
     for (const [i, amount] of [3947, 4018, 3763, 3676].entries()) {
       const counter = amount + (i === 0 ? 5263 : 0);
       const date = ["2026-01-28", "2026-04-28", "2026-07-28", "2026-10-31"][i];
-      const number = `DEPOT-SYNTHETIC-${i}`;
-      // January is synthetic only. Live January has neither evidence item.
+      const number = i === 0 ? "PAYMENT-1769767729303" : `DEPOT-SYNTHETIC-${i}`;
+      // Test against the known later corroborating date, never a fictitious same-day rate.
       const rate = [570, 560, 598, 612][i];
       await client.query(
         "INSERT INTO exchange_rates(company_id,from_currency,to_currency,effective_date,rate) VALUES(9,'USD','CFA',$1,$2)",
-        [date, rate]
+        [i === 0 ? "2026-01-30" : date, rate]
       );
       const v = (
         await client.query(
@@ -104,7 +104,11 @@ before(async () => {
               acct,
               debit,
               credit,
-              acct === rent ? "Loyer Depot (3 mois) 2,250,000 CFA" : "Preserve this original fixture entry",
+              acct === rent
+                ? i === 0
+                  ? "Payment - Rent Depot"
+                  : "Loyer Depot (3 mois) 2,250,000 CFA"
+                : "Preserve this original fixture entry",
             ]
           )
         ).rows[0].id;
@@ -128,7 +132,11 @@ before(async () => {
         cashCreditUsd: counter.toFixed(2),
         historicalCfaPerUsd: String(rate),
         settlementCfa: "2250000",
-        fxEvidence: "Synthetic contemporaneous settlement document",
+        ...(i === 0 ? { fxEvidenceType: "OWNER_ATTESTATION" as const } : {}),
+        fxEvidence:
+          i === 0
+            ? "Fixture owner attests to the settlement of CFA 2,250,000 at 570 CFA/USD."
+            : "Synthetic contemporaneous settlement document",
         periods,
       });
     }
@@ -165,16 +173,31 @@ test("four original posted payments stay intact; denied, stale and failed batche
   const api = request(app);
   const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
   assert.equal((await api.post(`${endpoint}/preview`).set("x-test-company", "10").send(batch)).status, 403);
-  await pool.query("DELETE FROM exchange_rates WHERE company_id=9 AND effective_date='2026-01-28'");
-  const januaryBlocked = await api.post(`${endpoint}/preview`).send(batch);
+  const untyped = structuredClone(batch);
+  delete untyped.payments[0].fxEvidenceType;
+  const januaryBlocked = await api.post(`${endpoint}/preview`).send(untyped);
   assert.equal(januaryBlocked.status, 409);
-  assert.match(januaryBlocked.body.code, /HISTORICAL_CFA_SAME_DAY_RATE_UNVERIFIED.*DEPOT-SYNTHETIC-0/);
-  await pool.query(
-    "INSERT INTO exchange_rates(company_id,from_currency,to_currency,effective_date,rate) VALUES(9,'USD','CFA','2026-01-28',570)"
-  );
+  assert.match(januaryBlocked.body.code, /HISTORICAL_CFA_NARRATION_UNVERIFIED.*PAYMENT-1769767729303/);
+  const wrongVoucher = structuredClone(batch);
+  wrongVoucher.payments[1].fxEvidenceType = "OWNER_ATTESTATION";
+  const notJanuary = await api.post(`${endpoint}/preview`).send(wrongVoucher);
+  assert.equal(notJanuary.status, 409);
+  assert.equal(notJanuary.body.code, "MALI_DEPOT_OWNER_ATTESTATION_OUT_OF_SCOPE");
+  const wrongSettlement = structuredClone(batch);
+  wrongSettlement.payments[0].settlementCfa = "2249999";
+  assert.equal((await api.post(`${endpoint}/preview`).send(wrongSettlement)).status, 409);
   const response = await api.post(`${endpoint}/preview`).send(batch);
   assert.equal(response.status, 200);
   assert.equal(response.body.payments.length, 4);
+  const [january, april] = response.body.payments;
+  assert.equal(january.fx.type, "OWNER_ATTESTATION");
+  assert.equal(january.fx.attestingOwnerId, actor.userId);
+  assert.equal(january.fx.sourceVoucherEntryId, batch.payments[0].entryId);
+  assert.equal(january.fx.effectiveDate, "2026-01-28");
+  assert.equal(january.fx.corroboration.effectiveDate, "2026-01-30");
+  assert.equal(january.fx.rateId, undefined);
+  assert.equal(january.pricing.roundingResidualCfa, "-210.000000000000");
+  assert.equal(april.fx.type, "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE");
   const plan = await conversion.previewDepotHistoricalRent(companyId, actor, batch);
   assert.equal(response.body.planHash, plan.planHash);
   delete process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION;
@@ -193,7 +216,7 @@ test("four original posted payments stay intact; denied, stale and failed batche
   };
   await assert.rejects(
     conversion.previewDepotHistoricalRent(companyId, actor, changed),
-    /HISTORICAL_CFA_SAME_DAY_RATE_UNVERIFIED/
+    /MALI_DEPOT_OWNER_ATTESTATION_OUT_OF_SCOPE/
   );
   const inactive = {
     ...batch,
@@ -308,6 +331,25 @@ test("four original posted payments stay intact; denied, stale and failed batche
       )
     ).rows[0];
     assert.equal(event.n, 4);
+    const proof = (
+      await client.query(
+        `SELECT changes->'historicalFxEvidence'->'new' AS evidence FROM audit_log
+      WHERE company_id=9 AND action='migrate' AND table_name='property_payments'
+      AND record_identifier='PAYMENT-1769767729303'`
+      )
+    ).rows[0].evidence;
+    assert.equal(proof.type, "OWNER_ATTESTATION");
+    assert.equal(proof.attestingOwnerId, actor.userId);
+    assert.equal(proof.sourceVoucherId, batch.payments[0].voucherId);
+    assert.equal(proof.sourceVoucherEntryId, batch.payments[0].entryId);
+    assert.equal(proof.statement, batch.payments[0].fxEvidence);
+    assert.equal(proof.reason, batch.reason);
+    assert.match(proof.recordedAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(proof.rateId, undefined);
+    assert.equal(
+      (await client.query("SELECT id FROM exchange_rates WHERE company_id=9 AND effective_date='2026-01-28'")).rowCount,
+      0
+    );
   });
   await assert.rejects(
     holder(async (client) => {

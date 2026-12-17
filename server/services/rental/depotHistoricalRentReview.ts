@@ -14,7 +14,7 @@ import { assertStandalone } from "../accounting/manualVoucherValidation";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { buildHistoricalRentAllocation, refuseHistoricalRentConversion as refuse } from "./historicalRentAllocation";
 
-import { verifyDepotHistoricalFx } from "./depotHistoricalFxEvidence";
+import { verifyDepotHistoricalFx, type DepotFxEvidenceType } from "./depotHistoricalFxEvidence";
 
 export const MALI_DEPOT_COMPANY = 9;
 export type DepotActor = { userId: string; username: string };
@@ -26,6 +26,7 @@ export type DepotVoucherInput = {
   historicalCfaPerUsd: string;
   settlementCfa: string;
   fxEvidence: string;
+  fxEvidenceType?: DepotFxEvidenceType;
   periods: string[];
 };
 export type DepotBatchInput = {
@@ -248,7 +249,8 @@ export async function reviewDepotVoucher(
   companyId: number,
   p: DepotVoucherInput,
   input: DepotBatchInput,
-  monthlyCfa: string
+  monthlyCfa: string,
+  actor: DepotActor
 ) {
   const snapshot = await readDepotVoucher(tx, companyId, p, input);
   await tx.execute(
@@ -270,6 +272,16 @@ export async function reviewDepotVoucher(
     voucherDescription: snapshot.voucher.description,
     settlementCfa: p.settlementCfa,
     historicalCfaPerUsd: p.historicalCfaPerUsd,
+    ownerAttestation:
+      p.fxEvidenceType === "OWNER_ATTESTATION"
+        ? {
+            attestingOwnerId: actor.userId,
+            sourceVoucherId: snapshot.voucher.id,
+            sourceVoucherEntryId: snapshot.target.id,
+            statement: p.fxEvidence,
+            reason: input.reason,
+          }
+        : undefined,
   });
   const pricing = buildHistoricalRentAllocation({
     bookUsd: p.rentUsd,

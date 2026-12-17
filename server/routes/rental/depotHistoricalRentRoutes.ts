@@ -40,6 +40,7 @@ const batch = z
             historicalCfaPerUsd: historicalRate,
             settlementCfa: money,
             fxEvidence: z.string().trim().min(10).max(400),
+            fxEvidenceType: z.enum(["VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE", "OWNER_ATTESTATION"]).optional(),
             periods: z.array(z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)).length(3),
           })
           .strict()

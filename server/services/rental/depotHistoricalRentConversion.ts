@@ -28,10 +28,16 @@ async function makePlan(tx: DbTransaction, companyId: number, actor: DepotActor,
   const existingMonths = await getPristineDepotMonths(tx, companyId, input);
   const payments: ReviewedPayment[] = [];
   for (const p of [...input.payments].sort((a, b) => a.voucherId - b.voucherId)) {
-    payments.push(await reviewDepotVoucher(tx, companyId, p, input, contract.rentalAmount));
+    payments.push(await reviewDepotVoucher(tx, companyId, p, input, contract.rentalAmount, actor));
   }
   const plan = { companyId, actorId: actor.userId, contract, accounts, reason: input.reason, existingMonths, payments };
-  const planHash = createHash("sha256").update(JSON.stringify(plan)).digest("hex");
+  // Validated HTTP bodies and service callers may order object keys differently.
+  const canonicalPlan = JSON.stringify(plan, (_key, value: unknown) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value
+  );
+  const planHash = createHash("sha256").update(canonicalPlan).digest("hex");
   return { ...plan, planHash };
 }
 
@@ -196,7 +202,13 @@ async function applyReviewedPayment(
         cashCreditPreserved: { new: payment.snapshot.cash },
         rentalAllocation: { new: link },
         historicalCfaPerUsd: { new: payment.p.historicalCfaPerUsd },
-        historicalFxEvidence: { new: { operatorReference: payment.p.fxEvidence, ...payment.fx } },
+        historicalFxEvidence: {
+          new: {
+            operatorReference: payment.p.fxEvidence,
+            ...payment.fx,
+            ...(payment.fx.type === "OWNER_ATTESTATION" ? { recordedAt: new Date().toISOString() } : {}),
+          },
+        },
         settlementCfa: { new: payment.pricing.settlementCfa },
         roundingResidualCfa: { new: payment.pricing.roundingResidualCfa },
         reviewedPlanHash: { new: plan.planHash },
