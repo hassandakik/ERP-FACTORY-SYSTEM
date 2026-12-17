@@ -235,10 +235,10 @@ describe("retained workspace visits", () => {
     const view = render(<Workspace />);
     await screen.findByText("Loaded inventory");
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "logout-only" } });
-    push("/stock/1");
-    const active = screen.getByTestId("grid");
     const key = getWorkspaceHistoryEntryKey() + ":filter";
     expect(readViewField(key, null)).toBe("logout-only");
+    push("/stock/1");
+    const active = screen.getByTestId("grid");
     view.unmount();
     expect(readViewField(key, null)).toBeNull();
     expect(getWorkspaceHistoryEntryKey()).toBeNull();
