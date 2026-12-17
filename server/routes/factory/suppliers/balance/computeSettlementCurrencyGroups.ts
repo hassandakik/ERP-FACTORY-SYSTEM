@@ -1,3 +1,4 @@
+import { allocateSupplierCharges, accumulateSettlement } from "./settlementCurrencyBuckets";
 // Extracted from ./settlementPools.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { factoryContainerCommissions, factoryContainers } from "@shared/schema";
@@ -8,7 +9,7 @@ import { isSupplierPaidFreight } from "../_supplierStatementHelpers";
 
 const ZERO = new MoneyDecimal(0);
 
-type CurrencyBucket<Row> = {
+export type CurrencyBucket<Row> = {
   containers: Row[];
   totalKg: Decimal;
   totalValue: Decimal;
@@ -91,7 +92,7 @@ export function buildSettlementStatementRow(
 
 export type SettlementStatementRow = ReturnType<typeof buildSettlementStatementRow>;
 
-type SettlementRowInput = Pick<
+export type SettlementRowInput = Pick<
   SettlementStatementRow,
   | "currencyCode"
   | "actualReceivedKg"
@@ -137,41 +138,10 @@ export function computeSettlementCurrencyGroups<Row extends SettlementRowInput>(
   const byCurrency: Record<string, CurrencyBucket<(typeof statement)[number]>> = {};
   const bucket = (cc: string) => (byCurrency[cc] ??= emptyBucket());
   for (const s of statement) {
-    const cc = s.currencyCode;
-    const own = bucket(cc);
-    own.containers.push(s);
-    own.totalKg = own.totalKg.plus(toMoney(s.actualReceivedKg || s.totalKg));
-    own.totalValue = own.totalValue.plus(toMoney(s.value));
-    // Commission goes into its own currency bucket (not necessarily the container's currency)
-    const commCc = s.commissionCurrencyCode || cc;
-    const totalCommAmt = toMoney(s.totalCommission);
-    if (totalCommAmt.gt(0)) {
-      const comm = bucket(commCc);
-      comm.totalCommission = comm.totalCommission.plus(totalCommAmt);
-    }
-    const directCommAmt = toMoney(s.commissionAmount);
-    if (directCommAmt.gt(0)) {
-      const comm = bucket(commCc);
-      comm.totalDirectCommission = comm.totalDirectCommission.plus(directCommAmt);
-    }
-    // Freight always shows in its own currency bucket in the balance totals (currencyGroups);
-    // it just doesn't create individual ledger rows until the user does an FX conversion.
-    const freightAmt = toMoney(s.freight);
-    const freightCc = s.freightCurrencyCode || cc;
-    if (freightAmt.gt(0)) {
-      const freightBucket = bucket(freightCc);
-      freightBucket.totalFreight = freightBucket.totalFreight.plus(freightAmt);
-      if (freightCc !== cc) {
-        freightBucket.totalValue = freightBucket.totalValue.plus(freightAmt);
-      }
-    }
+    accumulateSettlement(s, bucket);
   }
   // Add offload other charges (supplier-linked + container col other_charges) into their currency bucket
-  for (const oc of allSupplierCharges) {
-    const chargeBucket = bucket(oc.currencyCode || "USD");
-    chargeBucket.totalOtherCharges = chargeBucket.totalOtherCharges.plus(toMoney(oc.amount));
-    chargeBucket.totalValue = chargeBucket.totalValue.plus(toMoney(oc.amount));
-  }
+  allocateSupplierCharges(allSupplierCharges, bucket);
 
   // Opening balance (always stored in USD) — add to USD bucket so it appears in netPayable
   const supplierOpeningBal = toMoney(supplier.openingBalance);

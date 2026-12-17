@@ -23,7 +23,12 @@ export interface LogContext {
   [key: string]: unknown;
 }
 
-export const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+export const LEVEL_WEIGHT: Record<LogLevel, number> = {
+  debug: 10,
+  info: 20,
+  warn: 30,
+  error: 40,
+};
 
 export const SENSITIVE_KEY_PATTERN =
   /(?:password|passwd|secret|token|authorization|cookie|session|csrf|api[-_]?key|private[-_]?key|credential)/i;
@@ -85,37 +90,17 @@ export function humanizeLegacyMessage(message: string, ctx: LogContext): string 
   };
   const inventoryFields = legacyFields("[getLocationInventory]");
   const inventoryRowsMatch = text.match(/(?:^|\s)(\d+)\s+rows(?:\s|$)/);
-  if (inventoryFields?.locationId && inventoryRowsMatch?.[1] && /^\d+$/.test(inventoryFields.locationId)) {
-    return `Inventory loaded for location ${inventoryFields.locationId} with ${plural(Number(inventoryRowsMatch[1]), "item")}`;
-  }
+  const inventoryMessage = describeInventoryContext(inventoryFields, inventoryRowsMatch);
+  if (inventoryMessage) return inventoryMessage;
   const invoiceFields = legacyFields("[WA invoice backend]");
-  if (
-    invoiceFields?.voucherId &&
-    invoiceFields?.locationId &&
-    invoiceFields?.itemCount &&
-    invoiceFields?.pageCount &&
-    invoiceFields?.dryRun &&
-    /^\d+$/.test(invoiceFields.voucherId) &&
-    /^\d+$/.test(invoiceFields.locationId) &&
-    /^\d+$/.test(invoiceFields.itemCount) &&
-    /^\d+$/.test(invoiceFields.pageCount) &&
-    /^(?:true|false)$/.test(invoiceFields.dryRun)
-  ) {
-    return `${invoiceFields.dryRun === "true" ? "Invoice preview" : "Invoice"} ${invoiceFields.voucherId} was generated for location ${invoiceFields.locationId} with ${plural(Number(invoiceFields.itemCount), "item")} across ${plural(Number(invoiceFields.pageCount), "page")}`;
-  }
-  if (text === "[WA upload] Green API response")
-    return `WhatsApp uploaded ${String(ctx.fileName || "the file")} successfully${ctx.size == null ? "" : ` (${formatBytes(ctx.size)})`}`;
+  const invoiceMessage = describeInvoiceContext(invoiceFields);
+  if (invoiceMessage) return invoiceMessage;
+  if (text === "[WA upload] Green API response") return describeUpload(ctx);
   if (text === "[WA upload] Green API error") return `WhatsApp could not upload ${String(ctx.fileName || "the file")}`;
   if (text === "POS sale update started")
     return ctx.voucherId != null ? `Updating POS sale ${ctx.voucherId}` : "Updating a POS sale";
-  if (text === "POS sale update succeeded")
-    return ctx.voucherId != null
-      ? `POS sale ${ctx.voucherId} was updated successfully`
-      : "The POS sale was updated successfully";
-  if (text === "POS sale update failed")
-    return ctx.voucherId != null
-      ? `POS sale ${ctx.voucherId} could not be updated`
-      : "The POS sale could not be updated";
+  if (text === "POS sale update succeeded") return describeSaleUpdateSuccess(ctx);
+  if (text === "POS sale update failed") return describeSaleUpdateFailure(ctx);
   if (text === "container tracking update started")
     return ctx.containerId != null
       ? `Updating tracking for container ${ctx.containerId}`
@@ -129,18 +114,17 @@ export function humanizeLegacyMessage(message: string, ctx: LogContext): string 
       ? `Tracking for container ${ctx.containerId} could not be updated`
       : "Container tracking could not be updated";
   if (text === "Ranked endpoint performance and bandwidth snapshot") {
-    const endpointCount = Number(ctx.apiEndpointCount ?? ctx.endpointCount ?? 0);
-    const top = formatRankedEndpoints(ctx.ranked);
-    return `API responses transferred ${formatBytes(ctx.totalApiResponseBytes)} across ${plural(endpointCount, "endpoint")} during the last ${formatDuration(ctx.windowMs)}${top ? `. Top endpoints: ${top}` : ""}`;
+    return describeEndpoints(ctx);
   }
-  if (text === "Large HTTP response detected")
-    return `${String(ctx.method || "HTTP")} ${String(ctx.path || "request")} returned a large ${formatBytes(ctx.responseBytes)} response${ctx.budgetBytes == null ? "" : `, exceeding the ${formatBytes(ctx.budgetBytes)} warning threshold`}`;
+  if (text === "Large HTTP response detected") return describeRequest(ctx);
   const match = text.match(/^(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s+(\S+)\s+(\d{3})$/i);
   if (match) {
-    const status = Number(match[3]);
-    const outcome = status >= 500 ? "failed" : status >= 400 ? "was rejected" : "completed";
-    return `${match[1].toUpperCase()} ${match[2]} ${outcome} with status ${status}${ctx.durationMs == null ? "" : ` in ${formatDuration(ctx.durationMs)}`}${ctx.slow === true && ctx.thresholdMs != null ? `; warning threshold ${formatDuration(ctx.thresholdMs)}` : ""}`;
+    return describeResponse(match, ctx);
   }
+  return describeAccessDenial(text);
+}
+
+function describeAccessDenial(text: string) {
   const denied = parseAccessDeniedMessage(text);
   if (denied)
     return `Access to ${String(denied.path || "the requested page")} was denied because ${denied.reason === "SESSION_REQUIRED" ? "an active session was required" : "access was not permitted"}`;
@@ -155,4 +139,55 @@ export function humanizeLegacyMessage(message: string, ctx: LogContext): string 
     }
   }
   return text;
+}
+
+function describeResponse(match: RegExpMatchArray, ctx: LogContext) {
+  const status = Number(match[3]);
+  const outcome = status >= 500 ? "failed" : status >= 400 ? "was rejected" : "completed";
+  return `${match[1].toUpperCase()} ${match[2]} ${outcome} with status ${status}${ctx.durationMs == null ? "" : ` in ${formatDuration(ctx.durationMs)}`}${ctx.slow === true && ctx.thresholdMs != null ? `; warning threshold ${formatDuration(ctx.thresholdMs)}` : ""}`;
+}
+
+function describeRequest(ctx: LogContext) {
+  return `${String(ctx.method || "HTTP")} ${String(ctx.path || "request")} returned a large ${formatBytes(ctx.responseBytes)} response${ctx.budgetBytes == null ? "" : `, exceeding the ${formatBytes(ctx.budgetBytes)} warning threshold`}`;
+}
+
+function describeEndpoints(ctx: LogContext) {
+  const endpointCount = Number(ctx.apiEndpointCount ?? ctx.endpointCount ?? 0);
+  const top = formatRankedEndpoints(ctx.ranked);
+  return `API responses transferred ${formatBytes(ctx.totalApiResponseBytes)} across ${plural(endpointCount, "endpoint")} during the last ${formatDuration(ctx.windowMs)}${top ? `. Top endpoints: ${top}` : ""}`;
+}
+
+function describeSaleUpdateFailure(ctx: LogContext) {
+  return ctx.voucherId != null ? `POS sale ${ctx.voucherId} could not be updated` : "The POS sale could not be updated";
+}
+
+function describeSaleUpdateSuccess(ctx: LogContext) {
+  return ctx.voucherId != null
+    ? `POS sale ${ctx.voucherId} was updated successfully`
+    : "The POS sale was updated successfully";
+}
+
+function describeUpload(ctx: LogContext) {
+  return `WhatsApp uploaded ${String(ctx.fileName || "the file")} successfully${ctx.size == null ? "" : ` (${formatBytes(ctx.size)})`}`;
+}
+
+function describeInvoiceContext(invoiceFields: Record<string, string> | undefined) {
+  if (
+    invoiceFields &&
+    [invoiceFields.voucherId, invoiceFields.locationId, invoiceFields.itemCount, invoiceFields.pageCount].every(
+      (value) => typeof value === "string" && /^\d+$/.test(value)
+    ) &&
+    /^(?:true|false)$/.test(invoiceFields.dryRun)
+  )
+    return `${invoiceFields.dryRun === "true" ? "Invoice preview" : "Invoice"} ${invoiceFields.voucherId} was generated for location ${invoiceFields.locationId} with ${plural(Number(invoiceFields.itemCount), "item")} across ${plural(Number(invoiceFields.pageCount), "page")}`;
+  return undefined;
+}
+
+function describeInventoryContext(
+  inventoryFields: Record<string, string> | undefined,
+  inventoryRowsMatch: RegExpMatchArray | null
+) {
+  if (inventoryFields?.locationId && inventoryRowsMatch?.[1] && /^\d+$/.test(inventoryFields.locationId))
+    return `Inventory loaded for location ${inventoryFields.locationId} with ${plural(Number(inventoryRowsMatch[1]), "item")}`;
+  return undefined;
 }

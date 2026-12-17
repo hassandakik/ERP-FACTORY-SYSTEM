@@ -1,3 +1,4 @@
+import type { ReplayWriteScope } from "./types";
 import Decimal from "decimal.js";
 import { pool } from "../../../db";
 import {
@@ -40,26 +41,10 @@ export async function applyExactHistoricalCostReplayV6(
     expectedScope,
     algorithmVersion,
     issuedByUserId,
-    tokenHash,
-    onCommit,
   } = params;
 
-  if (algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
-    throw new StaleTokenError(
-      `Token algorithm version "${algorithmVersion}" does not match current engine "${REPLAY_ALGORITHM_VERSION}". Re-run Prepare.`
-    );
-  }
-  if (!expectedScope) {
-    throw new StaleTokenError("This token has no exact signed scope. Re-run Prepare Historical Replay.");
-  }
-  if (!tokenHash || !issuedByUserId || !onCommit) {
-    throw new StaleTokenError(
-      "Historical Replay requires a one-use token plus atomic undo and audit persistence. Re-run Prepare through the protected route."
-    );
-  }
-  if (supplierIds.length === 0) {
-    throw new StaleTokenError("Historical Replay cannot apply an empty supplier scope. Re-run Prepare.");
-  }
+  validateVersion(algorithmVersion, expectedScope);
+  const { tokenHash, onCommit } = validateCommit(params.tokenHash, issuedByUserId, params.onCommit, supplierIds);
 
   const result: ReplayApplyResult = {
     suppliersApplied: 0,
@@ -86,7 +71,7 @@ export async function applyExactHistoricalCostReplayV6(
       result,
       tokenHash,
       issuedByUserId,
-      algorithmVersion
+      REPLAY_ALGORITHM_VERSION
     );
     const { scope, publicScope, approvedSupplierIds, approvedSourceIds, approvedBatchIds, approvedBaleIds, before } =
       exactHistoricalCostReplayV6Scope;
@@ -232,4 +217,37 @@ export async function applyExactHistoricalCostReplayV6(
   }
 
   return result;
+}
+
+function validateCommit(
+  tokenHash: string | undefined,
+  issuedByUserId: string,
+  onCommit:
+    | ((client: ReplayQueryExecutor, result: ReplayApplyResult, snapshots: ExactReplayCommitContext) => Promise<void>)
+    | undefined,
+  supplierIds: number[]
+) {
+  if (!tokenHash || !issuedByUserId || !onCommit) {
+    throw new StaleTokenError(
+      "Historical Replay requires a one-use token plus atomic undo and audit persistence. Re-run Prepare through the protected route."
+    );
+  }
+  if (supplierIds.length === 0) {
+    throw new StaleTokenError("Historical Replay cannot apply an empty supplier scope. Re-run Prepare.");
+  }
+  return { tokenHash, onCommit };
+}
+
+function validateVersion(
+  algorithmVersion: string,
+  expectedScope: ReplayWriteScope | undefined
+): asserts expectedScope is ReplayWriteScope {
+  if (algorithmVersion !== REPLAY_ALGORITHM_VERSION) {
+    throw new StaleTokenError(
+      `Token algorithm version "${algorithmVersion}" does not match current engine "${REPLAY_ALGORITHM_VERSION}". Re-run Prepare.`
+    );
+  }
+  if (!expectedScope) {
+    throw new StaleTokenError("This token has no exact signed scope. Re-run Prepare Historical Replay.");
+  }
 }

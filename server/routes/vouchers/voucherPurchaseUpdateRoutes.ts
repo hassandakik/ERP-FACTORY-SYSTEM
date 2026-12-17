@@ -76,19 +76,8 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
         }
         const userRole = req.session.currentRole;
         if (!userRole) return res.status(403).json({ message: "User role not found" });
-        if (!hasRolePermission(userRole, "company.privileged")) {
-          if (hasRolePermission(userRole, "company.manager")) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const existingDate = new Date(existingVoucher.voucherDate);
-            existingDate.setHours(0, 0, 0, 0);
-            if (existingDate.getTime() !== today.getTime()) {
-              return res.status(403).json({ message: "Managers can only edit today's vouchers" });
-            }
-          } else {
-            return res.status(403).json({ message: "Insufficient permissions to edit vouchers" });
-          }
-        }
+        const denial = adjustmentEditDenial(userRole, existingVoucher.voucherDate);
+        if (denial) return res.status(403).json({ message: denial });
 
         const adjustmentVoucher = await db
           .select()
@@ -194,4 +183,14 @@ export function registerVoucherPurchaseUpdateRoutes(app: Express) {
   );
 
   // Update a stock transfer voucher with line items
+}
+
+function adjustmentEditDenial(userRole: string, voucherDate: Voucher["voucherDate"]) {
+  if (hasRolePermission(userRole, "company.privileged")) return null;
+  if (!hasRolePermission(userRole, "company.manager")) return "Insufficient permissions to edit vouchers";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const existingDate = new Date(voucherDate);
+  existingDate.setHours(0, 0, 0, 0);
+  return existingDate.getTime() !== today.getTime() ? "Managers can only edit today's vouchers" : null;
 }

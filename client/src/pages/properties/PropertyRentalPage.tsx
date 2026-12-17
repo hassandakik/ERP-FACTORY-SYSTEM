@@ -1,8 +1,16 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import {
+  renderDeleteDialog,
+  showUnits,
+  renderLoadError,
+  canShowReconciliation,
+  renderInternalLeaseNotice,
+  renderErpNotice,
+} from "./rentalPageNotices";
+
 import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+
 import { PageHeader } from "@/components/PageHeader";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/pages/properties/config/rentalSections";
 import "./property-rental/propertiesRentalsPremium.css";
 
@@ -81,26 +89,31 @@ export default function PropertyRentalPage(props: Props) {
   // One header for every module; the title and icon come from the shared rental sections.
   const section = RENTAL_SECTION_DEFINITIONS[rentalUnitSection(unitType)];
   const SectionIcon = section.icon;
-  const unitsEmptyState = (
-    <EmptyState
-      icon={SectionIcon}
-      title={
-        unitType === "WAREHOUSE"
-          ? "No warehouses yet. Add your first unit above."
-          : "No shops yet. Add your first unit above."
-      }
-    />
-  );
+  function buildEmptyState() {
+    const unitsEmptyState = (
+      <EmptyState
+        icon={SectionIcon}
+        title={
+          unitType === "WAREHOUSE"
+            ? "No warehouses yet. Add your first unit above."
+            : "No shops yet. Add your first unit above."
+        }
+      />
+    );
 
-  const unitsState = isLoading ? (
-    <LoadingState title="Loading units…" />
-  ) : grouped.length === 0 && unitsQuery.isSuccess ? (
-    unitHeaderFilters?.active && units.length > 0 ? (
-      <EmptyState icon={SectionIcon} title="No rental units match these filters." />
-    ) : (
-      unitsEmptyState
-    )
-  ) : null;
+    const unitsState = isLoading ? (
+      <LoadingState title="Loading units…" />
+    ) : grouped.length === 0 && unitsQuery.isSuccess ? (
+      unitHeaderFilters?.active && units.length > 0 ? (
+        <EmptyState icon={SectionIcon} title="No rental units match these filters." />
+      ) : (
+        unitsEmptyState
+      )
+    ) : null;
+    return unitsState;
+  }
+
+  const unitsState = buildEmptyState();
 
   return (
     <ApiBaseCtx.Provider value={apiBase}>
@@ -123,26 +136,17 @@ export default function PropertyRentalPage(props: Props) {
           icon={<SectionIcon className="h-6 w-6 text-primary" aria-hidden="true" />}
         >
           {headerActionsForWidth}
-          {apiBase === "/api/erp/rental" &&
-            selectedCompany?.id === 1 &&
-            unitType === "SHOP" &&
-            hasRolePermission(currentRole, "system.admin") &&
-            units.some((unit) => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
-              <HadiRentalUnlinkButton
-                onComplete={() => {
-                  setSelectedContractIds(new Set());
-                  setOpenUnitId(null);
-                }}
-              />
-            )}
+          {renderErpNotice(apiBase, selectedCompany, unitType, currentRole, units) && (
+            <HadiRentalUnlinkButton
+              onComplete={() => {
+                setSelectedContractIds(new Set());
+                setOpenUnitId(null);
+              }}
+            />
+          )}
         </PageHeader>
 
-        {isPropertiesRental && units.some((unit) => unit.isInternalLeaseProjection) && (
-          <p className="text-xs text-muted-foreground" data-testid="properties-factory-internal-lease-note">
-            Internal ERP/Factory leases appear for reference only. They are excluded from Properties rent and balance
-            totals; manage payments and accounting from the originating rental module.
-          </p>
-        )}
+        {renderInternalLeaseNotice(isPropertiesRental, units)}
         {!contractTotalsAvailable && (
           <p role="status" className="text-xs text-warning-soft-foreground">
             A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing
@@ -155,29 +159,22 @@ export default function PropertyRentalPage(props: Props) {
             statement exports retain their recorded currency.
           </p>
         )}
-        {hasRolePermission(currentRole, "system.developer") &&
-          showHistoricalPaid &&
-          reconciledAccountTotalsReady &&
-          historyReconciliation && (
-            <PropertyRentalReconciliationNote
-              reconciliation={historyReconciliation}
-              ledgerUsdMoney={ledgerUsdMoney}
-              historicalAccountMismatch={historicalAccountMismatch}
-              guaranteeLedgerMismatch={guaranteeLedgerMismatch}
-            />
-          )}
-        {unitsQuery.isError && (
-          <ErrorState
-            title="Could not load rental units"
-            description={units.length > 0 ? "Showing the last loaded rental units." : unitsQuery.error?.message}
-            actionLabel="Retry"
-            onAction={() => void unitsQuery.refetch()}
-            actionPending={unitsQuery.isFetching}
+        {canShowReconciliation(
+          currentRole,
+          showHistoricalPaid,
+          reconciledAccountTotalsReady,
+          historyReconciliation
+        ) && (
+          <PropertyRentalReconciliationNote
+            reconciliation={historyReconciliation}
+            ledgerUsdMoney={ledgerUsdMoney}
+            historicalAccountMismatch={historicalAccountMismatch}
+            guaranteeLedgerMismatch={guaranteeLedgerMismatch}
           />
         )}
+        {renderLoadError(unitsQuery, units)}
 
-        {unitsQuery.data !== undefined &&
-          (!unitsQuery.isError || units.length > 0) &&
+        {showUnits(unitsQuery, units) &&
           (phoneCards ? (
             <PropertyRentalMobileSummary
               isPropertiesRental={isPropertiesRental}
@@ -264,36 +261,7 @@ export default function PropertyRentalPage(props: Props) {
         )}
 
         {/* Confirm delete unit dialog */}
-        {confirmDeleteUnit && (
-          <ConfirmDialog
-            returnFocusOnCancel
-            open
-            onOpenChange={(open) => !open && setConfirmDeleteUnitId(null)}
-            title={`Delete Unit ${confirmDeleteUnit.unitNumber}?`}
-            description={
-              <>
-                This will permanently remove unit{" "}
-                <span className="font-semibold text-foreground">{confirmDeleteUnit.unitNumber}</span> from the list.
-                {confirmDeleteUnit.contract ? (
-                  <span className="block mt-1 text-destructive font-medium">
-                    This unit has an active contract — end it first before deleting.
-                  </span>
-                ) : (
-                  <span className="block mt-1">The unit is currently vacant and can be safely deleted.</span>
-                )}
-              </>
-            }
-            tone="destructive"
-            confirmText="Delete Unit"
-            loading={deleteUnit.isPending}
-            confirmDisabled={!!confirmDeleteUnit.contract}
-            confirmButtonTestId={`button-${testIdPrefix}-confirm-delete-submit`}
-            data-testid={`dialog-${testIdPrefix}-confirm-delete`}
-            onConfirm={async () => {
-              await deleteUnit.mutateAsync(confirmDeleteUnit.id);
-            }}
-          />
-        )}
+        {renderDeleteDialog(confirmDeleteUnit, setConfirmDeleteUnitId, deleteUnit, testIdPrefix)}
       </div>
     </ApiBaseCtx.Provider>
   );

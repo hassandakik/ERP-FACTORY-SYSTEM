@@ -1,3 +1,5 @@
+import { parseHistoryFilters, invalidFacet } from "./retailStockCountFilters";
+
 import { scanSchema } from "./scanSchema";
 // Extracted from ./retailStockCountRoutes.ts
 import type { Express, Request } from "express";
@@ -109,22 +111,11 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       if (timeZone.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(timeZone))
         return res.status(400).json({ message: "Invalid time zone" });
       const facetField = req.query.headerField;
-      if (
-        facetField !== undefined &&
-        (!retailStockCountHistoryContract.isField(facetField) ||
-          typeof req.query.headerSearch !== "string" ||
-          !/^\d+$/.test(String(req.query.headerOffset ?? "0")))
-      )
+      if (facetField !== undefined && invalidFacet(facetField, req))
         return res.status(400).json({ message: "Invalid column facet request" });
       const result = await pageRetailStockCountSessions({
         companyId,
-        filters: {
-          locationId,
-          allowedLocationIds: scope.locations,
-          status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
-          from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
-          to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,
-        },
+        filters: parseHistoryFilters(locationId, scope, req),
         headers,
         timeZone,
         page,

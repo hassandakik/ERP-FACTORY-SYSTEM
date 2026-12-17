@@ -6,7 +6,7 @@
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage, getErrorStack } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -213,55 +213,65 @@ export function registerStockTransferCreateRoutes(app: Express) {
           })
         );
     } catch (error: unknown) {
-      if (sendBaleMirrorMovementRefusal(res, error)) return;
-      if (error instanceof StockTransferPolicyError) {
-        logger.warn("stock transfer create rejected by inventory policy", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof DuplicateStockTransferError) {
-        // The voucher already carries a transfer. Building a second one would
-        // move the same stock twice under one document number.
-        logger.warn("stock transfer create refused a duplicate document", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-        });
-        return res.status(409).json({ code: error.code, message: error.message });
-      }
-      if (error instanceof StockDocumentIdempotencyError) {
-        // A malformed request id is the caller's to fix; a corrupt marker is
-        // evidence nobody should paper over by creating a second transfer.
-        logger.warn("stock transfer create rejected the request id", {
-          module: "stockTransfer",
-          action: "create",
-          userId: _uid,
-          companyId: _cid,
-          code: error.code,
-        });
-        const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
-        return res.status(status).json({ code: error.code, message: error.message });
-      }
-      logger.error("stock transfer create failed", {
-        module: "stockTransfer",
-        action: "create",
-        userId: _uid,
-        companyId: _cid,
-        durationMs: Date.now() - _t,
-        error,
-      });
-      logger.error("[Stock Transfer] Error creating transfer:", {
-        error: getErrorMessage(error),
-        stack: getErrorStack(error),
-      });
-      res.status(500).json({ message: getErrorMessage(error) });
+      return respondToTransferFailure(res, error, _uid, _cid, _t);
     }
   });
+}
+
+function respondToTransferFailure(
+  res: Response,
+  error: unknown,
+  _uid: Request["session"]["userId"],
+  _cid: Request["session"]["currentCompanyId"],
+  _t: number
+) {
+  if (sendBaleMirrorMovementRefusal(res, error)) return;
+  if (error instanceof StockTransferPolicyError) {
+    logger.warn("stock transfer create rejected by inventory policy", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_TRANSFER_NEGATIVE_STOCK_DISABLED" ? 409 : 400;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof DuplicateStockTransferError) {
+    // The voucher already carries a transfer. Building a second one would
+    // move the same stock twice under one document number.
+    logger.warn("stock transfer create refused a duplicate document", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+    });
+    return res.status(409).json({ code: error.code, message: error.message });
+  }
+  if (error instanceof StockDocumentIdempotencyError) {
+    // A malformed request id is the caller's to fix; a corrupt marker is
+    // evidence nobody should paper over by creating a second transfer.
+    logger.warn("stock transfer create rejected the request id", {
+      module: "stockTransfer",
+      action: "create",
+      userId: _uid,
+      companyId: _cid,
+      code: error.code,
+    });
+    const status = error.code === "STOCK_DOCUMENT_REQUEST_ID_INVALID" ? 400 : 409;
+    return res.status(status).json({ code: error.code, message: error.message });
+  }
+  logger.error("stock transfer create failed", {
+    module: "stockTransfer",
+    action: "create",
+    userId: _uid,
+    companyId: _cid,
+    durationMs: Date.now() - _t,
+    error,
+  });
+  logger.error("[Stock Transfer] Error creating transfer:", {
+    error: getErrorMessage(error),
+    stack: getErrorStack(error),
+  });
+  res.status(500).json({ message: getErrorMessage(error) });
 }

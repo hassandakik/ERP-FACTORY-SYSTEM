@@ -2,7 +2,11 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
+import {
+  syncProformaReservations,
+  isFactoryV2Company,
+  computeFreeToPromise,
+} from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { recalculateOrderTotals } from "../helpers/_helpers";
@@ -52,58 +56,40 @@ export function registerProformaLineUpdateRoute(app: Express) {
           return res.status(404).json({ message: "Proforma line not found" });
         }
 
-        const updateData: Partial<
-          Pick<
-            typeof customerProformaLines.$inferInsert,
-            "productName" | "quantity" | "pricePerBale" | "pricingMode" | "pricePerKg"
-          >
-        > = {};
-        if (req.body.productName !== undefined) updateData.productName = req.body.productName;
-        if (req.body.quantity !== undefined) updateData.quantity = parseInt(req.body.quantity);
-        if (req.body.pricePerBale !== undefined) updateData.pricePerBale = req.body.pricePerBale;
-        if (req.body.pricingMode !== undefined) updateData.pricingMode = req.body.pricingMode;
-        if (req.body.pricePerKg !== undefined) updateData.pricePerKg = req.body.pricePerKg ?? null;
+        const updateData = readLineUpdates(req);
 
         // A blank or decimal-zero price must use this proforma's agreement or
         // selling price before it can become another unpriced loaded article.
-        if (req.body.pricePerBale !== undefined || req.body.pricingMode !== undefined || req.body.pricePerKg !== undefined) {
-          const [proforma] = await db.select().from(customerProformas)
+        if (
+          req.body.pricePerBale !== undefined ||
+          req.body.pricingMode !== undefined ||
+          req.body.pricePerKg !== undefined
+        ) {
+          const [proforma] = await db
+            .select()
+            .from(customerProformas)
             .where(and(eq(customerProformas.id, existingLine.proformaId), eq(customerProformas.companyId, companyId)));
           if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
           const defaults = await loadProformaPriceDefaults(db, {
-            companyId, customerId: proforma.customerId, destination: proforma.destination,
+            companyId,
+            customerId: proforma.customerId,
+            destination: proforma.destination,
           });
-          Object.assign(updateData, resolveFactoryProformaPricing(
-            { ...existingLine, ...updateData },
-            defaults.get(normalizeFactoryPriceCode(existingLine.articleCode)) ?? {}
-          ));
+          Object.assign(
+            updateData,
+            resolveFactoryProformaPricing(
+              { ...existingLine, ...updateData },
+              defaults.get(normalizeFactoryPriceCode(existingLine.articleCode)) ?? {}
+            )
+          );
         }
 
         // Auto-save weight to factoryBaleProducts so stock allocation stays in sync
         const newWeightPerBaleKg = req.body.weightPerBaleKg;
-        if (newWeightPerBaleKg !== undefined && newWeightPerBaleKg !== "" && existingLine.articleCode) {
-          await db
-            .update(factoryBaleProducts)
-            .set({ weightPerBaleKg: String(newWeightPerBaleKg) })
-            .where(
-              and(
-                eq(factoryBaleProducts.companyId, companyId),
-                eq(factoryBaleProducts.articleCode, existingLine.articleCode)
-              )
-            );
-        }
+        await saveProductWeight(companyId, existingLine, newWeightPerBaleKg);
 
         // factory_v2: warn if quantity increase exceeds free-to-promise (non-blocking)
-        let stockWarning: string | undefined;
-        if (updateData.quantity !== undefined && (await isFactoryV2Company(companyId))) {
-          const delta = updateData.quantity - Number(existingLine.quantity);
-          if (delta > 0) {
-            const ftp = await computeFreeToPromise(companyId, existingLine.articleCode);
-            if (delta > ftp) {
-              stockWarning = `Insufficient free stock for ${existingLine.articleCode}: need ${delta} more, available ${ftp}`;
-            }
-          }
-        }
+        const stockWarning = await checkFreeStock(companyId, existingLine, updateData);
 
         if (updateData.quantity !== undefined) {
           logger.info(
@@ -157,55 +143,7 @@ export function registerProformaLineUpdateRoute(app: Express) {
         // Auto-reprice active orders: when pricingMode or pricePerKg changes on a proforma line,
         // immediately update price_used on all matching bales in LOADING/PENDING_VERIFICATION orders
         // and recalculate order totals so the list view shows the correct amount without a manual repair.
-        const pricingChanged =
-          updateData.pricingMode !== undefined ||
-          updateData.pricePerKg !== undefined ||
-          (newWeightPerBaleKg !== undefined && newWeightPerBaleKg !== "");
-        if (pricingChanged && existingLine.articleCode) {
-          try {
-            const effectivePricingMode = updateData.pricingMode ?? updated.pricingMode ?? "per_bale";
-            const effectivePricePerKg = updateData.pricePerKg ?? updated.pricePerKg ?? null;
-            if (effectivePricingMode === "per_kg" && effectivePricePerKg) {
-              const pkgRate = toMoney(String(effectivePricePerKg));
-              if (pkgRate.greaterThan(0)) {
-                // Find active orders that use this proforma
-                const activeOrders = await db
-                  .select({ id: customerOrders.id })
-                  .from(customerOrders)
-                  .where(
-                    and(
-                      eq(customerOrders.proformaIdUsed, existingLine.proformaId),
-                      sql`${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')`
-                    )
-                  );
-                for (const order of activeOrders) {
-                  // Fetch bales for this article in this order
-                  const bales = await db
-                    .select({ id: customerOrderBales.id, weight: customerOrderBales.weight })
-                    .from(customerOrderBales)
-                    .where(
-                      and(
-                        eq(customerOrderBales.orderId, order.id),
-                        eq(customerOrderBales.articleCode, existingLine.articleCode)
-                      )
-                    );
-                  for (const bale of bales) {
-                    const wt = toMoney(bale.weight);
-                    if (wt.greaterThan(0)) {
-                      await db
-                        .update(customerOrderBales)
-                        .set({ priceUsed: wt.times(pkgRate).toFixed(2) })
-                        .where(eq(customerOrderBales.id, bale.id));
-                    }
-                  }
-                  await recalculateOrderTotals(db, order.id);
-                }
-              }
-            }
-          } catch {
-            /* non-blocking */
-          }
-        }
+        await refreshOrderPricing(existingLine, updated, updateData, newWeightPerBaleKg);
 
         res.json({ ...updated, ...(stockWarning ? { stockWarning } : {}) });
       } catch (error: unknown) {
@@ -216,3 +154,107 @@ export function registerProformaLineUpdateRoute(app: Express) {
   );
 }
 
+type ProformaLine = typeof customerProformaLines.$inferSelect;
+type LineChanges = ReturnType<typeof readLineUpdates>;
+function readLineUpdates(req: Request) {
+  const updateData: Partial<
+    Pick<
+      typeof customerProformaLines.$inferInsert,
+      "productName" | "quantity" | "pricePerBale" | "pricingMode" | "pricePerKg"
+    >
+  > = {};
+  if (req.body.productName !== undefined) updateData.productName = req.body.productName;
+  if (req.body.quantity !== undefined) updateData.quantity = parseInt(req.body.quantity);
+  if (req.body.pricePerBale !== undefined) updateData.pricePerBale = req.body.pricePerBale;
+  if (req.body.pricingMode !== undefined) updateData.pricingMode = req.body.pricingMode;
+  if (req.body.pricePerKg !== undefined) updateData.pricePerKg = req.body.pricePerKg ?? null;
+
+  return updateData;
+}
+
+async function saveProductWeight(companyId: number, existingLine: ProformaLine, newWeightPerBaleKg: unknown) {
+  if (newWeightPerBaleKg !== undefined && newWeightPerBaleKg !== "" && existingLine.articleCode) {
+    await db
+      .update(factoryBaleProducts)
+      .set({ weightPerBaleKg: String(newWeightPerBaleKg) })
+      .where(
+        and(eq(factoryBaleProducts.companyId, companyId), eq(factoryBaleProducts.articleCode, existingLine.articleCode))
+      );
+  }
+}
+
+async function checkFreeStock(companyId: number, existingLine: ProformaLine, updateData: LineChanges) {
+  let stockWarning: string | undefined;
+  if (updateData.quantity !== undefined && (await isFactoryV2Company(companyId))) {
+    const delta = updateData.quantity - Number(existingLine.quantity);
+    if (delta > 0) {
+      const ftp = await computeFreeToPromise(companyId, existingLine.articleCode);
+      if (delta > ftp) {
+        stockWarning = `Insufficient free stock for ${existingLine.articleCode}: need ${delta} more, available ${ftp}`;
+      }
+    }
+  }
+
+  return stockWarning;
+}
+
+async function refreshOrderPricing(
+  existingLine: ProformaLine,
+  updated: ProformaLine,
+  updateData: LineChanges,
+  newWeightPerBaleKg: unknown
+) {
+  const pricingChanged =
+    updateData.pricingMode !== undefined ||
+    updateData.pricePerKg !== undefined ||
+    (newWeightPerBaleKg !== undefined && newWeightPerBaleKg !== "");
+  if (pricingChanged && existingLine.articleCode) {
+    try {
+      const pkgRate = activeOrderRate(updateData, updated);
+      if (!pkgRate) return;
+      await repriceActiveOrders(existingLine.proformaId, existingLine.articleCode, pkgRate);
+    } catch {
+      /* non-blocking */
+    }
+  }
+}
+
+async function repriceActiveOrders(proformaId: number, articleCode: string, pkgRate: ReturnType<typeof toMoney>) {
+  // Find active orders that use this proforma
+  const activeOrders = await db
+    .select({ id: customerOrders.id })
+    .from(customerOrders)
+    .where(
+      and(
+        eq(customerOrders.proformaIdUsed, proformaId),
+        sql`${customerOrders.status} IN ('LOADING', 'PENDING_VERIFICATION')`
+      )
+    );
+  for (const order of activeOrders) {
+    // Fetch bales for this article in this order
+    const bales = await db
+      .select({ id: customerOrderBales.id, weight: customerOrderBales.weight })
+      .from(customerOrderBales)
+      .where(and(eq(customerOrderBales.orderId, order.id), eq(customerOrderBales.articleCode, articleCode)));
+    for (const bale of bales) {
+      const wt = toMoney(bale.weight);
+      if (wt.greaterThan(0)) {
+        await db
+          .update(customerOrderBales)
+          .set({ priceUsed: wt.times(pkgRate).toFixed(2) })
+          .where(eq(customerOrderBales.id, bale.id));
+      }
+    }
+    await recalculateOrderTotals(db, order.id);
+  }
+}
+
+function activeOrderRate(updateData: LineChanges, updated: ProformaLine) {
+  const effectivePricingMode = updateData.pricingMode ?? updated.pricingMode ?? "per_bale";
+  const effectivePricePerKg = updateData.pricePerKg ?? updated.pricePerKg ?? null;
+
+  if (effectivePricingMode !== "per_kg" || !effectivePricePerKg) return null;
+  const pkgRate = toMoney(String(effectivePricePerKg));
+  if (!pkgRate.greaterThan(0)) return null;
+  return pkgRate;
+}

@@ -1,3 +1,4 @@
+import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -10,8 +11,6 @@ import {
   customers,
   factoryBaleProducts,
   factoryBales,
-  factoryWorkers,
-  locations,
 } from "@shared/schema";
 import type { Request, Response } from "express";
 import { effectiveBaleStatus } from "../../services/factory/baleCurrentOrderState";
@@ -111,15 +110,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
     const directBale = directBaleMatches[0];
 
     // Build a minimal response from the bale row alone
-    let locationInfo = null;
-    if (directBale.erpLocationId) {
-      const [loc] = await db
-        .select({ id: locations.id, name: locations.name, city: locations.city, state: locations.state })
-        .from(locations)
-        .where(eq(locations.id, directBale.erpLocationId))
-        .limit(1);
-      if (loc) locationInfo = loc;
-    }
+    const locationInfo = await lookupBaleLocation(directBale.erpLocationId);
 
     let product = null;
     if (directBale.productId) {
@@ -128,16 +119,7 @@ export async function baleLookupRoutesStep({ req, res }: { req: Request; res: Re
       product = await getCompanyFactoryBaleProductByArticleCode(directBale.articleCode, companyId);
     }
 
-    // Use stored workerName first (denormalized); fall back to join if not yet populated
-    let directWorkerName: string | null = directBale.workerName ?? null;
-    if (!directWorkerName && directBale.finalizedBy) {
-      const [wk] = await db
-        .select({ fullName: factoryWorkers.fullName })
-        .from(factoryWorkers)
-        .where(eq(factoryWorkers.id, directBale.finalizedBy))
-        .limit(1);
-      if (wk) directWorkerName = wk.fullName;
-    }
+    const directWorkerName = await lookupBaleWorker(directBale);
 
     // Check if this bale is in a non-deleted outbound order.
     // Soft-deleted orders are historical records only and must not make a bale look loaded.

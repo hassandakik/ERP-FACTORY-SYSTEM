@@ -1,3 +1,5 @@
+import { visibleSections, factoryContext, resolveAccess } from "./commandPaletteAccess";
+
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useLocation } from "wouter";
@@ -68,10 +70,7 @@ export function CommandPalette({
   const [internalOpen, setInternalOpen] = useState(false);
   const appMode = useAppMode();
   const [, setLocation] = useLocation();
-  const effectiveRole = user?.currentRole ?? user?.role ?? "";
-  // FactoryRoutes and PropertiesRoutes guard pages using user.role; their
-  // command search must not grant a route based on a different role field.
-  const shellRole = appMode === "factory" || appMode === "properties" ? (user?.role ?? "") : effectiveRole;
+  const shellRole = resolveAccess(user, appMode);
   const canSeeAdminCommands = hasRolePermission(shellRole, "system.admin");
 
   const isControlled = externalOpen !== undefined;
@@ -106,9 +105,7 @@ export function CommandPalette({
 
   const { selectedCompany } = useCompany();
   const erpVis = useErpVisibleSections(hasErpAccess && !isPOS ? user : undefined);
-  const factoryVis = useFactoryVisibleSections(
-    hasFactoryAccess && !isPOS && user ? { role: user.role ?? undefined } : undefined
-  );
+  const factoryVis = useFactoryVisibleSections(factoryContext(hasFactoryAccess, isPOS, user));
 
   const isRetailCompany = selectedCompany?.companyType === "retail";
   const {
@@ -186,12 +183,13 @@ export function CommandPalette({
     );
   }, [user, selectedCompany]);
 
-  const showErp = !isPOS && hasErpAccess;
-  const showFactory = !isPOS && hasFactoryAccess;
-  const showProperties = !isPOS && hasPropertiesAccess;
-  // Global admin routes (e.g. /settings, /deleted-items) only work in ERP/Factory shells.
-  // In properties-only mode, suppress them since the properties shell redirects away.
-  const showAdmin = !isPOS && canSeeAdminCommands && (showErp || showFactory);
+  const { showErp, showFactory, showProperties, showAdmin } = visibleSections(
+    isPOS,
+    hasErpAccess,
+    hasFactoryAccess,
+    hasPropertiesAccess,
+    canSeeAdminCommands
+  );
   // Entries whose page lives only in ErpRoutes are dropped outside the ERP
   // shell: under a factory company the guard redirects the unprefixed path away,
   // so offering them means offering a command that goes somewhere else.

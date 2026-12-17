@@ -1,10 +1,11 @@
+import { renderEntries } from "./voucherDetailRows";
 import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { FileText, Calendar, Hash, User, Building, Package, DollarSign } from "lucide-react";
+import { Calendar, Hash, User, Building, Package, DollarSign } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -144,59 +145,10 @@ export default function VoucherDetail() {
             <IntercompanyStatusPanel voucherId={data.id} />
 
             {/* Items Table (for Purchase/Sales vouchers) */}
-            {Array.isArray(data.items) && data.items.length > 0 && (
-              <VoucherDetailItemsTable data={data} formatAmount={formatAmount} />
-            )}
+            {renderItems(data, formatAmount)}
 
             {/* Ledger Entries Table (for Journal/Payment/Receipt vouchers) */}
-            {data.entries.length > 0 && data.items.length === 0 && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Ledger Entries
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="border rounded-lg overflow-x-auto">
-                    <Table mobileLayout="cards">
-                      <TableHeader className="sticky top-0 z-30 bg-background">
-                        <TableRow className="bg-muted/50">
-                          <TableHead>Account Name</TableHead>
-                          <TableHead className="text-end w-32">Debit</TableHead>
-                          <TableHead className="text-end w-32">Credit</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(Array.isArray(data.entries) ? data.entries : []).map((entry, index) => (
-                          <TableRow key={entry.id || index}>
-                            <TableCell>
-                              <div className="font-medium">{entry.ledgerAccountName}</div>
-                              {entry.narration && (
-                                <div className="text-xs text-muted-foreground/80 mt-0.5 italic">{entry.narration}</div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-end font-mono">
-                              {entry.debitAmount > 0 ? formatAmount(entry.debitAmount) : ""}
-                            </TableCell>
-                            <TableCell className="text-end font-mono">
-                              {entry.creditAmount > 0 ? formatAmount(entry.creditAmount) : ""}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-
-                        {/* Totals */}
-                        <TableRow className="bg-primary/10 font-bold border-t-2">
-                          <TableCell>Total</TableCell>
-                          <TableCell className="text-end font-mono">{formatAmount(data.totals.debit)}</TableCell>
-                          <TableCell className="text-end font-mono">{formatAmount(data.totals.credit)}</TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+            {renderEntries(data, formatAmount)}
 
             {(appMode === "erp" || appMode === "factory") && <VoucherCostCenters voucherId={data.id} />}
 
@@ -288,5 +240,12 @@ function VoucherDetailItemsTable({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function renderItems(data: VoucherDetailData, formatAmount: ReturnType<typeof useCurrencyContext>["formatAmount"]) {
+  return (
+    Array.isArray(data.items) &&
+    data.items.length > 0 && <VoucherDetailItemsTable data={data} formatAmount={formatAmount} />
   );
 }

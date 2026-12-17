@@ -37,21 +37,9 @@ export async function buildStockTransferDrafts(params: {
   // enough on its own to imply transfer intent even when the message never
   // uses the literal words "stock"/"item"/"inventory" (e.g. "optional
   // transfer draft for 410 bales to Kolwezi from Hadi 1, Hadi 2, ...").
-  const hasMultiSourceQtySignal =
-    RE_MULTI_SOURCE_LOCATIONS.test(userMessage) ||
-    (RE_TARGET_QTY_HINT.test(userMessage) && RE_STOCK_GROUP_FILTER_HINT.test(userMessage));
-  const isMultiSourceTargetQtyRequest =
-    (RE_STOCK_TRANSFER.test(userMessage) || hasMultiSourceQtySignal) &&
-    !RE_STOCK_TRANSFER_ANALYSIS_STRICT.test(userMessage) &&
-    hasMultiSourceQtySignal;
+  const isMultiSourceTargetQtyRequest = hasMultiSourceSignal(userMessage);
 
-  if (
-    (RE_STOCK_TRANSFER.test(userMessage) ||
-      RE_STOCK_TRANSFER_ANALYSIS.test(userMessage) ||
-      isMultiSourceTargetQtyRequest) &&
-    !voucherDraft &&
-    !stockAdjustmentDraft
-  ) {
+  if (isTransferRequest(userMessage, isMultiSourceTargetQtyRequest, voucherDraft) && !stockAdjustmentDraft) {
     try {
       // The deterministic multi-source/target-quantity builder takes priority
       // over the looser analysis match — a request can say "optional stock
@@ -59,16 +47,28 @@ export async function buildStockTransferDrafts(params: {
       // explicit quantity and named sources, which must go through the
       // deterministic path, not the AI-suggestion analysis path.
       if (RE_STOCK_TRANSFER_ANALYSIS.test(userMessage) && !isMultiSourceTargetQtyRequest) {
-        stockTransferDraft = await buildStockTransferDraftsAnalysis({ userMessage, companyId, selectedProvider });
+        stockTransferDraft = await buildStockTransferDraftsAnalysis({
+          userMessage,
+          companyId,
+          selectedProvider,
+        });
       } else if (isMultiSourceTargetQtyRequest) {
-        const multiSource = await buildStockTransferDraftsMultiSource({ userMessage, companyId, selectedProvider });
+        const multiSource = await buildStockTransferDraftsMultiSource({
+          userMessage,
+          companyId,
+          selectedProvider,
+        });
         stockTransferDraft = multiSource.stockTransferDraft;
         stockTransferDrafts = multiSource.stockTransferDrafts;
         stockTransferResponseOverride = multiSource.stockTransferResponseOverride;
       } else {
         const [items, locs] = await Promise.all([
           db
-            .select({ id: schema.stockItems.id, name: schema.stockItems.name, code: schema.stockItems.code })
+            .select({
+              id: schema.stockItems.id,
+              name: schema.stockItems.name,
+              code: schema.stockItems.code,
+            })
             .from(schema.stockItems)
             .where(and(eq(schema.stockItems.companyId, companyId), eq(schema.stockItems.active, true)))
             .limit(120),
@@ -110,13 +110,7 @@ If intent is unclear or this is not a stock transfer request, respond with exact
           .trim();
         if (rawTf !== "null" && rawTf.startsWith("{")) {
           const parsedTf: StockTransferChatDraft = JSON.parse(rawTf);
-          if (
-            parsedTf &&
-            parsedTf.sourceLocationId &&
-            parsedTf.destinationLocationId &&
-            Array.isArray(parsedTf.items) &&
-            parsedTf.items.length > 0
-          ) {
+          if (isParsedTransfer(parsedTf)) {
             // Preserve each item's zero-stock default while removing one read
             // per draft line. All rows are scoped to this company and location.
             const stockByItem = await loadChatDraftStockQuantities(
@@ -124,11 +118,7 @@ If intent is unclear or this is not a stock transfer request, respond with exact
               parsedTf.sourceLocationId,
               parsedTf.items.map((item) => item.stockItemId)
             );
-            for (const item of parsedTf.items) {
-              if (item.stockItemId) {
-                item.currentStock = stockByItem.get(Number(item.stockItemId)) ?? 0;
-              }
-            }
+            appendTransferItems(parsedTf, stockByItem);
             stockTransferDraft = parsedTf;
           }
         }
@@ -137,12 +127,7 @@ If intent is unclear or this is not a stock transfer request, respond with exact
       // ── Anti-hallucination guard: never let the assistant claim a draft
       // was prepared unless one was actually built above. ────────────────
       if (!stockTransferResponseOverride) {
-        if (
-          stockTransferDraft &&
-          Array.isArray(stockTransferDraft.locationCandidates) &&
-          stockTransferDraft.locationCandidates.length > 0 &&
-          (!stockTransferDraft.items || stockTransferDraft.items.length === 0)
-        ) {
+        if (isPendingDraft(stockTransferDraft)) {
           stockTransferResponseOverride =
             stockTransferDraft.analysisSummary ||
             "That location name matches more than one location. Please tell me exactly which one you mean.";
@@ -172,5 +157,62 @@ If intent is unclear or this is not a stock transfer request, respond with exact
   // outcome), which previously only applied when intent happened to equal
   // "create_stock_transfer".
 
-  return { stockTransferDraft, stockTransferDrafts, stockTransferResponseOverride };
+  return {
+    stockTransferDraft,
+    stockTransferDrafts,
+    stockTransferResponseOverride,
+  };
 }
+
+function isPendingDraft(
+  stockTransferDraft: StockTransferChatDraft | undefined
+): stockTransferDraft is StockTransferChatDraft {
+  return Boolean(
+    stockTransferDraft &&
+    Array.isArray(stockTransferDraft.locationCandidates) &&
+    stockTransferDraft.locationCandidates.length > 0 &&
+    (!stockTransferDraft.items || stockTransferDraft.items.length === 0)
+  );
+}
+
+function appendTransferItems(parsedTf: TransferWithItems, stockByItem: Map<number, number>) {
+  for (const item of parsedTf.items) {
+    if (item.stockItemId) {
+      item.currentStock = stockByItem.get(Number(item.stockItemId)) ?? 0;
+    }
+  }
+}
+
+function isParsedTransfer(parsedTf: StockTransferChatDraft): parsedTf is TransferWithItems {
+  return Boolean(
+    parsedTf &&
+    parsedTf.sourceLocationId &&
+    parsedTf.destinationLocationId &&
+    Array.isArray(parsedTf.items) &&
+    parsedTf.items.length > 0
+  );
+}
+
+function isTransferRequest(userMessage: string, isMultiSourceTargetQtyRequest: boolean, voucherDraft: unknown) {
+  return (
+    (RE_STOCK_TRANSFER.test(userMessage) ||
+      RE_STOCK_TRANSFER_ANALYSIS.test(userMessage) ||
+      isMultiSourceTargetQtyRequest) &&
+    !voucherDraft
+  );
+}
+
+function hasMultiSourceSignal(userMessage: string) {
+  const hasMultiSourceQtySignal =
+    RE_MULTI_SOURCE_LOCATIONS.test(userMessage) ||
+    (RE_TARGET_QTY_HINT.test(userMessage) && RE_STOCK_GROUP_FILTER_HINT.test(userMessage));
+  const isMultiSourceTargetQtyRequest =
+    (RE_STOCK_TRANSFER.test(userMessage) || hasMultiSourceQtySignal) &&
+    !RE_STOCK_TRANSFER_ANALYSIS_STRICT.test(userMessage) &&
+    hasMultiSourceQtySignal;
+  return isMultiSourceTargetQtyRequest;
+}
+
+type TransferWithItems = StockTransferChatDraft & {
+  items: NonNullable<StockTransferChatDraft["items"]>;
+};

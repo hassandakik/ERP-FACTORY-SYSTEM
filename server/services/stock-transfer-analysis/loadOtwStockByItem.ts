@@ -1,3 +1,4 @@
+import { resolveStockMatch } from "./stockItemMatching";
 // Extracted from ./stockTransferAnalysis.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { normalizeSearchText } from "@shared/searchNormalization";
@@ -199,35 +200,33 @@ export async function loadOtwStockByItem(companyId: number, destinationLocationI
     for (const poId of poIds) {
       const items = lineItemsByPo.get(poId) || [];
       for (const li of items) {
-        let stockItemId: number | null = li.stockItemId || null;
-        if (!stockItemId && li.stockItemCode) {
-          stockItemId = byCode.get(li.stockItemCode.trim().toLowerCase()) ?? null;
-        }
-        if (!stockItemId && li.itemName) {
-          stockItemId = byName.get(normalizeShopName(li.itemName)) ?? null;
-        }
+        const stockItemId = resolveStockMatch(li, byCode, byName);
         if (!stockItemId) continue; // do not guess unsafe matches
 
         const qty = toMoney(li.quantity).toNumber();
         if (qty <= 0) continue;
+        function buildContainerDetail(stockItemId: number) {
+          if (matchType !== "other") {
+            otwQtyByItem.set(stockItemId, (otwQtyByItem.get(stockItemId) || 0) + qty);
+          }
+
+          const detail: OtwContainerDetail = {
+            containerNumber: c.containerNumber,
+            quantity: qty,
+            eta: c.eta || null,
+            trackingStatus: c.trackingLastStatus || null,
+            currentLocation: c.trackingLastLocation || c.trackingLocation || null,
+            shopName: c.shopName || null,
+            supplierName: supplierNameById.get(c.supplierId) || null,
+            importDate: c.importDate || null,
+            matchType,
+          };
+          return detail;
+        }
 
         // Only "direct" (matches destination) and "unknown" (shop not recorded,
         // disclosed as such) count toward this destination's OTW need.
-        if (matchType !== "other") {
-          otwQtyByItem.set(stockItemId, (otwQtyByItem.get(stockItemId) || 0) + qty);
-        }
-
-        const detail: OtwContainerDetail = {
-          containerNumber: c.containerNumber,
-          quantity: qty,
-          eta: c.eta || null,
-          trackingStatus: c.trackingLastStatus || null,
-          currentLocation: c.trackingLastLocation || c.trackingLocation || null,
-          shopName: c.shopName || null,
-          supplierName: supplierNameById.get(c.supplierId) || null,
-          importDate: c.importDate || null,
-          matchType,
-        };
+        const detail = buildContainerDetail(stockItemId);
         const list = otwDetailsByItem.get(stockItemId) || [];
         list.push(detail);
         otwDetailsByItem.set(stockItemId, list);

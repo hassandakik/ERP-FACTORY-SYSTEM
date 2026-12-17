@@ -67,14 +67,14 @@ export async function refreshFactoryContainerEta(
   const base = { containerId: row.id, containerNumber: row.containerNumber, oldEta: row.arrivalDate ?? null };
 
   if (INACTIVE_STATUSES.includes((row.status || "").toLowerCase())) {
-    return { ...base, status: "inactive", newEta: row.arrivalDate ?? null, message: friendlyMessage("inactive", null) };
+    return { ...base, status: "inactive", newEta: base.oldEta, message: friendlyMessage("inactive", null) };
   }
 
   if (row.trackingEnabled === false && !opts.forceRefresh) {
     return {
       ...base,
       status: "inactive",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: "Tracking is disabled for this container.",
     };
   }
@@ -84,7 +84,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "unsupported_carrier",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("unsupported_carrier", null),
     };
   }
@@ -93,7 +93,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "invalid_container_number",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("invalid_container_number", null),
     };
   }
@@ -105,7 +105,7 @@ export async function refreshFactoryContainerEta(
       return {
         ...base,
         status: "skipped_recent",
-        newEta: row.arrivalDate ?? null,
+        newEta: base.oldEta,
         message: friendlyMessage("skipped_recent", null),
       };
     }
@@ -115,7 +115,7 @@ export async function refreshFactoryContainerEta(
     return {
       ...base,
       status: "not_configured",
-      newEta: row.arrivalDate ?? null,
+      newEta: base.oldEta,
       message: friendlyMessage("not_configured", null),
     };
   }
@@ -132,7 +132,7 @@ export async function refreshFactoryContainerEta(
       return {
         ...base,
         status: "not_found",
-        newEta: row.arrivalDate ?? null,
+        newEta: base.oldEta,
         message: friendlyMessage("not_found", null),
       };
     }
@@ -145,7 +145,7 @@ export async function refreshFactoryContainerEta(
         jsonCargoError: result.errorCategory,
       })
       .where(eq(factoryContainers.id, row.id));
-    return { ...base, status: "error", newEta: row.arrivalDate ?? null, message: friendlyMessage("error", null) };
+    return { ...base, status: "error", newEta: base.oldEta, message: friendlyMessage("error", null) };
   }
 
   if (!result.eta) {
@@ -153,7 +153,7 @@ export async function refreshFactoryContainerEta(
       .update(factoryContainers)
       .set({ jsonCargoLastCheckedAt: now, jsonCargoTrackingStatus: "NO_ETA", jsonCargoError: null })
       .where(eq(factoryContainers.id, row.id));
-    return { ...base, status: "no_eta", newEta: row.arrivalDate ?? null, message: friendlyMessage("no_eta", null) };
+    return { ...base, status: "no_eta", newEta: base.oldEta, message: friendlyMessage("no_eta", null) };
   }
 
   const changed = result.eta !== row.arrivalDate;

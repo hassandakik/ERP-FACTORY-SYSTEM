@@ -1,3 +1,4 @@
+import { lookupBaleLocation, lookupBaleWorker } from "./baleLookupDetails";
 // Extracted from ./baleLookupRoutes.ts: a stage of baleLookupRoutes.
 import { eq, and, sql, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
@@ -11,8 +12,6 @@ import {
   factoryMixBatches,
   factoryPressingBatches,
   factorySuppliers,
-  factoryWorkers,
-  locations,
 } from "@shared/schema";
 import type { baleLookupRoutesStep, BaleLookupInfo } from "./baleLookupRoutesStep";
 import type { Response } from "express";
@@ -63,16 +62,7 @@ export async function lookupBaleByReference({
     // Use the name stored on the bale row directly — this matches what the bale history page shows.
     const resolvedProductName = factoryBale.productName;
 
-    // Use stored workerName first (denormalized); fall back to join if not yet populated
-    let workerName: string | null = factoryBale.workerName ?? null;
-    if (!workerName && factoryBale.finalizedBy) {
-      const [wk] = await db
-        .select({ fullName: factoryWorkers.fullName })
-        .from(factoryWorkers)
-        .where(eq(factoryWorkers.id, factoryBale.finalizedBy))
-        .limit(1);
-      if (wk) workerName = wk.fullName;
-    }
+    const workerName = await lookupBaleWorker(factoryBale);
 
     baleInfo = {
       id: factoryBale.id,
@@ -94,15 +84,7 @@ export async function lookupBaleByReference({
       deletedAt: factoryBale.deletedAt,
     };
 
-    // Get location
-    if (factoryBale.erpLocationId) {
-      const [loc] = await db
-        .select({ id: locations.id, name: locations.name, city: locations.city, state: locations.state })
-        .from(locations)
-        .where(eq(locations.id, factoryBale.erpLocationId))
-        .limit(1);
-      if (loc) locationInfo = loc;
-    }
+    locationInfo = await lookupBaleLocation(factoryBale.erpLocationId);
 
     // Get pressing batch
     if (factoryBale.pressingBatchId) {

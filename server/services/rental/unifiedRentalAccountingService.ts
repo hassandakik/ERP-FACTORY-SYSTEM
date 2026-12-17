@@ -1,3 +1,4 @@
+import { checkCompanyLink, rejectUnpostedDeposit, resolveCurrency } from "./rentalAccountingWarnings";
 /**
  * Phase 8: unified rental accounting view — ERP / Factory / Properties.
  *
@@ -59,10 +60,7 @@ export async function rentalContractAccountingTx(
   if (!isModule(input.module)) throw new RentalAccountingError("RENTAL_MODULE_INVALID", "Invalid rental module", 400);
   const contract = await contractTx(tx, input.companyId, input.module, input.contractId);
   const date = fxDay(input.asOfDate ?? (await companyBusinessDate(input.companyId, tx)));
-  const native = String(contract.currency ?? "USD")
-    .trim()
-    .toUpperCase();
-  const until = contract.end_date && contract.end_date < date ? contract.end_date : date;
+  const { native, until } = resolveCurrency(contract, date);
   const { terms, allDue } = contractDuePeriods(contract, input.contractId, until);
   const [saved, payments, deposits, expenses] = await Promise.all([
     monthsTx(tx, input.companyId, input.module, input.contractId),
@@ -148,18 +146,7 @@ export async function rentalContractAccountingTx(
     const liability = code === "TENANT-DEP" || code.startsWith("TENANT-DEP-");
     return sum.plus(liability ? d(p.base_credit).minus(p.base_debit) : d(p.base_debit).minus(p.base_credit));
   }, new Decimal(0));
-  if (postedWithoutVoucher)
-    warnings.push(
-      `${postedWithoutVoucher} posted payment allocation(s) reference missing or retired vouchers; review their underlying posting.`
-    );
-  if (foreignCurrencyRows)
-    warnings.push(
-      `${foreignCurrencyRows} payment row(s) have a different currency from the contract and are excluded from native-currency rent totals.`
-    );
-  if (expenses.some((e) => e.source_status !== "active"))
-    warnings.push(
-      "Some expense attribution vouchers were retired, reversed or made optional; their amounts are not included in the current maintenance total."
-    );
+  rejectUnpostedDeposit(postedWithoutVoucher, warnings, foreignCurrencyRows, expenses);
   if (periods.some((p) => p.accrualStale))
     warnings.push("At least one period has an accrual link to a missing or retired voucher.");
   if (periods.some((p) => p.cacheDifference !== null && !d(p.cacheDifference).isZero()))
@@ -170,30 +157,7 @@ export async function rentalContractAccountingTx(
     warnings.push(
       "The contract's current rent, unit ownership and status are not historical snapshots. Posted payments are date-filtered; past contract terms may differ."
     );
-  if (contract.linked_company_id)
-    warnings.push(
-      "Shared/intercompany rental: this report covers only the owning company's postings. Linked-company cash/accrual entries must be reconciled separately."
-    );
-  if (
-    perspective(contract) === "TENANT" &&
-    deposits.some((row) => {
-      const code = String(row.account_code ?? "").toUpperCase();
-      return code === "TENANT-DEP" || code.startsWith("TENANT-DEP-");
-    })
-  )
-    warnings.push(
-      "This tenant-side lease has deposit postings to a landlord liability account; review the original guarantee accounting before relying on the balance."
-    );
-  if (
-    perspective(contract) === "LANDLORD" &&
-    deposits.some((row) => {
-      const code = String(row.account_code ?? "").toUpperCase();
-      return code === "SEC-DEP-PAID" || code.startsWith("SEC-DEP-PAID-");
-    })
-  )
-    warnings.push(
-      "This landlord-side lease has deposit postings to a tenant deposit-asset account; review the original guarantee accounting before relying on the balance."
-    );
+  checkCompanyLink(contract, warnings, deposits);
   const depositPledge = fixed(d(contract.guarantee_amount));
   const depositEvidence = deposits.map((e) => ({
     voucherId: Number(e.id),

@@ -1,3 +1,6 @@
+import { normalizeBuffer, writeDetails } from "./invoiceExcelLayout";
+import type { InvoiceRenderGroup } from "./factoryInvoiceRenderGroups";
+import type { Worksheet } from "exceljs";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 // Extracted from ./factoryInvoiceDocumentService.ts to keep that module under the source-size cap.
 import { configureFactoryArabicWorksheet, FACTORY_DOCUMENT_LABELS } from "../factoryDocumentLanguage";
@@ -55,39 +58,28 @@ export async function buildCanonicalInvoiceExcel(
   titleRow.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
   sheet.mergeCells(titleRow.number, 1, titleRow.number, COL);
   sheet.addRow([]);
-
-  const detailPairs: Array<[string, string]> = [
-    [labels.invoiceNo, document.invoiceNumber],
-    [labels.customer, document.customerName || "-"],
-    [labels.date, document.orderDate || "-"],
-    [labels.container, document.containerNumber || "-"],
-    [labels.destination, document.destination || "-"],
-    [labels.status, document.status.replaceAll("_", " ")],
-    ...(document.dispatchTrips?.length
-      ? [
-          [
-            "Dispatch trips",
-            document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
-          ] as [string, string],
-        ]
-      : []),
-  ];
-  const valueColumn = COL;
-  const labelStart = Math.max(1, COL - 2);
-  for (const [label, value] of detailPairs) {
-    const values = Array(COL).fill("");
-    values[labelStart - 1] = label;
-    values[valueColumn - 1] = value;
-    const row = sheet.addRow(values);
-    row.height = 20;
-    row.getCell(labelStart).font = { bold: true, size: 10 };
-    row.getCell(labelStart).alignment = { horizontal: "right" };
-    row.getCell(valueColumn).font = { size: 10 };
-    row.getCell(valueColumn).alignment = { horizontal: "left" };
-    if (valueColumn - labelStart > 1) {
-      sheet.mergeCells(row.number, labelStart, row.number, valueColumn - 1);
-    }
+  function buildDetailPairs() {
+    const detailPairs: Array<[string, string]> = [
+      [labels.invoiceNo, document.invoiceNumber],
+      [labels.customer, document.customerName || "-"],
+      [labels.date, document.orderDate || "-"],
+      [labels.container, document.containerNumber || "-"],
+      [labels.destination, document.destination || "-"],
+      [labels.status, document.status.replaceAll("_", " ")],
+      ...(document.dispatchTrips?.length
+        ? [
+            [
+              "Dispatch trips",
+              document.dispatchTrips.map((t) => "#" + String(t.dispatchNumber).padStart(3, "0")).join(", "),
+            ] as [string, string],
+          ]
+        : []),
+    ];
+    return detailPairs;
   }
+
+  const detailPairs = buildDetailPairs();
+  writeDetails(COL, detailPairs, sheet);
   sheet.addRow([]);
 
   const headers = [
@@ -165,31 +157,7 @@ export async function buildCanonicalInvoiceExcel(
       }
     }
 
-    const subtotalValues: Array<string | number> = [
-      "",
-      "",
-      `${FACTORY_INVOICE_EXTRA_LABELS[language].subtotalPrefix} ${group.label}`,
-      "",
-      group.qty,
-      "",
-      group.totalWeight,
-    ];
-    if (!hideSelling) subtotalValues.push(group.subtotalUnitPrice ?? "", group.totalPrice);
-    const subtotalRow = sheet.addRow(subtotalValues);
-    subtotalRow.height = 22;
-    // Style every cell, including the blank cells, as one continuous blue subtotal band.
-    for (let column = 1; column <= COL; column += 1) {
-      const cell = subtotalRow.getCell(column);
-      cell.font = { bold: true, size: 10, color: { argb: WHITE } };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUBTOTAL_BLUE } };
-      cell.alignment = { vertical: "middle", wrapText: true };
-      cell.border = {
-        top: { style: "thin", color: { argb: WHITE } },
-        bottom: { style: "thin", color: { argb: WHITE } },
-        left: { style: "thin", color: { argb: "FF9EC3E1" } },
-        right: { style: "thin", color: { argb: "FF9EC3E1" } },
-      };
-    }
+    const subtotalRow = buildSubtotalValues(language, group, hideSelling, sheet, COL);
     subtotalRow.getCell(3).alignment = { horizontal: "center", vertical: "middle" };
     subtotalRow.getCell(5).numFmt = "#,##0";
     subtotalRow.getCell(7).numFmt = weightFmt;
@@ -279,9 +247,41 @@ export async function buildCanonicalInvoiceExcel(
     sheets: [{ name: sheet.name, purpose: "report" }],
   });
   const raw = await workbook.xlsx.writeBuffer();
-  const buffer = Buffer.isBuffer(raw) ? Buffer.from(raw) : Buffer.from(raw as ArrayBuffer);
-  if (buffer.length < 2 || buffer.subarray(0, 2).toString("ascii") !== "PK") {
-    throw new Error(FACTORY_INVOICE_EXTRA_LABELS.en.invalidWorkbook);
-  }
+  const buffer = normalizeBuffer(raw);
   return { buffer, fileName: buildCanonicalInvoiceFilename(document, "xlsx") };
+}
+
+function buildSubtotalValues(
+  language: "en" | "ar" | "fr",
+  group: InvoiceRenderGroup,
+  hideSelling: boolean,
+  sheet: Worksheet,
+  COL: number
+) {
+  const subtotalValues: Array<string | number> = [
+    "",
+    "",
+    `${FACTORY_INVOICE_EXTRA_LABELS[language].subtotalPrefix} ${group.label}`,
+    "",
+    group.qty,
+    "",
+    group.totalWeight,
+  ];
+  if (!hideSelling) subtotalValues.push(group.subtotalUnitPrice ?? "", group.totalPrice);
+  const subtotalRow = sheet.addRow(subtotalValues);
+  subtotalRow.height = 22;
+  // Style every cell, including the blank cells, as one continuous blue subtotal band.
+  for (let column = 1; column <= COL; column += 1) {
+    const cell = subtotalRow.getCell(column);
+    cell.font = { bold: true, size: 10, color: { argb: WHITE } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUBTOTAL_BLUE } };
+    cell.alignment = { vertical: "middle", wrapText: true };
+    cell.border = {
+      top: { style: "thin", color: { argb: WHITE } },
+      bottom: { style: "thin", color: { argb: WHITE } },
+      left: { style: "thin", color: { argb: "FF9EC3E1" } },
+      right: { style: "thin", color: { argb: "FF9EC3E1" } },
+    };
+  }
+  return subtotalRow;
 }

@@ -93,8 +93,7 @@ export function historicalStockAssignments(
           throw new Error("Explicit article mapping requires documentary evidence");
         if (override.action === "existing") {
           const target = byId.get(override.targetStockItemId);
-          if (!target || target.companyId !== propertiesId || !valid(target) || norm(target.uom) !== norm(old.uom))
-            throw new Error("Reviewed Properties article has wrong owner, status or unit");
+          assertMappingTarget(target, propertiesId, old);
           return {
             ...base,
             ...historicalStockMetadata(d, old, target, propertiesId, target.code),
@@ -105,17 +104,7 @@ export function historicalStockAssignments(
             reviewedMappingEvidence: evidence,
           };
         }
-        const code = old.code,
-          name = override.name.trim();
-        if (override.code !== code)
-          throw new Error("New Properties article must keep its original stock code: " + code);
-        if (!code || code.length > 50 || !name || name.length > 500 || hasHistoricalControlCharacter(code + name))
-          throw new Error("Invalid reviewed new Properties article identity");
-        if (
-          properties.some((s) => norm(s.code) === norm(code)) ||
-          d.stockAliases.some((a) => a.companyId === propertiesId && norm(a.aliasCode) === norm(code))
-        )
-          throw new Error("Reviewed new code or alias is already present in Properties");
+        const { code, name } = buildStockCandidate(old, override, properties, d, propertiesId);
         return {
           ...base,
           ...historicalStockMetadata(d, old, undefined, propertiesId, code),
@@ -126,19 +115,7 @@ export function historicalStockAssignments(
           reviewedMappingEvidence: evidence,
         };
       }
-      const code = norm(old.code);
-      const aliasRows = d.stockAliases.filter((a) => a.companyId === propertiesId && norm(a.aliasCode) === code);
-      if (aliasRows.some((a) => byId.get(a.stockItemId)?.companyId !== propertiesId))
-        throw new Error("Invalid Properties stock alias");
-      const ids = new Set([
-        ...properties.filter((s) => norm(s.code) === code).map((s) => s.id),
-        ...aliasRows.map((a) => a.stockItemId),
-      ]);
-      if (ids.size > 1) throw new Error("Ambiguous Properties stock identity: " + old.code);
-      const target = ids.size ? byId.get([...ids][0]) : undefined;
-      if (ids.size && !target) throw new Error("Missing Properties stock identity");
-      if (target && (!valid(target) || norm(target.name) !== norm(old.name) || norm(target.uom) !== norm(old.uom)))
-        throw new Error("Conflicting Properties stock identity: " + old.code);
+      const { code, target } = resolveCode(old, d, propertiesId, byId, properties);
       if (target) {
         const previous = targets.get(target.id);
         if (previous !== undefined && previous !== old.id)
@@ -265,4 +242,52 @@ function addHistoricalMetadataConflicts(
   for (const rows of categories.values()) {
     if (new Set(rows.map((a) => a.category)).size > 1) hold(rows);
   }
+}
+
+function resolveCode(
+  old: Stock,
+  d: Documents,
+  propertiesId: number,
+  byId: Map<number, Stock>,
+  properties: Stock[]
+) {
+  const code = norm(old.code);
+  const aliasRows = d.stockAliases.filter((a) => a.companyId === propertiesId && norm(a.aliasCode) === code);
+  if (aliasRows.some((a) => byId.get(a.stockItemId)?.companyId !== propertiesId))
+    throw new Error("Invalid Properties stock alias");
+  const ids = new Set([
+    ...properties.filter((s) => norm(s.code) === code).map((s) => s.id),
+    ...aliasRows.map((a) => a.stockItemId),
+  ]);
+  if (ids.size > 1) throw new Error("Ambiguous Properties stock identity: " + old.code);
+  const target = ids.size ? byId.get([...ids][0]) : undefined;
+  if (ids.size && !target) throw new Error("Missing Properties stock identity");
+  if (target && (!valid(target) || norm(target.name) !== norm(old.name) || norm(target.uom) !== norm(old.uom)))
+    throw new Error("Conflicting Properties stock identity: " + old.code);
+  return { code, target };
+}
+
+function buildStockCandidate(
+  old: Stock,
+  override: { sourceStockItemId: number; action: "create"; code: string; name: string; evidence: string },
+  properties: Stock[],
+  d: Documents,
+  propertiesId: number
+) {
+  const code = old.code,
+    name = override.name.trim();
+  if (override.code !== code) throw new Error("New Properties article must keep its original stock code: " + code);
+  if (!code || code.length > 50 || !name || name.length > 500 || hasHistoricalControlCharacter(code + name))
+    throw new Error("Invalid reviewed new Properties article identity");
+  if (
+    properties.some((s) => norm(s.code) === norm(code)) ||
+    d.stockAliases.some((a) => a.companyId === propertiesId && norm(a.aliasCode) === norm(code))
+  )
+    throw new Error("Reviewed new code or alias is already present in Properties");
+  return { code, name };
+}
+
+function assertMappingTarget(target: Stock | undefined, propertiesId: number, old: Stock): asserts target is Stock {
+  if (!target || target.companyId !== propertiesId || !valid(target) || norm(target.uom) !== norm(old.uom))
+    throw new Error("Reviewed Properties article has wrong owner, status or unit");
 }

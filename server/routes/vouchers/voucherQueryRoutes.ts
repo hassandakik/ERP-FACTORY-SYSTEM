@@ -117,14 +117,8 @@ export function registerVoucherQueryRoutes(app: Express) {
           },
         });
       }
-      if (hasRolePermission(liveContext.role, "pos.terminal")) {
-        if (voucher.voucherType !== "Sales") {
-          return res.status(404).json({ message: "Voucher not found" });
-        }
-        const locations = await getPosDaybookLocations(liveContext);
-        if (voucher.locationId == null || !locations.has(voucher.locationId)) {
-          return res.status(404).json({ message: "Voucher not found" });
-        }
+      if (hasRolePermission(liveContext.role, "pos.terminal") && !(await canInspectSale(liveContext, voucher))) {
+        return res.status(404).json({ message: "Voucher not found" });
       }
 
       const [displayVoucher] = await withPropertiesRentalTenantNames(access.activeCompanyId, [voucher]);
@@ -185,4 +179,13 @@ export function registerVoucherQueryRoutes(app: Express) {
   });
 
   // Update a voucher with entries (Admin, Owner, or Manager for today's vouchers)
+}
+
+async function canInspectSale(
+  context: Parameters<typeof getPosDaybookLocations>[0],
+  voucher: { voucherType: string; locationId: number | null }
+) {
+  if (voucher.voucherType !== "Sales") return false;
+  const locations = await getPosDaybookLocations(context);
+  return voucher.locationId != null && locations.has(voucher.locationId);
 }
