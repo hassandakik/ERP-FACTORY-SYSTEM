@@ -21,6 +21,7 @@ export type MonthlyPayrollCalculationRow = {
   employeeCode: string;
   employeeName: string;
   employeeType: string;
+  joinDate: string;
   groupName: string | null;
   salaryExpenseAccountCode: string;
   salaryExpenseAccountName: string;
@@ -92,6 +93,7 @@ function buildSalaryRow(
     employeeCode: employee.code,
     employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
     employeeType: employee.employeeType,
+    joinDate: employee.joinDate,
     groupName,
     salaryExpenseAccountCode: expense.code,
     salaryExpenseAccountName: expense.name,
