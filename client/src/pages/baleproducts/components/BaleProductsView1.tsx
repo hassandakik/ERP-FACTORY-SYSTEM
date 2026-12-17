@@ -180,7 +180,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
             </div>
             <Table
               mobileLayout="cards"
-              wrapperClassName="max-h-[400px] overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
+              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
               className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
             >
               {renderSelectAll(hiddenProducts, selectedIds, toggleSelectAll, hiddenHeaders)}

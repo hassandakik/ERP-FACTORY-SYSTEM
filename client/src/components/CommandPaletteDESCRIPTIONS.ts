@@ -31,6 +31,8 @@ export interface CommandPaletteProps {
   hasFactoryAccess?: boolean;
   hasPropertiesAccess?: boolean;
   isAdminOwner?: boolean;
+  /** Disable the built-in shortcut when a shell owns first-open lazy loading. */
+  hotkeyEnabled?: boolean;
   user?: CommandPaletteUser;
 }
 

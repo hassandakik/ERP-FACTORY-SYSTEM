@@ -1,0 +1,297 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import express from "express";
+import request from "supertest";
+
+const url = new URL(process.env.DATABASE_URL ?? "");
+assert.match(url.hostname, /^(127\.0\.0\.1|localhost)$/);
+assert.equal(url.pathname, "/erp_depot1_test", "This fixture requires a dedicated disposable test database.");
+const pool = new pg.Pool({ connectionString: url.toString(), ssl: false });
+const actor = { userId: "depot-owner-fixture", username: "depot-owner-fixture" };
+const companyId = 9;
+
+type Conversion = typeof import("../../server/services/rental/depotHistoricalRentConversion");
+type Batch = import("../../server/services/rental/depotHistoricalRentReview").DepotBatchInput;
+let conversion: Conversion;
+let application: typeof import("../../server/db");
+let batch: Batch;
+const oldRows = new Map<number, unknown>();
+const holder = async (work: (client: pg.PoolClient) => Promise<void>) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('app.current_company_id', '9', true)");
+    await work(client);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+before(async () => {
+  conversion = await import("../../server/services/rental/depotHistoricalRentConversion");
+  application = await import("../../server/db");
+  await holder(async (client) => {
+    const existing = await client.query("SELECT id FROM companies WHERE id=9");
+    assert.equal(existing.rowCount, 0, "Refusing to touch an existing Mali company, even on the test database.");
+    await client.query("INSERT INTO companies(id,code,name) VALUES (9,'MALI-FIXTURE','Synthetic company')");
+    await client.query(
+      "INSERT INTO users(id,username,password) VALUES ($1::varchar,$1::text,'synthetic-not-a-login')",
+      [actor.userId]
+    );
+    await client.query("INSERT INTO user_company_roles(user_id,company_id,role) VALUES ($1,9,'Owner')", [actor.userId]);
+    const account = async (code: string, name: string, kind: string): Promise<number> =>
+      (
+        await client.query(
+          "INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES (9,$1,$2,$3) RETURNING id",
+          [code, name, kind]
+        )
+      ).rows[0].id;
+    const rent = await account("DEPOT-EXP", "Rent Depot", "Indirect Expense");
+    const shop = await account("SHOP-EXP", "Fixture shop expense", "Indirect Expense");
+    const prepaid = await account("PREP-RENT", "Prepaid Rent", "Asset");
+    const cash = await account("MALI-CASH", "Mali Cash", "Cash");
+    const unit = (
+      await client.query(
+        "INSERT INTO property_units(company_id,module,unit_type,location_group,unit_number) VALUES (9,'ERP','SHOP','Synthetic','MALI DEPOT 1') RETURNING id"
+      )
+    ).rows[0].id;
+    const contract = (
+      await client.query(
+        "INSERT INTO property_contracts(company_id,module,unit_id,tenant_name,rental_amount,start_date,currency,billing_policy,opening_amount) VALUES (9,'ERP',$1,'Synthetic',750000,'2026-01-28','CFA','CALENDAR_MONTH',0) RETURNING id",
+        [unit]
+      )
+    ).rows[0].id;
+    batch = {
+      contractId: contract,
+      originalRentAccountId: rent,
+      prepaidAccountId: prepaid,
+      cashAccountId: cash,
+      reason: "Synthetic Depot 1 approved historical voucher test",
+      payments: [],
+    };
+    for (const [i, amount] of [3947, 4018, 3763, 3676].entries()) {
+      const counter = amount + (i === 0 ? 5263 : 0);
+      const date = ["2026-01-28", "2026-04-28", "2026-07-28", "2026-10-31"][i];
+      const number = `DEPOT-SYNTHETIC-${i}`;
+      const v = (
+        await client.query(
+          "INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,currency) VALUES(9,$1,'Payment',$2,$3,'USD') RETURNING id",
+          [number, date, counter]
+        )
+      ).rows[0].id;
+      const entry = async (acct: number, debit: number, credit: number): Promise<number> =>
+        (
+          await client.query(
+            `INSERT INTO voucher_entries(voucher_id,company_id,ledger_account_id,debit_amount,credit_amount,
+           transaction_currency,transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount,
+           historical_exchange_rate,rate_convention,narration)
+         VALUES($1,9,$2,$3,$4,'USD',$3,$4,$3,$4,1,'IDENTITY','Preserve this original fixture entry') RETURNING id`,
+            [v, acct, debit, credit]
+          )
+        ).rows[0].id;
+      const target = await entry(rent, amount, 0);
+      if (i === 0) await entry(shop, 5263, 0);
+      await entry(cash, 0, counter);
+      await client.query(
+        `INSERT INTO accounting_posting_requests(company_id,idempotency_key,request_fingerprint,source_id,source_type,voucher_id)
+        VALUES(9,$1,repeat('a',64),$1,'payment-receipt',$2)`,
+        [number, v]
+      );
+      oldRows.set(v, (await client.query("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [v])).rows);
+      const periods = [0, 1, 2].map((j) => {
+        const month = 2 + i * 3 + j;
+        return month === 13 ? "2027-01" : `2026-${String(month).padStart(2, "0")}`;
+      });
+      batch.payments.push({
+        voucherId: v,
+        entryId: target,
+        rentUsd: amount.toFixed(2),
+        cashCreditUsd: counter.toFixed(2),
+        historicalCfaPerUsd: (2250000 / amount).toFixed(10),
+        fxEvidence: "Synthetic contemporaneous settlement document",
+        periods,
+      });
+    }
+  });
+});
+
+after(async () => {
+  await pool.end();
+  if (application) await application.pool.end();
+});
+
+test("four original posted payments stay intact; denied, stale and failed batches never partially commit", async () => {
+  await assert.rejects(conversion.previewDepotHistoricalRent(10, actor, batch), /MALI_DEPOT_COMPANY_REQUIRED/);
+  await assert.rejects(
+    conversion.previewDepotHistoricalRent(9, { userId: "foreign", username: "foreign" }, batch),
+    /MALI_DEPOT_OWNER_REQUIRED/
+  );
+  const { registerErpRentalRoutes } = await import("../../server/routes/erpRentalRoutes");
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    Object.assign(req, {
+      session: {
+        userId: actor.userId,
+        username: actor.username,
+        currentRole: "Owner",
+        currentCompanyId: req.get("x-test-company") ? Number(req.get("x-test-company")) : 9,
+        destroy: (done: () => void) => done(),
+      },
+    });
+    next();
+  });
+  registerErpRentalRoutes(app);
+  const api = request(app);
+  const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
+  assert.equal((await api.post(`${endpoint}/preview`).set("x-test-company", "10").send(batch)).status, 403);
+  const response = await api.post(`${endpoint}/preview`).send(batch);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.payments.length, 4);
+  const plan = await conversion.previewDepotHistoricalRent(companyId, actor, batch);
+  assert.equal(response.body.planHash, plan.planHash);
+  delete process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION;
+  const denied = await api.post(`${endpoint}/apply`).send({ batch, confirm: true, approvedHash: plan.planHash });
+  assert.equal(denied.status, 409);
+  assert.equal(denied.body.code, "MALI_DEPOT_CONVERSION_DISABLED");
+  assert.equal(plan.payments.length, 4);
+  await assert.rejects(
+    conversion.applyDepotHistoricalRent(companyId, actor, batch, "stale"),
+    /MALI_DEPOT_PLAN_CHANGED/
+  );
+
+  const changed = {
+    ...batch,
+    payments: batch.payments.map((payment, i) => (i === 0 ? { ...payment, historicalCfaPerUsd: "600.00" } : payment)),
+  };
+  await assert.rejects(
+    conversion.previewDepotHistoricalRent(companyId, actor, changed),
+    /HISTORICAL_FX_DOES_NOT_RECONCILE/
+  );
+  const inactive = {
+    ...batch,
+    payments: batch.payments.map((payment, i) =>
+      i === 0
+        ? { ...payment, rentUsd: batch.payments[1].rentUsd }
+        : i === 1
+          ? { ...payment, rentUsd: batch.payments[0].rentUsd }
+          : payment
+    ),
+  };
+  await assert.rejects(
+    conversion.previewDepotHistoricalRent(companyId, actor, inactive),
+    /HISTORICAL_PAYMENT_SOURCE_ENTRY_CHANGED/
+  );
+  await holder(async (client) => {
+    await client.query(
+      `INSERT INTO fiscal_period_closures
+      (company_id,closed_by_user_id,closing_voucher_id,period_start_date,period_end_date,retained_earnings_account_id,
+       net_income,total_expense,total_income)
+      VALUES(9,$1,$2,'2026-01-01','2026-02-28',$3,0,0,0)`,
+      [actor.userId, batch.payments[0].voucherId, batch.prepaidAccountId]
+    );
+  });
+  const closed = await api.post(`${endpoint}/preview`).send(batch);
+  assert.equal(closed.status, 409);
+  assert.equal(closed.body.code, "ACCOUNTING_PERIOD_CLOSED");
+  await holder(async (client) => {
+    await client.query("UPDATE fiscal_period_closures SET status='REOPENED' WHERE company_id=9");
+  });
+
+  // A real PostgreSQL exception after earlier vouchers and rental links were
+  // written must roll the entire batch back, including audit events.
+  await pool.query(`CREATE FUNCTION test_depot_late_refusal() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN IF NEW.for_month = 11 THEN RAISE EXCEPTION 'fixture late failure'; END IF; RETURN NEW; END; $$;
+    CREATE TRIGGER test_depot_late_refusal BEFORE INSERT ON property_payments
+    FOR EACH ROW EXECUTE FUNCTION test_depot_late_refusal();`);
+  await assert.rejects(conversion.applyDepotHistoricalRent(companyId, actor, batch, plan.planHash));
+  await holder(async (client) => {
+    assert.equal(
+      (await client.query("SELECT count(*)::int AS n FROM property_payments WHERE company_id=9")).rows[0].n,
+      0
+    );
+    assert.equal(
+      (await client.query("SELECT count(*)::int AS n FROM property_monthly_ledger WHERE company_id=9")).rows[0].n,
+      0
+    );
+    for (const [v, original] of oldRows) {
+      assert.deepEqual(
+        (await client.query("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [v])).rows,
+        original
+      );
+    }
+  });
+  await pool.query(
+    "DROP TRIGGER test_depot_late_refusal ON property_payments; DROP FUNCTION test_depot_late_refusal();"
+  );
+
+  const concurrent = await Promise.allSettled([
+    conversion.applyDepotHistoricalRent(companyId, actor, batch, plan.planHash),
+    conversion.applyDepotHistoricalRent(companyId, actor, batch, plan.planHash),
+  ]);
+  assert.equal(concurrent.filter((r) => r.status === "fulfilled").length, 1);
+  await holder(async (client) => {
+    assert.equal((await client.query("SELECT count(*)::int AS n FROM vouchers WHERE company_id=9")).rows[0].n, 4);
+    const group = (
+      await client.query(`SELECT count(*)::int AS allocations,
+      count(source_voucher_entry_id)::int AS anchors, count(DISTINCT payment_group_id)::int AS payments,
+      sum(source_book_usd)::text AS usd, sum(amount)::text AS cfa FROM property_payments WHERE company_id=9`)
+    ).rows[0];
+    assert.deepEqual(group, { allocations: 12, anchors: 4, payments: 4, usd: "15404.00", cfa: "9000000.00" });
+    const ledger = (
+      await client.query(`SELECT count(*)::int AS n FROM property_monthly_ledger
+      WHERE company_id=9 AND paid_amount=expected_amount AND used_prepaid_account AND accrual_voucher_id IS NULL`)
+    ).rows[0];
+    assert.equal(ledger.n, 12);
+    for (const payment of batch.payments) {
+      const original = oldRows.get(payment.voucherId);
+      assert.ok(Array.isArray(original));
+      const expected = original.map((row) =>
+        row.id === payment.entryId ? { ...row, ledger_account_id: batch.prepaidAccountId } : row
+      );
+      assert.deepEqual(
+        (await client.query("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [payment.voucherId])).rows,
+        expected
+      );
+    }
+    const headers = (
+      await client.query(
+        "SELECT voucher_number, voucher_date::text, total_amount::text FROM vouchers WHERE company_id=9 ORDER BY id"
+      )
+    ).rows;
+    assert.deepEqual(
+      headers.map((row) => row.voucher_number),
+      plan.payments.map((row) => row.snapshot.voucher.voucherNumber)
+    );
+    assert.deepEqual(
+      headers.map((row) => row.voucher_date),
+      plan.payments.map((row) => row.snapshot.voucher.voucherDate)
+    );
+  });
+  await holder(async (client) => {
+    const event = (
+      await client.query(
+        "SELECT count(*)::int AS n FROM audit_log WHERE company_id=9 AND action='migrate' AND table_name='property_payments'"
+      )
+    ).rows[0];
+    assert.equal(event.n, 4);
+  });
+  await assert.rejects(
+    holder(async (client) => {
+      await client.query("UPDATE vouchers SET deleted_at=NOW() WHERE id=$1", [batch.payments[0].voucherId]);
+    }),
+    /HISTORICAL_RENT_SOURCE_VOUCHER_REQUIRES_REVIEWED_CORRECTION/
+  );
+  await assert.rejects(
+    holder(async (client) => {
+      await client.query("DELETE FROM property_payments WHERE source_voucher_entry_id=$1", [batch.payments[0].entryId]);
+    }),
+    /HISTORICAL_RENT_SOURCE_PAYMENT_REQUIRES_REVIEWED_CORRECTION/
+  );
+  await assert.rejects(conversion.applyDepotHistoricalRent(companyId, actor, batch, plan.planHash));
+});

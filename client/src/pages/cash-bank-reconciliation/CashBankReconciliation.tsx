@@ -124,7 +124,7 @@ export default function CashBankReconciliation() {
               <CardContent className="space-y-2">
                 <DataTable
                   className="text-xs"
-                  maxHeight="450px"
+                  maxHeight="var(--workspace-table-max-height)"
                   emptyMessage=""
                   rows={detail.data.lines}
                   rowKey={(line) => line.id}
@@ -222,7 +222,7 @@ export default function CashBankReconciliation() {
                 )}
                 <DataTable
                   className="text-xs"
-                  maxHeight="450px"
+                  maxHeight="var(--workspace-table-max-height)"
                   emptyMessage=""
                   rows={bookEntriesShown}
                   rowKey={(item) => item.entryId}

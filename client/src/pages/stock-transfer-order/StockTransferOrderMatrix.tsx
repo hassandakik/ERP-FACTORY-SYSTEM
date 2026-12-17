@@ -102,7 +102,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
   } = model;
 
   return (
-    <Card className="hidden min-w-0 max-w-full lg:block">
+    <Card className="hidden min-w-0 max-w-full md:block phone-land:hidden">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
             ref={matrixRef}
             tabIndex={0}
             onKeyDown={handleMatrixKeyDown}
-            className="max-h-[500px] max-w-full overflow-auto scrollbar-gutter-stable focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md border"
+            className="max-h-(--workspace-table-max-height) min-w-0 max-w-full overflow-auto scrollbar-gutter-stable focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md border"
           >
             <table className="w-full caption-bottom text-sm border-collapse">
               <thead className="[&_tr]:border-b sticky top-0 z-30">

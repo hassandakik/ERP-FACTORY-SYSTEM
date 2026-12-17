@@ -92,7 +92,7 @@ export function startOfflineBackgroundPreparation(
   type: CompanyType,
   role?: string | null
 ): () => void {
-  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => {};
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => undefined;
   let stopped = false,
     running = false,
     controller: AbortController | null = null;
@@ -232,7 +232,7 @@ export function startOfflineBackgroundPreparation(
             signal: abort.signal,
           });
           if (!current()) {
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
             break;
           }
@@ -243,7 +243,7 @@ export function startOfflineBackgroundPreparation(
             response.status === 410
           ) {
             await discardPageResponse(context, response.status === 401 || response.status === 403);
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
           } else if (await savePageResponse(context, response)) {
             completed++;

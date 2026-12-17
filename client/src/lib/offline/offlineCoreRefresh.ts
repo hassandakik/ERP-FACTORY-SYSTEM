@@ -47,7 +47,7 @@ async function boundedJsonResponse(response: Response, limit: number): Promise<{
       if (done) break;
       size += value.byteLength;
       if (size > limit) {
-        void reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => undefined);
         throw new Error("OFFLINE_REFRESH_BUDGET");
       }
       text += decoder.decode(value, { stream: true });
@@ -142,7 +142,7 @@ export async function refreshPreparedCore(
         response.headers.get("X-ERP-Offline-Core-Scope") !== expected ||
         !response.headers.get("content-type")?.toLowerCase().includes("application/json")
       ) {
-        void response.body?.cancel().catch(() => {});
+        void response.body?.cancel().catch(() => undefined);
         throw new Error("OFFLINE_REFRESH_SCOPE_OR_NETWORK");
       }
       const bounded = await boundedJsonResponse(response, Math.min(MAX_RESPONSE_BYTES, MAX_RUN_BYTES - totalBytes));
@@ -197,7 +197,7 @@ export async function refreshPreparedCore(
     const next = buildOfflineReadGrant(
       batch,
       rows,
-      { vault: vault.vault, vaultCheck },
+      { vault: vault.vault, vaultCheck, preparationLedger: undefined },
       startedAt,
       COLD_START_WINDOW_MS
     );

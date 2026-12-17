@@ -10,9 +10,11 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { ledgerAccounts } from "./accounting";
+import { voucherEntries } from "./erp/vouchers";
 
 export const propertyUnits = pgTable(
   "property_units",
@@ -167,6 +169,13 @@ export const propertyPayments = pgTable(
     ledgerRowId: integer("ledger_row_id"),
     cashAccountId: integer("cash_account_id").references(() => ledgerAccounts.id, { onDelete: "restrict" }),
     voucherId: integer("voucher_id"),
+    // Only the first allocation is the source-link anchor; all split rows
+    // belong to its payment group and carry their exact historical book cost.
+    sourceVoucherEntryId: integer("source_voucher_entry_id").references(() => voucherEntries.id, {
+      onDelete: "restrict",
+    }),
+    sourceBookUsd: decimal("source_book_usd", { precision: 20, scale: 2 }),
+    sourceCfaPerUsd: decimal("source_cfa_per_usd", { precision: 20, scale: 10 }),
     amount: decimal("amount", { precision: 20, scale: 2 }).notNull(),
     paymentDate: date("payment_date").notNull(),
     forYear: integer("for_year").notNull(),
@@ -192,6 +201,10 @@ export const propertyPayments = pgTable(
     byContract: index("property_payments_contract_idx").on(t.contractId),
     byCompany: index("property_payments_company_idx").on(t.companyId, t.paymentDate),
     byStatus: index("property_payments_status_idx").on(t.companyId, t.module, t.postingStatus, t.paymentDate),
+    sourceVoucherIdx: index("property_payments_historical_source_voucher_idx")
+      .on(t.companyId, t.voucherId)
+      .where(sql`${t.sourceVoucherEntryId} IS NOT NULL`),
+    sourceVoucherUnique: uniqueIndex("property_payments_source_voucher_entry_unique").on(t.sourceVoucherEntryId),
   })
 );
 
@@ -199,6 +212,9 @@ export const insertPropertyPaymentSchema = createInsertSchema(propertyPayments)
   .omit({
     id: true,
     createdAt: true,
+    sourceVoucherEntryId: true,
+    sourceBookUsd: true,
+    sourceCfaPerUsd: true,
   })
   .extend({
     amount: z.union([z.string(), z.number()]).transform((v) => String(v)),

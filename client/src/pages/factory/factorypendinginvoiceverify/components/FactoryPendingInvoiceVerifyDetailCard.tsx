@@ -79,8 +79,7 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
           const getProformaRowClass = (articleCode: string) => {
             const cmp = comparisonMap.get(articleCode);
             if (!cmp) return "";
-            if (cmp.status === "UNDER_LOADED" || cmp.status === "MISSING_FROM_LOADED")
-              return "bg-destructive-soft";
+            if (cmp.status === "UNDER_LOADED" || cmp.status === "MISSING_FROM_LOADED") return "bg-destructive-soft";
             if (cmp.status === "OVER_LOADED") return "bg-success-soft";
             return "";
           };
@@ -97,7 +96,7 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                 {allLeftRows.length > 0 ? (
                   <Table
                     mobileLayout="cards"
-                    wrapperClassName="max-h-[50vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+                    wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto max-sm:max-h-none max-sm:overflow-visible"
                   >
                     <TableHeader className="sticky top-0 z-30 bg-background">
                       <TableRow>
@@ -176,7 +175,9 @@ export function FactoryPendingInvoiceVerifyDetailCard({ model }: { model: Model 
                             <TableCell className="text-end font-mono">{loaded}</TableCell>
                             <TableCell className="text-end font-mono">
                               {remaining > 0 ? (
-                                <span className="text-destructive-soft-foreground font-medium">{fmtNum(remaining)}</span>
+                                <span className="text-destructive-soft-foreground font-medium">
+                                  {fmtNum(remaining)}
+                                </span>
                               ) : remaining < 0 ? (
                                 <span className="text-success-soft-foreground font-medium">
                                   +{fmtNum(Math.abs(remaining))}

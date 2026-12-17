@@ -3,6 +3,7 @@
  * readable in new records. An authenticated envelope binds the device, actor,
  * operation id, local reference and payload before the server ever sees it.
  */
+import { defined } from "@shared/defined";
 import { db, type BrowserOperationRecord, type BrowserOperationState } from "../db";
 import { offlineError } from "./offlineError";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
@@ -74,12 +75,15 @@ export async function saveBrowserOperation(
   if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
   guard?.();
   const owner = { companyId: actor.companyId, userId: actor.userId };
-  if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED &&
-      (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(rawInput))) {
+  if (
+    OFFLINE_POS_CASH_ENABLED &&
+    !OFFLINE_MODE_ENABLED &&
+    (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(rawInput))
+  ) {
     throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
   }
   const { json, saleId } = browserOperationJson(kind, rawInput, owner.companyId);
-  const write = supportedOfflineKind(kind)!;
+  const write = defined(supportedOfflineKind(kind), "supportedOfflineKind");
   const device = await browserDeviceKey(owner);
   const inputHash = await browserInputHash(device.fingerprintKey, kind, json);
   let localRef = device.nextLocalRef;
@@ -164,18 +168,22 @@ export async function editBrowserOperation(
   if (record.kind === "pos.sale.v1" && original.clientSaleId !== saleId) {
     throw offlineError("OFFLINE_BROWSER_DIVERGENT_REPLAY");
   }
-  const updated = await sealBrowserOperation(device.key, {
-    ...record,
-    label: supportedOfflineKind(record.kind)!.title,
-    inputHash: await browserInputHash(device.fingerprintKey, record.kind, json),
-    state: record.state === "saved" ? "saved" : "pending",
-    nextAttemptAt: 0,
-    lastError: null,
-    conflictCode: null,
-    conflictOverridable: false,
-    overrideCode: null,
-    updatedAt: nextTimestamp(record),
-  }, json);
+  const updated = await sealBrowserOperation(
+    device.key,
+    {
+      ...record,
+      label: defined(supportedOfflineKind(record.kind), "supportedOfflineKind").title,
+      inputHash: await browserInputHash(device.fingerprintKey, record.kind, json),
+      state: record.state === "saved" ? "saved" : "pending",
+      nextAttemptAt: 0,
+      lastError: null,
+      conflictCode: null,
+      conflictOverridable: false,
+      overrideCode: null,
+      updatedAt: nextTimestamp(record),
+    },
+    json
+  );
   await replaceBrowserOperation(record, updated, guard);
   return updated;
 }

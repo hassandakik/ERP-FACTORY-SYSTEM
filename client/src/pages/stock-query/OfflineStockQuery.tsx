@@ -18,7 +18,8 @@ export function OfflineStockQuery({
   const [page, setPage] = useState(1);
   const pages = reads
     .map((read) => parseSavedStockQuery(read, now))
-    .filter((read) => read !== null && read.search === query && read.headerFilters === "" && read.pageSize === 100)
+    .filter((read) => read !== null)
+    .filter((read) => read.search === query && read.headerFilters === "" && read.pageSize === 100)
     .sort((a, b) => b.cachedAt - a.cachedAt);
   const current = pages.find((read) => read.page === page);
 

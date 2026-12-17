@@ -1,5 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode, useEffect, useState } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
@@ -29,14 +29,39 @@ const AuthenticatedAppOverlays = lazy(() =>
   import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
 );
 
-// Loading optional overlays must never suspend the workspace or its leave dialog.
+// Keep optional global decoration/support dependencies out of the critical
+// workspace startup path. Mount them once the browser has idle time.
+function useOptionalOverlaysReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let timer: number | null = null;
+    let idleCallback: number | null = null;
+    if (typeof window.requestIdleCallback === "function") {
+      idleCallback = window.requestIdleCallback(() => setReady(true), { timeout: 1200 });
+    } else {
+      timer = window.setTimeout(() => setReady(true), 500);
+    }
+    return () => {
+      if (idleCallback !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleCallback);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
+  return ready;
+}
+
+// Optional overlays must never suspend the workspace or its leave dialog.
 function WorkspaceFrame({ children }: { children: ReactNode }) {
+  const overlaysReady = useOptionalOverlaysReady();
   return (
     <>
       <Suspense fallback={<AppLoadingState />}>{children}</Suspense>
-      <Suspense fallback={null}>
-        <AuthenticatedAppOverlays />
-      </Suspense>
+      {overlaysReady && (
+        <Suspense fallback={null}>
+          <AuthenticatedAppOverlays />
+        </Suspense>
+      )}
     </>
   );
 }

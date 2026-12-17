@@ -1,0 +1,105 @@
+name: Desktop Responsive Audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/lib/desktop-responsive-audit.mjs"
+      - "scripts/verify-iphone-duo-browser.mjs"
+      - ".github/workflows/responsive-desktop-audit.yml"
+  workflow_dispatch:
+concurrency:
+  group: desktop-responsive-audit-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  desktop:
+    name: All workspace routes / ${{ matrix.profile }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop-2560-100, desktop-1920-125, desktop-1366-150]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports: [5432:5432]
+        options: >-
+          --health-cmd 'pg_isready -U postgres -d heliumdb'
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+      NODE_ENV: test
+      SESSION_SECRET: disposable-desktop-audit
+      CSRF_ENFORCE: "0"
+      ENABLE_SCHEDULERS: "false"
+      PORT: "5000"
+      API_RATE_LIMIT_MAX: "100000"
+      API_RATE_LIMIT_WRITE_MAX: "100000"
+      API_RATE_LIMIT_ACCESS_MAX: "100000"
+      API_RATE_LIMIT_ANON_MAX: "100000"
+      LOGIN_RATE_LIMIT_MAX: "100000"
+      ERP_SMOKE_BASE_URL: http://127.0.0.1:5000
+      ERP_SMOKE_USERNAME: desktop_ci_${{ github.run_id }}
+      ERP_SMOKE_PASSWORD: desktop-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      ERP_SMOKE_REQUIRE_AUTHENTICATED: "1"
+      ERP_DUO_CREATE_FIXTURES: "1"
+      ERP_DUO_REQUIRE_EXACT_ROUTES: "1"
+      ERP_DUO_REQUIRE_COMPLETE: "1"
+      ERP_DUO_LANGUAGES: en
+      ERP_DUO_VIEWPORTS: ${{ matrix.profile }}
+      ERP_DESKTOP_AUDIT: emulated
+      ERP_SMOKE_TIMEOUT_MS: "120000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/puppeteer/lib/puppeteer/node/cli.js browsers install chrome
+      - run: npm run build
+      - name: Verify declared route inventory and desktop contracts
+        run: |
+          node scripts/verify-iphone-duo-inventory.mjs
+          node --test tests/ci-desktop-responsive-audit.node.test.mjs
+      - name: Prepare disposable database
+        run: |
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS node scripts/db/migrate.mjs apply
+          node scripts/prepare-browser-smoke-fixture.mjs
+      - name: Audit Developer and POS workspaces separately
+        run: |
+          mkdir -p artifacts/desktop-audit
+          node --expose-gc --import ./server/startupPreload.mjs --import ./server/runtimeMemoryGuard.mjs dist/index.js > artifacts/desktop-audit/server.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 180); do
+            if curl --fail --silent "http://127.0.0.1:5000/api/health/db" > artifacts/desktop-audit/health.json; then break; fi
+            if ! kill -0 "$app_pid" 2>/dev/null || [ "$attempt" = "180" ]; then cat artifacts/desktop-audit/server.log; exit 1; fi
+            sleep 1
+          done
+          developer_status=0
+          ERP_DUO_OUTPUT_DIR=artifacts/desktop-audit/developer node scripts/verify-iphone-duo-browser.mjs || developer_status=$?
+          pos_status=0
+          ERP_SMOKE_USERNAME="${ERP_SMOKE_USERNAME}_duo_pos" ERP_DUO_ROLE=POS ERP_DUO_OUTPUT_DIR=artifacts/desktop-audit/pos node scripts/verify-iphone-duo-browser.mjs || pos_status=$?
+          if [ "$developer_status" != 0 ] || [ "$pos_status" != 0 ]; then exit 1; fi
+      - name: Upload per-route evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-audit-${{ matrix.profile }}
+          path: |
+            artifacts/desktop-audit
+            artifacts/iphone-duo-phase1/route-inventory.json
+          if-no-files-found: warn
+          retention-days: 7

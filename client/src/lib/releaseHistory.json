@@ -1,5 +1,68 @@
 [
   {
+    "version": "3.18.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Add a disabled-by-default, Owner-reviewed way to link existing Depot 1 payments to Rentals without reposting cash."
+    ]
+  },
+  {
+    "version": "3.17.1",
+    "date": "2026-12-17",
+    "changes": [
+      "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.17.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
+      "Calculate contractual monthly ERP Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and skip employees whose salary is missing, blank or zero without blocking colleagues.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each salaried employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
+    ]
+  },
+  {
+    "version": "3.16.6",
+    "date": "2026-12-17",
+    "changes": [
+      "Qualify memory-bounded page eviction with restoration of filters, pagination, selected rows and expanded details after a page is rebuilt.",
+      "Verify hidden retained pages pause their effects and resume them on return, and that logout clears retained browsing state."
+    ]
+  },
+  {
+    "version": "3.16.5",
+    "date": "2026-12-17",
+    "changes": [
+      "Ignore repeated Escape keydown events while the key is held so one physical press cannot dismiss multiple layers."
+    ]
+  },
+  {
+    "version": "3.16.4",
+    "date": "2026-12-17",
+    "changes": [
+      "Preserve one-layer-at-a-time Escape dismissal when a nested menu or popover is inside a native dialog.",
+      "Order open overlay candidates by document nesting and support browsers without the Popover API."
+    ]
+  },
+  {
+    "version": "3.16.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Fail closed when an editor dirty checker throws so an unknown edit state cannot bypass the leave confirmation.",
+      "Guard native popover dismissal for browsers that do not support the Popover API."
+    ]
+  },
+  {
+    "version": "3.16.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Dismiss the topmost visible dialog, popover or menu before browser Back, including native dialogs when focus is outside them.",
+      "Keep shared form, settings, purchase-order, voucher, POS and Retail edits registered safely across rerenders and save operations.",
+      "Defer optional global overlays until browser idle time and load the Factory command palette only when requested."
+    ]
+  },
+  {
     "version": "3.16.1",
     "date": "2026-12-17",
     "changes": [
@@ -17,7 +80,12 @@
     "version": "3.15.6",
     "date": "2026-12-17",
     "changes": [
-      "Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports."
+      "Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports.",
+      "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
+      "Restore the same visible stock row and nested table position when returning with Esc or Back.",
+      "Ask before leaving an edited POS sale with Esc or browser Back.",
+      "Open Factory Bale Ledger directly in Product Comparison and report read-only errors consistently in the offline workspace.",
+      "Keep saved voucher and transfer lists readable on phones and show the ledger basis for offline customer balances."
     ]
   },
   {

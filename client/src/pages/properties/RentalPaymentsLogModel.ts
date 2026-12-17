@@ -23,6 +23,8 @@ export type PaymentRow = {
   postingStatus?: string;
   receiptKind?: string;
   readOnly?: boolean;
+  sourceBookUsd?: string | null;
+  sourceVoucherEntryId?: number | null;
 };
 
 export interface Props {

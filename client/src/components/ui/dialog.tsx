@@ -144,12 +144,13 @@ const DialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement
 DialogBody.displayName = "DialogBody";
 
 const DialogFooter = ({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
-  const { sheet } = useDialogFrame();
+  const { sheet, padded } = useDialogFrame();
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end sm:border-t-0 sm:pt-0 *:min-h-11 *:w-full sm:*:w-auto",
+        "flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:justify-end sm:border-t-0 sm:pt-0 *:min-h-11 *:w-full sm:*:w-auto",
+        !sheet && padded && dialogFrameClasses.compactDesktopFooter,
         sheet && dialogFrameClasses.sheetFooter,
         sheet && countActions(children) === 2 && dialogFrameClasses.sheetFooterPair,
         className

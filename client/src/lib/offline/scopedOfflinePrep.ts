@@ -41,7 +41,7 @@ export async function downloadCompleteOfflineDataset(url: string, transport: typ
   const getPage = async (pageUrl: string): Promise<{ payload: unknown; headers: Headers }> => {
     const result = await transport(pageUrl, { credentials: "include", cache: "no-store" });
     if (!result.ok) {
-      void result.body?.cancel().catch(() => {});
+      void result.body?.cancel().catch(() => undefined);
       throw offlineError(`OFFLINE_PREP_HTTP_${result.status}`);
     }
     if (result.headers.has("X-ERP-Offline-Snapshot") || result.redirected) {
@@ -188,7 +188,7 @@ export async function runScopedOfflinePrep(
           assertCompanyReadSnapshot(company);
           if (!response.ok) return response;
           if (response.headers.get("X-ERP-Offline-Core-Scope") !== expectedScope) {
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
           }
           return response;

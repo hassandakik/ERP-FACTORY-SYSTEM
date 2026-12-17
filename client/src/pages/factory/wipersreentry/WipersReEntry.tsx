@@ -77,7 +77,7 @@ export default function WipersReEntry() {
   } = useWipersReEntryState();
 
   if (!showWipersReEntry && showRelabeling) {
-    return <Redirect to="/factory/bale-relabeling" />;
+    return <Redirect replace to="/factory/bale-relabeling" />;
   }
   if (!showWipersReEntry) {
     return (

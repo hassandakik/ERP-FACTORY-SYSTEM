@@ -7,6 +7,7 @@ import { LinkedReceiptCorrectionBlocked } from "./LinkedReceiptCorrectionBlocked
 import { holdLinkedReceiptTx, loadLinkedReceiptHoldStateTx } from "./holdLinkedReceiptTx";
 import { loadLinkedPeriodicSuspensionPlanTx } from "./loadLinkedPeriodicSuspensionPlanTx";
 import { loadLinkedReceiptCorrectionJournalsTx } from "./loadLinkedReceiptCorrectionJournalsTx";
+import { assertReversedLinkedReceiptDownstreamActivity } from "./assertReversedLinkedReceiptDownstreamActivity";
 
 type Input = {
   companyId: number;
@@ -124,13 +125,53 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
         AND a.payload->>'receiptId'=${String(receiptId)} AND
         (a.payload->>'mode' IS DISTINCT FROM 'hold' OR a.payload->>'action' NOT IN ('suspend','restore')
           OR a.payload->>'stockDay' IS DISTINCT FROM ${businessDay}))
-      AND NOT EXISTS(SELECT 1 FROM public.intercompany_destination_receipt_items ri
-        JOIN public.canonical_stock_movements m ON m.company_id=${companyId} AND m.location_id=${current.locationId}
-          AND m.stock_item_id=ri.stock_item_id AND m.id>ri.canonical_movement_id
-        WHERE ri.receipt_id=${receiptId} AND NOT (m.source_type IN ('intercompany-periodic-stock-hold','intercompany-periodic-stock-hold-restore')
-          AND m.source_id=${String(receiptId)} AND (m.occurred_at AT TIME ZONE 'UTC')::date=${businessDay}::date))
       AS ok`);
   if (guard.rows[0]?.ok !== true)
-    refuse("Stock or accounting has subsequent activity. A reviewed correction is required.");
+    refuse("Sales, prior cost revisions, or unsupported lifecycle activity prevent this reversal.");
+
+  // Match stock-writer lock order before reading movement history. This prevents
+  // a concurrent adjustment from slipping between the movement proof and hold.
+  await tx.execute(sql`
+    SELECT i.id FROM public.inventory i
+    JOIN public.intercompany_destination_receipt_items ri ON ri.stock_item_id=i.stock_item_id
+      AND ri.receipt_id=${receiptId}
+    WHERE i.company_id=${companyId} AND i.location_id=${current.locationId}
+    ORDER BY i.stock_item_id
+    FOR UPDATE OF i
+  `);
+
+  // Lock and classify every canonical movement after each original receipt
+  // movement. Only same-day, exact adjustment/reversal pairs are neutral;
+  // transfers, sales, later receipts and unpaired adjustments remain blocked.
+  const later = await tx.execute<{
+    stockItemId: number;
+    receiptMovementId: number;
+    id: number;
+    reversalOfMovementId: number | null;
+    quantityDelta: string;
+    unitCost: string;
+    movementKind: string;
+    sourceType: string;
+    sourceId: string;
+    date: string;
+  }>(sql`
+    SELECT ri.stock_item_id AS "stockItemId",ri.canonical_movement_id::int AS "receiptMovementId",
+      m.id::int AS id,m.reversal_of_movement_id::int AS "reversalOfMovementId",
+      m.quantity_delta::text AS "quantityDelta",m.unit_cost::text AS "unitCost",
+      m.movement_kind AS "movementKind",m.source_type AS "sourceType",m.source_id AS "sourceId",
+      (m.occurred_at AT TIME ZONE 'UTC')::date::text AS date
+    FROM public.intercompany_destination_receipt_items ri
+    JOIN public.canonical_stock_movements m ON m.company_id=${companyId}
+      AND m.location_id=${current.locationId} AND m.stock_item_id=ri.stock_item_id
+      AND m.id>ri.canonical_movement_id
+    WHERE ri.receipt_id=${receiptId}
+    ORDER BY m.id
+    FOR UPDATE OF m
+  `);
+  try {
+    assertReversedLinkedReceiptDownstreamActivity(later.rows, { receiptId, businessDay });
+  } catch {
+    refuse("Subsequent stock activity must be a same-day adjustment with its exact recorded reversal. Sales, transfers, later receipts, and unresolved stock changes cannot be returned to OTW.");
+  }
   return current;
 }

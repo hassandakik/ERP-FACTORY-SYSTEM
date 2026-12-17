@@ -122,7 +122,7 @@ function AuthenticatedRoot() {
 
   // fetchAuthenticatedUser returns null only for a confirmed 401. Temporary
   // network/server failures remain errors and must never masquerade as logout.
-  if (!isLoading && !error && user === null) return <Redirect to="/login" />;
+  if (!isLoading && !error && user === null) return <Redirect replace to="/login" />;
   if (coldStartAvailable) {
     return (
       <Suspense fallback={<AppLoadingState />}>
