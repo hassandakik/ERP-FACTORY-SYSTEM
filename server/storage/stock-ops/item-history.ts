@@ -11,7 +11,20 @@ export async function getAllPurchasesForItem(
   const conditions = [
     eq(schema.poLineItems.stockItemId, stockItemId),
     eq(schema.purchaseOrders.companyId, companyId),
-    sql`(${schema.purchaseOrders.containerId} IS NULL OR ${schema.containers.status} NOT IN ('OFFLOADED', 'SOLD'))`,
+    // Treat the persisted offload record as authoritative as well as the
+    // container status. This prevents an offloaded PO reappearing in purchase
+    // history if a status value is stale or was not synchronized correctly.
+    sql`(
+      ${schema.purchaseOrders.containerId} IS NULL
+      OR (
+        ${schema.containers.status} NOT IN ('OFFLOADED', 'SOLD')
+        AND NOT EXISTS (
+          SELECT 1
+          FROM container_offloads active_offload
+          WHERE active_offload.container_id = ${schema.containers.id}
+        )
+      )
+    )`,
   ];
   if (fromDate) conditions.push(sql`${schema.purchaseOrders.createdAt}::date >= ${fromDate}::date`);
   if (toDate) conditions.push(sql`${schema.purchaseOrders.createdAt}::date <= ${toDate}::date`);
