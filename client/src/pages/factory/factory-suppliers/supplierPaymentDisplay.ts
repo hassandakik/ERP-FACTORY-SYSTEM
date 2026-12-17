@@ -36,14 +36,19 @@ function usdRateDigits(rate: number) {
   return rate < 0.001 ? 8 : 4;
 }
 
+export interface PaymentFormatters {
+  /** Amount text for a USD value. */
+  format: (value: string) => string;
+  /** USD money text for a rate with exactly `fractionDigits` decimals (client/src/lib/format formatMoney). */
+  formatUsdRate: (rate: number, fractionDigits: number) => string;
+}
+
 export function paymentDisplay(
   filterRef: string,
   currency: string,
   usdAmount: number | null,
   rates: ReadonlyMap<string, number>,
-  format: (value: string) => string,
-  /** USD money text for a rate with exactly `fractionDigits` decimals (client/src/lib/format formatMoney). */
-  formatUsdRate: (rate: number, fractionDigits: number) => string
+  { format, formatUsdRate }: PaymentFormatters
 ) {
   const amount = usdAmount == null ? "—" : format(String(usdAmount));
   if (currency === "USD") return { filterRef, ref: filterRef, amount };

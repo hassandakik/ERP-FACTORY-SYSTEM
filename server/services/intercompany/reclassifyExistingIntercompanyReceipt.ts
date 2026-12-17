@@ -142,7 +142,6 @@ export async function reclassifyExistingIntercompanyReceipt(
       lines.some((line) => line.transactionCurrency && line.transactionCurrency !== "USD")
     )
       refuse();
-    // Every line was checked above to carry a ledger account.
     const oldId = defined(credit.ledgerAccountId, "receipt credit ledger account");
     const cashId = defined(debit.ledgerAccountId, "receipt debit ledger account");
     if (target === cashId || oldId === cashId) refuse();

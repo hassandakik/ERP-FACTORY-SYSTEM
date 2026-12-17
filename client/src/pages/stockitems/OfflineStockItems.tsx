@@ -7,6 +7,36 @@ import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedStockItems } from "./savedStockItems";
 import { formatDateTime } from "@/lib/format";
 
+type SavedItems = NonNullable<ReturnType<typeof parseSavedStockItems>>["items"];
+
+/** One saved page of stock items as a read-only table. */
+function SavedItemsTable({ companyId, items }: { companyId: number; items: SavedItems }) {
+  return (
+    <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel="Saved stock items">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Code</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>Unit</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((item) => (
+          <TableRow key={item.id}>
+            <TableCell className="font-mono">{item.code}</TableCell>
+            <TableCell>{item.name}</TableCell>
+            <TableCell>{item.uom}</TableCell>
+            <TableCell>
+              <Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ErpListTable>
+  );
+}
+
 export function OfflineStockItems({
   companyId,
   reads,
@@ -53,30 +83,7 @@ export function OfflineStockItems({
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (
-            <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel="Saved stock items">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {current.items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono">{item.code}</TableCell>
-                    <TableCell>{item.name}</TableCell>
-                    <TableCell>{item.uom}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.active ? "default" : "secondary"}>
-                        {item.active ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ErpListTable>
+            <SavedItemsTable companyId={companyId} items={current.items} />
           )}
         </>
       )}

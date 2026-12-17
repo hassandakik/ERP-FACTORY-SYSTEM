@@ -101,6 +101,46 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
   }
 }
 
+/** The saved months and grand total for one ledger account. */
+function MonthlyTable({ companyId, saved }: { companyId: number; saved: SavedSummary }) {
+  return (
+    <ErpListTable
+      companyId={companyId}
+      pageKey="offline-ledger-monthly-summary"
+      scrollLabel="Saved monthly ledger summary"
+    >
+      <TableHeader>
+        <TableRow>
+          <TableHead>Month</TableHead>
+          <TableHead>Debit</TableHead>
+          <TableHead>Credit</TableHead>
+          <TableHead>Closing</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {saved.months.map((row) => (
+          <TableRow key={row.month}>
+            <TableCell>{row.monthName}</TableCell>
+            <TableCell>{amount(row.debit)}</TableCell>
+            <TableCell>{amount(row.credit)}</TableCell>
+            <TableCell>
+              {amount(row.closingBalance)} {side(row.closingBalance)}
+            </TableCell>
+          </TableRow>
+        ))}
+        <TableRow>
+          <TableCell>Grand Total</TableCell>
+          <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
+          <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
+          <TableCell>
+            {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </ErpListTable>
+  );
+}
+
 export function OfflineLedgerMonthlySummary({
   companyId,
   reads,
@@ -140,40 +180,7 @@ export function OfflineLedgerMonthlySummary({
             Opening balance: {amount(saved.openingBalance)} {side(saved.openingBalance)} · Closing balance:{" "}
             {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
           </p>
-          <ErpListTable
-            companyId={companyId}
-            pageKey="offline-ledger-monthly-summary"
-            scrollLabel="Saved monthly ledger summary"
-          >
-            <TableHeader>
-              <TableRow>
-                <TableHead>Month</TableHead>
-                <TableHead>Debit</TableHead>
-                <TableHead>Credit</TableHead>
-                <TableHead>Closing</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {saved.months.map((row) => (
-                <TableRow key={row.month}>
-                  <TableCell>{row.monthName}</TableCell>
-                  <TableCell>{amount(row.debit)}</TableCell>
-                  <TableCell>{amount(row.credit)}</TableCell>
-                  <TableCell>
-                    {amount(row.closingBalance)} {side(row.closingBalance)}
-                  </TableCell>
-                </TableRow>
-              ))}
-              <TableRow>
-                <TableCell>Grand Total</TableCell>
-                <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
-                <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
-                <TableCell>
-                  {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </ErpListTable>
+          <MonthlyTable companyId={companyId} saved={saved} />
         </>
       )}
     </section>
