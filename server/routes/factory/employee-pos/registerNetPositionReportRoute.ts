@@ -56,6 +56,8 @@ export function registerNetPositionReportRoute(app: Express) {
       if (!companyId) companyId = (req.session as { currentCompanyId: number | null }).currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      res.setHeader("Cache-Control", "private, no-store");
+
       // Pin it for subsequent requests this session
       req.session.factoryCompanyId = companyId;
 
