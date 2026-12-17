@@ -311,6 +311,22 @@ describe("retained workspace visits", () => {
     expect(screen.getByTestId("grid")).not.toBe(first);
   });
 
+  it("keeps only the active and immediately previous visit when the page freezes", async () => {
+    render(<Workspace />);
+    await screen.findByText("Loaded inventory");
+    const first = screen.getByTestId("grid");
+    push("/stock/1");
+    const second = screen.getByTestId("grid");
+    push("/stock/2");
+
+    act(() => document.dispatchEvent(new Event("freeze")));
+
+    await traverse();
+    expect(screen.getByTestId("grid")).toBe(second);
+    await traverse();
+    expect(screen.getByTestId("grid")).not.toBe(first);
+  });
+
   it("frees replaced forward history without dropping the page that opened the new branch", async () => {
     render(<Workspace />);
     await screen.findByText("Loaded inventory");
