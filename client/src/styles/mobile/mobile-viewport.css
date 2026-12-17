@@ -80,7 +80,8 @@
     scrollbar-gutter: stable;
   }
 
-  #main-content:has([data-voucher-sticky-actions]) {
+  /* Set by the voucher action bars (useMainContentFlag): :has() is outside the Firefox 110+ baseline. */
+  #main-content[data-voucher-sticky-actions-shown] {
     scroll-padding-block-end: clamp(4rem, 18vh, 8rem);
   }
 

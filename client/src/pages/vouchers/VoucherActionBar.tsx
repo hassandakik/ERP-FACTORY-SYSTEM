@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { useMainContentFlag } from "@/hooks/use-main-content-flag";
 import { cn } from "@/lib/utils";
-import { VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActionBar";
+import { VOUCHER_STICKY_ACTIONS_FLAG, VoucherPhoneActionBar, useVoucherEditCancel } from "./VoucherPhoneActionBar";
 import { useVoucherShortcuts, voucherShortcutLabels } from "./useVoucherShortcuts";
 
 /** The one pair of save labels every voucher form uses. */
@@ -85,6 +86,8 @@ export function VoucherActionBar({
   className,
 }: VoucherActionBarProps) {
   const isPhone = useErpPhoneLayout();
+  // The phone branch renders VoucherPhoneActionBar, which sets the flag itself.
+  useMainContentFlag(VOUCHER_STICKY_ACTIONS_FLAG, !isPhone);
   const containerRef = useVoucherEditGuard(saving);
   const backToParent = useVoucherEditCancel(isEditing);
   const cancel = isEditing ? (onCancel ?? backToParent) : undefined;

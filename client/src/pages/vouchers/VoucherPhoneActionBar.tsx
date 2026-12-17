@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { useMainContentFlag } from "@/hooks/use-main-content-flag";
 import { useLocation } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,9 @@ export interface VoucherPhoneActionBarProps {
   "data-testid"?: string;
 }
 
+/** Set on `#main-content` while a sticky voucher action bar is shown (see mobile-viewport.css). */
+export const VOUCHER_STICKY_ACTIONS_FLAG = "data-voucher-sticky-actions-shown";
+
 /**
  * Phone save bar shared by every voucher form. It sticks to the bottom of the scroll area with
  * the running totals, the validation state and Cancel | Save, so a long voucher never hides its
@@ -46,6 +50,7 @@ export function VoucherPhoneActionBar({
   "data-testid": testId = "voucher-phone-action-bar",
 }: VoucherPhoneActionBarProps) {
   const isPhone = useErpPhoneLayout();
+  useMainContentFlag(VOUCHER_STICKY_ACTIONS_FLAG, isPhone);
   if (!isPhone) return null;
 
   return (

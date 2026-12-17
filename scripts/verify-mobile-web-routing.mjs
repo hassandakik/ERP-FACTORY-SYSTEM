@@ -21,7 +21,11 @@ const serviceWorkerRegistration = read("client/src/registerServiceWorker.ts");
 const main = read("client/src/main.tsx");
 const app = readModuleFamily("client/src/App.tsx");
 const indexHtml = read("client/index.html");
-const browserSmoke = read("scripts/run-responsive-browser-smoke.mjs");
+// The smoke script measures each page through the shared layout helper it imports.
+const browserSmoke = [
+  read("scripts/run-responsive-browser-smoke.mjs"),
+  read("scripts/lib/responsive-workspace-metrics.mjs"),
+].join("\n");
 const regressionGuide = read("docs/ui/mobile-tablet-web-regression.md");
 
 for (const [label, source] of [
