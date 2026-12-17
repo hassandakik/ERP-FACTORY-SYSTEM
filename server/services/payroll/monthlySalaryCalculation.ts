@@ -37,6 +37,7 @@ export type MonthlyPayrollCalculationRow = {
 
 export type MonthlyPayrollCalculationHold = {
   employeeId: number;
+  joinDate: string;
   employeeCode: string;
   employeeName: string;
   reason:
@@ -49,6 +50,7 @@ export type MonthlyPayrollCalculationHold = {
 
 export type MonthlyPayrollCalculationSkipped = {
   employeeId: number;
+  joinDate: string;
   employeeCode: string;
   employeeName: string;
   reason: "NO_SALARY_CONFIGURED";
@@ -85,6 +87,7 @@ function hold(
 ): MonthlyPayrollCalculationHold {
   return {
     employeeId: employee.id,
+    joinDate: employee.joinDate,
     employeeCode: employee.code,
     employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
     reason,
@@ -160,6 +163,7 @@ export function calculateMonthlySalaryRows(input: {
       if (native.eq(0)) {
         skipped.push({
           employeeId: employee.id,
+          joinDate: employee.joinDate,
           employeeCode: employee.code,
           employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
           reason: "NO_SALARY_CONFIGURED",
