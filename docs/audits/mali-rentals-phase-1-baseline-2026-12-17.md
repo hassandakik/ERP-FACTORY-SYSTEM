@@ -422,3 +422,51 @@ The four remaining opening records are now identified at source-row level, but t
 - Paid database: none created.
 - Production accounting: untouched.
 - Opening imbalance: exact four residual opening source rows identified; underlying authorization/counterpart cause unresolved.
+
+
+## 20. Depot 1 historical CFA evidence — owner review and same-day ERP rate confirmation
+
+Owner supplied the following review from the original voucher narrations and same-day Mali ERP exchange-rate records. The three same-day exchange rates were independently re-read from `exchange_rates` for company_id=9:
+
+| Voucher date | Voucher / rent book USD | Narrated CFA rent | Same-day ERP USD→CFA rate | Rate record created |
+|---|---:|---:|---:|---|
+| 2026-01-28 | 3,947.00 | Not shown | No rate record | — |
+| 2026-04-28 | 4,018.00 | 2,250,000 CFA | 560 | 2026-04-28 08:38:19 UTC |
+| 2026-07-28 | 3,763.00 | 2,250,000 CFA | 598 | 2026-07-28 11:34:51 UTC |
+| 2026-10-31 | 3,676.00 | 2,250,000 CFA | 612 | 2026-10-31 07:59:13 UTC |
+
+The database contains no USD→CFA `exchange_rates` row effective on 2026-01-28. The first later row in the inspected date range is 570 effective 2026-01-30, followed by 560 effective 2026-01-31. Neither may be substituted for the January 28 rate.
+
+The January 28 original voucher entry (Rent Depot, entry ID 11335, voucher ID 3095) has narration `Payment - Rent Depot`, no CFA amount, and no voucher-level or entry-level historical FX fields. Its paired Mali Cash credit is entry ID 11336 for USD 3,947.00. No same-day CFA transaction/entry was found in MALI's live non-optional vouchers for Jan 27–29 using transaction currency CFA, transaction amount at least 2,000,000 CFA, or narration containing 2,250,000. This search does not rule out an external receipt, cashbook, paper record or unlinked bank/FX evidence.
+
+### Important whole-USD rounding finding in the new conversion validator
+
+The current helper `buildHistoricalRentAllocation` requires:
+`round(USD book amount × historical rate to whole CFA) = exact CFA obligation`.
+
+That equality does not hold for the three owner-evidenced payments because the original voucher amounts are rounded to whole USD:
+
+| Date | Posted USD × same-day rate | CFA obligation | Difference |
+|---|---:|---:|---:|
+| Apr 28 | 4,018 × 560 = 2,250,080 | 2,250,000 | +80 CFA |
+| Jul 28 | 3,763 × 598 = 2,250,274 | 2,250,000 | +274 CFA |
+| Oct 31 | 3,676 × 612 = 2,249,712 | 2,250,000 | -288 CFA |
+
+However, the exact CFA obligation divided by the same-day rate produces USD values that round to the original whole-dollar voucher amounts:
+- April: 2,250,000 / 560 = 4,017.857143 USD → 4,018 USD.
+- July: 2,250,000 / 598 = 3,762.541806 USD → 3,763 USD.
+- October: 2,250,000 / 612 = 3,676.470588 USD → 3,676 USD.
+
+Therefore the current strict validator will reject these three evidenced payments despite the same-day rate and narration being consistent with whole-USD rounding. Before any preview can pass, the implementation must distinguish:
+1. Original USD book cost (preserve exact posted voucher debit).
+2. Contractual/narrated CFA rent obligation (750,000 CFA × 3 months).
+3. Same-day ERP FX rate evidence.
+4. Rounding difference caused by whole-USD posting precision.
+
+A reviewed validation should accept only if the exact USD equivalent of the evidenced CFA obligation, rounded to the original voucher's whole-USD precision, equals the original USD book amount; it must record the CFA rounding residual transparently and must not silently change the original voucher, book cost, CFA rent amount, cash credit or create a separate cash/voucher posting. Add focused tests for the three observed rounding cases and for a mismatch exceeding half a USD. Do not merely loosen the tolerance without documenting the rule.
+
+### January evidence status
+
+January remains a hard hold. The confirmed Feb–Apr coverage and monthly contractual rent imply a contractual rent obligation of 2,250,000 CFA, but that is not proof of the actual CFA settlement amount or the exchange rate used on 2026-01-28. Do not infer a January rate from $3,947, the contractual rent, the later Jan 30 rate, or any other nearby rate. Obtain the original receipt, money-exchange slip, contemporaneous cashbook/settlement record or another owner-approved source. If unavailable, do not convert January or mark Depot 1 fully ready.
+
+No production records were changed during this evidence review.
