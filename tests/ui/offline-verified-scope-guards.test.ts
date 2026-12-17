@@ -176,7 +176,7 @@ describe("saving a batch", () => {
     const store = await verifiedBrowserActor(actor, "Cashier");
     const [previous] = [...store.offlineReadGrants.rows.values()];
     for (const [key, grant] of store.offlineReadGrants.rows)
-      store.offlineReadGrants.rows.set(key, { ...grant, expiresAt: Date.now() - 1 });
+      store.offlineReadGrants.rows.set(key, Object.assign({}, grant, { expiresAt: Date.now() - 1 }));
     const oldSalt = Reflect.get(previous, "vaultSalt");
     await saveVerifiedOfflineReadBatch(batch, passphrase);
     const [next] = [...store.offlineReadGrants.rows.values()];
@@ -195,7 +195,7 @@ describe("cold-start tickets", () => {
     expect(await unlockVerifiedOfflineReadVault(passphrase)).toBe(true);
     store.offlineColdStartTickets.rows.clear();
     for (const [key, grant] of store.offlineReadGrants.rows)
-      store.offlineReadGrants.rows.set(key, { ...grant, vaultSalt: "another-generation" });
+      store.offlineReadGrants.rows.set(key, Object.assign({}, grant, { vaultSalt: "another-generation" }));
     await issueColdStartTicket();
     expect(store.offlineColdStartTickets.rows.size).toBe(0);
   });

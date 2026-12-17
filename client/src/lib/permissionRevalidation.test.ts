@@ -75,8 +75,14 @@ describe("permission revalidation", () => {
     requestPermissionRevalidation(client, 90_000);
 
     const [filters] = invalidate.mock.calls[0];
-    expect(filters?.predicate?.(accessObserver)).toBe(true);
-    expect(filters?.predicate?.(voucherObserver)).toBe(false);
+    const cached = (queryKey: string[]) => client.getQueryCache().find({ queryKey, exact: true });
+    expect(cached(["/api/my-permissions"])).toBe(accessObserver);
+    expect(cached(["/api/vouchers"])).toBe(voucherObserver);
+    const accessQuery = cached(["/api/my-permissions"]);
+    const voucherQuery = cached(["/api/vouchers"]);
+    if (!accessQuery || !voucherQuery) throw new Error("queries were not cached");
+    expect(filters?.predicate?.(accessQuery)).toBe(true);
+    expect(filters?.predicate?.(voucherQuery)).toBe(false);
   });
 
   it("ignores a cleared signal from another tab", () => {
