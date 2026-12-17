@@ -134,7 +134,7 @@ export async function postCompanyMonthlyPayroll(
               const calculatedByEmployee = new Map(rows.map((row) => [row.employeeId, row]));
               for (const employee of lockedEmployees) {
                 const row = calculatedByEmployee.get(employee.id);
-                if (!row || employee.code !== row.employeeCode || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) {
+                if (!row || employee.code !== row.employeeCode || employee.joinDate !== row.joinDate || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) {
                   throw new Error("Employee eligibility changed after payroll calculation; no payroll was posted.");
                 }
                 if (row.salaryCurrency === "ZMW") {
@@ -144,7 +144,7 @@ export async function postCompanyMonthlyPayroll(
                   ) {
                     throw new Error(`Native salary changed for ${row.employeeName}; no payroll was posted.`);
                   }
-                } else if (!toMoney(employee.monthlySalary).eq(row.baseSalary)) {
+                } else if (employee.monthlySalaryZmw != null || !toMoney(employee.monthlySalary).eq(row.baseSalary)) {
                   throw new Error(`Monthly salary changed for ${row.employeeName}; no payroll was posted.`);
                 }
               }
