@@ -31,39 +31,7 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
   const id = parseId(req.params.id);
 
   if (id === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
-  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-    throw new MixEditRequestError("An edit request body is required.");
-  }
-  const { name, notes, batchDate, supplierSources, batchSources } = req.body;
-  if (
-    (name !== undefined && name !== null && typeof name !== "string") ||
-    (notes !== undefined && notes !== null && typeof notes !== "string")
-  ) {
-    throw new MixEditRequestError("Name and notes must be text.");
-  }
-  if (typeof name === "string" && name.length > 500) {
-    throw new MixEditRequestError("Batch name is too long.");
-  }
-  if (batchDate !== undefined && batchDate !== null && batchDate !== "") {
-    const iso = String(batchDate);
-    if (
-      typeof batchDate !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(iso) ||
-      Number.isNaN(Date.parse(iso)) ||
-      new Date(iso).toISOString().slice(0, 10) !== iso
-    ) {
-      throw new MixEditRequestError("Batch date must be a valid YYYY-MM-DD date.", "MIX_EDIT_INVALID_DATE");
-    }
-  }
-
-  // Identical source weights are metadata-only, even if an older client
-  // submits all its sources. Never silently reprice that historical batch.
-  const hasSourceUpdate = supplierSources !== undefined || batchSources !== undefined;
-  if (req.body.sourceEditPreview === true && !hasSourceUpdate) {
-    throw new MixEditRequestError("A source-edit preview requires both source lists.");
-  }
-  const parsedSources = hasSourceUpdate ? parseMixEditSelection(req.body) : null;
-  const reason = typeof req.body.sourceEditReason === "string" ? req.body.sourceEditReason.trim() : "";
+  const { name, notes, batchDate, hasSourceUpdate, parsedSources, reason } = readMixEdit(req);
   let identicalSources = false;
   if (parsedSources) {
     const [existing] = await db
@@ -95,10 +63,7 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
       .where(and(eq(factoryMixBatches.id, id), eq(factoryMixBatches.companyId, companyId)));
     if (!batch || batch.deletedAt)
       return { done: true as const, value: res.status(404).json({ message: "Mix batch not found" }) };
-    const updates: Partial<typeof factoryMixBatches.$inferInsert> = {};
-    if (name !== undefined) updates.name = name?.trim() || null;
-    if (notes !== undefined) updates.notes = notes?.trim() || null;
-    if (batchDate !== undefined) updates.batchDate = batchDate || null;
+    const updates = mixMetadataPatch(name, notes, batchDate);
     if (Object.keys(updates).length === 0) return { done: true as const, value: res.json(batch) };
     // Phase 21 (B): the write and its audit commit together.
     const updated = await db.transaction(async (tx) => {
@@ -153,4 +118,61 @@ export async function prepareMixBatchUpdate(req: Request, res: Response) {
     };
   }
   return { done: false as const, ZERO, batchDate, companyId, id, name, notes, reason, sourceInputs, weightOf };
+}
+
+function readMixEdit(req: Request) {
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+    throw new MixEditRequestError("An edit request body is required.");
+  }
+  const { name, notes, batchDate, supplierSources, batchSources } = req.body;
+  validateMixText(name, notes);
+  validateMixDate(batchDate);
+
+  // Identical source weights are metadata-only, even if an older client
+  // submits all its sources. Never silently reprice that historical batch.
+  const hasSourceUpdate = supplierSources !== undefined || batchSources !== undefined;
+  if (req.body.sourceEditPreview === true && !hasSourceUpdate) {
+    throw new MixEditRequestError("A source-edit preview requires both source lists.");
+  }
+  const parsedSources = hasSourceUpdate ? parseMixEditSelection(req.body) : null;
+  const reason = typeof req.body.sourceEditReason === "string" ? req.body.sourceEditReason.trim() : "";
+  return { name, notes, batchDate, hasSourceUpdate, parsedSources, reason };
+}
+
+function validateMixText(name: unknown, notes: unknown) {
+  if (
+    (name !== undefined && name !== null && typeof name !== "string") ||
+    (notes !== undefined && notes !== null && typeof notes !== "string")
+  ) {
+    throw new MixEditRequestError("Name and notes must be text.");
+  }
+  if (typeof name === "string" && name.length > 500) {
+    throw new MixEditRequestError("Batch name is too long.");
+  }
+}
+
+function validateMixDate(batchDate: unknown) {
+  if (batchDate !== undefined && batchDate !== null && batchDate !== "") {
+    const iso = String(batchDate);
+    if (
+      typeof batchDate !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(iso) ||
+      Number.isNaN(Date.parse(iso)) ||
+      new Date(iso).toISOString().slice(0, 10) !== iso
+    ) {
+      throw new MixEditRequestError("Batch date must be a valid YYYY-MM-DD date.", "MIX_EDIT_INVALID_DATE");
+    }
+  }
+}
+
+export function mixMetadataPatch(
+  name: string | null | undefined,
+  notes: string | null | undefined,
+  batchDate: string | null | undefined
+) {
+  const updates: Partial<typeof factoryMixBatches.$inferInsert> = {};
+  if (name !== undefined) updates.name = name?.trim() || null;
+  if (notes !== undefined) updates.notes = notes?.trim() || null;
+  if (batchDate !== undefined) updates.batchDate = batchDate || null;
+  return updates;
 }
