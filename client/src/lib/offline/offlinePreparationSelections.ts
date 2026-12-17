@@ -1,5 +1,6 @@
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import type { OfflineReadRecipe } from "./offlineBackgroundCatalog";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 const BASIS = "offline-preparation-selections-v1" as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,6 +56,14 @@ export interface OfflinePreparationSelections {
   };
 }
 
+type SingleCaptureSelection = OfflinePreparationSelections["singleCapture"];
+/** Selections added after the first release. Records saved earlier lack them and load as unselected (null). */
+type LaterSingleCaptureKey =
+  | "salesSummary" | "openingStockLocationIds" | "transferHistory" | "stockInSales" | "itemMarket" | "stockQueryPage"
+  | "offloadSearch" | "locationStockMovements" | "ledgerMonthly" | "ledgerPeriod" | "posDaybook";
+type StoredSingleCapture = Omit<SingleCaptureSelection, LaterSingleCaptureKey> & Partial<Pick<SingleCaptureSelection, LaterSingleCaptureKey>>;
+type StoredPreparationSelections = Partial<Omit<OfflinePreparationSelections, "singleCapture">> & { singleCapture?: StoredSingleCapture };
+
 function key(actor: OfflineReadActor): string {
   return "erp:offline-preparation-selections:" + JSON.stringify([actor.companyId, actor.userId]);
 }
@@ -70,7 +79,7 @@ export function validatePreparationSelections(
   value: unknown
 ): OfflinePreparationSelections | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const input = value as Partial<OfflinePreparationSelections>;
+  const input = value as StoredPreparationSelections;
   const scope = input.daybook;
   const inventory = input.inventory;
   const stockItems = input.stockItems ?? { enabled: false, search: "", active: "all", pageSize: 100 };
@@ -268,7 +277,7 @@ export function plannedOfflinePreparationRecipes(actor: OfflineReadActor): Offli
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  return [{ page: "/daybook", url: `/api/daybook?${query}`, headers: [] }];
+  return [{ page: "/daybook", url: OFFLINE_API.daybookPage(query), headers: [] }];
 }
 
 export function preparationVariantKey(actor: OfflineReadActor, recipe: OfflineReadRecipe): string {

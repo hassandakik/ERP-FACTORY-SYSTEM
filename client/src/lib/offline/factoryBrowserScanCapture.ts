@@ -6,6 +6,7 @@ import { isKnownOffline } from "./connectivityState";
 import { OFFLINE_MODE_ENABLED } from "../featureFlags";
 import { listBrowserOperations, UNSYNCED_STATES, ATTENTION_STATES } from "./browserOutbox";
 import type { BrowserFactoryScanInput } from "@shared/browserTransactionInput";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 export function queueFactoryBrowserScan(input: BrowserFactoryScanInput): Promise<never> {
   const scope = captureCompanyReadSnapshot();
@@ -13,7 +14,7 @@ export function queueFactoryBrowserScan(input: BrowserFactoryScanInput): Promise
   if (!OFFLINE_MODE_ENABLED || !isKnownOffline() || scope.companyId !== input.companyId) {
     return Promise.reject(new Error("The prepared factory company or connection changed."));
   }
-  return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", "/api/offline/queue/factory-scan", input);
+  return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", OFFLINE_API.queue.factoryScan, input);
 }
 
 /** Do not let a paused closing mutation overtake this user's own local scan

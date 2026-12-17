@@ -3,6 +3,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type InventoryPage = { page: number; pageSize: number; total: number; totalPages: number; revision: string; data: unknown[] };
 
@@ -16,7 +17,7 @@ export async function prepareSelectedInventoryPages(actor: OfflineReadActor, sig
   const query = new URLSearchParams({ pageSize: String(selection.pageSize) });
   if (selection.locationId !== null) query.set("locationId", String(selection.locationId));
   query.sort();
-  const response = await transport(`/api/offline-reports/inventory-pages?${query}`, {
+  const response = await transport(OFFLINE_API.inventoryPagesSource(query), {
     credentials: "include",
     cache: "no-store",
     redirect: "error",
@@ -39,7 +40,7 @@ export async function prepareSelectedInventoryPages(actor: OfflineReadActor, sig
     const normal = new URLSearchParams({ page: String(page.page), pageSize: String(page.pageSize) });
     if (selection.locationId !== null) normal.set("locationId", String(selection.locationId));
     normal.sort();
-    const url = `/api/inventory?${normal}`;
+    const url = OFFLINE_API.inventoryPage(normal);
     const context = pageReadContext(url, { signal }, company, "/inventory");
     if (!context) throw new Error("OFFLINE_INVENTORY_SCOPE_INVALID");
     publication.push({ context, response: new Response(JSON.stringify(page), {
@@ -64,7 +65,7 @@ export async function readPreparedInventorySelection(actor: OfflineReadActor) {
     const query = new URLSearchParams({ page: String(page), pageSize: String(selection.pageSize) });
     if (selection.locationId !== null) query.set("locationId", String(selection.locationId));
     query.sort();
-    return `/api/inventory?${query}`;
+    return OFFLINE_API.inventoryPage(query);
   };
   const firstContext = pageReadContext(pageUrl(1), undefined, company, "/inventory");
   if (!firstContext) return null;

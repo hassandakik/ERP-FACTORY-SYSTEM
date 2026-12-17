@@ -35,6 +35,7 @@ import {
   type VerifiedIdentityFacts,
 } from "./saveVerifiedOfflineReadBatchHelpers";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 export let verifiedScope: (OfflineReadActor & { expiresAt: number; verifiedAt: number; coldStart: boolean }) | null =
   null;
@@ -141,8 +142,8 @@ export function getVerifiedOfflineReadScope(): OfflineReadActor | null {
 async function fetchIdentityResponses(): Promise<{ user: unknown; selected: unknown; assignments: unknown } | null> {
   const [userRes, companyRes, assignmentsRes] = await Promise.all([
     fetch(API.auth.me.path, { credentials: "include", cache: "no-store" }),
-    fetch("/api/auth/session-company", { credentials: "include", cache: "no-store" }),
-    fetch("/api/user/companies", { credentials: "include", cache: "no-store" }),
+    fetch(OFFLINE_API.identity.sessionCompany, { credentials: "include", cache: "no-store" }),
+    fetch(OFFLINE_API.identity.userCompanies, { credentials: "include", cache: "no-store" }),
   ]);
   if ([userRes, companyRes, assignmentsRes].some((res) =>
     !res.ok || res.redirected || res.headers.has("X-ERP-Offline-Snapshot"))) return null;
@@ -185,7 +186,7 @@ export async function verifyOfflineReadScope(companyId: number): Promise<Offline
     activateVerifiedOfflineReadScope(actor);
     lastVerifiedIdentity = {
       ...actor,
-      identity: { "/api/auth/me": user, "/api/auth/session-company": selected, "/api/user/companies": assignments },
+      identity: { [OFFLINE_API.identity.me]: user, [OFFLINE_API.identity.sessionCompany]: selected, [OFFLINE_API.identity.userCompanies]: assignments },
     };
     if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return actor;
@@ -371,13 +372,13 @@ export async function reverifyUnlockedOfflineScope(
     // preparation rather than retaining responses downloaded under the old role.
     const previous = lastVerifiedIdentity?.identity;
     const identity = {
-      "/api/auth/me": user,
-      "/api/auth/session-company": selected,
-      "/api/user/companies": assignments,
+      [OFFLINE_API.identity.me]: user,
+      [OFFLINE_API.identity.sessionCompany]: selected,
+      [OFFLINE_API.identity.userCompanies]: assignments,
     };
     if (
       !previous ||
-      identityFingerprint(previous["/api/auth/me"], previous["/api/user/companies"], actor.companyId) !==
+      identityFingerprint(previous[OFFLINE_API.identity.me], previous[OFFLINE_API.identity.userCompanies], actor.companyId) !==
         identityFingerprint(user, assignments, actor.companyId)
     ) {
       await invalidate();
@@ -394,7 +395,7 @@ export async function reverifyUnlockedOfflineScope(
   }
 }
 
-const COLD_IDENTITY_PATHS = [API.auth.me.path, "/api/auth/session-company", "/api/user/companies"] as const;
+const COLD_IDENTITY_PATHS = [API.auth.me.path, OFFLINE_API.identity.sessionCompany, OFFLINE_API.identity.userCompanies] as const;
 function identityFingerprint(user: unknown, assignments: unknown, companyId: number): string {
   const u = user && typeof user === "object" ? (user as Record<string, unknown>) : {};
   const fields = [

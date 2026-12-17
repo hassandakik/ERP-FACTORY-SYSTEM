@@ -3,6 +3,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type DaybookPage = {
   page: number;
@@ -25,7 +26,7 @@ function normalUrl(selection: NonNullable<ReturnType<typeof loadOfflinePreparati
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  return `/api/daybook?${query}`;
+  return OFFLINE_API.daybookPage(query);
 }
 
 export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signal?: AbortSignal) {
@@ -45,7 +46,7 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  const response = await transport(`/api/daybook?${query}`, {
+  const response = await transport(OFFLINE_API.daybookPage(query), {
     credentials: "include",
     cache: "no-store",
     redirect: "error",

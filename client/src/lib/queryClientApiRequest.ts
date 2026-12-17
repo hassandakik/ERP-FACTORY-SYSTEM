@@ -18,6 +18,10 @@ import {
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+
+/** Session writes that stay allowed while an offline cold start is read-only. */
+const SIGN_IN_WRITES: readonly string[] = [OFFLINE_API.auth.login, OFFLINE_API.auth.logout, OFFLINE_API.auth.csrfToken];
 
 export async function apiRequest(
   method: string,
@@ -29,7 +33,7 @@ export async function apiRequest(
   assertCreateOnlyRequestAllowed(method, url);
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
   if ((SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) && changing && offlineWritesBlocked() &&
-      !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) {
+      !SIGN_IN_WRITES.includes(url)) {
     throw offlineError("OFFLINE_COLD_START_READ_ONLY");
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
@@ -51,7 +55,7 @@ export async function apiRequest(
     }
     return captureOfflineWriteForSignedInUser(user, method, url, data);
   }
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_API.voucherWithEntries) {
     // Existing connected journal path. Never let the saved viewer enter it.
     const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
     if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");

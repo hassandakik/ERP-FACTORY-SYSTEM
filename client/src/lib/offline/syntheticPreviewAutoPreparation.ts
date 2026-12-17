@@ -10,6 +10,7 @@ import { prepareSelectedSalesDetailPages } from "./prepareSelectedSalesDetailPag
 import { prepareSelectedSingleCaptures } from "./prepareSelectedSingleCaptures";
 import { prepareSelectedStockItemPages } from "./prepareSelectedStockItemPages";
 import { runScopedOfflinePrep } from "./scopedOfflinePrep";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type PreviewMarker = {
   syntheticOnly: true;
@@ -32,7 +33,7 @@ function storageKey(actor: BrowserActor): string {
   return `erp:synthetic-preview-device-vault:${actorKey(actor)}`;
 }
 
-function bytes(value: string): Uint8Array {
+function bytes(value: string): Uint8Array<ArrayBuffer> {
   const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
@@ -44,7 +45,7 @@ function encoded(value: ArrayBuffer | Uint8Array): string {
   return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function additionalData(actor: BrowserActor): Uint8Array {
+function additionalData(actor: BrowserActor): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`synthetic-phone-preview-v1:${actorKey(actor)}`);
 }
 
@@ -84,7 +85,7 @@ async function enrolledDevicePassphrase(actor: BrowserActor): Promise<string> {
 
 async function previewMarker(): Promise<PreviewMarker | null> {
   try {
-    const response = await fetch("/api/phone-preview/version", { credentials: "include", cache: "no-store" });
+    const response = await fetch(OFFLINE_API.phonePreviewVersion, { credentials: "include", cache: "no-store" });
     if (!response.ok || response.redirected) return null;
     const value = (await response.json()) as Partial<PreviewMarker>;
     if (
@@ -159,7 +160,7 @@ async function prepare(actor: BrowserActor, companyType: CompanyType): Promise<b
     return true;
   }
   installSelections(actor, marker);
-  const result = await runScopedOfflinePrep(actor.companyId, () => {}, companyType, passphrase);
+  const result = await runScopedOfflinePrep(actor.companyId, () => undefined, companyType, passphrase);
   if (result.phase !== "done") return false;
   const current = getVerifiedOfflineReadScope();
   if (!current || current.companyId !== actor.companyId || current.userId !== actor.userId) return false;

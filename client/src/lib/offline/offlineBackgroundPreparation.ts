@@ -25,6 +25,7 @@ import {
   listOfflineRefreshRecipes,
 } from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
 export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
@@ -92,7 +93,7 @@ export function startOfflineBackgroundPreparation(
   type: CompanyType,
   role?: string | null
 ): () => void {
-  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => {};
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => undefined;
   let stopped = false,
     running = false,
     controller: AbortController | null = null;
@@ -192,7 +193,7 @@ export function startOfflineBackgroundPreparation(
       // Prefer reviewed default screen requests, then previously seen exact
       // date/filter variants that pass the same catalog's validation.
       const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
-      const anchor = pageReadContext("/api/inventory", { signal: abort.signal }, company);
+      const anchor = pageReadContext(OFFLINE_API.inventory, { signal: abort.signal }, company);
       if (anchor) {
         for (const raw of await listOfflineRefreshRecipes(anchor)) {
           const recipe = validateOfflineRecipe(raw, seeds);
@@ -232,7 +233,7 @@ export function startOfflineBackgroundPreparation(
             signal: abort.signal,
           });
           if (!current()) {
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
             break;
           }
@@ -243,7 +244,7 @@ export function startOfflineBackgroundPreparation(
             response.status === 410
           ) {
             await discardPageResponse(context, response.status === 401 || response.status === 403);
-            void response.body?.cancel().catch(() => {});
+            void response.body?.cancel().catch(() => undefined);
             partial = true;
           } else if (await savePageResponse(context, response)) {
             completed++;

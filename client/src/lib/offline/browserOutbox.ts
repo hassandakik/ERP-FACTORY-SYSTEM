@@ -8,6 +8,7 @@ import { offlineError } from "./offlineError";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import { supportedOfflineKind } from "./offlineCoverage";
+import { defined } from "@shared/defined";
 import {
   BROWSER_LOCAL_REF_BASE,
   UNSYNCED_STATES,
@@ -79,7 +80,7 @@ export async function saveBrowserOperation(
     throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
   }
   const { json, saleId } = browserOperationJson(kind, rawInput, owner.companyId);
-  const write = supportedOfflineKind(kind)!;
+  const write = defined(supportedOfflineKind(kind), "supported offline kind (validated by browserOperationJson)");
   const device = await browserDeviceKey(owner);
   const inputHash = await browserInputHash(device.fingerprintKey, kind, json);
   let localRef = device.nextLocalRef;
@@ -166,7 +167,7 @@ export async function editBrowserOperation(
   }
   const updated = await sealBrowserOperation(device.key, {
     ...record,
-    label: supportedOfflineKind(record.kind)!.title,
+    label: defined(supportedOfflineKind(record.kind), "supported offline kind (validated by browserOperationJson)").title,
     inputHash: await browserInputHash(device.fingerprintKey, record.kind, json),
     state: record.state === "saved" ? "saved" : "pending",
     nextAttemptAt: 0,

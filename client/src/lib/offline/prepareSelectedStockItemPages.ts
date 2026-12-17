@@ -3,6 +3,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type StockItemPage = { page: number; pageSize: number; total: number; totalPages: number; revision: string; data: unknown[] };
 
@@ -11,7 +12,7 @@ function normalUrl(selection: NonNullable<ReturnType<typeof loadOfflinePreparati
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
   query.sort();
-  return `/api/stock-items?${query}`;
+  return OFFLINE_API.stockItemsPage(query);
 }
 
 export async function prepareSelectedStockItemPages(actor: OfflineReadActor, signal?: AbortSignal) {
@@ -25,7 +26,7 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
   query.sort();
-  const response = await transport(`/api/stock-items?${query}`, {
+  const response = await transport(OFFLINE_API.stockItemsPage(query), {
     credentials: "include", cache: "no-store", redirect: "error", signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
