@@ -245,7 +245,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     invoiceReference: String(data.invoiceReference ?? op.referenceId ?? ""),
       sackCode: typeof data.sackCode === "string" ? data.sackCode : null,
       sackReference: typeof data.sackReference === "string" ? data.sackReference : null,
-    deliveryReference: typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null,
+    deliveryReference: readDeliveryReference(data),
     partialReceipt: data.partialReceipt === true,
     invoiceDate: String(data.invoiceDate ?? ""),
     createdAt: op.createdAt,
@@ -267,10 +267,7 @@ export async function getRetailSupplierPurchaseDetail(companyId: number, operati
     movementsMatch,
     barcodesMatch,
     reprintAllowed: movementsMatch && barcodesMatch && items.length > 0,
-    invoiceFile: invoiceFile ? {
-      ...invoiceFile,
-      downloadUrl: `/api/files/${invoiceFile.id}/download`,
-    } : null,
+    invoiceFile: invoiceDownload(invoiceFile),
   };
 }
 
@@ -282,4 +279,19 @@ export async function findRetailSupplierPurchaseByRequest(companyId: number, ide
       eq(retailStockOperations.idempotencyKey, idempotencyKey),
     )).limit(1);
   return op ? getRetailSupplierPurchaseDetail(companyId, op.id) : null;
+}
+
+function invoiceDownload(
+  invoiceFile: { id: number; fileName: string; fileType: string; fileSize: number } | undefined
+) {
+  return invoiceFile
+    ? {
+        ...invoiceFile,
+        downloadUrl: `/api/files/${invoiceFile.id}/download`,
+      }
+    : null;
+}
+
+function readDeliveryReference(data: Record<string, unknown>) {
+  return typeof data.deliveryReference === "string" && data.deliveryReference ? data.deliveryReference : null;
 }

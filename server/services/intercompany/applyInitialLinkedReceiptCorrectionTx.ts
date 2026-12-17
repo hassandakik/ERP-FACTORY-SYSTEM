@@ -51,7 +51,7 @@ export async function applyInitialLinkedReceiptCorrectionTx(
 
   const eventKey = `ic-linked-receipt-lifecycle:${input.receiptId}:${planned.version}`;
   const prior = await tx.execute(sql`SELECT id FROM public.intercompany_audit_events WHERE event_key=${eventKey}`);
-  if(resultRows(prior).length) throw new Error("This linked receipt correction has already been applied");
+  rejectDuplicateCorrection(prior);
 
   if (target) {
     // Moving across another movement could recost a prior sale or interfere with
@@ -66,7 +66,7 @@ export async function applyInitialLinkedReceiptCorrectionTx(
         AND NOT (source_type='intercompany-destination-receipt' AND source_id=${String(stockProof.tradeId)})
       LIMIT 1
     `);
-    if(resultRows(other).length) throw new Error("Cannot move this offload across other stock activity");
+    rejectConflictingOffload(other);
   }
   const journals=await postLinkedReceiptCorrectionJournalsTx(tx,{
     ...input,replacementDate:target,operationVersion:planned.version,
@@ -118,4 +118,12 @@ export async function applyInitialLinkedReceiptCorrectionTx(
   `);
   if(resultRows(audit).length!==1) throw new Error("Linked receipt correction did not record its lifecycle event");
   return transition;
+}
+
+function rejectConflictingOffload(other: unknown) {
+  if (resultRows(other).length) throw new Error("Cannot move this offload across other stock activity");
+}
+
+function rejectDuplicateCorrection(prior: unknown) {
+  if (resultRows(prior).length) throw new Error("This linked receipt correction has already been applied");
 }

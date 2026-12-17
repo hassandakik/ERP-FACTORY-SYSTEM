@@ -43,8 +43,7 @@ export async function withCommittedHistoricalLifecycleTx<T>(
         FROM pg_control_system(), pg_roles WHERE rolname=current_user
       `)).rows[0])
     : null;
-  if (productionReceipt && productionOtwTarget() && !production)
-    throw new Error("Verified primary production receipt database required");
+  validateProductionReceipt(productionReceipt, production);
   const database = production?.database ?? assertTestCutoverDatabase(
     (await tx.execute<{db:string}>(sql`SELECT current_database() AS db`)).rows[0]?.db ?? "");
   const eventType = production ? "properties-production-otw-cutover-committed" : "properties-isolated-test-cutover-committed";
@@ -87,4 +86,12 @@ export async function withCommittedHistoricalLifecycleTx<T>(
   if(recorded.rows[0]?.ok!==true)throw new Error("No verified committed conversion evidence for this historical trade on the current database");
   active.set(tx,{tradeId:trade.id,operation});
   try{return await work();}finally{active.delete(tx);}
+}
+
+function validateProductionReceipt(
+  productionReceipt: boolean,
+  production: { systemIdentifier: string; database: string; releaseCommit: string | null } | null
+) {
+  if (productionReceipt && productionOtwTarget() && !production)
+    throw new Error("Verified primary production receipt database required");
 }

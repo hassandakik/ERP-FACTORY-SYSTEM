@@ -62,8 +62,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
     staleTime:10000,refetchOnWindowFocus:false,
   });
   const value=preview.data;
-  const canFinalize=Boolean(isSupervisor&&!value?.finalized&&value?.ready &&
-    value.fingerprint===signedFingerprint);
+  const canFinalize = resolveFinalizeAccess(isSupervisor, value, signedFingerprint);
   const mutation=useMutation({
     mutationFn:async()=>{
       if(!canFinalize || !checkCharges || !checkNoDouble ||
@@ -118,25 +117,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
           {preview.isError&&<p className="rounded-lg border border-warning-soft-border p-3 text-xs text-warning-soft-foreground">
             <AlertTriangle className="me-1 inline h-4 w-4"/>{errorText(preview.error)}
           </p>}
-          {value?.finalized&&(
-            <div className="space-y-2 rounded-lg bg-success-soft p-3 text-xs">
-              <p className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 text-success-soft-foreground"/>
-                Invoice {value.invoiceNumber} finalized
-              </p>
-              <p className="font-mono text-base font-bold">
-                $ {money(value.finalization?.finalInvoiceTotal)}
-              </p>
-              <p>{value.finalization?.tripCount??0} trips · {value.finalization?.shippedBales??0} shipped bales</p>
-              <p className="text-muted-foreground">
-                Already-posted truck receivables were not debited again. The invoice can be viewed/exported
-                through the existing Factory invoice workflow.
-              </p>
-              {value.orderConsistent===false&&<p className="text-destructive">
-                Warning: Invoice record does not match the consolidated posting. Accounting review required.
-              </p>}
-            </div>
-          )}
+          {renderFinalizedInvoice(value)}
           {value&&!value.finalized&&(
             <>
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -153,7 +134,7 @@ export default function FactoryDispatchCombinedInvoicePanel({
                 <div className="flex justify-between"><span>Already-posted trip customer totals</span>
                   <strong className="font-mono">$ {money(value.tripCustomerTotal)}</strong></div>
                 <div className="flex justify-between text-muted-foreground"><span>Dispatch charges included above (all trips, net)</span>
-                  <span className="font-mono">$ {money((Number(value.tripBillableCharges??0)-Number(value.tripDiscounts??0)).toFixed(2))}</span></div>
+                  <span className="font-mono">$ {money((netTripCharges(value)).toFixed(2))}</span></div>
                 <div className="flex justify-between"><span>Original order charges (not in trips)</span>
                   <strong className="font-mono">$ {money(value.originalOrderCharges)}</strong></div>
                 <div className="flex justify-between border-t pt-2"><span className="font-bold">One final invoice</span>
@@ -239,4 +220,45 @@ export default function FactoryDispatchCombinedInvoicePanel({
       </Dialog>
     </>
   );
+}
+
+function netTripCharges(value: InvoicePreview) {
+  return Number(value.tripBillableCharges ?? 0) - Number(value.tripDiscounts ?? 0);
+}
+
+function renderFinalizedInvoice(value: InvoicePreview | undefined) {
+  return (
+    value?.finalized && (
+      <div className="space-y-2 rounded-lg bg-success-soft p-3 text-xs">
+        <p className="flex items-center gap-2 font-semibold">
+          <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+          Invoice {value.invoiceNumber} finalized
+        </p>
+        <p className="font-mono text-base font-bold">$ {money(value.finalization?.finalInvoiceTotal)}</p>
+        <p>
+          {value.finalization?.tripCount ?? 0} trips · {value.finalization?.shippedBales ?? 0} shipped bales
+        </p>
+        <p className="text-muted-foreground">
+          Already-posted truck receivables were not debited again. The invoice can be viewed/exported through the
+          existing Factory invoice workflow.
+        </p>
+        {value.orderConsistent === false && (
+          <p className="text-destructive">
+            Warning: Invoice record does not match the consolidated posting. Accounting review required.
+          </p>
+        )}
+      </div>
+    )
+  );
+}
+
+function resolveFinalizeAccess(
+  isSupervisor: boolean,
+  value: InvoicePreview | undefined,
+  signedFingerprint: string
+) {
+  const canFinalize = Boolean(
+    isSupervisor && !value?.finalized && value?.ready && value.fingerprint === signedFingerprint
+  );
+  return canFinalize;
 }

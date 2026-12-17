@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 // Extracted from ./FactoryKpis.tsx
 import { useState } from "react";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
@@ -90,11 +91,7 @@ export function useFactoryKpisState() {
   const { data: settings } = settingsQuery;
   const settingsReady =
     settingsQuery.isSuccess && !settingsQuery.isPlaceholderData && settings?.companyId === selectedCompany?.id;
-  const settingsUnresolved = (permitsWorkers || permitsMixes) && !settingsReady;
-  const settingsError =
-    settingsUnresolved && (settingsQuery.isError || (settingsQuery.isSuccess && !settingsQuery.isFetching));
-  const showWorkers = permitsWorkers && settingsReady && settings?.kpisTabWorkerPerformanceEnabled !== false;
-  const showMixes = permitsMixes && settingsReady && settings?.kpisTabMixEfficiencyEnabled !== false;
+  const { settingsUnresolved, settingsError, showWorkers, showMixes } = resolveSettingsStatus(permitsWorkers, permitsMixes, settingsReady, settingsQuery, settings);
   const visibleTabs = [showDaily ? "daily" : null, showWorkers ? "workers" : null, showMixes ? "mixes" : null].filter(
     (value): value is KpiTab => value !== null
   );
@@ -196,4 +193,19 @@ export function useFactoryKpisState() {
     mixesQuery,
     exportSheet,
   };
+}
+
+function resolveSettingsStatus(
+  permitsWorkers: boolean,
+  permitsMixes: boolean,
+  settingsReady: boolean,
+  settingsQuery: UseQueryResult<KpiSettings, Error>,
+  settings: KpiSettings | undefined
+) {
+  const settingsUnresolved = (permitsWorkers || permitsMixes) && !settingsReady;
+  const settingsError =
+    settingsUnresolved && (settingsQuery.isError || (settingsQuery.isSuccess && !settingsQuery.isFetching));
+  const showWorkers = permitsWorkers && settingsReady && settings?.kpisTabWorkerPerformanceEnabled !== false;
+  const showMixes = permitsMixes && settingsReady && settings?.kpisTabMixEfficiencyEnabled !== false;
+  return { settingsUnresolved, settingsError, showWorkers, showMixes };
 }

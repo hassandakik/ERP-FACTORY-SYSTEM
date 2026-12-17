@@ -49,20 +49,8 @@ export async function writeRetailSupplierCatalogLineTx(
   line: RetailSupplierCatalogWriteLine
 ): Promise<{ productId: number; variantId: number; newProduct: boolean; newVariant: boolean }> {
   const brandName = line.brand.trim() || "Other / No Brand";
-  const styleName = line.name.trim();
-  const variantColor = line.color.trim() || "Default";
-  const variantSize = line.size.trim() || "One Size";
-  if (!companyId || !styleName || !line.category.trim() || !line.barcode.trim()) {
-    throw new Error("Company, brand/style, category and resolved barcode are required");
-  }
-  if (!Number.isFinite(line.costPrice) || line.costPrice < 0 ||
-      !Number.isFinite(line.sellingPrice) || line.sellingPrice < 0) {
-    throw new Error("Invalid supplier unit cost or selling price");
-  }
-  if (line.imageUrls.length > 4 ||
-      !line.imageUrls.every(url => retailImageUrlSchema.safeParse(url).success)) {
-    throw new Error("Invalid retail supplier photo references (maximum 4 per variant)");
-  }
+  const { styleName, variantColor, variantSize } = readVariantFields(line, companyId);
+  validateCatalogPrice(line);
   const brand = await getOrCreateBrand(tx, companyId, brandName);
   const brandStyles = await tx.select({
     id: retailProducts.id, name: retailProducts.name, code: retailProducts.code,
@@ -130,14 +118,7 @@ export async function writeRetailSupplierCatalogLineTx(
     throw new Error(`Barcode already belongs to another variant: ${line.barcode}`);
   }
   if (existing) {
-    if (existing.barcode !== line.barcode.trim()) throw new Error("Existing variant barcode cannot be changed");
-    if (suppliedSku && existing.sku && normalize(existing.sku) !== normalize(suppliedSku)) {
-      throw new Error("Existing variant SKU cannot be changed by supplier import");
-    }
-    const appended = [...existing.imageUrls];
-    for (const url of line.imageUrls) {
-      if (!appended.includes(url) && appended.length < 4) appended.push(url);
-    }
+    const appended = validateExistingVariant(existing, line, suppliedSku);
     await tx.update(retailProductVariants).set({
       imageUrls: appended,
       // The supplier's current price list refreshes future selling settings.
@@ -156,4 +137,44 @@ export async function writeRetailSupplierCatalogLineTx(
     cost: String(line.costPrice), sellingPrice: String(line.sellingPrice), active: true,
   }).returning({ id: retailProductVariants.id });
   return { productId: product.id, variantId: created.id, newProduct, newVariant: true };
+}
+
+function validateExistingVariant(
+  existing: { id: number; color: string; size: string; sku: string | null; barcode: string; imageUrls: string[] },
+  line: RetailSupplierCatalogWriteLine,
+  suppliedSku: string | null
+) {
+  if (existing.barcode !== line.barcode.trim()) throw new Error("Existing variant barcode cannot be changed");
+  if (suppliedSku && existing.sku && normalize(existing.sku) !== normalize(suppliedSku)) {
+    throw new Error("Existing variant SKU cannot be changed by supplier import");
+  }
+  const appended = [...existing.imageUrls];
+  for (const url of line.imageUrls) {
+    if (!appended.includes(url) && appended.length < 4) appended.push(url);
+  }
+  return appended;
+}
+
+function validateCatalogPrice(line: RetailSupplierCatalogWriteLine) {
+  if (
+    !Number.isFinite(line.costPrice) ||
+    line.costPrice < 0 ||
+    !Number.isFinite(line.sellingPrice) ||
+    line.sellingPrice < 0
+  ) {
+    throw new Error("Invalid supplier unit cost or selling price");
+  }
+  if (line.imageUrls.length > 4 || !line.imageUrls.every((url) => retailImageUrlSchema.safeParse(url).success)) {
+    throw new Error("Invalid retail supplier photo references (maximum 4 per variant)");
+  }
+}
+
+function readVariantFields(line: RetailSupplierCatalogWriteLine, companyId: number) {
+  const styleName = line.name.trim();
+  const variantColor = line.color.trim() || "Default";
+  const variantSize = line.size.trim() || "One Size";
+  if (!companyId || !styleName || !line.category.trim() || !line.barcode.trim()) {
+    throw new Error("Company, brand/style, category and resolved barcode are required");
+  }
+  return { styleName, variantColor, variantSize };
 }

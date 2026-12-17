@@ -202,11 +202,7 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
           }
         }
         const normalizedDestination = normalizeText(destination, 500, "Destination");
-        const updateData: Partial<typeof customerOrders.$inferInsert> = {};
-        if (normalizedContainer !== undefined) updateData.containerNumber = normalizedContainer;
-        if (normalizedShipping !== undefined) updateData.shippingCompany = normalizedShipping;
-        if (normalizedNotes !== undefined) updateData.containerNotes = normalizedNotes;
-        if (normalizedBooking !== undefined) updateData.bookingInfo = normalizedBooking;
+        const updateData = buildUpdateDataAnd$inferInsert(normalizedContainer, normalizedShipping, normalizedNotes, normalizedBooking);
         if (normalizedAgent !== undefined) updateData.agentName = normalizedAgent;
         if (normalizedDestination !== undefined) updateData.destination = normalizedDestination;
         if (!Object.keys(updateData).length) return res.status(400).json({ message: "No fields to update" });
@@ -262,4 +258,18 @@ export function registerOrderAgentDateAndContainerRoutes(app: Express) {
       }
     }
   );
+}
+
+function buildUpdateDataAnd$inferInsert(
+  normalizedContainer: string | null | undefined,
+  normalizedShipping: string | null | undefined,
+  normalizedNotes: string | null | undefined,
+  normalizedBooking: string | null | undefined
+) {
+  const updateData: Partial<typeof customerOrders.$inferInsert> = {};
+  if (normalizedContainer !== undefined) updateData.containerNumber = normalizedContainer;
+  if (normalizedShipping !== undefined) updateData.shippingCompany = normalizedShipping;
+  if (normalizedNotes !== undefined) updateData.containerNotes = normalizedNotes;
+  if (normalizedBooking !== undefined) updateData.bookingInfo = normalizedBooking;
+  return updateData;
 }

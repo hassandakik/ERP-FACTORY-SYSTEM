@@ -35,9 +35,7 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       const customerId = optionalId(req.query.customerId);
       const categoryId = optionalId(req.query.categoryId);
       const container = String(req.query.container ?? "").trim().slice(0, 100);
-      if ((from && !dateValid(from)) || (to && !dateValid(to)) ||
-          (from && to && from > to) ||
-          [locationId, customerId, categoryId].some((id) => Number.isNaN(id))) {
+      if (invalidStockQueryFilters(from, to, locationId, customerId, categoryId)) {
         return res.status(400).json({ message: "Invalid Stock Query filters" });
       }
 
@@ -169,4 +167,19 @@ export function registerFactoryStockQueryReportRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function invalidStockQueryFilters(
+  from: string,
+  to: string,
+  locationId: number | null,
+  customerId: number | null,
+  categoryId: number | null
+) {
+  return (
+    (from && !dateValid(from)) ||
+    (to && !dateValid(to)) ||
+    (from && to && from > to) ||
+    [locationId, customerId, categoryId].some((id) => Number.isNaN(id))
+  );
 }

@@ -1,3 +1,5 @@
+import type { SpContainerWithLines } from "../containers/types";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useContainerPageContext } from "./useContainerPageContext";
 import { useContainerListHeaders } from "./useContainerListHeaders";
 import { Package, Truck, Check, MapPin } from "lucide-react";
@@ -75,8 +77,7 @@ export default function Containers() {
     canExportFiltered: columnRulesReady,
   });
 
-  const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
-  const hasLoadedSources = hasLoadedContainers && (!isSupplierPartner || spContainersQuery.data !== undefined);
+  const { loadError, hasLoadedSources } = resolveContainerLoadState(containersError, isSupplierPartner, spContainersQuery, hasLoadedContainers);
   const containerErrorState = loadError && (
     <ErrorState
       title="Cannot load containers for the selected company"
@@ -87,8 +88,7 @@ export default function Containers() {
         if (isSupplierPartner && spContainersQuery.isError) void spContainersQuery.refetch();
       }}
       actionPending={
-        (!!containersError && containersFetching) ||
-        (isSupplierPartner && spContainersQuery.isError && spContainersQuery.isFetching)
+        isRetryingLoad(containersError, containersFetching, isSupplierPartner, spContainersQuery)
       }
     />
   );
@@ -268,4 +268,27 @@ export default function Containers() {
       />
     </div>
   );
+}
+
+function isRetryingLoad(
+  containersError: Error | null,
+  containersFetching: boolean,
+  isSupplierPartner: boolean,
+  spContainersQuery: UseQueryResult<SpContainerWithLines[], Error>
+) {
+  return (
+    (!!containersError && containersFetching) ||
+    (isSupplierPartner && spContainersQuery.isError && spContainersQuery.isFetching)
+  );
+}
+
+function resolveContainerLoadState(
+  containersError: Error | null,
+  isSupplierPartner: boolean,
+  spContainersQuery: UseQueryResult<SpContainerWithLines[], Error>,
+  hasLoadedContainers: boolean
+) {
+  const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
+  const hasLoadedSources = hasLoadedContainers && (!isSupplierPartner || spContainersQuery.data !== undefined);
+  return { loadError, hasLoadedSources };
 }

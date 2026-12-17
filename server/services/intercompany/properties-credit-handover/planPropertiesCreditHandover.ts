@@ -59,8 +59,7 @@ export function planPropertiesCreditHandover(input:{
     const root=e.erpCompanyId===input.formerParentId;
     const ids=[e.newChildCreditAccountId,e.newParentReceivableAccountId,...(root?[]:[e.formerChildCreditAccountId,e.formerParentReceivableAccountId])];
     for(const id of ids){
-      if(id===null||!Number.isSafeInteger(id)||id<=0||used.has(id))throw new Error("Invalid or repeated credit account identity");
-      used.add(id);
+      validateCreditId(id, used);
     }
     const newChild=account(e.erpCompanyId,e.newChildCreditAccountId),target=account(input.propertiesId,e.newParentReceivableAccountId);
     if(root){
@@ -103,4 +102,10 @@ export function planPropertiesCreditHandover(input:{
     // re-read all balances/links under locks, resolve clearing account IDs,
     // append the effective account mapping and compare consolidation reports.
     postingAuthorized:false as const,requiresCoordinatedAccountHandover:true as const};
+}
+
+function validateCreditId(id: number | null, used: Set<number>) {
+  if (id === null || !Number.isSafeInteger(id) || id <= 0 || used.has(id))
+    throw new Error("Invalid or repeated credit account identity");
+  used.add(id);
 }

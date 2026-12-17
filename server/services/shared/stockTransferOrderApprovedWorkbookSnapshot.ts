@@ -39,12 +39,7 @@ export function validateApprovedOrderNoCostSnapshot(raw: unknown): ApprovedOrder
       "The approved Stock Transfer Order workbook snapshot is missing required information.");
   }
   for (const item of s.items) {
-    if (!item || typeof item.stockItemName !== "string" || !item.stockItemName ||
-        typeof item.sourceLocationName !== "string" || !item.sourceLocationName ||
-        !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 1_000_000_000) {
-      throw new StockTransferOrderApprovalError("STO_WA_EXPORT_INVALID",
-        "The approved Stock Transfer Order workbook contains invalid quantity data.");
-    }
+    validateApprovalItem(item);
   }
   return s as ApprovedOrderNoCostSnapshot;
 }
@@ -143,4 +138,22 @@ export async function freezeApprovedStockTransferOrderWorkbookTx(
     ON CONFLICT (company_id,batch_id) DO NOTHING
   `);
   return snapshot;
+}
+
+function validateApprovalItem(item: ApprovedOrderNoCostRow) {
+  if (
+    !item ||
+    typeof item.stockItemName !== "string" ||
+    !item.stockItemName ||
+    typeof item.sourceLocationName !== "string" ||
+    !item.sourceLocationName ||
+    !Number.isFinite(item.quantity) ||
+    item.quantity <= 0 ||
+    item.quantity > 1_000_000_000
+  ) {
+    throw new StockTransferOrderApprovalError(
+      "STO_WA_EXPORT_INVALID",
+      "The approved Stock Transfer Order workbook contains invalid quantity data."
+    );
+  }
 }

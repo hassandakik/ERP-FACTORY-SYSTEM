@@ -40,8 +40,7 @@ async function reviewedWeekTx(tx: DbTransaction, companyId: number, weekStart: s
   // The review is immutable. Verify its signed frozen snapshot has not drifted,
   // and the selected fee version still exists for this company.
   const snapshot = row.snapshot;
-  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot))
-    conflict("Weekly review source snapshot is missing");
+  validatePaymentSnapshot(snapshot);
   const saved = snapshot as Record<string, unknown>;
   if (saved.companyId !== companyId || saved.workerId !== workerId ||
       saved.weekStart !== weekStart || saved.weekEnd !== row.weekEnd ||
@@ -272,4 +271,9 @@ export async function reverseWeeklyBonusPayment(
     }, tx);
     return {paymentId, reversed: true, replayed: false, voucherId: voucher.id};
   });
+}
+
+function validatePaymentSnapshot(snapshot: unknown) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot))
+    conflict("Weekly review source snapshot is missing");
 }
