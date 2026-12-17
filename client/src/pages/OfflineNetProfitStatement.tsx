@@ -1,5 +1,6 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatMoney } from "@/lib/format";
 
 type Row = Record<string, unknown>;
 type Statement = {
@@ -80,7 +81,7 @@ export function OfflineNetProfitStatement({
   const profit =
     sales + directIncomes + indirectIncomes + closing - opening - purchases - directExpenses - indirectExpenses;
   const money = (value: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+    formatMoney(value, { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <section className="space-y-4 p-4 md:p-6" aria-labelledby="offline-net-profit-heading">
       <h2 id="offline-net-profit-heading" className="text-xl font-semibold">
@@ -88,7 +89,7 @@ export function OfflineNetProfitStatement({
       </h2>
       <p className="text-sm text-muted-foreground">
         Period {saved.startDate ?? "all time"} to {saved.endDate ?? "current"} · captured{" "}
-        {new Date(saved.capturedAt).toLocaleString()}
+        {formatDateTime(saved.capturedAt)}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-md border p-4">

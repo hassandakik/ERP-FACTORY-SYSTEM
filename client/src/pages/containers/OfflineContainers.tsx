@@ -3,6 +3,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedContainers } from "./savedContainers";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineContainers({
   companyId,
@@ -32,7 +33,7 @@ export function OfflineContainers({
         <p role="status">The active Containers directory wasn’t saved for this company. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(saved.cachedAt)}</p>
           {saved.containers.length === 0 ? (
             <p>No active containers in this saved result.</p>
           ) : (

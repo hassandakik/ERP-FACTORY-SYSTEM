@@ -1,6 +1,7 @@
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatMoney } from "@/lib/format";
 
 type Row = Record<string, unknown>;
 type ComparisonItem = {
@@ -47,7 +48,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
     byItem.set(key, item);
   }
   const money = (value: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+    formatMoney(value, { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const columns: ReadonlyArray<DataTableColumnInput<[string, ComparisonItem]>> = [
     {
       id: "item",
@@ -82,7 +83,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       </h2>
       <p className="text-sm text-muted-foreground">
         {companies.map((company) => String(company.name)).join(" · ")} · {String(saved.startDate)} to{" "}
-        {String(saved.endDate)} · captured {new Date(String(saved.capturedAt)).toLocaleString()}
+        {String(saved.endDate)} · captured {formatDateTime(String(saved.capturedAt))}
       </p>
       <DataTable
         columns={columns}

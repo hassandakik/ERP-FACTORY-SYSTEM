@@ -5,6 +5,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedStockItems } from "./savedStockItems";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflineStockItems({
   companyId,
@@ -24,9 +25,12 @@ export function OfflineStockItems({
   const scopedPages = pages.filter((read) => read.scopeKey === selectedScope);
   const current = scopedPages.find((read) => read.page === page);
   const first = scopedPages.find((read) => read.page === 1);
-  const coherentRevision = first?.revision &&
+  const coherentRevision =
+    first?.revision &&
     scopedPages.length === first.totalPages &&
-    scopedPages.every((item) => item.revision === first.revision && item.total === first.total && item.totalPages === first.totalPages)
+    scopedPages.every(
+      (item) => item.revision === first.revision && item.total === first.total && item.totalPages === first.totalPages
+    )
       ? first.revision
       : null;
 
@@ -44,7 +48,7 @@ export function OfflineStockItems({
         <p role="status">Stock Items page {page} wasn’t saved for this company. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
           <p className="text-sm text-muted-foreground">{current.scopeLabel}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
@@ -76,7 +80,12 @@ export function OfflineStockItems({
           )}
         </>
       )}
-      <OfflineSavedPagePicker page={page} pages={scopedPages} onPageChange={setPage} coherentRevision={coherentRevision} />
+      <OfflineSavedPagePicker
+        page={page}
+        pages={scopedPages}
+        onPageChange={setPage}
+        coherentRevision={coherentRevision}
+      />
     </section>
   );
 }

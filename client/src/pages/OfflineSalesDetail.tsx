@@ -2,10 +2,18 @@ import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-qu
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
 type SavedSection = { rows?: unknown; page?: unknown; totalPages?: unknown };
-type Capture = { cachedAt: number; scope: string; stockIn: Row[]; stockOut: Row[]; pages: string; revision: string | null };
+type Capture = {
+  cachedAt: number;
+  scope: string;
+  stockIn: Row[];
+  stockOut: Row[];
+  pages: string;
+  revision: string | null;
+};
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const validRow = (value: unknown): value is Row =>
   !!value &&
@@ -95,8 +103,8 @@ function Rows({ rows }: { rows: Row[] }) {
           <TableCell>{row.activityDate}</TableCell>
           <TableCell>{row.locationName}</TableCell>
           <TableCell>{row.stockItemName}</TableCell>
-          <TableCell>{row.quantity.toLocaleString()}</TableCell>
-          <TableCell>{row.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
+          <TableCell>{formatNumber(row.quantity, { maximumFractionDigits: 3 })}</TableCell>
+          <TableCell>{formatNumber(row.totalValue, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}</TableCell>
         </TableRow>
       ))}
     </>
@@ -132,7 +140,7 @@ export function OfflineSalesDetail({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.scope}</h3>
             <p className="text-sm text-muted-foreground">
-              {capture.pages} · saved {new Date(capture.cachedAt).toLocaleString()}
+              {capture.pages} · saved {formatDateTime(capture.cachedAt)}
               {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
             </p>
             <ErpListTable

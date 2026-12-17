@@ -6,8 +6,17 @@ import { FactorySuppliersMoveContainerDialog } from "./FactorySuppliersMoveConta
 import type { useFactorySuppliersModel } from "./useFactorySuppliersModel";
 import type { StatementDisplayRow } from "./factorySupplierTypes";
 
-import { toIsoLocalDate } from "@/lib/format/dates";
+import { formatMoney, toIsoLocalDate } from "@/lib/format";
 type SuppliersModel = ReturnType<typeof useFactorySuppliersModel>;
+
+/** A system USD-per-unit quote, e.g. "$1.1555". */
+function formatUsdRate(rate: number, fractionDigits: number) {
+  return formatMoney(rate, {
+    currency: "USD",
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+}
 
 function typeBadge(type: string) {
   return (
@@ -57,7 +66,8 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
         payment.currencyCode,
         Number(payment.amountUsd),
         rates,
-        model.formatNum
+        model.formatNum,
+        formatUsdRate
       ),
       detail: payment.notes || undefined,
       amountVal: parseFloat(payment.amountUsd),
@@ -73,7 +83,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       key: `vp-${payment.id}`,
       date: payment.voucherDate,
       type: "payment",
-      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum),
+      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum, formatUsdRate),
       detail: payment.description || undefined,
       amountVal: payment.optional ? 0 : (usdAmount ?? 0),
       rowCc: "USD",

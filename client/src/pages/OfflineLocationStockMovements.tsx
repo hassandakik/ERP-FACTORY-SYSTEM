@@ -2,6 +2,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime } from "@/lib/format";
 
 type Route = { locationId: number; stockItemId: number; year: number; month: number };
 type Movement = {
@@ -148,8 +149,7 @@ export function OfflineLocationStockMovements({
             {saved.year}
           </p>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. This response is not combined with another month or
-            page.
+            Saved at {formatDateTime(saved.cachedAt)}. This response is not combined with another month or page.
           </p>
           <ErpListTable
             companyId={companyId}

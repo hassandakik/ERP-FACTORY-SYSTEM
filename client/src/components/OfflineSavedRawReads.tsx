@@ -3,6 +3,7 @@ import { useState } from "react";
 import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { formatDateTime } from "@/lib/format";
 
 type SavedRecord = Record<string, unknown>;
 
@@ -54,7 +55,7 @@ export function OfflineSavedRawReads({ reads, now }: { reads: readonly SavedStoc
           </option>
         ))}
       </select>
-      {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
+      {read && <p>Saved at {formatDateTime(read.cachedAt)}</p>}
       {rows.length > 0 && (
         <>
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search saved records" />

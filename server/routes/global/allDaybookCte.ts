@@ -3,6 +3,7 @@ import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedRec
 
 export function buildCte({
   importedPo,
+  offloadTotalAmount,
   voucherWhere,
   offloadWhere,
   includeLinkedOffloads,
@@ -10,6 +11,8 @@ export function buildCte({
   linkedWhere,
 }: {
   importedPo: string;
+  /** SQL for an offload row's USD total; reviewed in globalDaybookFeed.ts. */
+  offloadTotalAmount: string;
   voucherWhere: string[];
   offloadWhere: string[];
   includeLinkedOffloads: boolean;
@@ -57,10 +60,7 @@ export function buildCte({
         'Offload'::text AS "voucherType",
         FALSE AS "isImportedPo",
         co.offloaded_at::date AS "voucherDate",
-        COALESCE((
-          SELECT SUM(coi.total_value) FROM container_offload_items coi
-          WHERE coi.offload_id = co.id
-        ), 0)::text AS "totalAmount",
+        (${offloadTotalAmount})::text AS "totalAmount",
         'USD'::text AS currency,
         co.optional AS optional,
         (c.container_number ||

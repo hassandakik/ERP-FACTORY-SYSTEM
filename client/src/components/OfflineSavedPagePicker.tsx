@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 export function OfflineSavedPagePicker({
   page,
   pages,
@@ -22,7 +23,7 @@ export function OfflineSavedPagePicker({
         {!available.some((item) => item.page === page) && <option value={page}>Page {page} unavailable</option>}
         {available.map((item) => (
           <option key={item.page} value={item.page}>
-            Page {item.page} · saved {new Date(item.cachedAt).toLocaleString()}
+            Page {item.page} · saved {formatDateTime(item.cachedAt)}
           </option>
         ))}
       </select>

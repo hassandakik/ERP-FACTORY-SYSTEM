@@ -2,6 +2,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Month = { month: number; monthName: string; debit: number; credit: number; closingBalance: number };
 type SavedSummary = {
@@ -16,7 +17,7 @@ type SavedSummary = {
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const amount = (value: number) => Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (value: number) => formatNumber(Math.abs(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const side = (value: number) => (value === 0 ? "—" : value > 0 ? "Cr" : "Dr");
 
 export function parseOfflineLedgerMonthlyRoute(path: string, search = ""): number | null {
@@ -38,7 +39,11 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` || url.hash)
+    if (
+      url.origin !== "https://offline.invalid" ||
+      url.pathname !== `${API.reports.ledgerMonthlySummary.path}/${accountId}` ||
+      url.hash
+    )
       return null;
     if ([...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
     if (url.searchParams.getAll("startDate").length !== 1 || url.searchParams.getAll("endDate").length !== 1)
@@ -96,7 +101,12 @@ function parseSaved(read: SavedStockQueryRead, accountId: number, now: number): 
   }
 }
 
-export function OfflineLedgerMonthlySummary({ companyId, reads, now, accountId }: {
+export function OfflineLedgerMonthlySummary({
+  companyId,
+  reads,
+  now,
+  accountId,
+}: {
   companyId: number;
   reads: readonly SavedStockQueryRead[];
   now: number;
@@ -108,7 +118,9 @@ export function OfflineLedgerMonthlySummary({ companyId, reads, now, accountId }
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-ledger-monthly-heading">
-      <h2 id="offline-ledger-monthly-heading" className="text-xl font-semibold">Ledger Monthly Summary</h2>
+      <h2 id="offline-ledger-monthly-heading" className="text-xl font-semibold">
+        Ledger Monthly Summary
+      </h2>
       <p className="text-sm text-muted-foreground">
         Saved posted ledger aggregates for one exact account and full calendar year in company base currency. Voucher
         lines, narrations, contacts, special previews, exports, drilldowns, filters, and edits require a connection.
@@ -117,19 +129,49 @@ export function OfflineLedgerMonthlySummary({ companyId, reads, now, accountId }
         <p role="status">A complete full-year summary for this exact ledger account wasn’t saved for offline use.</p>
       ) : (
         <>
-          <p>{saved.account.name} ({saved.account.code}) · {saved.startDate} to {saved.endDate}</p>
-          <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. This is one authoritative response; no months or
-            other snapshots are combined.
+          <p>
+            {saved.account.name} ({saved.account.code}) · {saved.startDate} to {saved.endDate}
           </p>
-          <p>Opening balance: {amount(saved.openingBalance)} {side(saved.openingBalance)} · Closing balance: {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}</p>
-          <ErpListTable companyId={companyId} pageKey="offline-ledger-monthly-summary" scrollLabel="Saved monthly ledger summary">
-            <TableHeader><TableRow><TableHead>Month</TableHead><TableHead>Debit</TableHead><TableHead>Credit</TableHead><TableHead>Closing</TableHead></TableRow></TableHeader>
+          <p className="text-sm text-muted-foreground">
+            Saved at {formatDateTime(saved.cachedAt)}. This is one authoritative response; no months or other snapshots
+            are combined.
+          </p>
+          <p>
+            Opening balance: {amount(saved.openingBalance)} {side(saved.openingBalance)} · Closing balance:{" "}
+            {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
+          </p>
+          <ErpListTable
+            companyId={companyId}
+            pageKey="offline-ledger-monthly-summary"
+            scrollLabel="Saved monthly ledger summary"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Month</TableHead>
+                <TableHead>Debit</TableHead>
+                <TableHead>Credit</TableHead>
+                <TableHead>Closing</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {saved.months.map((row) => (
-                <TableRow key={row.month}><TableCell>{row.monthName}</TableCell><TableCell>{amount(row.debit)}</TableCell><TableCell>{amount(row.credit)}</TableCell><TableCell>{amount(row.closingBalance)} {side(row.closingBalance)}</TableCell></TableRow>
+                <TableRow key={row.month}>
+                  <TableCell>{row.monthName}</TableCell>
+                  <TableCell>{amount(row.debit)}</TableCell>
+                  <TableCell>{amount(row.credit)}</TableCell>
+                  <TableCell>
+                    {amount(row.closingBalance)} {side(row.closingBalance)}
+                  </TableCell>
+                </TableRow>
               ))}
-              <TableRow><TableCell>Grand Total</TableCell><TableCell>{amount(saved.grandTotal.debit)}</TableCell><TableCell>{amount(saved.grandTotal.credit)}</TableCell><TableCell>{amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}</TableCell></TableRow>
+              <TableRow>
+                <TableCell>Grand Total</TableCell>
+                <TableCell>{amount(saved.grandTotal.debit)}</TableCell>
+                <TableCell>{amount(saved.grandTotal.credit)}</TableCell>
+                <TableCell>
+                  {amount(saved.grandTotal.closingBalance)} {side(saved.grandTotal.closingBalance)}
+                </TableCell>
+              </TableRow>
             </TableBody>
           </ErpListTable>
         </>

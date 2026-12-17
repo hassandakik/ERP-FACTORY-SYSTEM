@@ -2,6 +2,7 @@ import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-qu
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
+import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Metrics = {
   openingStockQty: number;
@@ -93,8 +94,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
   }
 }
 
-const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
-const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
+const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflineStockInSalesSummary({
   companyId,
@@ -125,7 +126,7 @@ export function OfflineStockInSalesSummary({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {new Date(capture.cachedAt).toLocaleString()}. Captures and periods are not combined.
+              Saved at {formatDateTime(capture.cachedAt)}. Captures and periods are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

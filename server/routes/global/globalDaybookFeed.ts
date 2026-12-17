@@ -187,6 +187,12 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
     WHERE po.voucher_id = v.id AND po.company_id = v.company_id AND po.container_id IS NOT NULL
   )`;
 
+  // An offload row's USD total is the value of its offloaded items.
+  const offloadTotalAmount = `COALESCE((
+    SELECT SUM(coi.total_value) FROM container_offload_items coi
+    WHERE coi.offload_id = co.id
+  ), 0)`;
+
   if (startDate) {
     const placeholder = bind(startDate);
     voucherWhere.push(`v.voucher_date >= ${placeholder}::date`);
@@ -278,7 +284,15 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
   );
 
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
-  const cte = buildCte({ importedPo, voucherWhere, offloadWhere, includeLinkedOffloads, linkedDate, linkedWhere });
+  const cte = buildCte({
+    importedPo,
+    offloadTotalAmount,
+    voucherWhere,
+    offloadWhere,
+    includeLinkedOffloads,
+    linkedDate,
+    linkedWhere,
+  });
 
   return runJournalQueries(cte, values, bind, input);
 }

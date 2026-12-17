@@ -9,6 +9,7 @@ import { availableTickets, openWorkspace, type OfflineWorkspace } from "./offlin
 import { resolveOfflineSavedRoute } from "./offlineSavedWorkspaceRoutes";
 import { OfflineSavedPage, OfflineSavedPageNav } from "./OfflineSavedWorkspacePages";
 import { OfflineSavedRawReads } from "./OfflineSavedRawReads";
+import { formatDateTime } from "@/lib/format";
 
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
@@ -152,7 +153,7 @@ export function OfflineSavedWorkspace() {
           >
             {tickets.map((ticket) => (
               <option key={ticket.key} value={ticket.key}>
-                Company {ticket.companyId} · {new Date(ticket.verifiedAt).toLocaleString()}
+                Company {ticket.companyId} · {formatDateTime(ticket.verifiedAt)}
               </option>
             ))}
           </select>
@@ -171,7 +172,7 @@ export function OfflineSavedWorkspace() {
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
+          <p>Available until {formatDateTime(workspace.expiresAt)}</p>
           <Button
             variant="outline"
             onClick={() => {
