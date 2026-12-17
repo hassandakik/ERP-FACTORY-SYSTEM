@@ -105,7 +105,7 @@ BEGIN
             JOIN public.canonical_stock_movements m ON m.id=(h->>'canonicalId')::bigint
             JOIN public.inventory i ON i.company_id=m.company_id AND i.location_id=m.location_id AND i.stock_item_id=m.stock_item_id
             WHERE h->>'stockItemId'=ri.stock_item_id::text AND h->>'movementId'=ri.canonical_movement_id::text
-              AND h->>'settlementVariance'='0.00'
+              AND (h->>'inventoryValue')::numeric + (h->>'settlementVariance')::numeric = ri.value_moved
               AND (h->>'inventoryValue')::numeric=ri.value_moved
               AND m.company_id=r.destination_company_id AND m.location_id=r.location_id AND m.stock_item_id=ri.stock_item_id
               AND m.source_type='intercompany-periodic-stock-hold' AND m.source_id=r.id::text
