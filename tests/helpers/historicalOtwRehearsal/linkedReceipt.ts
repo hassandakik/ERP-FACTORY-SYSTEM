@@ -280,6 +280,43 @@ export async function rehearseLinkedReceipt(
       [0, expectedQty],
     ]);
     await holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 2, action: "restore" });
+
+    // Simulate later stock use that consumes more than the original receipt.
+    // The reversal must preserve this issue and create an incremental shortage
+    // instead of refusing or silently putting the consumed goods back in stock.
+    const planBeforeConsumption = await loadLinkedPeriodicSuspensionPlanTx(tx, {
+      companyId: erp,
+      receiptId: posted.receiptId,
+    });
+    const originalCostMemory = planBeforeConsumption.evidence[0].before.costMemory;
+    const [stockBeforeConsumption] = await tx
+      .select()
+      .from(inventory)
+      .where(eq(inventory.id, receivedStock.id));
+    const consumedQty = Number(expectedQty) + 2;
+    await adjustInventory(tx, locationId, expectedStockItemId, -consumedQty, erp);
+    const movement = await postStockMovementTx(
+      tx,
+      {
+        companyId: erp,
+        stockItemId: expectedStockItemId,
+        kind: "adjustment",
+        quantity: consumedQty.toFixed(3),
+        unitCost: String(stockBeforeConsumption.averageRate),
+        fromLocationId: locationId,
+        occurredAt: day + "T13:00:00Z",
+        allowNegativeStock: true,
+        source: {
+          sourceType: "test-linked-receipt-downstream-consumption",
+          sourceId: String(posted.receiptId),
+          idempotencyKey: "test-linked-receipt-downstream-consumption:" + posted.receiptId,
+        },
+        actor: { userId: w.userId, reason: "Exercise later stock consumption before receipt reversal" },
+      },
+      createDatabaseStockMovementAdapter()
+    );
+    expect(movement.movements).toHaveLength(1);
+
     const reversal = {
       companyId: erp,
       receiptId: posted.receiptId,
@@ -300,7 +337,9 @@ export async function rehearseLinkedReceipt(
     expect(await readReport(null)).toEqual([]);
     await expect(holdLinkedReceiptTx(tx, { ...hold, expectedVersion: 4, action: "restore" })).rejects.toThrow();
     const afterReverse = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
-    expect(afterReverse[0]).toMatchObject({ quantity: "0.000", totalValue: "0.00" });
+    expect(Number(afterReverse[0].quantity)).toBe(Number(receivedStock.quantity) - consumedQty - Number(expectedQty));
+    expect(afterReverse[0].averageRate).toBe(originalCostMemory);
+    expect(Number(afterReverse[0].quantity)).toBeLessThan(0);
     const reversedBooks = await collectCutoverCompanyControls(tx, erp, day);
     expect(
       reversedBooks.ledger.find((l) => l.kind === "ledger" && l.id === localAccount)?.historicalBaseClosing ?? "0.00"
