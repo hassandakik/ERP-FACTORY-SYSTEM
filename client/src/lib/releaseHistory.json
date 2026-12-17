@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.16.0",
+    "date": "2026-12-17",
+    "changes": ["Format financially finalized Factory trip invoices like the commercial invoice and offer downloads with or without costs and charges."]
+  },
+  {
     "version": "3.15.6",
     "date": "2026-12-17",
     "changes": ["Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports."]
