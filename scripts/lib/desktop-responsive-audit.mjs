@@ -3,6 +3,18 @@ import os from "node:os";
 
 const TABLE_REGION_SELECTOR = "[data-table-scroll-region], [data-horizontal-scroll]";
 
+export function isCanonicalWorkspaceRoute(group, route) {
+  const pathname = route.split("?")[0];
+  const matchesPattern = (pattern, concreteRoute) => {
+    const expected = pattern.split("/");
+    const actual = concreteRoute.split("/");
+    return expected.length === actual.length &&
+      expected.every((segment, index) => segment.startsWith(":") || segment === actual[index]);
+  };
+  return group.routes.some((candidate) => candidate.split("?")[0] === pathname) ||
+    group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
+}
+
 export function outermostTableRegions(elements) {
   return elements.filter((element) => !element.parentElement?.closest(TABLE_REGION_SELECTOR));
 }
