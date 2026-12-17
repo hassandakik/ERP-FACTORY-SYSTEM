@@ -22,9 +22,10 @@ function refuse(message: string): never {
   throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE", message);
 }
 
-/** Same-day mistaken receipt only. The ordinary periodic hold already removes
- * the original stock delta and retires its own liability vouchers. Verify
- * pristine stock and journal evidence before making that hold permanent.
+/** Same-day mistaken periodic receipt only. Remove its exact original quantity
+ * and carrying value while preserving every later stock movement. Any resulting
+ * shortage is represented by inventory_negative_layers; the original receipt,
+ * supplier purchase and genuine cash movements remain in their audit history.
  * A replacement is a new receipt, not a rewrite of this original posting. */
 export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: Input) {
   const { companyId, receiptId, businessDay, actor } = input;
