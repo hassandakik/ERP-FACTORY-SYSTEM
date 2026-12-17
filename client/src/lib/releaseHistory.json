@@ -1,12 +1,64 @@
 [
   {
-    "version": "3.12.1",
-    "date": "2026-12-16",
+    "version": "3.14.6",
+    "date": "2026-12-17",
     "changes": [
       "Fix Esc and Back loops after opening shortcuts or clicking the same page twice. Open stock reports, invoices and journal links without reloading the app.",
       "Restore the same visible stock row and nested table position when returning with Esc or Back.",
       "Ask before leaving an edited POS sale with Esc or browser Back.",
       "Open Factory Bale Ledger directly in Product Comparison and report read-only errors consistently in the offline workspace."
+    ]
+  },
+  {
+    "version": "3.14.5",
+    "date": "2026-12-17",
+    "changes": ["Save a linked receivable in Properties without recording a cash payment in the other company."]
+  },
+  {
+    "version": "3.14.4",
+    "date": "2026-12-17",
+    "changes": ["Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."]
+  },
+  {
+    "version": "3.14.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
+    ]
+  },
+  {
+    "version": "3.14.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
+    ]
+  },
+  {
+    "version": "3.14.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Refresh the linked-company account check when editing a receipt or payment entry, including on mobile."
+    ]
+  },
+  {
+    "version": "3.14.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
+    ]
+  },
+  {
+    "version": "3.13.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Zambia Net Position uses posted sales and includes customer returns for all-time and selected periods."
+    ]
+  },
+  {
+    "version": "3.13.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales."
     ]
   },
   {

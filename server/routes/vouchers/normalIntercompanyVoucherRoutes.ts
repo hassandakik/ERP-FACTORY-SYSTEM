@@ -1,10 +1,11 @@
+import { verifyPropertiesReceipt } from "./verifyPropertiesReceipt";
 import { editLinkedTransport } from "../../services/intercompany/editLinkedTransport";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { intercompanyReceiptLocalChargeVouchers as localCharges } from "@shared/schema";
 /**
  * Canonical Payment/Receipt interception for configured intercompany accounts.
  * This runs BEFORE both the central posting route and the legacy fallback.
- * Neither path may write a single-company voucher for a recognized pair.
+ * Only a verified Properties-only receipt may pass through for a recognized pair.
  * All matched payments use confirmMirroredPayment's existing atomic, audited,
  * idempotent two-company journal (never post the ordinary voucher first).
  */
@@ -28,6 +29,9 @@ import { getPairPaymentSetup } from "../../services/intercompany/paymentQueries"
 import { isPhase9LanPrimary } from "../../edge/posOutbox";
 import { validateRequest } from "../../lib/validateRequest";
 import { actor, inspect } from "./normalIntercompanyVoucherRoutesHelpers";
+import { reclassifyExistingIntercompanyReceipt } from "./reclassifyExistingIntercompanyReceipt";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
+import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import { voucherPreviewInput } from "./voucherPreviewInput";
 
 const cash = z.object({ type: z.enum(["bank", "cash"]), id: z.number().int().positive() }).strict();
@@ -116,6 +120,15 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
   app.post("/api/vouchers/payment-receipt", requireAuth, requireNonPOS, async (req, res, next: NextFunction) => {
     try {
       const { identity, match, policyTableAvailable } = await inspect(req);
+      if (req.body?.localReceiptId !== undefined) {
+        if (!match || req.body.localReceiptId !== match.relationshipId || isPhase9LanPrimary()) {
+          throw new NormalVoucherMirrorError("IC_LOCAL_RECEIPT_STALE", "Refresh the Properties receipt and verify the linked account.", 409);
+        }
+        await verifyPropertiesReceipt(req, match);
+        // Only the ordinary single-company posting engine may handle this request.
+        delete req.body.localReceiptId;
+        return next();
+      }
       if (!policyTableAvailable && req.body?.intercompanyMirror != null) {
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_SCHEMA_UNAVAILABLE",
@@ -151,6 +164,9 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       const body = ordinary.parse(req.body);
       if (body.entries.length !== 1 || body.entries[0].amount == null) {
         throw new NormalVoucherMirrorError("IC_VOUCHER_ENTRY", "Enter exactly one positive intercompany amount");
+      }
+      if (req.body.intercompanyMirror == null) {
+        throw new NormalVoucherMirrorError("IC_VOUCHER_INPUT", "Refresh the voucher and select a posting scope for the linked account.");
       }
       const details = mirror.parse(req.body.intercompanyMirror);
       const reqId = req.body.clientRequestId;
@@ -248,6 +264,9 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       }
       const { match } = await inspect(req);
       if (match) {
+        if (match.role === "source-receipt" && !isPhase9LanPrimary()) {
+          return res.json(await reclassifyExistingIntercompanyReceipt(req, voucherId, match));
+        }
         throw new NormalVoucherMirrorError(
           "IC_VOUCHER_EDIT",
           "A linked company voucher cannot be edited as a single-company payment",
@@ -257,6 +276,7 @@ export function registerNormalIntercompanyVoucherRoutes(app: Express): void {
       if (req.body?.localSupplierVoucher === true) delete req.body.localSupplierVoucher;
       return next();
     } catch (error) {
+      if (sendVoucherCorrectionRefusal(res, error) || sendPropertiesCutoverRefusal(res, error)) return;
       return fail(res, error);
     }
   });
@@ -272,6 +292,9 @@ function registerTradePaymentPreview(app: Express) {
       try {
         const { identity, match } = await inspect(req, "preview");
         if (!match) return res.json({ matched: false });
+        if (req.body.propertiesReceiptOnly === true && match.role === "source-receipt") {
+          return res.json({ matched: false, localReceiptId: match.relationshipId });
+        }
         const setup = await getPairPaymentSetup(match.relationshipId, identity);
         const counterpartCompanyId =
           match.role === "source-receipt" ? match.destinationCompanyId : match.sourceCompanyId;

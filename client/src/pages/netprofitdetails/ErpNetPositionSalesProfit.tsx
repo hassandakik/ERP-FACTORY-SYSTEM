@@ -35,10 +35,14 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       </p>
     ) : null;
 
+  const bridge =
+    reconciliation &&
+    salesProfitBridge(totals, indirect, reconciliation, expense.data?.inventoryCostBasisExpense != null);
+  const basis = bridge?.totals ?? totals;
   const rows: Array<[string, number]> = [
-    ["Sales", totals.totalSales],
+    [reconciliation?.zambiaAdjustments?.postedSales != null ? "Posted sales" : "Sales", basis.totalSales],
     ["Cost of sales", totals.totalCost],
-    ["Cost Profit", totals.costProfit],
+    ["Cost Profit", basis.costProfit],
   ];
   if (indirect) rows.push(["Indirect expenses", indirect.total]);
 
@@ -50,9 +54,6 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       Math.abs(postedFx),
     ]);
   }
-  const bridge =
-    reconciliation &&
-    salesProfitBridge(totals, indirect, reconciliation, expense.data?.inventoryCostBasisExpense != null);
   const kinshasaAllTime = Boolean(reconciliation?.kinshasa && !fromDate && !toDate);
   const signedAmount = (amount: number) => (amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount));
 
@@ -84,8 +85,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
           <p className="text-sm" aria-label="Zambia Net Position comparison">
             Cost profit minus net deductions
             <span className="mt-1 block font-mono tabular-nums">
-              {formatAmount(totals.costProfit)} − {formatAmount(bridge.zambiaNetDeductions)} ={" "}
-              {formatAmount(differencePositionMoney(totals.costProfit, bridge.zambiaNetDeductions))}
+              {formatAmount(basis.costProfit)} − {formatAmount(bridge.zambiaNetDeductions)} ={" "}
+              {formatAmount(differencePositionMoney(basis.costProfit, bridge.zambiaNetDeductions))}
             </span>
           </p>
         )}

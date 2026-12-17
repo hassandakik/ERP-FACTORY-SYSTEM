@@ -340,6 +340,26 @@
     {
       "id": "0085_lubumbashi_locked_freight",
       "checksum": "6784b28741ab717237dd17d63db8c9d2859189c35665bdbaaea3b2034e5f5254"
+    },
+    {
+      "id": "0086_retail_order_reservations",
+      "checksum": "75d62068f66d920f951c185007ea2ef8fb95ce8ade434e8924eede1f9101a745"
+    },
+    {
+      "id": "0087_retail_order_whatsapp_outbox",
+      "checksum": "1da693c216fcab5c2553965526377c07c29fe2e45b8379b6acd865d35a1f05f0"
+    },
+    {
+      "id": "0088_retail_order_phone_verification",
+      "checksum": "81469da0ef5188a12c21a4ed9aa4d426f3d0566bffa56630a6d71e3d7ecd5240"
+    },
+    {
+      "id": "0089_retail_online_order_decisions",
+      "checksum": "8b2d759597ef2eb90473dd78b57c13d02c9a43910e98e5de0925afa36f1d9d3c"
+    },
+    {
+      "id": "0090_retail_online_fulfillment",
+      "checksum": "ac33af565a60ba3c7a7b8a6fe0953c83c98ab37a76f039ed06e7b2b2fafcccef"
     }
   ]
 }

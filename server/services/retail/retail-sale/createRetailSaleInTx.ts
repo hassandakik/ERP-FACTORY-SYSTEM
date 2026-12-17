@@ -205,7 +205,8 @@ async function savePricedSaleTx(
  */
 export async function createRetailSaleInTx(
   tx: RetailTransaction,
-  input: RetailSaleInput
+  input: RetailSaleInput,
+  beforeStock?: (saleId: number, priced: RetailPricedCart) => Promise<void>
 ): Promise<{ saleId: number; replayed: boolean }> {
   const { companyId } = input;
   const created = await startRetailSaleTx(tx, input);
@@ -223,6 +224,7 @@ export async function createRetailSaleInTx(
     promotions: input.promotions,
   });
 
+  if (beforeStock) await beforeStock(created.saleId, priced);
   for (const line of priced.lines) {
     const variant = variantsById.get(line.variantId);
     if (!variant) throw new Error("Retail variant not found or inactive");

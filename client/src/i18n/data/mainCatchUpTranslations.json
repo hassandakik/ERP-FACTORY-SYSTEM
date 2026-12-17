@@ -9323,5 +9323,20 @@
     "en": "Filter by category",
     "ar": "تصفية حسب الفئة",
     "fr": "Filtrer par catégorie"
+  },
+  {
+    "en": "Posted sales",
+    "ar": "المبيعات المرحّلة",
+    "fr": "Ventes comptabilisées"
+  },
+  {
+    "en": "Sales Report item total",
+    "ar": "إجمالي البنود في تقرير المبيعات",
+    "fr": "Total des articles du rapport des ventes"
+  },
+  {
+    "en": "Zambia uses posted sales less Sales Report costs. Sales returns, Access Cash and unrealized FX are included once.",
+    "ar": "تستخدم زامبيا المبيعات المرحّلة ناقص تكلفة المبيعات في التقرير. تُحتسب مرتجعات المبيعات والفائض النقدي وفروقات الصرف غير المحققة مرة واحدة.",
+    "fr": "En Zambie, le coût des ventes du rapport est déduit des ventes comptabilisées. Les retours, les excédents de caisse et les écarts de change latents sont comptés une seule fois."
   }
 ]
