@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { MaliDepotContractDraft } from "./MaliDepotContractDraft";
 
 type Entry = {
   id: number;
@@ -146,6 +147,7 @@ export function DepotHistoricalRentReview() {
     <details className="rounded border p-3">
       <summary className="font-medium">Depot 1: link original payments</summary>
       <div className="mt-3 space-y-3">
+        <MaliDepotContractDraft />
         <p className="text-sm">
           Review the exact voucher entries and historical FX before converting. No cash is reposted.
         </p>

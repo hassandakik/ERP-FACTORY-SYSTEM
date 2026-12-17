@@ -17,6 +17,7 @@ let conversion: Conversion;
 let application: typeof import("../../server/db");
 let batch: Batch;
 let expenseAccountId: number;
+let depotUnitId: number;
 const oldRows = new Map<number, unknown>();
 const holder = async (work: (client: pg.PoolClient) => Promise<void>) => {
   const client = await pool.connect();
@@ -62,14 +63,9 @@ before(async () => {
         "INSERT INTO property_units(company_id,module,unit_type,location_group,unit_number) VALUES (9,'ERP','SHOP','Synthetic','MALI DEPOT 1') RETURNING id"
       )
     ).rows[0].id;
-    const contract = (
-      await client.query(
-        "INSERT INTO property_contracts(company_id,module,unit_id,tenant_name,rental_amount,start_date,currency,billing_policy,opening_amount) VALUES (9,'ERP',$1,'Synthetic',750000,'2026-01-28','CFA','CALENDAR_MONTH',0) RETURNING id",
-        [unit]
-      )
-    ).rows[0].id;
+    depotUnitId = unit;
     batch = {
-      contractId: contract,
+      contractId: 0,
       originalRentAccountId: rent,
       prepaidAccountId: prepaid,
       cashAccountId: cash,
@@ -179,19 +175,14 @@ after(async () => {
   if (application) await application.pool.end();
 });
 
-test("four original posted payments stay intact; denied, stale and failed batches never partially commit", async () => {
-  await assert.rejects(conversion.previewDepotHistoricalRent(10, actor, batch), /MALI_DEPOT_COMPANY_REQUIRED/);
-  await assert.rejects(
-    conversion.previewDepotHistoricalRent(9, { userId: "foreign", username: "foreign" }, batch),
-    /MALI_DEPOT_OWNER_REQUIRED/
-  );
+async function rentalApi() {
   const { registerErpRentalRoutes } = await import("../../server/routes/erpRentalRoutes");
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
     Object.assign(req, {
       session: {
-        userId: actor.userId,
+        userId: req.get("x-test-user") ?? actor.userId,
         username: actor.username,
         currentRole: "Owner",
         currentCompanyId: req.get("x-test-company") ? Number(req.get("x-test-company")) : 9,
@@ -202,6 +193,92 @@ test("four original posted payments stay intact; denied, stale and failed batche
   });
   registerErpRentalRoutes(app);
   const api = request(app);
+  return api;
+}
+
+test("Depot 1 draft stays separate from contract and scheduled posting state", async () => {
+  const api = await rentalApi();
+  const url = "/api/erp/rental/admin/mali-depot-1-contract-draft";
+  const draft = {
+    unitId: depotUnitId,
+    tenantName: "Fixture lease party",
+    prepaidAccountId: batch.prepaidAccountId,
+    expenseAccountId,
+  };
+  assert.equal((await api.get(url).set("x-test-company", "10")).status, 403);
+  await holder(async (client) => {
+    await client.query("UPDATE user_company_roles SET role='Admin' WHERE user_id=$1 AND company_id=9", [actor.userId]);
+  });
+  assert.equal((await api.post(url).send(draft)).status, 403);
+  assert.equal((await api.get(url)).status, 403);
+  await holder(async (client) => {
+    await client.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=9", [actor.userId]);
+  });
+  assert.equal((await api.post(url).send({ ...draft, activate: true })).status, 400);
+  assert.equal((await api.post(url).send({ ...draft, unitId: 999999 })).status, 409);
+  const created = await api.post(url).send(draft);
+  assert.equal(created.status, 200);
+  assert.equal(created.body.draft.status, "DRAFT");
+  assert.equal(created.body.draft.tenantName, draft.tenantName);
+  assert.equal(created.body.draft.rentalAmount, "750000.00");
+  assert.equal(created.body.draft.openingAmount, "0.00");
+  assert.equal(created.body.draft.startDate, "2026-01-28");
+  assert.equal((await api.post(url).send(draft)).status, 200);
+  assert.equal((await api.post(url).send({ ...draft, tenantName: "Changed fixture party" })).status, 409);
+  assert.equal((await api.get(url)).body.draft.tenantName, draft.tenantName);
+
+  await holder(async (client) => {
+    assert.equal(
+      (
+        await client.query(
+          "SELECT has_table_privilege('erp_app','public.mali_depot_contract_drafts','UPDATE') AS permitted"
+        )
+      ).rows[0].permitted,
+      false
+    );
+    await client.query("SET LOCAL ROLE erp_app");
+    assert.equal((await client.query("SELECT status FROM mali_depot_contract_drafts")).rows[0].status, "DRAFT");
+    await client.query("SELECT set_config('app.current_company_id','10',true)");
+    assert.equal((await client.query("SELECT status FROM mali_depot_contract_drafts")).rowCount, 0);
+  });
+
+  const { postDueRentalForCompany } = await import("../../server/services/rental/dueRentalPosting");
+  const result = await postDueRentalForCompany(9, "ERP", { trigger: "scheduler" });
+  assert.equal(result.scheduledPaymentsPosted, 0);
+  assert.equal(result.scheduledPaymentsFailed, 0);
+  assert.equal(result.accrued, 0);
+  await holder(async (client) => {
+    for (const [table, expected] of [
+      ["property_contracts", 0],
+      ["property_monthly_ledger", 0],
+      ["property_payments", 0],
+      ["vouchers", 4],
+      ["voucher_entries", 48],
+      ["accounting_posting_requests", 0],
+    ] as const) {
+      const count = (await client.query(`SELECT count(*)::int AS n FROM ${table} WHERE company_id=9`)).rows[0].n;
+      assert.equal(count, expected, table);
+    }
+    const events = await client.query(
+      "SELECT id FROM audit_log WHERE company_id=9 AND table_name='mali_depot_contract_drafts' AND action='create'"
+    );
+    assert.equal(events.rowCount, 1);
+    batch.contractId = (
+      await client.query(
+        "INSERT INTO property_contracts(company_id,module,unit_id,tenant_name,rental_amount,start_date,currency,billing_policy,opening_amount) VALUES (9,'ERP',$1,'Synthetic',750000,'2026-01-28','CFA','CALENDAR_MONTH',0) RETURNING id",
+        [depotUnitId]
+      )
+    ).rows[0].id;
+  });
+});
+
+test("four original posted payments stay intact; denied, stale and failed batches never partially commit", async () => {
+  await assert.rejects(conversion.previewDepotHistoricalRent(10, actor, batch), /MALI_DEPOT_COMPANY_REQUIRED/);
+  await assert.rejects(
+    conversion.previewDepotHistoricalRent(9, { userId: "foreign", username: "foreign" }, batch),
+    /MALI_DEPOT_OWNER_REQUIRED/
+  );
+  const api = await rentalApi();
   const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
   assert.equal((await api.post(`${endpoint}/preview`).set("x-test-company", "10").send(batch)).status, 403);
   const untyped = structuredClone(batch);

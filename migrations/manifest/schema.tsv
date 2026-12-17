@@ -4248,6 +4248,19 @@ column	public.login_history.login_at	{"type":"timestamp without time zone","notN
 column	public.login_history.user_agent	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.login_history.user_id	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.login_history.username	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.billing_policy	{"type":"text","notNull":true,"default":"'CALENDAR_MONTH'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.created_by	{"type":"character varying","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.currency	{"type":"text","notNull":true,"default":"'CFA'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.expense_account_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.opening_amount	{"type":"numeric(20,2)","notNull":true,"default":"0","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.prepaid_account_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.rental_amount	{"type":"numeric(20,2)","notNull":true,"default":"750000","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.start_date	{"type":"date","notNull":true,"default":"'2026-01-28'::date","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.status	{"type":"text","notNull":true,"default":"'DRAFT'::text","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.tenant_name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.mali_depot_contract_drafts.unit_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.migrations_log.applied_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.migrations_log.key	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.mix_batch_sources.container_id	{"type":"integer","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
@@ -7755,6 +7768,21 @@ constraint	public.locations.locations_company_id_fkey	{"type":"f","def":"FOREIGN
 constraint	public.locations.locations_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
 constraint	public.login_history.login_history_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
 constraint	public.login_history.login_history_pkey	{"type":"p","def":"PRIMARY KEY (id)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_billing_policy_check	{"type":"c","def":"CHECK (billing_policy = 'CALENDAR_MONTH'::text)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_check	{"type":"c","def":"CHECK (prepaid_account_id <> expense_account_id)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_company_id_check	{"type":"c","def":"CHECK (company_id = 9)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_company_id_fkey	{"type":"f","def":"FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_created_by_fkey	{"type":"f","def":"FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_currency_check	{"type":"c","def":"CHECK (currency = 'CFA'::text)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_expense_account_id_fkey	{"type":"f","def":"FOREIGN KEY (expense_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_opening_amount_check	{"type":"c","def":"CHECK (opening_amount = 0::numeric)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_pkey	{"type":"p","def":"PRIMARY KEY (company_id)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_prepaid_account_id_fkey	{"type":"f","def":"FOREIGN KEY (prepaid_account_id) REFERENCES ledger_accounts(id) ON DELETE RESTRICT","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_rental_amount_check	{"type":"c","def":"CHECK (rental_amount = 750000::numeric)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_start_date_check	{"type":"c","def":"CHECK (start_date = '2026-01-28'::date)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_status_check	{"type":"c","def":"CHECK (status = 'DRAFT'::text)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_tenant_name_check	{"type":"c","def":"CHECK (char_length(btrim(tenant_name)) >= 1 AND char_length(btrim(tenant_name)) <= 160)","validated":true}
+constraint	public.mali_depot_contract_drafts.mali_depot_contract_drafts_unit_id_fkey	{"type":"f","def":"FOREIGN KEY (unit_id) REFERENCES property_units(id) ON DELETE RESTRICT","validated":true}
 constraint	public.migrations_log.migrations_log_pkey	{"type":"p","def":"PRIMARY KEY (key)","validated":true}
 constraint	public.mix_batch_sources.mix_batch_sources_container_id_fkey	{"type":"f","def":"FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE RESTRICT","validated":true}
 constraint	public.mix_batch_sources.mix_batch_sources_mix_batch_id_fkey	{"type":"f","def":"FOREIGN KEY (mix_batch_id) REFERENCES mix_batches(id) ON DELETE CASCADE","validated":true}
@@ -9860,6 +9888,7 @@ index	public.locations_pkey	{"table":"public.locations","def":"CREATE UNIQUE IND
 index	public.login_history_login_at_idx	{"table":"public.login_history","def":"CREATE INDEX login_history_login_at_idx ON public.login_history USING btree (login_at)","valid":true,"constraint":false}
 index	public.login_history_pkey	{"table":"public.login_history","def":"CREATE UNIQUE INDEX login_history_pkey ON public.login_history USING btree (id)","valid":true,"constraint":true}
 index	public.login_history_user_idx	{"table":"public.login_history","def":"CREATE INDEX login_history_user_idx ON public.login_history USING btree (user_id)","valid":true,"constraint":false}
+index	public.mali_depot_contract_drafts_pkey	{"table":"public.mali_depot_contract_drafts","def":"CREATE UNIQUE INDEX mali_depot_contract_drafts_pkey ON public.mali_depot_contract_drafts USING btree (company_id)","valid":true,"constraint":true}
 index	public.migrations_log_pkey	{"table":"public.migrations_log","def":"CREATE UNIQUE INDEX migrations_log_pkey ON public.migrations_log USING btree (key)","valid":true,"constraint":true}
 index	public.mix_batch_sources_pkey	{"table":"public.mix_batch_sources","def":"CREATE UNIQUE INDEX mix_batch_sources_pkey ON public.mix_batch_sources USING btree (id)","valid":true,"constraint":true}
 index	public.mix_batches_company_idx	{"table":"public.mix_batches","def":"CREATE INDEX mix_batches_company_idx ON public.mix_batches USING btree (company_id)","valid":true,"constraint":false}
@@ -10683,6 +10712,7 @@ policy	public.location_whatsapp_stock_deliveries.location_whatsapp_stock_deliver
 policy	public.location_whatsapp_stock_reports.location_whatsapp_stock_reports_company_scope_policy	{"table":"public.location_whatsapp_stock_reports","name":"location_whatsapp_stock_reports_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.location_whatsapp_stock_schedules.location_whatsapp_stock_schedules_company_scope_policy	{"table":"public.location_whatsapp_stock_schedules","name":"location_whatsapp_stock_schedules_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.locations.locations_company_scope_policy	{"table":"public.locations","name":"locations_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
+policy	public.mali_depot_contract_drafts.mali_depot_contract_drafts_company_scope	{"table":"public.mali_depot_contract_drafts","name":"mali_depot_contract_drafts_company_scope","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.mix_batches.mix_batches_company_scope_policy	{"table":"public.mix_batches","name":"mix_batches_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.notification_rules.notification_rules_company_scope_policy	{"table":"public.notification_rules","name":"notification_rules_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
 policy	public.offline_negative_stock_flags.offline_negative_stock_flags_company_scope_policy	{"table":"public.offline_negative_stock_flags","name":"offline_negative_stock_flags_company_scope_policy","cmd":"*","permissive":true,"roles":["public"],"using":"erp_company_scope_matches(company_id)","check":"erp_company_scope_matches(company_id)"}
@@ -11642,6 +11672,7 @@ table	public.location_whatsapp_stock_reports	{"kind":"r","unlogged":false,"rls":
 table	public.location_whatsapp_stock_schedules	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.locations	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.login_history	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
+table	public.mali_depot_contract_drafts	{"kind":"r","unlogged":false,"rls":true,"forceRls":true,"partitionKey":null,"comment":null}
 table	public.migrations_log	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.mix_batch_sources	{"kind":"r","unlogged":false,"rls":false,"forceRls":false,"partitionKey":null,"comment":null}
 table	public.mix_batches	{"kind":"r","unlogged":false,"rls":true,"forceRls":false,"partitionKey":null,"comment":null}

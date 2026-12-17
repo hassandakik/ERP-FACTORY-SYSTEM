@@ -12,6 +12,7 @@ import {
   applyDepotHistoricalLifecycle,
   previewDepotHistoricalLifecycle,
 } from "../../services/rental/depotHistoricalRentLifecycle";
+import { readMaliDepotContractDraft, saveMaliDepotContractDraft } from "../../services/rental/maliDepotContractDraft";
 import { MALI_DEPOT_COMPANY } from "../../services/rental/depotHistoricalRentReview";
 import { HistoricalRentConversionConflict } from "../../services/rental/historicalRentAllocation";
 import {
@@ -53,6 +54,17 @@ const batch = z
 const preview = { body: batch };
 const apply = {
   body: z.object({ batch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) }).strict(),
+};
+
+const contractDraft = {
+  body: z
+    .object({
+      unitId: id,
+      tenantName: z.string().trim().min(1).max(160),
+      prepaidAccountId: id,
+      expenseAccountId: id,
+    })
+    .strict(),
 };
 
 const lifecycleBatch = z
@@ -98,7 +110,35 @@ function failed(res: Response, error: unknown) {
   return res.status(500).json({ message: "Unable to complete the reviewed conversion. No changes were committed." });
 }
 
+function registerDepotContractDraftRoutes(app: Express, prefix: string) {
+  const path = `${prefix}/admin/mali-depot-1-contract-draft`;
+  app.get(path, requireAuth, async (req: Request, res: Response) => {
+    try {
+      const actor = await depotOwner(req);
+      res.set("Cache-Control", "no-store");
+      return res.json({ draft: await readMaliDepotContractDraft(MALI_DEPOT_COMPANY, actor) });
+    } catch (error: unknown) {
+      return failed(res, error);
+    }
+  });
+  app.post(path, requireAuth, validateRequest(contractDraft), async (req: Request, res: Response) => {
+    try {
+      const actor = await depotOwner(req);
+      res.set("Cache-Control", "no-store");
+      const draft = await saveMaliDepotContractDraft(
+        MALI_DEPOT_COMPANY,
+        actor,
+        validatedInput(req, contractDraft).body
+      );
+      return res.json({ draft });
+    } catch (error: unknown) {
+      return failed(res, error);
+    }
+  });
+}
+
 export function registerDepotHistoricalRentRoutes(app: Express, prefix: string) {
+  registerDepotContractDraftRoutes(app, prefix);
   const route = `${prefix}/admin/mali-depot-1-source-payment`;
   app.post(`${route}/preview`, requireAuth, validateRequest(preview), async (req: Request, res: Response) => {
     try {

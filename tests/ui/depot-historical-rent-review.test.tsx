@@ -69,3 +69,43 @@ it("requires an explicit review decision and sends back the exact plan digest an
     approvedHash: "approved-preview",
   });
 });
+
+it("saves a review-only contract draft and offers no activation action", async () => {
+  harness.apiRequest.mockReset();
+  harness.apiRequest.mockResolvedValueOnce({
+    json: async () => ({
+      draft: {
+        status: "DRAFT",
+        tenantName: "Fixture lease party",
+        unitId: 12,
+        prepaidAccountId: 13,
+        expenseAccountId: 14,
+        startDate: "2026-01-28",
+        rentalAmount: "750000.00",
+        openingAmount: "0.00",
+        currency: "CFA",
+        billingPolicy: "CALENDAR_MONTH",
+      },
+    }),
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DepotHistoricalRentReview />
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByText("Depot 1: link original payments"));
+  fireEvent.change(screen.getByLabelText("Tenant name"), { target: { value: "Fixture lease party" } });
+  fireEvent.change(screen.getByLabelText("Depot 1 unit ID"), { target: { value: "12" } });
+  fireEvent.change(screen.getByLabelText("Prepaid asset account ID"), { target: { value: "13" } });
+  fireEvent.change(screen.getByLabelText("Rental expense account ID"), { target: { value: "14" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save review draft" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("DRAFT");
+  expect(screen.queryByRole("button", { name: /activate|start contract/i })).toBeNull();
+  expect(harness.apiRequest).toHaveBeenCalledOnce();
+  expect(harness.apiRequest).toHaveBeenLastCalledWith("POST", "/api/erp/rental/admin/mali-depot-1-contract-draft", {
+    tenantName: "Fixture lease party",
+    unitId: 12,
+    prepaidAccountId: 13,
+    expenseAccountId: 14,
+  });
+});

@@ -372,6 +372,10 @@
     {
       "id": "0093_rental_source_payment_lifecycle",
       "checksum": "17ef686ee70b691a7a4d43fed71325774e840b24a31e6b43c141e96ebb300126"
+    },
+    {
+      "id": "0094_mali_depot_contract_draft",
+      "checksum": "8f0375b870f109b39d40ae3c8d88c0e649d41d357764cfb241cb48ae47ba41d1"
     }
   ]
 }
