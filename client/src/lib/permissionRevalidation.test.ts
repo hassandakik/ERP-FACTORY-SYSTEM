@@ -58,4 +58,32 @@ describe("permission revalidation", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: PERMISSION_REVALIDATE_STORAGE_KEY, newValue: "456" }));
     expect(invalidate).toHaveBeenCalledTimes(1);
   });
+
+  it("invalidates the access queries and leaves business data alone", async () => {
+    const client = new QueryClient();
+    const cached = (key: string) => client.getQueryCache().build(client, { queryKey: [key], queryFn: async () => key });
+    const access = cached("/api/my-permissions");
+    const business = cached("/api/vouchers");
+    await Promise.all([access.fetch(), business.fetch()]);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    expect(requestPermissionRevalidation(client, 20_000)).toBe(true);
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ refetchType: "active" }));
+    expect(access.state.isInvalidated).toBe(true);
+    expect(business.state.isInvalidated).toBe(false);
+  });
+
+  it("still refreshes this tab where there is no window to signal or store in", () => {
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockResolvedValue(undefined);
+    vi.stubGlobal("window", undefined);
+    try {
+      expect(requestPermissionRevalidation(client, 30_000)).toBe(true);
+      const stop = installPermissionRevalidationListener(client);
+      expect(stop()).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(PERMISSION_REVALIDATE_STORAGE_KEY)).toBeNull();
+  });
 });
