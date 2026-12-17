@@ -1,5 +1,4 @@
-import { Shield, ChevronDown, ChevronRight, User, Factory } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Shield, ChevronDown, ChevronRight, User } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +12,7 @@ import {
   type AdvancedRestrictionsProps,
 } from "./AdvancedRestrictionsSection";
 import { AdvancedRestrictionsContent } from "./AdvancedRestrictionsContent";
+import { PressingOperatorPresetCard } from "./PressingOperatorPresetCard";
 
 export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
   const {
@@ -129,32 +129,12 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     </label>
                   </div>
                 )}
-                <div className="rounded-lg border border-success-soft-border bg-success-soft p-3 space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Factory className="h-4 w-4 text-success-soft-foreground" />
-                    Pressing Operator access
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Factory-only access to Pressing Scan and Production Targets. Other Factory pages and ERP access are disabled.
-                  </p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => {
-                    setHasErpAccess(false);
-                    setHasFactoryAccess(true);
-                    setPageAccess(new Set(["factory/stock-entry"]));
-                    setHiddenCostFields((prev) => {
-                      const next = new Set(prev);
-                      next.delete("hide_tab_stockentry_entry");
-                      next.delete("hide_tab_stockentry_production_targets");
-                      next.add("hide_tab_stockentry_history");
-                      next.add("hide_tab_stockentry_ground_scan");
-                      next.add("hide_tab_stockentry_daily_scan");
-                      return [...next];
-                    });
-                  }} data-testid="button-apply-pressing-operator-preset">
-                    <Factory className="h-3.5 w-3.5 me-1" />
-                    Apply Pressing Operator access
-                  </Button>
-                </div>
+                <PressingOperatorPresetCard
+                  setHasErpAccess={setHasErpAccess}
+                  setHasFactoryAccess={setHasFactoryAccess}
+                  setPageAccess={setPageAccess}
+                  setHiddenCostFields={setHiddenCostFields}
+                />
                 {hasFactoryAccess && (
                   <AdvancedRestrictionsSection2
                     pageAccess={pageAccess}
