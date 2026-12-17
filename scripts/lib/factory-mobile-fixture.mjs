@@ -32,14 +32,42 @@ async function resolveInPage({ seeds, createMissing, companyId }) {
   };
   const rows = (body) => {
     if (Array.isArray(body)) return body;
-    for (const key of ["items", "data", "rows", "orders", "batches"]) {
-      if (Array.isArray(body?.[key])) return body[key];
+    if (!body || typeof body !== "object") return [];
+    // Factory list endpoints use domain-specific collection names as well as
+    // the generic items/data/rows envelopes. Resolve those envelopes before
+    // treating an empty result as permission to create duplicate fixture rows.
+    for (const key of [
+      "items", "data", "rows", "orders", "batches", "products", "customers",
+      "employees", "workers", "containers", "contacts", "proformas", "locations",
+      "vouchers", "bales", "records", "rawStock", "stockItems",
+    ]) {
+      if (Array.isArray(body[key])) return body[key];
+    }
+    for (const key of ["data", "result", "payload"]) {
+      if (body[key] && typeof body[key] === "object") {
+        const nested = rows(body[key]);
+        if (nested.length) return nested;
+      }
     }
     return [];
   };
   const firstId = (list, predicate = () => true) => {
-    const id = Number(list.find((row) => Number(row?.id) > 0 && predicate(row))?.id);
-    return Number.isInteger(id) && id > 0 ? id : undefined;
+    const row = list.find((item) => {
+      const id = Number(
+        item?.id ?? item?.productId ?? item?.factoryProductId ?? item?.customerId ??
+        item?.employeeId ?? item?.workerId ?? item?.locationId ?? item?.accountId ??
+        item?.voucherId ?? item?.containerId ?? item?.orderId ?? item?.proformaId ??
+        item?.batchId ?? item?.rideId ?? item?.rawStockId
+      );
+      return Number.isSafeInteger(id) && id > 0 && predicate(item);
+    });
+    const id = Number(
+      row?.id ?? row?.productId ?? row?.factoryProductId ?? row?.customerId ??
+      row?.employeeId ?? row?.workerId ?? row?.locationId ?? row?.accountId ??
+      row?.voucherId ?? row?.containerId ?? row?.orderId ?? row?.proformaId ??
+      row?.batchId ?? row?.rideId ?? row?.rawStockId
+    );
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
   };
   const list = async (url) => rows(await request("GET", url));
   const create = async (url, body) => (createMissing ? request("POST", url, body) : undefined);
