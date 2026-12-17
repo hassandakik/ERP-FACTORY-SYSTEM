@@ -63,7 +63,8 @@ expectTokens("client/src/pages/transactionjournal/components/JournalFilters.tsx"
 
 // These operational pages already ship explicit mobile-card/list alternatives.
 const mobileDataPages = [
-  "client/src/pages/StockQuery.tsx",
+  // Stock Query renders its table and phone card list in StockQueryResults.
+  "client/src/pages/stock-query/StockQueryResults.tsx",
   "client/src/pages/stockotw/StockOTW.tsx",
   "client/src/pages/stock-hub/OffloadItemSearch.tsx",
   "client/src/pages/sales-tools-hub/StockTransfers.tsx",
