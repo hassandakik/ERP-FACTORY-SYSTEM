@@ -3,9 +3,9 @@
     "version": "3.17.0",
     "date": "2026-12-17",
     "changes": [
-      "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
-      "Calculate contractual monthly ERP Employee salaries without attendance, using company salary groups and approved historical ZMW rates; exclude Factory Workers and non-ERP company types, and hold incomplete or ambiguous employee records.",
-      "Add idempotent monthly Journal posting that debits salary expense and credits each employee balance, with transactional balance synchronization and no cash/bank movement; preserve existing direct or indirect expense classification and keep posting disabled by default until Phase 5."
+      "Schedule automatic month-end payroll for every active company using its own timezone; dynamically include newly created companies and retry held or missed payroll through the first seven local days of the next month.",
+      "Calculate contractual monthly Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and hold incomplete or ambiguous employee records.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
     ]
   },
   {
