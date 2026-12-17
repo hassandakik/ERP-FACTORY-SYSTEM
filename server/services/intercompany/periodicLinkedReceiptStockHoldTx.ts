@@ -84,9 +84,9 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
     throw blocked("The receiving location or hold date is invalid.");
   const stock: PeriodicHoldStock[] = [];
   for (const item of proof.plan) {
-    if (money(item.before.quantity).lt(0)) {
-      throw blocked("A pre-existing shortage at the receiving shop must be reconciled before changing this offload.");
-    }
+    // A reviewed receipt reversal may create a negative on-hand balance.
+    // reverseInventoryByExactValue records only the incremental shortage in
+    // inventory_negative_layers and preserves the stock-cost memory.
     if (proof.evidenceVersion === "linked-receipt-stock-v1") {
       // Standard linked receipts had no dated value row. Add their verified
       // original evidence exactly once so the historical reader can replay
