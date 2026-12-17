@@ -1,3 +1,4 @@
+import { registerFxAgentWalletFundingRoutes } from "./fxAgentWalletFundingRoutes";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../../db";
@@ -17,6 +18,7 @@ import { registerFxAgentWalletListAndCreateRoutes } from "./registerFxAgentWalle
 
 export function registerFactoryFxAgentWalletRoutes(app: Express) {
   registerFxAgentWalletListAndCreateRoutes(app);
+  registerFxAgentWalletFundingRoutes(app);
   // An unused wallet is just a snapshot. If the USD ledger changed after
   // activation, explicitly restart its baseline rather than mislabeling the
   // difference as EUR or silently ignoring posted vouchers.

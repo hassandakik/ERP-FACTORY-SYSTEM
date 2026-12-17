@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.14.7",
+    "version": "3.15.2",
     "date": "2026-12-17",
     "changes": [
       "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
@@ -10,6 +10,16 @@
       "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
       "Fix the AI assistant's confirmed stock transfer, which the security check refused."
     ]
+  },
+  {
+    "version": "3.15.1",
+    "date": "2026-12-17",
+    "changes": ["Synchronize the database schema manifest with the EUR wallet funding migration."]
+  },
+  {
+    "version": "3.15.0",
+    "date": "2026-12-17",
+    "changes": ["Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."]
   },
   {
     "version": "3.14.6",
