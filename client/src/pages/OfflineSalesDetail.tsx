@@ -31,6 +31,34 @@ const locationScope = (url: URL) =>
     ? ` · locations ${url.searchParams.get("locationIds")}`
     : " · authorized locations";
 
+const DETAIL_QUERY_KEYS = new Set([
+  "startDate",
+  "endDate",
+  "locationIds",
+  "stockGroupIds",
+  "search",
+  "stockInPage",
+  "stockOutPage",
+  "limit",
+]);
+const isoDate = (value: string | null): value is string => value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const positiveInt = (value: string | null, max = Infinity) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 1 && number <= max;
+};
+
+/** The saved capture's date range and page size, or null when its query is not an exact detail page. */
+function detailScope(url: URL): { start: string; end: string; limit: number } | null {
+  const params = url.searchParams;
+  if ([...params.keys()].some((key) => !DETAIL_QUERY_KEYS.has(key))) return null;
+  const start = params.get("startDate"),
+    end = params.get("endDate");
+  if (!isoDate(start) || !isoDate(end) || start > end) return null;
+  const pagesValid = ["stockInPage", "stockOutPage"].every((key) => positiveInt(params.get(key)));
+  if (!positiveInt(params.get("limit"), 100) || !pagesValid) return null;
+  return { start, end, limit: Number(params.get("limit")) };
+}
+
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
     if (!isCurrentDefaultRead(read, now)) return null;
@@ -45,35 +73,9 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
     if (savedPage.pathname !== requestedPage.pathname || savedPage.search !== requestedPage.search) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.pathname !== API.reports.stockInSalesDetail.path || url.searchParams.has("exportAll")) return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "locationIds",
-      "stockGroupIds",
-      "search",
-      "stockInPage",
-      "stockOutPage",
-      "limit",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const start = url.searchParams.get("startDate") || "",
-      end = url.searchParams.get("endDate") || "";
-    const limit = Number(url.searchParams.get("limit")),
-      inPage = Number(url.searchParams.get("stockInPage")),
-      outPage = Number(url.searchParams.get("stockOutPage"));
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(start) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(end) ||
-      start > end ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(inPage) ||
-      inPage < 1 ||
-      !Number.isInteger(outPage) ||
-      outPage < 1
-    )
-      return null;
+    const scope = detailScope(url);
+    if (!scope) return null;
+    const { start, end, limit } = scope;
     const value = JSON.parse(read.body) as { stockIn?: SavedSection; stockOut?: SavedSection; revision?: unknown };
     const stockIn = value.stockIn;
     const stockOut = value.stockOut;

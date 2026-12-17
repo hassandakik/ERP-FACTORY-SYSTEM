@@ -16,11 +16,6 @@ export interface SavedStockQueryRead {
   variants?: unknown;
 }
 
-/** True unless the saved page read carries an empty variant list (exact, unfiltered capture). */
-export function savedReadHasVariants(read: SavedStockQueryRead): boolean {
-  return !Array.isArray(read.variants) || read.variants.length > 0;
-}
-
 export function isOfflineStockQueryRoute(path: string, search: string): boolean {
   return path === "/stock-query" || (path === "/stock" && new URLSearchParams(search).get("tab") === "query");
 }

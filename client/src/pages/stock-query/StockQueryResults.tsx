@@ -1,4 +1,3 @@
-// Extracted from ./StockQuery.tsx
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
@@ -6,7 +5,7 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activationProps } from "@/lib/keyboardActivation";
 import { Package } from "lucide-react";
-import type { StockQueryItem } from "./stock-query/savedStockQuery";
+import type { StockQueryItem } from "./savedStockQuery";
 
 /** Same results presentation online and in the unlocked read-only workspace. */
 export function StockQueryResults({

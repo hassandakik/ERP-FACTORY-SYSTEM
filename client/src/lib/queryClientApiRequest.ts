@@ -7,7 +7,7 @@ import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFla
 import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
-import { coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
+import { COLD_START_READ_ONLY_CODE, coldStartReadOnlyResponse, offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -23,14 +23,21 @@ import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 /** Session writes that stay allowed while an offline cold start is read-only. */
 const SIGN_IN_WRITES: readonly string[] = [OFFLINE_API.auth.login, OFFLINE_API.auth.logout, OFFLINE_API.auth.csrfToken];
 
-/** True for a data-changing request while an offline cold start is read-only, except sign-in writes. */
-function coldStartRefusesWrite(changing: boolean, url: string) {
-  return (
-    (SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) &&
-    changing &&
-    offlineWritesBlocked() &&
-    !SIGN_IN_WRITES.includes(url)
-  );
+/**
+ * Refuses a data-changing request while an offline cold start is read-only,
+ * except sign-in writes, with the same 423 response a server refusal gives.
+ */
+async function refuseColdStartWrite(changing: boolean, url: string) {
+  if (
+    !(SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) ||
+    !changing ||
+    !offlineWritesBlocked() ||
+    SIGN_IN_WRITES.includes(url)
+  )
+    return;
+  await throwIfResNotOk(coldStartReadOnlyResponse());
+  // throwIfResNotOk always rejects a 423; never let the write continue.
+  throw offlineError(COLD_START_READ_ONLY_CODE);
 }
 
 export async function apiRequest(
@@ -42,25 +49,12 @@ export async function apiRequest(
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
-  if (coldStartRefusesWrite(changing, url)) {
-    const refusal = coldStartReadOnlyResponse();
-    await throwIfResNotOk(refusal);
-    return refusal;
-  }
+  await refuseColdStartWrite(changing, url);
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
   if (((OFFLINE_MODE_ENABLED && changing) || posCashCapture) && isKnownOffline()) {
     assertOfflineCaptureAllowed(posCashCapture, data);
-    // Never convert a transport retry into a new offline transaction. Pin
-    // identity before loading the module, even on a very slow connection.
-    if (_isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");
-    const user = queryClient.getQueryData([API.auth.me.path]);
-    const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
-    assertCompanyMutationSnapshot(actionScope);
-    if (!actionScope || queryClient.getQueryData([API.auth.me.path]) !== user) {
-      throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
-    }
-    return captureOfflineWriteForSignedInUser(user, method, url, data);
+    return captureOfflineWrite(actionScope, method, url, data, _isRetry);
   }
   if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_API.voucherWithEntries) {
     return submitConnectedVoucher(actionScope, data);
@@ -102,6 +96,25 @@ export async function apiRequest(
     }
     throw error;
   }
+}
+
+async function captureOfflineWrite(
+  actionScope: ReturnType<typeof captureCompanyMutationSnapshot>,
+  method: string,
+  url: string,
+  data: unknown,
+  isRetry: boolean
+) {
+  // Never convert a transport retry into a new offline transaction. Pin
+  // identity before loading the module, even on a very slow connection.
+  if (isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");
+  const user = queryClient.getQueryData([API.auth.me.path]);
+  const { captureOfflineWriteForSignedInUser } = await import("./offline/browserCapture");
+  assertCompanyMutationSnapshot(actionScope);
+  if (!actionScope || queryClient.getQueryData([API.auth.me.path]) !== user) {
+    throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
+  }
+  return captureOfflineWriteForSignedInUser(user, method, url, data);
 }
 
 async function submitConnectedVoucher(actionScope: ReturnType<typeof captureCompanyMutationSnapshot>, data: unknown) {

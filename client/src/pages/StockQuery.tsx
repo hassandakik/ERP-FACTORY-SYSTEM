@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
-import { StockQueryResults } from "./StockQueryResults";
+import { StockQueryResults } from "./stock-query/StockQueryResults";
 import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";

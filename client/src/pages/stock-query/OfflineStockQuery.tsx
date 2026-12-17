@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
-import { StockQueryResults } from "@/pages/StockQueryResults";
+import { StockQueryResults } from "./StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
 import { formatDateTime } from "@/lib/format";
 
