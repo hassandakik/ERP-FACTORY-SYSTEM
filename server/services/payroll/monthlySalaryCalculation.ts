@@ -47,15 +47,24 @@ export type MonthlyPayrollCalculationHold = {
     | "APPROVED_ZMW_RATE_UNAVAILABLE";
 };
 
+export type MonthlyPayrollCalculationSkipped = {
+  employeeId: number;
+  employeeCode: string;
+  employeeName: string;
+  reason: "NO_SALARY_CONFIGURED";
+};
+
 export type MonthlyPayrollCalculation = {
   companyId: number;
   payrollMonth: string;
   payrollDate: string;
   rows: MonthlyPayrollCalculationRow[];
   held: MonthlyPayrollCalculationHold[];
+  skipped: MonthlyPayrollCalculationSkipped[];
   totalEmployees: number;
   calculatedEmployees: number;
   heldEmployees: number;
+  skippedEmployees: number;
   totalBaseSalary: string;
   totalNetPay: string;
   currency: "USD";
@@ -126,6 +135,7 @@ export function calculateMonthlySalaryRows(input: {
   const groups = input.activeGroupsByEmployee ?? new Map<number, string[]>();
   const rows: MonthlyPayrollCalculationRow[] = [];
   const held: MonthlyPayrollCalculationHold[] = [];
+  const skipped: MonthlyPayrollCalculationSkipped[] = [];
 
   for (const employee of employeeRows) {
     if (employee.companyId !== companyId || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) continue;
@@ -143,7 +153,20 @@ export function calculateMonthlySalaryRows(input: {
 
     if (employee.monthlySalaryZmw != null) {
       const native = parseMoneyInput(employee.monthlySalaryZmw);
-      if (!native || native.lte(0)) {
+      if (!native) {
+        held.push(hold(employee, "INVALID_NATIVE_SALARY"));
+        continue;
+      }
+      if (native.eq(0)) {
+        skipped.push({
+          employeeId: employee.id,
+          employeeCode: employee.code,
+          employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+          reason: "NO_SALARY_CONFIGURED",
+        });
+        continue;
+      }
+      if (native.lt(0)) {
         held.push(hold(employee, "INVALID_NATIVE_SALARY"));
         continue;
       }
@@ -172,9 +195,31 @@ export function calculateMonthlySalaryRows(input: {
       continue;
     }
 
+    if (employee.monthlySalary == null || employee.monthlySalary.trim() === "") {
+      skipped.push({
+        employeeId: employee.id,
+        employeeCode: employee.code,
+        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+        reason: "NO_SALARY_CONFIGURED",
+      });
+      continue;
+    }
     const salary = parseMoneyInput(employee.monthlySalary);
-    if (!salary || salary.lte(0)) {
-      held.push(hold(employee, "MISSING_OR_INVALID_SALARY"));
+    if (!salary) {
+      held.push(hold(employee, "INVALID_SALARY"));
+      continue;
+    }
+    if (salary.eq(0)) {
+      skipped.push({
+        employeeId: employee.id,
+        employeeCode: employee.code,
+        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+        reason: "NO_SALARY_CONFIGURED",
+      });
+      continue;
+    }
+    if (salary.lt(0)) {
+      held.push(hold(employee, "INVALID_SALARY"));
       continue;
     }
     rows.push(
@@ -194,12 +239,14 @@ export function calculateMonthlySalaryRows(input: {
     payrollDate,
     rows,
     held,
+    skipped,
     totalEmployees: employeeRows.filter(
       (employee) =>
         employee.companyId === companyId && employee.employeeType === "Employee" && employee.active && !employee.deletedAt && employee.joinDate <= payrollDate
     ).length,
     calculatedEmployees: rows.length,
     heldEmployees: held.length,
+    skippedEmployees: skipped.length,
     totalBaseSalary: moneyString(total),
     totalNetPay: moneyString(total),
     currency: "USD",
