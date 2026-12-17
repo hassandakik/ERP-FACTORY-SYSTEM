@@ -1,5 +1,6 @@
 import { searchAny } from "@shared/searchNormalization";
 import { focusScopedTestId } from "@/lib/scopedFocus";
+import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 
 function focusAndSelect(testId: string, anchor?: Element | null) {
@@ -26,6 +27,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
     setTransferInventorySource,
     transferFields,
   } = model;
+  const afterBlur = useUnmountSafeTimeout();
 
   return (
     <div className="w-28 sm:w-40 border-e h-9 sm:h-10">
@@ -51,7 +53,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
         }}
         onBlur={() => {
           const focusId = transferFocusIdRef.current;
-          setTimeout(() => {
+          afterBlur(() => {
             if (transferFocusIdRef.current === focusId) {
               setActiveTransferRow(null);
               setActiveFieldType(null);

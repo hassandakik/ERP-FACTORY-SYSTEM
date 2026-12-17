@@ -1,10 +1,12 @@
 import { focusScopedTestId } from "@/lib/scopedFocus";
+import { useUnmountSafeTimeout } from "@/hooks/use-unmount-safe-timeout";
 import type { StockTransferFormModel } from "./useStockTransferFormModel";
 
 const focusInput = (id: string) => focusScopedTestId(id, { select: true, delay: 50 });
 
 export function StockTransferDesktopItemCell({ model, index }: { model: StockTransferFormModel; index: number }) {
   const m = model;
+  const afterBlur = useUnmountSafeTimeout();
   const entry = m.transferEntries[index];
 
   const chooseHighlightedItem = () => {
@@ -73,7 +75,7 @@ export function StockTransferDesktopItemCell({ model, index }: { model: StockTra
         }}
         onBlur={() => {
           const focusId = m.transferFocusIdRef.current;
-          setTimeout(() => {
+          afterBlur(() => {
             if (m.transferFocusIdRef.current === focusId) {
               m.setActiveTransferRow(null);
               m.setActiveFieldType(null);
