@@ -9,6 +9,16 @@ import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { API } from "@/lib/api/endpoints";
 
+type TransferEntry = StockTransferFormData["entries"][number];
+
+/** The fields of one form line that the offline stock transfer submission sends. */
+const transferItem = ({ stockItemId, sourceLocationId, quantity, rate }: TransferEntry) => ({
+  stockItemId,
+  sourceLocationId,
+  quantity,
+  rate,
+});
+
 export function useStockTransferFormMutations({
   hydratedVoucherIdRef,
   lastKnownTransferIdRef,
@@ -195,12 +205,7 @@ export function useStockTransferFormMutations({
           notes: data.notes || "",
           optional: data.optional,
           allowNegativeInventory: false,
-          items: validEntries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
-            stockItemId,
-            sourceLocationId,
-            quantity,
-            rate,
-          })),
+          items: validEntries.map(transferItem),
         });
         return result.json();
       }

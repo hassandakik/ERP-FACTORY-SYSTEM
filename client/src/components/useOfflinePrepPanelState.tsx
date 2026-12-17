@@ -28,6 +28,9 @@ import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStoc
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
+/** The verified read scope a completed preparation has just established. */
+const verifiedScope = () => defined(getVerifiedOfflineReadScope(), "verified offline read scope");
+
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
   const language = useOptionalApplicationLanguage();
@@ -128,26 +131,11 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
-        await prepareSelectedDaybookPages(
-          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
-          controller.signal
-        );
-        await prepareSelectedInventoryPages(
-          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
-          controller.signal
-        );
-        await prepareSelectedStockItemPages(
-          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
-          controller.signal
-        );
-        await prepareSelectedSalesDetailPages(
-          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
-          controller.signal
-        );
-        await prepareSelectedSingleCaptures(
-          defined(getVerifiedOfflineReadScope(), "verified offline read scope"),
-          controller.signal
-        );
+        await prepareSelectedDaybookPages(verifiedScope(), controller.signal);
+        await prepareSelectedInventoryPages(verifiedScope(), controller.signal);
+        await prepareSelectedStockItemPages(verifiedScope(), controller.signal);
+        await prepareSelectedSalesDetailPages(verifiedScope(), controller.signal);
+        await prepareSelectedSingleCaptures(verifiedScope(), controller.signal);
         if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {

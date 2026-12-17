@@ -24,6 +24,12 @@ const validRow = (value: unknown): value is Row =>
   finite((value as Row).quantity) &&
   finite((value as Row).totalValue);
 
+/** The saved capture's location filter, or the user's authorized locations when it has none. */
+const locationScope = (url: URL) =>
+  url.searchParams.get("locationIds")
+    ? ` · locations ${url.searchParams.get("locationIds")}`
+    : " · authorized locations";
+
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
     if (!read.page || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
@@ -84,7 +90,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       return null;
     return {
       cachedAt: read.cachedAt,
-      scope: `${start} to ${end}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}`,
+      scope: `${start} to ${end}${locationScope(url)}`,
       stockIn: inRows,
       stockOut: outRows,
       pages: `Stock in page ${String(stockIn.page)} of ${String(stockIn.totalPages)}; sales page ${String(stockOut.page)} of ${String(stockOut.totalPages)}`,

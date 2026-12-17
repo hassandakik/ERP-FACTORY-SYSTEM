@@ -151,6 +151,27 @@ async function runJournalQueries(
 type JournalFeedResult = Awaited<ReturnType<typeof runJournalQueries>>;
 type JournalPage = Extract<JournalFeedResult, { vouchers: unknown }>;
 
+// A PO import already has a posted purchase voucher. Identify it via its
+// actual company-scoped PO link, rather than inventing another transaction.
+const importedPo = `v.voucher_type IN ('Purchase', 'PurchaseOrder') AND EXISTS (
+    SELECT 1 FROM purchase_orders po
+    WHERE po.voucher_id = v.id AND po.company_id = v.company_id AND po.container_id IS NOT NULL
+  )`;
+
+// An offload row's USD total is the value of its offloaded items.
+const offloadTotalAmount = `COALESCE((
+    SELECT SUM(coi.total_value) FROM container_offload_items coi
+    WHERE coi.offload_id = co.id
+  ), 0)`;
+
+// Internal Supplier Partner operational reversals are not user-facing
+// Daybook transactions (the normal /api/daybook feed also excludes these).
+const SUPPLIER_PARTNER_ROUTINE_EXCLUSIONS = [
+  "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
+  "v.voucher_number NOT LIKE 'SP-STOCK-%'",
+  "v.voucher_number NOT LIKE 'SP-OPNSTK-%'",
+];
+
 /** Without a facet the feed returns one journal page; with one, a page of values. */
 export async function getGlobalDaybookFeed(
   input: Omit<JournalInput, "facet"> & { facet?: undefined }
@@ -180,19 +201,6 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
     "(effective.state = 'active' OR effective.hold)",
     "NOT EXISTS (SELECT 1 FROM container_offloads existing WHERE existing.container_id = c.id)",
   ];
-  // A PO import already has a posted purchase voucher. Identify it via its
-  // actual company-scoped PO link, rather than inventing another transaction.
-  const importedPo = `v.voucher_type IN ('Purchase', 'PurchaseOrder') AND EXISTS (
-    SELECT 1 FROM purchase_orders po
-    WHERE po.voucher_id = v.id AND po.company_id = v.company_id AND po.container_id IS NOT NULL
-  )`;
-
-  // An offload row's USD total is the value of its offloaded items.
-  const offloadTotalAmount = `COALESCE((
-    SELECT SUM(coi.total_value) FROM container_offload_items coi
-    WHERE coi.offload_id = co.id
-  ), 0)`;
-
   if (startDate) {
     const placeholder = bind(startDate);
     voucherWhere.push(`v.voucher_date >= ${placeholder}::date`);
@@ -275,13 +283,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
     )`);
   }
 
-  // Internal Supplier Partner operational reversals are not user-facing
-  // Daybook transactions (the normal /api/daybook feed also excludes these).
-  voucherWhere.push(
-    "v.voucher_number NOT LIKE 'SP-OTW-REV-%'",
-    "v.voucher_number NOT LIKE 'SP-STOCK-%'",
-    "v.voucher_number NOT LIKE 'SP-OPNSTK-%'"
-  );
+  voucherWhere.push(...SUPPLIER_PARTNER_ROUTINE_EXCLUSIONS);
 
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
   const cte = buildCte({

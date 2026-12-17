@@ -16,12 +16,12 @@ test("supplier reference uses the system quote independently of the posted debit
     baseCreditAmount: "0",
   });
   assert.equal(usdAmount, 14959.87);
-  const row = paymentDisplay("PV", currency, usdAmount, new Map([["EUR", 1.1555]]), format, formatUsdRate);
+  const row = paymentDisplay("PV", currency, usdAmount, new Map([["EUR", 1.1555]]), { format, formatUsdRate });
   assert.equal(row.ref, "PV (USD 14,959.87 · System rate $1.1555/EUR)");
   assert.equal(row.amount, "14,959.87");
   assert.equal(row.filterRef, "PV");
   assert.match(
-    paymentDisplay("PV", currency, usdAmount, new Map(), format, formatUsdRate).ref,
+    paymentDisplay("PV", currency, usdAmount, new Map(), { format, formatUsdRate }).ref,
     /System rate unavailable/
   );
 });
@@ -35,6 +35,6 @@ test("legacy foreign vouchers follow ledger conversion and exclude unknown rates
 
 test("line currency wins over voucher header and USD references stay plain", () => {
   const line = voucherValue({ ...eur, transactionCurrency: "USD", baseDebitAmount: "100", baseCreditAmount: "0" });
-  assert.equal(paymentDisplay("PV", line.currency, line.usdAmount, new Map(), format, formatUsdRate).ref, "PV");
+  assert.equal(paymentDisplay("PV", line.currency, line.usdAmount, new Map(), { format, formatUsdRate }).ref, "PV");
   assert.equal(voucherValue({ currency: "USD", debitAmount: "100" }).usdAmount, 100);
 });

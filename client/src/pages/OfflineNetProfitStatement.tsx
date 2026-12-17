@@ -20,6 +20,36 @@ function number(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+/** The saved canonical USD statement for this company, or null when the read is not one. */
+function parseStatement(read: SavedStockQueryRead, companyId: number): Statement | null {
+  try {
+    const url = new URL(read.label, "https://offline.invalid");
+    if (url.pathname !== API.reports.netProfitStatement.path) return null;
+    const value = JSON.parse(read.body) as Row;
+    if (
+      value.basisVersion !== "net-profit-statement-canonical-v1" ||
+      value.companyId !== companyId ||
+      value.currency !== "USD" ||
+      typeof value.capturedAt !== "string" ||
+      !isRow(value.leftPane) ||
+      !isRow(value.rightPane)
+    )
+      return null;
+    const statement: Statement = {
+      companyId,
+      currency: "USD",
+      startDate: optionalDate(value.startDate),
+      endDate: optionalDate(value.endDate),
+      capturedAt: value.capturedAt,
+      leftPane: value.leftPane,
+      rightPane: value.rightPane,
+    };
+    return statement;
+  } catch {
+    return null;
+  }
+}
+
 export function OfflineNetProfitStatement({
   companyId,
   reads,
@@ -31,34 +61,7 @@ export function OfflineNetProfitStatement({
 }) {
   const saved = reads
     .filter((read) => read.expiresAt > now)
-    .map((read) => {
-      try {
-        const url = new URL(read.label, "https://offline.invalid");
-        if (url.pathname !== API.reports.netProfitStatement.path) return null;
-        const value = JSON.parse(read.body) as Row;
-        if (
-          value.basisVersion !== "net-profit-statement-canonical-v1" ||
-          value.companyId !== companyId ||
-          value.currency !== "USD" ||
-          typeof value.capturedAt !== "string" ||
-          !isRow(value.leftPane) ||
-          !isRow(value.rightPane)
-        )
-          return null;
-        const statement: Statement = {
-          companyId,
-          currency: "USD",
-          startDate: optionalDate(value.startDate),
-          endDate: optionalDate(value.endDate),
-          capturedAt: value.capturedAt,
-          leftPane: value.leftPane,
-          rightPane: value.rightPane,
-        };
-        return statement;
-      } catch {
-        return null;
-      }
-    })
+    .map((read) => parseStatement(read, companyId))
     .filter((value): value is Statement => value !== null)
     .sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))[0];
 

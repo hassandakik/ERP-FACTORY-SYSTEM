@@ -39,6 +39,132 @@ function validIds(value: string | null) {
   return value === null || (/^[1-9]\d*(?:,[1-9]\d*)*$/.test(value) && value.split(",").length <= 100);
 }
 
+const ALLOWED_QUERY_KEYS = new Set([
+  "startDate",
+  "endDate",
+  "grouping",
+  "mergeView",
+  "profitFilter",
+  "search",
+  "locationIds",
+  "stockGroupIds",
+]);
+const TOTAL_KEYS = [
+  "itemCount",
+  "totalQty",
+  "totalSales",
+  "totalCost",
+  "totalConfiguredCost",
+  "costProfit",
+  "configuredProfit",
+];
+type ExactQuery = {
+  startDate: string;
+  endDate: string;
+  grouping: string;
+  mergeView: string | null;
+  profitFilter: string | null;
+};
+
+/** True when grouping, merge view and profit filter are each one of the report's own choices. */
+function choicesValid(grouping: string | null, mergeView: string | null, profitFilter: string | null) {
+  return (
+    ["daily", "monthly", "yearly"].includes(grouping ?? "") &&
+    ["true", "false"].includes(mergeView ?? "") &&
+    ["all", "positive", "negative"].includes(profitFilter ?? "")
+  );
+}
+
+/** True when the location, stock-group and search filters are single, bounded values. */
+function filterParamsValid(params: URLSearchParams) {
+  return !(
+    !validIds(params.get("locationIds")) ||
+    !validIds(params.get("stockGroupIds")) ||
+    params.getAll("locationIds").length > 1 ||
+    params.getAll("stockGroupIds").length > 1 ||
+    params.getAll("search").length > 1 ||
+    (params.get("search")?.length ?? 0) > 100
+  );
+}
+
+/** The saved request's exact filter set, or null when it is not one the offline page can show. */
+function exactQuery(params: URLSearchParams): ExactQuery | null {
+  if ([...params.keys()].some((key) => !ALLOWED_QUERY_KEYS.has(key))) return null;
+  const startDate = exactOne(params, "startDate");
+  const endDate = exactOne(params, "endDate");
+  const grouping = exactOne(params, "grouping");
+  const mergeView = exactOne(params, "mergeView");
+  const profitFilter = exactOne(params, "profitFilter");
+  if (
+    !startDate ||
+    !endDate ||
+    !grouping ||
+    !datePattern.test(startDate) ||
+    !datePattern.test(endDate) ||
+    startDate > endDate ||
+    !choicesValid(grouping, mergeView, profitFilter) ||
+    !filterParamsValid(params)
+  )
+    return null;
+  return { startDate, endDate, grouping, mergeView, profitFilter };
+}
+
+/** True when the prepared capture's location and stock-group scope equals the request's. */
+function scopeIdsMatch(scope: Record<string, unknown>, params: URLSearchParams) {
+  const ids = (key: string) => params.get(key)?.split(",").map(Number) ?? [];
+  return (
+    JSON.stringify(scope.locationIds) === JSON.stringify(ids("locationIds")) &&
+    JSON.stringify(scope.stockGroupIds) === JSON.stringify(ids("stockGroupIds"))
+  );
+}
+
+/** True when the prepared capture's recorded scope is exactly the requested filter set. */
+function scopeMatches(scope: Record<string, unknown> | null, params: URLSearchParams, query: ExactQuery) {
+  return (
+    !!scope &&
+    scope.startDate === query.startDate &&
+    scope.endDate === query.endDate &&
+    scope.grouping === query.grouping &&
+    scope.mergeView === (query.mergeView === "true") &&
+    scope.profitFilter === query.profitFilter &&
+    scope.search === (params.get("search") ?? "") &&
+    scopeIdsMatch(scope, params)
+  );
+}
+
+/** True when a prepared offline capture is this company's complete exact summary for the request. */
+function preparedCaptureMatches(
+  value: Record<string, unknown>,
+  params: URLSearchParams,
+  query: ExactQuery,
+  companyId: number
+) {
+  return (
+    value.basisVersion === "sales-summary-exact-v1" &&
+    value.companyId === companyId &&
+    value.complete === true &&
+    typeof value.capturedAt === "string" &&
+    Number.isFinite(Date.parse(value.capturedAt)) &&
+    scopeMatches(value.scope as Record<string, unknown> | null, params, query)
+  );
+}
+
+const groupKeyPattern = (grouping: string) =>
+  grouping === "daily" ? /^\d{4}-\d{2}-\d{2}$/ : grouping === "monthly" ? /^\d{4}-\d{2}$/ : /^\d{4}$/;
+
+/** True when every saved group row has the period key and numeric totals the table shows. */
+function groupsValid(groups: Array<Record<string, unknown>>, keyPattern: RegExp) {
+  return groups.every(
+    (row) =>
+      typeof row.dateKey === "string" &&
+      keyPattern.test(row.dateKey) &&
+      typeof row.displayDate === "string" &&
+      [row.totalSales, row.totalCost, row.costProfit, row.itemCount, row.totalQty].every(finite) &&
+      typeof row.isCreditSale === "boolean" &&
+      typeof row.hasMixedSales === "boolean"
+  );
+}
+
 function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): Saved | null {
   if (
     read.page !== "/sales-report" ||
@@ -57,95 +183,21 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
       url.hash
     )
       return null;
-    const allowed = new Set([
-      "startDate",
-      "endDate",
-      "grouping",
-      "mergeView",
-      "profitFilter",
-      "search",
-      "locationIds",
-      "stockGroupIds",
-    ]);
-    if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
-    const startDate = exactOne(url.searchParams, "startDate");
-    const endDate = exactOne(url.searchParams, "endDate");
-    const grouping = exactOne(url.searchParams, "grouping");
-    const mergeView = exactOne(url.searchParams, "mergeView");
-    const profitFilter = exactOne(url.searchParams, "profitFilter");
-    if (
-      !startDate ||
-      !endDate ||
-      !grouping ||
-      !datePattern.test(startDate) ||
-      !datePattern.test(endDate) ||
-      startDate > endDate ||
-      !["daily", "monthly", "yearly"].includes(grouping ?? "") ||
-      !["true", "false"].includes(mergeView ?? "") ||
-      !["all", "positive", "negative"].includes(profitFilter ?? "") ||
-      !validIds(url.searchParams.get("locationIds")) ||
-      !validIds(url.searchParams.get("stockGroupIds")) ||
-      url.searchParams.getAll("locationIds").length > 1 ||
-      url.searchParams.getAll("stockGroupIds").length > 1 ||
-      url.searchParams.getAll("search").length > 1 ||
-      (url.searchParams.get("search")?.length ?? 0) > 100
-    )
-      return null;
+    const query = exactQuery(url.searchParams);
+    if (!query) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
-    if (prepared) {
-      const scope = value.scope as Record<string, unknown> | null;
-      const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
-      if (
-        value.basisVersion !== "sales-summary-exact-v1" ||
-        value.companyId !== companyId ||
-        value.complete !== true ||
-        typeof value.capturedAt !== "string" ||
-        !Number.isFinite(Date.parse(value.capturedAt)) ||
-        !scope ||
-        scope.startDate !== startDate ||
-        scope.endDate !== endDate ||
-        scope.grouping !== grouping ||
-        scope.mergeView !== (mergeView === "true") ||
-        scope.profitFilter !== profitFilter ||
-        scope.search !== (url.searchParams.get("search") ?? "") ||
-        JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) ||
-        JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds"))
-      )
-        return null;
-    }
+    if (prepared && !preparedCaptureMatches(value, url.searchParams, query, companyId)) return null;
     const totals = value.totals as Record<string, unknown> | null;
     if (!totals || !Array.isArray(value.groups) || value.groups.length > 10_000) return null;
-    const totalKeys = [
-      "itemCount",
-      "totalQty",
-      "totalSales",
-      "totalCost",
-      "totalConfiguredCost",
-      "costProfit",
-      "configuredProfit",
-    ];
-    if (!totalKeys.every((key) => finite(totals[key]))) return null;
-    const keyPattern =
-      grouping === "daily" ? /^\d{4}-\d{2}-\d{2}$/ : grouping === "monthly" ? /^\d{4}-\d{2}$/ : /^\d{4}$/;
+    if (!TOTAL_KEYS.every((key) => finite(totals[key]))) return null;
     const groups = value.groups as Array<Record<string, unknown>>;
-    if (
-      !groups.every(
-        (row) =>
-          typeof row.dateKey === "string" &&
-          keyPattern.test(row.dateKey) &&
-          typeof row.displayDate === "string" &&
-          [row.totalSales, row.totalCost, row.costProfit, row.itemCount, row.totalQty].every(finite) &&
-          typeof row.isCreditSale === "boolean" &&
-          typeof row.hasMixedSales === "boolean"
-      )
-    )
-      return null;
+    if (!groupsValid(groups, groupKeyPattern(query.grouping))) return null;
     return {
       groups: groups as Group[],
       totals: totals as Totals,
-      startDate,
-      endDate,
-      grouping,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      grouping: query.grouping,
       cachedAt: read.cachedAt,
     };
   } catch {

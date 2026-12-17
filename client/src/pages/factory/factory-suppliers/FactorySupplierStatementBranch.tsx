@@ -18,6 +18,13 @@ function formatUsdRate(rate: number, fractionDigits: number) {
   });
 }
 
+/** The local calendar day before `today`, as YYYY-MM-DD. */
+function previousIsoDate(today: string) {
+  const date = new Date(today);
+  date.setDate(date.getDate() - 1);
+  return toIsoLocalDate(date);
+}
+
 function typeBadge(type: string) {
   return (
     <Badge variant="outline" className="text-[11px] uppercase font-bold">
@@ -39,6 +46,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   const fxTransfers = model.statementData?.fxTransfers || [];
   const openingCommissions = model.statementData?.obCommissions || [];
   const allRows: StatementDisplayRow[] = [];
+  const formatters = { format: model.formatNum, formatUsdRate };
 
   for (const row of rows) {
     allRows.push({
@@ -61,14 +69,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       key: `p-${payment.id}`,
       date: payment.date,
       type: "payment",
-      ...paymentDisplay(
-        `Payment #${payment.id}`,
-        payment.currencyCode,
-        Number(payment.amountUsd),
-        rates,
-        model.formatNum,
-        formatUsdRate
-      ),
+      ...paymentDisplay(`Payment #${payment.id}`, payment.currencyCode, Number(payment.amountUsd), rates, formatters),
       detail: payment.notes || undefined,
       amountVal: parseFloat(payment.amountUsd),
       rowCc: "USD",
@@ -83,7 +84,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
       key: `vp-${payment.id}`,
       date: payment.voucherDate,
       type: "payment",
-      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, model.formatNum, formatUsdRate),
+      ...paymentDisplay(payment.voucherNumber, currency, usdAmount, rates, formatters),
       detail: payment.description || undefined,
       amountVal: payment.optional ? 0 : (usdAmount ?? 0),
       rowCc: "USD",
@@ -147,11 +148,7 @@ export function FactorySupplierStatementBranch({ model }: { model: SuppliersMode
   const totalPurchases = allRows.filter((row) => row.type === "purchase").reduce((sum, row) => sum + row.amountVal, 0);
   const totalPayments = allRows.filter((row) => row.type === "payment").reduce((sum, row) => sum + row.amountVal, 0);
   const purchaseCount = allRows.filter((row) => row.type === "purchase").length;
-  const yesterday = (() => {
-    const date = new Date(model.today);
-    date.setDate(date.getDate() - 1);
-    return toIsoLocalDate(date);
-  })();
+  const yesterday = previousIsoDate(model.today);
   const filteredRows = allRows
     .filter((row) => {
       if (model.statDateFilter === "all") return true;

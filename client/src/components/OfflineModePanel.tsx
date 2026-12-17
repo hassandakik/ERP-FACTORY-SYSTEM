@@ -49,6 +49,19 @@ function currentRole(): string {
   return String(me?.currentRole ?? me?.role ?? "");
 }
 
+/** Downloads the exported browser entries as a dated JSON file. */
+function saveExportFile(rows: unknown[]) {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function OfflineModePanel() {
   const { isOnline, refreshCounts } = useConnectivity();
   const language = useOptionalApplicationLanguage();
@@ -158,32 +171,28 @@ export function OfflineModePanel() {
     const key = `offlineMode.code.${code}` as ApplicationTranslationKey;
     return key in applicationEnglishTranslations
       ? t(key)
-      : record.state === "needs_review" ? browserText("review")
-      : record.state === "conflict" || record.state === "rejected"
-        ? t("offlineMode.code.unknown")
-        : null;
+      : record.state === "needs_review"
+        ? browserText("review")
+        : record.state === "conflict" || record.state === "rejected"
+          ? t("offlineMode.code.unknown")
+          : null;
   };
 
   const download = async () => {
     if (!actor) return;
     const generation = verificationVersion;
     const vault = unlockedVault;
-    const valid = () => generation === verificationVersion && vault === unlockedVault &&
-      isSameOfflineReadActor(currentActor(), actor) && isVerifiedOfflineReadVaultUnlocked(actor);
+    const valid = () =>
+      generation === verificationVersion &&
+      vault === unlockedVault &&
+      isSameOfflineReadActor(currentActor(), actor) &&
+      isVerifiedOfflineReadVaultUnlocked(actor);
     if (!valid()) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
     if (!(await confirmAction({ title: browserText("export") }))) return;
     const rows = await exportUnsyncedBrowserOperations(actor);
     if (!valid()) throw offlineError("OFFLINE_SCOPE_MISMATCH");
     for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveExportFile(rows);
   };
 
   return (
