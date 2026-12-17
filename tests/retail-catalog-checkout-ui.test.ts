@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCheckout } from "../client/public/catalog/catalog-checkout.mjs";
 
 const html = readFileSync(new URL("../client/public/catalog/index.html", import.meta.url), "utf8");
-const item = { variant: 1, name: "Top", color: "Black", size: "L", available: true };
+const item = { variant: 1, name: "Top", color: "Black", size: "L", available: true, availableQuantity: 3 };
 
 describe("catalog cart and customer checkout", () => {
   let dom: JSDOM;
@@ -59,7 +59,9 @@ describe("catalog cart and customer checkout", () => {
     expect(find("address-label").hidden).toBe(false);
     expect((form.elements.namedItem("address") as HTMLTextAreaElement).required).toBe(true);
     checkout.update([{ ...item, available: false }], true);
-    expect(find("cart-items").textContent).toContain("currently unavailable");
+    // The selection stays in the cart, capped by live stock (0 now), and blocks ordering.
+    expect(find("cart-items").textContent).toContain("0 available (reduce quantity)");
+    expect(find("checkout-status").textContent).toContain("Stock has changed");
     expect(find<HTMLButtonElement>("place-order").disabled).toBe(true);
   });
 
