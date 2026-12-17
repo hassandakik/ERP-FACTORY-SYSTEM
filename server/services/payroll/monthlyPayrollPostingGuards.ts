@@ -74,12 +74,12 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       }
     } else if (skippedEmployee) {
       const native = employee.monthlySalaryZmw == null ? null : parseMoneyInput(employee.monthlySalaryZmw);
-      const monthly = employee.monthlySalary == null || employee.monthlySalary.trim() === ""
-        ? null
-        : parseMoneyInput(employee.monthlySalary);
+      const monthlyRaw = employee.monthlySalary;
+      const monthly = monthlyRaw == null || monthlyRaw.trim() === "" ? null : parseMoneyInput(monthlyRaw);
+      const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
       const stillUnpaid = employee.monthlySalaryZmw != null
         ? native != null && native.eq(0)
-        : monthly == null || monthly.eq(0);
+        : monthlyIsBlank || (monthly != null && monthly.eq(0));
       if (!stillUnpaid) {
         throw new Error(`Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`);
       }
