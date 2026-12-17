@@ -72,6 +72,11 @@ How each business module and feature behaves today.
 | [online-retail-sack-lifecycle-phase9.md](online-retail-sack-lifecycle-phase9.md) | Sack profitability definitions and Excel exports |
 | [online-retail-sack-lifecycle-phase10.md](online-retail-sack-lifecycle-phase10.md) | Operator permissions and regression coverage |
 | [online-retail-sack-lifecycle-phase11.md](online-retail-sack-lifecycle-phase11.md) | Release verification, operator workflow and activation settings |
+| [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Online Retail guest checkout from the signed catalog link |
+| [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Online Retail staff WhatsApp order notifications |
+| [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Online Retail customer WhatsApp phone verification |
+| [online-retail-orders-phase5.md](online-retail-orders-phase5.md) | Online Retail staff order inbox |
+| [online-retail-orders-phase6.md](online-retail-orders-phase6.md) | Fulfilling approved online orders through POS sales |
 
 ## Accounting — [`accounting/`](accounting/)
 
@@ -135,6 +140,11 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [offline-drills/batch-4-payments-files.md](operations/offline-drills/batch-4-payments-files.md) | Staging drill script for batch 4 (payment edits and deletes, file renames and moves) |
 | [offline-drills/drill-record-template.md](operations/offline-drills/drill-record-template.md) | Template for the signed record of each staging drill |
 | [offline-drills/session-checks.md](operations/offline-drills/session-checks.md) | Checks run in every drill session: read-only laptops, old queues, operator buttons |
+| [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline saved pages: release settings and rollback |
+| [browser-offline-phase2-page-coverage.md](operations/browser-offline-phase2-page-coverage.md) | Browser offline page read coverage (Phase 2) |
+| [browser-offline-phase3-automatic-preparation.md](operations/browser-offline-phase3-automatic-preparation.md) | Browser offline automatic preparation and freshness (Phase 3) |
+| [browser-offline-phase5-transactions.md](operations/browser-offline-phase5-transactions.md) | Browser offline transactions while the connection is lost (Phase 5) |
+| [offline-phase2-route-matrix.md](offline-phase2-route-matrix.md) | The read-only routes prepared for the saved offline workspace |
 | [production-deployment-checklist.md](operations/production-deployment-checklist.md) | Pre-release checklist |
 | [program-1-incident-response-runbook.md](operations/program-1-incident-response-runbook.md) | Incident response |
 | [remote-support-phase-17-transport-resilience.md](operations/remote-support-phase-17-transport-resilience.md) | Remote-support Phase 17: binary transport with a conditional HTTP polling fallback |
