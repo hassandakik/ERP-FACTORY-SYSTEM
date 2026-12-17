@@ -541,3 +541,32 @@ The conversion verifier currently requires both a rent-specific source CFA amoun
 Owner attestation may be accepted as the source for the actual CFA obligation only if the implementation is explicitly revised to record the attestation type, attesting owner, timestamp, reason and supporting statement as evidence distinct from original documentary proof. The missing historical rate must remain null/unverified; the live conversion must not proceed while the required rate is missing. The owner may separately decide whether to authorize a controlled owner-attested rate exception, but no such exception has yet been approved.
 
 No production voucher, exchange-rate row, rental payment, contract, account or cash balance was changed during this investigation.
+
+
+## 23. Owner attestation of January 28 historical exchange rate
+
+Owner has now explicitly attested that the USD/CFA exchange rate actually used for the 2026-01-28 Depot 1 settlement was **570 CFA per USD**.
+
+This is an owner attestation, not a Jan 28 exchange_rates row or a documentary receipt. The ERP contains a separate company rate of 570 effective 2026-01-30 (exchange_rates.id=1, created 2026-01-30T10:02:11.654489Z). This later record corroborates that 570 was in use shortly after the payment, but it does not change the effective date of the Jan 28 owner attestation and must not be represented as a Jan 28 system record.
+
+Owner-attested January figures:
+- Voucher: PAYMENT-1769767729303, 2026-01-28.
+- Rent Depot debit: 3,947.00 USD.
+- Actual settlement obligation/amount confirmed by owner: 2,250,000 CFA.
+- Owner-attested rate: 570 CFA/USD.
+- Exact USD equivalent of CFA obligation: 2,250,000 / 570 = 3,947.368421... USD.
+- Original voucher amount rounded to whole USD: 3,947 USD.
+- Rounding residual defined as (book USD × rate) − settlement CFA: (3,947 × 570) − 2,250,000 = **−210 CFA**.
+- Absolute residual 210 CFA is within the half-dollar tolerance of 285 CFA at rate 570.
+- Contract coverage: February–April 2026.
+
+This matches the existing whole-USD rounding model used for April, July and October. The Jan 28 rate must be persisted as an explicitly typed owner-attested historical rate, with attesting owner, attestation timestamp, reason/source text, and a link to the original voucher/payment. Do not insert a fabricated Jan 28 row into `exchange_rates` or rewrite the existing Jan 30 rate. The preview must display the Jan 28 rate as owner-attested and Jan 30 rate as later corroboration.
+
+**Remaining implementation requirement:** update `verifyDepotHistoricalFx` and the batch schema so the January payment can pass only through a separately coded, auditable owner-attestation evidence path. The ordinary documentary path must continue to require same-day narration and rate. The owner-attested path must require the exact owner role, record the attestation metadata, retain the later Jan 30 rate only as corroboration, and enforce the same settlement/whole-dollar tolerance. Add regression tests proving:
+1. 2026-01-28 rate 570 passes only with owner attestation.
+2. The same request without owner attestation fails.
+3. Jan 30 rate is never silently treated as Jan 28 rate.
+4. Incorrect CFA amount or a rate outside the whole-dollar tolerance fails.
+5. The audit record identifies the source as OWNER_ATTESTATION, not documentary proof.
+
+No live conversion has been executed. No production exchange-rate row or voucher has been changed.
