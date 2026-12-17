@@ -132,16 +132,15 @@ const receiving = z
       (Number(value.transportFees) === 0 ? value.transportAccountId == null : value.transportAccountId != null)
   );
 
-const hasAsciiControlCharacter = (value: string) =>
-  [...value].some((character) => {
-    const code = character.charCodeAt(0);
-    return code <= 0x1f || code === 0x7f;
-  });
 const factoryReference = z
   .string()
   .min(1)
   .max(100)
-  .refine((value) => value.trim() === value && !hasAsciiControlCharacter(value));
+  .refine(
+    (value) =>
+      value.trim() === value &&
+      Array.from(value).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)
+  );
 const factoryScan = z.discriminatedUnion("scanType", [
   z.strictObject({
     scanType: z.literal("daily"),

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
 import { StockQueryResults } from "./StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
-import { formatDateTime } from "@/lib/format";
 
 /** Read-only Stock Query at its ordinary URL, with no live session or data requests. */
 export function OfflineStockQuery({
@@ -18,10 +17,9 @@ export function OfflineStockQuery({
 }) {
   const [page, setPage] = useState(1);
   const pages = reads
-    .flatMap((saved) => {
-      const read = parseSavedStockQuery(saved, now);
-      return read && read.search === query && read.headerFilters === "" && read.pageSize === 100 ? [read] : [];
-    })
+    .map((read) => parseSavedStockQuery(read, now))
+    .filter((read) => read !== null)
+    .filter((read) => read.search === query && read.headerFilters === "" && read.pageSize === 100)
     .sort((a, b) => b.cachedAt - a.cachedAt);
   const current = pages.find((read) => read.page === page);
 
@@ -35,7 +33,7 @@ export function OfflineStockQuery({
         <p role="status">Stock Query page {page} was not saved for this company and search. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
+          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (

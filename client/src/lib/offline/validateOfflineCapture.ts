@@ -1,4 +1,4 @@
-import type { Spec } from "./offlineSingleCaptureSpecs";
+import type { Spec } from "./offlineCaptureSpecs";
 
 export function assertCompleteCapture(value: unknown, spec: Spec, response: Response, companyId: number) {
   if (spec.shape === "combined") {

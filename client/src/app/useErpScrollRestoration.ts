@@ -1,7 +1,11 @@
 import { useActiveVisit } from "@/lib/workspace-visit";
 import { restoredBeforePaint } from "@/hooks/use-retained-scroll";
 import { useLayoutEffect } from "react";
-import { consumeErpScrollRestore, consumeWorkspaceScrollRegions } from "@/lib/erp-navigation-history";
+import {
+  consumeErpScrollRestore,
+  consumeWorkspaceScrollRegions,
+  currentVisitRegions,
+} from "@/lib/erp-navigation-history";
 import { followRestoredRows, restoreWorkspaceScroll } from "@/lib/workspace-scroll-snapshot";
 
 /** Restore after delayed shell/data mounts and virtual row materialization. */
@@ -9,16 +13,20 @@ export function useErpScrollRestoration(currentLocation: string): void {
   const entry = useActiveVisit();
   useLayoutEffect(() => {
     const top = consumeErpScrollRestore();
-    const saved = consumeWorkspaceScrollRegions();
+    const saved = consumeWorkspaceScrollRegions() ?? currentVisitRegions();
     const root = document.getElementById("main-content");
-    if (root && restoredBeforePaint(root, entry)) return followRestoredRows(root, saved ?? []);
+    const retained = root && restoredBeforePaint(root, entry);
+    if (retained && !saved) return;
+    // A retained tree may replace its table immediately after the layout
+    // effect. Recheck the saved regions until the rendered rows settle.
+    const stopFollowing = retained && saved ? followRestoredRows(root, saved) : undefined;
     const snapshots = saved ?? (top === null ? null : [{ key: "main", top, left: 0 }]);
     const deadline = performance.now() + 10000;
     let frame = 0;
     let timer = 0;
     let stopped = false;
     let stableSince = 0;
-    let focused = false;
+    let focused = Boolean(retained);
     const originalUrl = window.location.href;
 
     function stop() {
@@ -66,6 +74,9 @@ export function useErpScrollRestoration(currentLocation: string): void {
       window.addEventListener(event, stop, { capture: true, passive: true });
     }
     attempt();
-    return stop;
+    return () => {
+      stop();
+      stopFollowing?.();
+    };
   }, [currentLocation, entry]);
 }

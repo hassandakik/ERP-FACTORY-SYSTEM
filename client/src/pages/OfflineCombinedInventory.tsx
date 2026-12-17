@@ -1,11 +1,10 @@
-import { hasSavedReadVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime, formatNumber } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = {
-  stockItemId: number | null;
+  stockItemId?: number | null;
   stockItemCode: string;
   stockItemName: string;
   stockGroupName: string;
@@ -16,24 +15,11 @@ type Row = {
 type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-function isRow(row: Record<string, unknown>): row is Record<string, unknown> & Row {
-  return (
-    typeof row.stockItemName === "string" &&
-    typeof row.stockItemCode === "string" &&
-    typeof row.stockGroupName === "string" &&
-    number(row.inHandQty) &&
-    number(row.otwQty) &&
-    number(row.totalQty) &&
-    Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
-  );
-}
-
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || hasSavedReadVariants(read) || read.page !== "/inventory")
-      return null;
+    if (!isCurrentDefaultRead(read, now) || read.page !== "/inventory") return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== offlineApi.offlineCombinedInventory || url.search || url.hash) return null;
+    if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       value.basisVersion !== "combined-inventory-atomic-v1" ||
@@ -46,15 +32,28 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
       return null;
     const locations = value.locationIds as unknown[];
     const rows = value.rows as Array<Record<string, unknown>>;
-    if (!locations.every((id): id is number => Number.isSafeInteger(id) && Number(id) > 0)) return null;
-    if (!rows.every(isRow)) return null;
-    return { cachedAt: read.cachedAt, locationIds: locations, rows };
+    if (
+      !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
+      !rows.every(
+        (row): row is Row =>
+          (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
+          typeof row.stockItemName === "string" &&
+          typeof row.stockItemCode === "string" &&
+          typeof row.stockGroupName === "string" &&
+          number(row.inHandQty) &&
+          number(row.otwQty) &&
+          number(row.totalQty) &&
+          Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
+      )
+    )
+      return null;
+    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows };
   } catch {
     return null;
   }
 }
 
-const qty = (value: number) => formatNumber(value, { maximumFractionDigits: 3 });
+const qty = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
 export function OfflineCombinedInventory({
   companyId,
   reads,
@@ -82,7 +81,7 @@ export function OfflineCombinedInventory({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Locations {capture.locationIds.join(", ")} · saved {formatDateTime(capture.cachedAt)}
+            Locations {capture.locationIds.join(", ")} · saved {new Date(capture.cachedAt).toLocaleString()}
           </p>
           <ErpListTable
             companyId={companyId}

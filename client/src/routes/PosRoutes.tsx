@@ -49,7 +49,7 @@ export function PosRoutes({ user, posImportEnabled }: PosRoutesProps) {
         <Route path="/help-training">
           {() => <PosHelpTraining user={user} posImportEnabled={!!posImportEnabled} />}
         </Route>
-        <Route>{() => <Redirect to="/" />}</Route>
+        <Route>{() => <Redirect replace to="/" />}</Route>
       </Switch>
     );
   }
@@ -72,7 +72,7 @@ export function PosRoutes({ user, posImportEnabled }: PosRoutesProps) {
       {/* Retired orphan POS dashboard (owner decision 13): old links open the sale screen. */}
       <Route path="/pos-dashboard">{() => <Redirect replace to="/pos" />}</Route>
       <Route path="/pos-customers">{() => <POSCustomers />}</Route>
-      <Route path="/pos-import">{() => (posImportEnabled ? <POSImport /> : <Redirect to="/" />)}</Route>
+      <Route path="/pos-import">{() => (posImportEnabled ? <POSImport /> : <Redirect replace to="/" />)}</Route>
       <Route path="/vouchers">{() => <Vouchers posUser={user} />}</Route>
       <Route path="/pos-chat" component={Chat} />
       {/* Retired POS settings page (owner decision 13): password changes live in My Settings. */}
@@ -81,7 +81,7 @@ export function PosRoutes({ user, posImportEnabled }: PosRoutesProps) {
       <Route path="/pos-transfer-orders">{() => <PosTransferOrders posUser={user} />}</Route>
       <Route path="/my-settings" component={MySettings} />
       <Route path="/help-training">{() => <PosHelpTraining user={user} posImportEnabled={!!posImportEnabled} />}</Route>
-      <Route>{() => <Redirect to="/" />}</Route>
+      <Route>{() => <Redirect replace to="/" />}</Route>
     </Switch>
   );
 }

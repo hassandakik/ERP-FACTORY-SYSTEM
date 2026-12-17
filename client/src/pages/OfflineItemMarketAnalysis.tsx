@@ -1,8 +1,7 @@
-import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = {
   companyId: number;
@@ -21,17 +20,11 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (
-      read.expiresAt <= now ||
-      read.cachedAt > now ||
-      !isPlainSavedPageRead(read) ||
-      !read.page.startsWith("/item-market-analysis")
-    )
-      return null;
+    if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/item-market-analysis")) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== offlineApi.itemMarketAnalysis ||
+      url.pathname !== "/api/reports/item-market-analysis" ||
       url.hash ||
       url.searchParams.getAll("companyIds").length !== 1 ||
       url.searchParams.get("companyIds") !== String(companyId)
@@ -95,7 +88,7 @@ export function OfflineItemMarketAnalysis({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {formatDateTime(capture.cachedAt)}. Companies, filters, and captures are not combined.
+              Saved at {new Date(capture.cachedAt).toLocaleString()}. Companies, filters, and captures are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

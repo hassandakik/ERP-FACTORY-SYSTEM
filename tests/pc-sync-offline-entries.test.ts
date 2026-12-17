@@ -53,12 +53,8 @@ const cloud: Cloud = {
     const res = await agent.get(path).query(query ?? {});
     return { status: res.status, body: res.body };
   },
-  // Like the real cloud client, forwards the scope headers a discard carries.
   async post(path, body, headers) {
-    const res = await agent
-      .post(path)
-      .set(headers ?? {})
-      .send((body ?? {}) as object);
+    const res = await agent.post(path).set(headers ?? {}).send((body ?? {}) as object);
     return { status: res.status, body: res.body };
   },
 };

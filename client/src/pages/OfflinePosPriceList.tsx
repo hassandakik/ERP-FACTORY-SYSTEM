@@ -1,8 +1,7 @@
-import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
-import { formatDateTime } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = {
   stockItemId: number;
@@ -16,11 +15,11 @@ type Saved = { locationId: number; fromDate: string; toDate: string; rows: Row[]
 
 function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || !isPlainSavedPageRead(read))
+    if (!isCurrentDefaultRead(read, now)) return null;
+    if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
       return null;
-    if (!["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page)) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.posPriceList || url.hash) return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/price-list" || url.hash) return null;
     const locationId = Number(url.searchParams.get("locationId"));
     if (!Number.isSafeInteger(locationId) || locationId <= 0 || url.searchParams.getAll("locationId").length !== 1)
       return null;
@@ -39,7 +38,7 @@ function parse(read: SavedStockQueryRead, now: number): Saved | null {
     const rows = value as Array<Record<string, unknown>>;
     if (
       !rows.every(
-        (row): row is Record<string, unknown> & Row =>
+        (row): row is Row =>
           Number.isSafeInteger(row.stockItemId) &&
           typeof row.code === "string" &&
           typeof row.name === "string" &&
@@ -84,7 +83,7 @@ export function OfflinePosPriceList({
           <section className="space-y-2" key={`${capture.locationId}:${capture.cachedAt}`}>
             <h3 className="font-medium">Location {capture.locationId}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {formatDateTime(capture.cachedAt)}
+              Saved at {new Date(capture.cachedAt).toLocaleString()}
               {capture.fromDate || capture.toDate
                 ? ` · sales window ${capture.fromDate || "start"} to ${capture.toDate || "present"} (history not retained)`
                 : ""}

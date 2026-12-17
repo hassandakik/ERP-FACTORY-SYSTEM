@@ -40,7 +40,6 @@ function LastPreparedInfo({
 }
 import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
-import { formatDateTime } from "@/lib/format";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -174,8 +173,8 @@ export function OfflinePrepPanelContent() {
           <div>
             <h4 className="text-sm font-semibold">Prepared offline scopes</h4>
             <p className="text-xs text-muted-foreground">
-              Captured {formatDateTime(preparationLedger.capturedAt)} · expires{" "}
-              {formatDateTime(preparationLedger.expiresAt)}
+              Captured {new Date(preparationLedger.capturedAt).toLocaleString()} · expires{" "}
+              {new Date(preparationLedger.expiresAt).toLocaleString()}
             </p>
           </div>
           <div className="max-h-48 overflow-y-auto space-y-1">
@@ -184,7 +183,7 @@ export function OfflinePrepPanelContent() {
                 <span className="truncate">{scope.label}</span>
                 <span className="text-muted-foreground text-end">
                   {scope.completeness === "complete" ? `${scope.recordCount} records · complete` : "not authorized"}
-                  <span className="block font-mono text-[11px]">{scope.url}</span>
+                  <span className="block font-mono text-xs break-all">{scope.url}</span>
                 </span>
               </div>
             ))}

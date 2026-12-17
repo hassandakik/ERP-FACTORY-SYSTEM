@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * Compact Phase 11 action for the SP Reports page.
@@ -165,7 +166,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
         {phase11?.plan && <MonthlyClosePlan plan={phase11.plan} />}
 
         {postedVoucher?.id || phase11?.voucher?.id ? (
-          <a
+          <Link
             href={`/voucher-detail/${postedVoucher?.id || phase11?.voucher?.id}`}
             className="text-sm font-medium underline underline-offset-2"
             data-testid="link-sp-monthly-close-journal"
@@ -174,7 +175,7 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
             {postedVoucher?.voucherNumber ||
               phase11?.voucher?.voucherNumber ||
               `#${postedVoucher?.id || phase11?.voucher?.id}`}
-          </a>
+          </Link>
         ) : null}
         {phase11?.alreadyClosed && phase11.journalVerified === false ? (
           <p className="text-sm text-destructive" data-testid="sp-close-missing-journal">

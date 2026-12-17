@@ -16,10 +16,6 @@ import {
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
-
-/** One shared empty list, so memoized filters stay stable until rows arrive. */
-const NO_ROWS: SalesComparisonExactResponse["rows"] = [];
-
 /*
  * /api/dashboard/sales-report-comparison returns every item line of the
  * selected companies the user may access for the period, with no limit. Only
@@ -82,7 +78,7 @@ export function useSalesReportComparisonModel() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const rawItems = comparison?.rows ?? NO_ROWS;
+  const rawItems = useMemo(() => comparison?.rows ?? [], [comparison?.rows]);
 
   const { data: stockGroups = [] } = useQuery<{ id: number; name: string }[]>({
     queryKey: [API.stockGroups.list.path],

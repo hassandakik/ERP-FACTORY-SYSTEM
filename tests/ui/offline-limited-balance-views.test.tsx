@@ -1,9 +1,8 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { OfflineAccountsDirectory, OfflinePartiesDirectory } from "@/pages/accounts/OfflineBusinessDirectories";
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
-const read = (page: string, label: string, body: unknown): SavedStockQueryRead => ({
+const read = (page: string, label: string, body: unknown) => ({
   page,
   label,
   body: JSON.stringify(body),

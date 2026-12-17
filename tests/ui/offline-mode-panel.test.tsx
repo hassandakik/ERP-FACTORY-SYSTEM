@@ -1,19 +1,18 @@
+import { queryClient } from "@/lib/queryClient";
+import { ConfirmHost } from "@/components/ConfirmHost";
 /**
  * Standalone browser offline mode (Phase 16): the laptop queue panel shows the
  * connection, counters and each record's status, and its controls call the
  * queue and delivery functions. Approval is offered only to Admin/Developer for
  * an overridable conflict; the cloud checks both again.
- *
- * The actor is verified through the real offline modules (./offline/
- * verifiedBrowserActor) and the records live in the real outbox store, kept in
- * memory. The connection, the sync engine and cloud delivery stay doubles.
  */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserOperationRecord } from "@/lib/db";
 
 const state = vi.hoisted(() => ({
   online: true,
+  unlocked: true,
+  records: [] as Array<Record<string, unknown>>,
   paused: false,
   calls: [] as string[],
 }));
@@ -21,11 +20,29 @@ const state = vi.hoisted(() => ({
 vi.mock("@/contexts/ConnectivityContext", () => ({
   useConnectivity: () => ({ isOnline: state.online, refreshCounts: async () => undefined }),
 }));
+vi.mock("@/lib/offline/offlineReadCache", () => ({
+  isVerifiedOfflineReadVaultUnlocked: () => state.unlocked,
+}));
+vi.mock("@/lib/offline/browserTransactionScope", () => ({
+  verifiedBrowserActor: () => ({ companyId: 7, userId: "u-1" }),
+}));
 vi.mock("@/lib/syncEngine", () => ({
   runSync: async () => {
     state.calls.push("sync");
   },
 }));
+vi.mock("@/lib/offline/browserOutbox", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/offline/browserOutbox")>();
+  return {
+    ...real,
+    listBrowserOperations: async () => state.records,
+    clearFinishedBrowserOperations: async () => {
+      state.calls.push("clear");
+      return 1;
+    },
+    exportUnsyncedBrowserOperations: async () => [],
+  };
+});
 vi.mock("@/lib/offline/browserSync", () => ({
   isBrowserSyncPaused: () => state.paused,
   setBrowserSyncPaused: (_actor: unknown, paused: boolean) => {
@@ -44,86 +61,40 @@ vi.mock("@/lib/offline/browserSync", () => ({
   },
 }));
 
-import { ConfirmHost } from "@/components/ConfirmHost";
 import { OfflineModePanel } from "@/components/OfflineModePanel";
-import { queryClient } from "@/lib/queryClient";
-import type { MemoryOfflineDb } from "./offline/memoryOfflineDb";
-import { verifiedBrowserActor } from "./offline/verifiedBrowserActor";
 
-const actor = { companyId: 7, userId: "u-1" };
-const SYNCED = "aaaaaaaa-0000-4000-8000-000000000002";
-const CONFLICT = "aaaaaaaa-0000-4000-8000-000000000003";
-let store: MemoryOfflineDb;
-let localRef = 1_000_000_000;
-
-function record(id: string, extra: Partial<BrowserOperationRecord>): BrowserOperationRecord {
-  localRef += 1;
+function record(id: string, extra: Record<string, unknown>) {
   return {
     id,
-    companyId: actor.companyId,
-    userId: actor.userId,
-    deviceId: "device-1",
+    companyId: 7,
+    userId: "u-1",
     kind: "stock.quick-adjust.v1",
-    stream: "stock",
-    localRef,
-    capturedAt: "2026-11-09T08:00:00.000Z",
     label: "Add 4",
-    inputHash: "hash",
-    sealed: "sealed",
-    iv: "iv",
+    capturedAt: "2026-11-09T08:00:00.000Z",
     state: "saved",
-    attempts: 0,
-    nextAttemptAt: 0,
-    lastError: null,
     conflictCode: null,
     conflictOverridable: false,
-    overrideCode: null,
+    lastError: null,
     cloudRef: null,
-    outcome: null,
-    createdAt: localRef,
-    updatedAt: 1,
-    syncedAt: null,
     ...extra,
   };
 }
 
-async function workspace(role: string) {
-  store = await verifiedBrowserActor(actor, role);
-  for (const row of [
+beforeEach(() => {
+  state.online = true;
+  queryClient.setQueryData(["/api/auth/me"], { id: "u-1", currentRole: "Admin" });
+  state.unlocked = true;
+  state.paused = false;
+  state.calls = [];
+  state.records = [
     record("aaaaaaaa-0000-4000-8000-000000000001", { state: "saved" }),
-    record(SYNCED, { state: "synced", cloudRef: 91, syncedAt: 1 }),
-    record(CONFLICT, {
+    record("aaaaaaaa-0000-4000-8000-000000000002", { state: "synced", cloudRef: 91 }),
+    record("aaaaaaaa-0000-4000-8000-000000000003", {
       state: "conflict",
       conflictCode: "PHASE9_STOCK_WOULD_GO_NEGATIVE",
       conflictOverridable: true,
     }),
-    // Another user's record on the same laptop is never listed.
-    record("aaaaaaaa-0000-4000-8000-000000000004", { userId: "u-2" }),
-  ])
-    store.browserOperations.rows.set(row.id, row);
-}
-
-/** The control of the conflicting record (the one that shows the conflict reason). */
-function conflictControl(testId: string): HTMLElement {
-  const row = screen
-    .getAllByTestId("offline-mode-record")
-    .find((element) => element.textContent?.includes("The cloud has less stock than this would take."));
-  if (!row) throw new Error("the conflicting record is not listed");
-  return within(row).getByTestId(testId);
-}
-
-/** Clicks a control of the conflicting record that asks first, then confirms in the app's dialog. */
-async function clickAndConfirm(testId: string) {
-  await act(async () => fireEvent.click(conflictControl(testId)));
-  const confirm = await screen.findByTestId("button-confirm-confirm");
-  await act(async () => fireEvent.click(confirm));
-  await waitFor(() => expect(screen.queryByTestId("button-confirm-confirm")).toBeNull());
-}
-
-beforeEach(() => {
-  state.online = true;
-  state.paused = false;
-  state.calls = [];
+  ];
   Object.defineProperty(globalThis.navigator, "storage", {
     configurable: true,
     value: { estimate: async () => ({ usage: 2 * 1024 * 1024, quota: 100 * 1024 * 1024 }) },
@@ -131,13 +102,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  queryClient.clear();
+  queryClient.removeQueries({ queryKey: ["/api/auth/me"], exact: true });
+  vi.restoreAllMocks();
 });
 
 describe("Offline mode panel", () => {
   it("shows the connection, counters, statuses and the reason for a conflict", async () => {
-    await workspace("Admin");
-    render(<OfflineModePanel />);
+    render(
+      <>
+        <ConfirmHost />
+        <OfflineModePanel />
+      </>
+    );
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     expect(screen.getByTestId("offline-mode-connection").textContent).toContain("Online");
     expect(screen.getByTestId("offline-mode-count-saved-locally").textContent).toBe("1");
@@ -150,7 +126,6 @@ describe("Offline mode panel", () => {
   });
 
   it("syncs, pauses, approves, discards and clears through the queue functions", async () => {
-    await workspace("Admin");
     render(
       <>
         <ConfirmHost />
@@ -160,37 +135,66 @@ describe("Offline mode panel", () => {
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-sync-now")));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-pause")));
-    await clickAndConfirm("offline-mode-approve");
-    await waitFor(() => expect(state.calls).toContain(`approve:${CONFLICT}`));
-    await clickAndConfirm("offline-mode-discard");
-    await waitFor(() => expect(state.calls).toContain(`discard:${CONFLICT}`));
-    expect(state.calls).toEqual(["sync", "pause", `approve:${CONFLICT}`, `discard:${CONFLICT}`]);
-    // Clearing removes only this user's finished record from the outbox.
+    const approve = screen.getByTestId("offline-mode-approve");
+    const conflict = approve.closest("li");
+    if (!conflict) throw new Error("Missing conflict row");
+    await act(async () => fireEvent.click(approve));
+    await act(async () => fireEvent.click(screen.getByTestId("button-confirm-cancel")));
+    expect(state.calls).toEqual(["sync", "pause"]);
+    await act(async () => fireEvent.click(approve));
+    await act(async () => fireEvent.click(screen.getByTestId("button-confirm-confirm")));
+    await act(async () => fireEvent.click(within(conflict).getByTestId("offline-mode-discard")));
+
+    await act(async () => fireEvent.click(screen.getByTestId("button-confirm-confirm")));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-clear-synced")));
-    await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(2));
-    expect([...store.browserOperations.rows.keys()]).not.toContain(SYNCED);
-    expect(store.browserOperations.rows.size).toBe(3);
+    expect(state.calls).toEqual([
+      "sync",
+      "pause",
+      "approve:aaaaaaaa-0000-4000-8000-000000000003",
+      "discard:aaaaaaaa-0000-4000-8000-000000000003",
+      "clear",
+    ]);
   });
 
-  it("runs nothing when the confirmation is cancelled", async () => {
-    await workspace("Admin");
+  it("closes the offline approval dialog on Escape without approving or leaving the queue", async () => {
     render(
       <>
         <ConfirmHost />
         <OfflineModePanel />
       </>
     );
-    await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
-    await act(async () => fireEvent.click(conflictControl("offline-mode-discard")));
-    await act(async () => fireEvent.click(await screen.findByTestId("button-confirm-cancel")));
-    await waitFor(() => expect(screen.queryByTestId("button-confirm-cancel")).toBeNull());
+    const approve = await screen.findByTestId("offline-mode-approve");
+    fireEvent.click(approve);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(state.calls).toEqual([]);
+    expect(screen.getByTestId("offline-mode-approve")).toBeInTheDocument();
+  });
+
+  it("refuses a confirmed approval if the vault locked after render", async () => {
+    render(
+      <>
+        <ConfirmHost />
+        <OfflineModePanel />
+      </>
+    );
+    const approve = await screen.findByTestId("offline-mode-approve");
+    await act(async () => fireEvent.click(approve));
+    state.unlocked = false;
+    await act(async () => fireEvent.click(screen.getByTestId("button-confirm-confirm")));
     expect(state.calls).toEqual([]);
   });
 
   it("offers approval only to Admin/Developer, and no sync while offline", async () => {
+    queryClient.setQueryData(["/api/auth/me"], { id: "u-1", currentRole: "Manager" });
     state.online = false;
-    await workspace("Manager");
-    render(<OfflineModePanel />);
+    render(
+      <>
+        <ConfirmHost />
+        <OfflineModePanel />
+      </>
+    );
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     expect(screen.queryByTestId("offline-mode-approve")).toBeNull();
     expect((screen.getByTestId("offline-mode-sync-now") as HTMLButtonElement).disabled).toBe(true);

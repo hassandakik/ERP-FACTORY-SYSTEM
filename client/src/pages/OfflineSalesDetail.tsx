@@ -1,8 +1,7 @@
-import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime, formatNumber } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
 type Capture = {
@@ -23,12 +22,10 @@ const validRow = (value: unknown): value is Row =>
   finite((value as Row).quantity) &&
   finite((value as Row).totalValue);
 
-type SavedDetailPage = { rows?: unknown; page?: unknown; totalPages?: unknown };
-type SavedDetailBody = { stockIn?: SavedDetailPage; stockOut?: SavedDetailPage; revision?: unknown };
-
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !isPlainSavedPageRead(read)) return null;
+    if (!isCurrentDefaultRead(read, now)) return null;
+    if (!read.page) return null;
     const savedPage = new URL(read.page, "https://offline.invalid");
     const requestedPage = new URL(
       `/sales-report/detail${query.startsWith("?") ? query : `?${query}`}`,
@@ -38,7 +35,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
     requestedPage.searchParams.sort();
     if (savedPage.pathname !== requestedPage.pathname || savedPage.search !== requestedPage.search) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== offlineApi.stockInSalesDetail || url.searchParams.has("exportAll")) return null;
+    if (url.pathname !== "/api/reports/stock-in-sales/detail" || url.searchParams.has("exportAll")) return null;
     const allowed = new Set([
       "startDate",
       "endDate",
@@ -68,7 +65,8 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       outPage < 1
     )
       return null;
-    const value = JSON.parse(read.body) as SavedDetailBody;
+    type Page = { rows?: unknown; page?: unknown; totalPages?: unknown };
+    const value = JSON.parse(read.body) as { stockIn?: Page; stockOut?: Page; revision?: unknown };
     if (
       !value.stockIn ||
       !value.stockOut ||
@@ -101,8 +99,8 @@ function Rows({ rows }: { rows: Row[] }) {
           <TableCell>{row.activityDate}</TableCell>
           <TableCell>{row.locationName}</TableCell>
           <TableCell>{row.stockItemName}</TableCell>
-          <TableCell>{formatNumber(row.quantity, { maximumFractionDigits: 3 })}</TableCell>
-          <TableCell>{formatNumber(row.totalValue, { minimumFractionDigits: 2, maximumFractionDigits: 3 })}</TableCell>
+          <TableCell>{row.quantity.toLocaleString()}</TableCell>
+          <TableCell>{row.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
         </TableRow>
       ))}
     </>
@@ -138,7 +136,7 @@ export function OfflineSalesDetail({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.scope}</h3>
             <p className="text-sm text-muted-foreground">
-              {capture.pages} · saved {formatDateTime(capture.cachedAt)}
+              {capture.pages} · saved {new Date(capture.cachedAt).toLocaleString()}
               {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
             </p>
             <ErpListTable

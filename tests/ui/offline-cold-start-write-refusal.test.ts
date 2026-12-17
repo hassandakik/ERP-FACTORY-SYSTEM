@@ -68,7 +68,7 @@ describe("Read-only cold start: every write is refused locally", () => {
 });
 
 it("does not queue direct voucher or cash actions while the saved workspace is open", async () => {
-  const network = vi.fn<typeof fetch>(async () => json({ ok: true }));
+  const network = vi.fn(async () => json({ ok: true }));
   window.fetch = network;
   const { apiRequest } = await import("@/lib/queryClient");
   const state = await import("@/lib/offline/coldStartState");

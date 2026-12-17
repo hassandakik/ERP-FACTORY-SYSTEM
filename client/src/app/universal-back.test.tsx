@@ -76,6 +76,58 @@ afterEach(() => {
 });
 
 describe("universal workspace Back", () => {
+  it("guards native Back before a dirty editor can unmount and allows Forward", async () => {
+    uninstall();
+    const navigation = Object.assign(new EventTarget(), { currentEntry: { index: 1 } });
+    vi.stubGlobal("navigation", navigation);
+    try {
+      history.replaceState({}, "", origin);
+      uninstall = installErpNavigationHistory("owner:7");
+      history.pushState({}, "", editor);
+      render(<Surface dirty />);
+      const move = (index: number, sameDocument = true, cancelable = true) =>
+        navigation.dispatchEvent(
+          Object.assign(new Event("navigate", { cancelable }), {
+            navigationType: "traverse",
+            destination: { index, sameDocument },
+          })
+        );
+      expect(move(2)).toBe(true);
+      expect(move(0, false)).toBe(true);
+      expect(move(0, true, false)).toBe(true);
+      act(() => {
+        expect(move(0)).toBe(false);
+      });
+      fireEvent.click(await screen.findByText("Keep editing"));
+      expect(screen.getByLabelText("Note")).toHaveValue("unsaved");
+      uninstall();
+      expect(move(0)).toBe(true);
+      uninstall = () => undefined;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("lets a focused POS search handle Escape but ignores the permanent inventory list", async () => {
+    render(
+      <>
+        <Surface dirty />
+        <div data-pos-product-search="true">
+          <input aria-label="Product" role="combobox" aria-expanded="true" defaultValue="Rice" />
+        </div>
+        <div role="listbox" data-pos-product-list="true" />
+      </>
+    );
+    const search = screen.getByLabelText("Product");
+    search.focus();
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    search.blur();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(await screen.findByText("Keep editing"));
+    expect(screen.getByLabelText("Note")).toHaveValue("unsaved");
+  });
+
   it("requests a browser warning only while the active editor has unsaved changes", () => {
     const leave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
     const view = render(<Surface />);

@@ -202,18 +202,38 @@ export async function assertBrowserReceivingSnapshot(client: PoolClient, event: 
   if (allowed.rows.length !== accounts.length) throw held("charge_account_changed");
 }
 
-/** A receiving operation the receiving applier has already validated and applied. */
-function isReceivingEvent(
-  event: PreparedOperation["event"]
-): event is PreparedOperation["event"] & Phase9ReceivingEvent {
-  return event.kind === PHASE9_RECEIVING_KIND;
+type ReceivingEvidence = Pick<Phase9ReceivingEvent["payload"], "containerId" | "locationId" | "offloadDate"> & {
+  offload: { duties: string; transportFees: string; additionalCharges: Array<{ amount: string }> };
+};
+
+function hasReceivingEvidence(payload: Record<string, unknown>): payload is ReceivingEvidence {
+  const { containerId, locationId, offloadDate, offload } = payload;
+  if (!Number.isSafeInteger(containerId) || !Number.isSafeInteger(locationId) || typeof offloadDate !== "string")
+    return false;
+  return hasOffloadAmounts(offload);
+}
+
+function hasOffloadAmounts(value: unknown): value is ReceivingEvidence["offload"] {
+  if (!value || typeof value !== "object") return false;
+  return (
+    "duties" in value &&
+    typeof value.duties === "string" &&
+    "transportFees" in value &&
+    typeof value.transportFees === "string" &&
+    "additionalCharges" in value &&
+    Array.isArray(value.additionalCharges) &&
+    value.additionalCharges.every(
+      (line: unknown) => !!line && typeof line === "object" && "amount" in line && typeof line.amount === "string"
+    )
+  );
 }
 
 /** Verify the exact destination, date, manual landed charges and received
  * quantities before the caller commits the immutable receipt. */
 export async function verifyBrowserReceiving(client: PoolClient, event: PreparedOperation["event"], cloudRef: number) {
-  if (!isReceivingEvent(event)) return;
+  if (event.kind !== PHASE9_RECEIVING_KIND) return;
   const p = event.payload;
+  if (!hasReceivingEvidence(p)) throw new BrowserSyncRefusal("OFFLINE_BROWSER_RECEIVING_RECEIPT_MISMATCH", 500);
   const result = await client.query(
     `WITH expected AS (
        SELECT l.stock_item_id, SUM(l.quantity) AS qty FROM po_line_items l

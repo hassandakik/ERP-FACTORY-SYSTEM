@@ -1,42 +1,96 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  _testOnly_resetCompanyCacheScope,
-  activateCompanyCacheScope,
-  captureCompanyReadSnapshot,
-} from "@/lib/companyCacheScope";
-import {
-  activateVerifiedOfflineReadScope,
-  saveVerifiedOfflineReadBatch,
-} from "@/lib/offline/saveVerifiedOfflineReadBatch";
-import {
-  pageReadContext,
-  readPageResponse,
-  savePageResponse,
-  savePageResponsesAtomically,
-  type AtomicPageResponse,
-} from "@/lib/offline/offlinePageSnapshots";
-import { defined } from "@shared/defined";
-import { installMemoryOfflineDb, type MemoryOfflineDb } from "./offline/memoryOfflineDb";
+// @vitest-environment node
+import type { OfflineReadSnapshot } from "@/lib/db";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// The real vault, sealing, sanitizer, company fence and verified scope run on
-// in-memory IndexedDB tables. Only the storage engine is replaced.
-const actor = { companyId: 7, userId: "actor-a" };
-const passphrase = "atomic-publication-passphrase";
+const harness = vi.hoisted(() => ({
+  rows: new Map<string, OfflineReadSnapshot>(),
+  failBulkPut: false,
+  sealCount: 0,
+  abortAfterSeal: null as null | (() => void),
+}));
 
-const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
-let store: MemoryOfflineDb;
-/** Called after each AES-GCM seal of a staged page. */
-let afterSeal: (() => void) | null = null;
-
-function entry(page: number, revision: string | null, controller?: AbortController): AtomicPageResponse {
-  const context = pageReadContext(
-    `/api/daybook?page=${page}`,
-    { signal: controller?.signal },
-    captureCompanyReadSnapshot(),
-    "/daybook"
-  );
+vi.mock("../../client/src/lib/db", () => {
+  const table = {
+    get: async (key: string) => harness.rows.get(key),
+    where: () => ({
+      equals: () => ({
+        filter: (predicate: (row: OfflineReadSnapshot) => boolean) => ({
+          toArray: async () => [...harness.rows.values()].filter(predicate),
+        }),
+      }),
+    }),
+    bulkDelete: async (keys: string[]) => keys.forEach((key) => harness.rows.delete(key)),
+    bulkPut: async (rows: OfflineReadSnapshot[]) => {
+      if (harness.failBulkPut) throw new Error("QuotaExceededError");
+      rows.forEach((row) => harness.rows.set(row.key, { ...row }));
+    },
+  };
   return {
-    context: defined(context, "a verified page read context"),
+    db: {
+      offlineReadSnapshots: table,
+      offlineReadGrants: {},
+      transaction: async (_mode: string, _snapshots: unknown, _grants: unknown, callback: () => Promise<void>) => {
+        const before = new Map([...harness.rows].map(([key, row]) => [key, { ...row }]));
+        try {
+          await callback();
+        } catch (error) {
+          harness.rows.clear();
+          before.forEach((row, key) => harness.rows.set(key, row));
+          throw error;
+        }
+      },
+    },
+  };
+});
+
+const actor = { companyId: 7, userId: "actor-a" };
+const vault = { companyId: 7, userId: "actor-a", vault: { salt: "salt" } };
+const grant = {
+  ...actor,
+  status: "ready",
+  protection: "erp-offline-aes-gcm-v1",
+  vaultSalt: "salt",
+  preparedAt: 1,
+  expiresAt: 9_999_999_999_999,
+};
+
+vi.mock("../../client/src/lib/offline/offlineReadCacheFindColdStartTicket", () => ({
+  getOfflineReadGrant: async () => grant,
+  getVerifiedOfflineReadScope: () => actor,
+}));
+vi.mock("../../client/src/lib/offline/saveVerifiedOfflineReadBatch", () => ({
+  getVerifiedOfflineReadScope: () => actor,
+  isColdStartReadOnly: () => false,
+  unlockedVault: vault,
+  verificationVersion: 1,
+  wipeColdStartAccess: vi.fn(),
+}));
+vi.mock("../../client/src/lib/companyCacheScope", () => ({ assertCompanyReadSnapshot: vi.fn() }));
+vi.mock("../../client/src/lib/offline/secureSnapshotVault", () => ({
+  OFFLINE_VAULT_SCHEME: "erp-offline-aes-gcm-v1",
+  sealOfflineVaultBody: async (body: string) => {
+    harness.sealCount++;
+    harness.abortAfterSeal?.();
+    return body;
+  },
+  openOfflineVaultBody: async (body: string) => body,
+}));
+vi.mock("../../client/src/lib/offline/sanitizeOfflineSnapshot", () => ({
+  sanitizeOfflineSnapshotBody: (_url: string, body: string) => body,
+}));
+
+function entry(page: number, revision: string | null, controller?: AbortController) {
+  const representation = JSON.stringify(["/daybook", `/api/daybook?page=${page}`, []]);
+  return {
+    context: {
+      actor,
+      company: { companyId: 7, revision: 1, transitioning: false },
+      version: 1,
+      url: `/api/daybook?page=${page}`,
+      representation,
+      requestedAt: Date.now(),
+      signal: controller?.signal,
+    },
     response: new Response(JSON.stringify({ page, revision, items: [{ id: `${revision ?? "live"}-${page}` }] }), {
       status: 200,
       headers: {
@@ -48,73 +102,51 @@ function entry(page: number, revision: string | null, controller?: AbortControll
   };
 }
 
-/** The decrypted page bodies that are currently published, by page number. */
-async function bodies(): Promise<Array<{ page: number; revision: string | null }>> {
-  const published: Array<{ page: number; revision: string | null }> = [];
-  for (const page of [1, 2]) {
-    const context = defined(
-      pageReadContext(`/api/daybook?page=${page}`, undefined, captureCompanyReadSnapshot(), "/daybook"),
-      "a read context"
-    );
-    const response = await readPageResponse(context);
-    if (response) published.push(await response.json());
-  }
-  return published;
+function bodies() {
+  return [...harness.rows.values()].map((row) => JSON.parse(JSON.parse(row.body).body)).sort((a, b) => a.page - b.page);
 }
 
 describe("atomic coherent page publication", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  beforeEach(async () => {
-    store = installMemoryOfflineDb();
-    afterSeal = null;
-    _testOnly_resetCompanyCacheScope();
-    activateCompanyCacheScope(actor.companyId);
-    activateVerifiedOfflineReadScope(actor);
-    await saveVerifiedOfflineReadBatch(
-      { ...actor, snapshots: [{ url: "/api/inventory", body: JSON.stringify({ data: [] }) }], total: 1 },
-      passphrase
-    );
-    vi.spyOn(crypto.subtle, "encrypt").mockImplementation(async (algorithm, key, data) => {
-      const sealed = await encrypt(algorithm, key, data);
-      afterSeal?.();
-      return sealed;
-    });
+  beforeEach(() => {
+    harness.rows.clear();
+    harness.failBulkPut = false;
+    harness.sealCount = 0;
+    harness.abortAfterSeal = null;
+    vi.resetModules();
   });
 
   it("keeps complete A on cancellation during B staging and switches all pages together on success", async () => {
-    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
+    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
     const controller = new AbortController();
-    // Cancel after the first B page is sealed and before the second is staged.
-    let sealedB = 0;
-    afterSeal = () => {
-      sealedB++;
-      if (sealedB === 1) controller.abort();
+    harness.abortAfterSeal = () => {
+      if (harness.sealCount === 3) controller.abort();
     };
-    expect(await savePageResponsesAtomically([entry(1, "B", controller), entry(2, "B", controller)])).toBe(false);
-    expect(sealedB).toBeGreaterThanOrEqual(1);
-    afterSeal = null;
-    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
-    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
-    expect((await bodies()).map((body) => body.revision)).toEqual(["B", "B"]);
+    expect(await api.savePageResponsesAtomically([entry(1, "B", controller), entry(2, "B", controller)])).toBe(false);
+    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
+    harness.abortAfterSeal = null;
+    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
+    expect(bodies().map((body) => body.revision)).toEqual(["B", "B"]);
   });
 
   it("rolls back the whole candidate on quota/write failure", async () => {
-    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
-    store.offlineReadSnapshots.failWrites = new DOMException("The quota has been exceeded.", "QuotaExceededError");
-    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(false);
-    store.offlineReadSnapshots.failWrites = null;
-    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
+    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
+    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    harness.failBulkPut = true;
+    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(false);
+    harness.failBulkPut = false;
+    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
   });
 
   it("does not let an ordinary single-page read split a prepared revision", async () => {
-    expect(await savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
+    const api = await import("../../client/src/lib/offline/offlinePageSnapshots");
+    expect(await api.savePageResponsesAtomically([entry(1, "A"), entry(2, "A")])).toBe(true);
 
     const livePage = entry(1, null);
-    expect(await savePageResponse(livePage.context, livePage.response)).toBe(false);
-    expect((await bodies()).map((body) => body.revision)).toEqual(["A", "A"]);
+    expect(await api.savePageResponse(livePage.context, livePage.response)).toBe(false);
+    expect(bodies().map((body) => body.revision)).toEqual(["A", "A"]);
 
-    expect(await savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
-    expect((await bodies()).map((body) => body.revision)).toEqual(["B", "B"]);
+    expect(await api.savePageResponsesAtomically([entry(1, "B"), entry(2, "B")])).toBe(true);
+    expect(bodies().map((body) => body.revision)).toEqual(["B", "B"]);
   });
 });

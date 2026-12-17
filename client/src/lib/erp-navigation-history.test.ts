@@ -3,6 +3,7 @@ import {
   canGoBackToPreviousErpLocation,
   consumeErpScrollRestore,
   consumeWorkspaceScrollRegions,
+  currentVisitRegions,
   goBackToPreviousErpLocation,
   installErpNavigationHistory,
 } from "./erp-navigation-history";
@@ -26,6 +27,106 @@ afterEach(() => {
 });
 
 describe("ERP navigation history", () => {
+  it("releases all listeners when the first shell unmounts before the second", () => {
+    cleanup?.();
+    const push = history.pushState;
+    const replace = history.replaceState;
+    const first = installErpNavigationHistory("user:company");
+    cleanup = installErpNavigationHistory("user:company");
+    first();
+    first();
+    expect(history.pushState).not.toBe(push);
+    cleanup();
+    expect(history.pushState).toBe(push);
+    expect(history.replaceState).toBe(replace);
+    const systemBack = new Event("workspace:system-back", { cancelable: true });
+    expect(window.dispatchEvent(systemBack)).toBe(true);
+  });
+
+  it("fences overlapping company shells even when the previous shell cleans up late", () => {
+    cleanup?.();
+    const previous = installErpNavigationHistory("user:first");
+    history.pushState(null, "", "/stock-query/17");
+    cleanup = installErpNavigationHistory("user:second");
+    expect(canGoBackToPreviousErpLocation()).toBe(false);
+    previous();
+    history.pushState(null, "", "/stock-query/18");
+    expect(canGoBackToPreviousErpLocation()).toBe(true);
+  });
+
+  it("rejects a scroll snapshot for another query on the same page", () => {
+    main.scrollTop = 421;
+    history.replaceState({}, "", "/stock?page=2");
+    const otherPage = history.state;
+    history.replaceState({}, "", "/stock?page=3");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: otherPage }));
+    expect(consumeErpScrollRestore()).toBeNull();
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+  });
+
+  it("drops a pending restoration when a redirect replaces its destination", () => {
+    main.scrollTop = 231;
+    history.replaceState({}, "", "/stock?page=2");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    history.replaceState({}, "", "/stock?page=3");
+    expect(consumeErpScrollRestore()).toBeNull();
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+  });
+
+  it("reads the exact Factory visit before popstate without crossing URLs or workspaces", () => {
+    cleanup?.();
+    const replace = window.history.replaceState.bind(window.history);
+    const url = "/factory/stock-query";
+    replace(null, "", url);
+    cleanup = installErpNavigationHistory("user:factory");
+    main.scrollTop = 575;
+    window.history.replaceState(null, "", url);
+    const visit = window.history.state;
+    window.history.pushState(null, "", url + "/17");
+    expect(currentVisitRegions()).toBeNull();
+
+    // Simulate the browser exposing the destination before dispatching popstate.
+    replace(visit, "", url);
+    expect(consumeWorkspaceScrollRegions()).toBeNull();
+    expect(currentVisitRegions()).toEqual([{ key: "main", top: 575, left: 0 }]);
+    replace(visit, "", url + "?group=other");
+    expect(currentVisitRegions()).toBeNull();
+
+    cleanup();
+    cleanup = installErpNavigationHistory("user:other");
+    replace(visit, "", url);
+    expect(currentVisitRegions()).toBeNull();
+  });
+
+  it("keeps one scoped visit for repeated navigation to the same URL", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company");
+    const origin = window.location.pathname + window.location.search + window.location.hash;
+    window.history.pushState(null, "", "/stock-query");
+    window.history.replaceState(null, "", "/stock?tab=query");
+    const state = window.history.state;
+    const length = window.history.length;
+
+    window.history.pushState(null, "", "?tab=query");
+    window.history.pushState(null, "", new URL(window.location.href));
+
+    expect(window.history.length).toBe(length);
+    expect(window.history.state).toEqual(state);
+    expect(window.history.state.__erpNavigation.from).toBe(origin);
+  });
+
+  it("preserves distinct query, hash and explicit state visits and rejects foreign URLs", () => {
+    cleanup?.();
+    cleanup = installErpNavigationHistory("user:company");
+    const length = window.history.length;
+    window.history.pushState(null, "", "?tab=query");
+    window.history.pushState(null, "", "#results");
+    window.history.pushState({ step: 2 }, "", window.location.href);
+    expect(window.history.length).toBe(length + 3);
+    expect(window.history.state.step).toBe(2);
+    expect(() => window.history.pushState(null, "", "https://other.invalid/stock?tab=query#results")).toThrow();
+  });
+
   it("records the exact originating ERP URL on SPA pushes", () => {
     main.scrollTop = 418;
 

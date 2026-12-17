@@ -1,7 +1,7 @@
-import { DataTable } from "@/components/ui/data-table";
-import { hasSavedReadVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { formatDateTime } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 type Row = {
   voucherNumber: string;
   voucherDate: string;
@@ -13,16 +13,10 @@ type Row = {
   createdAt: string;
 };
 function parse(read: SavedStockQueryRead, now: number) {
-  if (
-    read.page !== "/sales-tools?tab=transfers" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    hasSavedReadVariants(read)
-  )
-    return null;
+  if (read.page !== "/sales-tools?tab=transfers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== offlineApi.stockTransferList ||
+    url.pathname !== "/api/stock-transfers/list" ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   )
     return null;
@@ -55,21 +49,36 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
       ) : (
         <>
           <p>
-            Saved range {saved.start} to {saved.end} · captured {formatDateTime(saved.cachedAt)} · read only
+            Saved range {saved.start} to {saved.end} · captured {new Date(saved.cachedAt).toLocaleString()} · read only
           </p>
-          <DataTable
-            columns={[
-              { id: "voucher", header: "Voucher", phone: "title", value: (row) => row.voucherNumber },
-              { id: "date", header: "Date", phone: "subtitle", value: (row) => row.voucherDate },
-              { id: "from", header: "From", value: (row) => row.sourceLocationName },
-              { id: "to", header: "To", value: (row) => row.destinationLocationName },
-              { id: "items", header: "Items", cell: (row) => row.stockItemNames?.join(", ") || row.itemCount },
-              { id: "status", header: "Status", cell: (row) => (row.inventoryApplied ? "Applied" : "Pending") },
-            ]}
-            rows={saved.rows}
-            rowKey={(row, index) => `${row.voucherNumber}-${index}`}
+          <ErpListTable
+            pageKey="offline-stock-transfer-history"
+            scrollLabel="Stock transfer history"
             mobileLayout="cards"
-          />
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Voucher</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Items</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.rows.map((row, index) => (
+                <TableRow key={`${row.voucherNumber}-${index}`}>
+                  <TableCell>{row.voucherNumber}</TableCell>
+                  <TableCell>{row.voucherDate}</TableCell>
+                  <TableCell>{row.sourceLocationName}</TableCell>
+                  <TableCell>{row.destinationLocationName}</TableCell>
+                  <TableCell>{row.stockItemNames?.join(", ") || row.itemCount}</TableCell>
+                  <TableCell>{row.inventoryApplied ? "Applied" : "Pending"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
         </>
       )}
     </section>

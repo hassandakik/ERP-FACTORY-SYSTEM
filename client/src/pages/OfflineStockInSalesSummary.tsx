@@ -1,8 +1,7 @@
-import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateTime, formatNumber } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Metrics = {
   openingStockQty: number;
@@ -16,7 +15,7 @@ type Metrics = {
 type Row = Metrics & { periodKey: string; periodStart: string; periodEnd: string };
 type Capture = { cachedAt: number; filters: string; rows: Row[]; summary: Metrics };
 const numeric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const validMetrics = (row: Record<string, unknown>): row is Record<string, unknown> & Metrics =>
+const validMetrics = (row: Record<string, unknown>): row is Metrics =>
   [
     "openingStockQty",
     "stockInQty",
@@ -29,15 +28,10 @@ const validMetrics = (row: Record<string, unknown>): row is Record<string, unkno
 
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
-    if (
-      read.expiresAt <= now ||
-      read.cachedAt > now ||
-      !isPlainSavedPageRead(read) ||
-      !read.page.startsWith("/stock-in-sales-report")
-    )
-      return null;
+    if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.stockInSales || url.hash) return null;
+    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/reports/stock-in-sales" || url.hash)
+      return null;
     const allowed = new Set([
       "startDate",
       "endDate",
@@ -72,7 +66,7 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     if (
       !validMetrics(summary) ||
       !rows.every(
-        (row): row is Record<string, unknown> & Row =>
+        (row): row is Row =>
           typeof row.periodKey === "string" &&
           typeof row.periodStart === "string" &&
           typeof row.periodEnd === "string" &&
@@ -91,8 +85,8 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
   }
 }
 
-const qty = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
-const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflineStockInSalesSummary({
   companyId,
@@ -123,7 +117,7 @@ export function OfflineStockInSalesSummary({
           <section className="space-y-2" key={capture.cachedAt}>
             <h3 className="font-medium">{capture.filters}</h3>
             <p className="text-sm text-muted-foreground">
-              Saved at {formatDateTime(capture.cachedAt)}. Captures and periods are not combined.
+              Saved at {new Date(capture.cachedAt).toLocaleString()}. Captures and periods are not combined.
             </p>
             <ErpListTable
               companyId={companyId}

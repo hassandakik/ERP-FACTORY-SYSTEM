@@ -55,17 +55,6 @@ it("filters comparison rows by group", async () => {
         ])
         .get("/api/stock-groups", [])
         .get("/api/dashboard/sales-report-comparison", {
-          basisVersion: "sales-comparison-exact-v1",
-          companyIds: [1, 2],
-          companyCodes: ["A", "B"],
-          companies: [
-            { id: 1, code: "A", name: "Alpha" },
-            { id: 2, code: "B", name: "Beta" },
-          ],
-          startDate: "2026-01-01",
-          endDate: "2026-12-11",
-          capturedAt: "2026-12-11T12:00:00.000Z",
-          complete: true,
           rows: [
             sale("S1", "Shirt", "Tops", "A", 100),
             sale("S1", "Shirt", "Tops", "B", 80),

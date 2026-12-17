@@ -97,7 +97,7 @@ it("shows only matched sales and weights company averages by gross quantity", as
   );
   expect(screen.getByText("8*")).toBeTruthy();
   fireEvent.mouseEnter(screen.getByText("Joggers"));
-  await screen.findByText("35.00", { selector: "tfoot td" });
+  await screen.findByText("35", { selector: "tfoot td" });
   expect(screen.getByText("1 sold/day · 20.0 days of stock")).toBeTruthy();
   expect(screen.getByText("Kinshasa")).toBeTruthy();
 });

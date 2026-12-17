@@ -1,24 +1,35 @@
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
+import { SearchField } from "@/components/ui/search-field";
+import { readApiJson } from "@/lib/queryClientGetQueryFn";
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
-import { useQuery, type Query } from "@tanstack/react-query";
-import { ClipboardList } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ClipboardList, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiGet } from "@/lib/api/request";
-import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
-import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
 
-const endpoint = erpEndpoints.retailOnlineOrders;
-/** Retail catalog/inventory query keys, with and without the Retail POS reads. */
-const RETAIL_PREFIXES = [erpEndpoints.retailPrefix, "retail-"];
-const RETAIL_AND_POS_PREFIXES = [...RETAIL_PREFIXES, erpEndpoints.posRetailPrefix];
-const queryKeyStartsWith = (prefixes: string[]) => (query: Query) =>
-  query.queryKey.some((k) => typeof k === "string" && prefixes.some((prefix) => k.startsWith(prefix)));
+const endpoint = "/api/retail/online-orders";
+const statuses: StaffOrderQuery["status"][] = [
+  "pending",
+  "approved",
+  "rejected",
+  "cancelled",
+  "expired",
+  "completed",
+  "all",
+];
+
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
   const searchParams = useSearch();
@@ -82,10 +93,10 @@ export function RetailOnlineOrdersInbox({
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const params = new URLSearchParams({ status, search: query, page: String(page) });
   const result = useQuery<StaffOrderPage>({
     queryKey: ["retail-online-orders", companyId, status, query, page],
-    queryFn: ({ signal }) =>
-      apiGet<StaffOrderPage>(endpoint, { query: { status, search: query, page }, signal, cache: "no-store" }),
+    queryFn: ({ signal }) => readApiJson(endpoint + "?" + params, { signal, cache: "no-store", on401: "throw" }),
     gcTime: 0,
     staleTime: 0,
     refetchInterval: 30000,
@@ -95,7 +106,12 @@ export function RetailOnlineOrdersInbox({
   async function refreshFulfillment() {
     await result.refetch();
     await queryClient.invalidateQueries({
-      predicate: queryKeyStartsWith(RETAIL_AND_POS_PREFIXES),
+      predicate: (q) =>
+        q.queryKey.some(
+          (k) =>
+            typeof k === "string" &&
+            (k.startsWith("/api/retail/") || k.startsWith("retail-") || k.startsWith("/api/pos/retail/"))
+        ),
     });
   }
 
@@ -104,12 +120,13 @@ export function RetailOnlineOrdersInbox({
     setBusy(true);
     setMessage("");
     try {
-      await apiRequest("POST", erpEndpoints.retailOnlineOrderDecision(id), decision);
+      await apiRequest("POST", endpoint + "/" + id + "/decision", decision);
       setMessage("Decision saved.");
       await result.refetch();
       // Held availability changed; do not keep stale catalog/inventory results.
       await queryClient.invalidateQueries({
-        predicate: queryKeyStartsWith(RETAIL_PREFIXES),
+        predicate: (q) =>
+          q.queryKey.some((k) => typeof k === "string" && (k.startsWith("/api/retail/") || k.startsWith("retail-"))),
       });
     } catch (error) {
       await result.refetch();
@@ -127,20 +144,49 @@ export function RetailOnlineOrdersInbox({
           Review customer reservations and release or approve stock. Approval does not post a sale.
         </DialogDescription>
       </DialogHeader>
-      <RetailOnlineOrdersFilters
-        status={status}
-        initialSearch={initialOrder}
-        refreshing={result.isFetching}
-        onStatusChange={(next) => {
-          setStatus(next);
-          setPage(1);
-        }}
-        onSearch={(next) => {
-          setQuery(next);
-          setPage(1);
-        }}
-        onRefresh={() => void result.refetch()}
-      />
+      <div className="flex flex-wrap items-end gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" type="button">
+              Status · {status}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup
+              value={status}
+              onValueChange={(value) => {
+                const next = statuses.find((item) => item === value);
+                if (next) {
+                  setStatus(next);
+                  setPage(1);
+                }
+              }}
+            >
+              {statuses.map((s) => (
+                <DropdownMenuRadioItem key={s} value={s}>
+                  {s[0].toUpperCase() + s.slice(1)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <OrderSearch
+          initialOrder={initialOrder}
+          onSearch={(term) => {
+            setQuery(term);
+            setPage(1);
+          }}
+        />
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Refresh inbox"
+          disabled={result.isFetching}
+          onClick={() => void result.refetch()}
+        >
+          <RefreshCw className="h-4 w-4" />
+        </Button>
+      </div>
       <p role="status" className="text-sm text-muted-foreground">
         {message}
       </p>
@@ -175,5 +221,34 @@ export function RetailOnlineOrdersInbox({
         </Button>
       </div>
     </DialogContent>
+  );
+}
+
+function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearch: (term: string) => void }) {
+  const [search, setSearch] = useState(initialOrder);
+  const submit = () => onSearch(search.trim());
+  return (
+    <div role="search" className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+      <div className="min-w-0 flex-1 text-sm">
+        <label htmlFor="online-order-search">Customer, phone or reference</label>
+        <SearchField
+          id="online-order-search"
+          aria-label="Customer, phone or reference"
+          maxLength={120}
+          value={search}
+          onValueChange={setSearch}
+          propagateEscape
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+      </div>
+      <Button type="button" variant="outline" onClick={submit}>
+        Search
+      </Button>
+    </div>
   );
 }

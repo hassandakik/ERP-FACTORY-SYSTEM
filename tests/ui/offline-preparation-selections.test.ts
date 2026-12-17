@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import { defined } from "@shared/defined";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   loadOfflinePreparationSelections,
   preparationVariantKey,
@@ -157,7 +157,7 @@ describe("bounded offline preparation selections", () => {
         singleCapture: {
           ...base.singleCapture,
           salesSummary: {
-            ...defined(base.singleCapture.salesSummary, "the saved Sales Summary scope"),
+            ...defined(base.singleCapture.salesSummary, "base.singleCapture.salesSummary"),
             grouping: "weekly",
           },
         },
@@ -179,9 +179,9 @@ describe("bounded offline preparation selections", () => {
 
   it("keeps prior saved selections usable when Sales Summary was not yet selectable", () => {
     const current = saveOfflinePreparationSelections(actor, selection);
-    const priorSingleCapture: Partial<typeof current.singleCapture> = { ...current.singleCapture };
-    delete priorSingleCapture.salesSummary;
-    const prior = { ...current, singleCapture: priorSingleCapture };
+    const singleCapture: Partial<typeof current.singleCapture> = { ...current.singleCapture };
+    delete singleCapture.salesSummary;
+    const prior = { ...current, singleCapture };
     expect(validatePreparationSelections(actor, prior)?.singleCapture.salesSummary).toBeNull();
   });
 
@@ -198,7 +198,7 @@ describe("bounded offline preparation selections", () => {
       active: "true",
       pageSize: 250,
     });
-    const saved = defined(loadOfflinePreparationSelections(actor), "the saved selections");
+    const saved = defined(loadOfflinePreparationSelections(actor), "loadOfflinePreparationSelections");
     expect(
       validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })
     ).toBeNull();

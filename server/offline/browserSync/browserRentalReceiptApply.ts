@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { clientTransaction } from "../../lib/clientTransaction";
+import { db, type DbTransaction } from "../../db";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -44,10 +44,35 @@ async function authorize(client: PoolClient, event: Event) {
   if (found.rows.length !== 1 || found.rows[0].pos_view_only || !hasRolePermission(found.rows[0].role, "system.admin"))
     throw held("access_revoked");
 }
-/** Locks the lease and refuses it unless the unit, payment history and rent cashbox are as prepared. */
-async function lockUnchangedLease(client: PoolClient, p: ReturnType<typeof validateBrowserRentalReceiptEvent>) {
+async function apply(client: PoolClient, event: Event, _context?: unknown): Promise<Result> {
+  const p = validateBrowserRentalReceiptEvent(event);
+  const identity = groupIdentity(p);
+  if (!identity.prefix || !identity.groupId) throw held("request_identity_missing");
+  // Same lock order as live immediate payment creation.
+  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+    `rental-payment:${p.companyId}:${identity.prefix}`,
+  ]);
+  const previous = await client.query(
+    "SELECT id FROM property_payments WHERE company_id=$1 AND module='PROPERTIES' AND payment_group_id LIKE $2 LIMIT 1",
+    [p.companyId, identity.prefix + "%"]
+  );
+  // An independently submitted live request is not proven to belong to this
+  // browser entry. A normal lost offline response recovers the atomic receipt.
+  if (previous.rows.length) throw held("payment_request_already_exists");
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`rental-contract:${p.companyId}:${p.contractId}`]);
-  const tx = clientTransaction(client);
+  // The pinned lease turns this nested transaction into a savepoint on the
+  // sync client's existing transaction. Only the receipt owner can commit it.
+  const groupId = identity.groupId;
+  return runWithPinnedDbClient(client, () => db.transaction((tx) => postReceipt(client, tx, event, p, groupId)));
+}
+
+async function postReceipt(
+  client: PoolClient,
+  tx: DbTransaction,
+  event: Event,
+  p: BrowserRentalReceiptInput,
+  groupId: string
+): Promise<Result> {
   const [contract] = await tx
     .select()
     .from(schema.propertyContracts)
@@ -66,25 +91,6 @@ async function lockUnchangedLease(client: PoolClient, p: ReturnType<typeof valid
     [p.cashAccountId, p.companyId]
   );
   if (cash.rows.length !== 1) throw held("rent_cashbox_changed");
-  return { tx, contract, unit };
-}
-
-async function apply(client: PoolClient, event: Event, _context?: unknown): Promise<Result> {
-  const p = validateBrowserRentalReceiptEvent(event);
-  const identity = groupIdentity(p);
-  if (!identity.prefix || !identity.groupId) throw held("request_identity_missing");
-  // Same lock order as live immediate payment creation.
-  await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
-    `rental-payment:${p.companyId}:${identity.prefix}`,
-  ]);
-  const previous = await client.query(
-    "SELECT id FROM property_payments WHERE company_id=$1 AND module='PROPERTIES' AND payment_group_id LIKE $2 LIMIT 1",
-    [p.companyId, identity.prefix + "%"]
-  );
-  // An independently submitted live request is not proven to belong to this
-  // browser entry. A normal lost offline response recovers the atomic receipt.
-  if (previous.rows.length) throw held("payment_request_already_exists");
-  const { tx, contract, unit } = await lockUnchangedLease(client, p);
   const today = await companyBusinessDate(p.companyId, tx);
   if (
     p.paymentDate > today ||
@@ -93,40 +99,33 @@ async function apply(client: PoolClient, event: Event, _context?: unknown): Prom
   )
     throw held("payment_date_changed");
   try {
-    const result = await runWithPinnedDbClient(client, () =>
-      allocateRentalPaymentGroup(
-        {
-          companyId: p.companyId,
-          contractCompanyId: p.companyId,
-          module: "PROPERTIES",
-          contract,
-          unit,
-          cashAccountId: p.cashAccountId,
-          amount: p.amount,
-          paymentDate: p.paymentDate,
-          clientDate: today,
-          scheduleFuturePayment: false,
-          clientRequestId: event.operationId,
-          currency: "USD",
-          exchangeRate: "1",
-          notes: p.notes,
-          shopExpenseAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.expense,
-          incomeAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.income,
-          isSharedPayment: false,
-          audit: {
-            actor: { userId: event.actorUserId, username: String(event.payload.actorUsername) },
-            trigger: "offline-browser",
-          },
+    const result = await allocateRentalPaymentGroup(
+      {
+        companyId: p.companyId,
+        contractCompanyId: p.companyId,
+        module: "PROPERTIES",
+        contract,
+        unit,
+        cashAccountId: p.cashAccountId,
+        amount: p.amount,
+        paymentDate: p.paymentDate,
+        clientDate: today,
+        scheduleFuturePayment: false,
+        clientRequestId: event.operationId,
+        currency: "USD",
+        exchangeRate: "1",
+        notes: p.notes,
+        shopExpenseAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.expense,
+        incomeAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.income,
+        isSharedPayment: false,
+        audit: {
+          actor: { userId: event.actorUserId, username: String(event.payload.actorUsername) },
+          trigger: "offline-browser",
         },
-        tx
-      )
+      },
+      tx
     );
-    if (
-      result.replayed ||
-      !result.postedNow ||
-      result.paymentGroupId !== identity.groupId ||
-      !result.scheduledRows.length
-    )
+    if (result.replayed || !result.postedNow || result.paymentGroupId !== groupId || !result.scheduledRows.length)
       throw held("payment_not_posted");
     return { outcome: "cloud-applied", cloudRef: result.scheduledRows[0].id, businessDate: p.paymentDate };
   } catch (error) {

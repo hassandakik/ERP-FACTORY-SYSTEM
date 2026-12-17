@@ -1,5 +1,4 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export interface SavedInventoryLocation {
   id: number;
@@ -30,10 +29,8 @@ export function isOfflineLocationDirectoryRoute(path: string, search: string): b
   const allowed = new Set(["tab", "locationId", "page", "pageSize"]);
   if ([...params.keys()].some((key) => !allowed.has(key) || params.getAll(key).length !== 1)) return false;
   if (params.has("tab") && params.get("tab") !== "by-location") return false;
-  for (const key of ["locationId", "page", "pageSize"]) {
-    const value = params.get(key);
-    if (value !== null && !/^[1-9][0-9]*$/.test(value)) return false;
-  }
+  for (const key of ["locationId", "page", "pageSize"])
+    if (params.has(key) && !/^[1-9][0-9]*$/.test(params.get(key) ?? "")) return false;
   return true;
 }
 
@@ -65,7 +62,7 @@ function projectLocation(value: unknown): SavedInventoryLocation | null {
 export function parseSavedLocationDirectory(read: SavedStockQueryRead, now: number) {
   if (
     read.page !== "/inventory" ||
-    read.label !== offlineApi.locations ||
+    read.label !== "/api/locations" ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants) ||
@@ -131,7 +128,7 @@ export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, 
   }
   if (
     read.page !== "/inventory" ||
-    url.pathname !== offlineApi.inventory ||
+    url.pathname !== "/api/inventory" ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     !Array.isArray(read.variants)

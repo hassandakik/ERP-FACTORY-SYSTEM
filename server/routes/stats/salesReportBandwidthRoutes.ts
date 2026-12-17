@@ -1,4 +1,5 @@
-import type { Express, Request, Response } from "express";
+import { defined } from "@shared/defined";
+import type { Express, Request } from "express";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -219,75 +220,7 @@ async function buildComparisonRows(companies: CompanyOption[], req: Request) {
   });
 }
 
-async function sendSalesReportComparison(req: Request, res: Response) {
-  try {
-    const userId = req.session.userId;
-    if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
-    if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
-    const accessibleCompanies = await getAccessibleCompanies(req);
-    if (req.query.offlineScope === "exact-v1") {
-      const codes = exactComparisonCodes(req.query.companyFilter);
-      const startDate = exactComparisonDate(req.query.startDate);
-      const endDate = exactComparisonDate(req.query.endDate);
-      if (!codes || !startDate || !endDate || startDate > endDate)
-        return res
-          .status(400)
-          .json({ message: "Exact comparison requires two or more unique companies and valid dates" });
-      const accessibleByCode = new Map(accessibleCompanies.map((company) => [company.code, company]));
-      if (codes.some((code) => !accessibleByCode.has(code)))
-        return res.status(403).json({ message: "Every selected comparison company must be authorized" });
-      const selected = codes.flatMap((code) => {
-        const company = accessibleByCode.get(code);
-        return company ? [company] : [];
-      });
-      const authorizedIds = accessibleCompanies.map((company) => company.id);
-      const activeCompanyId = Number(req.session.currentCompanyId);
-      if (!authorizedIds.includes(activeCompanyId))
-        return res.status(403).json({ message: "Active company is unavailable" });
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-        const rows = await runWithPinnedDbClient(client, () =>
-          runWithDatabaseScopeRuntimeContext(
-            createTenantDatabaseScope(activeCompanyId, authorizedIds, "authorized-companies"),
-            () => buildComparisonRows(selected, req)
-          )
-        );
-        await client.query("COMMIT");
-        return res.json({
-          basisVersion: SALES_COMPARISON_OFFLINE_BASIS,
-          companyIds: selected.map((company) => company.id).sort((a, b) => a - b),
-          companyCodes: codes,
-          companies: selected.map(({ id, code, name }) => ({ id, code, name })),
-          startDate,
-          endDate,
-          capturedAt: new Date().toISOString(),
-          complete: true,
-          rows,
-        });
-      } catch (error) {
-        await client.query("ROLLBACK").catch(() => undefined);
-        throw error;
-      } finally {
-        client.release();
-      }
-    }
-    const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
-    const authorizedIds = accessibleCompanies.map((company) => company.id);
-    const activeCompanyId = Number(req.session.currentCompanyId);
-    const primaryCompanyId = authorizedIds.includes(activeCompanyId) ? activeCompanyId : authorizedIds[0];
-    const rows = primaryCompanyId
-      ? await runWithDatabaseScopeRuntimeContext(
-          createTenantDatabaseScope(primaryCompanyId, authorizedIds, "authorized-companies"),
-          () => buildComparisonRows(selectedCompanies, req)
-        )
-      : [];
-    return res.json(rows);
-  } catch (error: unknown) {
-    logger.error("Sales report comparison summary error:", { error });
-    return res.status(500).json({ message: getErrorMessage(error) });
-  }
-}
+const invalidComparisonMessage = "Exact comparison requires two or more unique companies and valid dates";
 
 export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get(
@@ -390,6 +323,69 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     requireNonPOS,
     requirePermission("mod_analytics"),
     requirePageAccess("page_sales_report"),
-    (req, res) => sendSalesReportComparison(req, res)
+    async (req, res) => {
+      try {
+        const userId = req.session.userId;
+        if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
+        if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+        const accessibleCompanies = await getAccessibleCompanies(req);
+        if (req.query.offlineScope === "exact-v1") {
+          const codes = exactComparisonCodes(req.query.companyFilter);
+          const startDate = exactComparisonDate(req.query.startDate);
+          const endDate = exactComparisonDate(req.query.endDate);
+          if (!codes || !startDate || !endDate || startDate > endDate)
+            return res.status(400).json({ message: invalidComparisonMessage });
+          const accessibleByCode = new Map(accessibleCompanies.map((company) => [company.code, company]));
+          if (codes.some((code) => !accessibleByCode.has(code)))
+            return res.status(403).json({ message: "Every selected comparison company must be authorized" });
+          const selected = codes.map((code) => defined(accessibleByCode.get(code), "accessibleByCode.get"));
+          const authorizedIds = accessibleCompanies.map((company) => company.id);
+          const activeCompanyId = Number(req.session.currentCompanyId);
+          if (!authorizedIds.includes(activeCompanyId))
+            return res.status(403).json({ message: "Active company is unavailable" });
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+            const rows = await runWithPinnedDbClient(client, () =>
+              runWithDatabaseScopeRuntimeContext(
+                createTenantDatabaseScope(activeCompanyId, authorizedIds, "authorized-companies"),
+                () => buildComparisonRows(selected, req)
+              )
+            );
+            await client.query("COMMIT");
+            return res.json({
+              basisVersion: SALES_COMPARISON_OFFLINE_BASIS,
+              companyIds: selected.map((company) => company.id).sort((a, b) => a - b),
+              companyCodes: codes,
+              companies: selected.map(({ id, code, name }) => ({ id, code, name })),
+              startDate,
+              endDate,
+              capturedAt: new Date().toISOString(),
+              complete: true,
+              rows,
+            });
+          } catch (error) {
+            await client.query("ROLLBACK").catch(() => undefined);
+            throw error;
+          } finally {
+            client.release();
+          }
+        }
+        const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
+        const authorizedIds = accessibleCompanies.map((company) => company.id);
+        const activeCompanyId = Number(req.session.currentCompanyId);
+        const primaryCompanyId = authorizedIds.includes(activeCompanyId) ? activeCompanyId : authorizedIds[0];
+        const rows = primaryCompanyId
+          ? await runWithDatabaseScopeRuntimeContext(
+              createTenantDatabaseScope(primaryCompanyId, authorizedIds, "authorized-companies"),
+              () => buildComparisonRows(selectedCompanies, req)
+            )
+          : [];
+        return res.json(rows);
+      } catch (error: unknown) {
+        logger.error("Sales report comparison summary error:", { error });
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
   );
 }

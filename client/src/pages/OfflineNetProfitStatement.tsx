@@ -1,6 +1,5 @@
+import { isSnapshotRow } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { formatDateTime, formatMoney } from "@/lib/format";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = Record<string, unknown>;
 type Statement = {
@@ -12,21 +11,6 @@ type Statement = {
   leftPane: Row;
   rightPane: Row;
 };
-
-const text = (value: unknown) => (typeof value === "string" ? value : null);
-
-/** Builds the statement from a saved body whose identity and panes were checked. */
-function toStatement(value: Row, companyId: number): Statement {
-  return {
-    companyId,
-    currency: "USD",
-    startDate: text(value.startDate),
-    endDate: text(value.endDate),
-    capturedAt: String(value.capturedAt),
-    leftPane: value.leftPane as Row,
-    rightPane: value.rightPane as Row,
-  };
-}
 
 function number(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -46,18 +30,9 @@ export function OfflineNetProfitStatement({
     .map((read) => {
       try {
         const url = new URL(read.label, "https://offline.invalid");
-        if (url.pathname !== offlineApi.netProfitStatement) return null;
-        const value = JSON.parse(read.body) as Row;
-        if (
-          value.basisVersion !== "net-profit-statement-canonical-v1" ||
-          value.companyId !== companyId ||
-          value.currency !== "USD" ||
-          typeof value.capturedAt !== "string" ||
-          !value.leftPane ||
-          !value.rightPane
-        )
-          return null;
-        return toStatement(value, companyId);
+        if (url.pathname !== "/api/reports/net-profit-statement") return null;
+        const value: unknown = JSON.parse(read.body);
+        return isSnapshotRow(value) ? statementForCompany(value, companyId) : null;
       } catch {
         return null;
       }
@@ -84,7 +59,7 @@ export function OfflineNetProfitStatement({
   const profit =
     sales + directIncomes + indirectIncomes + closing - opening - purchases - directExpenses - indirectExpenses;
   const money = (value: number) =>
-    formatMoney(value, { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
   return (
     <section className="space-y-4 p-4 md:p-6" aria-labelledby="offline-net-profit-heading">
       <h2 id="offline-net-profit-heading" className="text-xl font-semibold">
@@ -92,7 +67,7 @@ export function OfflineNetProfitStatement({
       </h2>
       <p className="text-sm text-muted-foreground">
         Period {saved.startDate ?? "all time"} to {saved.endDate ?? "current"} · captured{" "}
-        {formatDateTime(saved.capturedAt)}
+        {new Date(saved.capturedAt).toLocaleString()}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-md border p-4">
@@ -113,4 +88,34 @@ export function OfflineNetProfitStatement({
       </p>
     </section>
   );
+}
+
+function statementForCompany(value: Row, companyId: number): Statement | null {
+  if (
+    value.basisVersion !== "net-profit-statement-canonical-v1" ||
+    value.companyId !== companyId ||
+    value.currency !== "USD" ||
+    typeof value.capturedAt !== "string"
+  )
+    return null;
+  const { leftPane, rightPane, startDate, endDate } = value;
+  if (!isSnapshotRow(leftPane) || !isSnapshotRow(rightPane)) return null;
+  if (!isOptionalDate(startDate) || !isOptionalDate(endDate)) return null;
+  return {
+    companyId,
+    currency: value.currency,
+    capturedAt: value.capturedAt,
+    leftPane,
+    rightPane,
+    startDate: dateOrNull(startDate),
+    endDate: dateOrNull(endDate),
+  };
+}
+
+function isOptionalDate(value: unknown): value is string | null | undefined {
+  return value == null || typeof value === "string";
+}
+
+function dateOrNull(value: string | null | undefined) {
+  return value ?? null;
 }

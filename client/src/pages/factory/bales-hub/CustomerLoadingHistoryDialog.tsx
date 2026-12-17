@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -62,13 +63,13 @@ export function CustomerLoadingHistoryDialog({
                       {formatDateTime(row.lastScanAt || row.completedAt || row.startedAt)}
                     </td>
                     <td className="px-3 py-2">
-                      <a
+                      <Link
                         href={`/factory/sales/invoices/${row.invoiceId}`}
                         className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                       >
                         Invoice #{row.invoiceId}
                         <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      </Link>
                     </td>
                     <td className="px-3 py-2">
                       <div>{row.truckNo || "—"}</div>

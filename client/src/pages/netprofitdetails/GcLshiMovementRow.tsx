@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
@@ -86,9 +87,9 @@ function GcLshiMovementDetails({ result }: { result?: GcLshiMovement | null }) {
         <div key={voucher.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
           <span>
             {voucher.date} ·{" "}
-            <a className="underline" href={`/voucher-detail/${voucher.id}`}>
+            <Link className="underline" href={`/voucher-detail/${voucher.id}`}>
               {voucher.number}
-            </a>
+            </Link>
             {voucher.description ? ` · ${voucher.description}` : ""}
           </span>
           <span className="tabular-nums">{movementLabel(voucher.movementUsd, formatAmount)}</span>

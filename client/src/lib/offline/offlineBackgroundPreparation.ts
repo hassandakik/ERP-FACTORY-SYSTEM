@@ -25,7 +25,6 @@ import {
   listOfflineRefreshRecipes,
 } from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
 export const BACKGROUND_REFRESH_EVENT = "erp:offline-background-refresh";
@@ -85,10 +84,6 @@ function seedRecipe(page: string, url: string): OfflineReadRecipe {
   return { page, url, headers };
 }
 
-const stopNothing = () => {
-  /* Nothing was started, so there is nothing to stop. */
-};
-
 /** The scheduler is scoped to the current company, never switches the shared
  * session, and never stores a passphrase. Foreground/browser connectivity and
  * an unlocked, unexpired encrypted grant are mandatory. */
@@ -97,7 +92,7 @@ export function startOfflineBackgroundPreparation(
   type: CompanyType,
   role?: string | null
 ): () => void {
-  if (!SHOW_ENCRYPTED_OFFLINE_READS) return stopNothing;
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => undefined;
   let stopped = false,
     running = false,
     controller: AbortController | null = null;
@@ -197,7 +192,7 @@ export function startOfflineBackgroundPreparation(
       // Prefer reviewed default screen requests, then previously seen exact
       // date/filter variants that pass the same catalog's validation.
       const recipes = seeds.map((seed) => seedRecipe(seed.page, seed.url));
-      const anchor = pageReadContext(offlineApi.inventory, { signal: abort.signal }, company);
+      const anchor = pageReadContext("/api/inventory", { signal: abort.signal }, company);
       if (anchor) {
         for (const raw of await listOfflineRefreshRecipes(anchor)) {
           const recipe = validateOfflineRecipe(raw, seeds);

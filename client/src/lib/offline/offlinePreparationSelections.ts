@@ -1,16 +1,8 @@
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import type { OfflineReadRecipe } from "./offlineBackgroundCatalog";
-import {
-  rangeDays,
-  validDaybook,
-  validInventory,
-  validSalesDetail,
-  validSingleCapture,
-  validStockItems,
-} from "./offlinePreparationSelectionValidators";
-import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 const BASIS = "offline-preparation-selections-v1" as const;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface DaybookPreparationSelection {
   enabled: boolean;
@@ -85,52 +77,14 @@ export interface OfflinePreparationSelections {
   };
 }
 
-type SingleCaptureSelection = OfflinePreparationSelections["singleCapture"];
-
-const LEGACY_SINGLE_CAPTURE_DEFAULTS: Pick<
-  SingleCaptureSelection,
-  | "salesSummary"
-  | "openingStockLocationIds"
-  | "transferHistory"
-  | "stockInSales"
-  | "itemMarket"
-  | "stockQueryPage"
-  | "offloadSearch"
-  | "locationStockMovements"
-  | "ledgerMonthly"
-  | "ledgerPeriod"
-  | "posDaybook"
-> = {
-  salesSummary: null,
-  openingStockLocationIds: null,
-  transferHistory: null,
-  stockInSales: null,
-  itemMarket: null,
-  stockQueryPage: null,
-  offloadSearch: null,
-  locationStockMovements: null,
-  ledgerMonthly: null,
-  ledgerPeriod: null,
-  posDaybook: null,
-};
-
-const emptySingleCapture = (): SingleCaptureSelection => ({
-  containers: false,
-  accounts: false,
-  parties: false,
-  posCustomers: false,
-  priceListLocationId: null,
-  combinedInventory: false,
-  netPositionToDate: null,
-  netProfitStartDate: null,
-  netProfitEndDate: null,
-  supplierProfit: null,
-  salesComparison: null,
-  ...LEGACY_SINGLE_CAPTURE_DEFAULTS,
-});
-
 function key(actor: OfflineReadActor): string {
   return "erp:offline-preparation-selections:" + JSON.stringify([actor.companyId, actor.userId]);
+}
+
+function validDate(value: string): boolean {
+  if (!DATE.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 export function validatePreparationSelections(
@@ -151,28 +105,124 @@ export function validatePreparationSelections(
     search: "",
     pageSize: 100,
   };
-  // Selections saved before a capture kind existed lack its key; it defaults to not selected.
-  const singleCapture: SingleCaptureSelection = input.singleCapture
-    ? { ...LEGACY_SINGLE_CAPTURE_DEFAULTS, ...input.singleCapture }
-    : emptySingleCapture();
+  const singleCapture = captureWithDefaults(input);
   if (
     input.basis !== BASIS ||
     input.companyId !== actor.companyId ||
     input.userId !== actor.userId ||
     !scope ||
-    !validDaybook(scope) ||
+    typeof scope.enabled !== "boolean" ||
+    !validDate(scope.startDate) ||
+    !validDate(scope.endDate) ||
+    scope.startDate > scope.endDate ||
+    !["asc", "desc"].includes(scope.sort) ||
+    typeof scope.hideHistoricalOtw !== "boolean" ||
+    ![100, 250].includes(scope.pageSize) ||
     !inventory ||
-    !validInventory(inventory) ||
-    !validStockItems(stockItems) ||
-    !validSalesDetail(salesDetail) ||
-    !validSingleCapture(singleCapture)
+    typeof inventory.enabled !== "boolean" ||
+    (inventory.locationId !== null && (!Number.isSafeInteger(inventory.locationId) || inventory.locationId <= 0)) ||
+    ![100, 250].includes(inventory.pageSize) ||
+    typeof stockItems.enabled !== "boolean" ||
+    typeof stockItems.search !== "string" ||
+    stockItems.search.length > 100 ||
+    stockItems.search.includes("\0") ||
+    !["all", "true", "false"].includes(stockItems.active) ||
+    ![100, 250].includes(stockItems.pageSize) ||
+    typeof salesDetail.enabled !== "boolean" ||
+    !validDate(salesDetail.startDate) ||
+    !validDate(salesDetail.endDate) ||
+    salesDetail.startDate > salesDetail.endDate ||
+    !Array.isArray(salesDetail.locationIds) ||
+    !Array.isArray(salesDetail.stockGroupIds) ||
+    [...salesDetail.locationIds, ...salesDetail.stockGroupIds].some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(salesDetail.locationIds).size !== salesDetail.locationIds.length ||
+    new Set(salesDetail.stockGroupIds).size !== salesDetail.stockGroupIds.length ||
+    salesDetail.locationIds.length > 100 ||
+    salesDetail.stockGroupIds.length > 100 ||
+    typeof salesDetail.search !== "string" ||
+    salesDetail.search.length > 100 ||
+    salesDetail.search.includes("\0") ||
+    ![25, 50, 100].includes(salesDetail.pageSize) ||
+    invalidBasicCapture(singleCapture) ||
+    invalidFinancialDates(singleCapture) ||
+    invalidStockScope(singleCapture) ||
+    (singleCapture.stockInSales !== null &&
+      (!validDate(singleCapture.stockInSales.startDate) ||
+        !validDate(singleCapture.stockInSales.endDate) ||
+        singleCapture.stockInSales.startDate > singleCapture.stockInSales.endDate ||
+        !["daily", "monthly", "yearly"].includes(singleCapture.stockInSales.grouping) ||
+        !Array.isArray(singleCapture.stockInSales.locationIds) ||
+        !Array.isArray(singleCapture.stockInSales.stockGroupIds) ||
+        [...singleCapture.stockInSales.locationIds, ...singleCapture.stockInSales.stockGroupIds].some(
+          (id) => !Number.isSafeInteger(id) || id <= 0
+        ) ||
+        new Set(singleCapture.stockInSales.locationIds).size !== singleCapture.stockInSales.locationIds.length ||
+        new Set(singleCapture.stockInSales.stockGroupIds).size !== singleCapture.stockInSales.stockGroupIds.length ||
+        singleCapture.stockInSales.locationIds.length > 100 ||
+        singleCapture.stockInSales.stockGroupIds.length > 100 ||
+        typeof singleCapture.stockInSales.search !== "string" ||
+        singleCapture.stockInSales.search.length > 100 ||
+        singleCapture.stockInSales.search.includes("\0"))) ||
+    (singleCapture.itemMarket !== null &&
+      (!validDate(singleCapture.itemMarket.startDate) ||
+        !validDate(singleCapture.itemMarket.endDate) ||
+        singleCapture.itemMarket.startDate > singleCapture.itemMarket.endDate ||
+        !Array.isArray(singleCapture.itemMarket.stockGroupNames) ||
+        singleCapture.itemMarket.stockGroupNames.length > 100 ||
+        new Set(singleCapture.itemMarket.stockGroupNames).size !== singleCapture.itemMarket.stockGroupNames.length ||
+        singleCapture.itemMarket.stockGroupNames.some(
+          (name) =>
+            typeof name !== "string" ||
+            !name.trim() ||
+            name !== name.trim() ||
+            name.length > 100 ||
+            name.includes(",") ||
+            name.includes("\0")
+        ) ||
+        typeof singleCapture.itemMarket.search !== "string" ||
+        singleCapture.itemMarket.search.length > 100 ||
+        singleCapture.itemMarket.search.includes("\0"))) ||
+    invalidStockQueryPage(singleCapture.stockQueryPage) ||
+    invalidOffloadSearch(singleCapture.offloadSearch) ||
+    invalidLocationStockMovements(singleCapture.locationStockMovements) ||
+    invalidLedgerMonthly(singleCapture.ledgerMonthly) ||
+    invalidLedgerPeriod(singleCapture.ledgerPeriod) ||
+    invalidPosDaybook(singleCapture.posDaybook) ||
+    invalidSupplierProfit(singleCapture.supplierProfit) ||
+    invalidSalesComparison(singleCapture.salesComparison) ||
+    (singleCapture.salesSummary !== null &&
+      (!validDate(singleCapture.salesSummary.startDate) ||
+        !validDate(singleCapture.salesSummary.endDate) ||
+        singleCapture.salesSummary.startDate > singleCapture.salesSummary.endDate ||
+        !["daily", "monthly", "yearly"].includes(singleCapture.salesSummary.grouping) ||
+        typeof singleCapture.salesSummary.mergeView !== "boolean" ||
+        !["all", "positive", "negative"].includes(singleCapture.salesSummary.profitFilter) ||
+        typeof singleCapture.salesSummary.search !== "string" ||
+        singleCapture.salesSummary.search.length > 100 ||
+        singleCapture.salesSummary.search.includes("\0") ||
+        !Array.isArray(singleCapture.salesSummary.locationIds) ||
+        !Array.isArray(singleCapture.salesSummary.stockGroupIds) ||
+        [...singleCapture.salesSummary.locationIds, ...singleCapture.salesSummary.stockGroupIds].some(
+          (id) => !Number.isSafeInteger(id) || id <= 0
+        ) ||
+        new Set(singleCapture.salesSummary.locationIds).size !== singleCapture.salesSummary.locationIds.length ||
+        new Set(singleCapture.salesSummary.stockGroupIds).size !== singleCapture.salesSummary.stockGroupIds.length ||
+        singleCapture.salesSummary.locationIds.length > 100 ||
+        singleCapture.salesSummary.stockGroupIds.length > 100))
   )
     return null;
-  const days = rangeDays(scope);
-  const salesDetailDays = rangeDays(salesDetail);
-  const transferDays = rangeDays(singleCapture.transferHistory);
-  const stockInSalesDays = rangeDays(singleCapture.stockInSales);
-  const itemMarketDays = rangeDays(singleCapture.itemMarket);
+  const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
+  const salesDetailDays = (Date.parse(salesDetail.endDate) - Date.parse(salesDetail.startDate)) / 86_400_000;
+  const transferDays = singleCapture.transferHistory
+    ? (Date.parse(singleCapture.transferHistory.endDate) - Date.parse(singleCapture.transferHistory.startDate)) /
+      86_400_000
+    : 0;
+  const stockInSalesDays = singleCapture.stockInSales
+    ? (Date.parse(singleCapture.stockInSales.endDate) - Date.parse(singleCapture.stockInSales.startDate)) / 86_400_000
+    : 0;
+  const itemMarketDays = singleCapture.itemMarket
+    ? (Date.parse(singleCapture.itemMarket.endDate) - Date.parse(singleCapture.itemMarket.startDate)) / 86_400_000
+    : 0;
   return days <= 366 &&
     salesDetailDays <= 366 &&
     transferDays <= 366 &&
@@ -202,18 +252,50 @@ export function loadOfflinePreparationSelections(actor: OfflineReadActor): Offli
 export function saveOfflinePreparationSelections(
   actor: OfflineReadActor,
   daybook: DaybookPreparationSelection,
-  inventory: OfflinePreparationSelections["inventory"] = { enabled: false, locationId: null, pageSize: 100 },
-  stockItems: OfflinePreparationSelections["stockItems"] = { enabled: false, search: "", active: "all", pageSize: 100 },
+  inventory: OfflinePreparationSelections["inventory"] = {
+    enabled: false,
+    locationId: null as number | null,
+    pageSize: 100 as const,
+  },
+  stockItems: OfflinePreparationSelections["stockItems"] = {
+    enabled: false,
+    search: "",
+    active: "all" as const,
+    pageSize: 100 as const,
+  },
   salesDetail: OfflinePreparationSelections["salesDetail"] = {
     enabled: false,
     startDate: daybook.startDate,
     endDate: daybook.endDate,
-    locationIds: [],
-    stockGroupIds: [],
+    locationIds: [] as number[],
+    stockGroupIds: [] as number[],
     search: "",
-    pageSize: 100,
+    pageSize: 100 as const,
   },
-  singleCapture: SingleCaptureSelection = emptySingleCapture()
+  singleCapture: OfflinePreparationSelections["singleCapture"] = {
+    containers: false,
+    accounts: false,
+    parties: false,
+    posCustomers: false,
+    priceListLocationId: null as number | null,
+    combinedInventory: false,
+    netPositionToDate: null as string | null,
+    netProfitStartDate: null as string | null,
+    netProfitEndDate: null as string | null,
+    supplierProfit: null as OfflinePreparationSelections["singleCapture"]["supplierProfit"],
+    salesComparison: null as OfflinePreparationSelections["singleCapture"]["salesComparison"],
+    salesSummary: null as OfflinePreparationSelections["singleCapture"]["salesSummary"],
+    openingStockLocationIds: null as number[] | null,
+    transferHistory: null as OfflinePreparationSelections["singleCapture"]["transferHistory"],
+    stockInSales: null as OfflinePreparationSelections["singleCapture"]["stockInSales"],
+    itemMarket: null as OfflinePreparationSelections["singleCapture"]["itemMarket"],
+    stockQueryPage: null as OfflinePreparationSelections["singleCapture"]["stockQueryPage"],
+    offloadSearch: null as string | null,
+    locationStockMovements: null as OfflinePreparationSelections["singleCapture"]["locationStockMovements"],
+    ledgerMonthly: null as OfflinePreparationSelections["singleCapture"]["ledgerMonthly"],
+    ledgerPeriod: null as OfflinePreparationSelections["singleCapture"]["ledgerPeriod"],
+    posDaybook: null as OfflinePreparationSelections["singleCapture"]["posDaybook"],
+  }
 ): OfflinePreparationSelections {
   const value = validatePreparationSelections(actor, {
     basis: BASIS,
@@ -245,10 +327,160 @@ export function plannedOfflinePreparationRecipes(actor: OfflineReadActor): Offli
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  return [{ page: "/daybook", url: `${offlineApi.daybook}?${query}`, headers: [] }];
+  return [{ page: "/daybook", url: `/api/daybook?${query}`, headers: [] }];
 }
 
 export function preparationVariantKey(actor: OfflineReadActor, recipe: OfflineReadRecipe): string {
   const headers = [...recipe.headers].sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv));
   return JSON.stringify([actor.companyId, actor.userId, recipe.page, recipe.url, headers]);
+}
+
+type SingleCapture = OfflinePreparationSelections["singleCapture"];
+function captureWithDefaults(input: Partial<OfflinePreparationSelections>): SingleCapture {
+  const legacyDefaults: Partial<OfflinePreparationSelections["singleCapture"]> = {
+    salesSummary: null,
+    openingStockLocationIds: null,
+    transferHistory: null,
+    stockInSales: null,
+    itemMarket: null,
+    stockQueryPage: null,
+    offloadSearch: null,
+    locationStockMovements: null,
+    ledgerMonthly: null,
+    ledgerPeriod: null,
+    posDaybook: null,
+  };
+  return input.singleCapture
+    ? { ...legacyDefaults, ...input.singleCapture }
+    : {
+        containers: false,
+        accounts: false,
+        parties: false,
+        posCustomers: false,
+        priceListLocationId: null,
+        combinedInventory: false,
+        netPositionToDate: null,
+        netProfitStartDate: null,
+        netProfitEndDate: null,
+        supplierProfit: null,
+        salesComparison: null,
+        salesSummary: null,
+        openingStockLocationIds: null,
+        transferHistory: null,
+        stockInSales: null,
+        itemMarket: null,
+        stockQueryPage: null,
+        offloadSearch: null,
+        locationStockMovements: null,
+        ledgerMonthly: null,
+        ledgerPeriod: null,
+        posDaybook: null,
+      };
+}
+function invalidStockQueryPage(value: SingleCapture["stockQueryPage"]) {
+  return (
+    value !== null &&
+    (!positiveId(value.page) ||
+      ![25, 50, 100].includes(value.pageSize) ||
+      typeof value.search !== "string" ||
+      value.search.length > 100 ||
+      value.search.includes("\0"))
+  );
+}
+function invalidOffloadSearch(value: SingleCapture["offloadSearch"]) {
+  return (
+    value !== null &&
+    (typeof value !== "string" ||
+      value.trim() !== value ||
+      value.length < 2 ||
+      value.length > 100 ||
+      value.includes("\0"))
+  );
+}
+function invalidLocationStockMovements(value: SingleCapture["locationStockMovements"]) {
+  return (
+    value !== null &&
+    (!positiveId(value.locationId) ||
+      !positiveId(value.stockItemId) ||
+      !validYear(value.year) ||
+      !validMonth(value.month))
+  );
+}
+function invalidLedgerMonthly(value: SingleCapture["ledgerMonthly"]) {
+  return value !== null && (!positiveId(value.accountId) || !validYear(value.year));
+}
+function invalidLedgerPeriod(value: SingleCapture["ledgerPeriod"]) {
+  return value !== null && (!positiveId(value.accountId) || !validYear(value.year) || !validMonth(value.month));
+}
+function invalidPosDaybook(value: SingleCapture["posDaybook"]) {
+  return value !== null && (!positiveId(value.locationId) || !validDate(value.date));
+}
+function invalidSupplierProfit(value: SingleCapture["supplierProfit"]) {
+  return (
+    value !== null &&
+    (!positiveId(value.supplierId) ||
+      (value.groupId !== null && !positiveId(value.groupId)) ||
+      !validDate(value.startDate) ||
+      !validDate(value.endDate) ||
+      value.startDate > value.endDate ||
+      !["daily", "monthly", "yearly"].includes(value.grouping))
+  );
+}
+function invalidSalesComparison(value: SingleCapture["salesComparison"]) {
+  return (
+    value !== null &&
+    (!Array.isArray(value.companyCodes) ||
+      value.companyCodes.length < 2 ||
+      value.companyCodes.length > 20 ||
+      new Set(value.companyCodes).size !== value.companyCodes.length ||
+      value.companyCodes.some((code) => typeof code !== "string" || !/^[A-Za-z0-9_-]{1,30}$/.test(code)) ||
+      !validDate(value.startDate) ||
+      !validDate(value.endDate) ||
+      value.startDate > value.endDate)
+  );
+}
+
+function positiveId(id: number) {
+  return Number.isSafeInteger(id) && id > 0;
+}
+function validYear(year: number) {
+  return Number.isSafeInteger(year) && year >= 2000 && year <= 2100;
+}
+function validMonth(month: number) {
+  return Number.isSafeInteger(month) && month >= 1 && month <= 12;
+}
+function invalidBasicCapture(singleCapture: SingleCapture) {
+  return (
+    typeof singleCapture.containers !== "boolean" ||
+    typeof singleCapture.accounts !== "boolean" ||
+    typeof singleCapture.parties !== "boolean" ||
+    typeof singleCapture.posCustomers !== "boolean" ||
+    typeof singleCapture.combinedInventory !== "boolean" ||
+    (singleCapture.priceListLocationId !== null &&
+      (!Number.isSafeInteger(singleCapture.priceListLocationId) || singleCapture.priceListLocationId <= 0))
+  );
+}
+function invalidFinancialDates(singleCapture: SingleCapture) {
+  return (
+    (singleCapture.netPositionToDate !== null && !validDate(singleCapture.netPositionToDate)) ||
+    (singleCapture.netProfitStartDate !== null && !validDate(singleCapture.netProfitStartDate)) ||
+    (singleCapture.netProfitEndDate !== null && !validDate(singleCapture.netProfitEndDate)) ||
+    (singleCapture.netProfitStartDate === null) !== (singleCapture.netProfitEndDate === null) ||
+    (singleCapture.netProfitStartDate !== null &&
+      singleCapture.netProfitEndDate !== null &&
+      singleCapture.netProfitStartDate > singleCapture.netProfitEndDate)
+  );
+}
+function invalidStockScope(singleCapture: SingleCapture) {
+  return (
+    (singleCapture.openingStockLocationIds !== null &&
+      (!Array.isArray(singleCapture.openingStockLocationIds) ||
+        singleCapture.openingStockLocationIds.length > 100 ||
+        singleCapture.openingStockLocationIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+        new Set(singleCapture.openingStockLocationIds).size !== singleCapture.openingStockLocationIds.length)) ||
+    (singleCapture.transferHistory !== null &&
+      (!validDate(singleCapture.transferHistory.startDate) ||
+        !validDate(singleCapture.transferHistory.endDate) ||
+        singleCapture.transferHistory.startDate > singleCapture.transferHistory.endDate))
+  );
 }

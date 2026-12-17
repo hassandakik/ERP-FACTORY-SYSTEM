@@ -1,3 +1,5 @@
+import { defined } from "@shared/defined";
+import { appWithRoutes, registeredRoutes } from "./helpers/routeCapture";
 import { describe, expect, it } from "vitest";
 import { REQUIRED_PERMISSION_METADATA } from "../server/lib/permissionMiddleware";
 import {
@@ -7,16 +9,18 @@ import {
   registerStatsNetProfitRoutes,
 } from "../server/routes/stats/statsNetProfitRoutes";
 import { sanitizeOfflineSnapshotBody } from "../client/src/lib/offline/sanitizeOfflineSnapshot";
-import { appWithRoutes, routeChains } from "./helpers/routeCapture";
 
 describe("offline Net Position summary contract", () => {
   it("requires auth, non-POS, analytics and dashboard-page permission", () => {
-    const handlers = routeChains(appWithRoutes(registerStatsNetProfitRoutes)).get(
-      "GET /api/offline-reports/net-position-summary"
+    const routes = registeredRoutes(appWithRoutes(registerStatsNetProfitRoutes));
+    const route = routes.find((candidate) => candidate.path === "/api/offline-reports/net-position-summary");
+    expect(route?.handlers.map((handler) => handler.name)).toEqual(["requireAuth", "requireNonPOS", "", "", ""]);
+    expect(Reflect.get(defined(route?.handlers[2], "permission handler"), REQUIRED_PERMISSION_METADATA)).toBe(
+      "mod_analytics"
     );
-    expect(handlers?.map((handler) => handler.name)).toEqual(["requireAuth", "requireNonPOS", "", "", ""]);
-    expect(handlers && Reflect.get(handlers[2], REQUIRED_PERMISSION_METADATA)).toBe("mod_analytics");
-    expect(handlers && Reflect.get(handlers[3], REQUIRED_PERMISSION_METADATA)).toBe("page_dashboard");
+    expect(Reflect.get(defined(route?.handlers[3], "permission handler"), REQUIRED_PERMISSION_METADATA)).toBe(
+      "page_dashboard"
+    );
   });
 
   it("accepts only one exact USD as-of query", () => {
