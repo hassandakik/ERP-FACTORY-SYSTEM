@@ -18,7 +18,7 @@ const passphrase = "synthetic-offline-passphrase";
 const verifyPrepareUi = process.env.VERIFY_OFFLINE_PREP_UI === "1";
 const chrome = process.env.CHROME_BIN || (await puppeteer.executablePath());
 const profile = await mkdtemp(join(tmpdir(), "erp-offline-normal-route-"));
-const seedJs = await buildOfflineNormalRouteSeed();
+const seedJs = await buildOfflineNormalRouteSeed({ passphrase, verifyPrepareUi });
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
 let prepareGeneration = 0;
@@ -64,12 +64,12 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/api/stock-items" && url.searchParams.get("profile") === "offline-pages") {
       stockItemsPrepareRequests++;
       response.writeHead(200, { "Content-Type": "application/json" });
-      return response.end(JSON.stringify(stockItemPagesFixture(url)));
+      return response.end(JSON.stringify(stockItemPagesFixture()));
     }
     if (url.pathname === "/api/reports/stock-in-sales/detail" && url.searchParams.get("profile") === "offline-pages") {
       salesDetailPrepareRequests++;
       response.writeHead(200, { "Content-Type": "application/json" });
-      return response.end(JSON.stringify(salesDetailPagesFixture(url)));
+      return response.end(JSON.stringify(salesDetailPagesFixture()));
     }
     const singleCaptureFixture =
       url.pathname === "/api/containers/active" ? [{ id: 701, containerNumber: "PREPARED-CONTAINER", status: "IN_TRANSIT", importDate: "2026-12-01", eta: "2026-12-20", itemName: "Prepared goods", supplierName: "SECRET-SUPPLIER", totalValue: 999 }] :

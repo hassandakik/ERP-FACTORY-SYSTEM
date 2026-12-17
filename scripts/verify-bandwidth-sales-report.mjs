@@ -65,7 +65,15 @@ for (const endpoint of ["/api/dashboard/sales-report-all/summary", "/api/dashboa
   const start = match ? match.index : -1;
   assert.ok(start >= 0, "missing " + endpoint);
   const next = routes.indexOf("\n  app.get(", start + 1);
-  const handler = routes.slice(start, next < 0 ? routes.length : next);
+  let handler = routes.slice(start, next < 0 ? routes.length : next);
+  // A registration may delegate to a named handler in the same file: check that body too.
+  const delegate = /\(req, res\) => (\w+)\(req, res\)/.exec(handler)?.[1];
+  if (delegate) {
+    const body = routes.indexOf("async function " + delegate + "(");
+    assert.ok(body >= 0, endpoint + " delegates to a missing handler " + delegate);
+    const end = routes.slice(body + 1).search(/\n(?:async function|function|export) /);
+    handler += routes.slice(body, end < 0 ? routes.length : body + 1 + end);
+  }
   assert.match(handler, /requireErpFinancialReportAccess\(req, res, "sales", true\)/, endpoint + " must authorize company-wide sales access");
   assert.match(handler, /const accessibleCompanies = await getAccessibleCompanies\(req\)/, endpoint + " must resolve accessible companies");
   assert.match(handler, /filterCompaniesByCodes\(accessibleCompanies, req\.query\.companyFilter\)/, endpoint + " must restrict requested companies");

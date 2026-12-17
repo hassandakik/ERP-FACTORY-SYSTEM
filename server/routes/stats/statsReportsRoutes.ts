@@ -95,7 +95,7 @@ function registerContainerReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_inventory"),
     requirePageAccess("page_stock_items"),
-    sendOfflineOpeningStock
+    (req, res) => sendOfflineOpeningStock(req, res)
   );
 
   app.get("/api/reports/ratios", requireAuth, async (req, res) => {

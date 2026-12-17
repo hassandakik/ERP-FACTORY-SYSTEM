@@ -51,7 +51,7 @@ export function inventoryPagesFixture(prepareGeneration) {
   });
 }
 
-export function stockItemPagesFixture(url) {
+export function stockItemPagesFixture() {
   const revision = "b".repeat(64);
   const data = Array.from({ length: 101 }, (_, index) => ({
     id: 1000 + index,
@@ -68,7 +68,7 @@ export function stockItemPagesFixture(url) {
     ] });
 }
 
-export function salesDetailPagesFixture(url) {
+export function salesDetailPagesFixture() {
   const revision = "c".repeat(64);
   const rows = Array.from({ length: 101 }, (_, index) => ({
     id: 2000 + index,

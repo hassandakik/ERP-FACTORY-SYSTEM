@@ -243,7 +243,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_accounting"),
     requirePageAccess("page_vouchers"),
-    sendVoucherHistory
+    (req, res) => sendVoucherHistory(req, res)
   );
 
   app.get(
@@ -289,7 +289,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_erp"),
     requirePageAccess("page_suppliers"),
-    sendSupplierBalances
+    (req, res) => sendSupplierBalances(req, res)
   );
 
   app.get(
@@ -298,7 +298,7 @@ export function registerOfflineLedgerPosReportRoutes(app: Express) {
     requireNonPOS,
     requirePermission("mod_erp"),
     requirePageAccess("page_customers"),
-    sendCustomerBalances
+    (req, res) => sendCustomerBalances(req, res)
   );
 
   app.get(

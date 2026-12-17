@@ -390,6 +390,6 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     requireNonPOS,
     requirePermission("mod_analytics"),
     requirePageAccess("page_sales_report"),
-    sendSalesReportComparison
+    (req, res) => sendSalesReportComparison(req, res)
   );
 }

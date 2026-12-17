@@ -65,10 +65,10 @@ async function decisions(orderId: string) {
 }
 
 /** An Owner who signed in and whose canonical company role was then changed. */
-async function ownerChangedAfterSignIn(change: string, values: unknown[] = []): Promise<Agent> {
+async function ownerChangedAfterSignIn(change: (userId: string) => Promise<unknown>): Promise<Agent> {
   const { username, userId } = await createRoleUser(ctx, PREFIX, "Owner");
   const agent = await signInAs(ctx, username);
-  await pool.query(change, [userId, ctx.companyId, ...values]);
+  await change(userId);
   return agent;
 }
 
@@ -81,17 +81,28 @@ describe("retail online order staff access", () => {
       expect((await agent.get(endpoint)).status, role).toBe(403);
     }
     const changed = [
-      await ownerChangedAfterSignIn(
-        "UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2"
+      await ownerChangedAfterSignIn((userId) =>
+        pool.query("UPDATE user_company_roles SET role='View Only' WHERE user_id=$1 AND company_id=$2", [
+          userId,
+          ctx.companyId,
+        ])
       ),
-      await ownerChangedAfterSignIn(
-        "UPDATE user_company_roles SET assigned_location_id=$3 WHERE user_id=$1 AND company_id=$2",
-        [ctx.locationId]
+      await ownerChangedAfterSignIn((userId) =>
+        pool.query("UPDATE user_company_roles SET assigned_location_id=$3 WHERE user_id=$1 AND company_id=$2", [
+          userId,
+          ctx.companyId,
+          ctx.locationId,
+        ])
       ),
-      await ownerChangedAfterSignIn(
-        "UPDATE user_company_roles SET pos_view_only=true WHERE user_id=$1 AND company_id=$2"
+      await ownerChangedAfterSignIn((userId) =>
+        pool.query("UPDATE user_company_roles SET pos_view_only=true WHERE user_id=$1 AND company_id=$2", [
+          userId,
+          ctx.companyId,
+        ])
       ),
-      await ownerChangedAfterSignIn("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2"),
+      await ownerChangedAfterSignIn((userId) =>
+        pool.query("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2", [userId, ctx.companyId])
+      ),
     ];
     for (const agent of changed) {
       const response = await agent.get(endpoint);

@@ -1,7 +1,8 @@
 // Builds the in-page seed module for scripts/verify-offline-normal-route-browser.mjs.
 import { build } from "esbuild";
 
-export async function buildOfflineNormalRouteSeed() {
+/** passphrase unlocks the synthetic vault; verifyPrepareUi leaves the prepared pages to the UI under test. */
+export async function buildOfflineNormalRouteSeed({ passphrase, verifyPrepareUi }) {
   const seedBundle = await build({
     stdin: {
       resolveDir: process.cwd(),
