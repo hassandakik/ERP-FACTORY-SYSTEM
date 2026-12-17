@@ -55,26 +55,12 @@ export function planLinkedPeriodicSuspension(
   const used = new Set<number>();
   return input.rows.map((row) => {
     const archived = evidence.get(row.stockItemId);
-    const m = row.canonical;
     if (
       !archived ||
       used.has(row.movementId) ||
-      !quantityFormat.test(row.quantity) ||
-      !moneyFormat.test(row.gross) ||
-      !new MoneyDecimal(row.quantity).gt(0) ||
-      !new MoneyDecimal(row.gross).gt(0) ||
-      m.companyId !== input.companyId ||
-      m.locationId !== input.locationId ||
-      m.stockItemId !== row.stockItemId ||
-      m.tradeId !== input.tradeId ||
-      m.id !== row.movementId ||
-      m.date !== input.postingDate ||
-      m.kind !== "receipt" ||
-      m.sourceType !== "intercompany-destination-receipt" ||
-      m.reversed !== false ||
-      !/^\d+\.\d{6}$/.test(m.quantity) ||
-      !new MoneyDecimal(m.quantity).eq(row.quantity) ||
-      m.value !== row.gross ||
+      !validReceiptAmounts(row) ||
+      !matchesMovement(input, row) ||
+      !matchesMovementValue(row) ||
       v2 !== Boolean(row.settlement) ||
       v2 !== Boolean(archived.settlement)
     ) {
@@ -95,41 +81,82 @@ export function planLinkedPeriodicSuspension(
       ...(v2 ? { settlement: { grossValue: row.gross, cogsVariance: variance } } : {}),
       image: { existedBefore: archived.existedBefore, before: archived.before, after: archived.after },
     });
-    if (
-      rebuilt.digest !== archived.digest ||
-      rebuilt.receivedValue !== archived.receivedValue ||
-      rebuilt.receivedQuantity !== archived.receivedQuantity ||
-      !quantityFormat.test(row.current.quantity) ||
-      !moneyFormat.test(row.current.totalValue) ||
-      !rateFormat.test(row.current.costMemory)
-    ) {
-      throw new Error("The retained receipt or current balance could not be verified");
-    }
-    const currentQty = new MoneyDecimal(row.current.quantity);
-    const qty = currentQty.minus(row.quantity);
-    const value = new MoneyDecimal(row.current.totalValue).minus(receivedValue);
-    if ((qty.isZero() && !value.isZero()) || (qty.gt(0) && value.lt(0)) || (qty.lt(0) && !value.lt(0))) {
-      throw new Error("The resulting stock quantity and value need separate reconciliation");
-    }
-    const unchangedSinceReceipt =
-      row.current.quantity === rebuilt.after.quantity &&
-      row.current.totalValue === rebuilt.after.totalValue &&
-      row.current.costMemory === rebuilt.after.costMemory;
-    const rate = unchangedSinceReceipt
-      ? rebuilt.before.costMemory
-      : qty.isZero() || value.isZero()
-        ? row.current.costMemory
-        : value.div(qty).toFixed(7);
-    return {
-      stockItemId: row.stockItemId,
-      movementId: row.movementId,
-      quantity: row.quantity,
-      grossValue: row.gross,
-      inventoryValue: receivedValue,
-      settlementVariance: variance,
-      before: row.current,
-      after: { quantity: qty.toFixed(3), totalValue: value.toFixed(2), costMemory: rate },
-      shortageAdded: MoneyDecimal.max(0, qty.negated()).minus(MoneyDecimal.max(0, currentQty.negated())).toFixed(3),
-    };
+    verifyCurrentBalance(rebuilt, archived, row.current);
+    return calculateSuspension(row, receivedValue, variance, rebuilt);
   });
+}
+
+function validReceiptAmounts(row: Row) {
+  return (
+    quantityFormat.test(row.quantity) &&
+    moneyFormat.test(row.gross) &&
+    new MoneyDecimal(row.quantity).gt(0) &&
+    new MoneyDecimal(row.gross).gt(0)
+  );
+}
+
+function matchesMovement(input: Scope, row: Row) {
+  const m = row.canonical;
+  return (
+    m.companyId === input.companyId &&
+    m.locationId === input.locationId &&
+    m.stockItemId === row.stockItemId &&
+    m.tradeId === input.tradeId &&
+    m.id === row.movementId &&
+    m.date === input.postingDate &&
+    m.kind === "receipt" &&
+    m.sourceType === "intercompany-destination-receipt" &&
+    m.reversed === false
+  );
+}
+
+function matchesMovementValue(row: Row) {
+  const m = row.canonical;
+  return /^\d+\.\d{6}$/.test(m.quantity) && new MoneyDecimal(m.quantity).eq(row.quantity) && m.value === row.gross;
+}
+
+function verifyCurrentBalance(rebuilt: Evidence, archived: Evidence, current: Image) {
+  if (
+    rebuilt.digest !== archived.digest ||
+    rebuilt.receivedValue !== archived.receivedValue ||
+    rebuilt.receivedQuantity !== archived.receivedQuantity ||
+    !quantityFormat.test(current.quantity) ||
+    !moneyFormat.test(current.totalValue) ||
+    !rateFormat.test(current.costMemory)
+  ) {
+    throw new Error("The retained receipt or current balance could not be verified");
+  }
+}
+
+function calculateSuspension(row: Row, receivedValue: string, variance: string, rebuilt: Evidence) {
+  const currentQty = new MoneyDecimal(row.current.quantity);
+  const qty = currentQty.minus(row.quantity);
+  const value = new MoneyDecimal(row.current.totalValue).minus(receivedValue);
+  verifyResultingBalance(qty, value);
+  const unchangedSinceReceipt =
+    row.current.quantity === rebuilt.after.quantity &&
+    row.current.totalValue === rebuilt.after.totalValue &&
+    row.current.costMemory === rebuilt.after.costMemory;
+  const rate = unchangedSinceReceipt
+    ? rebuilt.before.costMemory
+    : qty.isZero() || value.isZero()
+      ? row.current.costMemory
+      : value.div(qty).toFixed(7);
+  return {
+    stockItemId: row.stockItemId,
+    movementId: row.movementId,
+    quantity: row.quantity,
+    grossValue: row.gross,
+    inventoryValue: receivedValue,
+    settlementVariance: variance,
+    before: row.current,
+    after: { quantity: qty.toFixed(3), totalValue: value.toFixed(2), costMemory: rate },
+    shortageAdded: MoneyDecimal.max(0, qty.negated()).minus(MoneyDecimal.max(0, currentQty.negated())).toFixed(3),
+  };
+}
+
+function verifyResultingBalance(qty: InstanceType<typeof MoneyDecimal>, value: InstanceType<typeof MoneyDecimal>) {
+  if ((qty.isZero() && !value.isZero()) || (qty.gt(0) && value.lt(0)) || (qty.lt(0) && !value.lt(0))) {
+    throw new Error("The resulting stock quantity and value need separate reconciliation");
+  }
 }
