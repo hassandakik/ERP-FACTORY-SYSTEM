@@ -216,7 +216,7 @@ describe("Shipping containers board", () => {
   });
 
   it("saves blank inline edits as cleared fields and ignores a status click without an order", async () => {
-    const row = shippingRow({ id: 4, invoiceNumber: "INV-104", customerOrderId: null, orderDate: "2026-11-21" });
+    const row = shippingRow({ id: 4, invoiceNumber: "INV-104", customerOrderId: undefined, orderDate: "2026-11-21" });
     const page = openShipping({
       rows: [row],
       api: (api) => {

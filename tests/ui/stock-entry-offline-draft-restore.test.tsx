@@ -37,7 +37,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { defined } from "@shared/defined";
 import { useStockEntryTabFormState, type CartItem } from "@/pages/factory/bale-stock-entry/useStockEntryTabFormState";
 import { installMemoryOfflineDb } from "./offline/memoryOfflineDb";
-import { installFakeApi, type FakeApi } from "./fakeApi";
+import { installFakeApi, type FakeApi, type FakeHandler } from "./fakeApi";
 
 const COMPANY_ID = 4;
 const USER_ID = "u-41";
@@ -87,7 +87,7 @@ async function prepareFactoryAdmin() {
   // The server confirmed this company session, which company-owned local writes require.
   rememberVerifiedServerCompanyRevision(COMPANY_ID, "rev-1");
   const me = { id: USER_ID, currentRole: "Admin", active: true };
-  const identity: Record<string, unknown> = {
+  const identity: Record<string, FakeHandler> = {
     "/api/auth/me": me,
     "/api/auth/session-company": { companyId: COMPANY_ID },
     "/api/user/companies": [{ companyId: COMPANY_ID, role: "Admin", companyActive: true, companyType: "factory" }],

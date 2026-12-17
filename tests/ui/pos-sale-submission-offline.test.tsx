@@ -11,7 +11,7 @@
 import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { UsePosSaleSubmissionParams } from "@/pages/pos/hooks/usePosSaleSubmission";
 import type { PosSalePayload } from "@/pages/pos/pos-components/posTypes";
 
@@ -27,13 +27,13 @@ const SALE: PosSalePayload = {
 };
 
 const realFetch = globalThis.fetch;
-let fetchSpy: ReturnType<typeof vi.fn>;
+let fetchSpy: Mock<typeof fetch>;
 
 beforeEach(() => {
   vi.stubEnv("VITE_OFFLINE_POS_CASH_ENABLED", "1");
   vi.resetModules();
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-  fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
+  fetchSpy = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
   globalThis.fetch = fetchSpy;
 });
 
