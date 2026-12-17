@@ -42,20 +42,6 @@ export async function postCompanyMonthlyPayroll(
 ): Promise<MonthlyPayrollPostingResult> {
   const { companyId, payrollMonth, payrollDate, rows } = calculation;
   const totalSalary = calculation.totalBaseSalary;
-  if (calculation.held.length > 0) {
-    return {
-      companyId,
-      payrollMonth,
-      status: "held",
-      employeeCount: rows.length,
-      totalSalary,
-      heldReasons: heldReasonCounts(calculation),
-    };
-  }
-  if (rows.length === 0) {
-    return { companyId, payrollMonth, status: "no-employees", employeeCount: 0, totalSalary: "0.00" };
-  }
-
   return runInCompanyPostingScope(
     companyId,
     async () => {
@@ -91,6 +77,26 @@ export async function postCompanyMonthlyPayroll(
                   voucherId: existingRequest.voucherId,
                   employeeCount: rows.length,
                   totalSalary,
+                } satisfies MonthlyPayrollPostingResult;
+              }
+
+              if (calculation.held.length > 0) {
+                return {
+                  companyId,
+                  payrollMonth,
+                  status: "held",
+                  employeeCount: rows.length,
+                  totalSalary,
+                  heldReasons: heldReasonCounts(calculation),
+                } satisfies MonthlyPayrollPostingResult;
+              }
+              if (rows.length === 0) {
+                return {
+                  companyId,
+                  payrollMonth,
+                  status: "no-employees",
+                  employeeCount: 0,
+                  totalSalary: "0.00",
                 } satisfies MonthlyPayrollPostingResult;
               }
 
