@@ -9,7 +9,7 @@ import { isPhase9LanPrimary } from "../../../edge/posOutbox";
 import { pcLocalEntryMode } from "../../../offline/pcLocal/pcCapture";
 import { capturePhase9StockItemDeleteTx } from "../../../edge/stockOutbox";
 import { stockItemDeleteEvidence } from "../../../services/inventory/stockItemLifecycleCapture";
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -100,21 +100,7 @@ export function registerStockItemWriteRoutes(app: Express) {
           updates.stockGroupId = req.body.stockGroupId;
         }
 
-        if (req.body.sellingPrice !== undefined) {
-          updates.sellingPrice = req.body.sellingPrice ? String(req.body.sellingPrice) : "0";
-        }
-
-        if (req.body.active !== undefined) {
-          updates.active = req.body.active;
-        }
-
-        if (req.body.gradeId !== undefined) {
-          updates.gradeId = req.body.gradeId === null ? null : parseInt(req.body.gradeId);
-        }
-
-        if (req.body.categoryId !== undefined) {
-          updates.categoryId = req.body.categoryId === null ? null : parseInt(req.body.categoryId);
-        }
+        applyItemAttributes(req, updates);
 
         // If updating code, check for duplicates
         if (updates.code && updates.code !== existingItem.code) {
@@ -246,4 +232,19 @@ export function registerStockItemWriteRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+function applyItemAttributes(req: Request, updates: Partial<InsertStockItem>) {
+  if (req.body.sellingPrice !== undefined) {
+    updates.sellingPrice = req.body.sellingPrice ? String(req.body.sellingPrice) : "0";
+  }
+  if (req.body.active !== undefined) {
+    updates.active = req.body.active;
+  }
+  if (req.body.gradeId !== undefined) {
+    updates.gradeId = req.body.gradeId === null ? null : parseInt(req.body.gradeId);
+  }
+  if (req.body.categoryId !== undefined) {
+    updates.categoryId = req.body.categoryId === null ? null : parseInt(req.body.categoryId);
+  }
 }

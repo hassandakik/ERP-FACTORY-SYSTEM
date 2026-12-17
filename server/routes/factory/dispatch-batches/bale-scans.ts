@@ -76,9 +76,7 @@ export function registerDispatchBaleScanRoutes(app: Express) {
             .select()
             .from(customerDispatchBatches)
             .where(and(eq(customerDispatchBatches.id, ride.batchId), eq(customerDispatchBatches.companyId, companyId)));
-          if (!batch) throw new Error("Dispatch batch not found");
-          if (batch.status === "INVOICED") throw new Error("Batch already invoiced");
-          if (batch.status === "CANCELLED") throw new Error("Batch is cancelled");
+          assertBatchAcceptsScans(batch);
 
           // 3. Find bale by reference number
           const baleRows = await tx.execute(sql`
@@ -292,4 +290,11 @@ export function registerDispatchBaleScanRoutes(app: Express) {
       }
     }
   );
+}
+
+type DispatchBatch = typeof customerDispatchBatches.$inferSelect;
+function assertBatchAcceptsScans(batch: DispatchBatch | undefined): asserts batch is DispatchBatch {
+  if (!batch) throw new Error("Dispatch batch not found");
+  if (batch.status === "INVOICED") throw new Error("Batch already invoiced");
+  if (batch.status === "CANCELLED") throw new Error("Batch is cancelled");
 }

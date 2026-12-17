@@ -81,22 +81,7 @@ export async function prepareStockTransferRevisionApproval(
     .where(inArray(stockTransferRevisionItems.revisionId, pendingIds));
   if (pendingItems.length === 0) throw new Error("Pending revision has no items");
 
-  // Last writer wins per key; every contributing revision is still validated
-  // against the transfer's current quantities below.
-  const winningItems = new Map<string, (typeof pendingItems)[number]>();
-  for (const item of pendingItems) {
-    const key = `${item.stockItemId}:${item.sourceLocationId ?? ""}`;
-    const current = winningItems.get(key);
-    if (
-      !current ||
-      (revisionOrder.get(item.revisionId) ?? -1) > (revisionOrder.get(current.revisionId) ?? -1) ||
-      ((revisionOrder.get(item.revisionId) ?? -1) === (revisionOrder.get(current.revisionId) ?? -1) &&
-        item.id > current.id)
-    ) {
-      winningItems.set(key, item);
-    }
-  }
-  const revisionItems = Array.from(winningItems.values());
+  const revisionItems = latestRevisionItems(pendingItems, revisionOrder);
 
   // A pending revision every one of whose items lost its key contributed
   // nothing and is recorded as superseded rather than approved.
@@ -192,4 +177,23 @@ export async function prepareStockTransferRevisionApproval(
     overriddenRevisionIds,
     changes,
   };
+}
+
+function latestRevisionItems(
+  pendingItems: (typeof stockTransferRevisionItems.$inferSelect)[],
+  revisionOrder: ReadonlyMap<number, number>
+) {
+  // Last writer wins per key; every contributing revision is still validated
+  // against the transfer's current quantities below.
+  const winningItems = new Map<string, (typeof pendingItems)[number]>();
+  for (const item of pendingItems) {
+    const key = `${item.stockItemId}:${item.sourceLocationId ?? ""}`;
+    const current = winningItems.get(key);
+    const nextRank = revisionOrder.get(item.revisionId) ?? -1;
+    const currentRank = current ? revisionOrder.get(current.revisionId) ?? -1 : -1;
+    if (!current || nextRank > currentRank || (nextRank === currentRank && item.id > current.id)) {
+      winningItems.set(key, item);
+    }
+  }
+  return Array.from(winningItems.values());
 }

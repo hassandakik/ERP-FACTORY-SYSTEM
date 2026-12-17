@@ -92,8 +92,7 @@ export function registerScheduledContainerRoutes(app: Express) {
           }
           updates.scheduledContainers = parsed;
         }
-        if (note !== undefined) updates.note = note || null;
-        if (details !== undefined) updates.details = details || null;
+        applyScheduleNotes(updates, note, details);
         if (isArchived !== undefined) {
           if (typeof isArchived !== "boolean") {
             return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "isArchived" });
@@ -133,4 +132,9 @@ export function registerScheduledContainerRoutes(app: Express) {
       }
     }
   );
+}
+
+function applyScheduleNotes(updates: Record<string, unknown>, note: unknown, details: unknown) {
+  if (note !== undefined) updates.note = note || null;
+  if (details !== undefined) updates.details = details || null;
 }
