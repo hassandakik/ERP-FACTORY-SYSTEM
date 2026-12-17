@@ -1,13 +1,10 @@
+import { offloadCommission, chargeAmount } from "./offloadCurrencyAmounts";
 import Decimal from "decimal.js";
 
-import { factoryContainerCommissions } from "@shared/schema";
 
-import { getErrorMessage } from "../../../lib/httpHandlers";
-import { lineAmount, parseMoneyInput, toMoney } from "../../../lib/money";
+import { toMoney } from "../../../lib/money";
 import { computeContainerLandedCost } from "../costing-engine/containerLandedCost";
 import { getOrCreateLedgerAccount } from "../../../routes/factory/helpers/_helpers";
-import { db } from "../../../db";
-import { FactoryFxRateRequiredError, factoryDocumentRate } from "../factoryDocumentFxRate";
 import type { OffloadCostingContext, OffloadCosting } from "./offloadCostingTypes";
 export type {
   OffloadCommissionInput,
@@ -19,15 +16,12 @@ export type {
 export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise<OffloadCosting> {
   const {
     companyId,
-    containerId,
     container,
     currencyCode,
     fxRate,
-    offloadDate,
     declaredKg,
     dReceivedKg,
     baseCostPerKg,
-    commission,
     freightVal,
     otherChargesVal,
     additionalChargesArr,
@@ -43,79 +37,17 @@ export async function computeOffloadCosting(ctx: OffloadCostingContext): Promise
     reqOtherChargesAccountId,
   } = ctx;
 
-  let commTotalVal = 0;
-  let commCurrencyForUsd = currencyCode;
-  let commFxRateForUsd = fxRate;
-  let commInsertValues: typeof factoryContainerCommissions.$inferInsert | null = null;
-  if (commission && commission.personName && commission.commissionRate) {
-    const commType = commission.commissionType || "PER_KG";
-    const commRate = toMoney(commission.commissionRate).toNumber();
-    // Commission PER_KG is computed on the full declared weight — agreed for the
-    // whole container, not just the portion received so far.
-    commTotalVal = commType === "PER_KG" ? lineAmount(commRate, declaredKg).toNumber() : commRate;
-    const commCurrency = (commission.currencyCode || currencyCode).toUpperCase();
-    commCurrencyForUsd = commCurrency;
-
-    // Commission FX: resolve independently — may differ from both USD and container ccy.
-    let resolvedCommFxRate: number;
-    if (commCurrency === "USD") {
-      resolvedCommFxRate = 1;
-    } else if (commCurrency === currencyCode.toUpperCase()) {
-      resolvedCommFxRate = fxRate;
-    } else {
-      // Phase 19 C (M2): the recorded factory rate on or before the offload date
-      // (manual, else recorded auto), or 409 FACTORY_FX_RATE_REQUIRED. It used to
-      // fetch an external rate (never recorded) and mark it confirmed.
-      try {
-        resolvedCommFxRate = toMoney(
-          (await factoryDocumentRate(db, companyId, commCurrency, offloadDate)).rate
-        ).toNumber();
-      } catch (err: unknown) {
-        if (err instanceof FactoryFxRateRequiredError) return { ok: false, httpStatus: 409, body: err.body };
-        return {
-          ok: false,
-          httpStatus: 400,
-          body: {
-            message: `Cannot resolve FX rate for commission currency ${commCurrency} on ${offloadDate}. ${getErrorMessage(err)}`,
-          },
-        };
-      }
-    }
-    commFxRateForUsd = resolvedCommFxRate;
-    const commTotalUsd =
-      commCurrency === "USD" ? commTotalVal : lineAmount(commTotalVal, resolvedCommFxRate).toNumber();
-    commInsertValues = {
-      companyId,
-      containerId,
-      personName: commission.personName,
-      commissionType: commType,
-      commissionRate: String(commRate),
-      commissionTotal: String(commTotalVal),
-      currencyCode: commCurrency,
-      fxRateToUsd: String(resolvedCommFxRate),
-      fxRateConfirmed: true,
-      commissionTotalUsd: String(commTotalUsd),
-      ledgerAccountId: commission.ledgerAccountId ? parseInt(commission.ledgerAccountId) : null,
-    };
-  }
-
-  // Compute per-component USD values — kept for daybook/voucher posting.
+  const commissionResult = await offloadCommission(ctx);
+  if (!commissionResult.ok) return commissionResult;
+  const { commTotalVal, commCurrencyForUsd, commFxRateForUsd, commInsertValues } = commissionResult;
   const freightCcy = reqFreightCurrencyCode || currencyCode;
-  const freightFx = parseMoneyInput(reqFreightFxRate || fxRate);
-  if (freightCcy !== "USD" && freightVal > 0 && (!freightFx || freightFx.lte(0))) {
-    return { ok: false, httpStatus: 400, body: { message: "Freight FX rate must be a positive number" } };
-  }
-  const freightFxRateVal = freightFx ? freightFx.toNumber() : 0;
-  const freightUsd = freightCcy === "USD" ? freightVal : lineAmount(freightVal, freightFxRateVal).toNumber();
-
+  const freight = chargeAmount(freightCcy, reqFreightFxRate || fxRate, freightVal, "Freight");
+  if (!freight.ok) return freight;
+  const { fxRate: freightFxRateVal, usd: freightUsd } = freight;
   const ocCcy = reqOtherChargesCurrencyCode || currencyCode;
-  const ocFx = parseMoneyInput(reqOtherChargesFxRate || fxRate);
-  if (ocCcy !== "USD" && otherChargesVal > 0 && (!ocFx || ocFx.lte(0))) {
-    return { ok: false, httpStatus: 400, body: { message: "Other charges FX rate must be a positive number" } };
-  }
-  const ocFxRateVal = ocFx ? ocFx.toNumber() : 0;
-  const ocUsd = ocCcy === "USD" ? otherChargesVal : lineAmount(otherChargesVal, ocFxRateVal).toNumber();
-
+  const other = chargeAmount(ocCcy, reqOtherChargesFxRate || fxRate, otherChargesVal, "Other charges");
+  if (!other.ok) return other;
+  const { fxRate: ocFxRateVal, usd: ocUsd } = other;
   // ── Build container snapshot for the shared landed-cost helper ────────────
   // All financial fields (inclusive cost/kg, finalPayableAmount, USD totals) are
   // computed by the single authoritative helper to eliminate duplicate logic that

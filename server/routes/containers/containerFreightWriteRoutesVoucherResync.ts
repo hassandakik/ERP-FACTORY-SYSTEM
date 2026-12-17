@@ -1,3 +1,4 @@
+import { classifyParentEntries } from "./identifyFreightEntries";
 // Extracted from ./containerFreightWriteRoutes.ts: purchase voucher resync stage.
 import { logger } from "../../lib/logger";
 import { storage } from "../../storage";
@@ -232,32 +233,6 @@ export async function resyncPurchaseOrderVoucher({
 
 type ExistingEntries = Awaited<ReturnType<typeof updatePurchaseOrderVoucherTotal>>["existingEntries"];
 type FreightUpdate = Extract<ContainerFreightWriteRoutesStepResult, { done: false }>;
-function classifyParentEntries(
-  existingEntries: ExistingEntries,
-  parentCreditAcctId: number | null,
-  newFreightParentAccountId: number
-) {
-  let parentCreditEntryId: number | null = null;
-  let purchasesAcctId: number | null = null;
-  const toDeleteIds: number[] = [];
-
-  for (const entry of existingEntries) {
-    const acctId = entry.ledgerAccountId;
-    const isDebit = isDebitOnly(entry);
-    const isCredit = isCreditOnly(entry);
-
-    if (isCredit && acctId === parentCreditAcctId && parentCreditEntryId === null) {
-      parentCreditEntryId = entry.id;
-    } else {
-      toDeleteIds.push(entry.id);
-      if (isDebit && acctId !== newFreightParentAccountId && !purchasesAcctId) {
-        purchasesAcctId = acctId;
-      }
-    }
-  }
-
-  return { parentCreditEntryId, purchasesAcctId, toDeleteIds };
-}
 async function restoreStandardEntries(
   tx: DbTransaction,
   existingEntries: ExistingEntries,
