@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.18.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Add a disabled-by-default, Owner-reviewed way to link existing Depot 1 payments to Rentals without reposting cash."
+    ]
+  },
+  {
     "version": "3.17.1",
     "date": "2026-12-17",
     "changes": [

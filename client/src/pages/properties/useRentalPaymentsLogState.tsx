@@ -216,7 +216,7 @@ export function useRentalPaymentsLogState({
     reconciliation.aliCashLedgerId !== null;
   const total = isPropertiesPayments
     ? paymentTotals.cash / 100
-    : filtered.reduce((sum, payment) => sum + Number(payment.amount), 0);
+    : filtered.reduce((sum, payment) => sum + (payment.sourceBookUsd == null ? Number(payment.amount) : 0), 0);
   const clipboardIsUsd = hasSingleUsdBasis(filtered);
   const fullHistoryIsUsd = hasSingleUsdBasis(payments);
   const displayedFigure = rentalReportingFigure(clipboardIsUsd ? total : null, "posted-cash");

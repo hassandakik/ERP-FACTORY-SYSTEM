@@ -87,6 +87,11 @@ async function deleteLockedPaymentGroupTx(
 ): Promise<DeleteRentalPaymentResult> {
   const groupRows = await lockPaymentGroupRowsTx(tx, input, seed);
 
+  if (groupRows.some((row) => row.sourceBookUsd != null)) {
+    throw Object.assign(new Error("An existing-voucher rental payment cannot be deleted as a cash payment."), {
+      status: 409,
+    });
+  }
   if (groupRows.some((row) => row.postingStatus === "HISTORICAL")) {
     throw Object.assign(new Error("Inherited rental history is read-only."), { status: 409 });
   }

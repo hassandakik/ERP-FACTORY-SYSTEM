@@ -368,6 +368,18 @@
     {
       "id": "0092_periodic_linked_receipt_negative_stock_reversal",
       "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
+    },
+    {
+      "id": "0093_rental_source_voucher_entry",
+      "checksum": "f7e3166429777bd31bc9723b18902e97789b7cc90ab1cb6b421702ad499b8da6"
+    },
+    {
+      "id": "0094_rental_source_payment_lifecycle",
+      "checksum": "17ef686ee70b691a7a4d43fed71325774e840b24a31e6b43c141e96ebb300126"
+    },
+    {
+      "id": "0095_mali_depot_contract_draft",
+      "checksum": "8f0375b870f109b39d40ae3c8d88c0e649d41d357764cfb241cb48ae47ba41d1"
     }
   ]
 }
