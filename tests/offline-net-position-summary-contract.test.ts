@@ -7,16 +7,17 @@ import {
   registerStatsNetProfitRoutes,
 } from "../server/routes/stats/statsNetProfitRoutes";
 import { sanitizeOfflineSnapshotBody } from "../client/src/lib/offline/sanitizeOfflineSnapshot";
+import { captureRoutes, type RegisteredHandler } from "./helpers/fakeRouteApp";
+
+const permissionOf = (handler: RegisteredHandler | undefined) =>
+  handler && REQUIRED_PERMISSION_METADATA in handler ? handler[REQUIRED_PERMISSION_METADATA] : undefined;
 
 describe("offline Net Position summary contract", () => {
   it("requires auth, non-POS, analytics and dashboard-page permission", () => {
-    const routes: Array<{ path: string; handlers: Array<Function & Record<string, unknown>> }> = [];
-    const app = { get(path: string, ...handlers: Array<Function & Record<string, unknown>>) { routes.push({ path, handlers }); } };
-    registerStatsNetProfitRoutes(app as never);
-    const route = routes.find((candidate) => candidate.path === "/api/offline-reports/net-position-summary");
-    expect(route?.handlers.map((handler) => handler.name)).toEqual(["requireAuth", "requireNonPOS", "", "", ""]);
-    expect(route?.handlers[2]?.[REQUIRED_PERMISSION_METADATA]).toBe("mod_analytics");
-    expect(route?.handlers[3]?.[REQUIRED_PERMISSION_METADATA]).toBe("page_dashboard");
+    const handlers = captureRoutes(registerStatsNetProfitRoutes).get("GET /api/offline-reports/net-position-summary");
+    expect(handlers?.map((handler) => handler.name)).toEqual(["requireAuth", "requireNonPOS", "", "", ""]);
+    expect(permissionOf(handlers?.[2])).toBe("mod_analytics");
+    expect(permissionOf(handlers?.[3])).toBe("page_dashboard");
   });
 
   it("accepts only one exact USD as-of query", () => {

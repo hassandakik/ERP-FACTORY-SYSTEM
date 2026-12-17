@@ -276,8 +276,8 @@ try {
     writesAttemptedOffline: writes.length,
   }));
 } finally {
-  if (browser) await browser.close().catch(() => {});
-  if (server) await closeServer(server).catch(() => {});
+  if (browser) await browser.close().catch(() => undefined);
+  if (server) await closeServer(server).catch(() => undefined);
   await rm(profile, { recursive: true, force: true });
   await rm(tlsDirectory, { recursive: true, force: true });
 }

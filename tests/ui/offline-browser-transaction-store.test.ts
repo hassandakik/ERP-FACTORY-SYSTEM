@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { defined } from "@shared/defined";
 import type { BrowserDeviceKey, BrowserOperationRecord } from "../../client/src/lib/db";
 import {
   browserDeviceKey,
@@ -145,11 +146,12 @@ describe("Offline transaction storage", () => {
       .rejects.toThrow("OFFLINE_RECORD_CHANGED");
     expect(await updateBrowserOperation(actor, record.id, { state: "sending" }, record)).toBeNull();
     const lease = await updateBrowserOperation(actor, record.id, { state: "sending" }, edited);
-    const pending = await updateBrowserOperation(actor, record.id, { state: "pending" }, lease!);
+    const leased = defined(lease, "lease");
+    const pending = await updateBrowserOperation(actor, record.id, { state: "pending" }, leased);
     await expect(editBrowserOperation(actor, record.id, adjustment)).rejects.toThrow("OFFLINE_RECORD_ALREADY_SENT");
-    expect(await updateBrowserOperation(actor, record.id, { state: "synced" }, lease!)).toBeNull();
-    const finished = await updateBrowserOperation(actor, record.id, { state: "synced" }, pending!);
-    expect(await updateBrowserOperation(actor, record.id, { state: "pending" }, finished!)).toBeNull();
+    expect(await updateBrowserOperation(actor, record.id, { state: "synced" }, leased)).toBeNull();
+    const finished = await updateBrowserOperation(actor, record.id, { state: "synced" }, defined(pending, "pending"));
+    expect(await updateBrowserOperation(actor, record.id, { state: "pending" }, defined(finished, "finished"))).toBeNull();
     expect((await getBrowserOperation(actor, record.id))?.state).toBe("synced");
   });
 

@@ -223,7 +223,7 @@ describe("ERP Daybook pagination route", () => {
     } };
     const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     res.status.mockReturnValue(res);
-    await harness.handlers.get("/api/daybook")!(req, res);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const payload = res.json.mock.calls[0][0];
     expect(payload).toMatchObject({ basisVersion: "offline-daybook-pages-v1", companyId: 4, complete: true });
     expect(payload.revision).toMatch(/^[a-f0-9]{64}$/);
@@ -240,13 +240,13 @@ describe("ERP Daybook pagination route", () => {
     const base = { session: { currentCompanyId: 4, currentRole: "Admin" }, user: { id: "user-7" } };
     const oversized = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     oversized.status.mockReturnValue(oversized);
-    await harness.handlers.get("/api/daybook")!({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc" } }, oversized);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc" } }, oversized);
     expect(oversized.status).toHaveBeenCalledWith(413);
 
     harness.poolQuery.mockClear();
     const unsupported = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
     unsupported.status.mockReturnValue(unsupported);
-    await harness.handlers.get("/api/daybook")!({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc", search: "not-approved" } }, unsupported);
+    await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc", search: "not-approved" } }, unsupported);
     expect(unsupported.status).toHaveBeenCalledWith(400);
     expect(harness.poolQuery).not.toHaveBeenCalled();
   });

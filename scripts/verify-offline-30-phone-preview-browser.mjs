@@ -148,8 +148,8 @@ try {
   const writes = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/api\//.test(entry.name)).length);
   console.log(JSON.stringify({ result: "passed", applicationBase: marker.applicationBase, automaticPreparation: true, manualPrepareUsed: false, separateOfflinePasswordUsed: false, companies: [7, 8], coldRestart: true, mobile: "Chromium iPhone emulation; not physical iPhone", posCustomers: "online-only", observedApiResourcesAfterOutage: writes }));
 } finally {
-  if (browser) await browser.close().catch(() => {});
-  if (server) await close(server).catch(() => {});
+  if (browser) await browser.close().catch(() => undefined);
+  if (server) await close(server).catch(() => undefined);
   await rm(profile, { recursive: true, force: true });
   await rm(tlsDirectory, { recursive: true, force: true });
 }

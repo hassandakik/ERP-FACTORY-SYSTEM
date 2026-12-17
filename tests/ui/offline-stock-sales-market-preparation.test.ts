@@ -1,30 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { transport, publish, pageReadContext } = vi.hoisted(() => ({
-  transport: vi.fn(),
-  publish: vi.fn(),
-  pageReadContext: vi.fn((url: string, _init: unknown, _company: unknown, page: string) => ({ url, page })),
-}));
-
-vi.mock("@/lib/companyCacheScope", () => ({
-  captureCompanyReadSnapshot: () => ({ companyId: 7, transitioning: false }),
-}));
-vi.mock("@/lib/offline/offlineBackgroundTransport", () => ({ getOfflineBackgroundTransport: () => transport }));
-vi.mock("@/lib/offline/offlinePreparationSelections", () => ({
-  loadOfflinePreparationSelections: () => ({
-    singleCapture: {
-      containers: false, accounts: false, parties: false, posCustomers: false,
-      priceListLocationId: null, combinedInventory: false, netPositionToDate: null,
-      netProfitStartDate: null, netProfitEndDate: null, supplierProfit: null,
-      salesComparison: null, salesSummary: null, openingStockLocationIds: null, transferHistory: null,
-      stockInSales: { startDate: "2026-11-01", endDate: "2026-11-30", grouping: "daily", locationIds: [61], stockGroupIds: [12], search: "cotton" },
-      itemMarket: { startDate: "2026-11-01", endDate: "2026-11-30", stockGroupNames: ["Fabric"], search: "blue" },
-    },
-  }),
-}));
-vi.mock("@/lib/offline/offlinePageSnapshots", () => ({
-  discardPageResponse: vi.fn(), pageReadContext, readPageResponse: vi.fn(), savePageResponsesAtomically: publish,
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installPreparationHarness, jsonResponse, type PreparationHarness } from "./offlinePreparationHarness";
 
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
@@ -35,30 +10,36 @@ const itemMarket = {
   companySummaries: [{ companyId: 7 }], summary: {},
 };
 
+let harness: PreparationHarness;
+
 describe("Stock & Sales and Item Market preparation", () => {
   beforeEach(() => {
-    transport.mockReset(); publish.mockReset(); pageReadContext.mockClear(); publish.mockResolvedValue(true);
+    harness = installPreparationHarness({
+      stockInSales: { startDate: "2026-11-01", endDate: "2026-11-30", grouping: "daily", locationIds: [61], stockGroupIds: [12], search: "cotton" },
+      itemMarket: { startDate: "2026-11-01", endDate: "2026-11-30", stockGroupNames: ["Fabric"], search: "blue" },
+    });
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it("publishes exact active-company variants under their normal route keys", async () => {
-    transport.mockImplementation(async (url: string) => new Response(JSON.stringify(url.includes("item-market") ? itemMarket : stockSales), { status: 200, headers: { "Content-Type": "application/json" } }));
+    harness.transport.mockImplementation(async (url) => jsonResponse(String(url).includes("item-market") ? itemMarket : stockSales));
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
       state: "complete", ready: ["stockInSales", "itemMarket"],
     });
     const stockUrl = "/api/reports/stock-in-sales?startDate=2026-11-01&endDate=2026-11-30&grouping=daily&profitFilter=all&locationIds=61&stockGroupIds=12&search=cotton";
     const marketUrl = "/api/reports/item-market-analysis?startDate=2026-11-01&endDate=2026-11-30&companyIds=7&search=blue&stockGroupNames=Fabric";
-    expect(pageReadContext).toHaveBeenCalledWith(stockUrl, expect.anything(), expect.anything(), "/stock-in-sales-report");
-    expect(pageReadContext).toHaveBeenCalledWith(marketUrl, expect.anything(), expect.anything(), "/item-market-analysis");
-    expect(publish).toHaveBeenCalledTimes(2);
+    expect(harness.pageReadContext).toHaveBeenCalledWith(stockUrl, expect.anything(), expect.anything(), "/stock-in-sales-report");
+    expect(harness.pageReadContext).toHaveBeenCalledWith(marketUrl, expect.anything(), expect.anything(), "/item-market-analysis");
+    expect(harness.publish).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a response containing another company without publishing Item Market", async () => {
-    transport.mockImplementation(async (url: string) => new Response(JSON.stringify(url.includes("item-market")
+    harness.transport.mockImplementation(async (url) => jsonResponse(String(url).includes("item-market")
       ? { ...itemMarket, rows: [{ ...itemMarket.rows[0], companyId: 8 }] }
-      : stockSales), { status: 200, headers: { "Content-Type": "application/json" } }));
+      : stockSales));
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
-    expect(publish).toHaveBeenCalledTimes(1);
+    expect(harness.publish).toHaveBeenCalledTimes(1);
   });
 });

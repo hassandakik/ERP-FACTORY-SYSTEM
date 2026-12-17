@@ -1,20 +1,30 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflinePreparationScopeSelector } from "@/components/OfflinePreparationScopeSelector";
 import { loadOfflinePreparationSelections } from "@/lib/offline/offlinePreparationSelections";
+import * as offlineReadCache from "@/lib/offline/offlineReadCache";
+import * as inventoryPages from "@/lib/offline/prepareSelectedInventoryPages";
+import * as daybookPages from "@/lib/offline/prepareSelectedDaybookPages";
+import * as stockItemPages from "@/lib/offline/prepareSelectedStockItemPages";
+import * as salesDetailPages from "@/lib/offline/prepareSelectedSalesDetailPages";
+import * as singleCaptures from "@/lib/offline/prepareSelectedSingleCaptures";
 
 const actor = { companyId: 7, userId: "actor-a" };
 
-vi.mock("@/lib/queryClientGetAppDate", () => ({ getAppDate: () => "2026-12-11" }));
-vi.mock("@/lib/offline/offlineReadCache", () => ({ getVerifiedOfflineReadScope: () => actor }));
-vi.mock("@/lib/offline/prepareSelectedInventoryPages", () => ({ readPreparedInventorySelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedDaybookPages", () => ({ readPreparedDaybookSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedStockItemPages", () => ({ readPreparedStockItemSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSalesDetailPages", () => ({ readPreparedSalesDetailSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary", "openingStock", "transferHistory"] }));
-
 describe("offline preparation scope selector", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    // The selector's default dates come from the app date: 2026-12-11.
+    vi.setSystemTime(new Date(2026, 11, 11, 12, 0, 0));
+    vi.spyOn(offlineReadCache, "getVerifiedOfflineReadScope").mockReturnValue(actor);
+    // Prepared pages live in IndexedDB; report none prepared, and three single captures ready.
+    vi.spyOn(inventoryPages, "readPreparedInventorySelection").mockResolvedValue(null);
+    vi.spyOn(daybookPages, "readPreparedDaybookSelection").mockResolvedValue(null);
+    vi.spyOn(stockItemPages, "readPreparedStockItemSelection").mockResolvedValue(null);
+    vi.spyOn(salesDetailPages, "readPreparedSalesDetailSelection").mockResolvedValue(null);
+    vi.spyOn(singleCaptures, "readPreparedSingleCaptures").mockResolvedValue(["salesSummary", "openingStock", "transferHistory"]);
+  });
+  afterEach(() => vi.restoreAllMocks());
 
   it("persists the exact Sales Summary dates and supported filters", async () => {
     render(<OfflinePreparationScopeSelector disabled={false} />);

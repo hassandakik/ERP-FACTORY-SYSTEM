@@ -1,9 +1,16 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { OfflineAccountsDirectory, OfflinePartiesDirectory } from "@/pages/accounts/OfflineBusinessDirectories";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
-const read = (page: string, label: string, body: unknown) =>
-  ({ page, label, body: JSON.stringify(body), cachedAt: 100, expiresAt: 1000, variants: [] }) as never;
+const read = (page: string, label: string, body: unknown): SavedStockQueryRead => ({
+  page,
+  label,
+  body: JSON.stringify(body),
+  cachedAt: 100,
+  expiresAt: 1000,
+  variants: [],
+});
 
 it("renders minimized saved account balances and keeps statements unavailable", () => {
   render(

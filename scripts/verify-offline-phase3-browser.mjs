@@ -688,7 +688,7 @@ try {
     writesAttemptedOffline: 0,
   }));
 } finally {
-  if (browser) await browser.close().catch(() => {});
-  await closeServer().catch(() => {});
+  if (browser) await browser.close().catch(() => undefined);
+  await closeServer().catch(() => undefined);
   await rm(profile, { recursive: true, force: true });
 }
