@@ -262,7 +262,7 @@ export function startScheduler() {
     action: "start",
     jobs: [
       "monthlyNetPositionWhatsApp(1st 07:00 EST)",
-      "automaticMonthlyPayroll(every 15 minutes; per-company timezone; discovery-only until enabled)",
+      "automaticMonthlyPayroll(every 15 minutes; per-company timezone; calculation-only until posting is enabled)",
       "hourlyRentalAccrual(hourly :35 UTC; per-company business date)",
       "recurringJournals(hourly :20 UTC; per-template timezone)",
       "hourlyStockReport(hourly :00 ET)",
