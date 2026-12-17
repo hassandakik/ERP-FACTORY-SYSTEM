@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.15.6",
+    "date": "2026-12-17",
+    "changes": ["Add a simple Article Code, Item Name and verified Qty worksheet to Factory dispatch Excel exports."]
+  },
+  {
     "version": "3.15.5",
     "date": "2026-12-17",
     "changes": ["Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."]
