@@ -763,7 +763,8 @@ report.coverage = {
   dynamicWithoutSeeds: report.unresolvedParameterizedRoutes.length,
   seededDetailCases: report.seededRouteEvidence.length,
   auditedCases: report.cases.filter((item) => Boolean(item.workspace) && ["rendered", "redirect-verified"].includes(item.classification)).length,
-  redirectedCases: report.cases.filter((item) => item.classification === "redirect-verified").length,\n  unverifiedRedirectCases: report.cases.filter((item) => item.classification === "redirect-unverified").length,
+  redirectedCases: report.cases.filter((item) => item.classification === "redirect-verified").length,
+  unverifiedRedirectCases: report.cases.filter((item) => item.classification === "redirect-unverified").length,
   transitions: report.transitions.length,
 };
 if (process.env.ERP_DUO_REQUIRE_COMPLETE === "1" && report.coverage.dynamicWithoutSeeds)
