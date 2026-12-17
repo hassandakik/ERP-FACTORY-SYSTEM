@@ -168,6 +168,20 @@ export function compareArchitecture(before, after, targets, { renames = new Map(
   return findings.sort((a, b) => a.file.localeCompare(b.file) || a.metric.localeCompare(b.metric));
 }
 
+/**
+ * Both censuses must be complete, except that the merge base may hold files
+ * that do not parse when HEAD parses every file. A base file that does not
+ * parse has no functions or edges on record, so its HEAD version is compared
+ * as a new file: the strictest comparison. Returns those base files.
+ */
+export function comparableCensusGaps(before, after) {
+  for (const report of [before, after]) {
+    if (report.dirty || report.skipped.length) throw new Error("Incomplete architecture census at " + report.commit);
+  }
+  if (after.summary.parseErrorFiles) throw new Error("Incomplete architecture census at " + after.commit);
+  return before.records.filter((record) => record.parseErrors.length).map((record) => record.file);
+}
+
 // Reviewed exceptions: the architecture-exceptions section of config/ratchets.json.
 // Each entry names one exact file and one exact metric, with a justification,
 // an owner, the reviewer who approved it and an expiry no more than 180 days
