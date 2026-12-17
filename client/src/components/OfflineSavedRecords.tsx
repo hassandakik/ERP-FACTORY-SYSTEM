@@ -1,6 +1,10 @@
+import { browserText } from "@/lib/offline/browserTransactionMessages";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 interface Props {
+  companyId: number;
   reads: SavedStockQueryRead[];
   index: number;
   setIndex: (index: number) => void;
@@ -8,7 +12,7 @@ interface Props {
   setSearch: (query: string) => void;
   now: number;
 }
-export function OfflineSavedRecords({ reads, index, setIndex, search, setSearch, now }: Props) {
+export function OfflineSavedRecords({ companyId, reads, index, setIndex, search, setSearch, now }: Props) {
   const read = reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
@@ -43,31 +47,35 @@ export function OfflineSavedRecords({ reads, index, setIndex, search, setSearch,
       {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
       {rows.length > 0 && (
         <>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search saved records" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={browserText("searchRecords")}
+          />
           <p>{filtered.length} matching records · showing up to 200</p>
           <div className="overflow-auto">
-            <table className="text-sm border-collapse" data-mobile-matrix>
-              <thead>
-                <tr>
+            <ErpListTable companyId={companyId} pageKey="offline-saved-records" scrollLabel="Saved records">
+              <TableHeader>
+                <TableRow>
                   {columns.map((key) => (
-                    <th className="border p-2" key={key}>
+                    <TableHead className="border p-2" key={key}>
                       {key}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filtered.slice(0, 200).map((row, i) => (
-                  <tr key={i}>
+                  <TableRow key={i}>
                     {columns.map((key) => (
-                      <td className="border p-2" key={key}>
+                      <TableCell className="border p-2" key={key}>
                         {typeof row[key] === "object" ? JSON.stringify(row[key]) : String(row[key] ?? "")}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </ErpListTable>
           </div>
         </>
       )}

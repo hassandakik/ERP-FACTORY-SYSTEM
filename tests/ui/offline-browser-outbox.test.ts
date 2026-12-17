@@ -84,7 +84,8 @@ type Reply = { status: number; body?: unknown } | Error;
 function cloud(replies: Reply[], session = actor) {
   const sent: Record<string, unknown>[] = [];
   const headers: Headers[] = [];
-  const transport = vi.fn(async (url: string, init?: RequestInit) => {
+  const transport = vi.fn(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = typeof input === "string" ? input : "url" in input ? input.url : input.href;
     if (url === "/api/auth/me") return new Response(JSON.stringify({ id: session.userId }), { status: 200 });
     if (url === "/api/auth/session-company")
       return new Response(JSON.stringify({ companyId: session.companyId }), { status: 200 });
@@ -95,7 +96,7 @@ function cloud(replies: Reply[], session = actor) {
     if (reply instanceof Error) throw reply;
     return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
   });
-  return { transport: transport as unknown as typeof fetch, sent, headers };
+  return { transport, sent, headers };
 }
 
 function receipt(op: BrowserOperationRecord, extra: Record<string, unknown> = {}) {
@@ -552,8 +553,10 @@ describe("Capture when offline", () => {
       "/api/user/companies": [{ ...actor, role: "Admin", companyType: "erp", companyActive: true }],
     };
     const previous = globalThis.fetch;
-    const network = vi.fn(async (url: string) => Response.json(responses[url]));
-    globalThis.fetch = network as unknown as typeof fetch;
+    const network = vi.fn(async (url: Parameters<typeof fetch>[0]) =>
+      Response.json(responses[typeof url === "string" ? url : "url" in url ? url.url : url.href])
+    );
+    globalThis.fetch = network;
     try {
       company.activateCompanyCacheScope(actor.companyId);
       company.rememberVerifiedServerCompanyRevision(actor.companyId, "company1");

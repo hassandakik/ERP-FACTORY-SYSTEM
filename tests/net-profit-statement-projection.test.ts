@@ -10,13 +10,27 @@ import {
 
 describe("net profit statement projection", () => {
   it("faithfully projects one canonical workbook result without raw voucher data", () => {
+    const defaults = {
+      companyId: 7,
+      parentId: null,
+      openingBalance: "0",
+      openingBalanceSide: null,
+      openingBalanceNativeAmount: null,
+      openingBalanceCurrency: null,
+      openingBalanceHistoricalRate: null,
+      openingBalanceBaseAmount: null,
+      active: true,
+      isHidden: false,
+      deletedAt: null,
+      createdAt: new Date(0),
+    };
     const ctx: NetProfitSheetContext = {
       companyName: "Fixture",
       importChargesIds: new Set(),
       companyAccounts: [
-        { id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null } as never,
-        { id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null } as never,
-        { id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null } as never,
+        { ...defaults, id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null },
+        { ...defaults, id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null },
+        { ...defaults, id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null },
       ],
     };
     const stats = computeStats(

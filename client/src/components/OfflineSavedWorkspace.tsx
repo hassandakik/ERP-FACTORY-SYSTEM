@@ -456,6 +456,7 @@ export function OfflineSavedWorkspace() {
             />
           ) : (
             <OfflineSavedRecords
+              companyId={workspace.ticket.companyId}
               reads={workspace.reads}
               index={index}
               setIndex={setIndex}

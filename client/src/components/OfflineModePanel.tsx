@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/ConfirmHost";
 /**
  * Standalone browser offline mode (Phase 16): the person's view of what this
  * laptop saved offline, and the controls for it.
@@ -163,23 +164,6 @@ export function OfflineModePanel() {
           : null;
   };
 
-  const download = async () => {
-    if (!actor) return;
-    const generation = verificationVersion;
-    const vault = unlockedVault;
-    const valid = () =>
-      generation === verificationVersion &&
-      vault === unlockedVault &&
-      isSameOfflineReadActor(currentActor(), actor) &&
-      isVerifiedOfflineReadVaultUnlocked(actor);
-    if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
-    if (!window.confirm(browserText("export"))) return;
-    const rows = await exportUnsyncedBrowserOperations(actor);
-    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
-    for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
-    downloadEntries(rows);
-  };
-
   return (
     <OfflineModePanelView
       t={t}
@@ -196,7 +180,7 @@ export function OfflineModePanel() {
       reviewer={reviewer}
       setNotice={setNotice}
       storage={storage}
-      download={() => act(download)}
+      download={() => act(() => downloadPending(actor))}
     />
   );
 }
@@ -211,4 +195,25 @@ function downloadEntries(rows: Awaited<ReturnType<typeof exportUnsyncedBrowserOp
   link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+async function downloadPending(actor: BrowserActor | null) {
+  if (!actor) return;
+  const generation = verificationVersion;
+  const vault = unlockedVault;
+  const valid = () =>
+    generation === verificationVersion &&
+    vault === unlockedVault &&
+    isSameOfflineReadActor(currentActor(), actor) &&
+    isVerifiedOfflineReadVaultUnlocked(actor);
+  const assertExportScope = () => {
+    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
+  };
+  if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+  if (!(await confirmAction({ title: browserText("export") }))) return;
+  assertExportScope();
+  const rows = await exportUnsyncedBrowserOperations(actor);
+  assertExportScope();
+  for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
+  downloadEntries(rows);
 }
