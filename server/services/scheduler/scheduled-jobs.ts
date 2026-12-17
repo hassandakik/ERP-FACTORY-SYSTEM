@@ -114,6 +114,23 @@ export function startScheduler() {
     }
   );
 
+  // Discover month-end payroll periods every 15 minutes. The job enumerates
+  // active companies dynamically and uses each company's configured timezone;
+  // new companies are therefore included without a company-creation hook or
+  // static allowlist. This phase is read-only until calculation/posting land.
+  cron.schedule(
+    "*/15 * * * *",
+    createSchedulerTick(
+      "automaticMonthlyPayroll",
+      async () => {
+        const { runMonthEndPayrollSchedulerTick } = await import("./monthEndPayrollScheduler");
+        await runMonthEndPayrollSchedulerTick();
+      },
+      { quiet: true }
+    ),
+    { timezone: "UTC" }
+  );
+
   // Recurring journal catch-up. Run hourly so month-end posting follows each
   // template's own timezone and a deploy/restart cannot permanently miss the
   // boundary. The posting key is deterministic per recurrence + scheduled date,
@@ -245,6 +262,7 @@ export function startScheduler() {
     action: "start",
     jobs: [
       "monthlyNetPositionWhatsApp(1st 07:00 EST)",
+      "automaticMonthlyPayroll(every 15 minutes; per-company timezone; discovery-only until enabled)",
       "hourlyRentalAccrual(hourly :35 UTC; per-company business date)",
       "recurringJournals(hourly :20 UTC; per-template timezone)",
       "hourlyStockReport(hourly :00 ET)",
