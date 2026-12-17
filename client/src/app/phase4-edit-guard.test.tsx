@@ -1,28 +1,93 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { useForm } from "react-hook-form";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Form } from "@/components/ui/form";
 import { useDraftChanges } from "@/hooks/use-draft-changes";
+import { useSectionSave } from "@/hooks/use-section-save";
 import { useUnsavedEdits } from "@/hooks/use-unsaved-edits";
+import { useVoucherEditGuard } from "@/pages/vouchers/useVoucherEditGuard";
 import { installErpNavigationHistory } from "@/lib/erp-navigation-history";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { useAppNavigation } from "./useAppNavigation";
 
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
 type Surface = "shared-form" | "settings" | "purchase-order" | "voucher" | "pos" | "retail";
 
-function SurfaceEditor({ surface }: { surface: Surface }) {
-  const [value, setValue] = useState("saved");
-  const modelBased = surface === "purchase-order";
-  // These are the same shared registrations used by the settings, voucher,
-  // POS and Retail editors; purchase-order models use the first-interaction
-  // baseline because their initial data may arrive asynchronously.
-  useUnsavedEdits(!modelBased && value !== "saved");
-  useDraftChanges(() => ({ value }), modelBased);
+function SharedFormEditor() {
+  const form = useForm<{ value: string }>({ defaultValues: { value: "saved" } });
   return (
-    <label>
-      {surface}
-      <input aria-label={surface} value={value} onChange={(event) => setValue(event.target.value)} />
-    </label>
+    <Form {...form}>
+      <input aria-label="shared-form" {...form.register("value")} />
+    </Form>
   );
+}
+
+function SettingsEditor() {
+  const section = useSectionSave({
+    saved: { value: "saved" },
+    save: async () => undefined,
+    successTitle: "Settings saved",
+  });
+  return (
+    <input
+      aria-label="settings"
+      value={section.draft.value}
+      onChange={(event) => section.update({ value: event.target.value })}
+    />
+  );
+}
+
+function PurchaseOrderEditor() {
+  const [value, setValue] = useState("saved");
+  useDraftChanges(() => ({ value }), true);
+  return <input aria-label="purchase-order" value={value} onChange={(event) => setValue(event.target.value)} />;
+}
+
+function VoucherEditor() {
+  const bar = useVoucherEditGuard(false);
+  return (
+    <form>
+      <input aria-label="voucher" defaultValue="saved" />
+      <div ref={bar} />
+    </form>
+  );
+}
+
+function PosEditor() {
+  const [value, setValue] = useState("saved");
+  useUnsavedEdits(value !== "saved");
+  return <input aria-label="pos" value={value} onChange={(event) => setValue(event.target.value)} />;
+}
+
+function RetailEditor() {
+  const [value, setValue] = useState("saved");
+  const [saving, setSaving] = useState(false);
+  useUnsavedEdits(value !== "saved", saving);
+  return (
+    <>
+      <input aria-label="retail" value={value} onChange={(event) => setValue(event.target.value)} />
+      <button type="button" onClick={() => setSaving(true)}>Start save</button>
+    </>
+  );
+}
+
+function SurfaceEditor({ surface }: { surface: Surface }) {
+  switch (surface) {
+    case "shared-form":
+      return <SharedFormEditor />;
+    case "settings":
+      return <SettingsEditor />;
+    case "purchase-order":
+      return <PurchaseOrderEditor />;
+    case "voucher":
+      return <VoucherEditor />;
+    case "pos":
+      return <PosEditor />;
+    case "retail":
+      return <RetailEditor />;
+  }
 }
 
 function Harness({ surface }: { surface: Surface }) {
@@ -57,6 +122,7 @@ describe("Phase 4 edit guards", () => {
     async (surface) => {
       render(<Harness surface={surface} />);
       const field = screen.getByLabelText(surface);
+      if (surface === "voucher") fireEvent.pointerDown(field);
       fireEvent.change(field, { target: { value: "draft" } });
       fireEvent.keyDown(field, { key: "Escape", code: "Escape" });
 
