@@ -360,6 +360,10 @@
     {
       "id": "0090_retail_online_fulfillment",
       "checksum": "ac33af565a60ba3c7a7b8a6fe0953c83c98ab37a76f039ed06e7b2b2fafcccef"
+    },
+    {
+      "id": "0091_fx_wallet_payment_funding",
+      "checksum": "fa42bc7d0aae04a6e345a19906bd59bd355f4af70b7b37ed7f41dba9e6778066"
     }
   ]
 }

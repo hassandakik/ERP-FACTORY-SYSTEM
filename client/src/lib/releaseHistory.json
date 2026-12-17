@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.15.0",
+    "date": "2026-12-17",
+    "changes": ["Fund an FX agent EUR wallet from a USD Payment or link an existing unmatched payment without reposting it."]
+  },
+  {
     "version": "3.14.6",
     "date": "2026-12-17",
     "changes": ["Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."]
