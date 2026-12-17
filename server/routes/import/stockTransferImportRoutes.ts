@@ -57,18 +57,16 @@ function registerStockTransferImportCommitRoutes(app: Express) {
         }
 
         const { destinationLocationId, transferDate, notes, items } = req.body;
+        const effectiveDate = () => transferDate || getClientDate(req);
 
-        if (!destinationLocationId || !items || !Array.isArray(items)) {
+        if (!destinationLocationId || !Array.isArray(items)) {
           return res.status(400).json({ message: "Missing required fields" });
         }
 
-        // Validate all items have required fields
-        for (const item of items) {
-          if (!item.stockItemId || !item.sourceLocationId || !item.quantity || item.error) {
-            return res.status(400).json({
-              message: "Some items have validation errors. Please validate and fix before importing.",
-            });
-          }
+        if (items.some(hasInvalidTransferFields)) {
+          return res.status(400).json({
+            message: "Some items have validation errors. Please validate and fix before importing.",
+          });
         }
 
         // Get destination location for the name - verify it belongs to this company
@@ -158,7 +156,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
           await importStockTransferOnLan(req, {
             companyId,
             destinationLocationId,
-            transferDate: transferDate || getClientDate(req),
+            transferDate: effectiveDate(),
             notes,
             lines: processedItems,
           });
@@ -199,7 +197,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
               companyId,
               voucherType: "Stock Transfer",
               voucherNumber,
-              voucherDate: transferDate || getClientDate(req),
+              voucherDate: effectiveDate(),
               description:
                 (typeof notes === "string" ? notes.trim() : "") ||
                 formatStockTransferNarration(
@@ -231,7 +229,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
             voucherId: voucher.id,
             transferId: transferRecord.id,
             destinationLocationId,
-            date: transferDate || getClientDate(req),
+            date: effectiveDate(),
             lines: processedItems,
             movementSourceType: "stock-transfer-import-multi-source",
             idempotencyPrefix: "stock-transfer-import-multi",
@@ -256,7 +254,7 @@ function registerStockTransferImportCommitRoutes(app: Express) {
             multiSourceVoucherNumber,
             destinationLocationId,
             destLocation,
-            transferDate || getClientDate(req)
+            effectiveDate()
           );
       } catch (error: unknown) {
         if (sendStockTransferImportRefusal(res, error)) return;
@@ -265,4 +263,13 @@ function registerStockTransferImportCommitRoutes(app: Express) {
       }
     }
   );
+}
+
+function hasInvalidTransferFields(item: {
+  stockItemId?: unknown;
+  sourceLocationId?: unknown;
+  quantity?: unknown;
+  error?: unknown;
+}) {
+  return !item.stockItemId || !item.sourceLocationId || !item.quantity || !!item.error;
 }

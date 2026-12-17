@@ -1,3 +1,4 @@
+import { importedBaleIdentity } from "./importedBaleIdentity";
 import type { DbTransaction } from "../../../../db";
 // Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
@@ -109,8 +110,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           return { kind: "notFound" as const };
         if (alreadyAddedBaleIds.has(bale.id)) return { kind: "skipDuplicate" as const };
 
-        const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-        const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
+        const { effectiveArticleCode, articleCode, baleName, sellingPrice } = importedBaleIdentity(bale, allProducts);
         if (order.proformaIdUsed && !ignoreProforma) {
           const capacity = await getProformaCapacitySnapshot(tx, {
             companyId,
@@ -157,12 +157,11 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           containerPrice = extra?.price;
         }
 
-        const baleProductForName1 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
         const priceUsed = resolveScannedBalePrice({
           weightKg: bale.weightKg,
           containerPrice,
           proformaPrice,
-          sellingPrice: baleProductForName1?.sellingPrice,
+          sellingPrice,
         });
 
         await tx.insert(customerOrderBales).values({
@@ -171,8 +170,8 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           baleReference: bale.referenceNumber,
           locationId: bale.erpLocationId ?? parsedLocationId,
           weight: bale.weightKg,
-          articleCode: effectiveArticleCode || bale.articleCode,
-          baleName: baleProductForName1?.name || bale.productName || effectiveArticleCode || bale.baleCode,
+          articleCode,
+          baleName,
           priceUsed,
           scannedBy: scannerName,
         });

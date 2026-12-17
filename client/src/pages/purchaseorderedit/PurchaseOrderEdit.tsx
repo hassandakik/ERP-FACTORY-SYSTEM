@@ -1,7 +1,8 @@
+import { OrderActions, FreightCreditor } from "./linkedOrderControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
-import { ArrowLeft, Loader2, Save, Search, RefreshCw } from "lucide-react";
+import { ArrowLeft, Loader2, Search, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
@@ -151,48 +152,7 @@ export default function PurchaseOrderEdit() {
                 surcharge={model.surcharge}
               />
             </fieldset>
-            {historical && linked?.editable && linked.freightContext?.freightEditable && (
-              <div className="space-y-2 rounded border p-3 text-sm">
-                <label className="block font-medium" htmlFor="linked-freight-creditor">
-                  Effective freight creditor
-                </label>
-                <select
-                  id="linked-freight-creditor"
-                  className="w-full rounded border bg-background p-2"
-                  value={model.freightCreditorSelection}
-                  onChange={(e) => {
-                    model.setFreightCreditorSelection(e.target.value);
-                    model.setFreightCreditorConfirmed(false);
-                  }}
-                >
-                  <option value="">
-                    Keep current —{" "}
-                    {linked.freightContext.payer === "supplier" ? "Supplier" : linked.freightContext.accountName}
-                  </option>
-                  <option value="supplier">External supplier</option>
-                  {(linked.freightContext.creditorChoices ?? []).map((a) => (
-                    <option key={a.id} value={String(a.id)}>
-                      {a.code} — {a.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-muted-foreground">
-                  A change reallocates only the reviewed unpaid freight liability in Properties. It does not reverse
-                  cash or change the destination supplier.
-                </p>
-                {model.freightCreditorSelection !== "" && (
-                  <label className="flex gap-2 items-start">
-                    <input
-                      type="checkbox"
-                      checked={model.freightCreditorConfirmed}
-                      onChange={(e) => model.setFreightCreditorConfirmed(e.target.checked)}
-                    />
-                    I confirm the original freight amount is still fully unpaid and the document supports this creditor
-                    correction.
-                  </label>
-                )}
-              </div>
-            )}
+            <FreightCreditor model={model} />
             {linked && (
               <div className="grid gap-2 rounded border p-3 text-sm sm:grid-cols-2">
                 {historical && (
@@ -242,29 +202,7 @@ export default function PurchaseOrderEdit() {
                 Sync PO &amp; Parent JV
               </Button>
             )}
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => model.navigate("/daybook")} data-testid="button-cancel">
-                Cancel
-              </Button>
-              <Button
-                onClick={model.handleSave}
-                disabled={
-                  model.updateMutation.isPending ||
-                  (!!linked &&
-                    (!linked.editable ||
-                      model.adjustmentReason.trim().length < (historical ? 8 : 3) ||
-                      (historical && (!model.adjustmentConfirmed || model.adjustmentReference.trim().length < 5))))
-                }
-                data-testid="button-save"
-              >
-                {model.updateMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-2" />
-                ) : (
-                  <Save className="h-4 w-4 me-2" />
-                )}
-                Save
-              </Button>
-            </div>
+            <OrderActions model={model} />
           </CardFooter>
         </Card>
 

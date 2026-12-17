@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 9027,
+    "scannedFiles": 9029,
     "perRoot": {
-      "server": 4859,
+      "server": 4861,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -8306,7 +8306,7 @@
       "findingId": "RSQL-0363",
       "id": "b0c78839ad09284c6e1a",
       "path": "server/routes/git/spGitTrackingImportRoutes.ts",
-      "line": 254,
+      "line": 230,
       "category": "dynamic-identifier",
       "sink": "drizzle sql.identifier",
       "context": "registerSpGitTrackingImportRoutes",

@@ -138,7 +138,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
             if (field) normalized[field] = value;
           }
           const number = str(normalized.containerNumber).toUpperCase();
-          if (!number || number.includes("REQUIRED") || number === "MSKU1234567" || number === "TCNU9876543") {
+          if (isTemplateNumber(number)) {
             skipped++;
             continue;
           }
@@ -149,31 +149,7 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
             continue;
           }
           try {
-            const patch: Record<string, unknown> = {};
-            for (const name of Object.keys(SP_IMPORT_COLUMNS) as Array<keyof typeof SP_IMPORT_COLUMNS>) {
-              const v = normalized[name];
-              if (v == null || v === "") continue;
-              if (name === "eta" || name === "borderDate" || name === "docsSentDate") {
-                patch[name] = isoDate(v);
-              } else if (name === "dutyFee" || name === "transportFee") {
-                const amt = Number(str(v).replace(/,/g, ""));
-                if (!Number.isFinite(amt) || amt < 0 || amt > 1_000_000_000)
-                  throw new Error("Invalid logistics amount");
-                patch[name] = String(amt);
-              } else if (name === "freightStatus") {
-                const canonical = ["Yes", "No", "Pending"].find(
-                  (v) => v.toLowerCase() === str(normalized[name]).toLowerCase()
-                );
-                if (!canonical) throw new Error("Freight status must be Yes, No or Pending");
-                patch.freightStatus = canonical;
-              } else if (name === "docReceived") {
-                patch[name] = ["yes", "y", "true", "1"].includes(str(v).toLowerCase());
-              } else if (name === "status") {
-                const canonical = SP_GIT_STATUSES.find((status) => status.toLowerCase() === str(v).toLowerCase());
-                if (!canonical) throw new Error("Invalid active GIT status (offload through the proper workflow)");
-                patch.status = canonical;
-              } else patch[name] = str(v);
-            }
+            const patch = trackingPatch(normalized);
             if (Object.keys(patch).length === 0) {
               skipped++;
               continue;
@@ -267,4 +243,41 @@ export function registerSpGitTrackingImportRoutes(app: Express): void {
       }
     }
   );
+}
+
+function isTemplateNumber(number: string) {
+  return !number || number.includes("REQUIRED") || number === "MSKU1234567" || number === "TCNU9876543";
+}
+function trackingPatch(normalized: Record<string, unknown>) {
+  const patch: Record<string, unknown> = {};
+  for (const name of Object.keys(SP_IMPORT_COLUMNS) as Array<keyof typeof SP_IMPORT_COLUMNS>) {
+    const v = normalized[name];
+    if (v == null || v === "") continue;
+
+    patch[name] = trackingValue(name, v);
+  }
+  return patch;
+}
+function trackingValue(name: keyof typeof SP_IMPORT_COLUMNS, v: unknown) {
+  if (name === "eta" || name === "borderDate" || name === "docsSentDate") return isoDate(v);
+  if (name === "dutyFee" || name === "transportFee") return logisticsAmount(v);
+  if (name === "freightStatus") return freightStatus(v);
+  if (name === "docReceived") return ["yes", "y", "true", "1"].includes(str(v).toLowerCase());
+  if (name === "status") return activeStatus(v);
+  return str(v);
+}
+function logisticsAmount(v: unknown) {
+  const amt = Number(str(v).replace(/,/g, ""));
+  if (!Number.isFinite(amt) || amt < 0 || amt > 1_000_000_000) throw new Error("Invalid logistics amount");
+  return String(amt);
+}
+function freightStatus(value: unknown) {
+  const canonical = ["Yes", "No", "Pending"].find((v) => v.toLowerCase() === str(value).toLowerCase());
+  if (!canonical) throw new Error("Freight status must be Yes, No or Pending");
+  return canonical;
+}
+function activeStatus(v: unknown) {
+  const canonical = SP_GIT_STATUSES.find((status) => status.toLowerCase() === str(v).toLowerCase());
+  if (!canonical) throw new Error("Invalid active GIT status (offload through the proper workflow)");
+  return canonical;
 }

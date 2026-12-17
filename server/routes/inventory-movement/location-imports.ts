@@ -10,7 +10,7 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, checkPOSLocation } from "../../auth";
 import { privilegedMutationRateLimit } from "../../middleware/privilegedEndpointSecurity";
-import { stockItemCodeAliases } from "@shared/schema";
+import { findImportedStock, matchStockGroup } from "./locationImportStock";
 import { validateRequest } from "../../lib/validateRequest";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { applyPostedLocationImport, planLocationImport, type PostedImportRow } from "./locationImportJournal";
@@ -130,99 +130,37 @@ export function registerLocationImportRoutes(app: Express) {
         for (const item of items) {
           try {
             const barcodeKey = item.Item_barcode.trim().toLowerCase();
-
-            // 1. Check session-local registry first (fastest, no DB hit)
-            let stockItem = barcodeItemMap.get(barcodeKey) ?? null;
-
-            // 2. If not seen this session, look up in DB (code field OR alias)
+            let stockItem = await findImportedStock(item, companyId, allStockItems, barcodeItemMap, barcodeKey);
             if (!stockItem) {
-              stockItem = (await storage.getStockItemByCodeOrAlias(item.Item_barcode, companyId)) ?? null;
-              if (stockItem) barcodeItemMap.set(barcodeKey, stockItem);
-            }
+              const stockGroupId = matchStockGroup(allStockGroups, item);
 
-            // If stock item doesn't exist, create it
-            if (!stockItem) {
-              // ── Name-match check: if an existing item's NAME equals the
-              //    uploaded barcode string, register the barcode as an alias
-              //    and reuse that item instead of creating a duplicate. ─────
-              const nameMatch = allStockItems.find((si) => si.name.trim().toLowerCase() === barcodeKey);
-
-              if (nameMatch) {
-                // Guard: only register alias if the barcode isn't already the
-                // primary code of a *different* item (belt-and-suspenders check)
-                const alreadyACode = allStockItems.find(
-                  (si) => si.id !== nameMatch.id && si.code.trim().toLowerCase() === barcodeKey
-                );
-                if (!alreadyACode) {
-                  await db
-                    .insert(stockItemCodeAliases)
-                    .values({
-                      stockItemId: nameMatch.id,
-                      aliasCode: item.Item_barcode.trim(),
-                      companyId,
-                    })
-                    .onConflictDoNothing();
-                }
-                stockItem = alreadyACode ?? nameMatch;
-                barcodeItemMap.set(barcodeKey, stockItem);
-              } else {
-                // Auto-detect stock group from item code prefix (first 2-3 uppercase letters)
-                let stockGroupId: number | null = null;
-
-                // Normalize and try to extract prefix from Item_barcode
-                const normalizedCode = item.Item_barcode.trim().toUpperCase();
-
-                // Try 3-letter prefix first, then 2-letter (e.g., "UN259" -> "UN", "GCC123" -> "GCC")
-                const prefixes = [];
-                if (normalizedCode.length >= 3) prefixes.push(normalizedCode.substring(0, 3));
-                if (normalizedCode.length >= 2) prefixes.push(normalizedCode.substring(0, 2));
-
-                for (const prefix of prefixes) {
-                  const stockGroup = allStockGroups.find((sg) => sg.code.toUpperCase() === prefix);
-                  if (stockGroup) {
-                    stockGroupId = stockGroup.id;
-                    break; // Found a match, stop searching
-                  }
-                }
-
-                // Fall back to stockGroupCode column if provided and prefix didn't match
-                if (!stockGroupId && item.stockGroupCode) {
-                  const stockGroup = allStockGroups.find(
-                    (sg) => (sg.code || "").toLowerCase() === (item.stockGroupCode || "").toLowerCase()
-                  );
-                  if (stockGroup) {
-                    stockGroupId = stockGroup.id;
-                  }
-                }
-
-                // Require valid stock group - reject if none found
-                if (!stockGroupId) {
-                  results.errors.push({
-                    code: item.Item_barcode,
-                    reason: `No matching stock group found for code prefix. Please create stock item "${item.Item_barcode}" manually with a valid stock group first.`,
-                  });
-                  continue;
-                }
-
-                // Create the stock item
-                const newStockItem = await storage.createStockItem({
-                  companyId: companyId,
+              // Require valid stock group - reject if none found
+              if (!stockGroupId) {
+                results.errors.push({
                   code: item.Item_barcode,
-                  name: item.Item_barcode, // Use Item_barcode as name if not provided
-                  uom: "PCS", // Default unit
-                  stockGroupId: stockGroupId,
-                  active: true,
+                  reason: `No matching stock group found for code prefix. Please create stock item "${item.Item_barcode}" manually with a valid stock group first.`,
                 });
+                continue;
+              }
 
-                stockItem = newStockItem;
-                allStockItems.push(newStockItem); // Add to cache for subsequent rows
-                barcodeItemMap.set(barcodeKey, newStockItem); // lock barcode in session registry
-              } // end else (no name match → create new)
+              // Create the stock item
+              const newStockItem = await storage.createStockItem({
+                companyId: companyId,
+                code: item.Item_barcode,
+                name: item.Item_barcode, // Use Item_barcode as name if not provided
+                uom: "PCS", // Default unit
+                stockGroupId: stockGroupId,
+                active: true,
+              });
+
+              stockItem = newStockItem;
+              allStockItems.push(newStockItem); // Add to cache for subsequent rows
+              barcodeItemMap.set(barcodeKey, newStockItem); // lock barcode in session registry
             }
 
             const quantity = toMoney(item.quantity).toNumber();
             const rate = toMoney(item.rate).toNumber();
-            const value = parseMoneyInput(item.value || (quantity * rate).toString())?.toNumber() ?? NaN;
+            const value = importedValue(item.value,quantity,rate);
 
             if (importPlan.posted) {
               // Applied below in one transaction with its journal.
@@ -238,7 +176,7 @@ export function registerLocationImportRoutes(app: Express) {
               // Update existing inventory - add to existing quantities
               const newQuantity = toMoney(existing.quantity).plus(quantity).toNumber();
               const newTotalValue = toMoney(existing.totalValue).plus(value).toNumber();
-              const newAverageRate = newQuantity > 0 ? newTotalValue / newQuantity : 0;
+              const newAverageRate = importAverageRate(newQuantity,newTotalValue);
 
               await storage.updateInventory(
                 locationId,
@@ -297,4 +235,12 @@ export function registerLocationImportRoutes(app: Express) {
       }
     }
   );
+}
+
+function importedValue(value: string | number | undefined, quantity: number, rate: number) {
+  return parseMoneyInput(value || (quantity * rate).toString())?.toNumber() ?? NaN;
+}
+
+function importAverageRate(quantity: number, total: number) {
+  return quantity > 0 ? total / quantity : 0;
 }

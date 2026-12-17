@@ -65,55 +65,6 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
         }
 
         switch (type) {
-          case "location":
-            await db
-              .update(locations)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(locations.id, itemId), eq(locations.companyId, companyId)));
-            break;
-          case "stockItem":
-            await db
-              .update(stockItems)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));
-            break;
-          case "stockGroup":
-            await db
-              .update(stockGroups)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(stockGroups.id, itemId), eq(stockGroups.companyId, companyId)));
-            break;
-          case "ledgerAccount":
-            await db
-              .update(ledgerAccounts)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(ledgerAccounts.id, itemId), eq(ledgerAccounts.companyId, companyId)));
-            break;
-          case "employee":
-            await db
-              .update(employees)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
-            break;
-          case "customer":
-            await db
-              .update(customers)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(customers.id, itemId), eq(customers.companyId, companyId)));
-            break;
-          case "supplier":
-            // Wave 18 (B): the active company's supplier only.
-            await db
-              .update(companyScopedSuppliers)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(companyScopedSuppliers.id, itemId), eq(companyScopedSuppliers.companyId, companyId)));
-            break;
-          case "bankAccount":
-            await db
-              .update(bankAccounts)
-              .set({ deletedAt: null, active: true })
-              .where(and(eq(bankAccounts.id, itemId), eq(bankAccounts.companyId, companyId)));
-            break;
           case "voucher": {
             const deletedVoucherResult = await restoreDeletedVoucher(req, res, itemId, companyId, type);
             if (deletedVoucherResult.done) return deletedVoucherResult.value;
@@ -226,14 +177,9 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
               .set({ deletedAt: null, isActive: true, updatedAt: new Date() })
               .where(and(eq(customerProformas.id, itemId), eq(customerProformas.companyId, companyId)));
             break;
-          case "customerOrder":
-            await db
-              .update(customerOrders)
-              .set({ deletedAt: null, updatedAt: new Date() })
-              .where(and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId)));
-            break;
           default:
-            return res.status(400).json({ message: "Invalid item type" });
+            if (!(await restoreCompanyRecord(type, companyId, itemId)))
+              return res.status(400).json({ message: "Invalid item type" });
         }
 
         res.json({ message: `${type} restored successfully` });
@@ -245,4 +191,77 @@ export function registerDeletedItemsRestoreRoutes(app: Express) {
       }
     }
   );
+}
+
+async function restoreCompanyRecord(type: string, companyId: number, itemId: number) {
+  switch (type) {
+    case "ledgerAccount":
+      await db
+        .update(ledgerAccounts)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(ledgerAccounts.id, itemId), eq(ledgerAccounts.companyId, companyId)));
+      break;
+    case "employee":
+      await db
+        .update(employees)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(employees.id, itemId), eq(employees.companyId, companyId)));
+      break;
+    case "customer":
+      await db
+        .update(customers)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(customers.id, itemId), eq(customers.companyId, companyId)));
+      break;
+    case "supplier":
+      // Wave 18 (B): the active company's supplier only.
+      await db
+        .update(companyScopedSuppliers)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(companyScopedSuppliers.id, itemId), eq(companyScopedSuppliers.companyId, companyId)));
+      break;
+    case "bankAccount":
+      await db
+        .update(bankAccounts)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(bankAccounts.id, itemId), eq(bankAccounts.companyId, companyId)));
+      break;
+    case "customerOrder":
+      await db
+        .update(customerOrders)
+        .set({ deletedAt: null, updatedAt: new Date() })
+        .where(and(eq(customerOrders.id, itemId), eq(customerOrders.companyId, companyId)));
+      break;
+
+    default:
+      return restoreInventoryRecord(type, companyId, itemId);
+  }
+  return true;
+}
+
+async function restoreInventoryRecord(type: string, companyId: number, itemId: number) {
+  switch (type) {
+    case "location":
+      await db
+        .update(locations)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(locations.id, itemId), eq(locations.companyId, companyId)));
+      break;
+    case "stockItem":
+      await db
+        .update(stockItems)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(stockItems.id, itemId), eq(stockItems.companyId, companyId)));
+      break;
+    case "stockGroup":
+      await db
+        .update(stockGroups)
+        .set({ deletedAt: null, active: true })
+        .where(and(eq(stockGroups.id, itemId), eq(stockGroups.companyId, companyId)));
+      break;
+
+    default:
+      return false;
+  }
+  return true;
 }

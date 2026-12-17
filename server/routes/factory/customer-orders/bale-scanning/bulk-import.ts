@@ -1,3 +1,4 @@
+import { importedBaleIdentity } from "./importedBaleIdentity";
 /**
  * baleScanningRoutes: OrderBaleBulkImport endpoints.
  *
@@ -176,8 +177,8 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                 if (firstRow(v5DupCheck)) continue;
               }
 
-              const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
-              const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
+              const identity = importedBaleIdentity(bale, allProducts);
+              const { effectiveArticleCode } = identity;
               if (capacity) {
                 const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
                 const proposedForThisArticle = buildProposedForThisArticle(pendingByArticle, normalized);
@@ -220,12 +221,11 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                 containerPrice = extra?.price;
               }
 
-              const baleProductForName2 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
               const priceUsed = resolveScannedBalePrice({
                 weightKg: bale.weightKg,
                 containerPrice,
                 proformaPrice,
-                sellingPrice: baleProductForName2?.sellingPrice,
+                sellingPrice: identity.sellingPrice,
               });
 
               await tx.insert(customerOrderBales).values({
@@ -234,8 +234,8 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                 baleReference: bale.referenceNumber,
                 locationId: parsedLocationId,
                 weight: bale.weightKg,
-                articleCode: effectiveArticleCode || bale.articleCode,
-                baleName: baleProductForName2?.name || bale.productName || effectiveArticleCode || bale.baleCode,
+                articleCode: identity.articleCode,
+                baleName: identity.baleName,
                 priceUsed,
                 scannedBy: scannerName,
               });
