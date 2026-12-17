@@ -371,3 +371,54 @@ Render's documentation states that logical exports are compressed directory-form
 
 The cloud restore workspace reported by the owner lacks PostgreSQL 18 and sufficient persistent storage. A safe next route is to restore locally or in another already-available isolated environment that has PostgreSQL 18 client tools and sufficient disk, without provisioning a paid database. Before restore, download the archive, record its byte size and SHA-256, test archive readability with `pg_restore --list`, and verify the extracted directory structure. Do not publish the export or its connection details to GitHub.
 
+
+
+## 17. Owner clarification of backup export timing
+
+The owner clarified the Render Recovery page entry:
+- Exact export filename: `2026-12-17T10:38Z.dir.tar.gz`.
+- Render UI creation time: 2026-12-17 10:38 UTC.
+- Owner observed the download was available by 10:56 UTC.
+- The 10:38 timestamp is creation time only.
+- Completion time is not separately shown.
+- No export ID is displayed.
+- This is a logical export archive, not a PITR restore point.
+- No restore was started.
+
+This improves the backup provenance record: the export is identified by its exact filename and was reported available for download. It still does not prove that the archive has been downloaded, is intact, or can be restored. Those require archive size/hash, `pg_restore --list`, and a successful isolated restore test.
+
+## 18. Opening imbalance source records — additional read-only trace
+
+The raw opening-balance records were queried again from the primary database, scoped to MALI (company_id=9). This identifies the exact source rows contributing to the 209,377.24 USD opening imbalance:
+
+| Source record | ID | Code | Name | Opening side | Amount USD | Created |
+|---|---:|---|---|---|---:|---|
+| Ledger account | 383 | HADCRD | HADI L'SHI Credit | Dr | 704,860.15 | 2026-01-07 09:26:34 |
+| Ledger account | 380 | CAS | Mali Cash | Dr | 20,000.00 | 2026-01-07 09:16:53 |
+| Supplier | 61 | PCT-SUP-13 | MALI GOODS CREDIT | Cr | 515,098.65 | 2026-12-08 17:13:44 |
+| Customer | 34 | CUST008 | yousof NIANA | Cr | 384.26 | 2026-06-11 14:32:19 |
+| Employee | 104 | MOHKHA | Mohammad Khatoun | Opening field = 0 | — | 2026-01-30 11:34:40 |
+
+The opening-side arithmetic is:
+- Debits: 704,860.15 + 20,000.00 = 724,860.15 USD.
+- Credits: 515,098.65 + 384.26 = 515,482.91 USD.
+- Difference: 209,377.24 USD debit.
+
+The employee opening credit of 7,894.00 USD is sourced from two pre-2026 employee-linked journal entries (not the employee master opening_balance field):
+- Voucher 3100, `SAL-DEP-1769772894757`, dated 2025-11-07: employee credit 3,947.00 USD.
+- Voucher 3101, `SAL-DEP-1769772905591`, dated 2025-12-07: employee credit 3,947.00 USD.
+These total 7,894.00 USD and are offset by the 7,894.00 USD opening debit in the Payroll Deposit Expense ledger account. They do not contribute to the residual 209,377.24 USD.
+
+The four remaining opening records are now identified at source-row level, but their business authorization, source documents, and intended counterpart relationships are not yet established. The 209,377.24 USD remains an unresolved opening imbalance. No journal, opening balance, account or party record was modified.
+
+## 19. Updated status after backup filename supplied
+
+- Fresh logical export: identified by exact filename and owner-confirmed Recovery-page availability time.
+- Export completion timestamp: not exposed by Render UI; do not invent one.
+- Export archive downloaded and hashed: outstanding.
+- Archive integrity listing: outstanding.
+- PostgreSQL 18 isolated restore: outstanding.
+- Existing demo database: preserved; not overwritten.
+- Paid database: none created.
+- Production accounting: untouched.
+- Opening imbalance: exact four residual opening source rows identified; underlying authorization/counterpart cause unresolved.
