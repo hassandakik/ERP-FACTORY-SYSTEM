@@ -66,7 +66,7 @@ export default function StockItemVouchers() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto space-y-6 p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full space-y-6 p-0 sm:p-6">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-[400px] w-full" />
       </div>
@@ -75,7 +75,7 @@ export default function StockItemVouchers() {
 
   if (isError && !data) {
     return (
-      <div className="container mx-auto p-0 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-0 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
@@ -84,7 +84,7 @@ export default function StockItemVouchers() {
   const getExportRows = () =>
     data && data.transactions.length > 0 ? stockVoucherExportFooter(data.totals) : undefined;
   return (
-    <div className="container mx-auto space-y-4 p-0 sm:space-y-6 sm:p-6">
+    <div className="w-full min-w-0 max-w-full space-y-4 p-0 sm:space-y-6 sm:p-6">
       <PageHeader
         title="Stock Item Vouchers"
         onBack={() => navigate(`/stock-items/${stockItemId}/history`)}

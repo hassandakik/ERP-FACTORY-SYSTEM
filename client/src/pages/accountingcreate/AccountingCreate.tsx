@@ -59,7 +59,7 @@ export default function AccountingCreate() {
     : allSidebarGroups;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-10">
+    <div className="w-full min-w-0 max-w-full space-y-6 pb-10">
       <PageHeader title="Create Master Data" />
       <p className="text-sm text-muted-foreground">
         Set up accounts, people, locations, and inventory for your selected company. Choose what to create below.

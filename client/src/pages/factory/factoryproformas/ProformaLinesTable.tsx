@@ -104,7 +104,7 @@ export function ProformaLinesTable({
       )}
       <Table
         mobileLayout="cards"
-        wrapperClassName="max-h-[440px] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
+        wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto max-sm:max-h-none max-sm:overflow-visible"
       >
         <TableHeader className="sticky top-0 z-30 bg-violet-50 dark:bg-[hsl(var(--factory-hue)_37%_17%)]">
           <TableRow className="border-b border-violet-500/20">

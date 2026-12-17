@@ -1,12 +1,28 @@
 [
   {
-    "version": "3.16.7",
+    "version": "3.17.2",
     "date": "2026-12-17",
     "changes": [
       "Bring the codebase back to zero type errors, lint findings and type escapes after the browser offline mode merge, with no new allowances.",
       "Fix offline issues found on the way: the Stock in Sales location check, cold-start refusals that now report their status, and listener and identity guards covered by tests.",
       "Use the app confirm dialog and standard tables in offline mode screens, and register their API paths centrally.",
       "Translate new offline, online-order and wallet text, use the app's date, number and money formats in offline screens, and restore right-to-left layout, role, schema and documentation checks."
+    ]
+  },
+  {
+    "version": "3.17.1",
+    "date": "2026-12-17",
+    "changes": [
+      "ERP, Factory, Retail and Properties workspaces fill available browser space, with responsive tables, panels, dialogs and action controls."
+    ]
+  },
+  {
+    "version": "3.17.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Schedule automatic month-end payroll for every active ERP company using its own timezone; dynamically include newly created ERP companies and retry held or missed payroll through the first seven local days of the next month.",
+      "Calculate contractual monthly ERP Employee salaries without attendance, using company employee groups and approved historical ZMW rates; exclude Factory Worker records and skip employees whose salary is missing, blank or zero without blocking colleagues.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each salaried employee balance, with transactional balance synchronization and no cash/bank movement; preserve valid direct or indirect expense account classifications and keep posting disabled by default until Phase 5."
     ]
   },
   {

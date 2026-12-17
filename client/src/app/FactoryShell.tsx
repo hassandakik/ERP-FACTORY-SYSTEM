@@ -140,10 +140,10 @@ export function FactoryShell({
       <AppModeProvider mode="factory">
         <SkipLink>{t("accessibility.skipToMainContent")}</SkipLink>
         <SidebarProvider style={style as React.CSSProperties}>
-          <div ref={factoryContainerRef} className="flex h-full w-full min-w-0 overflow-hidden">
+          <div ref={factoryContainerRef} className="flex h-full min-h-0 w-full min-w-0 overflow-hidden">
             {selectedCompany?.id && <DailyRateModal companyId={selectedCompany.id} />}
             <FactorySidebar user={user} onLogout={handleLogout} />
-            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <OfflineBanner />
               <RealtimeStatusIndicator />
               <AppTopBar
@@ -157,7 +157,7 @@ export function FactoryShell({
                 tabIndex={-1}
                 aria-label="Factory and inventory workspace"
                 data-factory-workspace="true"
-                className={`flex-1 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
+                className={`flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-y-contain outline-none ${factoryWorkspaceClasses}`}
               >
                 <WorkspaceRouteBoundary
                   resetKey={currentLocation}

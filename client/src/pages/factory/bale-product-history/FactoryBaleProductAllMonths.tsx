@@ -1,11 +1,11 @@
-import { EmptyState,ErrorState } from "@/components/ui/page-state";
-import { Package,Pencil } from "lucide-react";
+import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { Package, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { baleHistoryExportColumns } from "./baleHistoryExport";
-import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
-import { Table,TableBody,TableCell,TableHead,TableHeader,TableRow } from "@/components/ui/table";
-import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BaleHistoryStatusBadge } from "./BaleHistoryStatusBadge";
 
@@ -41,7 +41,7 @@ export function FactoryBaleProductAllMonths() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-3 sm:p-6 space-y-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-6">
         <Skeleton className="h-8 w-64" data-testid="skeleton-title" />
         <Skeleton className="h-[400px] w-full" data-testid="skeleton-table" />
       </div>
@@ -50,14 +50,14 @@ export function FactoryBaleProductAllMonths() {
 
   if (isError && !responseData) {
     return (
-      <div className="container mx-auto p-3 sm:p-6">
+      <div className="w-full min-w-0 max-w-full p-3 sm:p-6">
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="w-full min-w-0 max-w-full p-3 sm:p-6 space-y-4 sm:space-y-6">
       <BaleWeightEditDialog
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}

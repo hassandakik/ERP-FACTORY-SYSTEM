@@ -115,7 +115,7 @@ export default function GroupConsolidationAccounting() {
                     arbitrarily allocated to one company.
                   </p>
                   <DataTable
-                    maxHeight="630px"
+                    maxHeight="var(--workspace-table-max-height)"
                     emptyMessage=""
                     rows={report.data.pairs.filter((p) => !onlyIssues || p.status !== "matched" || p.reason)}
                     rowKey={(p) => p.exactPairKey ?? p.companyIds.join(":")}
@@ -202,7 +202,7 @@ export default function GroupConsolidationAccounting() {
                     cannot be posted from this page and do not alter the selected companies.
                   </p>
                   <DataTable
-                    maxHeight="540px"
+                    maxHeight="var(--workspace-table-max-height)"
                     emptyMessage=""
                     rows={report.data.eliminations}
                     rowKey={(_item, i) => i}

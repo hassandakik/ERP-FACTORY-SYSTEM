@@ -102,7 +102,7 @@ export function FactoryStockQuerySalesPanel(props: {
           </p>
           <div className="px-3 pt-2">{saleRules.controls}</div>
           <DataTable
-            maxHeight="482px"
+            maxHeight="var(--workspace-table-max-height)"
             minimumWidth="700px"
             wrapperClassName="rounded-none border-0"
             emptyMessage={

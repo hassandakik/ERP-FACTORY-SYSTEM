@@ -16,6 +16,8 @@ export interface AdvancedRestrictionsProps {
   isViewOnly: boolean;
   hasFactoryAccess: boolean;
   hasErpAccess: boolean;
+  setHasErpAccess: (value: boolean) => void;
+  setHasFactoryAccess: (value: boolean) => void;
   pageAccess: Set<string>;
   hiddenCostFields: string[];
   hiddenErpCostFields: string[];
@@ -32,6 +34,8 @@ export function useAdvancedRestrictionsState({
   isViewOnly,
   hasFactoryAccess,
   hasErpAccess,
+  setHasErpAccess,
+  setHasFactoryAccess,
   pageAccess,
   hiddenCostFields,
   hiddenErpCostFields,
@@ -107,6 +111,8 @@ export function useAdvancedRestrictionsState({
     emptyContainerGranted,
     hasErpAccess,
     hasFactoryAccess,
+    setHasErpAccess,
+    setHasFactoryAccess,
     hiddenCostFields,
     hiddenErpCostFields,
     hiddenFieldCount,

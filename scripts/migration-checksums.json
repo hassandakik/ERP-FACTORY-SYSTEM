@@ -364,6 +364,10 @@
     {
       "id": "0091_fx_wallet_payment_funding",
       "checksum": "fa42bc7d0aae04a6e345a19906bd59bd355f4af70b7b37ed7f41dba9e6778066"
+    },
+    {
+      "id": "0092_periodic_linked_receipt_negative_stock_reversal",
+      "checksum": "7095c5b8e236936bef6cda1ddcd1f01bcb1072b0c01a1394eef70a1c57a46f3c"
     }
   ]
 }

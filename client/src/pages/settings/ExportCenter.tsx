@@ -142,7 +142,7 @@ export function ExportCenter() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto pb-20">
+    <div className="p-4 sm:p-6 space-y-6 w-full min-w-0 max-w-full pb-20">
       <div className="flex flex-col gap-1">
         <SectionHeading>
           <Zap className="h-6 w-6 text-blue-500" /> Export Center
