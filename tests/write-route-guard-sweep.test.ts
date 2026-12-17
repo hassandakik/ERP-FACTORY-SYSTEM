@@ -296,6 +296,7 @@ const SENSITIVE_WRITE_ROUTES = [
   "POST /api/factory/employees/bulk-withdraw",
   "POST /api/factory/finalize",
   "POST /api/factory/finalized-sale-returns/apply",
+  "POST /api/factory/fx-agent-wallets/:id/fund-eur",
   "POST /api/factory/fx-agent-wallets/:id/settle",
   "POST /api/factory/import-company-data",
   "POST /api/factory/import/bales",
@@ -499,6 +500,8 @@ afterAll(() => {
  * POST /api/factory/fx-agent-wallets/:id/reverse-conversion (#2392) moves FX
  * wallet money by appending a reversal row to factory_fx_agent_wallet_operations,
  * a table the coverage audit does not list as sensitive, so it is swept here.
+ * The Depot 1 draft and apply routes also delegate their mutations entirely
+ * to rental services. They must still reject anonymous requests before validation.
  */
 const DELEGATED_WRITE_ROUTES = [
   "POST /api/vouchers",
@@ -506,6 +509,10 @@ const DELEGATED_WRITE_ROUTES = [
   "POST /api/factory/raw-stock/offload",
   "POST /api/vouchers/payment-receipt",
   "POST /api/factory/fx-agent-wallets/:id/reverse-conversion",
+  "POST /api/erp/rental/admin/mali-depot-1-contract-draft",
+  "POST /api/erp/rental/admin/mali-depot-1-source-payment/apply",
+  "POST /api/erp/rental/admin/mali-depot-1-source-payment/recognize/apply",
+  "POST /api/erp/rental/admin/mali-depot-1-source-payment/reverse/apply",
   "DELETE /api/factory/v3/loads/:id/bales/:baleId",
   "PATCH /api/factory/v3/loads/:id/cancel",
   "PATCH /api/factory/v3/loads/:id/start",

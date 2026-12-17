@@ -1,7 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import Decimal from "decimal.js";
-import { exchangeRates } from "@shared/schema";
 import type { DbTransaction } from "../../db";
+import { lockExactCompanyRate } from "../fx/exchangeRateService";
 import { refuseHistoricalRentConversion as refuse } from "./historicalRentAllocation";
 
 export type DepotFxEvidenceType = "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE" | "OWNER_ATTESTATION";
@@ -23,20 +22,8 @@ type FxInput = {
   };
 };
 
-async function readRate(tx: DbTransaction, companyId: number, effectiveDate: string) {
-  const [quote] = await tx
-    .select()
-    .from(exchangeRates)
-    .where(
-      and(
-        eq(exchangeRates.companyId, companyId),
-        eq(exchangeRates.effectiveDate, effectiveDate),
-        eq(exchangeRates.fromCurrency, "USD"),
-        eq(exchangeRates.toCurrency, "CFA")
-      )
-    )
-    .for("share");
-  return quote ? { rateId: quote.id, recordedRate: quote.rate, effectiveDate: quote.effectiveDate } : null;
+function readRate(tx: DbTransaction, companyId: number, effectiveDate: string) {
+  return lockExactCompanyRate(tx, { companyId, effectiveDate, fromCurrency: "USD", toCurrency: "CFA" });
 }
 
 async function verifyJanuaryOwnerAttestation(tx: DbTransaction, input: FxInput) {

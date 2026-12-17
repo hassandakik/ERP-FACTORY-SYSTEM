@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "description": "Ordered snapshot of every registered Express route (method, path, guard chain) and middleware mount. Regenerate with UPDATE_ROUTE_MANIFEST=1 only when a route change is intended; during a file split the manifest must not change at all.",
-  "routeCount": 2637,
+  "routeCount": 2645,
   "middlewareMountCount": 89,
   "routes": [
     "POST /api/stock-transfer-order/wa-approval/webhook [validateRequest > stockTransferOrderWaWebhookHandler]",
@@ -1019,6 +1019,14 @@
     "GET /api/erp/rental/linked-rent-control [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
     "POST /api/erp/rental/linked-rent-control/unlink [requireAuth > requireRentalReconciliationPermission > validateRequest > <anonymous>]",
     "GET /api/erp/rental/reconciliation [requireAuth > requireRentalReconciliationPermission > <anonymous>]",
+    "GET /api/erp/rental/admin/mali-depot-1-contract-draft [requireAuth > requireMaliDepotOwner > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-contract-draft [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/preview [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/apply [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/recognize/preview [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/recognize/apply [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/reverse/preview [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
+    "POST /api/erp/rental/admin/mali-depot-1-source-payment/reverse/apply [requireAuth > requireMaliDepotOwner > validateRequest > <anonymous>]",
     "GET /api/factory/rental/admin/legacy-prepaid-recognition/plan [requireAuth > <anonymous> > <anonymous>]",
     "POST /api/factory/rental/admin/legacy-prepaid-recognition/apply [requireAuth > <anonymous> > validateRequest > <anonymous>]",
     "POST /api/factory/rental/accruals/post-due [requireAuth > <anonymous> > validateRequest > <anonymous>]",

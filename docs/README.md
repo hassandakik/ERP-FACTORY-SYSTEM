@@ -208,6 +208,7 @@ Working in the codebase: standards, testing, migrations and the quality programm
 | [database-runtime-role.md](engineering/database-runtime-role.md) | The restricted erp_app database role, row security, and the production switch |
 | [exchange-rate-store.md](engineering/exchange-rate-store.md) | The single exchange-rate store and how rates are read |
 | [ledger-derived-daybook.md](engineering/ledger-derived-daybook.md) | Deriving the factory daybook from the ledger, and the FACTORY_DAYBOOK_SOURCE switch |
+| [mali-depot-source-rent-operation.md](engineering/mali-depot-source-rent-operation.md) | Owner-only historical rent review and non-posting draft safeguards |
 | [module-recomposition.md](engineering/module-recomposition.md) | How Payroll, POS, Location Inventory and Stock Items were split into feature modules |
 | [module-recomposition-settings-vouchers-offload.md](engineering/module-recomposition-settings-vouchers-offload.md) | The same recomposition for Settings, Vouchers and container offload |
 | [multi-instance.md](engineering/multi-instance.md) | Running more than one server instance: locks, schedulers and realtime |
@@ -240,6 +241,7 @@ Shared UI contracts and the mobile verification checklists.
 
 | Doc | What it covers |
 |---|---|
+| [desktop-responsive-acceptance.md](ui/desktop-responsive-acceptance.md) | Desktop layout verification and native Windows acceptance |
 | [erp-mobile-program.md](ui/erp-mobile-program.md) | ERP phone contracts, route certification and phase status |
 | [mobile-audit-2026-12-round-2.md](ui/mobile-audit-2026-12-round-2.md) | Whole-system phone audit (round 2): remaining defects, page list and plan M1–M11 |
 | [mobile-audit-2026-12-round-3.md](ui/mobile-audit-2026-12-round-3.md) | Rendered phone audit (round 3, 360/320/Arabic): remaining defects per page and plan N1–N8 |

@@ -103,6 +103,27 @@ export const SERVER_MESSAGES = {
     ar: "تم تعطيل فئة المخزون.",
     fr: "Catégorie de stock désactivée.",
   },
+  MALI_DEPOT_CONVERSION_FAILED: {
+    en: "Unable to complete the reviewed conversion. No changes were committed.",
+    ar: "تعذّر إكمال التحويل الذي تمت مراجعته. لم تُحفظ أي تغييرات.",
+    fr: "Impossible de terminer la conversion vérifiée. Aucune modification n’a été enregistrée.",
+  },
+  RENTAL_SOURCE_PAYMENT_NOT_DELETABLE: {
+    en: "An existing-voucher rental payment cannot be deleted as a cash payment.",
+    ar: "لا يمكن حذف دفعة إيجار مرتبطة بسند قائم باعتبارها دفعة نقدية.",
+    fr: "Un paiement de loyer lié à un justificatif existant ne peut pas être supprimé comme paiement en espèces.",
+  },
+  // Use English when writing these immutable descriptions to the ledger.
+  MALI_DEPOT_RECOGNITION_NARRATION: {
+    en: "Depot 1 historical prepaid rent recognition",
+    ar: "إثبات مصروف الإيجار التاريخي المدفوع مقدماً للمستودع 1",
+    fr: "Comptabilisation du loyer historique payé d’avance du dépôt 1",
+  },
+  MALI_DEPOT_RECOGNITION_REVERSAL_NARRATION: {
+    en: "Reverse Depot 1 historical prepaid rent recognition",
+    ar: "عكس إثبات مصروف الإيجار التاريخي المدفوع مقدماً للمستودع 1",
+    fr: "Annulation de la comptabilisation du loyer historique payé d’avance du dépôt 1",
+  },
   // Ticket notifications sent by e-mail and WhatsApp in the recipient's language
   // (server/services/scheduler/ticketNotificationPolicy.ts ticketEventCopy).
   TICKET_NOTIFICATION_TITLE: { en: "Ticket {ticketNumber}", ar: "التذكرة {ticketNumber}", fr: "Ticket {ticketNumber}" },

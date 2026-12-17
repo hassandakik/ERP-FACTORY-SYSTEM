@@ -69,6 +69,7 @@ const ISOLATED_TABLES = [
   "historical_po_freight_adjustments",
   "inventory",
   "ledger_accounts",
+  "mali_depot_contract_drafts",
   "properties_cutover_reporting_pairs",
   "property_unit_documents",
   "report_account_group_members",

@@ -12,6 +12,10 @@ import { collectCutoverCompanyControls } from "../../../server/services/intercom
 import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/intercompany/receipt";
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
+import { adjustInventory } from "../../../server/inventoryHelper";
+import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
+import { canonicalStockMovements } from "../../../server/services/inventory/canonicalStockMovementTables";
+import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
 import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
@@ -289,10 +293,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
     });
     const originalCostMemory = planBeforeConsumption.evidence[0].before.costMemory;
-    const [stockBeforeConsumption] = await tx
-      .select()
-      .from(inventory)
-      .where(eq(inventory.id, receivedStock.id));
+    const [stockBeforeConsumption] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
     const consumedQty = Number(expectedQty) + 2;
     await adjustInventory(tx, locationId, expectedStockItemId, -consumedQty, erp);
     const movement = await postStockMovementTx(
@@ -316,6 +317,7 @@ export async function rehearseLinkedReceipt(
       createDatabaseStockMovementAdapter()
     );
     expect(movement.movements).toHaveLength(1);
+    const consumptionMovement = defined(movement.movements[0], "the later stock consumption movement");
 
     const reversal = {
       companyId: erp,
@@ -373,17 +375,30 @@ export async function rehearseLinkedReceipt(
     await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
     await assertTransactionCompanyScope(tx, erp);
     const updated = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
-    expect(updated[0]).toMatchObject({
-      quantity: receivedStock.quantity,
-      totalValue: (Number(expectedCost) + 25).toFixed(2),
+    const inventoryAfterReplacement = defined(updated[0], "stock after the corrected receipt");
+    // The replacement settles one unit of the shortage; it must not recreate
+    // the units consumed after the original receipt. The originally-issued
+    // carrying cost stays in the remaining shortage, not the new landed rate.
+    const remainingQty = Number(receivedStock.quantity) - consumedQty;
+    expect(inventoryAfterReplacement).toMatchObject({
+      quantity: remainingQty.toFixed(3),
+      totalValue: (remainingQty * Number(receivedStock.averageRate)).toFixed(2),
     });
+    const [preservedConsumption] = await tx
+      .select({ quantity: canonicalStockMovements.quantityDelta, cost: canonicalStockMovements.unitCost })
+      .from(canonicalStockMovements)
+      .where(and(eq(canonicalStockMovements.companyId, erp), eq(canonicalStockMovements.id, consumptionMovement.id)));
+    expect(Number(preservedConsumption?.quantity)).toBe(-consumedQty);
+    expect(Number(preservedConsumption?.cost)).toBe(Number(receivedStock.averageRate));
     for (const loc of [locationId, null]) {
       expect(await readReport(loc)).toEqual([
         expect.objectContaining({
           particulars: w.tag + "HIST",
           vchType: "Container Offload",
           inwardQty: expectedQty,
-          inwardValue: Number(expectedCost) + 25,
+          // Movement reporting shows the net shortage value settled, while
+          // the receipt itself retains the verified gross landed cost above.
+          inwardValue: Number(receivedStock.totalValue),
           outwardQty: 0,
         }),
       ]);

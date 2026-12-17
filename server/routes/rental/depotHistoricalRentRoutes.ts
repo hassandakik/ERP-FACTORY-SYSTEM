@@ -1,9 +1,11 @@
-import type { Express, Request, Response } from "express";
+import type { Express, NextFunction, Request, Response } from "express";
 import { z } from "zod";
+import { apiError } from "@shared/i18n/serverMessages";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { requireAuth } from "../../auth";
 import { closedPeriodErrorResponse } from "../../lib/closedPeriodError";
 import { logger } from "../../lib/logger";
-import { validateRequest, validatedInput } from "../../lib/validateRequest";
+import { clientRequestId, validateRequest, validatedInput } from "../../lib/validateRequest";
 import {
   applyDepotHistoricalRent,
   previewDepotHistoricalRent,
@@ -51,9 +53,11 @@ const batch = z
   })
   .strict();
 
-const preview = { body: batch };
+const preview = { body: batch.extend({ clientRequestId }) };
 const apply = {
-  body: z.object({ batch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) }).strict(),
+  body: z
+    .object({ batch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true), clientRequestId })
+    .strict(),
 };
 
 const contractDraft = {
@@ -63,6 +67,7 @@ const contractDraft = {
       tenantName: z.string().trim().min(1).max(160),
       prepaidAccountId: id,
       expenseAccountId: id,
+      clientRequestId,
     })
     .strict(),
 };
@@ -75,16 +80,25 @@ const lifecycleBatch = z
     reason: z.string().trim().min(10).max(400),
   })
   .strict();
-const lifecyclePreview = { body: lifecycleBatch };
+const lifecyclePreview = { body: lifecycleBatch.extend({ clientRequestId }) };
 const lifecycleApply = {
   body: z
-    .object({ batch: lifecycleBatch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) })
+    .object({
+      batch: lifecycleBatch,
+      approvedHash: z.string().regex(/^[a-f0-9]{64}$/),
+      confirm: z.literal(true),
+      clientRequestId,
+    })
     .strict(),
 };
 
 async function depotOwner(req: Request) {
   const context = await getActiveCompanyPermissionContext(req);
-  if (context.companyId !== MALI_DEPOT_COMPANY || context.role !== "Owner" || context.developerBypass) {
+  if (
+    context.companyId !== MALI_DEPOT_COMPANY ||
+    !hasRolePermission(context.role, "company.owner") ||
+    context.developerBypass
+  ) {
     throw new ActiveCompanyPermissionContextError(
       "Mali Owner access is required.",
       403,
@@ -107,12 +121,22 @@ function failed(res: Response, error: unknown) {
     return res.status(409).json({ message: error.message });
   }
   logger.error("[ERP/rental] Depot 1 source conversion refused", { error });
-  return res.status(500).json({ message: "Unable to complete the reviewed conversion. No changes were committed." });
+  return res.status(500).json(apiError("MALI_DEPOT_CONVERSION_FAILED"));
+}
+
+async function requireMaliDepotOwner(req: Request, res: Response, next: NextFunction) {
+  try {
+    await depotOwner(req);
+  } catch (error: unknown) {
+    failed(res, error);
+    return;
+  }
+  next();
 }
 
 function registerDepotContractDraftRoutes(app: Express, prefix: string) {
   const path = `${prefix}/admin/mali-depot-1-contract-draft`;
-  app.get(path, requireAuth, async (req: Request, res: Response) => {
+  app.get(path, requireAuth, requireMaliDepotOwner, async (req: Request, res: Response) => {
     try {
       const actor = await depotOwner(req);
       res.set("Cache-Control", "no-store");
@@ -121,60 +145,73 @@ function registerDepotContractDraftRoutes(app: Express, prefix: string) {
       return failed(res, error);
     }
   });
-  app.post(path, requireAuth, validateRequest(contractDraft), async (req: Request, res: Response) => {
-    try {
-      const actor = await depotOwner(req);
-      res.set("Cache-Control", "no-store");
-      const draft = await saveMaliDepotContractDraft(
-        MALI_DEPOT_COMPANY,
-        actor,
-        validatedInput(req, contractDraft).body
-      );
-      return res.json({ draft });
-    } catch (error: unknown) {
-      return failed(res, error);
+  app.post(
+    path,
+    requireAuth,
+    requireMaliDepotOwner,
+    validateRequest(contractDraft),
+    async (req: Request, res: Response) => {
+      try {
+        const actor = await depotOwner(req);
+        res.set("Cache-Control", "no-store");
+        const { clientRequestId: _requestId, ...data } = validatedInput(req, contractDraft).body;
+        const draft = await saveMaliDepotContractDraft(MALI_DEPOT_COMPANY, actor, data);
+        return res.json({ draft });
+      } catch (error: unknown) {
+        return failed(res, error);
+      }
     }
-  });
+  );
 }
 
 export function registerDepotHistoricalRentRoutes(app: Express, prefix: string) {
   registerDepotContractDraftRoutes(app, prefix);
   const route = `${prefix}/admin/mali-depot-1-source-payment`;
-  app.post(`${route}/preview`, requireAuth, validateRequest(preview), async (req: Request, res: Response) => {
-    try {
-      const actor = await depotOwner(req);
-      const result = await previewDepotHistoricalRent(MALI_DEPOT_COMPANY, actor, validatedInput(req, preview).body);
-      return res.json({ ...result, applyEnabled: process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION === "reviewed" });
-    } catch (error: unknown) {
-      return failed(res, error);
-    }
-  });
-  app.post(`${route}/apply`, requireAuth, validateRequest(apply), async (req: Request, res: Response) => {
-    try {
-      const actor = await depotOwner(req);
-      if (process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION !== "reviewed") {
-        return res.status(409).json({ code: "MALI_DEPOT_CONVERSION_DISABLED" });
+  app.post(
+    `${route}/preview`,
+    requireAuth,
+    requireMaliDepotOwner,
+    validateRequest(preview),
+    async (req: Request, res: Response) => {
+      try {
+        const actor = await depotOwner(req);
+        const { clientRequestId: _requestId, ...data } = validatedInput(req, preview).body;
+        const result = await previewDepotHistoricalRent(MALI_DEPOT_COMPANY, actor, data);
+        return res.json({ ...result, applyEnabled: process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION === "reviewed" });
+      } catch (error: unknown) {
+        return failed(res, error);
       }
-      const body = validatedInput(req, apply).body;
-      return res.json(await applyDepotHistoricalRent(MALI_DEPOT_COMPANY, actor, body.batch, body.approvedHash));
-    } catch (error: unknown) {
-      return failed(res, error);
     }
-  });
+  );
+  app.post(
+    `${route}/apply`,
+    requireAuth,
+    requireMaliDepotOwner,
+    validateRequest(apply),
+    async (req: Request, res: Response) => {
+      try {
+        const actor = await depotOwner(req);
+        if (process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION !== "reviewed") {
+          return res.status(409).json({ code: "MALI_DEPOT_CONVERSION_DISABLED" });
+        }
+        const body = validatedInput(req, apply).body;
+        return res.json(await applyDepotHistoricalRent(MALI_DEPOT_COMPANY, actor, body.batch, body.approvedHash));
+      } catch (error: unknown) {
+        return failed(res, error);
+      }
+    }
+  );
   for (const operation of ["recognize", "reverse"] as const) {
     app.post(
       `${route}/${operation}/preview`,
       requireAuth,
+      requireMaliDepotOwner,
       validateRequest(lifecyclePreview),
       async (req: Request, res: Response) => {
         try {
           const actor = await depotOwner(req);
-          const result = await previewDepotHistoricalLifecycle(
-            MALI_DEPOT_COMPANY,
-            actor,
-            validatedInput(req, lifecyclePreview).body,
-            operation
-          );
+          const { clientRequestId: _requestId, ...data } = validatedInput(req, lifecyclePreview).body;
+          const result = await previewDepotHistoricalLifecycle(MALI_DEPOT_COMPANY, actor, data, operation);
           return res.json({ ...result, applyEnabled: process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION === "reviewed" });
         } catch (error: unknown) {
           return failed(res, error);
@@ -184,6 +221,7 @@ export function registerDepotHistoricalRentRoutes(app: Express, prefix: string) 
     app.post(
       `${route}/${operation}/apply`,
       requireAuth,
+      requireMaliDepotOwner,
       validateRequest(lifecycleApply),
       async (req: Request, res: Response) => {
         try {

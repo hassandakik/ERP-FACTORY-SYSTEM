@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { propertyMonthlyLedger, propertyPayments, voucherEntries, vouchers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
+import { reclassifyReviewedVoucherEntryTx } from "../accounting/replaceVoucherEntriesTx";
 import { writeAuditEvent } from "../audit";
 import { RENT_RECOGNITION_HOLD_PREFIX } from "./rentRecognitionHold";
 import { HistoricalRentConversionConflict, refuseHistoricalRentConversion as refuse } from "./historicalRentAllocation";
@@ -133,18 +134,13 @@ async function preserveOriginalVoucher(
 ) {
   const { snapshot } = payment;
   const { companyId, accounts } = plan;
-  const [updated] = await tx
-    .update(voucherEntries)
-    .set({ ledgerAccountId: accounts.prepaid.id })
-    .where(
-      and(
-        eq(voucherEntries.companyId, companyId),
-        eq(voucherEntries.voucherId, snapshot.voucher.id),
-        eq(voucherEntries.id, snapshot.target.id),
-        eq(voucherEntries.ledgerAccountId, accounts.rent.id)
-      )
-    )
-    .returning({ id: voucherEntries.id });
+  const updated = await reclassifyReviewedVoucherEntryTx(tx, {
+    companyId,
+    voucherId: snapshot.voucher.id,
+    entryId: snapshot.target.id,
+    fromAccountId: accounts.rent.id,
+    toAccountId: accounts.prepaid.id,
+  });
   if (!updated) refuse("HISTORICAL_PAYMENT_SOURCE_ENTRY_CHANGED");
   return reconcileOriginalVoucher(tx, companyId, payment, accounts.prepaid.id);
 }

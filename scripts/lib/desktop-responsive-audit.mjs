@@ -116,10 +116,10 @@ export async function readDesktopSurface(page) {
       };
     });
     return {
-      dpr: devicePixelRatio,
-      screen: { width: screen.width, height: screen.height },
-      outer: { width: outerWidth, height: outerHeight },
-      visualScale: visualViewport?.scale,
+      dpr: globalThis.devicePixelRatio,
+      screen: { width: globalThis.screen.width, height: globalThis.screen.height },
+      outer: { width: globalThis.outerWidth, height: globalThis.outerHeight },
+      visualScale: globalThis.visualViewport?.scale,
       available,
       workspaceWidth: content?.width ?? null,
       workspaceHeight: content?.height ?? null,

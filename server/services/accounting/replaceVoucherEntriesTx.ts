@@ -11,7 +11,7 @@
  *   - new lines with no equal existing line are inserted.
  * Returns every line of the voucher afterwards, kept rows first.
  */
-import { eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray } from "drizzle-orm";
 import { voucherEntries, type VoucherEntry } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 
@@ -86,4 +86,29 @@ export async function replaceVoucherEntriesTx(
         .returning()
     : [];
   return [...kept, ...inserted];
+}
+
+/**
+ * Change only the account on an existing, reviewed line whose identity must
+ * survive (for example, a rental payment referencing the original entry).
+ * The caller must lock and validate the voucher, enforce the period and
+ * operation guards, then reconcile and audit this change in the same transaction.
+ */
+export async function reclassifyReviewedVoucherEntryTx(
+  tx: DbTransaction,
+  entry: { companyId: number; voucherId: number; entryId: number; fromAccountId: number; toAccountId: number }
+): Promise<boolean> {
+  const updated = await tx
+    .update(voucherEntries)
+    .set({ ledgerAccountId: entry.toAccountId })
+    .where(
+      and(
+        eq(voucherEntries.companyId, entry.companyId),
+        eq(voucherEntries.voucherId, entry.voucherId),
+        eq(voucherEntries.id, entry.entryId),
+        eq(voucherEntries.ledgerAccountId, entry.fromAccountId)
+      )
+    )
+    .returning({ id: voucherEntries.id });
+  return updated.length === 1;
 }

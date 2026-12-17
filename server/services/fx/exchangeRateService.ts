@@ -2,7 +2,7 @@
  * The one exchange-rate read service (audit item 4.5,
  * docs/engineering/exchange-rate-store.md).
  *
- * Every saved rate is read from the fx_rate_quotes view (migration 0070), which
+ * Ordinary lookups read from the fx_rate_quotes view (migration 0070), which
  * presents exchange_rates (ERP, Rentals) and factory_fx_rates (Factory) as one
  * store with an explicit direction, and comes back as an FxQuote (./fxQuote.ts)
  * whose conversions are exact in the stored direction.
@@ -15,9 +15,10 @@
  *
  * No fetching, no writing, no default of 1 for a missing rate.
  */
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
+import { exchangeRates } from "@shared/schema/common";
 
-import type { DatabaseOrTransaction } from "../../db";
+import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 import { type FxDirection, type FxQuote, identityQuote, normalizeFxCurrency } from "./fxQuote";
 
@@ -153,4 +154,32 @@ export async function confirmedFactoryQuote(
     (await latestQuote(executor, { ...base, sources: ["manual"] })) ??
     (await latestQuote(executor, { ...base, sources: ["auto"] }))
   );
+}
+
+/**
+ * Lock an exact company rate as historical evidence until transaction end.
+ * The normalized UNION view cannot lock its underlying row. Inspect the
+ * authoritative row here without normalization, inversion or date fallback.
+ */
+export async function lockExactCompanyRate(
+  tx: DbTransaction,
+  key: { companyId: number; effectiveDate: string; fromCurrency: string; toCurrency: string }
+) {
+  const [quote] = await tx
+    .select({
+      rateId: exchangeRates.id,
+      recordedRate: exchangeRates.rate,
+      effectiveDate: exchangeRates.effectiveDate,
+    })
+    .from(exchangeRates)
+    .where(
+      and(
+        eq(exchangeRates.companyId, key.companyId),
+        eq(exchangeRates.effectiveDate, key.effectiveDate),
+        eq(exchangeRates.fromCurrency, key.fromCurrency),
+        eq(exchangeRates.toCurrency, key.toCurrency)
+      )
+    )
+    .for("share");
+  return quote ?? null;
 }

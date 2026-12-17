@@ -9,6 +9,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import Decimal from "decimal.js";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { DbTransaction } from "../../db";
 import { reviewDepotVoucherProvenance } from "./depotHistoricalVoucherProvenance";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
@@ -47,7 +48,9 @@ export async function assertDepotOwner(tx: DbTransaction, companyId: number, act
     .from(userCompanyRoles)
     .where(and(eq(userCompanyRoles.userId, actor.userId), eq(userCompanyRoles.companyId, companyId)))
     .for("share");
-  if (membership.length !== 1 || membership[0].role !== "Owner") refuse("MALI_DEPOT_OWNER_REQUIRED");
+  if (membership.length !== 1 || !hasRolePermission(membership[0].role, "company.owner")) {
+    refuse("MALI_DEPOT_OWNER_REQUIRED");
+  }
 }
 
 export async function getDepotContract(

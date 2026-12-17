@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { autoTransferCounterpartiesForPaymentGroup, runWithAutoTransferCounterparties } from "./autoTransferScope";
 import { db, type DbTransaction } from "../../db";
 import { propertyPayments } from "@shared/schema";
+import { formatServerMessage } from "@shared/i18n/serverMessages";
 import {
   hashPaymentGroupId,
   type DeleteRentalPaymentInput,
@@ -88,7 +89,7 @@ async function deleteLockedPaymentGroupTx(
   const groupRows = await lockPaymentGroupRowsTx(tx, input, seed);
 
   if (groupRows.some((row) => row.sourceBookUsd != null)) {
-    throw Object.assign(new Error("An existing-voucher rental payment cannot be deleted as a cash payment."), {
+    throw Object.assign(new Error(formatServerMessage("RENTAL_SOURCE_PAYMENT_NOT_DELETABLE", "en")), {
       status: 409,
     });
   }

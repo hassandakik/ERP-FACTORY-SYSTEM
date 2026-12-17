@@ -209,7 +209,7 @@ test("Depot 1 draft stays separate from contract and scheduled posting state", a
   await holder(async (client) => {
     await client.query("UPDATE user_company_roles SET role='Admin' WHERE user_id=$1 AND company_id=9", [actor.userId]);
   });
-  assert.equal((await api.post(url).send(draft)).status, 403);
+  assert.equal((await api.post(url).send({})).status, 403, "Reject Admin before parsing draft fields.");
   assert.equal((await api.get(url)).status, 403);
   await holder(async (client) => {
     await client.query("UPDATE user_company_roles SET role='Owner' WHERE user_id=$1 AND company_id=9", [actor.userId]);
@@ -263,17 +263,19 @@ test("Depot 1 draft stays separate from contract and scheduled posting state", a
   assert.equal(result.scheduledPaymentsFailed, 0);
   assert.equal(result.accrued, 0);
   await holder(async (client) => {
-    for (const [table, expected] of [
-      ["property_contracts", 0],
-      ["property_monthly_ledger", 0],
-      ["property_payments", 0],
-      ["vouchers", 4],
-      ["voucher_entries", 48],
-      ["accounting_posting_requests", 0],
-    ] as const) {
-      const count = (await client.query(`SELECT count(*)::int AS n FROM ${table} WHERE company_id=9`)).rows[0].n;
-      assert.equal(count, expected, table);
-    }
+    const {
+      rows: [counts],
+    } = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM property_contracts WHERE company_id=$1) AS contracts,
+         (SELECT count(*)::int FROM property_monthly_ledger WHERE company_id=$1) AS periods,
+         (SELECT count(*)::int FROM property_payments WHERE company_id=$1) AS payments,
+         (SELECT count(*)::int FROM vouchers WHERE company_id=$1) AS vouchers,
+         (SELECT count(*)::int FROM voucher_entries WHERE company_id=$1) AS entries,
+         (SELECT count(*)::int FROM accounting_posting_requests WHERE company_id=$1) AS posting_requests`,
+      [companyId]
+    );
+    assert.deepEqual(counts, { contracts: 0, periods: 0, payments: 0, vouchers: 4, entries: 48, posting_requests: 0 });
     const events = await client.query(
       `SELECT a.record_id, a.user_id, a.username, a.created_at, a.reason, a.changes->'draft'->'new' AS draft,
          d.company_id AS draft_id
@@ -306,7 +308,11 @@ test("four original posted payments stay intact; denied, stale and failed batche
   );
   const api = await rentalApi();
   const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
-  assert.equal((await api.post(`${endpoint}/preview`).set("x-test-company", "10").send(batch)).status, 403);
+  assert.equal(
+    (await api.post(`${endpoint}/preview`).set("x-test-company", "10").send({})).status,
+    403,
+    "Reject the foreign company before parsing the preview body."
+  );
   const untyped = structuredClone(batch);
   delete untyped.payments[0].fxEvidenceType;
   const januaryBlocked = await api.post(`${endpoint}/preview`).send(untyped);
@@ -342,6 +348,9 @@ test("four original posted payments stay intact; denied, stale and failed batche
   });
   const response = await api.post(`${endpoint}/preview`).send(batch);
   assert.equal(response.status, 200);
+  const stamped = await api.post(`${endpoint}/preview`).send({ ...batch, clientRequestId: "depot-preview-test" });
+  assert.equal(stamped.status, 200);
+  assert.equal(stamped.body.planHash, response.body.planHash, "Transport identity is not part of the reviewed plan.");
   assert.equal(response.body.payments.length, 4);
   assert.deepEqual(
     response.body.payments.map((p: { snapshot: { entries: unknown[] } }) => p.snapshot.entries.length),

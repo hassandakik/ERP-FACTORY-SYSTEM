@@ -10,12 +10,16 @@ import {
   timestamp,
   uniqueIndex,
   index,
+  check,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { ledgerAccounts } from "./accounting";
+import { companies } from "./common";
 import { voucherEntries } from "./erp/vouchers";
+import { users } from "./users";
 
 export const propertyUnits = pgTable(
   "property_units",
@@ -56,6 +60,48 @@ export const insertPropertyUnitSchema = createInsertSchema(propertyUnits)
 
 export type InsertPropertyUnit = z.infer<typeof insertPropertyUnitSchema>;
 export type PropertyUnit = typeof propertyUnits.$inferSelect;
+
+// Migration 0095 owns this review-only table, including forced RLS and the
+// runtime role's SELECT/INSERT-only privileges. It is not a property contract.
+export const maliDepotContractDrafts = pgTable(
+  "mali_depot_contract_drafts",
+  {
+    companyId: integer("company_id")
+      .primaryKey()
+      .references(() => companies.id, { onDelete: "restrict" }),
+    unitId: integer("unit_id")
+      .notNull()
+      .references(() => propertyUnits.id, { onDelete: "restrict" }),
+    tenantName: text("tenant_name").notNull(),
+    prepaidAccountId: integer("prepaid_account_id")
+      .notNull()
+      .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+    expenseAccountId: integer("expense_account_id")
+      .notNull()
+      .references(() => ledgerAccounts.id, { onDelete: "restrict" }),
+    startDate: date("start_date").notNull().default("2026-01-28"),
+    currency: text("currency").$type<"CFA">().notNull().default("CFA"),
+    rentalAmount: decimal("rental_amount", { precision: 20, scale: 2 }).notNull().default("750000"),
+    openingAmount: decimal("opening_amount", { precision: 20, scale: 2 }).notNull().default("0"),
+    billingPolicy: text("billing_policy").$type<"CALENDAR_MONTH">().notNull().default("CALENDAR_MONTH"),
+    status: text("status").$type<"DRAFT">().notNull().default("DRAFT"),
+    createdBy: varchar("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("mali_depot_contract_drafts_company_id_check", sql`${t.companyId} = 9`),
+    check("mali_depot_contract_drafts_tenant_name_check", sql`char_length(btrim(${t.tenantName})) BETWEEN 1 AND 160`),
+    check("mali_depot_contract_drafts_start_date_check", sql`${t.startDate} = '2026-01-28'`),
+    check("mali_depot_contract_drafts_currency_check", sql`${t.currency} = 'CFA'`),
+    check("mali_depot_contract_drafts_rental_amount_check", sql`${t.rentalAmount} = 750000`),
+    check("mali_depot_contract_drafts_opening_amount_check", sql`${t.openingAmount} = 0`),
+    check("mali_depot_contract_drafts_billing_policy_check", sql`${t.billingPolicy} = 'CALENDAR_MONTH'`),
+    check("mali_depot_contract_drafts_status_check", sql`${t.status} = 'DRAFT'`),
+    check("mali_depot_contract_drafts_check", sql`${t.prepaidAccountId} <> ${t.expenseAccountId}`),
+  ]
+).enableRLS();
 
 export const propertyContracts = pgTable(
   "property_contracts",

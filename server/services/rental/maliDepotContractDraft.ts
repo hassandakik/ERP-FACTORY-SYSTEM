@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { ledgerAccounts, propertyContracts, propertyUnits } from "@shared/schema";
+import { ledgerAccounts, maliDepotContractDrafts, propertyContracts, propertyUnits } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { writeAuditEvent } from "../audit";
 import { assertDepotOwner, type DepotActor } from "./depotHistoricalRentReview";
@@ -12,27 +12,25 @@ type DraftInput = {
   expenseAccountId: number;
 };
 
-type SavedDraft = DraftInput &
-  Record<string, unknown> & {
-    status: "DRAFT";
-    startDate: string;
-    rentalAmount: string;
-    openingAmount: string;
-    currency: "CFA";
-    billingPolicy: "CALENDAR_MONTH";
-  };
-
-const draftFields = sql`
-  unit_id AS "unitId", tenant_name AS "tenantName", prepaid_account_id AS "prepaidAccountId",
-  expense_account_id AS "expenseAccountId", start_date::text AS "startDate", rental_amount::text AS "rentalAmount",
-  opening_amount::text AS "openingAmount", currency, billing_policy AS "billingPolicy", status
-`;
+const draftFields = {
+  unitId: maliDepotContractDrafts.unitId,
+  tenantName: maliDepotContractDrafts.tenantName,
+  prepaidAccountId: maliDepotContractDrafts.prepaidAccountId,
+  expenseAccountId: maliDepotContractDrafts.expenseAccountId,
+  startDate: maliDepotContractDrafts.startDate,
+  rentalAmount: maliDepotContractDrafts.rentalAmount,
+  openingAmount: maliDepotContractDrafts.openingAmount,
+  currency: maliDepotContractDrafts.currency,
+  billingPolicy: maliDepotContractDrafts.billingPolicy,
+  status: maliDepotContractDrafts.status,
+};
 
 async function readDraft(tx: DbTransaction, companyId: number) {
-  const result = await tx.execute<SavedDraft>(sql`
-    SELECT ${draftFields} FROM public.mali_depot_contract_drafts WHERE company_id=${companyId}
-  `);
-  return result.rows[0] ?? null;
+  const [draft] = await tx
+    .select(draftFields)
+    .from(maliDepotContractDrafts)
+    .where(eq(maliDepotContractDrafts.companyId, companyId));
+  return draft ?? null;
 }
 
 export function readMaliDepotContractDraft(companyId: number, actor: DepotActor) {
@@ -114,13 +112,10 @@ export function saveMaliDepotContractDraft(companyId: number, actor: DepotActor,
       }
       return saved;
     }
-    const result = await tx.execute<SavedDraft>(sql`
-      INSERT INTO public.mali_depot_contract_drafts
-        (company_id, unit_id, tenant_name, prepaid_account_id, expense_account_id, created_by)
-      VALUES (${companyId}, ${input.unitId}, ${tenantName}, ${input.prepaidAccountId}, ${input.expenseAccountId}, ${actor.userId})
-      RETURNING ${draftFields}
-    `);
-    const draft = result.rows[0];
+    const [draft] = await tx
+      .insert(maliDepotContractDrafts)
+      .values({ ...input, companyId, tenantName, createdBy: actor.userId })
+      .returning(draftFields);
     if (!draft) return refuse("MALI_DEPOT_DRAFT_NOT_SAVED");
     await writeAuditEvent(
       {

@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { maliDepotRentText } from "@/i18n/maliDepotRentTranslations";
 import { MaliDepotContractDraft } from "./MaliDepotContractDraft";
 
 type Entry = {
@@ -39,8 +43,6 @@ type Review = {
 };
 type Result = { cashMovementUsd: string; newVouchers: number; payments: Array<{ paymentGroupId: string }> };
 
-const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
-
 function VoucherReview({
   payment,
   prepaid,
@@ -48,67 +50,65 @@ function VoucherReview({
   payment: Review["payments"][number];
   prepaid: Review["accounts"]["prepaid"];
 }) {
+  const text = maliDepotRentText(useApplicationLanguageCode());
   const { snapshot, allocations } = payment;
   return (
-    <details className="rounded border p-2">
-      <summary>
-        {snapshot.voucher.voucherNumber} · {snapshot.voucher.voucherDate} · Cash credit unchanged: USD {snapshot.cash}
+    <details className="min-w-0 rounded border p-2">
+      <summary className="wrap-anywhere">
+        {snapshot.voucher.voucherNumber} · {snapshot.voucher.voucherDate} · {text("cashPreserved", snapshot.cash)}
       </summary>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <th>Entry</th>
-              <th>Original account</th>
-              <th>Proposed account</th>
-              <th>Debit USD</th>
-              <th>Credit USD</th>
-              <th>Narration</th>
-            </tr>
-          </thead>
-          <tbody>
-            {snapshot.entries.map((entry) => (
-              <tr key={entry.id} className={entry.id === snapshot.target.id ? "font-semibold" : undefined}>
-                <td>{entry.id}</td>
-                <td>{entry.ledgerAccountId ?? "Other subledger"}</td>
-                <td>{entry.id === snapshot.target.id ? `${prepaid.name} (#${prepaid.id})` : "Unchanged"}</td>
-                <td>{entry.debitAmount}</td>
-                <td>{entry.creditAmount}</td>
-                <td>{entry.narration}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="my-2 text-sm">
-        Historical rate: {payment.p.historicalCfaPerUsd} CFA/USD. Evidence: {payment.p.fxEvidence}
-      </p>
+      <DataTable
+        aria-label={text("entry")}
+        mobileLayout="cards"
+        columns={[
+          { id: "entry", header: text("entry"), cell: (entry) => entry.id, phone: "title" },
+          {
+            id: "original",
+            header: text("originalAccount"),
+            cell: (entry) => entry.ledgerAccountId ?? text("otherSubledger"),
+          },
+          {
+            id: "proposed",
+            header: text("proposedAccount"),
+            cell: (entry) => (entry.id === snapshot.target.id ? `${prepaid.name} (#${prepaid.id})` : text("unchanged")),
+          },
+          { id: "debit", header: text("debit"), cell: (entry) => entry.debitAmount, numeric: true },
+          { id: "credit", header: text("credit"), cell: (entry) => entry.creditAmount, numeric: true },
+          {
+            id: "narration",
+            header: text("narration"),
+            cell: (entry) => entry.narration,
+            className: "wrap-anywhere",
+            phone: "wide",
+          },
+        ]}
+        rows={snapshot.entries}
+        rowKey={(entry) => entry.id}
+        rowProps={(entry) => ({ className: entry.id === snapshot.target.id ? "font-semibold" : undefined })}
+      />
+      <p className="my-2 text-sm">{text("historicalRate", payment.p.historicalCfaPerUsd, payment.p.fxEvidence)}</p>
       {payment.provenance?.type === "LEGACY_VOUCHER_ADOPTION" && (
-        <p className="my-2 text-sm">
-          Reviewed legacy voucher adoption. No source tags or posting requests will be added.
-        </p>
+        <p className="my-2 text-sm">{text("legacyVoucher")}</p>
       )}
       {payment.pricing && (
         <p className="my-2 text-sm">
-          Evidenced settlement: CFA {payment.pricing.settlementCfa}; rounding residual: CFA{" "}
-          {payment.pricing.roundingResidualCfa}. No rounding entry will be posted.
+          {text("roundingEvidence", payment.pricing.settlementCfa, payment.pricing.roundingResidualCfa)}
         </p>
       )}
       {payment.fx?.type === "VOUCHER_NARRATION_AND_SAME_DAY_ERP_RATE" && (
-        <p className="my-2 text-sm">Voucher narration and same-day ERP rate: {payment.fx.narration}</p>
+        <p className="my-2 text-sm">{text("sameDayEvidence", payment.fx.narration)}</p>
       )}
       {payment.fx?.type === "OWNER_ATTESTATION" && (
         <p className="my-2 text-sm">
-          Owner-attested rate for {payment.fx.effectiveDate}, not a same-day ERP rate record.
+          {text("ownerEvidence", payment.fx.effectiveDate)}
           {payment.fx.corroboration &&
-            ` Later corroboration only: ${payment.fx.corroboration.effectiveDate}, ${payment.fx.corroboration.recordedRate} CFA/USD.`}
+            ` ${text("laterCorroboration", payment.fx.corroboration.effectiveDate, payment.fx.corroboration.recordedRate)}`}
         </p>
       )}
       <ul className="my-2 text-sm">
         {allocations.map((month) => (
           <li key={`${month.year}-${month.month}`}>
-            {month.year}-{String(month.month).padStart(2, "0")}: CFA {month.cfa} · historical book cost USD{" "}
-            {month.bookUsd}
+            {text("allocation", `${month.year}-${String(month.month).padStart(2, "0")}`, month.cfa, month.bookUsd)}
           </li>
         ))}
       </ul>
@@ -117,18 +117,19 @@ function VoucherReview({
 }
 
 export function DepotHistoricalRentReview() {
+  const text = maliDepotRentText(useApplicationLanguageCode());
   const [source, setSource] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const preview = useMutation({
     mutationFn: async (sourceText: string) => {
       const batch: unknown = JSON.parse(sourceText);
-      const response = await apiRequest("POST", `${endpoint}/preview`, batch);
+      const response = await apiRequest("POST", erpEndpoints.maliDepotRentPreview, batch);
       return { batch, review: (await response.json()) as Review };
     },
   });
   const apply = useMutation({
     mutationFn: async (data: NonNullable<typeof preview.data>) => {
-      const response = await apiRequest("POST", `${endpoint}/apply`, {
+      const response = await apiRequest("POST", erpEndpoints.maliDepotRentApply, {
         batch: data.batch,
         confirm: true,
         approvedHash: data.review.planHash,
@@ -145,14 +146,12 @@ export function DepotHistoricalRentReview() {
 
   return (
     <details className="rounded border p-3">
-      <summary className="font-medium">Depot 1: link original payments</summary>
+      <summary className="font-medium">{text("reviewTitle")}</summary>
       <div className="mt-3 space-y-3">
         <MaliDepotContractDraft />
-        <p className="text-sm">
-          Review the exact voucher entries and historical FX before converting. No cash is reposted.
-        </p>
+        <p className="text-sm">{text("reviewHelp")}</p>
         <label className="block text-sm" htmlFor="depot-source-payment-plan">
-          Reviewed batch JSON
+          {text("reviewedBatch")}
         </label>
         <Textarea
           id="depot-source-payment-plan"
@@ -168,6 +167,7 @@ export function DepotHistoricalRentReview() {
         <Button
           type="button"
           variant="outline"
+          className="h-auto min-h-9 max-w-full whitespace-normal text-start"
           disabled={busy || !source.trim()}
           onClick={() => {
             setConfirmed(false);
@@ -175,7 +175,7 @@ export function DepotHistoricalRentReview() {
             preview.mutate(source);
           }}
         >
-          Preview original and proposed entries
+          {text("preview")}
         </Button>
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -184,11 +184,7 @@ export function DepotHistoricalRentReview() {
         )}
         {data && !apply.isSuccess && (
           <>
-            {!data.review.applyEnabled && (
-              <p className="text-sm">
-                Live conversion is disabled. You can review the proposed changes without posting.
-              </p>
-            )}
+            {!data.review.applyEnabled && <p className="text-sm">{text("disabled")}</p>}
             {data.review.payments.map((payment) => (
               <VoucherReview
                 key={payment.snapshot.target.id}
@@ -203,21 +199,20 @@ export function DepotHistoricalRentReview() {
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
-              I approve converting these four exact original payment entries.
+              {text("confirm")}
             </label>
             <Button
               type="button"
               disabled={busy || !confirmed || !data.review.applyEnabled}
               onClick={() => apply.mutate(data)}
             >
-              Convert reviewed batch
+              {text("convert")}
             </Button>
           </>
         )}
         {apply.data && (
           <p role="status">
-            Linked {apply.data.payments.length} original payments. Cash change: USD {apply.data.cashMovementUsd}. New
-            vouchers: {apply.data.newVouchers}.
+            {text("result", apply.data.payments.length, apply.data.cashMovementUsd, apply.data.newVouchers)}
           </p>
         )}
       </div>

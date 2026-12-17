@@ -1,14 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
-import {
-  accountingPostingRequests,
-  propertyMonthlyLedger,
-  propertyPayments,
-  voucherEntries,
-  vouchers,
-} from "@shared/schema";
+import { formatServerMessage } from "@shared/i18n/serverMessages";
+import { accountingPostingRequests, propertyMonthlyLedger, propertyPayments, vouchers } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { reclassifyReviewedVoucherEntryTx } from "../accounting/replaceVoucherEntriesTx";
 import { reverseVoucherTx } from "../accounting/voucherCorrection";
 import { createDatabasePostingDependencies } from "../accounting/database-posting-dependencies/databasePostingDependencies";
 import { writeAuditEvent } from "../audit";
@@ -111,7 +107,7 @@ async function recognizeAllocation(
     companyId: plan.companyId,
     voucherType: "Journal",
     voucherDate: date,
-    description: "Depot 1 historical prepaid rent recognition",
+    description: formatServerMessage("MALI_DEPOT_RECOGNITION_NARRATION", "en"),
     currency: "USD",
     sourceModule: "ERP",
     source: { type: recognitionSource, id: payment.id },
@@ -169,7 +165,7 @@ async function reverseRecognition(
       reversalDate: voucher.voucherDate,
       reason: plan.input.reason,
       actor: { ...actor, reason: plan.input.reason },
-      description: "Reverse Depot 1 historical prepaid rent recognition",
+      description: formatServerMessage("MALI_DEPOT_RECOGNITION_REVERSAL_NARRATION", "en"),
     },
     postingDependencies
   );
@@ -184,19 +180,14 @@ async function reverseGroup(tx: DbTransaction, plan: Plan, actor: DepotActor, gr
     reversals.push({ monthId: allocation.month.id, recognitionReversalId });
   }
   const voided = await voidAllocations(tx, plan.companyId, group);
-  const restored = await tx
-    .update(voucherEntries)
-    .set({ ledgerAccountId: group.source.originalAccount })
-    .where(
-      and(
-        eq(voucherEntries.companyId, plan.companyId),
-        eq(voucherEntries.id, group.source.entryId),
-        eq(voucherEntries.voucherId, group.source.voucherId),
-        eq(voucherEntries.ledgerAccountId, group.source.prepaidAccount)
-      )
-    )
-    .returning({ id: voucherEntries.id });
-  if (restored.length !== 1) refuse("DEPOT_HISTORICAL_ORIGINAL_ENTRY_NOT_RESTORED");
+  const restored = await reclassifyReviewedVoucherEntryTx(tx, {
+    companyId: plan.companyId,
+    voucherId: group.source.voucherId,
+    entryId: group.source.entryId,
+    fromAccountId: group.source.prepaidAccount,
+    toAccountId: group.source.originalAccount,
+  });
+  if (!restored) refuse("DEPOT_HISTORICAL_ORIGINAL_ENTRY_NOT_RESTORED");
   const voucher = await lockDepotVoucherSnapshot(tx, plan.companyId, group.source.voucherId);
   if (voucher.digest !== group.source.originalDigest) refuse("DEPOT_HISTORICAL_RESTORE_RECONCILIATION_FAILED");
   await writeAuditEvent(

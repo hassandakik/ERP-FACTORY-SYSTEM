@@ -19,4 +19,7 @@ export const erpEndpoints = {
   sendExportWhatsApp: "/api/daily-export/trigger-whatsapp",
   otwSummary: "/api/containers?profile=otw-summary",
   otwItems: "/api/containers/otw-items?profile=stock-otw-v2",
+  maliDepotContractDraft: "/api/erp/rental/admin/mali-depot-1-contract-draft",
+  maliDepotRentPreview: "/api/erp/rental/admin/mali-depot-1-source-payment/preview",
+  maliDepotRentApply: "/api/erp/rental/admin/mali-depot-1-source-payment/apply",
 } as const;
