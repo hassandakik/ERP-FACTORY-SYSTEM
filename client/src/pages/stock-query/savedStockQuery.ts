@@ -14,6 +14,22 @@ export interface SavedStockQueryRead {
   variants?: unknown;
 }
 
+/**
+ * True when a saved page read was captured with request variants (such as a
+ * language header) and so is not the plain representation of that page.
+ * Prepared dataset reads carry no variants.
+ */
+export function hasSavedReadVariants(read: Pick<SavedStockQueryRead, "variants">): boolean {
+  return read.variants !== undefined && (!Array.isArray(read.variants) || read.variants.length > 0);
+}
+
+export type SavedPageRead = SavedStockQueryRead & { page: string };
+
+/** A read saved from an ordinary ERP page (not a prepared dataset) without request variants. */
+export function isPlainSavedPageRead(read: SavedStockQueryRead): read is SavedPageRead {
+  return typeof read.page === "string" && !hasSavedReadVariants(read);
+}
+
 export function isOfflineStockQueryRoute(path: string, search: string): boolean {
   return path === "/stock-query" || (path === "/stock" && new URLSearchParams(search).get("tab") === "query");
 }

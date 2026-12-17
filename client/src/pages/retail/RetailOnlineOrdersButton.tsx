@@ -1,26 +1,18 @@
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
+import { apiGet } from "@/lib/api/request";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
+import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
 
 const endpoint = "/api/retail/online-orders";
-const statuses: StaffOrderQuery["status"][] = [
-  "pending",
-  "approved",
-  "rejected",
-  "cancelled",
-  "expired",
-  "completed",
-  "all",
-];
-
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
   const searchParams = useSearch();
@@ -47,37 +39,47 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
         <ClipboardList className="h-4 w-4" />
         Online orders
       </Button>
-      <Dialog open={open} onOpenChange={(next) => {
-        setOpen(next);
-        if (!next && initialOrder) {
-          setInitialOrder("");
-          const url = new URL(window.location.href);
-          url.searchParams.delete("onlineOrder");
-          url.searchParams.delete("orderCompany");
-          window.history.replaceState(window.history.state, "", url);
-        }
-      }}>
-        {open && <RetailOnlineOrdersInbox key={`${companyId}:${initialOrder}`} companyId={companyId} initialOrder={initialOrder} />}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next && initialOrder) {
+            setInitialOrder("");
+            const url = new URL(window.location.href);
+            url.searchParams.delete("onlineOrder");
+            url.searchParams.delete("orderCompany");
+            window.history.replaceState(window.history.state, "", url);
+          }
+        }}
+      >
+        {open && (
+          <RetailOnlineOrdersInbox
+            key={`${companyId}:${initialOrder}`}
+            companyId={companyId}
+            initialOrder={initialOrder}
+          />
+        )}
       </Dialog>
     </>
   );
 }
 
-export function RetailOnlineOrdersInbox({ companyId, initialOrder = "" }: { companyId: number; initialOrder?: string }) {
+export function RetailOnlineOrdersInbox({
+  companyId,
+  initialOrder = "",
+}: {
+  companyId: number;
+  initialOrder?: string;
+}) {
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
-  const [search, setSearch] = useState(initialOrder);
   const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const params = new URLSearchParams({ status, search: query, page: String(page) });
   const result = useQuery<StaffOrderPage>({
     queryKey: ["retail-online-orders", companyId, status, query, page],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(endpoint + "?" + params, { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Inbox unavailable");
-      return response.json();
-    },
+    queryFn: ({ signal }) =>
+      apiGet<StaffOrderPage>(endpoint, { query: { status, search: query, page }, signal, cache: "no-store" }),
     gcTime: 0,
     staleTime: 0,
     refetchInterval: 30000,
@@ -125,55 +127,20 @@ export function RetailOnlineOrdersInbox({ companyId, initialOrder = "" }: { comp
           Review customer reservations and release or approve stock. Approval does not post a sale.
         </DialogDescription>
       </DialogHeader>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-sm">
-          Status
-          <select
-            className="block rounded-md border bg-background p-2"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as StaffOrderQuery["status"]);
-              setPage(1);
-            }}
-          >
-            {statuses.map((s) => (
-              <option key={s} value={s}>
-                {s[0].toUpperCase() + s.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <form
-          className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setQuery(search.trim());
-            setPage(1);
-          }}
-        >
-          <label className="min-w-0 flex-1 text-sm">
-            Customer, phone or reference
-            <input
-              className="block w-full rounded-md border bg-background p-2"
-              maxLength={120}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <Button type="submit" variant="outline">
-            Search
-          </Button>
-        </form>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Refresh inbox"
-          disabled={result.isFetching}
-          onClick={() => void result.refetch()}
-        >
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </div>
+      <RetailOnlineOrdersFilters
+        status={status}
+        initialSearch={initialOrder}
+        refreshing={result.isFetching}
+        onStatusChange={(next) => {
+          setStatus(next);
+          setPage(1);
+        }}
+        onSearch={(next) => {
+          setQuery(next);
+          setPage(1);
+        }}
+        onRefresh={() => void result.refetch()}
+      />
       <p role="status" className="text-sm text-muted-foreground">
         {message}
       </p>

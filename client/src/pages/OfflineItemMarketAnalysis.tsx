@@ -1,4 +1,4 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -22,7 +22,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
-      read.variants.length ||
+      !isPlainSavedPageRead(read) ||
       !read.page.startsWith("/item-market-analysis")
     )
       return null;

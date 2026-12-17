@@ -1,9 +1,16 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
-type Capture = { cachedAt: number; scope: string; stockIn: Row[]; stockOut: Row[]; pages: string; revision: string | null };
+type Capture = {
+  cachedAt: number;
+  scope: string;
+  stockIn: Row[];
+  stockOut: Row[];
+  pages: string;
+  revision: string | null;
+};
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const validRow = (value: unknown): value is Row =>
   !!value &&
@@ -14,9 +21,12 @@ const validRow = (value: unknown): value is Row =>
   finite((value as Row).quantity) &&
   finite((value as Row).totalValue);
 
+type SavedDetailPage = { rows?: unknown; page?: unknown; totalPages?: unknown };
+type SavedDetailBody = { stockIn?: SavedDetailPage; stockOut?: SavedDetailPage; revision?: unknown };
+
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length) return null;
+    if (read.expiresAt <= now || read.cachedAt > now || !isPlainSavedPageRead(read)) return null;
     const savedPage = new URL(read.page, "https://offline.invalid");
     const requestedPage = new URL(
       `/sales-report/detail${query.startsWith("?") ? query : `?${query}`}`,
@@ -56,7 +66,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       outPage < 1
     )
       return null;
-    const value = JSON.parse(read.body) as Record<string, any>;
+    const value = JSON.parse(read.body) as SavedDetailBody;
     if (
       !value.stockIn ||
       !value.stockOut ||

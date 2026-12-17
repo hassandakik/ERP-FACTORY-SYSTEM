@@ -1,4 +1,4 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -30,7 +30,7 @@ function parse(read: SavedStockQueryRead, now: number): Capture | null {
     if (
       read.expiresAt <= now ||
       read.cachedAt > now ||
-      read.variants.length ||
+      !isPlainSavedPageRead(read) ||
       !read.page.startsWith("/stock-in-sales-report")
     )
       return null;

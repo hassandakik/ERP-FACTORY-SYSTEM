@@ -13,7 +13,7 @@
  *
  * Nothing here can bypass the server: every action is re-checked by the cloud.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { applicationEnglishTranslations, type ApplicationTranslationKey } from "@/i18n/applicationTranslations";
@@ -34,6 +34,7 @@ import { browserReason, browserText } from "@/lib/offline/browserTransactionMess
 import { verificationVersion, unlockedVault } from "@/lib/offline/saveVerifiedOfflineReadBatch";
 import { OfflineModePanelView } from "./OfflineModePanelView";
 import { API } from "@/lib/api/endpoints";
+import { confirmAction } from "@/components/ConfirmHost";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -45,6 +46,30 @@ function currentActor(): BrowserActor | null {
 function currentRole(): string {
   const me = queryClient.getQueryData<{ role?: string | null; currentRole?: string | null }>([API.auth.me.path]);
   return String(me?.currentRole ?? me?.role ?? "");
+}
+
+const OFFLINE_CHANGE_EVENTS = [
+  "erp:offline-vault-state-changed",
+  "erp:offline-read-scope-verified",
+  "erp:offline-cold-start-changed",
+  "erp:browser-sync-changed",
+  "erp:sync",
+];
+
+/** Refreshes now, every 15 seconds and on each offline state change; unmounting abandons a refresh in flight. */
+function useRefreshOnOfflineChanges(refresh: () => Promise<void>, sequence: MutableRefObject<number>) {
+  useEffect(() => {
+    const refreshes = sequence;
+    void refresh();
+    const onChange = () => void refresh();
+    const timer = window.setInterval(onChange, 15_000);
+    for (const name of OFFLINE_CHANGE_EVENTS) window.addEventListener(name, onChange);
+    return () => {
+      refreshes.current++;
+      window.clearInterval(timer);
+      for (const name of OFFLINE_CHANGE_EVENTS) window.removeEventListener(name, onChange);
+    };
+  }, [refresh, sequence]);
 }
 
 export function OfflineModePanel() {
@@ -92,25 +117,7 @@ export function OfflineModePanel() {
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-    const onChange = () => void refresh();
-    const timer = window.setInterval(onChange, 15_000);
-    window.addEventListener("erp:offline-vault-state-changed", onChange);
-    window.addEventListener("erp:offline-read-scope-verified", onChange);
-    window.addEventListener("erp:offline-cold-start-changed", onChange);
-    window.addEventListener("erp:browser-sync-changed", onChange);
-    window.addEventListener("erp:sync", onChange);
-    return () => {
-      sequence.current++;
-      window.clearInterval(timer);
-      window.removeEventListener("erp:offline-vault-state-changed", onChange);
-      window.removeEventListener("erp:offline-read-scope-verified", onChange);
-      window.removeEventListener("erp:offline-cold-start-changed", onChange);
-      window.removeEventListener("erp:browser-sync-changed", onChange);
-      window.removeEventListener("erp:sync", onChange);
-    };
-  }, [refresh]);
+  useRefreshOnOfflineChanges(refresh, sequence);
 
   const counts = useMemo(() => {
     const result: Record<BrowserOperationStatus, number> = {
@@ -153,20 +160,24 @@ export function OfflineModePanel() {
     const key = `offlineMode.code.${code}` as ApplicationTranslationKey;
     return key in applicationEnglishTranslations
       ? t(key)
-      : record.state === "needs_review" ? browserText("review")
-      : record.state === "conflict" || record.state === "rejected"
-        ? t("offlineMode.code.unknown")
-        : null;
+      : record.state === "needs_review"
+        ? browserText("review")
+        : record.state === "conflict" || record.state === "rejected"
+          ? t("offlineMode.code.unknown")
+          : null;
   };
 
   const download = async () => {
     if (!actor) return;
     const generation = verificationVersion;
     const vault = unlockedVault;
-    const valid = () => generation === verificationVersion && vault === unlockedVault &&
-      isSameOfflineReadActor(currentActor(), actor) && isVerifiedOfflineReadVaultUnlocked(actor);
+    const valid = () =>
+      generation === verificationVersion &&
+      vault === unlockedVault &&
+      isSameOfflineReadActor(currentActor(), actor) &&
+      isVerifiedOfflineReadVaultUnlocked(actor);
     if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
-    if (!window.confirm(browserText("export"))) return;
+    if (!(await confirmAction({ title: browserText("export") }))) return;
     const rows = await exportUnsyncedBrowserOperations(actor);
     if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
     for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);

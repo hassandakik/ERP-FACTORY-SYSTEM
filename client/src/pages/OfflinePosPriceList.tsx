@@ -1,4 +1,4 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isPlainSavedPageRead, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 
@@ -14,7 +14,7 @@ type Saved = { locationId: number; fromDate: string; toDate: string; rows: Row[]
 
 function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length)
+    if (read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || !isPlainSavedPageRead(read))
       return null;
     if (!["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page)) return null;
     const url = new URL(read.label, "https://offline.invalid");
