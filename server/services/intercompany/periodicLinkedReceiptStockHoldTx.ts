@@ -122,7 +122,7 @@ export async function suspendPeriodicLinkedReceiptStockTx(tx: DbTransaction, inp
       input.companyId,
       `${source}:${input.receiptId}:${input.version}`,
       undefined,
-      item.after.costMemory
+      money(item.inventoryValue).div(item.quantity).toFixed(7)
     );
     if (
       !change ||
