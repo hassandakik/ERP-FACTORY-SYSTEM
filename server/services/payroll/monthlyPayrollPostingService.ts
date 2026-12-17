@@ -11,7 +11,7 @@ import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPo
 import { runInCompanyPostingScope } from "../accounting/scheduledPostingScope";
 import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
-import { buildMonthlyPayrollVoucherLines } from "./monthlyPayrollPostingHelpers";
+import { buildMonthlyPayrollVoucherLines, isSalaryExpenseAccountType } from "./monthlyPayrollPostingHelpers";
 import { assertMonthlyPayrollSnapshotUnchangedTx } from "./monthlyPayrollPostingGuards";
 
 export type MonthlyPayrollPostingResult = {
@@ -147,7 +147,7 @@ export async function postCompanyMonthlyPayroll(
                   salaryAccount.deletedAt != null ||
                   !salaryAccount.active ||
                   salaryAccount.isHidden ||
-                  salaryAccount.accountType !== "Expense"
+                  !isSalaryExpenseAccountType(salaryAccount.accountType)
                 ) {
                   throw new Error(
                     `Salary expense account ${row.salaryExpenseAccountCode} is missing, deleted, inactive, hidden or not an Expense account.`
