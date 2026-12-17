@@ -114,27 +114,47 @@ describe("automatic monthly payroll journal posting", () => {
     expect(afterReplay.rows[0]).toEqual({ current_balance: "1250.00", total_deposits: "1250.00" });
   });
 
-  it("does not post a partial company payroll when an employee has unresolved salary", async () => {
-    const heldEmployee = await pool.query<{ id: number }>(
+  it("posts salaried employees while skipping an employee with no salary and leaving their balance untouched", async () => {
+    const unpaidEmployee = await pool.query<{ id: number }>(
       `INSERT INTO employees
          (company_id, code, first_name, last_name, join_date, employee_type, monthly_salary, active, current_balance, total_deposits, total_withdrawals)
-       VALUES ($1, $2, 'Missing', 'Salary', '2025-01-01', 'Employee', '0', true, '0', '0', '0')
+       VALUES ($1, $2, 'No', 'Salary', '2025-01-01', 'Employee', '0', true, '0', '0', '0')
        RETURNING id`,
       [ctx.companyId, `${PREFIX.toUpperCase()}-E2`]
     );
     try {
       const calculation = await calculateCompanyMonthlyPayroll(ctx.companyId, "2026-10");
-      expect(calculation.held).toMatchObject([{ employeeId: heldEmployee.rows[0].id, reason: "MISSING_OR_INVALID_SALARY" }]);
+      expect(calculation.held).toEqual([]);
+      expect(calculation.rows).toHaveLength(1);
+      expect(calculation.skipped).toMatchObject([{ employeeId: unpaidEmployee.rows[0].id, reason: "NO_SALARY_CONFIGURED" }]);
+
       const result = await postCompanyMonthlyPayroll(calculation);
-      expect(result.status).toBe("held");
-      const vouchers = await pool.query<{ count: string }>(
+      expect(result.status).toBe("posted");
+      expect(result.employeeCount).toBe(1);
+      expect(result.skippedEmployeeCount).toBe(1);
+      expect(result.totalSalary).toBe("1250.00");
+
+      const voucherEntries = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM voucher_entries
+          WHERE voucher_id = $1 AND employee_id = $2`,
+        [result.voucherId, unpaidEmployee.rows[0].id]
+      );
+      expect(voucherEntries.rows[0].count).toBe("0");
+
+      const unpaidBalance = await pool.query<{ current_balance: string; total_deposits: string }>(
+        `SELECT current_balance::text, total_deposits::text FROM employees WHERE id = $1 AND company_id = $2`,
+        [unpaidEmployee.rows[0].id, ctx.companyId]
+      );
+      expect(unpaidBalance.rows[0]).toEqual({ current_balance: "0.00", total_deposits: "0.00" });
+
+      const postingRequests = await pool.query<{ count: string }>(
         `SELECT count(*)::text AS count FROM accounting_posting_requests
           WHERE company_id = $1 AND source_type = 'automatic-monthly-payroll' AND source_id = '2026-10'`,
         [ctx.companyId]
       );
-      expect(vouchers.rows[0].count).toBe("0");
+      expect(postingRequests.rows[0].count).toBe("1");
     } finally {
-      await pool.query("DELETE FROM employees WHERE id = $1 AND company_id = $2", [heldEmployee.rows[0].id, ctx.companyId]);
+      await pool.query("DELETE FROM employees WHERE id = $1 AND company_id = $2", [unpaidEmployee.rows[0].id, ctx.companyId]);
     }
   });
 });
