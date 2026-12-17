@@ -133,7 +133,7 @@ describe("POS containers on the way", () => {
       expect((await pos.get(`/api/pos/containers-otw/${empty}`)).body).toMatchObject({ items: [], totalQty: 0 });
     }));
 
-  it("counts only the destination PO for a Properties-linked container, not both mirrored POs", () =>
+  it("shows only the destination PO and saves the linked physical container departure date", () =>
     withFactoryWorld(async (w) => {
       const tradeWorld = await createIntercompanyTradeWorld(w.client, { quantity: 784, separateSourceStock: true });
       const trade = await tradeWorld.trade();
@@ -168,7 +168,14 @@ describe("POS containers on the way", () => {
         { itemName: "Bales", itemCode: `SI-${tradeWorld.tag}`, quantity: expect.any(String) },
       ]);
       expect(Number(detail.body.items[0].quantity)).toBe(784);
-      // Read-only correction: both underlying accounting PO lines still exist.
+      const url = `/api/pos/containers-otw/${trade.containerId}/departure-date`;
+      const saved = await pos.patch(url).send({ portDepartureDate: "2026-06-02" });
+      expect(saved.status, saved.text).toBe(200);
+      expect(await departure(w, trade.containerId)).toBe("2026-06-02");
+      const cleared = await pos.patch(url).send({ portDepartureDate: null });
+      expect(cleared.status, cleared.text).toBe(200);
+      expect(await departure(w, trade.containerId)).toBeNull();
+      // Both underlying accounting PO lines still exist.
       const lines = await tradeWorld.q<{ quantity: string }>(
         "SELECT quantity::text FROM po_line_items WHERE po_id IN ($1, $2) ORDER BY id",
         [trade.sourcePoId, trade.destinationPoId]
