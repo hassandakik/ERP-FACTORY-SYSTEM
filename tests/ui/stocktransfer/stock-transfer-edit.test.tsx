@@ -6,7 +6,17 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
 import type { FakeApi } from "../fakeApi";
-import { BRANCH, OIL, RICE, WAREHOUSE, openTransferForm, saveTransfer, typeQuantity } from "./stockTransferPage";
+import {
+  BRANCH,
+  chooseDestination,
+  OIL,
+  RICE,
+  WAREHOUSE,
+  fillRow,
+  openTransferForm,
+  saveTransfer,
+  typeQuantity,
+} from "./stockTransferPage";
 
 const VOUCHER = { id: 90, voucherDate: "2026-08-01", optional: false, voucherNumber: "TRANSFER-90" };
 const SAVED = {
@@ -119,6 +129,40 @@ describe("Editing a stock transfer", () => {
     await saveTransfer(page);
     await waitFor(() => expect(page.sent("POST", "/api/vouchers/90/finalize")).toHaveLength(1));
     expect(page.sent("PATCH", "/api/vouchers/90")[0]).not.toHaveProperty("optional");
+  });
+
+  it("attaches the lines to a voucher that has no saved transfer yet", async () => {
+    const page = openSaved({
+      api: (api) => {
+        api.get("/api/stock-transfers", []);
+        api.post("/api/stock-transfers", respond(201, { id: 10 }));
+      },
+    });
+    await screen.findByTestId("input-item-name-0");
+    await chooseDestination(page, BRANCH.name);
+    await fillRow(page, 0, WAREHOUSE.name, RICE.name, "4");
+    await saveTransfer(page);
+
+    await waitFor(() => expect(page.sent("POST", "/api/stock-transfers")).toHaveLength(1));
+    expect(page.sent("POST", "/api/stock-transfers")[0]).toMatchObject({
+      voucherId: 90,
+      items: [{ stockItemId: RICE.id, sourceLocationId: WAREHOUSE.id, quantity: "4" }],
+    });
+    expect(page.sent("PUT", "/api/stock-transfers/9")).toEqual([]);
+  });
+
+  it("shows the server's refusal when the update is refused and leaves the transfer alone", async () => {
+    const page = openSaved({
+      api: (api) => api.patch("/api/vouchers/90", respond(409, { message: "This voucher is locked" })),
+    });
+    await loaded();
+    await typeQuantity(page, 0, "+1");
+    await saveTransfer(page);
+
+    expect(await screen.findByText("Save failed")).toBeInTheDocument();
+    expect(screen.getByText("This voucher is locked")).toBeInTheDocument();
+    expect(page.sent("PUT", "/api/stock-transfers/9")).toEqual([]);
+    expect(page.path()).toBe("/vouchers?tab=transfer&edit=90");
   });
 
   it("records the changes as a revision after updating the transfer", async () => {
