@@ -33,7 +33,8 @@ export async function readOnlineOrderInbox(
        FROM retail_online_orders o WHERE o.company_id=$1
      ), page AS (
        SELECT * FROM scoped WHERE ($2='all' OR effective_status=$2)
-       AND ($3='' OR strpos(lower(customer_name),lower($3))>0 OR strpos(phone,$3)>0 OR strpos(id::text,lower($3))>0)
+       AND (CASE WHEN $3 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN id::text=lower($3)
+         ELSE ($3='' OR strpos(lower(customer_name),lower($3))>0 OR strpos(phone,$3)>0 OR strpos(id::text,lower($3))>0) END)
        ORDER BY created_at DESC,id DESC LIMIT $4 OFFSET $5
      )
      SELECT o.id,o.customer_name,o.phone,o.area,o.fulfillment,o.address,o.notes,

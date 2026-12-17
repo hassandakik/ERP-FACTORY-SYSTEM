@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
@@ -17,6 +17,8 @@ import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { voidAsync } from "@/lib/voidAsync";
+import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
+import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -55,6 +57,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useMobilePerformanceLifecycle();
   useWsInvalidation();
   const [currentLocation] = useLocation();
+  const search = useSearch();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = hasRolePermission(user.role, "pos.terminal");
@@ -68,6 +71,10 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
+  const onlineOrder = parseOnlineOrderLink(currentLocation, search);
+  if (onlineOrder && onlineOrder.companyId !== selectedCompany.id) {
+    return <RetailOrderCompanySwitch order={onlineOrder} />;
+  }
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
   const isAdminOwner = hasRolePermission(user.role, "company.privileged");
   const routeState = resolveAuthenticatedAppRoute({
