@@ -11,6 +11,7 @@ const row = (overrides: Partial<MonthlyPayrollCalculationRow> = {}): MonthlyPayr
   employeeCode: "EMP001",
   employeeName: "First Employee",
   employeeType: "Employee",
+  joinDate: "2026-01-01",
   groupName: null,
   salaryExpenseAccountCode: "SALARY_EXPENSE",
   salaryExpenseAccountName: "Salary Expense",
