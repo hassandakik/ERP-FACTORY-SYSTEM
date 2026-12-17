@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, isNull, lte } from "drizzle-orm";
-import { companies, employeeGroupMembers, employeeGroups, employees, exchangeRates } from "@shared/schema";
+import { and, eq, inArray, isNull, lte } from "drizzle-orm";
+import { companies, employeeGroupMembers, employeeGroups, employees } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { parseMoneyInput, toMoney } from "../../lib/money";
+import { latestQuote } from "../fx/exchangeRateService";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
 
 /**
@@ -77,11 +78,14 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       const monthlyRaw = employee.monthlySalary;
       const monthly = monthlyRaw == null || monthlyRaw.trim() === "" ? null : parseMoneyInput(monthlyRaw);
       const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
-      const stillUnpaid = employee.monthlySalaryZmw != null
-        ? native != null && native.eq(0)
-        : monthlyIsBlank || (monthly != null && monthly.eq(0));
+      const stillUnpaid =
+        employee.monthlySalaryZmw != null
+          ? native != null && native.eq(0)
+          : monthlyIsBlank || (monthly != null && monthly.eq(0));
       if (!stillUnpaid) {
-        throw new Error(`Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`);
+        throw new Error(
+          `Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`
+        );
       }
     }
   }
@@ -120,20 +124,15 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
 
   const nativeRows = rows.filter((row) => row.salaryCurrency === "ZMW");
   if (nativeRows.length > 0) {
-    const [approvedRate] = await tx
-      .select({ rate: exchangeRates.rate })
-      .from(exchangeRates)
-      .where(
-        and(
-          eq(exchangeRates.companyId, companyId),
-          eq(exchangeRates.fromCurrency, "USD"),
-          eq(exchangeRates.toCurrency, "ZMW"),
-          lte(exchangeRates.effectiveDate, payrollDate)
-        )
-      )
-      .orderBy(desc(exchangeRates.effectiveDate))
-      .limit(1);
-    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.rate))) {
+    // The company's USD->ZMW rate (stored as ZMW per USD) dated on or before the payroll date.
+    const approvedRate = await latestQuote(tx, {
+      companyId,
+      store: "company",
+      quotedCurrency: "ZMW",
+      direction: "UNITS_PER_USD",
+      onOrBefore: payrollDate,
+    });
+    if (!approvedRate || nativeRows.some((row) => !toMoney(row.salaryExchangeRate).eq(approvedRate.storedRate))) {
       throw new Error("The approved USD/ZMW rate changed after payroll calculation; no payroll was posted.");
     }
   }
