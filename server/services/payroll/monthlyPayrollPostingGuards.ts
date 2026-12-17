@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, isNull, lte } from "drizzle-orm";
-import { employeeGroupMembers, employeeGroups, employees, exchangeRates } from "@shared/schema";
+import { companies, employeeGroupMembers, employeeGroups, employees, exchangeRates } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
@@ -14,6 +14,13 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
   calculation: MonthlyPayrollCalculation
 ): Promise<void> {
   const { companyId, payrollDate, rows } = calculation;
+  const [company] = await tx
+    .select({ id: companies.id })
+    .from(companies)
+    .where(and(eq(companies.id, companyId), eq(companies.active, true), eq(companies.companyType, "erp")))
+    .limit(1);
+  if (!company) throw new Error("Automatic monthly payroll only supports active ERP companies.");
+
   const lockedEmployees = await tx
     .select({
       id: employees.id,
