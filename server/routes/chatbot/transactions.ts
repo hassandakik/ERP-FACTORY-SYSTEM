@@ -4,7 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
@@ -79,66 +79,51 @@ export function registerChatbotTransactionRoutes(app: Express) {
         // long-standing direct "transfer N of X from A to B" flow byte-for-byte unchanged.
         const isOptional = optional === true;
 
-        if (!sourceLocationId || !destinationLocationId)
-          return res.status(400).json({ message: "Source and destination locations are required" });
-        if (!items?.length) return res.status(400).json({ message: "At least one item is required" });
-        if (Number(sourceLocationId) === Number(destinationLocationId))
-          return res.status(400).json({ message: "Source and destination must be different" });
+        const invalidLocation = await validateLocations(companyId, req.body, res);
+        if (invalidLocation) return invalidLocation;
+        const invalidItems = await validateItems(companyId);
+        if (invalidItems) return invalidItems;
 
-        // ── Revalidate before creating anything (never trust the AI-produced numbers) ──
-        const [srcLocRow, destLocRow] = await Promise.all([
-          db
-            .select({ id: locations.id })
-            .from(locations)
-            .where(and(eq(locations.id, Number(sourceLocationId)), eq(locations.companyId, companyId)))
-            .limit(1),
-          db
-            .select({ id: locations.id })
-            .from(locations)
-            .where(and(eq(locations.id, Number(destinationLocationId)), eq(locations.companyId, companyId)))
-            .limit(1),
-        ]);
-        if (!srcLocRow[0]) return res.status(404).json({ message: "Source location not found" });
-        if (!destLocRow[0]) return res.status(404).json({ message: "Destination location not found" });
-
-        for (const i of items) {
-          const stockItemId = Number(i.stockItemId);
-          const qty = Number(i.quantity);
-          if (!stockItemId || isNaN(qty) || qty <= 0) {
-            return res.status(400).json({ message: `Invalid item or quantity: ${JSON.stringify(i)}` });
-          }
-          const [itemRow] = await db
-            .select({ id: stockItems.id })
-            .from(stockItems)
-            .where(
-              and(eq(stockItems.id, stockItemId), eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt))
-            )
-            .limit(1);
-          if (!itemRow) return res.status(404).json({ message: `Stock item ${stockItemId} not found` });
-
-          // Insufficient-stock enforcement only applies to AI-suggested (optional) drafts —
-          // the pre-existing direct/manual chatbot transfer flow (optional:false) forwards to
-          // /api/stock-transfers exactly as before, which already owns its own validation and
-          // allows the same explicit negative-inventory override the manual UI supports.
-          if (isOptional) {
-            const [invRow] = await db
-              .select({ quantity: inventory.quantity })
-              .from(inventory)
+        async function validateItems(companyId: number) {
+          for (const i of items) {
+            const stockItemId = Number(i.stockItemId);
+            const qty = Number(i.quantity);
+            if (!stockItemId || isNaN(qty) || qty <= 0) {
+              return res.status(400).json({ message: `Invalid item or quantity: ${JSON.stringify(i)}` });
+            }
+            const [itemRow] = await db
+              .select({ id: stockItems.id })
+              .from(stockItems)
               .where(
-                and(
-                  eq(inventory.stockItemId, stockItemId),
-                  eq(inventory.locationId, Number(sourceLocationId)),
-                  eq(inventory.companyId, companyId)
-                )
+                and(eq(stockItems.id, stockItemId), eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt))
               )
               .limit(1);
-            const currentStock = toMoney(invRow?.quantity).toNumber();
-            // AI-driven confirmation must never authorize negative inventory; that override
-            // stays a manual, explicit user action on the normal stock transfer screen.
-            if (qty > currentStock) {
-              return res.status(400).json({
-                message: `Quantity ${qty} for stock item ${stockItemId} exceeds available stock (${currentStock})`,
-              });
+            if (!itemRow) return res.status(404).json({ message: `Stock item ${stockItemId} not found` });
+
+            // Insufficient-stock enforcement only applies to AI-suggested (optional) drafts —
+            // the pre-existing direct/manual chatbot transfer flow (optional:false) forwards to
+            // /api/stock-transfers exactly as before, which already owns its own validation and
+            // allows the same explicit negative-inventory override the manual UI supports.
+            if (isOptional) {
+              const [invRow] = await db
+                .select({ quantity: inventory.quantity })
+                .from(inventory)
+                .where(
+                  and(
+                    eq(inventory.stockItemId, stockItemId),
+                    eq(inventory.locationId, Number(sourceLocationId)),
+                    eq(inventory.companyId, companyId)
+                  )
+                )
+                .limit(1);
+              const currentStock = toMoney(invRow?.quantity).toNumber();
+              // AI-driven confirmation must never authorize negative inventory; that override
+              // stays a manual, explicit user action on the normal stock transfer screen.
+              if (qty > currentStock) {
+                return res.status(400).json({
+                  message: `Quantity ${qty} for stock item ${stockItemId} exceeds available stock (${currentStock})`,
+                });
+              }
             }
           }
         }
@@ -165,25 +150,28 @@ export function registerChatbotTransactionRoutes(app: Express) {
         const createdVoucherId = data.voucher?.id ?? data.voucherId ?? null;
         const createdTransferId = data.transfer?.id ?? data.id ?? null;
 
-        // Write audit log via centralised helper
-        await logAIAction({
-          req,
-          actionType: "write",
-          actionName: "stock_transfer",
-          inputJson: {
-            sourceLocationId,
-            destinationLocationId,
-            date,
-            notes,
-            itemCount: items?.length ?? 0,
-            optional: isOptional,
-            analysisSummary: analysisSummary || null,
-            analysisDateRange: analysisDateRange || null,
-          },
-          outputJson: { transferId: createdTransferId, voucherId: createdVoucherId },
-          status: "success",
-          createdRecordId: createdTransferId || createdVoucherId || null,
-        });
+        await auditTransfer();
+        async function auditTransfer() {
+          // Write audit log via centralised helper
+          await logAIAction({
+            req,
+            actionType: "write",
+            actionName: "stock_transfer",
+            inputJson: {
+              sourceLocationId,
+              destinationLocationId,
+              date,
+              notes,
+              itemCount: items?.length ?? 0,
+              optional: isOptional,
+              analysisSummary: analysisSummary || null,
+              analysisDateRange: analysisDateRange || null,
+            },
+            outputJson: { transferId: createdTransferId, voucherId: createdVoucherId },
+            status: "success",
+            createdRecordId: createdTransferId || createdVoucherId || null,
+          });
+        }
 
         clearERPContextCache(companyId);
         res.json({
@@ -201,4 +189,32 @@ export function registerChatbotTransactionRoutes(app: Express) {
   );
 
   registerChatbotTransactionSearchRoutes(app);
+}
+async function validateLocations(
+  companyId: number,
+  body: z.infer<typeof confirmStockTransferInput.body>,
+  res: Response
+) {
+  const { items, sourceLocationId, destinationLocationId } = body;
+  if (!sourceLocationId || !destinationLocationId)
+    return res.status(400).json({ message: "Source and destination locations are required" });
+  if (!items?.length) return res.status(400).json({ message: "At least one item is required" });
+  if (Number(sourceLocationId) === Number(destinationLocationId))
+    return res.status(400).json({ message: "Source and destination must be different" });
+
+  // ── Revalidate before creating anything (never trust the AI-produced numbers) ──
+  const [srcLocRow, destLocRow] = await Promise.all([
+    db
+      .select({ id: locations.id })
+      .from(locations)
+      .where(and(eq(locations.id, Number(sourceLocationId)), eq(locations.companyId, companyId)))
+      .limit(1),
+    db
+      .select({ id: locations.id })
+      .from(locations)
+      .where(and(eq(locations.id, Number(destinationLocationId)), eq(locations.companyId, companyId)))
+      .limit(1),
+  ]);
+  if (!srcLocRow[0]) return res.status(404).json({ message: "Source location not found" });
+  if (!destLocRow[0]) return res.status(404).json({ message: "Destination location not found" });
 }

@@ -1,8 +1,9 @@
+import { findLegacyVoucher, findParentVoucher } from "./parentVoucherLookup";
 // Extracted from ./containerHelpers.ts: a stage of containerHelpers.
 import { storage } from "../../storage";
 import { assertLegacyPurchasingRepairAllowed } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { vouchers, voucherEntries, ledgerAccounts, companies, purchaseOrders } from "@shared/schema";
-import { eq, and, or, sql, like, ilike, isNull, ne } from "drizzle-orm";
+import { eq, and, or, like, ilike, isNull, ne } from "drizzle-orm";
 import { toMoney } from "../../lib/money";
 import type { DatabaseOrTransaction } from "../../db";
 import type { LegacyPoJournalMatch } from "./containerHelpers";
@@ -27,105 +28,18 @@ export async function containerHelpersStep({
   /** Normally the caller's transaction; only `select` is used, so the pool-bound db also serves. */
   tx: DatabaseOrTransaction;
 }) {
-  // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
-  await assertLegacyPurchasingRepairAllowed(
-    verifiedParentCompanyId && verifiedSubsidiaryCompanyId
-      ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId]
-      : [],
-    tx
-  );
-  const parentCompanyId = verifiedParentCompanyId ?? (await storage.getParentCompanyId());
+  const parentCompanyId = await allowedParent(verifiedParentCompanyId, verifiedSubsidiaryCompanyId, tx);
   if (!parentCompanyId) return { done: true as const, value: { found: false, updated: false, amount: amountStr } };
 
-  const nums = Array.isArray(poNumbers) ? poNumbers.filter(Boolean) : [poNumbers];
-
-  // Build OR condition across all provided PO number patterns.
-  // Three naming conventions exist depending on which creation path was used:
-  //   INTERCO-PARENT-{n}-{ts}  — storage.ts / adminRoutes.ts
-  //   INTERCO-{n}-{ts}         — adminRoutes.ts (older path)
-  //   IC-{childCompanyId}-{n}-{ts} — importRoutes.ts (container import flow)
-  const likeConditions = nums.flatMap((n) => [
-    like(vouchers.voucherNumber, `INTERCO-PARENT-${n}-%`),
-    like(vouchers.voucherNumber, `INTERCO-${n}-%`),
-    // The live PO importer writes IC-PO-2024-290-{timestamp}; this
-    // format was missing from the edit lookup (Beira/Mali regression).
-    like(vouchers.voucherNumber, `IC-${n}-%`),
-    like(vouchers.voucherNumber, `IC-%-${n}-%`),
-  ]);
-  const patternClause = likeConditions.length === 1 ? likeConditions[0] : or(...likeConditions);
-
-  // Locate the parent INTERCO voucher for this specific container.
-  // Two description formats exist depending on which creation path was used:
-  //   A) Container-based:  description starts with the container number
-  //      e.g. "CAJU5262333 EUROGULF"
-  //   B) PO-based:         description is generic "Inter-company credit: …"
-  //      but the entry NARRATION contains "- Container EMCU7265605"
-  // We try format A first (description LIKE), then fall back to format B
-  // (entry narration LIKE) so both paths are handled.
-  let parentVoucher: { id: number; totalAmount: string | null } | undefined;
+  const { parentVoucher: initial, nums } = await findParentVoucher(dbOrTx, parentCompanyId, poNumbers, containerNumber);
+  let parentVoucher: typeof initial | undefined = initial;
   let recoveredUnnamedLegacy = false;
-  if (containerNumber) {
-    // Format A: container number in description
-    const [byDesc] = await dbOrTx
-      .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-      .from(vouchers)
-      .where(
-        and(
-          eq(vouchers.companyId, parentCompanyId),
-          isNull(vouchers.deletedAt),
-          patternClause,
-          like(vouchers.description, `%${containerNumber}%`)
-        )
-      )
-      .limit(1);
-    if (byDesc) {
-      parentVoucher = byDesc;
-    } else {
-      // Format B: container number in entry narration
-      const [byNarration] = await dbOrTx
-        .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-        .from(vouchers)
-        .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-        .where(
-          and(
-            eq(vouchers.companyId, parentCompanyId),
-            isNull(vouchers.deletedAt),
-            patternClause,
-            like(voucherEntries.narration, `%${containerNumber}%`)
-          )
-        )
-        .limit(1);
-      parentVoucher = byNarration;
-    }
-  } else {
-    const [byPo] = await dbOrTx
-      .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-      .from(vouchers)
-      .where(and(eq(vouchers.companyId, parentCompanyId), isNull(vouchers.deletedAt), patternClause))
-      .limit(1);
-    parentVoucher = byPo;
-  }
-
   // Some older PO imports used a generic JOURNAL-{timestamp} number.
   // Only accept those when BOTH the exact container and this subsidiary's
   // named parent receivable debit are present. A generic journal must never
   // be treated as intercompany based on its amount or date alone.
   if (!parentVoucher && verifiedParentCompanyId && verifiedSubsidiaryCompanyId && containerNumber) {
-    const [subsidiary] = await dbOrTx
-      .select({ name: companies.name })
-      .from(companies)
-      .where(eq(companies.id, verifiedSubsidiaryCompanyId))
-      .limit(1);
-    if (subsidiary) {
-      const parentCreditName = `${subsidiary.name} Credit`;
-      const matchingLegacy = await loadMatchingLegacy(dbOrTx, parentCompanyId, containerNumber, parentCreditName);
-      if (matchingLegacy.length > 1) {
-        throw new Error(
-          `Multiple legacy parent journals match container ${containerNumber}; reconcile them before editing.`
-        );
-      }
-      parentVoucher = matchingLegacy[0];
-    }
+    parentVoucher = await findLegacyVoucher(dbOrTx, parentCompanyId, verifiedSubsidiaryCompanyId, containerNumber);
   }
 
   // A subset of historic manual parent journals have no PO/container
@@ -137,11 +51,7 @@ export async function containerHelpersStep({
     verifiedParentCompanyId &&
     verifiedSubsidiaryCompanyId &&
     containerNumber &&
-    legacyPoMatch &&
-    Number.isInteger(legacyPoMatch.purchaseOrderId) &&
-    legacyPoMatch.purchaseOrderId > 0 &&
-    Number.isInteger(legacyPoMatch.supplierId) &&
-    legacyPoMatch.supplierId > 0
+    validLegacyMatch(legacyPoMatch)
   ) {
     const original = toMoney(legacyPoMatch.originalVoucherTotal);
     if (original.gt(0)) {
@@ -201,24 +111,7 @@ export async function containerHelpersStep({
         const verified = [] as typeof candidates;
         for (const candidate of candidates) {
           const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, candidate.id));
-          if (
-            lines.length === 2 &&
-            lines.every((line) => !line.narration?.trim()) &&
-            lines.some(
-              (line) =>
-                line.ledgerAccountId === candidate.receivableAccountId &&
-                !line.supplierId &&
-                toMoney(line.debitAmount).eq(original) &&
-                toMoney(line.creditAmount).isZero()
-            ) &&
-            lines.some(
-              (line) =>
-                line.supplierId === legacyPoMatch.supplierId &&
-                !line.ledgerAccountId &&
-                toMoney(line.creditAmount).eq(original) &&
-                toMoney(line.debitAmount).isZero()
-            )
-          ) {
+          if (matchesJournal(lines, candidate.receivableAccountId, legacyPoMatch.supplierId, original)) {
             verified.push(candidate);
           }
         }
@@ -236,27 +129,53 @@ export async function containerHelpersStep({
   return { done: false as const, parentCompanyId, nums, parentVoucher, recoveredUnnamedLegacy };
 }
 
-async function loadMatchingLegacy(
-  dbOrTx: DatabaseOrTransaction,
-  parentCompanyId: number,
-  containerNumber: string,
-  parentCreditName: string
+function validLegacyMatch(legacyPoMatch: LegacyPoJournalMatch | undefined): legacyPoMatch is LegacyPoJournalMatch {
+  return Boolean(
+    legacyPoMatch &&
+    Number.isInteger(legacyPoMatch.purchaseOrderId) &&
+    legacyPoMatch.purchaseOrderId > 0 &&
+    Number.isInteger(legacyPoMatch.supplierId) &&
+    legacyPoMatch.supplierId > 0
+  );
+}
+
+function matchesJournal(
+  lines: (typeof voucherEntries.$inferSelect)[],
+  accountId: number,
+  supplierId: number,
+  original: ReturnType<typeof toMoney>
 ) {
-  return await dbOrTx
-    .select({ id: vouchers.id, totalAmount: vouchers.totalAmount })
-    .from(vouchers)
-    .innerJoin(voucherEntries, eq(voucherEntries.voucherId, vouchers.id))
-    .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
-    .where(
-      and(
-        eq(vouchers.companyId, parentCompanyId),
-        isNull(vouchers.deletedAt),
-        like(vouchers.voucherNumber, "JOURNAL-%"),
-        like(vouchers.description, `%${containerNumber}%`),
-        eq(ledgerAccounts.companyId, parentCompanyId),
-        ilike(ledgerAccounts.name, parentCreditName),
-        sql`${voucherEntries.debitAmount} > 0`
-      )
+  return (
+    lines.length === 2 &&
+    lines.every((line) => !line.narration?.trim()) &&
+    lines.some(
+      (line) =>
+        line.ledgerAccountId === accountId &&
+        !line.supplierId &&
+        toMoney(line.debitAmount).eq(original) &&
+        toMoney(line.creditAmount).isZero()
+    ) &&
+    lines.some(
+      (line) =>
+        line.supplierId === supplierId &&
+        !line.ledgerAccountId &&
+        toMoney(line.creditAmount).eq(original) &&
+        toMoney(line.debitAmount).isZero()
     )
-    .limit(2);
+  );
+}
+
+async function allowedParent(
+  verifiedParentCompanyId: number | undefined,
+  verifiedSubsidiaryCompanyId: number | undefined,
+  tx: DatabaseOrTransaction
+) {
+  // After enrollment no unverified global-parent lookup is safe. Explicit non-enrolled pairs remain supported.
+  await assertLegacyPurchasingRepairAllowed(
+    verifiedParentCompanyId && verifiedSubsidiaryCompanyId
+      ? [verifiedParentCompanyId, verifiedSubsidiaryCompanyId]
+      : [],
+    tx
+  );
+  return verifiedParentCompanyId ?? (await storage.getParentCompanyId());
 }

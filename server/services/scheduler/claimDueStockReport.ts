@@ -48,43 +48,9 @@ export async function withSchedulerPreflightTimeout<T>(label: string, operation:
 }
 
 export async function claimDueStockReport() {
-  const r = await withSchedulerPreflightTimeout(
-    "StockReport settings read",
-    pool.query(
-      `SELECT company_id, recipient_id, auto_send, enabled,
-                frequency, send_hour, send_day_of_week, last_sent_at
-         FROM whatsapp_stock_settings WHERE id = 1`
-    )
-  );
-  if (!r.rows.length) return { done: true as const, value: undefined };
-  const row = r.rows[0];
-
-  if (!row.enabled || !row.auto_send) return { done: true as const, value: undefined };
-  if (!row.company_id || !row.recipient_id) return { done: true as const, value: undefined };
-
-  const cfg = {
-    frequency: (row.frequency ?? "daily") as string,
-    sendHour: (row.send_hour ?? 18) as number,
-    sendDayOfWeek: (row.send_day_of_week ?? null) as number | null,
-    lastSentAt: row.last_sent_at ? new Date(row.last_sent_at) : null,
-  };
-
-  const rq = await pool.query("SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true", [
-    row.recipient_id,
-  ]);
-  if (!rq.rows.length) {
-    logger.info("[StockReport] Recipient inactive — skipping.");
-    return { done: true as const, value: undefined };
-  }
-  const chatId = rq.rows[0].chat_id as string;
-
-  const allCompanies = await storage.getAllCompanies();
-  const company = allCompanies.find((candidate) => candidate.id === row.company_id);
-  if (!company) {
-    logger.info(`[StockReport] Company ${row.company_id} not found.`);
-    return { done: true as const, value: undefined };
-  }
-
+  const context = await loadStockReportContext();
+  if (context.done) return context;
+  const { row, chatId, company, cfg } = context;
   const recipientKey = `recipient:${row.recipient_id}:chat:${chatId}`;
   let claim = await claimRetryableScheduledWhatsAppOccurrence({
     jobType: "stock_report",
@@ -242,4 +208,49 @@ export async function claimDueStockReport() {
     }
   }
   return { done: false as const, row, chatId, company, recipientKey, claim, reportDate, yearStart };
+}
+
+async function loadStockReportContext() {
+  const r = await withSchedulerPreflightTimeout(
+    "StockReport settings read",
+    pool.query(
+      `SELECT company_id, recipient_id, auto_send, enabled,
+                frequency, send_hour, send_day_of_week, last_sent_at
+         FROM whatsapp_stock_settings WHERE id = 1`
+    )
+  );
+  if (!r.rows.length) return { done: true as const, value: undefined };
+  const row = r.rows[0];
+
+  if (!row.enabled || !row.auto_send) return { done: true as const, value: undefined };
+  if (!row.company_id || !row.recipient_id) return { done: true as const, value: undefined };
+
+  const cfg = stockSchedule(row);
+
+  const rq = await pool.query("SELECT chat_id FROM whatsapp_recipients WHERE id = $1 AND active = true", [
+    row.recipient_id,
+  ]);
+  if (!rq.rows.length) {
+    logger.info("[StockReport] Recipient inactive — skipping.");
+    return { done: true as const, value: undefined };
+  }
+  const chatId = rq.rows[0].chat_id as string;
+
+  const allCompanies = await storage.getAllCompanies();
+  const company = allCompanies.find((candidate) => candidate.id === row.company_id);
+  if (!company) {
+    logger.info(`[StockReport] Company ${row.company_id} not found.`);
+    return { done: true as const, value: undefined };
+  }
+
+  return { done: false as const, row, chatId, company, cfg };
+}
+
+function stockSchedule(row: import("pg").QueryResultRow) {
+  return {
+    frequency: (row.frequency ?? "daily") as string,
+    sendHour: (row.send_hour ?? 18) as number,
+    sendDayOfWeek: (row.send_day_of_week ?? null) as number | null,
+    lastSentAt: row.last_sent_at ? new Date(row.last_sent_at) : null,
+  };
 }

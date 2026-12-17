@@ -64,53 +64,13 @@ export function registerSpContainerCreateRoutes(app: Express) {
               .json({ code: "SP_EXCEL_IMPORT_INVALID", message: validation.errors.join("; "), ...validation });
         }
 
-        let otwAcct = await getSpAccount(companyId, "sp_goods_otw");
-        let otwClrAcct = await getSpAccount(companyId, "sp_otw_clearing");
-        if (!otwAcct || !otwClrAcct) {
-          return res.status(400).json({ message: "Chart of accounts not set up. Run /api/sp/setup first." });
-        }
-
-        // Allow optional override accounts — validate they belong to this company
-        if (otwAccountId) {
-          const [customOtw] = await db
-            .select()
-            .from(ledgerAccounts)
-            .where(
-              and(
-                eq(ledgerAccounts.id, parseInt(otwAccountId)),
-                eq(ledgerAccounts.companyId, companyId),
-                isNull(ledgerAccounts.deletedAt)
-              )
-            );
-          if (!customOtw) return res.status(400).json({ message: "Goods OTW account not found for this company" });
-          otwAcct = customOtw;
-        }
-        if (otwClearingAccountId) {
-          const [customOtwClr] = await db
-            .select()
-            .from(ledgerAccounts)
-            .where(
-              and(
-                eq(ledgerAccounts.id, parseInt(otwClearingAccountId)),
-                eq(ledgerAccounts.companyId, companyId),
-                isNull(ledgerAccounts.deletedAt)
-              )
-            );
-          if (!customOtwClr)
-            return res.status(400).json({ message: "OTW Clearing account not found for this company" });
-          otwClrAcct = customOtwClr;
-        }
-
+        const accounts = await resolveOtwAccounts(companyId, otwAccountId, otwClearingAccountId);
+        if ("message" in accounts) return res.status(400).json({ message: accounts.message });
+        const { otwAcct, otwClrAcct } = accounts;
         const totalUsd = (parseMoneyInput(invoiceTotalUsd) ?? toMoney(0)).toDecimalPlaces(2);
-        const supplierIdNum = freshStartOtw ? null : supplierId ? parseInt(String(supplierId)) : null;
-        // The supplier must be one of this company's own (the Excel path checks the
-        // same through validateSpExcelImport); another company's id is refused.
-        if (
-          supplierIdNum !== null &&
-          (!Number.isSafeInteger(supplierIdNum) ||
-            supplierIdNum <= 0 ||
-            !(await storage.getSupplierById(supplierIdNum, companyId)))
-        ) {
+
+        const supplierIdNum = resolveSupplierId(freshStartOtw, supplierId);
+        if (!(await validSupplier(companyId, supplierIdNum))) {
           return res.status(404).json({ message: "Supplier not found" });
         }
 
@@ -207,4 +167,47 @@ export function registerSpContainerCreateRoutes(app: Express) {
       }
     }
   );
+}
+
+function resolveSupplierId(freshStart: boolean, supplierId: unknown) {
+  return freshStart ? null : supplierId ? parseInt(String(supplierId)) : null;
+}
+async function validSupplier(companyId: number, id: number | null) {
+  if (id === null) return true;
+  return Number.isSafeInteger(id) && id > 0 && Boolean(await storage.getSupplierById(id, companyId));
+}
+async function findAccount(companyId: number, id: string) {
+  const [account] = await db
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.id, parseInt(id)),
+        eq(ledgerAccounts.companyId, companyId),
+        isNull(ledgerAccounts.deletedAt)
+      )
+    );
+
+  return account;
+}
+async function resolveOtwAccounts(companyId: number, otwAccountId?: string, otwClearingAccountId?: string) {
+  let otwAcct = await getSpAccount(companyId, "sp_goods_otw");
+  let otwClrAcct = await getSpAccount(companyId, "sp_otw_clearing");
+  if (!otwAcct || !otwClrAcct) {
+    return { message: "Chart of accounts not set up. Run /api/sp/setup first." };
+  }
+
+  // Allow optional override accounts — validate they belong to this company
+  if (otwAccountId) {
+    const customOtw = await findAccount(companyId, otwAccountId);
+    if (!customOtw) return { message: "Goods OTW account not found for this company" };
+    otwAcct = customOtw;
+  }
+  if (otwClearingAccountId) {
+    const customOtwClr = await findAccount(companyId, otwClearingAccountId);
+    if (!customOtwClr) return { message: "OTW Clearing account not found for this company" };
+    otwClrAcct = customOtwClr;
+  }
+
+  return { otwAcct, otwClrAcct };
 }

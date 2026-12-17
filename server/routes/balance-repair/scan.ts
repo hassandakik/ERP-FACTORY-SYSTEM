@@ -51,53 +51,10 @@ export function registerBalanceRepairScanRoutes(app: Express) {
         `);
 
       const orphanedTransfers: OrphanedTransfer[] = [];
-      for (const row of resultRows<{
-        id: number;
-        description: string | null;
-        amount: string | null;
-        transfer_date: string;
-        from_company_id: number;
-        to_company_id: number;
-        from_voucher_id: number | null;
-        to_voucher_id: number | null;
-        from_company_name: string | null;
-        to_company_name: string | null;
-        from_deleted: string | null;
-        to_deleted: string | null;
-        from_entry_count: string | number | null;
-        to_entry_count: string | number | null;
-      }>(transferRows)) {
-        const fromBroken = !!row.from_deleted || Number(row.from_entry_count ?? 0) === 0;
-        const toBroken = !!row.to_deleted || Number(row.to_entry_count ?? 0) === 0;
-        const fromExists = !!row.from_voucher_id;
-        const toExists = !!row.to_voucher_id;
 
-        // One side broken, the other fine = orphan
-        if (fromBroken && toExists && !toBroken) {
-          orphanedTransfers.push({
-            transferId: Number(row.id),
-            description: row.description ?? "",
-            amount: parseNum(row.amount),
-            transferDate: row.transfer_date,
-            fromCompanyName: row.from_company_name ?? `Company #${row.from_company_id}`,
-            toCompanyName: row.to_company_name ?? `Company #${row.to_company_id}`,
-            orphanedSide: "FROM",
-            orphanedVoucherId: Number(row.from_voucher_id),
-            issue: row.from_deleted ? "SOFT_DELETED" : "EMPTY_ENTRIES",
-          });
-        } else if (toBroken && fromExists && !fromBroken) {
-          orphanedTransfers.push({
-            transferId: Number(row.id),
-            description: row.description ?? "",
-            amount: parseNum(row.amount),
-            transferDate: row.transfer_date,
-            fromCompanyName: row.from_company_name ?? `Company #${row.from_company_id}`,
-            toCompanyName: row.to_company_name ?? `Company #${row.to_company_id}`,
-            orphanedSide: "TO",
-            orphanedVoucherId: Number(row.to_voucher_id),
-            issue: row.to_deleted ? "SOFT_DELETED" : "EMPTY_ENTRIES",
-          });
-        }
+      for (const row of resultRows<TransferRow>(transferRows)) {
+        const orphan = orphanedTransfer(row);
+        if (orphan) orphanedTransfers.push(orphan);
       }
 
       // ── 4. Deposit flag mismatches ────────────────────────────────────────
@@ -122,6 +79,7 @@ export function registerBalanceRepairScanRoutes(app: Express) {
         const flagOn = c.guaranteePostedToStatement;
         const hasVouc = guarContractIds.has(c.id);
         const unit = unitMap.get(c.unitId);
+        const unitLabel = unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${c.unitId}`;
         const postedAmt = parseNum(c.guaranteePostedAmount ?? String(gAmt));
         const voucherAmt = guarAmountMap.get(c.id) ?? 0;
 
@@ -130,7 +88,7 @@ export function registerBalanceRepairScanRoutes(app: Express) {
           depositFlagMismatches.push({
             contractId: c.id,
             tenantName: c.tenantName,
-            unitLabel: unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${c.unitId}`,
+            unitLabel,
             module: c.module,
             guaranteeAmount: postedAmt,
             flagValue: true,
@@ -142,7 +100,7 @@ export function registerBalanceRepairScanRoutes(app: Express) {
           depositFlagMismatches.push({
             contractId: c.id,
             tenantName: c.tenantName,
-            unitLabel: unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${c.unitId}`,
+            unitLabel,
             module: c.module,
             guaranteeAmount: gAmt,
             flagValue: false,
@@ -154,7 +112,7 @@ export function registerBalanceRepairScanRoutes(app: Express) {
           depositFlagMismatches.push({
             contractId: c.id,
             tenantName: c.tenantName,
-            unitLabel: unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${c.unitId}`,
+            unitLabel,
             module: c.module,
             guaranteeAmount: postedAmt,
             voucherAmount: voucherAmt,
@@ -179,4 +137,58 @@ export function registerBalanceRepairScanRoutes(app: Express) {
       res.status(500).json({ message: getErrorMessage(err) });
     }
   });
+}
+
+type TransferRow = {
+  id: number;
+  description: string | null;
+  amount: string | null;
+  transfer_date: string;
+  from_company_id: number;
+  to_company_id: number;
+  from_voucher_id: number | null;
+  to_voucher_id: number | null;
+  from_company_name: string | null;
+  to_company_name: string | null;
+  from_deleted: string | null;
+  to_deleted: string | null;
+  from_entry_count: string | number | null;
+  to_entry_count: string | number | null;
+};
+function transferDetails(row: TransferRow) {
+  return {
+    transferId: Number(row.id),
+    description: row.description ?? "",
+    amount: parseNum(row.amount),
+    transferDate: row.transfer_date,
+    fromCompanyName: row.from_company_name ?? `Company #${row.from_company_id}`,
+    toCompanyName: row.to_company_name ?? `Company #${row.to_company_id}`,
+  };
+}
+function orphanedTransfer(row: TransferRow): OrphanedTransfer | undefined {
+  const fromBroken = brokenVoucher(row.from_deleted, row.from_entry_count);
+  const toBroken = brokenVoucher(row.to_deleted, row.to_entry_count);
+  const fromExists = !!row.from_voucher_id;
+  const toExists = !!row.to_voucher_id;
+
+  // One side broken, the other fine = orphan
+  if (fromBroken && toExists && !toBroken) {
+    return {
+      ...transferDetails(row),
+      orphanedSide: "FROM",
+      orphanedVoucherId: Number(row.from_voucher_id),
+      issue: row.from_deleted ? "SOFT_DELETED" : "EMPTY_ENTRIES",
+    };
+  } else if (toBroken && fromExists && !fromBroken) {
+    return {
+      ...transferDetails(row),
+      orphanedSide: "TO",
+      orphanedVoucherId: Number(row.to_voucher_id),
+      issue: row.to_deleted ? "SOFT_DELETED" : "EMPTY_ENTRIES",
+    };
+  }
+}
+
+function brokenVoucher(deleted: string | null, count: string | number | null) {
+  return !!deleted || Number(count ?? 0) === 0;
 }
