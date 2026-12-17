@@ -4,7 +4,8 @@
     "date": "2026-12-17",
     "changes": [
       "Schedule month-end payroll discovery across all active and future companies using each company's timezone, with first-day catch-up.",
-      "Calculate contractual monthly employee salaries automatically without attendance, using company salary groups and approved historical ZMW rates; hold incomplete or ambiguous employee records for review."
+      "Calculate contractual monthly ERP Employee salaries without attendance, using company salary groups and approved historical ZMW rates; exclude Factory Workers and hold incomplete or ambiguous employee records.",
+      "Add idempotent monthly Journal posting that debits salary expense and credits each employee balance, with transactional balance synchronization and no cash/bank movement; posting remains disabled by default until Phase 5."
     ]
   },
   {
