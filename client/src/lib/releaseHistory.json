@@ -15,6 +15,16 @@
     ]
   },
   {
+    "version": "3.15.5",
+    "date": "2026-12-17",
+    "changes": ["Restore Sessions & Users, Scheduled Messages, Recurring Journals and POS Setup in Settings for admins."]
+  },
+  {
+    "version": "3.15.4",
+    "date": "2026-12-17",
+    "changes": ["Show separate Transport and Duty totals on Containers OTW."]
+  },
+  {
     "version": "3.15.3",
     "date": "2026-12-17",
     "changes": ["Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."]

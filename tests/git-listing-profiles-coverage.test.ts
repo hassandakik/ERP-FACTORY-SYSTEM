@@ -146,6 +146,8 @@ describe("facets, summary and compact rows", () => {
       delayed: 1,
       overdue: 1,
       totalCost: 1000,
+      totalTransport: 50,
+      totalDuty: 25,
       totalTransportDuty: 75,
     });
   });
