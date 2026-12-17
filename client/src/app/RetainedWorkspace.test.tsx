@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -204,6 +204,8 @@ describe("retained workspace visits", () => {
     await screen.findByText("Loaded inventory");
     const original = screen.getByTestId("grid");
     fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "EG" } });
+    const main = screen.getByRole("main");
+    main.scrollTop = 314;
     fireEvent.click(screen.getByText("Page 1"));
     fireEvent.click(screen.getByLabelText("Select row"));
     fireEvent.click(screen.getByLabelText("Toggle details"));
@@ -214,6 +216,7 @@ describe("retained workspace visits", () => {
     expect(screen.getByText("Page 2")).toBeTruthy();
     expect(defined(screen.getByTestId("grid").querySelector("input"), "input").checked).toBe(true);
     expect(defined(screen.getByTestId("grid").querySelector("details"), "details").open).toBe(true);
+    await waitFor(() => expect(main.scrollTop).toBe(314));
   });
 
   it("pauses hidden page effects and resumes them when that visit becomes active again", async () => {
