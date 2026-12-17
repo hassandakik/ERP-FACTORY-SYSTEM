@@ -1,17 +1,28 @@
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api/request";
+import { API } from "@/lib/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { Badge } from "@/components/ui/badge";
 import {
-DropdownMenu,
-DropdownMenuContent,
-DropdownMenuItem,
-DropdownMenuLabel,
-DropdownMenuSeparator,
-DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown,DollarSign,FileSpreadsheet,FileText,GitCompare,RefreshCw,RotateCcw,Truck } from "lucide-react";
+import {
+  ChevronDown,
+  DollarSign,
+  FileSpreadsheet,
+  FileText,
+  GitCompare,
+  RefreshCw,
+  RotateCcw,
+  Truck,
+} from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
@@ -59,19 +70,10 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
+  const dispatchListPath = `${API.factory.customerOrders.path}/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: async () => {
-      const response = await fetch(dispatchListPath, {
-        credentials: "include",
-        cache: "no-store",
-        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.message || "Could not load order dispatch trips");
-      return payload as OrderDispatchList;
-    },
+    queryFn: () => apiGet<OrderDispatchList>(dispatchListPath, { cache: "no-store" }),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });
@@ -134,7 +136,9 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
           >
             <Truck className="h-4 w-4" />
             Trips
-            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[10px]">{tripCount}</Badge>
+            <Badge variant="secondary" className="ms-1 px-1.5 py-0 text-[10px]">
+              {tripCount}
+            </Badge>
           </Button>
         )}
         <DropdownMenu>
