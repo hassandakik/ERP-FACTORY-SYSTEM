@@ -14,103 +14,157 @@ const safe = (value: unknown) => {
 };
 const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
 
-function appendTripInvoiceArticles(ws: ExcelJS.Worksheet, lines: readonly InvoiceRow[]): void {
-  const groups = new Map<
-    string,
-    { article: string; product: string; basis: string; price: number; qty: number; weight: number; total: number }
-  >();
-  for (const l of lines) {
-    const key = JSON.stringify([l.articleCode, l.productName, l.pricingMode, l.unitPrice]);
-    const g = groups.get(key) || {
-      article: String(l.articleCode),
-      product: String(l.productName),
-      basis: String(l.pricingMode),
-      price: Number(l.unitPrice),
+function groupedLines(lines: readonly InvoiceRow[]) {
+  const groups = new Map<string, { article: string; product: string; basis: string; price: number; qty: number; weight: number; total: number }>();
+  for (const line of lines) {
+    const key = JSON.stringify([line.articleCode, line.productName, line.pricingMode, line.unitPrice]);
+    const group = groups.get(key) ?? {
+      article: String(line.articleCode ?? ""),
+      product: String(line.productName ?? ""),
+      basis: String(line.pricingMode ?? ""),
+      price: Number(line.unitPrice ?? 0),
       qty: 0,
       weight: 0,
       total: 0,
     };
-    g.qty++;
-    g.weight += Number(l.weightKg);
-    g.total += cents(l.lineTotal);
-    groups.set(key, g);
+    group.qty += 1;
+    group.weight += Number(line.weightKg ?? 0);
+    group.total += cents(line.lineTotal);
+    groups.set(key, group);
   }
-  for (const g of groups.values())
-    ws.addRow([safe(g.article), safe(g.product), g.qty, g.weight, g.basis, g.price, g.total / 100]);
+  return [...groups.values()];
 }
 
-function formatTripInvoiceColumns(ws: ExcelJS.Worksheet): void {
-  ws.getColumn(6).numFmt = excelNumberFormat("unit-price", {
-    currencyCode: "USD",
-    minimumFractionDigits: 4,
-    maximumFractionDigits: 4,
-  });
-  ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" }).replace(
-    ";(",
-    ";[Red]("
-  );
-  ws.getColumn(4).numFmt = excelNumberFormat("weight");
-  ws.getColumn(3).numFmt = excelNumberFormat("count");
-}
-
-/** Presentation only: route validates frozen posted totals and company access before calling. */
-export function buildPostedTripInvoiceWorkbook(data: PostedTripInvoiceData, orderId: number): ExcelJS.Workbook {
+/** Presentation only. All amounts and line membership come from the frozen posted trip snapshot. */
+export function buildPostedTripInvoiceWorkbook(
+  data: PostedTripInvoiceData,
+  orderId: number,
+  options: { includeCosts: boolean }
+): ExcelJS.Workbook {
   const h = data.header;
+  const includeCosts = options.includeCosts;
   const wb = createWorkbook();
   wb.creator = "Factory Dispatch";
   wb.title = "Trip " + h.tripNumber + " invoice";
-  const ws = wb.addWorksheet("Trip Invoice", { views: [{ state: "frozen", ySplit: 9 }] });
-  ws.columns = [
-    { width: 19 },
-    { width: 37 },
-    { width: 12 },
-    { width: 16 },
-    { width: 17 },
-    { width: 17 },
-    { width: 19 },
-  ];
-  ws.mergeCells("A1:G2");
-  ws.getCell("A1").value = safe(h.company || "FACTORY");
-  ws.getCell("A1").font = { size: 19, bold: true, color: { argb: "FFFFFFFF" } };
-  ws.getCell("A1").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173F76" } };
-  ws.getCell("A1").alignment = { vertical: "middle" };
-  ws.mergeCells("A3:G3");
-  ws.getCell("A3").value = "CUSTOMER TRIP INVOICE — POSTED FINANCIAL RECORD";
-  ws.getCell("A3").font = { bold: true, size: 14, color: { argb: "FF173F76" } };
-  ws.getCell("A5").value = "Customer";
-  ws.getCell("B5").value = safe(h.customer);
-  ws.getCell("D5").value = "Trip #";
-  ws.getCell("E5").value = Number(h.tripNumber);
-  ws.getCell("A6").value = "Order #";
-  ws.getCell("B6").value = orderId;
-  ws.getCell("D6").value = "Container";
-  ws.getCell("E6").value = safe(h.container);
-  ws.getCell("A7").value = "Closed at";
-  ws.getCell("B7").value = h.closedAt ? String(h.closedAt) : "—";
-  ws.getRow(8).values = [
-    "Article code",
-    "Product description",
-    "Bales",
-    "Weight KG",
-    "Price basis",
-    "Unit price USD",
-    "Line total USD",
-  ];
-  const headerRow = ws.getRow(8);
-  headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173F76" } };
-  appendTripInvoiceArticles(ws, data.lines);
+  const ws = wb.addWorksheet("Commercial Invoice", { views: [{ showGridLines: false }] });
+  const columns = includeCosts ? [7, 17, 36, 18, 9, 12, 13, 14, 15] : [7, 17, 36, 18, 9, 12, 13];
+  ws.columns = columns.map((width) => ({ width }));
+  const count = columns.length;
+  const blue = "FF1F3864", subtotalBlue = "FF2F75B5", light = "FFF5F5F5", white = "FFFFFFFF";
+  const addTitle = (text: string, rowHeight: number, size: number) => {
+    const row = ws.addRow([text]);
+    ws.mergeCells(row.number, 1, row.number, count);
+    row.height = rowHeight;
+    row.getCell(1).font = { bold: true, size, color: { argb: blue } };
+    row.getCell(1).alignment = { horizontal: "center", vertical: "middle" };
+  };
   ws.addRow([]);
-  ws.addRow(["", "GOODS SUBTOTAL", "", "", "", "", Number(h.goods)]);
-  ws.addRow(["", "ADDITIONAL CHARGES / DISCOUNTS"]);
-  for (const c of data.charges)
-    ws.addRow(["", safe(c.name), c.kind, "", "", "", Number(c.amount) * (c.kind === "DISCOUNT" ? -1 : 1)]);
-  ws.addRow(["", "BILLABLE CHARGES", "", "", "", "", Number(h.billable)]);
-  ws.addRow(["", "DISCOUNTS", "", "", "", "", -Number(h.discounts)]);
-  const totalRow = ws.addRow(["", "TOTAL CUSTOMER RECEIVABLE (USD)", "", "", "", "", Number(h.total)]);
-  totalRow.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-  totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF173F76" } };
-  formatTripInvoiceColumns(ws);
-  ws.pageSetup = { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  addTitle(String(h.company || "DAKZO SYSTEMS"), 26, 16);
+  addTitle("Commercial Invoice — Financially Finalized Trip", 23, 14);
+  ws.addRow([]);
+  const details: Array<[string, unknown]> = [
+    ["Customer", h.customer],
+    ["Invoice No.", "TRIP-" + String(h.tripNumber).padStart(3, "0") + "-" + orderId],
+    ["Date", h.closedAt],
+    ["Container", h.container],
+    ["Loading Order", orderId],
+    ["Trip", "#" + String(h.tripNumber).padStart(3, "0")],
+    ["Status", "FINANCIALLY FINALIZED"],
+  ];
+  for (const [label, value] of details) {
+    const row = ws.addRow(Array(count).fill(""));
+    row.getCell(count - 1).value = label;
+    row.getCell(count).value = safe(value);
+    row.getCell(count - 1).font = { bold: true, size: 10 };
+    row.getCell(count).font = { size: 10 };
+  }
+  ws.addRow([]);
+  const headers = includeCosts
+    ? ["#", "Article Code", "Product", "Category", "Qty", "Wt/Bale", "Total Wt", "Price/Bale", "Total"]
+    : ["#", "Article Code", "Product", "Category", "Qty", "Wt/Bale", "Total Wt"];
+  const header = ws.addRow(headers);
+  header.height = 25;
+  header.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: white }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+    cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  });
+  let totalQty = 0, totalWeight = 0, totalGoodsCents = 0;
+  for (const [index, line] of groupedLines(data.lines).entries()) {
+    totalQty += line.qty;
+    totalWeight += line.weight;
+    totalGoodsCents += line.total;
+    const row = ws.addRow(includeCosts
+      ? [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight, line.price, line.total / 100]
+      : [index + 1, safe(line.article), safe(line.product), "", line.qty, line.qty ? line.weight / line.qty : 0, line.weight]);
+    row.height = 20;
+    row.eachCell((cell) => {
+      cell.font = { size: 10 };
+      cell.alignment = { vertical: "middle", wrapText: true };
+      cell.border = { bottom: { style: "thin", color: { argb: "FFDDDDDD" } } };
+      if (index % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: light } };
+    });
+    row.getCell(5).numFmt = excelNumberFormat("count");
+    row.getCell(6).numFmt = excelNumberFormat("weight");
+    row.getCell(7).numFmt = excelNumberFormat("weight");
+    if (includeCosts) {
+      row.getCell(8).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      row.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+    }
+  }
+  const totalValues: Array<string | number> = includeCosts
+    ? ["", "", "TOTALS", "", totalQty, "", totalWeight, "", totalGoodsCents / 100]
+    : ["", "", "TOTALS", "", totalQty, "", totalWeight];
+  const totalRow = ws.addRow(totalValues);
+  totalRow.height = 23;
+  totalRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: white } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+  });
+  totalRow.getCell(5).numFmt = excelNumberFormat("count");
+  totalRow.getCell(7).numFmt = excelNumberFormat("weight");
+  if (includeCosts) totalRow.getCell(9).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+
+  if (includeCosts) {
+    ws.addRow([]);
+    const chargeRows = data.charges.map((charge) => ({
+      name: String(charge.name ?? "Charge"),
+      kind: String(charge.kind ?? ""),
+      amount: Number(charge.amount ?? 0),
+    }));
+    const rows: Array<[string, number]> = [
+      ["Goods Subtotal", Number(h.goods)],
+      ...chargeRows.map((charge) => [charge.name + (charge.kind === "DISCOUNT" ? " (Discount)" : ""), charge.amount * (charge.kind === "DISCOUNT" ? -1 : 1)] as [string, number]),
+      ["Billable Charges", Number(h.billable)],
+      ["Discounts", -Number(h.discounts)],
+      ["Grand Total / Customer Receivable (USD)", Number(h.total)],
+    ];
+    const labelCol = count - 1, amountCol = count;
+    const summaryHead = ws.addRow(Array(count).fill(""));
+    summaryHead.getCell(labelCol).value = "Name";
+    summaryHead.getCell(amountCol).value = "Amount";
+    for (const col of [labelCol, amountCol]) {
+      summaryHead.getCell(col).font = { bold: true, color: { argb: white } };
+      summaryHead.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+    }
+    rows.forEach(([label, amount], index) => {
+      const row = ws.addRow(Array(count).fill(""));
+      row.getCell(labelCol).value = label;
+      row.getCell(amountCol).value = amount;
+      row.getCell(amountCol).numFmt = excelNumberFormat("money", { currencyCode: "USD", negativeStyle: "parentheses" });
+      if (index === rows.length - 1) {
+        for (const col of [labelCol, amountCol]) {
+          row.getCell(col).font = { bold: true, color: { argb: white } };
+          row.getCell(col).fill = { type: "pattern", pattern: "solid", fgColor: { argb: blue } };
+        }
+      }
+    });
+  }
+  ws.views = [{ state: "frozen", ySplit: header.number }];
+  ws.autoFilter = { from: { row: header.number, column: 1 }, to: { row: Math.max(header.number, ws.rowCount), column: count } };
+  ws.pageSetup = {
+    paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+    margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+  };
   return wb;
 }
