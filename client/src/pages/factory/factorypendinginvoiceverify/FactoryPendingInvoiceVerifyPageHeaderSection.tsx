@@ -72,7 +72,7 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: ({ signal }) => apiGet<OrderDispatchList>(dispatchListPath, { cache: "no-store", signal }),
+    queryFn: ({ signal }): Promise<OrderDispatchList> => apiGet(dispatchListPath, { cache: "no-store", signal }),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });
