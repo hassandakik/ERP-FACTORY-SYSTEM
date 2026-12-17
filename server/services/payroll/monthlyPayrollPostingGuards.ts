@@ -61,7 +61,7 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
     const heldEmployee = heldByEmployee.get(employee.id);
     const skippedEmployee = skippedByEmployee.get(employee.id);
     const snapshot = row ?? heldEmployee ?? skippedEmployee;
-    if (!snapshot || employee.code !== snapshot.employeeCode || employee.joinDate !== (row?.joinDate ?? employee.joinDate)) {
+    if (!snapshot || employee.code !== snapshot.employeeCode || employee.joinDate !== snapshot.joinDate) {
       throw new Error("Employee eligibility changed after payroll calculation; no payroll was posted.");
     }
     if (row?.salaryCurrency === "ZMW") {
