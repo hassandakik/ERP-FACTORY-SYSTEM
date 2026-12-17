@@ -13,6 +13,7 @@ import { prepareBrowserWrite, verifiedBrowserActor } from "@/lib/offline/browser
 import { getOfflineReadGrant, isVerifiedOfflineReadVaultUnlocked } from "@/lib/offline/offlineReadCache";
 import { isSameOfflineReadActor, isUnlockableVaultGrant } from "@/lib/offline/offlineReadScopeChecks";
 import { queryClient } from "@/lib/queryClient";
+import { offlineError } from "@/lib/offline/offlineError";
 
 type Fields = Record<string, unknown>;
 type Props = {
@@ -67,7 +68,7 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
     const check = () => {
       const user = queryClient.getQueryData([API.auth.me.path]);
       if (!active || document.hidden || !isSameOfflineReadActor(verifiedBrowserActor(user), owner) ||
-          !isVerifiedOfflineReadVaultUnlocked(owner)) throw new Error("OFFLINE_SCOPE_MISMATCH");
+          !isVerifiedOfflineReadVaultUnlocked(owner)) throw offlineError("OFFLINE_SCOPE_MISMATCH");
       guard?.();
     };
     const verify = () => {

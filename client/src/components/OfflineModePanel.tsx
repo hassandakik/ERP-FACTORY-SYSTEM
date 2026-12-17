@@ -35,6 +35,7 @@ import { verificationVersion, unlockedVault } from "@/lib/offline/saveVerifiedOf
 import { OfflineModePanelView } from "./OfflineModePanelView";
 import { API } from "@/lib/api/endpoints";
 import { confirmAction } from "@/components/ConfirmHost";
+import { offlineError } from "@/lib/offline/offlineError";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -169,10 +170,10 @@ export function OfflineModePanel() {
     const vault = unlockedVault;
     const valid = () => generation === verificationVersion && vault === unlockedVault &&
       isSameOfflineReadActor(currentActor(), actor) && isVerifiedOfflineReadVaultUnlocked(actor);
-    if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+    if (!valid()) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
     if (!(await confirmAction({ title: browserText("export") }))) return;
     const rows = await exportUnsyncedBrowserOperations(actor);
-    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
+    if (!valid()) throw offlineError("OFFLINE_SCOPE_MISMATCH");
     for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
       type: "application/json",

@@ -4,6 +4,7 @@ import { pageReadContext, readPageResponse, savePageResponsesAtomically, type At
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 type StockItemPage = { page: number; pageSize: number; total: number; totalPages: number; revision: string; data: unknown[] };
 
@@ -19,9 +20,9 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
   const selection = loadOfflinePreparationSelections(actor)?.stockItems;
   if (!selection?.enabled) return { state: "skipped" as const, pages: 0 };
   const transport = getOfflineBackgroundTransport();
-  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  if (!transport) throw offlineError("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
   const company = captureCompanyReadSnapshot();
-  if (company.companyId !== actor.companyId) throw new Error("OFFLINE_PREP_SCOPE_CHANGED");
+  if (company.companyId !== actor.companyId) throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
   const query = new URLSearchParams({ profile: "offline-pages", pageSize: String(selection.pageSize) });
   if (selection.search) query.set("search", selection.search);
   if (selection.active !== "all") query.set("active", selection.active);
@@ -30,7 +31,7 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
     credentials: "include", cache: "no-store", redirect: "error", signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
-  if (!response.ok) throw new Error(`OFFLINE_STOCK_ITEMS_PREP_HTTP_${response.status}`);
+  if (!response.ok) throw offlineError(`OFFLINE_STOCK_ITEMS_PREP_HTTP_${response.status}`);
   const value = (await response.json()) as Record<string, unknown>;
   const pages = value.pages as StockItemPage[];
   if (
@@ -40,11 +41,11 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
     pages.some((item, index) => item.page !== index + 1 || item.pageSize !== selection.pageSize ||
       item.revision !== value.revision || item.totalPages !== Math.max(1, Math.ceil(item.total / item.pageSize)) ||
       item.totalPages !== pages.length || !Array.isArray(item.data))
-  ) throw new Error("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
+  ) throw offlineError("OFFLINE_STOCK_ITEMS_CAPTURE_INVALID");
   const publication: AtomicPageResponse[] = [];
   for (const page of pages) {
     const context = pageReadContext(normalUrl(selection, page.page), { signal }, company, "/stock");
-    if (!context) throw new Error("OFFLINE_STOCK_ITEMS_SCOPE_INVALID");
+    if (!context) throw offlineError("OFFLINE_STOCK_ITEMS_SCOPE_INVALID");
     publication.push({ context, response: new Response(JSON.stringify(page), {
       status: 200,
       headers: {
@@ -54,7 +55,7 @@ export async function prepareSelectedStockItemPages(actor: OfflineReadActor, sig
       },
     }) });
   }
-  if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
+  if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_STOCK_ITEMS_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 

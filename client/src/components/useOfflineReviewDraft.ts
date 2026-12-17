@@ -6,6 +6,7 @@ import { saveBrowserReviewDraft, openBrowserReviewDraft, discardBrowserReviewDra
   type ReviewDraftRef } from "@/lib/offline/browserReviewDrafts";
 import type { ReviewDraftControls } from "./OfflineReviewDraftControls";
 import { confirmAction } from "@/components/ConfirmHost";
+import { offlineError } from "@/lib/offline/offlineError";
 
 type Toast = (value: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
 
@@ -30,7 +31,7 @@ export function useOfflineReviewDraft<T>(options: {
     const scope = captureCompanyReadSnapshot();
     const guard = () => {
       assertCompanyReadSnapshot(scope);
-      if (identity.current !== key || !active.current) throw new Error("OFFLINE_SCOPE_MISMATCH");
+      if (identity.current !== key || !active.current) throw offlineError("OFFLINE_SCOPE_MISMATCH");
     };
     inFlight.current = true; setBusy(true);
     void work(guard).catch((error: unknown) => {

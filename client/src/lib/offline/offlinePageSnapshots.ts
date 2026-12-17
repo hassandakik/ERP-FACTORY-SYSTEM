@@ -16,6 +16,7 @@ import {
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from "./secureSnapshotVault";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 const PREFIX = "page:v1:";
 const MAX_BODY = 2 * 1024 * 1024;
@@ -292,7 +293,7 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
         count--;
         bytes -= candidate.body.length * 2;
       }
-      if (count > MAX_ENTRIES || bytes > MAX_ENCRYPTED_BYTES) throw new Error("OFFLINE_PAGE_GENERATION_EXCEEDS_BUDGET");
+      if (count > MAX_ENTRIES || bytes > MAX_ENCRYPTED_BYTES) throw offlineError("OFFLINE_PAGE_GENERATION_EXCEEDS_BUDGET");
       await db.offlineReadSnapshots.bulkDelete(remove);
       await db.offlineReadSnapshots.bulkPut(rowsToPublish);
       saved = true;

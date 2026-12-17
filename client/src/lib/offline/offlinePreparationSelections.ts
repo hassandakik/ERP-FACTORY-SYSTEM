@@ -1,6 +1,7 @@
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import type { OfflineReadRecipe } from "./offlineBackgroundCatalog";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 const BASIS = "offline-preparation-selections-v1" as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -256,7 +257,7 @@ export function saveOfflinePreparationSelections(
   singleCapture: OfflinePreparationSelections["singleCapture"] = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null, netProfitStartDate: null as string | null, netProfitEndDate: null as string | null, supplierProfit: null as OfflinePreparationSelections["singleCapture"]["supplierProfit"], salesComparison: null as OfflinePreparationSelections["singleCapture"]["salesComparison"], salesSummary: null as OfflinePreparationSelections["singleCapture"]["salesSummary"], openingStockLocationIds: null as number[] | null, transferHistory: null as OfflinePreparationSelections["singleCapture"]["transferHistory"], stockInSales: null as OfflinePreparationSelections["singleCapture"]["stockInSales"], itemMarket: null as OfflinePreparationSelections["singleCapture"]["itemMarket"], stockQueryPage: null as OfflinePreparationSelections["singleCapture"]["stockQueryPage"], offloadSearch: null as string | null, locationStockMovements: null as OfflinePreparationSelections["singleCapture"]["locationStockMovements"], ledgerMonthly: null as OfflinePreparationSelections["singleCapture"]["ledgerMonthly"], ledgerPeriod: null as OfflinePreparationSelections["singleCapture"]["ledgerPeriod"], posDaybook: null as OfflinePreparationSelections["singleCapture"]["posDaybook"] }
 ): OfflinePreparationSelections {
   const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail, singleCapture });
-  if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");
+  if (!value) throw offlineError("OFFLINE_PREPARATION_SELECTION_INVALID");
   localStorage.setItem(key(actor), JSON.stringify(value));
   return value;
 }

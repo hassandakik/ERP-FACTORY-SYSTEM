@@ -4,6 +4,7 @@ import { pageReadContext, readPageResponse, savePageResponsesAtomically, type At
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 type DaybookPage = {
   page: number;
@@ -33,9 +34,9 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
   const selection = loadOfflinePreparationSelections(actor)?.daybook;
   if (!selection?.enabled) return { state: "skipped" as const, pages: 0 };
   const transport = getOfflineBackgroundTransport();
-  if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
+  if (!transport) throw offlineError("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
   const company = captureCompanyReadSnapshot();
-  if (company.companyId !== actor.companyId) throw new Error("OFFLINE_PREP_SCOPE_CHANGED");
+  if (company.companyId !== actor.companyId) throw offlineError("OFFLINE_PREP_SCOPE_CHANGED");
   const query = new URLSearchParams({
     profile: "offline-pages",
     pageSize: String(selection.pageSize),
@@ -53,7 +54,7 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
     signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
-  if (!response.ok) throw new Error(`OFFLINE_DAYBOOK_PREP_HTTP_${response.status}`);
+  if (!response.ok) throw offlineError(`OFFLINE_DAYBOOK_PREP_HTTP_${response.status}`);
   const value = (await response.json()) as Record<string, unknown>;
   const pages = value.pages as DaybookPage[];
   if (
@@ -73,12 +74,12 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
         !Array.isArray(page.items)
     )
   )
-    throw new Error("OFFLINE_DAYBOOK_CAPTURE_INVALID");
+    throw offlineError("OFFLINE_DAYBOOK_CAPTURE_INVALID");
   const publication: AtomicPageResponse[] = [];
   for (const page of pages) {
     const url = normalUrl(selection, page.page);
     const context = pageReadContext(url, { signal }, company, "/daybook");
-    if (!context) throw new Error("OFFLINE_DAYBOOK_SCOPE_INVALID");
+    if (!context) throw offlineError("OFFLINE_DAYBOOK_SCOPE_INVALID");
     publication.push({ context, response: new Response(JSON.stringify(page), {
         status: 200,
         headers: {
@@ -88,7 +89,7 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
         },
       }) });
   }
-  if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_DAYBOOK_GENERATION_NOT_PUBLISHED");
+  if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_DAYBOOK_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 

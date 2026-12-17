@@ -13,6 +13,7 @@ import { readPreparedDaybookSelection } from "@/lib/offline/prepareSelectedDaybo
 import { readPreparedStockItemSelection } from "@/lib/offline/prepareSelectedStockItemPages";
 import { readPreparedSalesDetailSelection } from "@/lib/offline/prepareSelectedSalesDetailPages";
 import { readPreparedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
+import { offlineError } from "@/lib/offline/offlineError";
 
 const initial = (): DaybookPreparationSelection => ({
   enabled: false,
@@ -91,7 +92,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         if (!input.trim()) return [];
         const ids = input.split(",").map((value) => Number(value.trim()));
         if (ids.some((value) => !Number.isSafeInteger(value) || value <= 0) || new Set(ids).size !== ids.length)
-          throw new Error("OFFLINE_PREPARATION_IDS_INVALID");
+          throw offlineError("OFFLINE_PREPARATION_IDS_INVALID");
         return ids;
       };
       saveOfflinePreparationSelections(actor, scope, {

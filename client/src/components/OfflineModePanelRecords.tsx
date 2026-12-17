@@ -20,6 +20,7 @@ import { OfflineTransactionDetails } from "./OfflineTransactionDetails";
 import { statusPillClass } from "@/lib/statusColors";
 import { confirmAction } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
+import { offlineError } from "@/lib/offline/offlineError";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
   "saved-locally": "offlineMode.savedLocally",
@@ -90,7 +91,7 @@ function OfflineRecordActions({
       tone: action === "discard" ? "destructive" : "default",
     });
   const run = (task: () => Promise<unknown>) => void act(async () => {
-    if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+    if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
     await task();
   });
   const runConfirmed = (action: "approve" | "discard", task: () => Promise<unknown>) =>

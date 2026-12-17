@@ -28,6 +28,7 @@ import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
 import { buildPacks } from "../offlinePrepBuildPacks";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 import { API_PATH_PREFIX, OFFLINE_API } from "@/lib/api/offlineEndpoints";
+import { offlineError } from "./offlineError";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -38,7 +39,7 @@ export type CoreRefreshResult = "fresh" | "updated" | "deferred" | "revoked";
 
 async function boundedJsonResponse(response: Response, limit: number): Promise<{ response: Response; bytes: number }> {
   const reader = response.body?.getReader();
-  if (!reader || limit <= 0) throw new Error("OFFLINE_REFRESH_BODY_UNAVAILABLE");
+  if (!reader || limit <= 0) throw offlineError("OFFLINE_REFRESH_BODY_UNAVAILABLE");
   let size = 0;
   const decoder = new TextDecoder();
   let text = "";
@@ -49,7 +50,7 @@ async function boundedJsonResponse(response: Response, limit: number): Promise<{
       size += value.byteLength;
       if (size > limit) {
         void reader.cancel().catch(() => undefined);
-        throw new Error("OFFLINE_REFRESH_BUDGET");
+        throw offlineError("OFFLINE_REFRESH_BUDGET");
       }
       text += decoder.decode(value, { stream: true });
     }
@@ -124,7 +125,7 @@ export async function refreshPreparedCore(
     const expected = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
     const fetchCore: typeof fetch = async (input, init) => {
       if (typeof input !== "string" || !input.startsWith(API_PATH_PREFIX) || !current() || ++requests > MAX_REQUESTS) {
-        throw new Error("OFFLINE_REFRESH_REQUEST_LIMIT");
+        throw offlineError("OFFLINE_REFRESH_REQUEST_LIMIT");
       }
       const response = await transport(input, {
         ...init,
@@ -144,7 +145,7 @@ export async function refreshPreparedCore(
         !response.headers.get("content-type")?.toLowerCase().includes("application/json")
       ) {
         void response.body?.cancel().catch(() => undefined);
-        throw new Error("OFFLINE_REFRESH_SCOPE_OR_NETWORK");
+        throw offlineError("OFFLINE_REFRESH_SCOPE_OR_NETWORK");
       }
       const bounded = await boundedJsonResponse(response, Math.min(MAX_RESPONSE_BYTES, MAX_RUN_BYTES - totalBytes));
       totalBytes += bounded.bytes;
@@ -213,11 +214,11 @@ export async function refreshPreparedCore(
         latest?.vaultSalt !== grant.vaultSalt ||
         latest?.expiresAt !== grant.expiresAt
       ) {
-        throw new Error("OFFLINE_REFRESH_GENERATION_CHANGED");
+        throw offlineError("OFFLINE_REFRESH_GENERATION_CHANGED");
       }
       await db.offlineReadSnapshots.bulkPut(rows);
       await db.offlineReadGrants.put(next);
-      if (!current()) throw new Error("OFFLINE_REFRESH_SCOPE_CHANGED");
+      if (!current()) throw offlineError("OFFLINE_REFRESH_SCOPE_CHANGED");
     });
     if (!current()) return "deferred";
     await issueColdStartTicket();
