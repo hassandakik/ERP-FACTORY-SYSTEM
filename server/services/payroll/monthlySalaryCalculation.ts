@@ -154,7 +154,7 @@ export function calculateMonthlySalaryRows(input: {
   for (const employee of employeeRows) {
     if (employee.companyId !== companyId || !employee.active || employee.deletedAt) continue;
     if (employee.joinDate > payrollDate) continue;
-    if (employee.joinDate >= payrollStart && employee.joinDate <= payrollDate) {
+    if (employee.joinDate > payrollStart && employee.joinDate <= payrollDate) {
       held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
       continue;
     }
