@@ -150,7 +150,8 @@ type NetPositionBody = {
 type ResponseHarness = {
   statusCode: number;
   body?: NetPositionBody;
-  headers: Record<string, string>;
+  /** Response headers the route set, by lower-case name (optional so an Express Response stays comparable). */
+  headers?: Record<string, string>;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
   setHeader: (name: string, value: string) => ResponseHarness;
@@ -176,7 +177,7 @@ function resHarness() {
     body: undefined,
     headers: {},
     setHeader: vi.fn((name: string, value: string) => {
-      res.headers[name.toLowerCase()] = value;
+      res.headers = { ...res.headers, [name.toLowerCase()]: value };
       return res;
     }),
     status: vi.fn((code: number) => {
@@ -308,7 +309,7 @@ describe("Phase 33D employee/factory net position", () => {
     await invoke("GET /api/factory/net-position", req(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(res.headers["cache-control"]).toBe("private, no-store");
+    expect(res.headers?.["cache-control"]).toBe("private, no-store");
     expect(res.body).toMatchObject({
       asOf: "2026-09-17",
       forUsTotal: 0,

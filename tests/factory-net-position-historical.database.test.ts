@@ -56,7 +56,8 @@ const handlers = new Map([...routeChains(app)].map(([key, chain]) => [key.replac
 interface CallResponse {
   statusCode: number;
   body?: unknown;
-  headers: Record<string, string>;
+  /** Response headers the route set, by lower-case name (optional so an Express Response stays comparable). */
+  headers?: Record<string, string>;
   status(code: number): CallResponse;
   json(body: unknown): CallResponse;
   setHeader(name: string, value: string): CallResponse;
@@ -71,7 +72,7 @@ async function call<TBody = unknown>(path: string, companyId: number, query: Rec
       return res;
     },
     setHeader(name: string, value: string) {
-      res.headers[name.toLowerCase()] = value;
+      res.headers = { ...res.headers, [name.toLowerCase()]: value };
       return res;
     },
     json(body: unknown) {
