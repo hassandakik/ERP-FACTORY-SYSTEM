@@ -1,4 +1,5 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
+import { browserReason, browserText } from "./offline/browserTransactionMessages";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
 import { MutationCache } from "@tanstack/react-query";
@@ -238,11 +239,19 @@ export const globalMutationCache = new MutationCache({
     }
     if (error?.name === "OfflineQueued") {
       error._handledGlobally = true;
-      const label = error.description ? `${error.description} saved` : "Action saved";
+      const queued = error as ClientErrorLike & { duplicate?: boolean; queueState?: string };
+      const status = queued.queueState === "synced" ? "saved" :
+        ["needs_review", "conflict", "rejected"].includes(queued.queueState ?? "") ? "failed" : "pending";
       toast({
-        title: "Saved offline",
-        description: `${label} — will sync automatically when connected`,
+        title: browserText(queued.duplicate ? "duplicate" : "queued"),
+        description: [queued.description, browserText(status)].filter(Boolean).join(" · "),
       });
+      return;
+    }
+    const reason = browserReason(error?.message);
+    if (reason) {
+      error._handledGlobally = true;
+      toast({ title: browserText("refused"), description: reason, variant: "destructive" });
     }
   },
 });

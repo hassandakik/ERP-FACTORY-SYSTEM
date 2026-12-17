@@ -1,8 +1,8 @@
 import { defined } from "@shared/defined";
 import type { PropsWithChildren } from "react";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act,cleanup,renderHook,waitFor } from "@testing-library/react";
+import { focusManager,QueryClient,QueryClientProvider } from "@tanstack/react-query";
+import { afterEach,beforeEach,expect,it,vi } from "vitest";
 import { useFactoryNetPositionReport } from "@/pages/factory/factorynetposition/useFactoryNetPositionReport";
 import { useFactoryNetPositionDetailsState } from "@/pages/factory/factorynetposition/useFactoryNetPositionDetailsState";
 import { useCustomNetPositionData } from "@/pages/factory/factorynetposition/components/useCustomNetPositionData";
@@ -130,9 +130,10 @@ it("cancels obsolete date reads and keeps failed historical data separate from t
   await waitFor(() => expect(page.result.current.data?.netPosition).toBe(9));
   selection.mode = "selling";
   page.rerender();
-  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(5));
-  expect(fetcher.mock.calls[4][0]).toBe(endpoint + "?valuationMode=selling");
-  expect(client.getQueryData([endpoint, 7, "company-today", "cost"])).toEqual({ netPosition: 7 });
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher.mock.calls.every(([url]) => url.includes("valuationMode=selling"))).toBe(true);
+  expect(client.getQueryData([endpoint, 7, "company-today", "cost"])).toBeUndefined();
+  expect(client.getQueryData([endpoint, 7, "company-today", "selling"])).toEqual({ netPosition: 7 });
 });
 
 it("shares one delayed retry across both views when the report is already running", async () => {

@@ -206,6 +206,51 @@ describe("ERP Daybook pagination route", () => {
     expect(harness.poolQuery).not.toHaveBeenCalled();
   });
 
+  it("returns every bounded offline page from one atomic query and minimizes stored rows", async () => {
+    harness.poolQuery.mockResolvedValueOnce({
+      rows: [{
+        total: 2,
+        summary: { total: 1, active: 1, optional: 0, totalAmount: "12.50" },
+        items: [
+          { _type: "voucher", data: { id: 7, voucherNumber: "R-7", voucherDate: "2026-12-11", voucherType: "Receipt", description: "Safe", optional: false, totalAmount: "12.50", currency: "USD", locationName: "Main", createdBy: "secret-user" } },
+          { _type: "offload", data: { id: 8, containerNumber: "C-8", offloadedAt: "2026-12-11T10:00:00Z", locationName: "Main", suspended: false, supplierPhone: "secret" } },
+        ],
+      }],
+    });
+    const req = { session: { currentCompanyId: 4, currentRole: "Admin" }, user: { id: "user-7" }, query: {
+      profile: "offline-pages", pageSize: "100", startDate: "2026-12-11", endDate: "2026-12-11",
+      sort: "desc", sortOrder: "desc", hideHistoricalOtw: "1",
+    } };
+    const res = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    res.status.mockReturnValue(res);
+    await harness.handlers.get("/api/daybook")!(req, res);
+    const payload = res.json.mock.calls[0][0];
+    expect(payload).toMatchObject({ basisVersion: "offline-daybook-pages-v1", companyId: 4, complete: true });
+    expect(payload.revision).toMatch(/^[a-f0-9]{64}$/);
+    expect(payload.pages).toHaveLength(1);
+    expect(payload.pages[0]).toMatchObject({ page: 1, limit: 100, total: 2, totalPages: 1, revision: payload.revision });
+    expect(payload.pages[0].items[0].data).not.toHaveProperty("createdBy");
+    expect(payload.pages[0].items[1].data).not.toHaveProperty("supplierPhone");
+    expect(String(harness.poolQuery.mock.calls[0][0])).toContain("bounded_rows AS");
+    expect(harness.poolQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses oversized and unsupported offline Daybook captures", async () => {
+    harness.poolQuery.mockResolvedValueOnce({ rows: [{ total: 5001, summary: {}, items: [] }] });
+    const base = { session: { currentCompanyId: 4, currentRole: "Admin" }, user: { id: "user-7" } };
+    const oversized = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    oversized.status.mockReturnValue(oversized);
+    await harness.handlers.get("/api/daybook")!({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc" } }, oversized);
+    expect(oversized.status).toHaveBeenCalledWith(413);
+
+    harness.poolQuery.mockClear();
+    const unsupported = { status: vi.fn(), json: vi.fn(), setHeader: vi.fn() };
+    unsupported.status.mockReturnValue(unsupported);
+    await harness.handlers.get("/api/daybook")!({ ...base, query: { profile: "offline-pages", pageSize: "100", startDate: "2026-12-01", endDate: "2026-12-11", sort: "desc", sortOrder: "desc", search: "not-approved" } }, unsupported);
+    expect(unsupported.status).toHaveBeenCalledWith(400);
+    expect(harness.poolQuery).not.toHaveBeenCalled();
+  });
+
   it("applies mixed voucher/offload column rules before counting and paging", async () => {
     const req = {
       session: { currentCompanyId: 4, currentRole: "Admin" },
@@ -229,7 +274,7 @@ describe("ERP Daybook pagination route", () => {
     res.status.mockReturnValue(res);
     await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE");
     expect(sql).toContain("payload->>'voucherType'");
     expect(sql).toContain("payload->>'containerNumber'");
     expect(sql).toContain("::numeric >=");
@@ -238,6 +283,10 @@ describe("ERP Daybook pagination route", () => {
     expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     // Admin without a cost-center filter: linked destination offloads are in the
     // combined rows, so the column rules and paging apply to them too.
+    expect(sql).toContain("'receiptJournalId', r.receipt_voucher_id");
+    expect(sql).toContain("receipt_journal.payload->>'receiptJournalId'");
+    expect(sql).toContain("receipt_journal.payload->>'companyId' = candidate.payload->>'companyId'");
+    expect(sql).toContain("FROM combined WHERE row_type = 'voucher'");
     expect(sql).toContain("UNION ALL SELECT * FROM linked_offload_rows");
     expect(values).toEqual(expect.arrayContaining([["Receipt", "Offload"], "depot", "10.25", 100, 200]));
   });
@@ -284,7 +333,7 @@ describe("ERP Daybook pagination route", () => {
     await defined(harness.handlers.get("/api/daybook"), "/api/daybook handler")(req, res);
     const [sql, values] = harness.poolQuery.mock.calls[0];
     expect(sql).toContain("distinct_values AS");
-    expect(sql).toContain("filtered AS (SELECT * FROM combined WHERE TRUE)");
+    expect(sql).toContain("filtered AS (SELECT * FROM display_rows WHERE TRUE)");
     expect(values).not.toContainEqual(["Receipt"]);
     expect(res.json).toHaveBeenCalledWith({ values: ["Offload", "Receipt", null], nextOffset: null });
   });

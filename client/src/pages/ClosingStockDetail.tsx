@@ -82,27 +82,7 @@ export default function ClosingStockDetail() {
 
   return (
     <div className="space-y-6 sm:p-6">
-      <PageHeader
-        title={groupName}
-        icon={<Package className="h-5 w-5" />}
-        onBack={handleBack}
-        meta={<span>Closing Stock Items - {selectedCompany?.name}</span>}
-      >
-        <RowsExportMenu
-          title={`Closing Stock ${groupName}`}
-          sheetName="Closing Stock"
-          rows={data?.items ?? []}
-          columns={[
-            { header: "Code", value: (item) => item.code },
-            { header: "Item Name", value: (item) => item.name },
-            { header: "Quantity (BL)", value: (item) => item.closing.quantity || null, type: "number" },
-            { header: "Rate", value: (item) => item.closing.rate, type: "number" },
-            { header: "Value", value: (item) => item.closing.value, type: "number" },
-          ]}
-          footer={data?.totals ? ["Total", null, data.totals.quantity, data.totals.rate, data.totals.value] : undefined}
-          resource="erp.inventory"
-        />
-      </PageHeader>
+      {renderPageHeader(groupName, handleBack, selectedCompany, data)}
 
       {allItems.length > 0 && (
         <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
@@ -159,18 +139,7 @@ export default function ClosingStockDetail() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <div className="bg-primary text-primary-foreground min-w-[420px]">
-              <div className="grid grid-cols-5 p-3 font-semibold text-sm">
-                <div className="col-span-2">Item Name</div>
-                <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
-              </div>
-              <div className="grid grid-cols-5 px-3 pb-2 text-xs">
-                <div className="col-span-2"></div>
-                <div className="text-end">Quantity</div>
-                <div className="text-end">Rate</div>
-                <div className="text-end">Value</div>
-              </div>
-            </div>
+            {renderClosingStockDetailDiv()}
 
             <div className="divide-y min-w-[420px]">
               {isLoading ? (
@@ -215,6 +184,54 @@ export default function ClosingStockDetail() {
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function renderPageHeader(
+  groupName: string,
+  handleBack: () => void,
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  data: ClosingStockDetailData | undefined
+) {
+  return (
+    <PageHeader
+      title={groupName}
+      icon={<Package className="h-5 w-5" />}
+      onBack={handleBack}
+      meta={<span>Closing Stock Items - {selectedCompany?.name}</span>}
+    >
+      <RowsExportMenu
+        title={`Closing Stock ${groupName}`}
+        sheetName="Closing Stock"
+        rows={data?.items ?? []}
+        columns={[
+          { header: "Code", value: (item) => item.code },
+          { header: "Item Name", value: (item) => item.name },
+          { header: "Quantity (BL)", value: (item) => item.closing.quantity || null, type: "number" },
+          { header: "Rate", value: (item) => item.closing.rate, type: "number" },
+          { header: "Value", value: (item) => item.closing.value, type: "number" },
+        ]}
+        footer={data?.totals ? ["Total", null, data.totals.quantity, data.totals.rate, data.totals.value] : undefined}
+        resource="erp.inventory"
+      />
+    </PageHeader>
+  );
+}
+
+function renderClosingStockDetailDiv() {
+  return (
+    <div className="bg-primary text-primary-foreground min-w-[420px]">
+      <div className="grid grid-cols-5 p-3 font-semibold text-sm">
+        <div className="col-span-2">Item Name</div>
+        <div className="col-span-3 text-center border-s border-primary-foreground/30">Closing Balance</div>
+      </div>
+      <div className="grid grid-cols-5 px-3 pb-2 text-xs">
+        <div className="col-span-2"></div>
+        <div className="text-end">Quantity</div>
+        <div className="text-end">Rate</div>
+        <div className="text-end">Value</div>
+      </div>
     </div>
   );
 }

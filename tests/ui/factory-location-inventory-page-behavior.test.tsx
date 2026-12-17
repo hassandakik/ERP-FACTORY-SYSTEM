@@ -1,6 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent,render,screen } from "@testing-library/react";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 type Kids = { children?: React.ReactNode };
 interface MutationConfigStub {
@@ -225,7 +225,7 @@ describe("factory location inventory page behavior", () => {
     expect(kgCard).toHaveTextContent(/Total KG\s*650/);
     expect(kgCard).toHaveTextContent(/Regular KG\s*650/);
     expect(screen.getByTestId("stat-categories")).toHaveTextContent("2");
-    expect(screen.getByTestId("stat-cost-value")).toHaveTextContent("$100.00");
+    expect(screen.queryByTestId("stat-cost-value")).not.toBeInTheDocument();
     expect(screen.getByTestId("stat-sell-value")).toHaveTextContent("$156.00");
     expect(screen.getByTestId("row-product-7")).toHaveTextContent("Shirts");
     expect(screen.getByTestId("row-product-8")).toHaveTextContent("Pants");

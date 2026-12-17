@@ -4,23 +4,18 @@ import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { validateRequest } from "../../../../lib/validateRequest";
-import {
-  applyProformaPricesInput,
-  repairPerKgPricesInput,
-  repriceArticleInput,
-} from "./registerOrderPricingRoutesSchemas";
+import { applyProformaPricesInput, repairPerKgPricesInput } from "./registerOrderPricingRoutesSchemas";
 import { recalculateOrderTotals } from "../../helpers/_helpers";
 import { customerOrderBales, customerOrders, customerProformaLines, customerProformas } from "@shared/schema";
 import { and, eq, sql, isNull } from "drizzle-orm";
 import { loadProformaPriceDefaults } from "../../customer-proformas/proformaPriceDefaults";
 import { normalizeFactoryPriceCode } from "@shared/factoryPriceFallback";
 import { resultRows } from "../../../../lib/queryResult";
-import { moneyString, parseMoneyInput, toMoney } from "../../../../lib/money";
+import { moneyString, toMoney } from "../../../../lib/money";
 import { lockCustomerOrderTx } from "../shared/orderChargeLedger";
 import {
   PricingHttpError,
   changedPrice,
-  notCancelled,
   orderIdOf,
   orderWithDetails,
   pricingErrorResponse,
@@ -29,6 +24,7 @@ import {
 } from "./repriceOrderTx";
 import { apiError } from "@shared/i18n/serverMessages";
 import { defined } from "@shared/defined";
+import { loadRepriced, registerArticleRepricing } from "./registerArticleRepricing";
 
 export function registerOrderRepricingRoutes(app: Express) {
   // Apply a specific proforma's prices to all bales in an order (by articleCode match)
@@ -155,25 +151,7 @@ export function registerOrderRepricingRoutes(app: Express) {
           }
         }
 
-        const repriced = await db.transaction((tx) =>
-          repriceOrderTx(
-            tx,
-            companyId,
-            orderId,
-            notCancelled,
-            async (_order, orderBales) => {
-              const updates: PriceUpdate[] = [];
-              for (const bale of orderBales) {
-                const key = bale.articleCode?.toLowerCase().trim();
-                if (!key) continue;
-                const price = changedPrice(priceMap.get(key) || null, bale.priceUsed);
-                if (price) updates.push({ baleRowId: bale.id, price });
-              }
-              return updates;
-            },
-            "Order has no bales"
-          )
-        );
+        const repriced = await loadRepriced(companyId, orderId, priceMap);
 
         res.json(await orderWithDetails(orderId, repriced));
       } catch (error: unknown) {
@@ -182,47 +160,7 @@ export function registerOrderRepricingRoutes(app: Express) {
     }
   );
 
-  app.patch(
-    "/api/factory/customer-orders/:id/bales/reprice-article",
-    requireAuth,
-    validateRequest(repriceArticleInput),
-    async (req: Request, res: Response) => {
-      try {
-        const ids = orderIdOf(req, res);
-        if (!ids) return;
-        const { companyId, orderId } = ids;
-        const { articleCode, pricePerBale } = req.body;
-
-        if (!articleCode || pricePerBale === undefined || pricePerBale === null) {
-          return res.status(400).json({ message: "articleCode and pricePerBale are required" });
-        }
-
-        const price = parseMoneyInput(pricePerBale);
-        if (!price || price.lessThan(0)) {
-          return res.status(400).json({ message: "Invalid price value" });
-        }
-
-        const result = await db.transaction((tx) =>
-          repriceOrderTx(
-            tx,
-            companyId,
-            orderId,
-            notCancelled,
-            async (_order, bales) =>
-              bales
-                .filter((bale) => moneyString(price) !== moneyString(bale.priceUsed))
-                .map((bale) => ({ baleRowId: bale.id, price })),
-            "Order has no bales to reprice",
-            articleCode
-          )
-        );
-        const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
-        res.json({ ...updatedOrder, ...result });
-      } catch (error: unknown) {
-        pricingErrorResponse(res, error, "Error repricing article:");
-      }
-    }
-  );
+  registerArticleRepricing(app);
 
   app.post(
     "/api/factory/repair-perkg-prices",

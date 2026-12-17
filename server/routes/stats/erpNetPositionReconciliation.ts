@@ -1,3 +1,5 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { readLubumbashiBasis } from "../../services/stats/readLubumbashiBasis";
 import { readJnahPendingSupplierOpening } from "./jnahPendingSupplierOpening";
 import { stockMixingCtes } from "./stockMixingPeriod";
 import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
@@ -101,20 +103,7 @@ async function readAdvanceDeductionEffect(companyId: number, asOf: string) {
   return roundCents(String(advanceDeductions.rows[0]?.effect ?? 0));
 }
 
-/**
- * Read the current, posted sale and mixing evidence for the same company and
- * effective-date cutoff as Net Position. The inventory mirror journal is
- * intentionally excluded: it is the other side of the same stock movement.
- * Exact persisted movement values take priority; old document values are
- * explicitly marked as legacy. No stock or accounting mutation occurs here.
- */
-export async function readErpNetPositionReconciliation(
-  companyId: number,
-  asOf: string,
-  periodicInventory: boolean,
-  isLive: boolean,
-  expenseAccountIds: readonly number[] = []
-): Promise<ErpNetPositionReconciliation> {
+async function readSalesAndMixing(companyId: number, asOf: string) {
   const result = await db.execute(sql`
     WITH posted AS (
       SELECT id, voucher_type FROM vouchers
@@ -144,6 +133,24 @@ export async function readErpNetPositionReconciliation(
     | undefined;
   if (!row) throw new Error("ERP net position reconciliation source unavailable");
 
+  return row;
+}
+
+/**
+ * Read the current, posted sale and mixing evidence for the same company and
+ * effective-date cutoff as Net Position. The inventory mirror journal is
+ * intentionally excluded: it is the other side of the same stock movement.
+ * Exact persisted movement values take priority; old document values are
+ * explicitly marked as legacy. No stock or accounting mutation occurs here.
+ */
+export async function readErpNetPositionReconciliation(
+  companyId: number,
+  asOf: string,
+  periodicInventory: boolean,
+  isLive: boolean,
+  expenseAccountIds: readonly number[] = []
+): Promise<ErpNetPositionReconciliation> {
+  const row = await readSalesAndMixing(companyId, asOf);
   const linked = periodicInventory ? await readLinkedReceiptEvidence(companyId, asOf) : undefined;
   const linkedCharges = await readLinkedReceiptCharges(companyId, asOf, linked?.tradeIds ?? [], expenseAccountIds);
   const containerCostCorrectionEffect = periodicInventory
@@ -171,7 +178,7 @@ export async function readErpNetPositionReconciliation(
     isLive && periodicInventory ? await readJnahPendingSupplierOpening(companyId) : null;
   return {
     ...costBasis,
-    ...(companyId === 8 ? { kinshasaBasis: await readKinshasaBasis(companyId, asOf) } : {}),
+    ...(await readCompanyBasis(companyId, asOf, periodicInventory)),
     unpostedSupplierOpeningDifference,
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
@@ -243,4 +250,11 @@ async function readKinshasaBasis(companyId: number, asOf: string) {
     controls: roundCents(row.controls),
     imbalance: roundCents(row.imbalance),
   };
+}
+
+async function readCompanyBasis(companyId: number, asOf: string, periodicInventory: boolean) {
+  if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID && periodicInventory)
+    return { lubumbashiBasis: await readLubumbashiBasis(companyId, asOf) };
+  if (companyId === 8) return { kinshasaBasis: await readKinshasaBasis(companyId, asOf) };
+  return {};
 }

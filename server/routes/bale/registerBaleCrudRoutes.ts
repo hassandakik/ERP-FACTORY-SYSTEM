@@ -213,28 +213,7 @@ export function registerBaleCrudRoutes(app: Express) {
           return res.status(400).json({ message: "No rows provided" });
         }
 
-        const preview = await Promise.all(
-          rows.map(async (row) => {
-            const barcode = String(row.barcode || "").trim();
-            const newPrice = parseMoneyInput(String(row.price || ""))?.toNumber() ?? NaN;
-            if (!barcode) return { barcode, status: "invalid", currentPrice: null, newPrice: null };
-            if (isNaN(newPrice) || newPrice < 0)
-              return { barcode, status: "invalid_price", currentPrice: null, newPrice: null };
-            const bale = await storage.getBaleByBarcode(barcode, companyId);
-            if (!bale) return { barcode, status: "not_found", currentPrice: null, newPrice };
-            const currentPrice = bale.price ? toMoney(bale.price).toNumber() : null;
-            const noChange = currentPrice !== null && Math.abs(currentPrice - newPrice) < 0.001;
-            return {
-              id: bale.id,
-              barcode,
-              category: bale.category,
-              grade: bale.grade,
-              status: noChange ? "no_change" : "will_update",
-              currentPrice,
-              newPrice,
-            };
-          })
-        );
+        const preview = await loadPreview(rows, companyId);
 
         res.json({ preview });
       } catch (error: unknown) {
@@ -273,4 +252,29 @@ export function registerBaleCrudRoutes(app: Express) {
   });
 
   registerBaleProductRoutes(app);
+}
+
+async function loadPreview(rows: { barcode: string; price: string }[], companyId: number) {
+  return await Promise.all(
+    rows.map(async (row) => {
+      const barcode = String(row.barcode || "").trim();
+      const newPrice = parseMoneyInput(String(row.price || ""))?.toNumber() ?? NaN;
+      if (!barcode) return { barcode, status: "invalid", currentPrice: null, newPrice: null };
+      if (isNaN(newPrice) || newPrice < 0)
+        return { barcode, status: "invalid_price", currentPrice: null, newPrice: null };
+      const bale = await storage.getBaleByBarcode(barcode, companyId);
+      if (!bale) return { barcode, status: "not_found", currentPrice: null, newPrice };
+      const currentPrice = bale.price ? toMoney(bale.price).toNumber() : null;
+      const noChange = currentPrice !== null && Math.abs(currentPrice - newPrice) < 0.001;
+      return {
+        id: bale.id,
+        barcode,
+        category: bale.category,
+        grade: bale.grade,
+        status: noChange ? "no_change" : "will_update",
+        currentPrice,
+        newPrice,
+      };
+    })
+  );
 }

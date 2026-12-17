@@ -11,9 +11,9 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { DisplayRow, LocationVouchersData, RangeVouchersData, Transaction } from "./LocationVouchersTypes";
-import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import { applyLoadedColumnHeaders } from "@shared/loadedColumnHeaders";
 import { locationVoucherContract, locationVoucherKinds, locationVoucherValues } from "@shared/locationVoucherHeaders";
+import { getTransactionEditUrl } from "./getTransactionEditUrl";
 
 const useView = scopedHistoryViewState("location-vouchers");
 
@@ -185,22 +185,6 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
     };
   }, [filteredTransactions, allTransactions]);
 
-  const getTransactionEditUrl = (txn: Transaction): string | null => {
-    if (txn.isOpeningBalance) return null;
-    const vchType = (txn.vchType || "").toLowerCase();
-    if (vchType === "production" || vchType === "consumption")
-      return txn.voucherId
-        ? voucherEditPath({ id: txn.voucherId, voucherType: vchType === "production" ? "Production" : "Consumption" })
-        : null;
-    if (vchType === "pos") return txn.voucherId ? `/pos/edit/${txn.voucherId}` : null;
-    if (vchType === "stock transfer")
-      return txn.voucherId ? voucherEditPath({ id: txn.voucherId, voucherType: "Stock Transfer" }) : null;
-    if (vchType === "credit note" || vchType === "debit note")
-      return txn.voucherId ? `/vouchers?tab=creditnote&edit=${txn.voucherId}` : null;
-    if (vchType === "po offload") return txn.poId ? `/purchase-orders/${txn.poId}` : null;
-    return null;
-  };
-
   const handleParticularsClick = (txn: Transaction) => {
     const url = getTransactionEditUrl(txn);
     if (url) navigate(url);
@@ -260,8 +244,7 @@ export function useLocationVouchersState({ posUser }: { posUser?: unknown } = {}
   const getVchTypeBadge = (vchType: string) => {
     const t = (vchType || "").toLowerCase();
     if (t === "pos") return "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300";
-    if (t === "po offload" || t === "purchase import")
-      return "bg-warning-soft text-warning-soft-foreground";
+    if (t === "po offload" || t === "purchase import") return "bg-warning-soft text-warning-soft-foreground";
     if (t === "stock transfer" || t === "stocktransfer" || t === "st")
       return "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300";
     if (t === "production") return "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300";

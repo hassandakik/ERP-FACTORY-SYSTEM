@@ -14,7 +14,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";

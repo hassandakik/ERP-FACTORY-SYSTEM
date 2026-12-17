@@ -92,29 +92,14 @@ export default function SalesReportComparison() {
                     <TableHead colSpan={2}>
                       <span className="sr-only">Item</span>
                     </TableHead>
-                    {sc.displayCompanies.map((c) => (
-                      <TableHead
-                        key={c.code}
-                        colSpan={3}
-                        className="text-center border-s uppercase tracking-wide text-xs"
-                      >
-                        {c.name}
-                      </TableHead>
-                    ))}
+                    {sc.displayCompanies.map((c) => renderTableHead(c))}
                     <TableHead className="border-s">
                       <span className="sr-only">AI Result</span>
                     </TableHead>
                   </TableRow>
                 }
                 columns={[
-                  {
-                    id: "item",
-                    header: "Item",
-                    phone: "title",
-                    headerClassName: "min-w-[200px]",
-                    className: "font-medium",
-                    cell: (row) => row.stockItemName,
-                  },
+                  companyNameColumn(),
                   {
                     id: "group",
                     header: "Group",
@@ -185,5 +170,24 @@ export default function SalesReportComparison() {
         )}
       </div>
     </div>
+  );
+}
+
+function companyNameColumn(): DataTableColumn<ReturnType<typeof useSalesReportComparisonModel>["tableData"][number]> {
+  return {
+    id: "item",
+    header: "Item",
+    phone: "title",
+    headerClassName: "min-w-[200px]",
+    className: "font-medium",
+    cell: (row) => row.stockItemName,
+  };
+}
+
+function renderTableHead(c: import("../../contexts/useCompanySelectionState").Company) {
+  return (
+    <TableHead key={c.code} colSpan={3} className="text-center border-s uppercase tracking-wide text-xs">
+      {c.name}
+    </TableHead>
   );
 }

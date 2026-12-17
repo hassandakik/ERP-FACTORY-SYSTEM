@@ -132,14 +132,7 @@ export function applyCurrentAccountsFxOverlay<
 > {
   const valuations = new Map(valuation.accounts.map((v) => [v.accountKey, v]));
   return rows.map((row) => {
-    const key =
-      row.type === "bank"
-        ? `bank:${row.accountId}`
-        : row.type === "ledger" && row.customerId != null
-          ? `customer:${row.customerId}`
-          : row.type === "ledger"
-            ? `ledger:${row.accountId}`
-            : null;
+    const key = buildKey(row);
     if (!key) return row;
     const val: MonetaryFxValuationRow | undefined = valuations.get(key);
     if (!val || val.eligibility === "needs_review" || val.manualFxBookOverride) return row;
@@ -179,6 +172,16 @@ export function applyCurrentAccountsFxOverlay<
       currencyRevalued: true,
     };
   });
+}
+
+function buildKey(row: { type: string; accountId: number; customerId?: number | null }) {
+  return row.type === "bank"
+    ? `bank:${row.accountId}`
+    : row.type === "ledger" && row.customerId != null
+      ? `customer:${row.customerId}`
+      : row.type === "ledger"
+        ? `ledger:${row.accountId}`
+        : null;
 }
 
 /**

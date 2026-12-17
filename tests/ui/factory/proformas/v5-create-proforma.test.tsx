@@ -2,10 +2,10 @@
  * Full-page V5 Create Proforma: loads the whole allocation snapshot, totals the
  * quantities typed per product, refuses an incomplete proforma, and posts the exact one.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen,waitFor,within } from "@testing-library/react";
 import { respond } from "../../pageHarness";
 import { chooseOption } from "./factoryProformasPage";
-import { ALLOCATION_URL, openCreate, snapshot, tile, typeQty } from "./v5ProformaPage";
+import { ALLOCATION_URL,openCreate,snapshot,tile,typeQty } from "./v5ProformaPage";
 
 const CREATE_URL = "/api/factory/v5/proforma-with-loading";
 
@@ -15,9 +15,9 @@ describe("V5 Create Proforma page", () => {
     expect(screen.getByTestId("page-v5-create-loading")).toBeInTheDocument();
     expect(await screen.findByTestId("row-v5-create-A1")).toBeInTheDocument();
     expect(page.api.callsTo("GET", ALLOCATION_URL)[0].url).toBe(
-      `${ALLOCATION_URL}?fullAction=1&pagination=1&page=1&limit=250`
+      `${ALLOCATION_URL}?includeCurrentStock=1&fullAction=1&pagination=1&page=1&limit=250`
     );
-    expect(tile("Total Products")).toBe("3");
+    expect(tile("Total Products")).toBe("2");
   });
 
   it("shows why the snapshot failed and retries it", async () => {
@@ -50,7 +50,7 @@ describe("V5 Create Proforma page", () => {
     expect(tile("Total KG")).toBe("321");
     expect(tile("Shortages")).toBe("0");
     const totals = screen.getByText("Totals").closest("tr") as HTMLElement;
-    expect(totals).toHaveTextContent("Totals(3 products)Total+166321 kg$270.00");
+    expect(totals).toHaveTextContent("Totals(2 products)Total23+186321 kg$270.00");
 
     await page.user.click(screen.getByTestId("switch-v5-send-to-loading"));
     await page.user.clear(screen.getByTestId("input-v5-container-count"));
@@ -66,6 +66,7 @@ describe("V5 Create Proforma page", () => {
     const page = openCreate();
     await screen.findByTestId("row-v5-create-A1");
     // Quantities cannot go negative: the minus sign is dropped as it is typed.
+    await page.user.click(screen.getByRole("button", { name: "Show 0-stock (1)" }));
     await typeQty(page, "Z4", "-1");
     expect(screen.getByTestId("input-v5-qty-Z4")).toHaveValue("1");
     await typeQty(page, "Z4", "");

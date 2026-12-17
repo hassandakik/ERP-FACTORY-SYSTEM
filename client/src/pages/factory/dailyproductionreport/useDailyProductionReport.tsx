@@ -1,6 +1,7 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { buildPresets } from "./buildPresets";
+import { useState,useMemo,useCallback,useEffect } from "react";
 import { useSearch } from "wouter";
-import { addDays, format } from "date-fns";
+import { addDays,format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -8,17 +9,17 @@ import { canUseFactorySurface } from "@/lib/factoryClientAccess";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 
-import type { Preset, ProductionValuationMode, ReportData } from "./types";
+import type { Preset,ProductionValuationMode,ReportData } from "./types";
 import {
-  computeWorkerExpectedSalary,
-  lastMonthRange,
-  monthEnd,
-  monthStart,
-  todayStr,
-  weekEnd,
-  weekStart,
-  yearStart,
-  yesterdayStr,
+computeWorkerExpectedSalary,
+lastMonthRange,
+monthEnd,
+monthStart,
+todayStr,
+weekEnd,
+weekStart,
+yearStart,
+yesterdayStr,
 } from "./utils";
 import { API } from "@/lib/api/endpoints";
 
@@ -52,7 +53,10 @@ export function useDailyProductionReport(loadProductionData = true) {
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });
-  const scopedAccess = selectedCompany?.id && myAccess?.companyId === selectedCompany.id && myAccess.hasFactoryAccess === true ? myAccess : undefined;
+  const scopedAccess =
+    selectedCompany?.id && myAccess?.companyId === selectedCompany.id && myAccess.hasFactoryAccess === true
+      ? myAccess
+      : undefined;
   const canReadWorkerAttendanceReport = canUseFactorySurface(scopedAccess, "factory/payroll-hub", [
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_report",
@@ -61,33 +65,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     "hide_tab_payrollhub_workers",
     "hide_tab_workers_payroll",
   ]);
-  const [valuationMode, setValuationModeState] = useState<ProductionValuationMode>("cost");
-  const [valuationLoadedKey, setValuationLoadedKey] = useState<string | null>(null);
-
-  const valuationStorageKey = useMemo(() => {
-    if (!authenticatedUser?.id || !selectedCompany?.id) return null;
-    return `factory:production-overview:valuation:${String(authenticatedUser.id)}:${selectedCompany.id}`;
-  }, [authenticatedUser?.id, selectedCompany?.id]);
-
-  useEffect(() => {
-    if (!valuationStorageKey) {
-      setValuationLoadedKey(null);
-      return;
-    }
-    const saved = window.localStorage.getItem(valuationStorageKey);
-    setValuationModeState(saved === "selling" ? "selling" : "cost");
-    setValuationLoadedKey(valuationStorageKey);
-  }, [valuationStorageKey]);
-
-  const setValuationMode = useCallback(
-    (mode: ProductionValuationMode) => {
-      setValuationModeState(mode);
-      if (valuationStorageKey) window.localStorage.setItem(valuationStorageKey, mode);
-    },
-    [valuationStorageKey]
-  );
-
-  const valuationReady = valuationStorageKey !== null && valuationLoadedKey === valuationStorageKey;
+  const valuationMode: ProductionValuationMode = "selling";
 
   const { from, to } = useMemo(() => {
     if (preset === "today") return { from: todayStr(), to: todayStr() };
@@ -115,26 +93,18 @@ export function useDailyProductionReport(loadProductionData = true) {
     [from, to]
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const isBack = e.key === "-" || e.code === "Minus";
-      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
-      if (isBack) {
-        e.preventDefault();
-        stepDates(-1);
-      } else if (isForward) {
-        e.preventDefault();
-        stepDates(1);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stepDates]);
+  useDateShortcuts(stepDates);
 
   const { data, isLoading } = useQuery<ReportData>({
-    queryKey: companyQueryKey("/api/factory/production-value-report", selectedCompany?.id, from, to, "production", valuationMode, selectedCompany?.role),
+    queryKey: companyQueryKey(
+      "/api/factory/production-value-report",
+      selectedCompany?.id,
+      from,
+      to,
+      "production",
+      valuationMode,
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ view: "production", valuationMode });
@@ -145,7 +115,11 @@ export function useDailyProductionReport(loadProductionData = true) {
       if (!res.ok) throw new Error(await res.text());
       return res.json();
     },
-    enabled: loadProductionData && Boolean(selectedCompany?.id) && valuationReady && (preset === "alltime" || (!!from && !!to)),
+    enabled:
+      loadProductionData &&
+      Boolean(selectedCompany?.id) &&
+      Boolean(authenticatedUser?.id) &&
+      (preset === "alltime" || (!!from && !!to)),
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
@@ -197,7 +171,12 @@ export function useDailyProductionReport(loadProductionData = true) {
     }[];
     employeeBreakdown: { id: number; name: string; monthlySalary: number; expected: number; balance: number }[];
   }>({
-    queryKey: companyQueryKey("/api/factory/monthly-salary-summary", selectedCompany?.id, payrollDateParam, payrollStartParam),
+    queryKey: companyQueryKey(
+      "/api/factory/monthly-salary-summary",
+      selectedCompany?.id,
+      payrollDateParam,
+      payrollStartParam
+    ),
     queryFn: async () => {
       const params = new URLSearchParams({ date: payrollDateParam, includeBreakdown: "true" });
       if (payrollStartParam) params.set("startDate", payrollStartParam);
@@ -232,16 +211,7 @@ export function useDailyProductionReport(loadProductionData = true) {
     return { totalExpected, totalPaid, totalRemaining: totalExpected - totalPaid, perWorker };
   }, [attendanceData]);
 
-  const presets: { key: Preset; label: string }[] = [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "week", label: "This Week" },
-    { key: "month", label: "This Month" },
-    { key: "lastmonth", label: "Last Month" },
-    { key: "year", label: "This Year" },
-    { key: "alltime", label: "All Time" },
-    { key: "custom", label: "Custom" },
-  ];
+  const presets: { key: Preset; label: string }[] = buildPresets();
 
   const statusValue = data?.summary.statusValue ?? 0;
   const statusPositive = statusValue >= 0;
@@ -273,8 +243,26 @@ export function useDailyProductionReport(loadProductionData = true) {
     statusPositive,
     profitValue,
     valuationMode,
-    setValuationMode,
   };
 }
 
 export type DailyProductionReportState = ReturnType<typeof useDailyProductionReport>;
+function useDateShortcuts(stepDates: (direction: 1 | -1) => void) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const isBack = e.key === "-" || e.code === "Minus";
+      const isForward = (e.key === "+" && e.shiftKey) || (e.code === "Equal" && e.shiftKey) || e.key === "=";
+      if (isBack) {
+        e.preventDefault();
+        stepDates(-1);
+      } else if (isForward) {
+        e.preventDefault();
+        stepDates(1);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stepDates]);
+}

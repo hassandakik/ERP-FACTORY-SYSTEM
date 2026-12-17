@@ -46,7 +46,7 @@ describe("Factory invoices list", () => {
     await page.user.click(group);
     expect(screen.getByTestId("text-remaining-101")).toHaveTextContent("200");
     expect(screen.getByTestId("text-remaining-102")).toHaveTextContent("+20");
-    expect(screen.getByTestId("text-extras-102")).toHaveTextContent("$1,200freight$300.5other");
+    expect(screen.getByTestId("text-extras-102")).toHaveTextContent("$1,500.5$1,200 freight$300.5 other");
     expect(screen.getByTestId("text-grand-total-101")).toHaveTextContent("$15,000");
     expect(screen.getByTestId("text-weight-102")).toHaveTextContent("23,400.5 kg");
     expect(screen.getByTestId("text-order-date-101")).toHaveTextContent("20/08/2026");
@@ -113,7 +113,9 @@ describe("Factory invoices list", () => {
     await screen.findByTestId("row-group-3");
     await page.user.click(screen.getByTestId("button-toggle-show-hidden"));
     await waitFor(() =>
-      expect(page.api.calls.some((call) => call.url === "/api/factory/customer-orders?showHidden=1")).toBe(true)
+      expect(
+        page.api.calls.some((call) => call.url === "/api/factory/customer-orders?includeTripExtras=1&showHidden=1")
+      ).toBe(true)
     );
     expect(screen.getByTestId("button-toggle-show-hidden")).toHaveTextContent("Showing hidden");
   });
@@ -124,7 +126,9 @@ describe("Factory invoices list", () => {
     await page.user.click(screen.getByRole("combobox", { name: "Customer" }));
     await page.user.click(await screen.findByRole("option", { name: "Beta Mills" }));
     await waitFor(() =>
-      expect(page.api.calls.some((call) => call.url === "/api/factory/customer-orders?customerId=4")).toBe(true)
+      expect(
+        page.api.calls.some((call) => call.url === "/api/factory/customer-orders?includeTripExtras=1&customerId=4")
+      ).toBe(true)
     );
   });
 

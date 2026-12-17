@@ -30,8 +30,9 @@ export function verifyRetailPurchaseStockProvenance(
           !!row.referenceId,
         "sold, returned, received again or adjusted items need a dedicated correction"
       );
-      const revision =
+      const isDispatchMovement = () =>
         row.metadata.phase === "dispatch" || row.metadata.phase === "receive" ? 0 : Number(row.metadata.revision ?? 0);
+      const revision = isDispatchMovement();
       check(Number.isSafeInteger(revision) && revision >= 0, "invalid transfer correction revision");
       const key = row.referenceId + ":" + revision;
       const group = transfers.get(key) ?? [];

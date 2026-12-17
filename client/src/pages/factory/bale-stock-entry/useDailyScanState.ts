@@ -1,5 +1,8 @@
 // Extracted from ./DailyScan.tsx to keep that module under the source-size cap.
 import { getErrorDetails } from "@shared/errorUtils";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
+import { queueFactoryBrowserScan } from "@/lib/offline/factoryBrowserScanCapture";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -102,6 +105,10 @@ export function useDailyScanState() {
     try {
       // The server resolves article/name/weight from the authoritative bale row,
       // so the scan request only sends the two identifiers it actually needs.
+      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+        if (!bale.company_id || bale.is_deleted || bale.date_bale_produced !== selectedDate) throw new Error("Prepare this production day online first.");
+        await queueFactoryBrowserScan({ scanType: "daily", companyId: bale.company_id, businessDate: selectedDate, baleId: bale.id, referenceNumber: ref });
+      }
       const saveRes = await apiRequest("POST", "/api/factory/daily-bale-scans", {
         scanDate: selectedDate,
         referenceNumber: ref,
@@ -124,6 +131,11 @@ export function useDailyScanState() {
         message: `${bale.weight_kg ? formatNumber(parseFloat(bale.weight_kg)) + " kg · " : ""}Verified`,
       });
     } catch (error) {
+      if (error instanceof Error && error.name === "OfflineQueued") {
+        showFeedback({ type: "warn", refCode: ref, productName: bale.product_name, articleCode: bale.article_code,
+          message: "Saved offline — pending verification (not counted as scanned yet)" });
+        return;
+      }
       showFeedback({
         type: "error",
         refCode: ref,

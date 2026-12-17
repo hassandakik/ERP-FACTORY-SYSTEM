@@ -9,7 +9,6 @@
  */
 import { pool } from "../../db";
 import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
-import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { operationalHistoricalSupplierGlobalExclusionSql } from "../../services/accounting/internalHistoricalSupplierRoutineVisibility";
 import type { ColumnHeaderFilters } from "@shared/columnHeaderFilters";
@@ -26,6 +25,7 @@ import {
   type HeaderBind,
   type HeaderSqlColumns,
 } from "../../lib/columnHeaderSql";
+import { buildCte } from "./allDaybookCte";
 
 type JournalInput = {
   targetCompanyIds: number[];
@@ -90,14 +90,29 @@ async function runJournalQueries(
   // Positional parameters: the scope binds first, then header rules, then paging.
   const scopeValues = queryParams.slice();
   const where = headers ? columnHeaderWhere(journalColumns, headers, bindHeader, facet?.field) : "TRUE";
-  const filteredCte = `${cte}, filtered AS (SELECT * FROM combined WHERE ${where})`;
+  const filteredCte = `${cte},
+    display_rows AS (
+      SELECT candidate.* FROM combined candidate
+      WHERE candidate."entryType" <> 'voucher'
+         OR candidate."voucherType" IS DISTINCT FROM 'Journal'
+         OR NOT EXISTS (
+           SELECT 1 FROM combined receipt
+           WHERE receipt."entryType" = 'offload'
+             AND receipt."receiptJournalId" = candidate.id
+             AND receipt."companyId" = candidate."companyId"
+         )
+    ),
+    filtered AS (SELECT * FROM display_rows WHERE ${where})`;
   if (facet) {
     const sql = `${filteredCte}, ${columnFacetSql(journalColumns, { ...facet, source: "filtered" }, bindHeader)}`;
     return facetPage((await pool.query(sql, queryParams)).rows, facet.offset);
   }
   const filteredValues = queryParams.slice();
   const pageSql = `${filteredCte}
-    SELECT * FROM filtered
+    SELECT id, "entryType", "offloadId", "containerId", "companyId", "companyName",
+      "voucherNumber", "voucherType", "isImportedPo", "voucherDate", "totalAmount",
+      currency, optional, description, "deletedAt", narration
+    FROM filtered
     -- Group globally before LIMIT/OFFSET, so a voucher type is not intermixed
     -- with other types from the same company across consecutive pages.
     ORDER BY ${columnHeaderOrder(journalColumns, headers)}${JOURNAL_ORDER}
@@ -263,97 +278,7 @@ export async function getGlobalDaybookFeed(input: JournalInput): Promise<Journal
   );
 
   const includeLinkedOffloads = !offloadWhere.includes("FALSE") && (await hasLinkedOffloadReadSchema());
-  const cte = `
-    WITH combined AS (
-      SELECT
-        v.id::integer AS id,
-        'voucher'::text AS "entryType",
-        NULL::integer AS "offloadId",
-        NULL::integer AS "containerId",
-        v.company_id AS "companyId",
-        comp.name::text AS "companyName",
-        v.voucher_number::text AS "voucherNumber",
-        v.voucher_type::text AS "voucherType",
-        (${importedPo}) AS "isImportedPo",
-        v.voucher_date::date AS "voucherDate",
-        v.total_amount::text AS "totalAmount",
-        v.currency::text AS currency,
-        v.optional AS optional,
-        v.description::text AS description,
-        v.deleted_at AS "deletedAt",
-        (
-          SELECT ve.narration FROM voucher_entries ve
-          WHERE ve.voucher_id = v.id
-            AND ve.narration IS NOT NULL AND ve.narration != ''
-          ORDER BY ve.id LIMIT 1
-        )::text AS narration
-      FROM vouchers v
-      INNER JOIN companies comp ON comp.id = v.company_id
-      WHERE ${voucherWhere.join(" AND ")}
-      UNION ALL
-      SELECT
-        (-co.id)::integer AS id,
-        'offload'::text AS "entryType",
-        co.id AS "offloadId",
-        co.container_id AS "containerId",
-        c.company_id AS "companyId",
-        comp.name::text AS "companyName",
-        ('OFFLOAD-' || co.id)::text AS "voucherNumber",
-        'Offload'::text AS "voucherType",
-        FALSE AS "isImportedPo",
-        co.offloaded_at::date AS "voucherDate",
-        COALESCE((
-          SELECT SUM(coi.total_value) FROM container_offload_items coi
-          WHERE coi.offload_id = co.id
-        ), 0)::text AS "totalAmount",
-        'USD'::text AS currency,
-        co.optional AS optional,
-        (c.container_number ||
-          CASE WHEN l.name IS NOT NULL AND l.name <> '' THEN ' — ' || l.name ELSE '' END)::text AS description,
-        NULL::timestamp AS "deletedAt",
-        NULL::text AS narration
-      FROM container_offloads co
-      INNER JOIN containers c ON c.id = co.container_id
-      INNER JOIN companies comp ON comp.id = c.company_id
-      LEFT JOIN locations l ON l.id = co.location_id
-      WHERE ${offloadWhere.join(" AND ")}
-      ${
-        includeLinkedOffloads
-          ? `
-      UNION ALL
-      SELECT
-        (-2147483648::double precision - r.id::double precision) AS id,
-        'offload'::text AS "entryType",
-        (-r.id)::double precision AS "offloadId",
-        c.id AS "containerId",
-        r.destination_company_id AS "companyId",
-        comp.name::text AS "companyName",
-        ('LINKED-OFFLOAD-' || r.id)::text AS "voucherNumber",
-        'Offload'::text AS "voucherType",
-        FALSE AS "isImportedPo",
-        ${linkedDate}::date AS "voucherDate",
-        totals.value::text AS "totalAmount",
-        'USD'::text AS currency,
-        (effective.state = 'suspended') AS optional,
-        (c.container_number || CASE WHEN l.name <> '' THEN ' — ' || l.name ELSE '' END)::text AS description,
-        NULL::timestamp AS "deletedAt",
-        NULL::text AS narration
-      FROM intercompany_destination_receipts r
-      JOIN intercompany_trades t ON t.id = r.trade_id AND t.state = 'active'
-        AND t.destination_company_id = r.destination_company_id AND t.relationship_id = r.relationship_id
-      JOIN containers c ON c.id = t.physical_container_id AND c.company_id = t.source_company_id
-      JOIN companies comp ON comp.id = r.destination_company_id
-      CROSS JOIN LATERAL (${linkedReceiptEffectiveSql}) effective
-      JOIN locations l ON l.id = r.location_id AND l.company_id = r.destination_company_id
-      JOIN LATERAL (
-        SELECT SUM(ri.quantity) AS bales, SUM(ri.value_moved) AS value
-        FROM intercompany_destination_receipt_items ri WHERE ri.receipt_id = r.id
-      ) totals ON totals.bales > 0
-      WHERE ${linkedWhere.join(" AND ")}
-      `
-          : ""
-      }
-    )`;
+  const cte = buildCte({ importedPo, voucherWhere, offloadWhere, includeLinkedOffloads, linkedDate, linkedWhere });
 
   return runJournalQueries(cte, values, bind, input);
 }

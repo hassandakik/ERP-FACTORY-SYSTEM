@@ -14,6 +14,6 @@ export function registerRequestEntryRoutes(app: Express): void {
   // Register its exact path before human-session request boundaries.
   registerStockTransferOrderWaApprovalWebhookRoutes(app);
   registerTenantIsolationBoundary(app);
-  // Read-only guest requests use a signed company link and ignore ERP cookies.
+  // Guest catalog requests use a signed company link and ignore ERP cookies.
   registerSharedRetailCatalog(app);
 }

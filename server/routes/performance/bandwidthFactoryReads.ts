@@ -1,4 +1,4 @@
-import type { Express, RequestHandler } from "express";
+import type { Express,RequestHandler } from "express";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -104,7 +104,7 @@ async function sendLedgerSummary(companyId: number, res: import("express").Respo
          COALESCE(fbp.article_code, fb.article_code, '—') AS article_code,
          COALESCE(fc.name, '—') AS category_name,
          COALESCE(fb.weight_kg::numeric, 0) AS weight_kg,
-         COALESCE(fbp.production_price::numeric, 0) AS sell_value,
+         COALESCE(fbp.selling_price::numeric, 0) AS sell_value,
          ${LEDGER_CLASSIFICATION_SQL} AS section
        FROM factory_bales fb
        LEFT JOIN factory_bale_products fbp
@@ -198,7 +198,7 @@ async function sendLedgerDetails(
          fb.id,
          fb.reference_number,
          COALESCE(fb.weight_kg::numeric, 0) AS weight_kg,
-         COALESCE(fbp.production_price::numeric, 0) AS sell_value,
+         COALESCE(fbp.selling_price::numeric, 0) AS sell_value,
          ${LEDGER_CLASSIFICATION_SQL} AS section
        FROM factory_bales fb
        LEFT JOIN factory_bale_products fbp

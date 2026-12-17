@@ -1,8 +1,8 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card,CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Minus, Equal, AlertCircle } from "lucide-react";
+import { Plus,Minus,Equal,AlertCircle } from "lucide-react";
 import { CustomNetPositionView } from "./components/DetailsCustomNetPositionView";
 import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
 import { CollapsibleSection } from "./FactoryNetPositionDetailsCollapsibleSection";
@@ -26,9 +26,6 @@ export default function FactoryNetPositionDetails() {
     fxHistorySide,
     queryClient,
     isToday,
-    isSavingValuationMode,
-    updatePref,
-    valuationMode,
     isLoading,
     error,
     refetch,
@@ -59,13 +56,10 @@ export default function FactoryNetPositionDetails() {
         companyToday={companyToday}
         displayAsOf={displayAsOf}
         isFetching={isFetching}
-        isSavingValuationMode={isSavingValuationMode}
         isToday={isToday}
         queryClient={queryClient}
         refetch={refetch}
         setAsOf={setAsOf}
-        updatePref={updatePref}
-        valuationMode={valuationMode}
       />
 
       {data && (
@@ -78,7 +72,7 @@ export default function FactoryNetPositionDetails() {
 
       {data?.historyCompleteness === "partial" && <HistoryCompletenessWarning historyWarnings={data.historyWarnings} />}
       <div className="text-xs text-muted-foreground -mt-2" data-testid="text-inventory-valuation-mode">
-        Stock in Hand valued at {valuationMode === "selling" ? "Selling" : "Cost"} · Balance on Table stays at Cost
+        Stock in Hand valued at Selling · Balance on Table stays at Cost
       </div>
 
       <RefSacNetPositionDisclosureCard stock={data?.refSacStock} />

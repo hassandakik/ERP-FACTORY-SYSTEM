@@ -159,12 +159,7 @@ function BulkPaymentDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col" data-testid={`dialog-${testIdPrefix}-bulk-pay`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Bulk Payment — {units.length} Unit{units.length !== 1 ? "s" : ""}
-          </DialogTitle>
-        </DialogHeader>
+        {renderDialogHeader(units)}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
@@ -290,6 +285,16 @@ function BulkPaymentDialog({
   );
 }
 
+function renderDialogHeader(units: ContractedUnit[]) {
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2">
+        <CreditCard className="h-5 w-5" />
+        Bulk Payment — {units.length} Unit{units.length !== 1 ? "s" : ""}
+      </DialogTitle>
+    </DialogHeader>
+  );
+}
 // ──────────────────────────────────────────────────────────
 // TAB 1: PAYMENT
 // ──────────────────────────────────────────────────────────

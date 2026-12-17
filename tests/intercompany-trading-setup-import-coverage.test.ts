@@ -16,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld, type IntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
 import { db } from "../server/db";
+import { autoProvisionTradingRelationship } from "../server/services/intercompany/trading-provisioning/tradingAccountProvisioning";
 import { postIntercompanyImport } from "../server/services/intercompany/containerTradingImport";
 import {
   assertUsdPair,
@@ -521,5 +522,43 @@ describe("container import posting", () => {
         ])
       ).toHaveLength(0);
       expect(await batches(w)).toBe(0);
+    }));
+});
+
+describe("approved Jnah Goods Credit trading pair", () => {
+  it("reuses the existing supplier and credits its statement once without changing the opening balance", () =>
+    withRolledBackPool(async (client) => {
+      const w = await createIntercompanyTradeWorld(client, { fixedCompanyIds: { source: 13, destination: 17 } });
+      await w.q(`UPDATE companies SET name='★ HASSAN TRADING ★' WHERE id=$1`, [w.sourceCompanyId]);
+      await w.q(
+        `UPDATE suppliers SET code='JNAHGO', legal_name='JNAH GOODS CREDIT', opening_balance='33.00'
+        WHERE id=$1`,
+        [w.partnerSupplierId]
+      );
+      const first = await autoProvisionTradingRelationship({
+        sourceCompanyId: w.sourceCompanyId,
+        destinationCompanyId: w.destinationCompanyId,
+        userId: w.userId,
+        username: "owner",
+        role: "Owner",
+      });
+      expect(first).toMatchObject({ status: "already_ready", createdSupplier: false, supplierId: w.partnerSupplierId });
+
+      const wb = await workbook(w, { poNumber: "PO-SYNTHETIC-JNAH" });
+      await importAs(w, wb);
+      await expect(importAs(w, wb)).rejects.toMatchObject({ status: 409 });
+      expect(await batches(w)).toBe(1);
+
+      const credits = await w.q<{ supplier_id: number; credit: string; opening_balance: string }>(
+        `SELECT entry.supplier_id, entry.credit_amount::text AS credit, s.opening_balance::text AS opening_balance
+         FROM intercompany_trades t JOIN purchase_orders po ON po.id=t.destination_po_id
+         JOIN voucher_entries entry ON entry.voucher_id=po.voucher_id AND entry.company_id=po.company_id
+         JOIN suppliers s ON s.id=entry.supplier_id AND s.company_id=entry.company_id
+         WHERE t.relationship_id=$1 AND entry.credit_amount>0`,
+        [w.relationshipId]
+      );
+      expect(credits.map((row) => [row.supplier_id, Number(row.credit), Number(row.opening_balance)])).toEqual([
+        [w.partnerSupplierId, 10, 33],
+      ]);
     }));
 });

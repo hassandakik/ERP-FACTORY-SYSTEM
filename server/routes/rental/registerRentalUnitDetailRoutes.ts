@@ -12,6 +12,8 @@ import { getClientDate } from "../../lib/dateUtils";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { registerRentalPaymentRoutes } from "./registerRentalPaymentRoutes";
 import { contractBillingSchedule } from "./units-contracts/contractBillingSchedule";
+import { loadBrowserRentalReceiptFingerprint } from "../../offline/browserSync/browserRentalReceiptSnapshot";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 export function registerRentalUnitDetailRoutes(
   { tag }: Pick<Awaited<ReturnType<typeof registerRentalPaymentRoutes>>, "tag">,
@@ -271,9 +273,12 @@ export function registerRentalUnitDetailRoutes(
         )
         .orderBy(desc(propertyContracts.endDate));
 
+      const receiptFingerprint = process.env.OFFLINE_BROWSER_SYNC_ENABLED === "1" && module === "PROPERTIES" &&
+        !isShared && companyId === req.session.currentCompanyId && hasRolePermission(req.session.currentRole, "system.admin") && contract
+          ? await loadBrowserRentalReceiptFingerprint(db, companyId, contract, unit).catch(() => null) : null;
       res.json({
         unit,
-        contract: contract ?? null,
+        contract: contract ? { ...contract, ...(receiptFingerprint ? { offlineReceiptFingerprint: receiptFingerprint } : {}) } : null,
         ledger,
         postedPayments,
         scheduledPayments,

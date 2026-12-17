@@ -12,14 +12,35 @@ import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts"
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
-function loadNetProfitPartiesAndSettings(companyId: number, toDate: string | null, isSupplierPartner: boolean, canonicalErpPayroll: boolean) {
+function loadNetProfitPartiesAndSettings(
+  companyId: number,
+  toDate: string | null,
+  isSupplierPartner: boolean,
+  canonicalErpPayroll: boolean
+) {
   return Promise.all([
-    loadNetPositionParties(companyId, { ...erpNetPositionPartyOptions("live", toDate, isSupplierPartner), canonicalErpPayroll }),
+    loadNetPositionParties(companyId, {
+      ...erpNetPositionPartyOptions("live", toDate, isSupplierPartner),
+      canonicalErpPayroll,
+    }),
     isSupplierPartner ? storage.getCompanySettings(companyId) : undefined,
   ]);
 }
 
-export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res: Response }) {
+type CachedResultProjector = (
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string }
+) => Record<string, unknown>;
+
+export async function statsNetProfitRoutesStep({
+  req,
+  res,
+  projectCachedResult,
+}: {
+  req: Request;
+  res: Response;
+  projectCachedResult?: CachedResultProjector;
+}) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
     return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
@@ -37,14 +58,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Check the 30-second TTL cache before touching the DB
   // Monthly SP display uses the business day rather than the Render server's
   // UTC midnight. GC operates in Lebanon unless a company timezone is set.
-  const localDateParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Beirut",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
-  const businessToday = `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
+  const businessToday = currentBusinessDate();
   const reconciliationCacheSuffix = req.query.reconcile === "1" ? ":reconciliation" : "";
   const _cacheKey = `net-profit:${companyId}:${toDate || ""}:${toDate ? "historical" : businessToday.slice(0, 7)}${reconciliationCacheSuffix}`;
   // Live financial USD presentation depends on a company-specific dated
@@ -53,7 +67,17 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Dated historical snapshots use locked posted USD and may remain cached.
   const freshStockRead = req.query.stockAdjustments === "1";
   const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
-  if (_cached) return { done: true as const, value: res.json(_cached) };
+  if (_cached) {
+    const cachedResult = _cached as Record<string, unknown>;
+    return {
+      done: true as const,
+      value: res.json(
+        projectCachedResult
+          ? projectCachedResult(cachedResult, { companyId, asOf: toDate || businessToday })
+          : cachedResult
+      ),
+    };
+  }
   if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
 
   // All the report's raw inputs - company row, ledger accounts and the three
@@ -99,7 +123,12 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(companyId, toDate, isSupplierPartner, companyRecord?.companyType === "erp");
+  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(
+    companyId,
+    toDate,
+    isSupplierPartner,
+    companyRecord?.companyType === "erp"
+  );
   // Ledger accounts a customer owns are left out: the engine rolls them
   // into the customer line added below.
   const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
@@ -208,4 +237,19 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
     expensesAccounts,
     incomeAccounts,
   };
+}
+
+function buildLocalDateParts() {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Beirut",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+}
+
+function currentBusinessDate() {
+  const localDateParts = buildLocalDateParts();
+  const localPart = (key: string) => localDateParts.find((part) => part.type === key)?.value || "";
+  return `${localPart("year")}-${localPart("month")}-${localPart("day")}`;
 }

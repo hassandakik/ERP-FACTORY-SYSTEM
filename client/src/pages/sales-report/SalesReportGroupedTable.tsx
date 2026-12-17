@@ -34,23 +34,7 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
       <div className="border rounded-xl overflow-hidden max-sm:overflow-visible max-sm:border-0">
         <div className="overflow-x-auto">
           <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Items</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end">Qty</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end">Total Sales</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Price</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Profit</TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-                  Hassan's Price
-                </TableHead>
-                <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">
-                  Hassan's Profit
-                </TableHead>
-                <TableHead className="text-xs h-9 w-8"></TableHead>
-              </TableRow>
-            </TableHeader>
+            {renderTableHeader()}
             <TableBody>
               {sr.isLoading ? (
                 [...Array(6)].map((_, i) => (
@@ -203,5 +187,23 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
         </div>
       </div>
     </div>
+  );
+}
+
+function renderTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Items</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Qty</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Total Sales</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Price</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Cost Profit</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Hassan's Price</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end hidden sm:table-cell">Hassan's Profit</TableHead>
+        <TableHead className="text-xs h-9 w-8"></TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }

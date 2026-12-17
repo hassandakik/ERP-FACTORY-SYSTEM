@@ -38,23 +38,7 @@ export function registerProductDetailRoute(app: Express) {
       const articleCode = product.articleCode;
 
       // 1. Pressed/Printed: bales grouped by entry date
-      const allBales = await db
-        .select({
-          createdAt: factoryBales.createdAt,
-          pressedAt: factoryBales.pressedAt,
-          weightKg: factoryBales.weightKg,
-          totalCost: factoryBales.totalCost,
-          status: factoryBales.status,
-        })
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.companyId, companyId),
-            eq(factoryBales.productId, productId),
-            inArray(factoryBales.status, ["IN_STOCK", "SOLD", "REMOVED", "DELETED", "DISPATCHED"])
-          )
-        )
-        .orderBy(factoryBales.createdAt);
+      const allBales = await loadAllBales(companyId, productId);
 
       const pressedMap = new Map<string, { date: string; qty: number; totalWeight: number; totalCost: number }>();
       for (const bale of allBales) {
@@ -80,7 +64,10 @@ export function registerProductDetailRoute(app: Express) {
             priceUsed: customerOrderBales.priceUsed,
           })
           .from(customerOrderBales)
-          .innerJoin(customerOrders, and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId)))
+          .innerJoin(
+            customerOrders,
+            and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId))
+          )
           .where(eq(customerOrderBales.articleCode, articleCode));
 
         if (orderBalesForProduct.length > 0) {
@@ -110,17 +97,7 @@ export function registerProductDetailRoute(app: Express) {
               .from(customers)
               .where(and(eq(customers.id, order.customerId), eq(customers.companyId, companyId)));
 
-            const entry = {
-              orderId: order.id,
-              invoiceNumber: order.invoiceNumber || `Order #${order.id}`,
-              orderDate: order.orderDate,
-              containerNumber: order.containerNumber,
-              customerName: customer?.legalName || "Unknown",
-              qty,
-              pricePerBale: pricePerBale.toFixed(2),
-              total: total.toFixed(2),
-              status: order.status,
-            };
+            const entry = buildEntry(order, customer, qty, pricePerBale, total);
 
             if (order.status === "FINALIZED") {
               sales.push(entry);
@@ -183,10 +160,65 @@ export function registerProductDetailRoute(app: Express) {
         locations: Array.from(locStockMap.values()).sort((a, b) => b.qty - a.qty),
       };
 
-      return res.json({ product: maskCatalogPrices(product, reportAccess.visibility), pressed: pressed.map(row => maskReportFields(row, reportAccess.visibility.costs, ["totalCost"])), sales: sales.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), loaded: loaded.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), currentStock });
+      return res.json({
+        product: maskCatalogPrices(product, reportAccess.visibility),
+        pressed: pressed.map((row) => maskReportFields(row, reportAccess.visibility.costs, ["totalCost"])),
+        sales: sales.map((row) => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])),
+        loaded: loaded.map((row) =>
+          maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])
+        ),
+        currentStock,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching bale product detail:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
+}
+
+async function loadAllBales(companyId: number, productId: number) {
+  return await db
+    .select({
+      createdAt: factoryBales.createdAt,
+      pressedAt: factoryBales.pressedAt,
+      weightKg: factoryBales.weightKg,
+      totalCost: factoryBales.totalCost,
+      status: factoryBales.status,
+    })
+    .from(factoryBales)
+    .where(
+      and(
+        eq(factoryBales.companyId, companyId),
+        eq(factoryBales.productId, productId),
+        inArray(factoryBales.status, ["IN_STOCK", "SOLD", "REMOVED", "DELETED", "DISPATCHED"])
+      )
+    )
+    .orderBy(factoryBales.createdAt);
+}
+
+function buildEntry(
+  order: {
+    id: number;
+    invoiceNumber: string | null;
+    orderDate: string;
+    customerId: number;
+    status: string;
+    containerNumber: string | null;
+  },
+  customer: { legalName: string },
+  qty: number,
+  pricePerBale: number,
+  total: number
+) {
+  return {
+    orderId: order.id,
+    invoiceNumber: order.invoiceNumber || `Order #${order.id}`,
+    orderDate: order.orderDate,
+    containerNumber: order.containerNumber,
+    customerName: customer?.legalName || "Unknown",
+    qty,
+    pricePerBale: pricePerBale.toFixed(2),
+    total: total.toFixed(2),
+    status: order.status,
+  };
 }

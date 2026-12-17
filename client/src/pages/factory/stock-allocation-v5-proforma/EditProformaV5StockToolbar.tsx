@@ -1,6 +1,6 @@
 // Extracted from ./EditProformaV5Drawer.tsx
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, BookmarkCheck } from "lucide-react";
+import { CheckCircle2,BookmarkCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { useEditProformaV5DrawerModel } from "./EditProformaV5DrawerModel";
 
@@ -68,20 +68,7 @@ export function EditProformaV5StockToolbar({ m }: { m: ReturnType<typeof useEdit
           {m.appliedPrice === "sell" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
           Apply Sell Price
         </Button>
-        <Button
-          size="sm"
-          variant={m.appliedPrice === "prod" ? "secondary" : "outline"}
-          onClick={m.applyCatalogProductionPrice}
-          disabled={!m.productsQuery.data}
-          data-testid="button-edit-v5-apply-prod-price"
-          className={cn(
-            "h-9 rounded-full px-4 text-xs font-semibold",
-            m.appliedPrice === "prod" && "ring-2 ring-violet-500/40"
-          )}
-        >
-          {m.appliedPrice === "prod" && <CheckCircle2 className="h-3.5 w-3.5 me-1.5 text-primary" />}
-          Apply Prod Price
-        </Button>
+
         <Button
           size="sm"
           variant={m.appliedPrice === "customer" ? "secondary" : "outline"}

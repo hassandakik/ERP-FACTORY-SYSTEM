@@ -187,13 +187,7 @@ async function inspectOrApply(apply: boolean) {
     `
         );
         check(original, "original Factory voucher posting does not match");
-        if (!apply)
-          return {
-            status: "PREFLIGHT",
-            customerTotal: "4846.85",
-            factoryBalance: fromBalance,
-            expectedBalance: toBalance,
-          };
+        if (!apply) return buildStatusFields();
 
         const siblingBefore = await siblingSnapshot(tx);
         const evidenceBefore = await preservedFactoryEvidence(tx);
@@ -259,6 +253,15 @@ async function inspectOrApply(apply: boolean) {
       apply ? { isolationLevel: "serializable" } : undefined
     )
   );
+}
+
+function buildStatusFields() {
+  return {
+    status: "PREFLIGHT",
+    customerTotal: "4846.85",
+    factoryBalance: fromBalance,
+    expectedBalance: toBalance,
+  };
 }
 
 export async function runJnahDispatch27Repair(options: { apply?: boolean; confirmation?: string } = {}) {

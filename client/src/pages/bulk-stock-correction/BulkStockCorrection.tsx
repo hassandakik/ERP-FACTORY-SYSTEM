@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
@@ -13,6 +13,7 @@ import {
   validQuantity,
   type CorrectionInput,
 } from "./bulkStockCorrectionInput";
+import { StockCorrectionHeadings, CorrectionFilePicker } from "./StockCorrectionHeadings";
 
 type Match = {
   voucherId: number;
@@ -167,18 +168,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
           <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
             Load pasted rows
           </Button>
-          <Input
-            aria-label="Import Excel or CSV"
-            className="max-w-xs"
-            type="file"
-            accept=".xlsx,.csv"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void loadFile(file);
-              e.target.value = "";
-            }}
-          />
+          <CorrectionFilePicker {...{ busy, loadFile }} />
           <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
             Find original vouchers
           </Button>
@@ -221,21 +211,7 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
           </div>
           <div className="overflow-x-auto">
             <Table mobileLayout="cards">
-              <TableHeader>
-                <TableRow>
-                  {[
-                    "Date",
-                    "Location",
-                    "Item",
-                    "Produced",
-                    "Qty to remove",
-                    "Remaining",
-                    "Original voucher / status",
-                  ].map((label) => (
-                    <TableHead key={label}>{label}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
+              <StockCorrectionHeadings />
               <TableBody>
                 {rows.map((r, i) => (
                   <TableRow key={i}>

@@ -24,6 +24,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { parseImportFile } from "../../../lib/pos/posimport/parseImportFile";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
@@ -137,17 +138,7 @@ export function usePosImportState() {
       : items;
 
   const parseMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const res = await fetch("/api/pos-import/parse", {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to parse file");
-      }
-      return await res.json();
-    },
+    mutationFn: parseImportFile,
     onSuccess: (data) => {
       setPreview(data);
       setValidationResult(null);

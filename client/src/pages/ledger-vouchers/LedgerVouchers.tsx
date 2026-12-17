@@ -11,23 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import {
-  ledgerVoucherFields,
-  ledgerVoucherKinds,
-  ledgerVoucherLabels,
-  ledgerVoucherValues,
-  prepareLedgerVoucherLines,
-} from "./ledgerVoucherHeaders";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { ledgerVoucherFields, prepareLedgerVoucherLines } from "./ledgerVoucherHeaders";
 import { voucherTypePillClass } from "@/lib/statusColors";
 import { useLedgerVouchersState } from "./useLedgerVouchersState";
-
-const headerColumns = defineLoadedTableColumns(
-  ledgerVoucherFields,
-  ledgerVoucherLabels,
-  ledgerVoucherKinds,
-  ledgerVoucherValues
-);
+import { headerColumns } from "./headerColumns";
 
 export default function LedgerVouchers() {
   const {

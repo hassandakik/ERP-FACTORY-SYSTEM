@@ -1,12 +1,11 @@
 /** Dedicated Phase 5 receiving/cancellation; no generic container offload bypass. */
-import type { Express, Response } from "express";
+import type { Express } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { ledgerAccounts, locations } from "@shared/schema";
 import { requireAuth } from "../../auth";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { db } from "../../db";
-import { logger } from "../../lib/logger";
 import { cancelUnreceivedTrade } from "../../services/intercompany/cancel";
 import {
   daybookLinkedVoucherTrades,
@@ -18,6 +17,7 @@ import { correctLinkedReceipt } from "../../services/intercompany/correctLinkedR
 import { requireReceivingPairPermission } from "../../services/intercompany/receivingAccess";
 import { assertTradeAccess, IntercompanyEditError, withTradeScope } from "../../services/intercompany/tradeSync";
 import { actor, lifecycleList } from "./intercompany-receiving-helpers";
+import { fail } from "./intercompanyLifecycleErrors";
 
 const id = z.number().int().positive();
 const routeId = z.coerce.number().int().positive();
@@ -116,36 +116,6 @@ const normalizeInput = { params: tradeParams, query: emptyQuery, body: normalize
 const deleteLinkedInput = { params: tradeParams, query: emptyQuery, body: deleteLinked } satisfies RequestSchemas;
 const cancelInput = { params: tradeParams, query: emptyQuery, body: cancel } satisfies RequestSchemas;
 
-function fail(res: Response, error: unknown, operation: "lifecycle" | "delete-linked" = "lifecycle") {
-  if (error instanceof IntercompanyEditError) {
-    return res.status(error.status).json({ code: error.code, message: error.message });
-  }
-  if (error instanceof z.ZodError) {
-    return res.status(422).json({
-      code: "IC_PHASE5_INPUT",
-      message: error.issues.map((issue) => issue.message).join("; "),
-    });
-  }
-  logger.error("Phase 5 intercompany lifecycle refused", {
-    operation,
-    error,
-    pgCode: typeof error === "object" && error != null && "code" in error ? String(error.code) : undefined,
-    pgConstraint:
-      typeof error === "object" && error != null && "constraint" in error ? String(error.constraint) : undefined,
-  });
-  if (operation === "delete-linked") {
-    return res.status(409).json({
-      code: "IC_DELETE_DATABASE_REFUSED",
-      message:
-        "The database refused the linked PO deletion; both companies and their vouchers remain unchanged. Ask a developer to inspect the IC_DELETE_DATABASE_REFUSED server log.",
-    });
-  }
-  return res.status(500).json({
-    code: "IC_PHASE5_INTERNAL",
-    message: "No partial stock receipt or trade cancellation was saved. Refresh and reconcile the evidence.",
-  });
-}
-
 export function registerIntercompanyPhase5Routes(app: Express) {
   app.get("/api/intercompany-container-trading/lifecycle", requireAuth, async (req, res) => {
     try {
@@ -205,31 +175,7 @@ export function registerIntercompanyPhase5Routes(app: Express) {
     }
   });
 
-  app.post(
-    "/api/intercompany-container-trading/lifecycle/:tradeId/receive",
-    requireAuth,
-    validateRequest(receiveInput),
-    async (req, res) => {
-      try {
-        const parsed = receiveOrCorrect.parse(req.body);
-        if ("action" in parsed)
-          return res
-            .status(201)
-            .json(await correctLinkedReceipt({ tradeId: routeId.parse(req.params.tradeId), ...parsed }, actor(req)));
-        return res.status(201).json(
-          await receiveLinkedTrade(
-            {
-              tradeId: routeId.parse(req.params.tradeId),
-              ...parsed,
-            },
-            actor(req)
-          )
-        );
-      } catch (error) {
-        return fail(res, error);
-      }
-    }
-  );
+  registerLinkedTradeReceipt(app);
   // Daybook looks up the actual import-owned vouchers, not description text.
   app.get("/api/intercompany-container-trading/daybook-linked-vouchers", requireAuth, async (req, res) => {
     try {
@@ -310,6 +256,34 @@ export function registerIntercompanyPhase5Routes(app: Express) {
         const parsed = cancel.parse(req.body);
         return res.status(201).json(
           await cancelUnreceivedTrade(
+            {
+              tradeId: routeId.parse(req.params.tradeId),
+              ...parsed,
+            },
+            actor(req)
+          )
+        );
+      } catch (error) {
+        return fail(res, error);
+      }
+    }
+  );
+}
+
+function registerLinkedTradeReceipt(app: Express) {
+  app.post(
+    "/api/intercompany-container-trading/lifecycle/:tradeId/receive",
+    requireAuth,
+    validateRequest(receiveInput),
+    async (req, res) => {
+      try {
+        const parsed = receiveOrCorrect.parse(req.body);
+        if ("action" in parsed)
+          return res
+            .status(201)
+            .json(await correctLinkedReceipt({ tradeId: routeId.parse(req.params.tradeId), ...parsed }, actor(req)));
+        return res.status(201).json(
+          await receiveLinkedTrade(
             {
               tradeId: routeId.parse(req.params.tradeId),
               ...parsed,

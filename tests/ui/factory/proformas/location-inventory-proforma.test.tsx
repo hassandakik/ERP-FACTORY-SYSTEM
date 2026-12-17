@@ -2,11 +2,10 @@
  * Location Inventory → proforma mode: pick bales from one location, finalize them
  * into a new proforma (or replace an existing proforma's lines) with the exact request.
  */
-import React from "react";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act,screen,waitFor,within } from "@testing-library/react";
 import { vi } from "vitest";
 import FactoryLocationInventory from "@/pages/factory/factorylocationinventory/FactoryLocationInventory";
-import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
+import { renderPage,respond,type RenderPageOptions } from "../../pageHarness";
 
 const INVENTORY = [
   {
@@ -95,8 +94,7 @@ describe("Location inventory proforma", () => {
     await selectEverything(page);
     await page.user.clear(screen.getByTestId("input-qty-7"));
     await page.user.type(screen.getByTestId("input-qty-7"), "3");
-    await page.user.click(screen.getByTestId("button-apply-production-price"));
-    expect(screen.getByTestId("input-price-7")).toHaveValue("8");
+    expect(screen.queryByTestId("button-apply-production-price")).toBeNull();
     await page.user.click(screen.getByTestId("button-apply-selling-price"));
     expect(screen.getByTestId("input-price-7")).toHaveValue("12");
 

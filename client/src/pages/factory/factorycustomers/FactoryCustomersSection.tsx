@@ -48,23 +48,7 @@ export function FactoryCustomersSection({
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm dark:border-blue-400/20 dark:bg-slate-950/40">
       <div className="table-responsive">
         <Table mobileLayout="cards" density={prefs.density} wrapperClassName="border-0 rounded-none dark:border-0">
-          <TableHeader className="sticky top-0 z-30">
-            <TableRow className="bg-muted/65 hover:bg-muted/65 dark:bg-blue-900/25 dark:hover:bg-blue-900/25">
-              <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Name
-              </TableHead>
-              {showBalanceColumn && (
-                <TableHead className="py-3 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Balance
-                </TableHead>
-              )}
-              {showActionsColumn && (
-                <TableHead className="w-[144px] py-3 text-end">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
+          {renderTableHeader(showBalanceColumn, showActionsColumn)}
           <TableBody>
             {visibleCustomers.length === 0 ? (
               <TableRow>
@@ -179,6 +163,26 @@ export function FactoryCustomersSection({
         </Table>
       </div>
     </div>
+  );
+}
+
+function renderTableHeader(showBalanceColumn: boolean, showActionsColumn: boolean) {
+  return (
+    <TableHeader className="sticky top-0 z-30">
+      <TableRow className="bg-muted/65 hover:bg-muted/65 dark:bg-blue-900/25 dark:hover:bg-blue-900/25">
+        <TableHead className="py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Name</TableHead>
+        {showBalanceColumn && (
+          <TableHead className="py-3 text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Balance
+          </TableHead>
+        )}
+        {showActionsColumn && (
+          <TableHead className="w-[144px] py-3 text-end">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
   );
 }
 

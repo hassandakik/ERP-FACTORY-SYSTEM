@@ -1,12 +1,13 @@
-import { Trash2, AlertTriangle, Palette } from "lucide-react";
+import { Trash2,AlertTriangle,Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { type ProductEditPayload } from "./ProductEditPayload";
 
 type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -21,20 +22,6 @@ const GRADE_OPTIONS = [
 
 function inferGradeFromArticleCode(articleCode: string): string {
   return GRADE_OPTIONS.find((option) => articleCode.startsWith(option.prefix))?.value ?? "";
-}
-
-/** The changed product fields only; unchanged fields are never resent. */
-interface ProductEditPayload {
-  name?: string;
-  articleCode?: string;
-  weightPerBaleKg?: number | null;
-  categoryId?: number | null;
-  source?: string | null;
-  description?: string;
-  productionPrice?: string;
-  sellingPrice?: string;
-  labelDesignColor?: string | null;
-  grade?: string;
 }
 
 export function BaleProductsDialog1({ model }: { model: Model }) {
@@ -82,8 +69,6 @@ export function BaleProductsDialog1({ model }: { model: Model }) {
 
     // An empty price input represents zero, not a null value or an instruction
     // to rewrite another field. Include prices only when their value changes.
-    const cost = editForm.productionPrice.trim();
-    if (Number(cost || 0) !== Number(editingProduct.productionPrice ?? 0)) payload.productionPrice = cost || "0";
     const selling = editForm.sellingPrice.trim();
     if (Number(selling || 0) !== Number(editingProduct.sellingPrice ?? 0)) payload.sellingPrice = selling || "0";
 

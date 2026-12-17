@@ -56,7 +56,6 @@ export function AppTopBar({
   const { isMobile, setOpenMobile } = useSidebar();
   const direction = useApplicationDirection();
   const { t } = useApplicationLanguage();
-  const dividerDirection = direction === "rtl" ? "to left" : "to right";
   const workspaceControlsFallbackClassName = simplifyMobileNavigation
     ? "hidden h-8 w-8 shrink-0 sm:block"
     : "h-10 w-10 shrink-0";
@@ -70,13 +69,7 @@ export function AppTopBar({
       data-slot="app-top-bar"
       className="premium-shell-topbar relative flex min-h-14 flex-nowrap items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-4 no-print"
     >
-      <div
-        data-slot="app-top-bar-divider"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
-        style={{
-          background: `linear-gradient(${dividerDirection}, ${accentColor}cc 0%, ${accentColor}44 30%, hsl(var(--border)) 65%)`,
-        }}
-      />
+      <HeaderDivider accentColor={accentColor} direction={direction} />
 
       <div data-slot="app-top-bar-leading" className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5">
         <SidebarTrigger
@@ -145,15 +138,14 @@ export function AppTopBar({
           </Suspense>
         )}
 
-        <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
-          <WorkspaceHeaderControls
-            accentColor={accentColor}
-            user={user}
-            onLogout={onLogout}
-            simplifyMobileNavigation={simplifyMobileNavigation}
-            showNotifications={showNotifications}
-          />
-        </Suspense>
+        {renderWorkspaceControls({
+          workspaceControlsFallbackClassName,
+          accentColor,
+          user,
+          onLogout,
+          simplifyMobileNavigation,
+          showNotifications,
+        })}
 
         {simplifyMobileNavigation ? (
           <span className="hidden min-w-0 sm:block">
@@ -183,5 +175,45 @@ export function AppTopBar({
         </Suspense>
       </div>
     </header>
+  );
+}
+
+function renderWorkspaceControls({
+  workspaceControlsFallbackClassName,
+  accentColor,
+  user,
+  onLogout,
+  simplifyMobileNavigation,
+  showNotifications,
+}: {
+  workspaceControlsFallbackClassName: string;
+  accentColor: string;
+  user: AppTopBarProps["user"];
+  onLogout: () => void;
+  simplifyMobileNavigation: boolean;
+  showNotifications: boolean;
+}) {
+  return (
+    <Suspense fallback={<span className={workspaceControlsFallbackClassName} aria-hidden="true" />}>
+      <WorkspaceHeaderControls
+        accentColor={accentColor}
+        user={user}
+        onLogout={onLogout}
+        simplifyMobileNavigation={simplifyMobileNavigation}
+        showNotifications={showNotifications}
+      />
+    </Suspense>
+  );
+}
+
+function HeaderDivider({ accentColor, direction }: { accentColor: string; direction: string }) {
+  return (
+    <div
+      data-slot="app-top-bar-divider"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+      style={{
+        background: `linear-gradient(${direction === "rtl" ? "to left" : "to right"}, ${accentColor}cc 0%, ${accentColor}44 30%, hsl(var(--border)) 65%)`,
+      }}
+    />
   );
 }

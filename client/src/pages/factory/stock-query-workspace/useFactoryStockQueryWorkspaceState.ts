@@ -1,3 +1,4 @@
+import { useInventoryScope } from "@/hooks/useInventoryScope";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./FactoryStockQueryWorkspace.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo } from "react";
@@ -89,8 +90,7 @@ export const label = "block mb-1.5 text-xs font-semibold text-muted-foreground";
 
 export function useFactoryStockQueryWorkspaceState() {
   const mhd = useFactoryMhdView();
-  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
+  const { selectedCompany, scopeReady } = useInventoryScope();
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
   const [search, setSearch] = useView("search", "");
@@ -126,33 +126,11 @@ export function useFactoryStockQueryWorkspaceState() {
     return p.toString();
   }, [from, to, location, customer, container]);
 
-  const report = useQuery<Report>({
-    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params, selectedCompany?.role],
-    enabled: scopeReady,
-    queryFn: async ({ signal }) => {
-      const snapshot = captureCompanyReadSnapshot();
-      assertCompanyReadSnapshot(snapshot);
-      const response = await fetch(`/api/factory/stock-query-report${params ? "?" + params : ""}`, {
-        credentials: "include", cache: "no-store", signal,
-      });
-      if (!response.ok) throw new Error("Unable to load factory stock and sales");
-      const payload = await response.json();
-      assertCompanyReadSnapshot(snapshot);
-      if (!payload || !Array.isArray(payload.products) || !Array.isArray(payload.sales) ||
-          !Array.isArray(payload.locations) || !Array.isArray(payload.customers) ||
-          !Array.isArray(payload.categories) || !Array.isArray(payload.containers) ||
-          payload.products.some((product: Product) => !product || !Array.isArray(product.locations) ||
-            product.locations.some((location) => !location || typeof location.name !== "string" ||
-              !Number.isFinite(location.bales) || !Number.isFinite(location.kg)) ||
-            new Set(product.locations.map(location => location.id)).size !== product.locations.length)) {
-        throw new Error("Stock Query response is incomplete or invalid");
-      }
-      return payload;
-    },
-  });
+  const report = useStockQueryReport(selectedCompany, params, scopeReady);
   const { isFetching, error, refetch } = report;
   const isLoading = !scopeReady || report.isLoading || isFetching;
-  const data = scopeReady && report.isSuccess && !report.isPlaceholderData && !isFetching && !error ? report.data : undefined;
+  const data =
+    scopeReady && report.isSuccess && !report.isPlaceholderData && !isFetching && !error ? report.data : undefined;
 
   const products = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -217,6 +195,7 @@ export function useFactoryStockQueryWorkspaceState() {
   const maxTrend = Math.max(1, ...trend.map(([, value]) => value));
   // Header rules reset when the company or the server-side report filters change.
   const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, params]);
+  const queryStatus = { error, isFetching, isLoading, refetch };
   return {
     filterScope,
     category,
@@ -226,10 +205,8 @@ export function useFactoryStockQueryWorkspaceState() {
     data,
     dateDisplay,
     displayedProducts,
-    error,
+    ...queryStatus,
     from,
-    isFetching,
-    isLoading,
     itemSales,
     location,
     maxTrend,
@@ -237,7 +214,6 @@ export function useFactoryStockQueryWorkspaceState() {
     navigate,
     periodPreset: from || to ? displayedPreset : "all_time",
     products,
-    refetch,
     sales,
     search,
     selected,
@@ -261,4 +237,52 @@ export function useFactoryStockQueryWorkspaceState() {
     trend,
     visible,
   };
+}
+
+function useStockQueryReport(
+  selectedCompany: ReturnType<typeof useCompany>["selectedCompany"],
+  params: string,
+  scopeReady: boolean
+) {
+  return useQuery<Report>({
+    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params, selectedCompany?.role],
+    enabled: scopeReady,
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      assertCompanyReadSnapshot(snapshot);
+      const response = await fetch(`/api/factory/stock-query-report${params ? "?" + params : ""}`, {
+        credentials: "include",
+        cache: "no-store",
+        signal,
+      });
+      if (!response.ok) throw new Error("Unable to load factory stock and sales");
+      const payload = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (
+        !payload ||
+        !Array.isArray(payload.products) ||
+        !Array.isArray(payload.sales) ||
+        !Array.isArray(payload.locations) ||
+        !Array.isArray(payload.customers) ||
+        !Array.isArray(payload.categories) ||
+        !Array.isArray(payload.containers) ||
+        payload.products.some(
+          (product: Product) =>
+            !product ||
+            !Array.isArray(product.locations) ||
+            product.locations.some(
+              (location) =>
+                !location ||
+                typeof location.name !== "string" ||
+                !Number.isFinite(location.bales) ||
+                !Number.isFinite(location.kg)
+            ) ||
+            new Set(product.locations.map((location) => location.id)).size !== product.locations.length
+        )
+      ) {
+        throw new Error("Stock Query response is incomplete or invalid");
+      }
+      return payload;
+    },
+  });
 }

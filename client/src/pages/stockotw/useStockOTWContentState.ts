@@ -1,3 +1,5 @@
+import { useOtwItems } from "./useOtwItems";
+import { useOtwContainers } from "./useOtwContainers";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
@@ -16,12 +18,8 @@ import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 import { useToast } from "@/hooks/use-toast";
 import type { SpContainerWithLines } from "../containers/types";
 import { exportStockOtwExcel } from "./exportStockOtwExcel";
-import {
-  expandStockOtwWirePayload,
-  type GroupedStockItem,
-  type StockItem,
-  type StockOtwWirePayload,
-} from "@/lib/stockOtwWirePayload";
+import { type GroupedStockItem, type StockItem } from "@/lib/stockOtwWirePayload";
+import { buildColumnFiltersReady, combineStockOtwLines, groupStockOtwItems } from "./groupStockOtwItems";
 
 const useView = scopedHistoryViewState("stock-otw");
 const emptyContainers: Container[] = [];
@@ -55,30 +53,14 @@ export function useStockOTWContentState({
     isFetching: fetchingContainers,
     error: containersError,
     refetch: refetchContainers,
-  } = useQuery<Container[]>({
-    // This page only needs OTW id/status/grandTotal. Keep the compact profile
-    // in queryKey[0] because the shared React Query fetcher uses that element
-    // as the literal request URL.
-    queryKey: companyQueryKey("/api/containers?profile=otw-summary", selectedCompany?.id),
-    enabled: !!selectedCompany?.id,
-  });
-
-  // Single bulk query replaces the N-per-container useQueries fan-out
+  } = useOtwContainers(selectedCompany);
   const {
     data: loadedOtwItems,
     isLoading: loadingOtwItems,
     isFetching: fetchingOtwItems,
     error: otwItemsError,
     refetch: refetchOtwItems,
-  } = useQuery<StockOtwWirePayload, Error, StockItem[]>({
-    // Request the dictionary-compressed contract explicitly. Production data
-    // has thousands of item/container pairs, so even the older flat compact
-    // profile can exceed the operational response budget.
-    queryKey: companyQueryKey("/api/containers/otw-items?profile=stock-otw-v2", selectedCompany?.id),
-    select: expandStockOtwWirePayload,
-    enabled: !!selectedCompany?.id,
-  });
-
+  } = useOtwItems(selectedCompany);
   // Native SP containers live outside regular ERP container/PO tables.
   const {
     data: loadedSpContainers,
@@ -116,10 +98,11 @@ export function useStockOTWContentState({
     loadedContainers !== undefined &&
     loadedOtwItems !== undefined &&
     (!isSupplierPartner || loadedSpContainers !== undefined);
-  const isRetrying =
+  const isRetryingSources = () =>
     (containersFailed && fetchingContainers) ||
     (otwItemsFailed && fetchingOtwItems) ||
     (spContainersFailed && fetchingSpContainers);
+  const isRetrying = isRetryingSources();
 
   const retryFailedQueries = () => {
     if (containersFailed) void refetchContainers();
@@ -172,13 +155,15 @@ export function useStockOTWContentState({
     );
   });
 
-  const columnFiltersReady =
-    hasLoadedSources &&
-    !hasErrors &&
-    !isLoading &&
-    !fetchingContainers &&
-    !fetchingOtwItems &&
-    !(isSupplierPartner && fetchingSpContainers);
+  const columnFiltersReady = buildColumnFiltersReady({
+    hasLoadedSources,
+    hasErrors,
+    isLoading,
+    fetchingContainers,
+    fetchingOtwItems,
+    isSupplierPartner,
+    fetchingSpContainers,
+  });
   const columnFilterScope = JSON.stringify([
     selectedCompany?.id,
     selectedCompany?.role,
@@ -263,9 +248,20 @@ export function useStockOTWContentState({
       setIsExporting(false);
     }
   };
-  return {
+  const inventoryFilters = {
     categoryOptions,
     clearFilters,
+    gradeOptions,
+    hasActiveFilters,
+    searchTerm,
+    selectedCategory,
+    selectedGrade,
+    setSearchTerm,
+    setSelectedCategory,
+    setSelectedGrade,
+  };
+  return {
+    ...inventoryFilters,
     columnFiltersReady,
     columnCostFieldsAllowed: canExportCosts,
     columnFilterScope,
@@ -277,9 +273,7 @@ export function useStockOTWContentState({
     exportToExcel,
     filteredItems,
     formatAmount,
-    gradeOptions,
     groupedItems,
-    hasActiveFilters,
     hasErrors,
     hasLoadedSources,
     isRetrying,
@@ -289,13 +283,7 @@ export function useStockOTWContentState({
     otwContainerCount,
     otwItemsFailed,
     retryFailedQueries,
-    searchTerm,
-    selectedCategory,
-    selectedGrade,
     selectedSupplier,
-    setSearchTerm,
-    setSelectedCategory,
-    setSelectedGrade,
     setSelectedSupplier,
     showCombined,
     spContainersFailed,
@@ -305,74 +293,4 @@ export function useStockOTWContentState({
     totalQuantity,
     uniqueItemCount,
   };
-}
-
-function combineStockOtwLines(otwItemsRaw: StockItem[], spOtwContainers: SpContainerWithLines[]): StockItem[] {
-  const nativeLines: StockItem[] = [];
-  for (const container of spOtwContainers) {
-    const factor = 1 - Number(container.discountPct || 0) / 100;
-    for (const line of container.lines ?? []) {
-      const qty = Number(line.qty || 0);
-      const rate = Number(line.unitRateUsd || 0) * factor;
-      nativeLines.push({
-        stockItemCode: line.articleCode || "",
-        stockItemName: line.description || line.articleCode || "Unnamed item",
-        quantity: String(qty),
-        totalCost: String(qty * rate),
-        rate: String(rate),
-        containerNumber: container.containerNumber || container.invoiceNumber || "SP #" + container.id,
-        supplierName: container.supplierName || "",
-        importDate: container.invoiceDate || "",
-        gradeId: null,
-        gradeName: null,
-        categoryId: null,
-        categoryName: null,
-      });
-    }
-  }
-  return [...otwItemsRaw, ...nativeLines];
-}
-
-function groupStockOtwItems(stockItems: StockItem[]): GroupedStockItem[] {
-  const grouped = new Map<string, GroupedStockItem>();
-  stockItems.forEach((item) => {
-    const name = item.stockItemName;
-    const qty = parseFloat(item.quantity || "0");
-    const cost = parseFloat(item.totalCost || "0");
-    let group = grouped.get(name);
-    if (!group) {
-      group = {
-        stockItemName: name,
-        totalQuantity: 0,
-        totalCost: 0,
-        containerCount: 0,
-        gradeName: item.gradeName ?? null,
-        categoryName: item.categoryName ?? null,
-        containers: [],
-      };
-      grouped.set(name, group);
-    }
-    if (!group.gradeName && item.gradeName) group.gradeName = item.gradeName;
-    if (!group.categoryName && item.categoryName) group.categoryName = item.categoryName;
-    group.totalQuantity += isNaN(qty) ? 0 : qty;
-    group.totalCost += isNaN(cost) ? 0 : cost;
-    const existingContainer = group.containers.find((c) => c.containerNumber === item.containerNumber);
-    const itemRate = parseFloat(item.rate || "0");
-    if (existingContainer) {
-      existingContainer.quantity += isNaN(qty) ? 0 : qty;
-      existingContainer.cost += isNaN(cost) ? 0 : cost;
-    } else {
-      group.containers.push({
-        containerNumber: item.containerNumber,
-        quantity: isNaN(qty) ? 0 : qty,
-        cost: isNaN(cost) ? 0 : cost,
-        rate: isNaN(itemRate) ? 0 : itemRate,
-        supplierName: item.supplierName,
-      });
-    }
-  });
-  grouped.forEach((group) => {
-    group.containerCount = group.containers.length;
-  });
-  return Array.from(grouped.values()).sort((a, b) => a.stockItemName.localeCompare(b.stockItemName));
 }

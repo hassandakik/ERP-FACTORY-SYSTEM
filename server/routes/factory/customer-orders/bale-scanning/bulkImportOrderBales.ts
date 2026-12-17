@@ -1,3 +1,4 @@
+import type { DbTransaction } from "../../../../db";
 // Extracted from ./bulk-import.ts
 import type { Request, Response } from "express";
 import { db } from "../../../../db";
@@ -66,13 +67,13 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
           .from(customerOrders)
           .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
           .for("update");
-        if (
+        const isOrderUnavailable = () =>
           !currentOrder ||
           currentOrder.deletedAt ||
           currentOrder.proformaIdUsed !== order.proformaIdUsed ||
           (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
-          !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
-        ) {
+          !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status);
+        if (isOrderUnavailable()) {
           return { kind: "notFound" as const };
         }
 
@@ -117,7 +118,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
             proformaId: order.proformaIdUsed,
             currentOrderId: orderId,
           });
-          if (!capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed) {
+          if (exceedsProformaCapacity(capacity, effectiveArticleCode)) {
             return { kind: "notFound" as const };
           }
         }
@@ -151,15 +152,7 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         }
         let containerPrice: string | undefined;
         if (order.proformaIdUsed && effectiveArticleCode) {
-          const extra = resultRows<{ price: string }>(
-            await tx.execute(sql`
-                SELECT price_per_bale::text AS price
-                FROM customer_order_extra_expected_lines
-                WHERE company_id = ${companyId} AND order_id = ${orderId}
-                  AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
-                LIMIT 1
-              `)
-          )[0];
+          const extra = await loadExtra(tx, companyId, orderId, effectiveArticleCode);
           // Container-local agreed price wins over the reusable proforma.
           containerPrice = extra?.price;
         }
@@ -233,4 +226,23 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
     items,
     notFound,
   };
+}
+
+async function loadExtra(tx: DbTransaction, companyId: number, orderId: number, effectiveArticleCode: string) {
+  return resultRows<{ price: string }>(
+    await tx.execute(sql`
+                SELECT price_per_bale::text AS price
+                FROM customer_order_extra_expected_lines
+                WHERE company_id = ${companyId} AND order_id = ${orderId}
+                  AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
+                LIMIT 1
+              `)
+  )[0];
+}
+
+function exceedsProformaCapacity(
+  capacity: import("../proforma-capacity/proformaCapacityHelpers").ProformaCapacitySnapshot | null,
+  effectiveArticleCode: string
+) {
+  return !capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed;
 }

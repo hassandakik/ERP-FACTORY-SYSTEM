@@ -1,7 +1,7 @@
 [
   {
-    "version": "3.10.12",
-    "date": "2026-12-16",
+    "version": "3.14.6",
+    "date": "2026-12-17",
     "changes": [
       "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
       "Refuse web pages and scripts uploaded as shipping container or invoice documents, and serve those documents as safe downloads.",
@@ -9,6 +9,156 @@
       "Lock an employee advance while recording a repayment, and update employee balances in place during bulk payroll, so simultaneous or repeated entries are no longer lost.",
       "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
       "Fix the AI assistant's confirmed stock transfer, which the security check refused."
+    ]
+  },
+  {
+    "version": "3.14.5",
+    "date": "2026-12-17",
+    "changes": ["Save a linked receivable in Properties without recording a cash payment in the other company."]
+  },
+  {
+    "version": "3.14.4",
+    "date": "2026-12-17",
+    "changes": ["Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."]
+  },
+  {
+    "version": "3.14.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Correct an already recorded independent receipt to its linked intercompany receivable without creating another cash movement."
+    ]
+  },
+  {
+    "version": "3.14.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Show the actual linked-company voucher verification error, including missing finance permissions, instead of a misleading offline message."
+    ]
+  },
+  {
+    "version": "3.14.1",
+    "date": "2026-12-17",
+    "changes": [
+      "Refresh the linked-company account check when editing a receipt or payment entry, including on mobile."
+    ]
+  },
+  {
+    "version": "3.14.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Browse 50 products per catalog page and zoom into photos on mobile or desktop."
+    ]
+  },
+  {
+    "version": "3.13.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Zambia Net Position uses posted sales and includes customer returns for all-time and selected periods."
+    ]
+  },
+  {
+    "version": "3.13.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Online Retail adds 24-hour stock holds, a catalog cart and customer checkout; unapproved items are released automatically. Staff WhatsApp notifications are queued for review, and customers verify their phone before reserving stock. Staff can review and approve or release online orders and fulfill approved reservations through linked POS sales."
+    ]
+  },
+  {
+    "version": "3.12.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Reconcile Lubumbashi profit with Net Position for current balances or selected dates and see the December 9 management opening separately.",
+      "Record current-day freight corrections on eligible locked Lubumbashi orders while preserving the original charges and vouchers."
+    ]
+  },
+  {
+    "version": "3.11.9",
+    "date": "2026-12-16",
+    "changes": [
+      "Reorganized the code for financial vouchers, container offloading and finalized invoice corrections.",
+      "Separated retail ledger views, catalog queries and sack transfers to simplify maintenance.",
+      "Separated Net Position reconciliation and FX history views while keeping report totals and date filters unchanged.",
+      "Separated Master Bale editing and prevented stale workbook reviews in Properties PO import.",
+      "Split large application files and complex reporting, inventory and posting routines into smaller functions and reduced memory use during type checks."
+    ]
+  },
+  {
+    "version": "3.11.8",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory pricing uses selling prices across production reports, product catalogues, price lists, inventory, the bale ledger, proformas and invoice actions. Existing accounting costs are retained."
+    ]
+  },
+  {
+    "version": "3.11.7",
+    "date": "2026-12-16",
+    "changes": [
+      "Daybook groups the receiving journal under its linked Offload without changing the posted accounts."
+    ]
+  },
+  {
+    "version": "3.11.6",
+    "date": "2026-12-16",
+    "changes": [
+      "Use the registered JNAHGO supplier code when linking Hassan Trading purchases to JNAH GOODS CREDIT."
+    ]
+  },
+  {
+    "version": "3.11.5",
+    "date": "2026-12-16",
+    "changes": [
+      "Hassan Trading purchases sent to Jnah can credit the existing JNAH GOODS CREDIT supplier without creating a second supplier."
+    ]
+  },
+  {
+    "version": "3.11.4",
+    "date": "2026-12-16",
+    "changes": [
+      "Factory trip previews and finalization now use the current selling price for unpriced bales and preserve existing positive loading prices."
+    ]
+  },
+  {
+    "version": "3.11.3",
+    "date": "2026-12-16",
+    "changes": [
+      "Allow all authorized Factory loading users to turn on Ignore Proforma directly without requesting approval, including scan and Excel import."
+    ]
+  },
+  {
+    "version": "3.11.2",
+    "date": "2026-12-16",
+    "changes": [
+      "Review and export MHD proformas with just item code, item name and quantity. Set prices later in Factory."
+    ]
+  },
+  {
+    "version": "3.11.1",
+    "date": "2026-12-16",
+    "changes": [
+      "MHD View shows all filtered items automatically. Use the up and down arrow keys to move between proforma quantities."
+    ]
+  },
+  {
+    "version": "3.11.0",
+    "date": "2026-12-16",
+    "changes": [
+      "Compare net sales, selling prices and current stock by company in Location Inventory’s MHD View. Hover or tap an item to see details and prepare named proforma drafts with automatic saving in this browser.",
+      "Review Factory articles and destination prices, apply optional suggestions after incoming stock, and export a proforma workbook."
+    ]
+  },
+  {
+    "version": "3.10.13",
+    "date": "2026-12-16",
+    "changes": [
+      "Restore the HMD connector compatibility check on main by pinning connector evidence that matches the current code. No application behaviour changes.",
+      "Keep the offline status panel listener-cleanup test within the test-layering rules by running it without module mocks."
+    ]
+  },
+  {
+    "version": "3.10.12",
+    "date": "2026-12-16",
+    "changes": [
+      "Open the selected account’s monthly ledger from Properties Analytics instead of redirecting to Daybook."
     ]
   },
   {

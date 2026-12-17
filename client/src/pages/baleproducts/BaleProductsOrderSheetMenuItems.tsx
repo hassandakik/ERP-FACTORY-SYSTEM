@@ -1,6 +1,6 @@
 // Order-sheet export and import items of the Bale Products "Actions" menu.
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { Download,FileSpreadsheet,Upload } from "lucide-react";
+import { DropdownMenuItem,DropdownMenuLabel,DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { voidAsync } from "@/lib/voidAsync";
 import type { useBaleProductsModel } from "./useBaleProductsModel";
 
@@ -20,13 +20,7 @@ export function BaleProductsOrderSheetMenuItems({ model }: { model: ReturnType<t
         <FileSpreadsheet className="h-4 w-4 me-2" />
         Selling Price
       </DropdownMenuItem>
-      <DropdownMenuItem
-        onClick={voidAsync(() => handleExportExcel("production"))}
-        data-testid="menu-export-production-price"
-      >
-        <FileSpreadsheet className="h-4 w-4 me-2" />
-        Production Price
-      </DropdownMenuItem>
+
       <DropdownMenuItem onClick={voidAsync(handleExportNoPrices)} data-testid="menu-export-no-prices">
         <FileSpreadsheet className="h-4 w-4 me-2" />
         No Prices

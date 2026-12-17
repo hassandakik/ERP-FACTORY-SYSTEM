@@ -1,13 +1,13 @@
 import { SearchField } from "@/components/ui/search-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tag, RefreshCw, AlertCircle, Download, Upload } from "lucide-react";
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select";
+import { Tag,RefreshCw,AlertCircle,Download,Upload } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { EmptyState,ErrorState } from "@/components/ui/page-state";
 import { FactoryPriceListTable } from "./FactoryPriceListTable";
 import { voidAsync } from "@/lib/voidAsync";
 
@@ -51,6 +51,7 @@ export default function FactoryPriceList() {
         accept=".xlsx,.xls"
         className="hidden"
         onChange={voidAsync(handleUpload)}
+        aria-label="Upload selling-price spreadsheet"
         data-testid="input-price-upload-file"
       />
 
@@ -98,7 +99,11 @@ export default function FactoryPriceList() {
           data-testid="input-search"
         />
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-[150px] sm:w-[180px]" data-testid="select-category-filter">
+          <SelectTrigger
+            className="w-[150px] sm:w-[180px]"
+            data-testid="select-category-filter"
+            aria-label="Filter by category"
+          >
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
@@ -179,7 +184,6 @@ export default function FactoryPriceList() {
           Selling prices set here are the catalog prices used across proformas when you click "Apply Catalog Prices."
         </p>
         <p>On each proforma line you can lock the price — locked lines are skipped when applying catalog prices.</p>
-        <p>Production cost is used for profitability reports and is not shown to customers.</p>
       </div>
     </div>
   );

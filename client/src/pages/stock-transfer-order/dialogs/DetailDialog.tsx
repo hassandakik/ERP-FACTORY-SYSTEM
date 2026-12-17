@@ -1,4 +1,8 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import {
+  StockReportColumnControls,
+  useStockReportColumnMenus,
+  type StockReportColumn,
+} from "@/pages/stock-ledger/stockReportColumnMenus";
 import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
@@ -33,85 +37,63 @@ type DetailDialogProps = {
   setDetailOpen: Dispatch<SetStateAction<boolean>>;
 };
 
-export function DetailDialog({
-  detailData,
-  detailDirection,
-  detailLoading,
-  detailMonthName,
-  detailOpen,
-  detailYear,
-  formatAmount,
-  historyItem,
-  historyLocation,
-  setDetailOpen,
-}: DetailDialogProps) {
-  const typedDetailData = detailData as StockMovementDetailData | undefined;
+export function DetailDialog(props: DetailDialogProps) {
+  const typedDetailData = props.detailData as StockMovementDetailData | undefined;
   const rows =
-    detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
+    props.detailDirection === "in" ? (typedDetailData?.inTransactions ?? []) : (typedDetailData?.outTransactions ?? []);
 
-  const typeBadgeClass = (type: string) => {
-    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
-    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
-    if (type.startsWith("Transfer Out"))
-      return "bg-warning-soft text-warning-soft-foreground";
-    if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
-    if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
-    return "bg-muted text-muted-foreground";
-  };
+  const typeBadgeClass = buildTypeBadgeClass();
 
-  const displayRate = (transaction: StockMovementTransaction) => {
-    if (detailDirection === "out" && transaction.type === "Sale") {
-      return transaction.sellingRate ?? transaction.rate ?? 0;
-    }
-    return transaction.rate || 0;
-  };
-
-  const displayValue = (transaction: StockMovementTransaction) => {
-    if (detailDirection === "out" && transaction.type === "Sale") {
-      return transaction.sellingValue ?? transaction.value ?? 0;
-    }
-    return transaction.value || 0;
-  };
-
+  const { displayRate, displayValue } = movementDisplay(props.detailDirection);
   const totalQty = rows.reduce((sum, row) => sum + (row.qty || 0), 0);
   const totalValue = rows.reduce((sum, row) => sum + displayValue(row), 0);
   const avgRate = totalQty > 0 ? totalValue / totalQty : 0;
-  const showReference = detailDirection === "in";
+  const showReference = props.detailDirection === "in";
   const columns: StockReportColumn<StockMovementTransaction>[] = [
     { id: "type", label: "Type", kind: "text", value: (r) => r.type },
     { id: "date", label: "Date", kind: "date", value: (r) => r.date?.slice(0, 10) || null },
-    ...(showReference ? [{ id: "reference", label: "Reference", kind: "text" as const, value: (r: StockMovementTransaction) => r.reference }] : []),
+    ...(showReference
+      ? [
+          {
+            id: "reference",
+            label: "Reference",
+            kind: "text" as const,
+            value: (r: StockMovementTransaction) => r.reference,
+          },
+        ]
+      : []),
     { id: "qty", label: "Qty", kind: "number", value: (r) => r.qty },
     { id: "rate", label: "Rate", kind: "number", value: displayRate },
     { id: "value", label: "Value", kind: "number", value: displayValue },
   ];
   const allowedColumns = permittedStockHistoryFilterColumns(columns, typedDetailData?.costVisible, ["rate", "value"]);
-  const menus = useStockReportColumnMenus(rows, allowedColumns,
-    JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]), "transfer-movement-detail");
+  const menus = useStockReportColumnMenus(
+    rows,
+    allowedColumns,
+    JSON.stringify([
+      props.historyItem?.id,
+      props.historyLocation?.id,
+      props.detailYear,
+      props.detailMonthName,
+      props.detailDirection,
+      props.detailOpen,
+    ]),
+    "transfer-movement-detail"
+  );
 
   return (
-    <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+    <Dialog open={props.detailOpen} onOpenChange={props.setDetailOpen}>
       <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "75vh" }}>
         <DialogHeader className="shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            {detailDirection === "in" ? (
-              <span className="text-success-soft-foreground">Stock In</span>
-            ) : (
-              <span className="text-destructive-soft-foreground">Stock Out</span>
-            )}
-            <span className="text-muted-foreground font-normal">—</span>
-            <span>
-              {detailMonthName} {detailYear}
-            </span>
-          </DialogTitle>
+          {renderDialogTitle(props.detailDirection, props.detailMonthName, props.detailYear)}
           <DialogDescription>
-            {historyItem?.name} · {historyLocation?.name}
+            {props.historyItem?.name} · {props.historyLocation?.name}
           </DialogDescription>
         </DialogHeader>
 
-        {!detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
+        {!props.detailLoading && typedDetailData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {detailLoading ? (
+          {props.detailLoading ? (
             <div className="space-y-2 p-4">
               {[1, 2, 3].map((value) => (
                 <Skeleton key={value} className="h-8 w-full" />
@@ -134,7 +116,13 @@ export function DetailDialog({
                 </tr>
               </thead>
               <tbody>
-                {menus.filteredRows.length === 0 && <tr><td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">No matching transactions.</td></tr>}
+                {menus.filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={showReference ? 6 : 5} className="py-6 text-center text-muted-foreground">
+                      No matching transactions.
+                    </td>
+                  </tr>
+                )}
                 {menus.filteredRows.map((transaction, index) => (
                   <tr key={index} className="border-b hover:bg-muted/30 transition-colors">
                     <td className="px-3 py-2">
@@ -149,12 +137,12 @@ export function DetailDialog({
                       <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{transaction.reference}</td>
                     )}
                     <td className="text-end px-3 py-2 tabular-nums font-medium">
-                      {formatNumber((transaction.qty || 0), { maximumFractionDigits: 2 })}
+                      {formatNumber(transaction.qty || 0, { maximumFractionDigits: 2 })}
                     </td>
                     <td className="text-end px-3 py-2 tabular-nums text-muted-foreground">
                       {formatNumber(displayRate(transaction), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="text-end px-3 py-2 tabular-nums">{formatAmount(displayValue(transaction))}</td>
+                    <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(displayValue(transaction))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -168,7 +156,7 @@ export function DetailDialog({
                     {formatNumber(totalQty, { maximumFractionDigits: 2 })}
                   </td>
                   <td />
-                  <td className="text-end px-3 py-2 tabular-nums">{formatAmount(totalValue)}</td>
+                  <td className="text-end px-3 py-2 tabular-nums">{props.formatAmount(totalValue)}</td>
                 </tr>
               </tfoot>
             </MobileCardsTable>
@@ -176,11 +164,55 @@ export function DetailDialog({
         </div>
 
         <DialogFooter className="shrink-0 pt-2">
-          <Button variant="outline" onClick={() => setDetailOpen(false)}>
+          <Button variant="outline" onClick={() => props.setDetailOpen(false)}>
             Close
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+}
+
+function buildTypeBadgeClass() {
+  return (type: string) => {
+    if (type === "Sale") return "bg-destructive-soft text-destructive-soft-foreground";
+    if (type.startsWith("Transfer In")) return "bg-success-soft text-success-soft-foreground";
+    if (type.startsWith("Transfer Out")) return "bg-warning-soft text-warning-soft-foreground";
+    if (type.startsWith("Adjustment")) return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
+    if (type === "Credit Note") return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300";
+    return "bg-muted text-muted-foreground";
+  };
+}
+
+function renderDialogTitle(detailDirection: string, detailMonthName: string, detailYear: number) {
+  return (
+    <DialogTitle className="flex items-center gap-2">
+      {detailDirection === "in" ? (
+        <span className="text-success-soft-foreground">Stock In</span>
+      ) : (
+        <span className="text-destructive-soft-foreground">Stock Out</span>
+      )}
+      <span className="text-muted-foreground font-normal">—</span>
+      <span>
+        {detailMonthName} {detailYear}
+      </span>
+    </DialogTitle>
+  );
+}
+function movementDisplay(direction: DetailDialogProps["detailDirection"]) {
+  const displayRate = (transaction: StockMovementTransaction) => {
+    if (direction === "out" && transaction.type === "Sale") {
+      return transaction.sellingRate ?? transaction.rate ?? 0;
+    }
+    return transaction.rate || 0;
+  };
+
+  const displayValue = (transaction: StockMovementTransaction) => {
+    if (direction === "out" && transaction.type === "Sale") {
+      return transaction.sellingValue ?? transaction.value ?? 0;
+    }
+    return transaction.value || 0;
+  };
+
+  return { displayRate, displayValue };
 }

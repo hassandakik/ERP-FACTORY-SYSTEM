@@ -61,24 +61,7 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
     "Customers"
   );
 
-  const headerActions = (
-    <>
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogTrigger asChild>
-          <Button data-testid="button-create-customer">
-            <Plus className="me-2 h-4 w-4" />
-            Add Customer
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add Customer</DialogTitle>
-          </DialogHeader>
-          <CustomerForm isEdit={false} />
-        </DialogContent>
-      </Dialog>
-    </>
-  );
+  const headerActions = buildHeaderActions(isCreateOpen, setIsCreateOpen, CustomerForm);
 
   return (
     <div className="flex flex-col h-full gap-5 py-3 sm:p-6">
@@ -210,5 +193,36 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
         txnsLoading={txnsLoading}
       />
     </div>
+  );
+}
+
+function buildHeaderActions(
+  isCreateOpen: boolean,
+  setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  CustomerForm: ReturnType<typeof useCompanyCustomersState>["CustomerForm"]
+) {
+  return (
+    <>
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        {renderCreateCustomerButton()}
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Customer</DialogTitle>
+          </DialogHeader>
+          <CustomerForm isEdit={false} />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function renderCreateCustomerButton() {
+  return (
+    <DialogTrigger asChild>
+      <Button data-testid="button-create-customer">
+        <Plus className="me-2 h-4 w-4" />
+        Add Customer
+      </Button>
+    </DialogTrigger>
   );
 }

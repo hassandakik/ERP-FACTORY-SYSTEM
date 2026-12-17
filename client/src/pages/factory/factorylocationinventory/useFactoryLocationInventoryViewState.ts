@@ -12,14 +12,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { useLabelDesignColors } from "@/hooks/useLabelDesignColors";
 import { usePrintAllRows } from "@/components/PrintAllRows";
-import type {
-  FactoryBaleProduct,
-  FactoryProformaLine,
-  Location,
-  ProformaSelection,
-  SortDir,
-  SortField,
-} from "./types";
+import type { FactoryBaleProduct, FactoryProformaLine, Location, ProformaSelection, SortDir, SortField } from "./types";
 import { useFactoryLocationReprint } from "./useFactoryLocationReprint";
 import { useFactoryLocationInventoryViewQueries } from "./useFactoryLocationInventoryViewQueries";
 import { API } from "@/lib/api/endpoints";
@@ -145,12 +138,10 @@ export function useFactoryLocationInventoryViewState() {
     proformaMode,
     showZeroStock,
   });
+  const locationControls = { selectedLocation, setSelectedLocation, locationSearch, setLocationSearch };
   return {
     colors,
-    selectedLocation,
-    setSelectedLocation,
-    locationSearch,
-    setLocationSearch,
+    ...locationControls,
     categoryFilter,
     setCategoryFilter,
     hiddenColumns,

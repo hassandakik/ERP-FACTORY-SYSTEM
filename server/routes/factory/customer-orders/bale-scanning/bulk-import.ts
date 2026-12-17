@@ -23,6 +23,7 @@ import { bulkImportOrderBales } from "./bulkImportOrderBales";
 import { validateRequest } from "../../../../lib/validateRequest";
 import { bulkImportInput } from "./bulkImportSchemas";
 import { balesNotOnOrderTx } from "./orderBaleMembershipTx";
+import { loadBlockedRows } from "../../../../services/factory/customer-orders/bale-scanning/loadBlockedRows";
 
 export function registerOrderBaleBulkImportRoutes(app: Express) {
   app.post(
@@ -54,14 +55,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
         // auto-selection. One query covers all articles. Legacy orders skip this block entirely.
         const v5BlockedBaleIds = new Set<number>();
         if (order.proformaIdUsed) {
-          const blockedRows = await db.execute(
-            sql`SELECT cob.bale_id FROM customer_order_bales cob
-              JOIN customer_orders co ON co.id = cob.order_id
-              WHERE co.status != 'CANCELLED'
-                AND co.company_id = ${companyId}
-                AND co.deleted_at IS NULL
-                AND cob.order_id != ${orderId}`
-          );
+          const blockedRows = await loadBlockedRows(companyId, orderId);
           for (const row of resultRows<{ bale_id: number }>(blockedRows)) {
             v5BlockedBaleIds.add(row.bale_id);
           }
@@ -85,13 +79,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             .map((p) => p.id);
 
           // Build bale query conditions
-          const matchConditions =
-            matchingProductIds.length > 0
-              ? or(
-                  sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`,
-                  inArray(factoryBales.productId, matchingProductIds)
-                )
-              : sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`;
+          const matchConditions = buildMatchConditions(matchingProductIds, codeLower);
 
           // Per-article tx: lock candidate bales with SELECT FOR UPDATE, filter
           // the locked set in-memory to drop already-claimed/cross-order ones,
@@ -119,13 +107,13 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            if (
+            const isOrderUnavailable = () =>
               !currentOrder ||
               currentOrder.deletedAt ||
               currentOrder.proformaIdUsed !== order.proformaIdUsed ||
               (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
-              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
-            ) {
+              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status);
+            if (isOrderUnavailable()) {
               return [] as number[];
             }
 
@@ -193,7 +181,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
               const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
               if (capacity) {
                 const normalized = normalizeLoadingArticleCode(effectiveArticleCode);
-                const proposedForThisArticle = (pendingByArticle.get(normalized) || 0) + 1;
+                const proposedForThisArticle = buildProposedForThisArticle(pendingByArticle, normalized);
                 const decision = evaluateProformaArticleCapacity(
                   capacity,
                   effectiveArticleCode,
@@ -298,4 +286,14 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
       }
     }
   );
+}
+
+function buildMatchConditions(matchingProductIds: number[], codeLower: string) {
+  return matchingProductIds.length > 0
+    ? or(sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`, inArray(factoryBales.productId, matchingProductIds))
+    : sql`LOWER(${factoryBales.articleCode}) = ${codeLower}`;
+}
+
+function buildProposedForThisArticle(pendingByArticle: Map<string, number>, normalized: string) {
+  return (pendingByArticle.get(normalized) || 0) + 1;
 }

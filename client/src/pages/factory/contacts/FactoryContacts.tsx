@@ -51,16 +51,14 @@ export default function FactoryContacts() {
     visibleContacts,
   } = useFactoryContactsState();
 
+  const contactFilters = { contactFilter, search, setContactFilter, setSearch };
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-blue-100/75 dark:bg-blue-700/15  "
-      />
+      {renderFactoryContactsDiv()}
       <FactoryContactsSection
         canCreateContact={canCreateContact}
         columnRules={columnRules}
-        contactFilter={contactFilter}
+        {...contactFilters}
         filtered={filtered}
         isLoading={isLoading}
         openEdit={openEdit}
@@ -72,12 +70,9 @@ export default function FactoryContacts() {
         queryClient={queryClient}
         recordChanges={recordChanges}
         safePage={safePage}
-        search={search}
-        setContactFilter={setContactFilter}
         setDeleteTarget={setDeleteTarget}
         setPage={setPage}
         setPrefs={setPrefs}
-        setSearch={setSearch}
         show={show}
         summaryCards={summaryCards}
         visibility={visibility}
@@ -211,5 +206,14 @@ export default function FactoryContacts() {
         }}
       />
     </div>
+  );
+}
+
+function renderFactoryContactsDiv() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-blue-100/75 dark:bg-blue-700/15  "
+    />
   );
 }

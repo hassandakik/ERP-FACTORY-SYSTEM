@@ -16,15 +16,7 @@ import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
-
-interface ImportBaleRow {
-  itemName: string;
-  weight: string;
-  barcode: string;
-  quantity: number;
-  productionDate?: string;
-  refNumber?: string;
-}
+import { type ImportBaleRow } from "./ImportBaleRow";
 
 export function ImportBalesTab() {
   const [fileName, setFileName] = useState("");

@@ -70,10 +70,9 @@ export function useFactoryPendingLoadingsState() {
     setEditingNoteId,
     setEditingNoteText,
   });
+  const loadStatus = { refetchLoads, loadsError, listComplete, isLoading };
   return {
-    refetchLoads,
-    loadsError,
-    listComplete,
+    ...loadStatus,
     columnRules,
     exportGroups,
     canStartLoading,
@@ -90,7 +89,6 @@ export function useFactoryPendingLoadingsState() {
     handleConfirmDelete,
     handleConfirmLink,
     handleUndo,
-    isLoading,
     linkProformaMutation,
     linkTarget,
     loads,

@@ -173,14 +173,7 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
   const receipt = found[0];
   assertLinkedChargeEvidence(receipt.charges);
   // One Payment per local charge (by position), or the receipt's single legacy journal.
-  const split = records<{ position: number; voucherId: number }>(
-    await tx.execute(sql`
-    SELECT c.position, c.voucher_id AS "voucherId" FROM public.intercompany_receipt_local_charge_vouchers c
-    WHERE c.trade_id=${receipt.tradeId} AND c.destination_company_id=${companyId}
-      AND c.receipt_generation=${receipt.chargeGeneration}
-    ORDER BY c.position
-  `)
-  ).map((row) => ({ position: Number(row.position), voucherId: Number(row.voucherId) }));
+  const split = await loadSplit(tx, receipt, companyId);
   const localSteps = linkedLocalSteps(receipt, split);
   // Lock linked vouchers in id order to avoid inconsistent lock ordering.
   const steps = [
@@ -273,4 +266,15 @@ export async function loadLinkedReceiptCorrectionJournalsTx(
     }
   }
   return { receipt, documents: snapshots };
+}
+
+async function loadSplit(tx: CompanyScopedTransaction, receipt: Receipt, companyId: number) {
+  return records<{ position: number; voucherId: number }>(
+    await tx.execute(sql`
+    SELECT c.position, c.voucher_id AS "voucherId" FROM public.intercompany_receipt_local_charge_vouchers c
+    WHERE c.trade_id=${receipt.tradeId} AND c.destination_company_id=${companyId}
+      AND c.receipt_generation=${receipt.chargeGeneration}
+    ORDER BY c.position
+  `)
+  ).map((row) => ({ position: Number(row.position), voucherId: Number(row.voucherId) }));
 }
