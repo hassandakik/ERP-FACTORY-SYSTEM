@@ -1,5 +1,10 @@
+import express from "express";
+import session from "express-session";
+import request from "supertest";
 import { afterEach, describe, expect, it } from "vitest";
 import { markOfflinePageRead } from "../server/security/access/offlinePageReadPolicy";
+import type { EffectiveRouteAccess } from "../server/security/access/routeAccessManifest";
+import type { ActiveCompanyPermissionContext } from "../server/services/security/activeCompanyPermissionContext";
 
 const originalFlag = process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED;
 afterEach(() => {
@@ -7,51 +12,69 @@ afterEach(() => {
   else process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = originalFlag;
 });
 
-function run(
+/** The resolved access of an ordinary active-company read with no cross-company scope. */
+const activeCompanyRead: EffectiveRouteAccess = {
+  ruleIds: [],
+  companyScope: "active-company",
+  crossCompany: new Set(),
+  companyRoles: [],
+  permissions: [],
+  policies: [],
+  pathCompanyIds: [],
+  methodFallback: false,
+};
+
+function permissionContext(role: string, companyId: number, userId: string): ActiveCompanyPermissionContext {
+  return {
+    userId,
+    companyId,
+    role,
+    developerBypass: false,
+    assignedLocationId: null,
+    cashAccountId: null,
+    posStation: null,
+    canSellNegativeStock: false,
+    posViewOnly: false,
+    daybookEditDays: 0,
+    canAccessCustomers: true,
+    canDeleteRecords: false,
+  };
+}
+
+/** One real offline page read of /api/pos/customers; returns the response headers (lower-cased names). */
+async function run(
   role: string,
   options: { companyId?: number; sessionCompanyId?: number; userId?: string; sessionUserId?: string } = {}
 ) {
   process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = "1";
-  const headers = new Map<string, string>();
-  const req = {
-    method: "GET",
-    path: "/api/pos/customers",
-    query: {},
-    session: {
-      currentCompanyId: options.sessionCompanyId ?? 7,
-      userId: options.sessionUserId ?? options.userId ?? "reader",
-    },
-    get(name: string) {
-      return name === "X-ERP-Offline-Read" ? "1" : undefined;
-    },
-  };
-  const res = {
-    setHeader(name: string, value: string) {
-      headers.set(name, value);
-    },
-    vary() {},
-  };
-  markOfflinePageRead(
-    req as never,
-    res as never,
-    { methodFallback: false, crossCompany: new Set(), companyScope: "active-company" } as never,
-    {
-      companyId: options.companyId ?? 7,
-      userId: options.userId ?? "reader",
-      role,
-    } as never
-  );
-  return headers;
+  const app = express();
+  app.use(session({ secret: "offline-page-read-policy-test", resave: false, saveUninitialized: false }));
+  app.get("/api/pos/customers", (req, res) => {
+    req.session.currentCompanyId = options.sessionCompanyId ?? 7;
+    req.session.userId = options.sessionUserId ?? options.userId ?? "reader";
+    markOfflinePageRead(
+      req,
+      res,
+      activeCompanyRead,
+      permissionContext(role, options.companyId ?? 7, options.userId ?? "reader")
+    );
+    res.json([]);
+  });
+  const response = await request(app).get("/api/pos/customers").set("X-ERP-Offline-Read", "1");
+  expect(response.status).toBe(200);
+  return new Map(Object.entries(response.headers));
 }
 
 describe("offline POS customer balance scope", () => {
-  it("refuses a saved-response header to location-bound POS terminal actors", () => {
-    expect(run("POS").has("X-ERP-Offline-Read-Scope")).toBe(false);
+  it("refuses a saved-response header to location-bound POS terminal actors", async () => {
+    expect((await run("POS")).has("x-erp-offline-read-scope")).toBe(false);
   });
 
-  it("marks the already-authorized response only for its exact non-terminal actor and company", () => {
-    expect(run("Admin").get("X-ERP-Offline-Read-Scope")).toBe("7:reader");
-    expect(run("Admin", { companyId: 8 }).has("X-ERP-Offline-Read-Scope")).toBe(false);
-    expect(run("Admin", { userId: "other", sessionUserId: "reader" }).has("X-ERP-Offline-Read-Scope")).toBe(false);
+  it("marks the already-authorized response only for its exact non-terminal actor and company", async () => {
+    expect((await run("Admin")).get("x-erp-offline-read-scope")).toBe("7:reader");
+    expect((await run("Admin", { companyId: 8 })).has("x-erp-offline-read-scope")).toBe(false);
+    expect((await run("Admin", { userId: "other", sessionUserId: "reader" })).has("x-erp-offline-read-scope")).toBe(
+      false
+    );
   });
 });

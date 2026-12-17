@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openPhoto } from "../client/public/catalog/catalog-photo.mjs";
 
-test("catalog photo zoom follows pinch, drag and wheel, and resets on close", t => {
+const { EventTarget } = globalThis;
+
+test("catalog photo zoom follows pinch, drag and wheel, and resets on close", (t) => {
   const elements = new Map();
   function find(id) {
     if (!elements.has(id)) elements.set(id, new EventTarget());
@@ -18,21 +20,28 @@ test("catalog photo zoom follows pinch, drag and wheel, and resets on close", t 
   const image = find("photo-detail");
   const dialog = find("viewer");
   Object.assign(stage, {
-    style: {}, clientWidth: 400, clientHeight: 400,
+    style: {},
+    clientWidth: 400,
+    clientHeight: 400,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
-    setPointerCapture() {},
+    setPointerCapture() {
+      return undefined;
+    },
   });
   Object.assign(image, {
-    naturalWidth: 800, naturalHeight: 800, style: {},
-    removeAttribute(name) { delete this[name]; },
+    naturalWidth: 800,
+    naturalHeight: 800,
+    style: {},
+    removeAttribute(name) {
+      delete this[name];
+    },
   });
   dialog.showModal = () => image.dispatchEvent(new Event("load"));
   dialog.close = () => dialog.dispatchEvent(new Event("close"));
-  const pointer = (type, pointerId, clientX) => stage.dispatchEvent(
-    Object.assign(new Event(type), { button: 0, pointerId, clientX, clientY: 200 })
-  );
+  const pointer = (type, pointerId, clientX) =>
+    stage.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId, clientX, clientY: 200 }));
   let request;
-  openPhoto(new Blob(), "Coat", async signal => {
+  openPhoto(new Blob(), "Coat", async (signal) => {
     request = signal;
     return { ok: false };
   });
