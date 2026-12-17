@@ -3,6 +3,7 @@ import { useLocation, useSearch } from "wouter";
 import { db, type OfflineColdStartTicket } from "@/lib/db";
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewAutoPreparation";
+import { voidAsync } from "@/lib/voidAsync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { availableTickets, openWorkspace, type OfflineWorkspace } from "./offlineSavedWorkspaceData";
@@ -119,7 +120,7 @@ export function OfflineSavedWorkspace() {
       }
     };
     void verify();
-    const timer = setInterval(verify, 2000);
+    const timer = setInterval(voidAsync(verify), 2000);
     return () => {
       active = false;
       clearInterval(timer);
