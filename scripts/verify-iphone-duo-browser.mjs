@@ -611,6 +611,13 @@ for (const language of LANGUAGES) {
             let selectedWorkspaceCompany;
             try {
               selectedWorkspaceCompany = await selectWorkspaceCompany(page, group.companyCode);
+              // Company switching is persisted server-side and in localStorage. Reload
+              // once so the React company context and role-specific route tree are
+              // guaranteed to be built for the selected fixture company before routes
+              // are measured (otherwise POS can be tested against the previous company).
+              await page.reload({ waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
+              await waitForRouteUi(page);
+              await waitForSettledUi(page);
             } catch (error) {
               const message =
                 group.workspace +
@@ -747,7 +754,7 @@ report.coverage = {
   staticDeclared: WORKSPACE_ROUTE_GROUPS.reduce((n, group) => n + group.routes.length, 0),
   dynamicWithoutSeeds: report.unresolvedParameterizedRoutes.length,
   seededDetailCases: report.seededRouteEvidence.length,
-  auditedCases: report.cases.filter((item) => Boolean(item.workspace) && item.classification === "rendered").length,
+  auditedCases: report.cases.filter((item) => Boolean(item.workspace) && ["rendered", "redirect-verified"].includes(item.classification)).length,
   redirectedCases: report.cases.filter((item) => item.classification === "redirect-verified").length,\n  unverifiedRedirectCases: report.cases.filter((item) => item.classification === "redirect-unverified").length,
   transitions: report.transitions.length,
 };
