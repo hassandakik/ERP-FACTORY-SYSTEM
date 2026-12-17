@@ -147,6 +147,7 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
   it("exports a multi-sheet trip manifest with separate missing/reference evidence", () => {
     const workbook = buildFactoryLoadingDispatchWorkbook(sampleReport());
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
+      "Items",
       "Summary",
       "Article Comparison",
       "Verified Bales",
@@ -155,6 +156,13 @@ describe("Factory loading dispatch Phase 7 report workbook (not run)", () => {
       "Wrong Truck",
       "Audit Trail",
     ]);
+    const items = defined(workbook.getWorksheet("Items"), "Items worksheet");
+    expect(items.getRow(1).values).toEqual([undefined, "Article Code", "Item Name", "Qty"]);
+    expect(items.getCell("A2").value).toBe("A");
+    expect(items.getCell("B2").value).toBe("Cotton");
+    expect(items.getCell("C2").value).toBe(1);
+    expect(items.getCell("C2").numFmt).toBe("#,##0;[Red](#,##0);0");
+    expect(items.columnCount).toBe(3);
     expect(defined(workbook.getWorksheet("Verified Bales"), "Verified Bales worksheet").getCell("B2").value).toBe(
       "A-101"
     );
