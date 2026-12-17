@@ -5,6 +5,7 @@ import type { TableDensity } from "@/hooks/use-table-prefs";
 
 import { useMobileCardTable } from "./mobile-card-table";
 import { usePhoneSheet } from "./phone-sheet";
+import { resolveTableScrollMode, type TableScrollMode } from "./table-scroll-layout";
 
 type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   wrapperClassName?: string;
@@ -17,7 +18,7 @@ type TableProps = React.TableHTMLAttributes<HTMLTableElement> & {
   /**
    * Caps the scroll region's height so the table scrolls inside its own box. Any CSS length.
    * Without it, workspace tables let the page scroll (narrow ones keep a page-sticky header,
-   * wide ones scroll sideways), and tables inside dialogs/sheets cap at 70vh.
+   * wide ones scroll sideways), and tables use an existing scrollable dialog or a 70vh fallback.
    */
   maxHeight?: string;
   /**
@@ -73,10 +74,10 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // scroll inside it.
     const phoneSheet = usePhoneSheet();
     // How the region scrolls:
-    //  - "capped": its own 70vh scroll region (dialogs, sheets, and anything outside a workspace);
-    //  - "parent": the element directly above it already scrolls, so it must not;
+    //  - "capped": an explicit scroll region or 70vh fallback outside a workspace;
+    //  - "parent": an enclosing scroll region already owns vertical scrolling;
     //  - "page": inside #main-content, the page scrolls and the table runs its full height.
-    const [scrollMode, setScrollMode] = React.useState<"capped" | "parent" | "page">("capped");
+    const [scrollMode, setScrollMode] = React.useState<TableScrollMode>("capped");
     // In page mode a table wider than its box keeps a sideways scroller (which also pins the
     // sticky header to the box); one that fits is left unclipped so the header sticks to the page.
     const [wide, setWide] = React.useState(true);
@@ -96,44 +97,22 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     const callerScroll = Boolean(maxHeight) || /overflow-y-|overflow-auto|max-h-/.test(wrapperClassName ?? "");
 
     React.useLayoutEffect(() => {
-      const wrapper = wrapperRef.current;
-      const parent = wrapper?.parentElement;
-
-      if (!wrapper || !parent || unclipped || callerScroll) {
-        setScrollMode("capped");
-        return;
-      }
-
-      // If this table already sits directly inside a constrained vertical scroll container,
-      // let that parent own vertical scrolling instead of creating a second nested scrollbar.
-      const parentStyle = window.getComputedStyle(parent);
-      const parentCanScrollVertically = parentStyle.overflowY === "auto" || parentStyle.overflowY === "scroll";
-      const parentIsConstrained = parentStyle.maxHeight !== "none" || parent.scrollHeight > parent.clientHeight;
-      if (parentCanScrollVertically && parentIsConstrained) {
-        setScrollMode("parent");
-        return;
-      }
-
-      // Workspace tables let the page scroll. Dialogs and sheets keep their own capped region so
-      // a long list never pushes the dialog's actions out of reach.
-      const inOverlay = wrapper.closest('[role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]');
-      const inWorkspace = wrapper.closest("#main-content");
-      if (inOverlay && phoneSheet) {
-        setScrollMode("parent");
-        return;
-      }
-      setScrollMode(inWorkspace && !inOverlay ? "page" : "capped");
+      setScrollMode(resolveTableScrollMode(wrapperRef.current, callerScroll, unclipped, phoneSheet));
     }, [maxHeight, unclipped, callerScroll, wrapperClassName, phoneSheet]);
 
     React.useEffect(() => {
       const wrapper = wrapperRef.current;
       const table = wrapper?.querySelector("table");
-      if (scrollMode !== "page" || cards || !wrapper || !table || typeof ResizeObserver === "undefined") return;
+      if (scrollMode !== "page" || cards || !wrapper || !table) return;
       const measure = () => setWide(table.scrollWidth > wrapper.clientWidth + 1);
+      measure();
+      if (typeof ResizeObserver === "undefined") {
+        window.addEventListener("resize", measure);
+        return () => window.removeEventListener("resize", measure);
+      }
       const observer = new ResizeObserver(measure);
       observer.observe(wrapper);
       observer.observe(table);
-      measure();
       return () => observer.disconnect();
     }, [scrollMode, cards]);
 
@@ -151,7 +130,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         data-mobile-cards={cards ? "true" : undefined}
         data-scroll-mode={scrollMode}
         className={cn(
-          "relative max-w-full touch-pan-x touch-pan-y overscroll-x-contain rounded-md border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "relative w-full min-w-0 max-w-full touch-pan-x touch-pan-y overscroll-x-contain rounded-md border border-border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           // A sticky `thead` sticks to its nearest scrollport, which is this wrapper (declaring
           // overflow on one axis makes the other `auto` too). Without a height cap the scrollport
           // is exactly as tall as the table, so the header has no room to stick and scrolls away
@@ -222,10 +201,7 @@ const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <tfoot
       ref={ref}
-      className={cn(
-        "border-t border-border bg-muted/50 font-medium last:[&>tr]:border-b-0",
-        className
-      )}
+      className={cn("border-t border-border bg-muted/50 font-medium last:[&>tr]:border-b-0", className)}
       {...props}
     />
   )

@@ -194,7 +194,7 @@
 /* Keep large location inventories usable without scrolling the entire page.
    Only table rows scroll; column headings and totals remain in view. */
 .factory-location-inventory.inventory-product-view .inventory-scroll-frame {
-  max-height: min(68vh, 680px);
+  max-height: var(--workspace-table-max-height);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;

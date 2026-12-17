@@ -58,7 +58,7 @@ export function SaleGrid(props: SaleGridProps) {
       columns={columns}
       className="flex-1"
       minWidthClassName="min-w-[340px] sm:min-w-[500px]"
-      bodyMaxHeight="calc(100dvh - 22rem)"
+      bodyMaxHeight="var(--workspace-editor-max-height)"
       summary={<PosCartSummary itemCount={validCount} quantity={qty} total={formatDisplayAmount(total)} />}
     >
       {rows.map((row, rowIndex) => (

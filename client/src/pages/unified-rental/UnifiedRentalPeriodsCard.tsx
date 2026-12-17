@@ -94,7 +94,7 @@ export function UnifiedRentalPeriodsCard({
       <CardContent className="space-y-2">
         {rules.controls}
         <DataTable
-          maxHeight="490px"
+          maxHeight="var(--workspace-table-max-height)"
           emptyMessage={rules.noMatches ? "No months match these filters." : "No contractual month is due yet."}
           rows={rules.filteredRows}
           rowKey={(p) => p.year + "-" + p.month}

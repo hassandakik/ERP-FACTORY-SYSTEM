@@ -26,7 +26,7 @@ export default function AccountingToolbox() {
       : "erp";
   const links = [...getAccountingToolLinks(mode), ...getDeveloperMaintenanceLinks(mode)];
   return (
-    <main className="container mx-auto max-w-6xl space-y-6 p-4 md:p-6" data-testid="accounting-toolbox">
+    <main className="w-full min-w-0 max-w-full space-y-6 p-4 md:p-6" data-testid="accounting-toolbox">
       <PageHeader
         title="Accounting Toolbox"
         subtitle="Developer reconciliation, financial reporting, and release review tools. These links open the existing pages; no records or calculations are changed here. Some maintenance destinations can modify records if actions are explicitly submitted."
