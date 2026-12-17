@@ -234,7 +234,7 @@ export function SummaryCard({
       ? "destructive"
       : label === "Container Cost"
         ? "success"
-        : label === "Transport + Duty"
+        : ["Transport", "Duty"].includes(label)
           ? "warning"
           : label === "At Sea / OTW" || label === "In Transit"
             ? "info"
