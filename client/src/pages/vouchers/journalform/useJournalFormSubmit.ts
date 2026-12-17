@@ -114,7 +114,7 @@ export function useJournalFormSubmit({
       if (isOfflineQueued(error)) {
         // Pending journals belong in the encrypted queue, not posted
         // voucher queries or ledger balances. No receipt before cloud apply.
-        discardJournalDraft();
+        void discardJournalDraft();
         journalForm.reset(emptyJournal());
         return;
       }
