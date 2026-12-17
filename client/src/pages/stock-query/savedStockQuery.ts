@@ -1,3 +1,4 @@
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 export interface StockQueryItem {
   id: number;
   code: string;
@@ -56,7 +57,7 @@ export function parseSavedStockQuery(read: SavedStockQueryRead, now: number) {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/stock-query/directory" || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.stockQueryDirectory || url.hash)
       return null;
     const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
     for (const key of url.searchParams.keys()) {

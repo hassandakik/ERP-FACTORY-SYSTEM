@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { StaffOrder, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
+import { formatDateTime } from "@/lib/format";
 
 const notificationLabels: Record<StaffOrder["notification_state"], string> = {
   queued: "Queued",
@@ -13,7 +14,7 @@ const notificationLabels: Record<StaffOrder["notification_state"], string> = {
   skipped: "Skipped",
   not_queued: "Not queued",
 };
-const date = (value: string) => new Date(value).toLocaleString();
+const date = (value: string) => formatDateTime(value);
 
 export function RetailOnlineOrderCard({
   order,

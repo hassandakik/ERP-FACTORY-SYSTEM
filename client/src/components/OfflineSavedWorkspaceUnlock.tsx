@@ -1,6 +1,7 @@
 import type { OfflineColdStartTicket } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatDateTime } from "@/lib/format";
 
 /** Chooses a prepared company and opens its saved data with the offline passphrase. */
 export function OfflineSavedWorkspaceUnlock({
@@ -39,7 +40,7 @@ export function OfflineSavedWorkspaceUnlock({
       >
         {tickets.map((ticket) => (
           <option key={ticket.key} value={ticket.key}>
-            Company {ticket.companyId} · {new Date(ticket.verifiedAt).toLocaleString()}
+            Company {ticket.companyId} · {formatDateTime(ticket.verifiedAt)}
           </option>
         ))}
       </select>

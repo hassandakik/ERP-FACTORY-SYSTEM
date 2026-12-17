@@ -9,6 +9,7 @@ import {
   type Row,
   type SanitizeInput,
 } from "./sanitizeOfflineSnapshotShared";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 const SALES_SUMMARY_GROUP_KEYS = [
   "date",
@@ -46,7 +47,7 @@ const SALES_SUMMARY_SCOPE_KEYS = [
 
 /** The prepared offline sales summary also keeps its basis and the scope it was captured for. */
 const salesSummaryBasis = (path: string, record: Row) =>
-  path === "/api/offline-reports/sales-summary"
+  path === offlineApi.offlineSalesSummary
     ? {
         ...pick(record, ["basisVersion", "companyId", "capturedAt", "complete"]),
         scope: pickObject(record.scope, SALES_SUMMARY_SCOPE_KEYS),

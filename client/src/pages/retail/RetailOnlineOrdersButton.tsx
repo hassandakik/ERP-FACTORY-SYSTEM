@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type Query } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiGet } from "@/lib/api/request";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
 import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
 import { RetailOnlineOrdersFilters } from "./RetailOnlineOrdersFilters";
 
-const endpoint = "/api/retail/online-orders";
+const endpoint = erpEndpoints.retailOnlineOrders;
+/** Retail catalog/inventory query keys, with and without the Retail POS reads. */
+const RETAIL_PREFIXES = [erpEndpoints.retailPrefix, "retail-"];
+const RETAIL_AND_POS_PREFIXES = [...RETAIL_PREFIXES, erpEndpoints.posRetailPrefix];
+const queryKeyStartsWith = (prefixes: string[]) => (query: Query) =>
+  query.queryKey.some((k) => typeof k === "string" && prefixes.some((prefix) => k.startsWith(prefix)));
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
   const searchParams = useSearch();
@@ -89,12 +95,7 @@ export function RetailOnlineOrdersInbox({
   async function refreshFulfillment() {
     await result.refetch();
     await queryClient.invalidateQueries({
-      predicate: (q) =>
-        q.queryKey.some(
-          (k) =>
-            typeof k === "string" &&
-            (k.startsWith("/api/retail/") || k.startsWith("retail-") || k.startsWith("/api/pos/retail/"))
-        ),
+      predicate: queryKeyStartsWith(RETAIL_AND_POS_PREFIXES),
     });
   }
 
@@ -103,13 +104,12 @@ export function RetailOnlineOrdersInbox({
     setBusy(true);
     setMessage("");
     try {
-      await apiRequest("POST", endpoint + "/" + id + "/decision", decision);
+      await apiRequest("POST", erpEndpoints.retailOnlineOrderDecision(id), decision);
       setMessage("Decision saved.");
       await result.refetch();
       // Held availability changed; do not keep stale catalog/inventory results.
       await queryClient.invalidateQueries({
-        predicate: (q) =>
-          q.queryKey.some((k) => typeof k === "string" && (k.startsWith("/api/retail/") || k.startsWith("retail-"))),
+        predicate: queryKeyStartsWith(RETAIL_PREFIXES),
       });
     } catch (error) {
       await result.refetch();

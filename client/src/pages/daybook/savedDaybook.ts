@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 interface SavedDaybookRow {
   id: number;
@@ -88,7 +89,7 @@ export function parseSavedDaybook(read: SavedStockQueryRead, now: number) {
     const params = url.searchParams;
     if (
       url.origin !== "https://offline.invalid" ||
-      url.pathname !== "/api/daybook" ||
+      url.pathname !== offlineApi.daybook ||
       url.hash ||
       params.get("profile") !== "page"
     )

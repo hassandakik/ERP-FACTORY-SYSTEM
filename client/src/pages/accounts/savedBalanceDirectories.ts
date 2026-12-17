@@ -1,4 +1,5 @@
 import { hasSavedReadVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export type SafeBalanceRow = {
   id: number;
@@ -22,7 +23,7 @@ function side(value: unknown, rawBalance: unknown): "Dr" | "Cr" | null {
 export function parseSavedAccountBalances(read: SavedStockQueryRead, now: number, companyId: number) {
   if (
     read.page !== "/accounts" ||
-    read.label !== "/api/offline-reports/account-balances" ||
+    read.label !== offlineApi.offlineAccountBalances ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
     hasSavedReadVariants(read)
@@ -73,7 +74,7 @@ export function parseSavedPartyBalances(
   read: SavedStockQueryRead,
   now: number,
   companyId: number,
-  label: "/api/offline-reports/customer-balances" | "/api/offline-reports/supplier-balances"
+  label: typeof offlineApi.offlineCustomerBalances | typeof offlineApi.offlineSupplierBalances
 ) {
   if (
     read.page !== "/parties" ||

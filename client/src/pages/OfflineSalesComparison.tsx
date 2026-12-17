@@ -1,5 +1,7 @@
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { formatDateTime, formatMoney } from "@/lib/format";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = Record<string, unknown>;
 type ComparisonItem = {
@@ -15,7 +17,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       try {
         if (
           read.expiresAt <= now ||
-          new URL(read.label, "https://offline.invalid").pathname !== "/api/dashboard/sales-report-comparison"
+          new URL(read.label, "https://offline.invalid").pathname !== offlineApi.salesComparison
         )
           return null;
         const value = JSON.parse(read.body) as Row;
@@ -47,7 +49,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
     byItem.set(key, item);
   }
   const money = (value: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+    formatMoney(value, { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <section className="space-y-4 p-4 md:p-6" aria-labelledby="offline-sales-comparison-heading">
       <h2 id="offline-sales-comparison-heading" className="text-xl font-semibold">
@@ -55,7 +57,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
       </h2>
       <p className="text-sm text-muted-foreground">
         {companies.map((company) => String(company.name)).join(" · ")} · {String(saved.startDate)} to{" "}
-        {String(saved.endDate)} · captured {new Date(String(saved.capturedAt)).toLocaleString()}
+        {String(saved.endDate)} · captured {formatDateTime(String(saved.capturedAt))}
       </p>
       <DataTable
         columns={[

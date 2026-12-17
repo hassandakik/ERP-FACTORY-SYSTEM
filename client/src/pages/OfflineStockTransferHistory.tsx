@@ -1,5 +1,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { hasSavedReadVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { formatDateTime } from "@/lib/format";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 type Row = {
   voucherNumber: string;
   voucherDate: string;
@@ -20,7 +22,7 @@ function parse(read: SavedStockQueryRead, now: number) {
     return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== "/api/stock-transfers/list" ||
+    url.pathname !== offlineApi.stockTransferList ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   )
     return null;
@@ -53,7 +55,7 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
       ) : (
         <>
           <p>
-            Saved range {saved.start} to {saved.end} · captured {new Date(saved.cachedAt).toLocaleString()} · read only
+            Saved range {saved.start} to {saved.end} · captured {formatDateTime(saved.cachedAt)} · read only
           </p>
           <DataTable
             columns={[

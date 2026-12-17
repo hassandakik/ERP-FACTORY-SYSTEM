@@ -3,11 +3,21 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { toIsoLocalDate } from "@/lib/format";
 import { queryClient } from "@/lib/queryClient";
 import type { StockTransferFormData } from "../stocktransferform/types";
 import { useStockTransferFormSetup } from "./useStockTransferFormSetup";
 import { API } from "@/lib/api/endpoints";
+
+/** The transfer lines the stock-transfer routes take. */
+function transferItems(entries: StockTransferFormData["entries"]) {
+  return entries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
+    stockItemId,
+    sourceLocationId,
+    quantity,
+    rate,
+  }));
+}
 
 export function useStockTransferFormMutations({
   hydratedVoucherIdRef,
@@ -191,13 +201,11 @@ export function useStockTransferFormMutations({
         // a separate voucher header, nor queue the tail of a live transfer.
         const result = await modeApiRequest("POST", API.stockTransfers.root.path, {
           destinationLocationId: data.destinationLocationId,
-          effectiveDate: format(data.voucherDate, "yyyy-MM-dd"),
+          effectiveDate: toIsoLocalDate(data.voucherDate),
           notes: data.notes || "",
           optional: data.optional,
           allowNegativeInventory: false,
-          items: validEntries.map(({ stockItemId, sourceLocationId, quantity, rate }) => ({
-            stockItemId, sourceLocationId, quantity, rate,
-          })),
+          items: transferItems(validEntries),
         });
         return result.json();
       }
@@ -212,7 +220,7 @@ export function useStockTransferFormMutations({
         const isFinalizingTransfer = wasOptional && !wantOptional;
 
         await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}`, {
-          voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
+          voucherDate: toIsoLocalDate(data.voucherDate),
           description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
           totalAmount,
           ...(wantOptional ? { optional: true } : {}),
@@ -221,24 +229,14 @@ export function useStockTransferFormMutations({
           await modeApiRequest("PUT", `/api/stock-transfers/${stockTransferToEdit.id}`, {
             destinationLocationId: data.destinationLocationId,
             notes: data.notes || "",
-            items: validEntries.map((e) => ({
-              stockItemId: e.stockItemId,
-              sourceLocationId: e.sourceLocationId,
-              quantity: e.quantity,
-              rate: e.rate,
-            })),
+            items: transferItems(validEntries),
           });
         } else {
           await modeApiRequest("POST", API.stockTransfers.root.path, {
             voucherId: voucherIdToEdit,
             destinationLocationId: data.destinationLocationId,
             notes: data.notes || "",
-            items: validEntries.map((e) => ({
-              stockItemId: e.stockItemId,
-              sourceLocationId: e.sourceLocationId,
-              quantity: e.quantity,
-              rate: e.rate,
-            })),
+            items: transferItems(validEntries),
           });
         }
         if (isFinalizingTransfer) {
@@ -252,7 +250,7 @@ export function useStockTransferFormMutations({
         companyId: selectedCompany?.id,
         voucherType: "Stock Transfer",
         voucherNumber: `TRANSFER-${Date.now()}`,
-        voucherDate: format(data.voucherDate, "yyyy-MM-dd"),
+        voucherDate: toIsoLocalDate(data.voucherDate),
         description: data.notes?.trim() || `Stock transfer to ${destLoc?.name || ""}`,
         totalAmount,
         optional: data.optional,
@@ -262,12 +260,7 @@ export function useStockTransferFormMutations({
         voucherId: voucher.id,
         destinationLocationId: data.destinationLocationId,
         notes: data.notes || "",
-        items: validEntries.map((e) => ({
-          stockItemId: e.stockItemId,
-          sourceLocationId: e.sourceLocationId,
-          quantity: e.quantity,
-          rate: e.rate,
-        })),
+        items: transferItems(validEntries),
       });
       return voucher;
     },

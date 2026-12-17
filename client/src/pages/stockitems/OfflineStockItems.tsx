@@ -5,6 +5,36 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedStockItems } from "./savedStockItems";
+import { formatDateTime } from "@/lib/format";
+
+type SavedItems = NonNullable<ReturnType<typeof parseSavedStockItems>>["items"];
+
+function SavedStockItemsTable({ companyId, items }: { companyId: number; items: SavedItems }) {
+  return (
+    <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel="Saved stock items">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Code</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>Unit</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((item) => (
+          <TableRow key={item.id}>
+            <TableCell className="font-mono">{item.code}</TableCell>
+            <TableCell>{item.name}</TableCell>
+            <TableCell>{item.uom}</TableCell>
+            <TableCell>
+              <Badge variant={item.active ? "default" : "secondary"}>{item.active ? "Active" : "Inactive"}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ErpListTable>
+  );
+}
 
 export function OfflineStockItems({
   companyId,
@@ -24,9 +54,12 @@ export function OfflineStockItems({
   const scopedPages = pages.filter((read) => read.scopeKey === selectedScope);
   const current = scopedPages.find((read) => read.page === page);
   const first = scopedPages.find((read) => read.page === 1);
-  const coherentRevision = first?.revision &&
+  const coherentRevision =
+    first?.revision &&
     scopedPages.length === first.totalPages &&
-    scopedPages.every((item) => item.revision === first.revision && item.total === first.total && item.totalPages === first.totalPages)
+    scopedPages.every(
+      (item) => item.revision === first.revision && item.total === first.total && item.totalPages === first.totalPages
+    )
       ? first.revision
       : null;
 
@@ -44,39 +77,21 @@ export function OfflineStockItems({
         <p role="status">Stock Items page {page} wasn’t saved for this company. Reconnect to open it.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">Saved at {formatDateTime(current.cachedAt)}</p>
           <p className="text-sm text-muted-foreground">{current.scopeLabel}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (
-            <ErpListTable companyId={companyId} pageKey="stock-items" scrollLabel="Saved stock items">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {current.items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono">{item.code}</TableCell>
-                    <TableCell>{item.name}</TableCell>
-                    <TableCell>{item.uom}</TableCell>
-                    <TableCell>
-                      <Badge variant={item.active ? "default" : "secondary"}>
-                        {item.active ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ErpListTable>
+            <SavedStockItemsTable companyId={companyId} items={current.items} />
           )}
         </>
       )}
-      <OfflineSavedPagePicker page={page} pages={scopedPages} onPageChange={setPage} coherentRevision={coherentRevision} />
+      <OfflineSavedPagePicker
+        page={page}
+        pages={scopedPages}
+        onPageChange={setPage}
+        coherentRevision={coherentRevision}
+      />
     </section>
   );
 }

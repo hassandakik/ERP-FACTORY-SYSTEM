@@ -1,6 +1,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import type { SavedRead, Workspace } from "./offlineSavedWorkspaceData";
+import { formatDateTime } from "@/lib/format";
 
 type Row = Record<string, unknown>;
 
@@ -52,7 +53,7 @@ export function OfflineSavedRecordsViewer({
           </option>
         ))}
       </select>
-      {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
+      {read && <p>Saved at {formatDateTime(read.cachedAt)}</p>}
       {rows.length > 0 && (
         <>
           <Input value={search} onChange={(e) => onSearchChange(e.target.value)} placeholder="Search saved records" />

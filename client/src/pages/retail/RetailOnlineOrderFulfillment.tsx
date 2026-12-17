@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequestPrivileged } from "@/lib/queryClient";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { StaffOrder } from "@shared/retailOnlineOrderStaffContract";
 import type { RetailCartPreview } from "../pos/retailTypes";
@@ -10,6 +11,16 @@ import {
   RetailPaymentAccountPicker,
   type RetailPaymentAccounts,
 } from "../pos/RetailPaymentAccountSelect";
+
+async function priceSale(locationId: number, items: { variantId: number; quantity: number }[]) {
+  const response = await apiRequestPrivileged("POST", erpEndpoints.posRetailCartPreview, { locationId, items });
+  return (await response.json()) as RetailCartPreview;
+}
+
+async function readPaymentAccounts() {
+  const response = await apiRequestPrivileged("GET", erpEndpoints.posRetailPaymentAccounts);
+  return (await response.json()) as RetailPaymentAccounts;
+}
 
 export function RetailOnlineOrderFulfillment({
   order,
@@ -31,18 +42,14 @@ export function RetailOnlineOrderFulfillment({
   const items = allocations.map((a) => ({ variantId: a.variant_id, quantity: a.quantity }));
   const pricing = useQuery({
     queryKey: ["retail-online-fulfillment-price", selectedCompany?.id, order.id, locationId],
-    queryFn: async () =>
-      (await (
-        await apiRequestPrivileged("POST", "/api/pos/retail/cart-preview", { locationId, items })
-      ).json()) as RetailCartPreview,
+    queryFn: () => priceSale(locationId, items),
     gcTime: 0,
     retry: false,
     staleTime: 0,
   });
   const accounts = useQuery({
     queryKey: ["retail-payment-accounts", selectedCompany?.id],
-    queryFn: async () =>
-      (await (await apiRequestPrivileged("GET", "/api/pos/retail/payment-accounts")).json()) as RetailPaymentAccounts,
+    queryFn: readPaymentAccounts,
   });
   const total = pricing.data?.pricing.totalAmount ?? 0;
   const payment = buildRetailCheckoutPayment(account, total, accounts.data, null);
@@ -51,7 +58,7 @@ export function RetailOnlineOrderFulfillment({
     setBusy(true);
     setError("");
     try {
-      await apiRequestPrivileged("POST", "/api/pos/retail/sales", {
+      await apiRequestPrivileged("POST", erpEndpoints.posRetailSales, {
         onlineOrderId: order.id,
         locationId,
         idempotencyKey: key,

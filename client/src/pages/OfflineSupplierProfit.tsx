@@ -1,4 +1,6 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { formatDateTime, formatMoney } from "@/lib/format";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = Record<string, unknown>;
 
@@ -16,7 +18,7 @@ export function OfflineSupplierProfit({
       try {
         if (
           read.expiresAt <= now ||
-          new URL(read.label, "https://offline.invalid").pathname !== "/api/supplier-profit-reconciliation/report"
+          new URL(read.label, "https://offline.invalid").pathname !== offlineApi.supplierProfitReport
         )
           return null;
         const value = JSON.parse(read.body) as Row;
@@ -40,14 +42,14 @@ export function OfflineSupplierProfit({
   const totals = saved.totals as Row;
   const supplier = saved.supplier as Row;
   const money = (value: unknown) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(Number(value ?? 0));
+    formatMoney(Number(value ?? 0), { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <section className="space-y-4 p-4 md:p-6" aria-labelledby="offline-supplier-profit-heading">
       <h2 id="offline-supplier-profit-heading" className="text-xl font-semibold">
         Supplier Profit — saved read-only report
       </h2>
       <p className="text-sm text-muted-foreground">
-        {String(supplier?.name ?? "Supplier")} · captured {new Date(String(saved.capturedAt)).toLocaleString()}
+        {String(supplier?.name ?? "Supplier")} · captured {formatDateTime(String(saved.capturedAt))}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-md border p-4">

@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { pool } from "../db";
 
 export type ForceRefreshTarget = "regular" | "privileged";
 
 export function getGlobalForceRefreshTarget(role: unknown): ForceRefreshTarget {
-  return role === "Admin" || role === "Owner" ? "privileged" : "regular";
+  return hasRolePermission(role, "company.admin") || hasRolePermission(role, "company.owner")
+    ? "privileged"
+    : "regular";
 }
 
 // Keep the legacy key for regular users so already-open clients can receive
@@ -28,19 +31,19 @@ export async function readGlobalForceRefreshToken(target: ForceRefreshTarget = "
     // Until the Admin/Owner token is first written, fall back to the legacy
     // token. This prevents existing admin/owner tabs reloading just because
     // the new scoped implementation was deployed.
-    const query = target === "privileged"
-      ? pool.query<{ value: string | null }>(
-          `SELECT COALESCE(
+    const query =
+      target === "privileged"
+        ? pool.query<{ value: string | null }>(
+            `SELECT COALESCE(
              (SELECT value FROM system_settings WHERE key = $1),
              (SELECT value FROM system_settings WHERE key = $2),
              ''
            ) AS value`,
-          [SETTING_KEYS.privileged, SETTING_KEYS.regular]
-        )
-      : pool.query<{ value: string | null }>(
-          "SELECT value FROM system_settings WHERE key = $1",
-          [SETTING_KEYS.regular]
-        );
+            [SETTING_KEYS.privileged, SETTING_KEYS.regular]
+          )
+        : pool.query<{ value: string | null }>("SELECT value FROM system_settings WHERE key = $1", [
+            SETTING_KEYS.regular,
+          ]);
 
     cache.pending = query
       .then((result) => {

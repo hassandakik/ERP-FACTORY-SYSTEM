@@ -12,6 +12,7 @@ import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { derivedResponse, prepareOpeningStock } from "./offlineOpeningPreparation";
 import { assertCompleteCapture } from "./offlineSingleCaptureChecks";
 import { specs, type Spec } from "./offlineSingleCaptureSpecs";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 function publishedBody(value: unknown, spec: Spec): unknown {
   const record = value as Record<string, unknown>;
@@ -72,7 +73,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
   const ready: string[] = [];
   const openingSelection = loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds;
   if (openingSelection !== null && openingSelection !== undefined) {
-    const context = pageReadContext("/api/reports/opening-stock-summary", undefined, company, "/opening-stock");
+    const context = pageReadContext(offlineApi.openingStockSummary, undefined, company, "/opening-stock");
     const response = context ? await readPageResponse(context) : null;
     if (response) {
       try {
@@ -84,7 +85,7 @@ export async function readPreparedSingleCaptures(actor: OfflineReadActor) {
           for (const group of groups) {
             const id = Number(group.id);
             const detailContext = pageReadContext(
-              `/api/reports/opening-stock-summary/${id}/items`,
+              `${offlineApi.openingStockSummary}/${id}/items`,
               undefined,
               company,
               `/opening-stock/${id}`

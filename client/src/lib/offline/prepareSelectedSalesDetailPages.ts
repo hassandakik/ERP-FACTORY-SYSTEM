@@ -8,6 +8,7 @@ import {
 } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Page = { page: number; limit: number; total: number; totalPages: number; truncated: false; rows: unknown[] };
 type Selection = NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["salesDetail"];
@@ -29,7 +30,7 @@ function normalUrl(selection: Selection, stockInPage: number, stockOutPage: numb
   query.set("stockInPage", String(stockInPage));
   query.set("stockOutPage", String(stockOutPage));
   query.sort();
-  return `/api/reports/stock-in-sales/detail?${query}`;
+  return `${offlineApi.stockInSalesDetail}?${query}`;
 }
 
 function pagePath(selection: Selection) {
@@ -67,7 +68,7 @@ export async function prepareSelectedSalesDetailPages(actor: OfflineReadActor, s
   query.set("profile", "offline-pages");
   query.set("limit", String(selection.pageSize));
   query.sort();
-  const response = await transport(`/api/reports/stock-in-sales/detail?${query}`, {
+  const response = await transport(`${offlineApi.stockInSalesDetail}?${query}`, {
     credentials: "include",
     cache: "no-store",
     redirect: "error",

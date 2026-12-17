@@ -10,6 +10,7 @@ import { prepareSelectedSalesDetailPages } from "./prepareSelectedSalesDetailPag
 import { prepareSelectedSingleCaptures } from "./prepareSelectedSingleCaptures";
 import { prepareSelectedStockItemPages } from "./prepareSelectedStockItemPages";
 import { runScopedOfflinePrep } from "./scopedOfflinePrep";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type PreviewMarker = {
   syntheticOnly: true;
@@ -84,7 +85,7 @@ async function enrolledDevicePassphrase(actor: BrowserActor): Promise<string> {
 
 async function previewMarker(): Promise<PreviewMarker | null> {
   try {
-    const response = await fetch("/api/phone-preview/version", { credentials: "include", cache: "no-store" });
+    const response = await fetch(offlineApi.phonePreviewVersion, { credentials: "include", cache: "no-store" });
     if (!response.ok || response.redirected) return null;
     const value = (await response.json()) as Partial<PreviewMarker>;
     if (

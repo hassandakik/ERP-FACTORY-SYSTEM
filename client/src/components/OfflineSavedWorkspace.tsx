@@ -6,6 +6,7 @@ import { OfflineSavedWorkspaceNav } from "./OfflineSavedWorkspaceNav";
 import { OfflineSavedWorkspaceUnlock } from "./OfflineSavedWorkspaceUnlock";
 import { resolveOfflinePage } from "./offlineSavedWorkspacePages";
 import { useOfflineSavedWorkspace } from "./useOfflineSavedWorkspace";
+import { formatDateTime } from "@/lib/format";
 
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
@@ -37,7 +38,7 @@ export function OfflineSavedWorkspace() {
       ) : (
         <>
           <h1 className="text-xl font-semibold">{workspace.name}</h1>
-          <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
+          <p>Available until {formatDateTime(workspace.expiresAt)}</p>
           <Button variant="outline" onClick={state.lock}>
             Lock / switch company
           </Button>

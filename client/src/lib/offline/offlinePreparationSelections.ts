@@ -8,6 +8,7 @@ import {
   validSingleCapture,
   validStockItems,
 } from "./offlinePreparationSelectionValidators";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 const BASIS = "offline-preparation-selections-v1" as const;
 
@@ -244,7 +245,7 @@ export function plannedOfflinePreparationRecipes(actor: OfflineReadActor): Offli
   });
   if (selection.hideHistoricalOtw) query.set("hideHistoricalOtw", "1");
   query.sort();
-  return [{ page: "/daybook", url: `/api/daybook?${query}`, headers: [] }];
+  return [{ page: "/daybook", url: `${offlineApi.daybook}?${query}`, headers: [] }];
 }
 
 export function preparationVariantKey(actor: OfflineReadActor, recipe: OfflineReadRecipe): string {

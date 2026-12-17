@@ -18,11 +18,12 @@ import {
 } from "./queryClientGetAppDate";
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 /** Refuses writes while the saved offline workspace is open, as the fetch-level guard does. */
 function assertColdStartWriteAllowed(changing: boolean, url: string) {
   if (!(SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) || !changing || !offlineWritesBlocked()) return;
-  if (["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) return;
+  if ([offlineApi.authLogin, offlineApi.authLogout, offlineApi.csrfToken].some((path) => path === url)) return;
   // Same 423 contract as the fetch-level cold-start guard; the message stays the code.
   throw Object.assign(offlineError(COLD_START_READ_ONLY_CODE), { status: 423, code: COLD_START_READ_ONLY_CODE });
 }
@@ -60,7 +61,7 @@ export async function apiRequest(
     }
     return captureOfflineWriteForSignedInUser(user, method, url, data);
   }
-  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
+  if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === offlineApi.voucherWithEntries) {
     // Existing connected journal path. Never let the saved viewer enter it.
     const user = queryClient.getQueryData<{ id?: string | number }>([API.auth.me.path]);
     if (!user?.id || !actionScope?.companyId) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");

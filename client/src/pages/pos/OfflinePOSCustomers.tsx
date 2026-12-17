@@ -1,6 +1,8 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Customer = { id: number; legalName: string; balance: number; balanceSide: "Dr" | "Cr" };
 type Saved = { customers: Customer[]; cachedAt: number };
@@ -16,7 +18,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/customers" || url.search || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== offlineApi.posCustomers || url.search || url.hash)
       return null;
     const customers = JSON.parse(read.body) as unknown;
     if (
@@ -43,8 +45,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
   }
 }
 
-const amount = (value: number) =>
-  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function OfflinePOSCustomers({
   companyId,
@@ -73,8 +74,7 @@ export function OfflinePOSCustomers({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved at {new Date(saved.cachedAt).toLocaleString()}. No customer pages, statements, or snapshots are
-            combined.
+            Saved at {formatDateTime(saved.cachedAt)}. No customer pages, statements, or snapshots are combined.
           </p>
           <p>{saved.customers.length} customers</p>
           <ErpListTable companyId={companyId} pageKey="offline-pos-customers" scrollLabel="Saved POS customer balances">

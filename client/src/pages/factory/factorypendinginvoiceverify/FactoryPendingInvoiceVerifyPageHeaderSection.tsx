@@ -1,5 +1,6 @@
 // Extracted from ./FactoryPendingInvoiceVerify.tsx to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { apiGet } from "@/lib/api/request";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
@@ -27,6 +28,13 @@ import { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceV
 export { useFactoryPendingInvoiceVerifyState } from "./useFactoryPendingInvoiceVerifyState";
 
 type OrderDispatchList = { dispatches: Array<{ id: number | string; status: string }> };
+
+function readOrderDispatches(
+  orderId: string | number | null | undefined,
+  signal?: AbortSignal
+): Promise<OrderDispatchList> {
+  return apiGet(erpEndpoints.orderLoadingDispatches(orderId), { cache: "no-store", signal });
+}
 
 export function FactoryPendingInvoiceVerifyPageHeaderSection({
   applyProformaMutation,
@@ -69,10 +77,9 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
   | "setShowReturnDialog"
   | "setShowViewProformaDialog"
 >) {
-  const dispatchListPath = `/api/factory/customer-orders/${orderId}/loading-dispatches`;
   const dispatches = useQuery<OrderDispatchList>({
     queryKey: ["factory-order-dispatch-list", orderId],
-    queryFn: ({ signal }): Promise<OrderDispatchList> => apiGet(dispatchListPath, { cache: "no-store", signal }),
+    queryFn: ({ signal }) => readOrderDispatches(orderId, signal),
     enabled: Number.isSafeInteger(Number(orderId)) && Number(orderId) > 0,
     staleTime: 20_000,
   });

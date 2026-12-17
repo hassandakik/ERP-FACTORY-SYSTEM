@@ -1,6 +1,8 @@
 import { hasSavedReadVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 type Row = {
   stockItemId: number | null;
@@ -31,7 +33,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     if (read.expiresAt <= now || read.cachedAt > now || hasSavedReadVariants(read) || read.page !== "/inventory")
       return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
+    if (url.pathname !== offlineApi.offlineCombinedInventory || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       value.basisVersion !== "combined-inventory-atomic-v1" ||
@@ -52,7 +54,7 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
   }
 }
 
-const qty = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+const qty = (value: number) => formatNumber(value, { maximumFractionDigits: 3 });
 export function OfflineCombinedInventory({
   companyId,
   reads,
@@ -80,7 +82,7 @@ export function OfflineCombinedInventory({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Locations {capture.locationIds.join(", ")} · saved {new Date(capture.cachedAt).toLocaleString()}
+            Locations {capture.locationIds.join(", ")} · saved {formatDateTime(capture.cachedAt)}
           </p>
           <ErpListTable
             companyId={companyId}

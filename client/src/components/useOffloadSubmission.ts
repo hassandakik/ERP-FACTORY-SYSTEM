@@ -18,6 +18,7 @@ import {
 } from "./offloadDialogSubmit";
 
 import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 function prepareOffloadSubmission(
   containerId: number,
@@ -91,6 +92,70 @@ function prepareOffloadSubmission(
     },
   };
 }
+type OffloadForm = ReturnType<typeof useOffloadDialogFormState>;
+
+/** What the offline receiving queue records for one container offload. */
+function offlineOffloadInput(containerId: number, form: OffloadForm, receivingFingerprint: string) {
+  const { locationId, offloadDate, duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges } =
+    form;
+  return {
+    containerId,
+    locationId,
+    offloadDate,
+    receivingFingerprint,
+    duties: duties.trim() || "0",
+    dutiesAccountId: Number(duties) > 0 ? Number(dutiesAccountId) : null,
+    transportFees: transportFees.trim() || "0",
+    transportAccountId: Number(transportFees) > 0 ? Number(transportAccountId) : null,
+    additionalCharges: additionalCharges
+      .filter((c) => c.amount.trim() !== "" && Number(c.amount) !== 0)
+      .map((c) => ({
+        description: c.description,
+        amount: c.amount.trim(),
+        ledgerAccountId: Number(c.ledgerAccountId),
+      })),
+  };
+}
+
+/** The offline review draft of this offload form, offered only for an eligible OTW container. */
+function useOffloadSubmissionDraft(
+  open: boolean,
+  containerId: number,
+  form: OffloadForm,
+  linkedTrade: ReturnType<typeof useLinkedOffloadCorrection>["linkedTrade"]
+) {
+  const { containerData, locationId, offloadDate, duties, dutiesAccountId, transportFees, transportAccountId } = form;
+  return useOffloadReviewDraft({
+    open,
+    containerId,
+    eligible:
+      form.recordChanges.allowed &&
+      !form.isSpCompany &&
+      !linkedTrade &&
+      containerData?.container?.id === containerId &&
+      containerData?.container?.status === "OTW",
+    values: {
+      locationId,
+      offloadDate,
+      duties,
+      dutiesAccountId,
+      transportFees,
+      transportAccountId,
+      additionalCharges: form.additionalCharges,
+    },
+    restore: (draft) => {
+      form.setLocationId(draft.locationId);
+      form.setOffloadDate(draft.offloadDate);
+      form.setDuties(draft.duties);
+      form.setDutiesAccountId(draft.dutiesAccountId);
+      form.setTransportFees(draft.transportFees);
+      form.setTransportAccountId(draft.transportAccountId);
+      form.setAdditionalCharges(draft.additionalCharges);
+    },
+    toast: form.toast,
+  });
+}
+
 export function useOffloadSubmission(
   {
     containerId,
@@ -104,44 +169,39 @@ export function useOffloadSubmission(
   const { recordChanges, setLocation, toast } = form;
   const { correcting, correctionAction, canSubmitLinkedReceipt } = linked;
   const { spPrepaidExpAcct, mutationFn } = prepareOffloadSubmission(containerId, containerNumber, form, linked);
-  const { containerData, isSpCompany, locationId, setLocationId, offloadDate, setOffloadDate, duties, setDuties, dutiesAccountId, setDutiesAccountId, transportFees, setTransportFees, transportAccountId, setTransportAccountId, additionalCharges, setAdditionalCharges } = form;
+  const { containerData, isSpCompany, locationId } = form;
   const { linkedTrade } = linked;
   const { isOnline } = useConnectivity();
   const offline = OFFLINE_MODE_ENABLED && !isOnline;
   const user = queryClient.getQueryData<{ role?: string; currentRole?: string }>([API.auth.me.path]);
   const receivingFingerprint = containerData?.offlineReceivingFingerprint;
-  const canQueueOffload = Boolean(OFFLINE_MODE_ENABLED && recordChanges.allowed && !isSpCompany && !linkedTrade &&
-    containerData?.container?.id === containerId && containerData.container.status === "OTW" &&
+  const canQueueOffload = Boolean(
+    OFFLINE_MODE_ENABLED &&
+    recordChanges.allowed &&
+    !isSpCompany &&
+    !linkedTrade &&
+    containerData?.container?.id === containerId &&
+    containerData.container.status === "OTW" &&
     containerData.container.companyId === captureCompanyReadSnapshot().companyId &&
-    receivingFingerprint && /^[a-f0-9]{64}$/.test(receivingFingerprint) &&
-    hasRolePermission(user?.currentRole ?? user?.role, "system.admin"));
-  const reviewDraft = useOffloadReviewDraft({
-    open, containerId, eligible: recordChanges.allowed && !isSpCompany && !linkedTrade &&
-      containerData?.container?.id === containerId && containerData?.container?.status === "OTW",
-    values: { locationId, offloadDate, duties, dutiesAccountId, transportFees, transportAccountId, additionalCharges },
-    restore: (draft) => {
-      setLocationId(draft.locationId); setOffloadDate(draft.offloadDate);
-      setDuties(draft.duties); setDutiesAccountId(draft.dutiesAccountId);
-      setTransportFees(draft.transportFees); setTransportAccountId(draft.transportAccountId);
-      setAdditionalCharges(draft.additionalCharges);
-    },
-    toast,
-  });
+    receivingFingerprint &&
+    /^[a-f0-9]{64}$/.test(receivingFingerprint) &&
+    hasRolePermission(user?.currentRole ?? user?.role, "system.admin")
+  );
+  const reviewDraft = useOffloadSubmissionDraft(open, containerId, form, linkedTrade);
 
   const offloadMutation = useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (!canQueueOffload || !locationId || !receivingFingerprint) throw new Error("This receipt needs live verification. Save a draft instead.");
-        return captureOfflineWriteForSignedInUser(user, "POST", "/api/offline/queue/container-offload", {
-          containerId, locationId, offloadDate, receivingFingerprint,
-          duties: duties.trim() || "0", dutiesAccountId: Number(duties) > 0 ? Number(dutiesAccountId) : null,
-          transportFees: transportFees.trim() || "0", transportAccountId: Number(transportFees) > 0 ? Number(transportAccountId) : null,
-          additionalCharges: additionalCharges.filter(c => c.amount.trim() !== "" && Number(c.amount) !== 0).map(c => ({
-            description: c.description, amount: c.amount.trim(), ledgerAccountId: Number(c.ledgerAccountId),
-          })),
-        });
+        if (!canQueueOffload || !locationId || !receivingFingerprint)
+          throw new Error("This receipt needs live verification. Save a draft instead.");
+        return captureOfflineWriteForSignedInUser(
+          user,
+          "POST",
+          offlineApi.queueContainerOffload,
+          offlineOffloadInput(containerId, form, receivingFingerprint)
+        );
       }
       await reviewDraft.assertLiveReceiving();
       return mutationFn();
@@ -174,9 +234,13 @@ export function useOffloadSubmission(
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!recordChanges.allowed) return;
-    if(!canSubmitLinkedReceipt || reviewDraft.busy) return;
+    if (!canSubmitLinkedReceipt || reviewDraft.busy) return;
     if (OFFLINE_MODE_ENABLED && isKnownOffline() && !canQueueOffload) {
-      toast({ title: "Not posted", description: "Use Save offline draft and reconnect to post the receipt.", variant: "destructive" });
+      toast({
+        title: "Not posted",
+        description: "Use Save offline draft and reconnect to post the receipt.",
+        variant: "destructive",
+      });
       return;
     }
 

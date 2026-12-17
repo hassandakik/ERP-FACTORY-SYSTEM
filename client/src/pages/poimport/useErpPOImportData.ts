@@ -6,6 +6,7 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { getSheetImportCurrency, type PurchaseImportCurrency } from "@shared/poImportCurrency";
@@ -27,6 +28,41 @@ import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useOfflineReviewDraft } from "@/components/useOfflineReviewDraft";
 import { parsePOReviewDraft } from "./poReviewDraftSchema";
+/** The suppliers (with the parent company's, when linked) and parent freight accounts PO Import offers. */
+function usePOImportReferenceData(companyId: number | undefined) {
+  const {
+    data: suppliers = [],
+    isLoading: suppliersLoading,
+    isError: suppliersError,
+  } = useQuery<Supplier[]>({
+    queryKey: companyQueryKey(erpEndpoints.poImportSuppliers, companyId),
+    enabled: Boolean(companyId),
+    // Parent-company assignment can change while this page's company-scoped
+    // supplier cache is still inside the normal 30-minute reference-data
+    // stale window. PO Import must always re-check the server relationship on
+    // entry so a newly created/linked child immediately inherits its parent's
+    // suppliers instead of reusing an old empty list.
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+
+  const { data: parentFreightAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
+    queryKey: companyQueryKey(erpEndpoints.poImportParentFreightAccounts, companyId),
+    enabled: Boolean(companyId),
+    retry: false,
+  });
+  return { suppliers, suppliersLoading, suppliersError, parentFreightAccounts };
+}
+
+async function parsePOFile(formData: FormData) {
+  const res = await fetch(erpEndpoints.poImportParse, { method: "POST", body: formData });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || "Failed to parse file");
+  }
+  return await res.json();
+}
+
 export function useErpPOImportData() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -61,26 +97,27 @@ export function useErpPOImportData() {
     setFile(null);
     setValidationResult(null);
     // Never restore old, unscoped plaintext previews when secure offline mode is on.
-    if (!OFFLINE_MODE_ENABLED) try {
-      const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
-      if (saved) {
-        const draft = JSON.parse(saved) as POImportDraft;
-        if (draft.preview && Array.isArray(draft.preview.preview)) {
-          setPreview(draft.preview);
-          setPreviewCompanyId(companyId);
-          setSelectedSupplier(draft.selectedSupplier || "");
-          setContainerNumber(draft.containerNumber || "");
-          setImportDate(draft.importDate || toIsoLocalDate(new Date()));
-          setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
-          setFreightParentAccountId(draft.freightParentAccountId || "");
-          setImportCurrency(draft.importCurrency || "");
-          return;
+    if (!OFFLINE_MODE_ENABLED)
+      try {
+        const saved = window.sessionStorage.getItem(draftStorageKey(companyId));
+        if (saved) {
+          const draft = JSON.parse(saved) as POImportDraft;
+          if (draft.preview && Array.isArray(draft.preview.preview)) {
+            setPreview(draft.preview);
+            setPreviewCompanyId(companyId);
+            setSelectedSupplier(draft.selectedSupplier || "");
+            setContainerNumber(draft.containerNumber || "");
+            setImportDate(draft.importDate || toIsoLocalDate(new Date()));
+            setFreightPaidBy(draft.freightPaidBy === "parent" ? "parent" : "supplier");
+            setFreightParentAccountId(draft.freightParentAccountId || "");
+            setImportCurrency(draft.importCurrency || "");
+            return;
+          }
         }
+      } catch {
+        // Storage can be unavailable (private browsing or quota); regular
+        // in-memory imports still work.
       }
-    } catch {
-      // Storage can be unavailable (private browsing or quota); regular
-      // in-memory imports still work.
-    }
     setPreview(null);
     setPreviewCompanyId(companyId);
     setSelectedSupplier("");
@@ -118,27 +155,9 @@ export function useErpPOImportData() {
     selectedImportCurrency,
   ]);
 
-  const {
-    data: suppliers = [],
-    isLoading: suppliersLoading,
-    isError: suppliersError,
-  } = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/suppliers?allowParentFallback=true", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    // Parent-company assignment can change while this page's company-scoped
-    // supplier cache is still inside the normal 30-minute reference-data
-    // stale window. PO Import must always re-check the server relationship on
-    // entry so a newly created/linked child immediately inherits its parent's
-    // suppliers instead of reusing an old empty list.
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-  const { data: parentFreightAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: companyQueryKey("/api/purchase-orders/parent-freight-accounts", selectedCompany?.id),
-    enabled: Boolean(selectedCompany?.id),
-    retry: false,
-  });
+  const { suppliers, suppliersLoading, suppliersError, parentFreightAccounts } = usePOImportReferenceData(
+    selectedCompany?.id
+  );
 
   // Keep the parsed preview usable while a stock item is created elsewhere in
   // the app. StockItemCreateDialog invalidates this shared query key, which
@@ -152,23 +171,42 @@ export function useErpPOImportData() {
   const [validatedAgainstStockItemsAt, setValidatedAgainstStockItemsAt] = useState(0);
   const refreshInFlight = useRef(false);
   const reviewDraft = useOfflineReviewDraft<POImportDraft>({
-    kind: "po-import", target: "preview", enabled: selectedCompany?.companyType === "erp",
+    kind: "po-import",
+    target: "preview",
+    enabled: selectedCompany?.companyType === "erp",
     canSave: Boolean(preview && previewCompanyId === selectedCompany?.id && selectedCompany?.id),
     snapshot: () => {
-      if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id) throw new Error("No preview for the active company.");
-      return { preview, selectedSupplier, containerNumber, importDate, freightPaidBy, freightParentAccountId, importCurrency: selectedImportCurrency };
+      if (!preview || !selectedCompany?.id || previewCompanyId !== selectedCompany.id)
+        throw new Error("No preview for the active company.");
+      return {
+        preview,
+        selectedSupplier,
+        containerNumber,
+        importDate,
+        freightPaidBy,
+        freightParentAccountId,
+        importCurrency: selectedImportCurrency,
+      };
     },
     parse: parsePOReviewDraft,
     restore: (draft) => {
-      setFile(null); setPreview(draft.preview); setPreviewCompanyId(selectedCompany?.id ?? null);
-      setSelectedSupplier(draft.selectedSupplier); setContainerNumber(draft.containerNumber);
-      setImportDate(draft.importDate); setFreightPaidBy(draft.freightPaidBy);
-      setFreightParentAccountId(draft.freightParentAccountId); setImportCurrency(draft.importCurrency);
-      setValidationResult(null); setValidatedAgainstStockItemsAt(0);
-    }, toast,
+      setFile(null);
+      setPreview(draft.preview);
+      setPreviewCompanyId(selectedCompany?.id ?? null);
+      setSelectedSupplier(draft.selectedSupplier);
+      setContainerNumber(draft.containerNumber);
+      setImportDate(draft.importDate);
+      setFreightPaidBy(draft.freightPaidBy);
+      setFreightParentAccountId(draft.freightParentAccountId);
+      setImportCurrency(draft.importCurrency);
+      setValidationResult(null);
+      setValidatedAgainstStockItemsAt(0);
+    },
+    toast,
   });
   const requireLive = () => {
-    if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
+    if (OFFLINE_MODE_ENABLED && isKnownOffline())
+      throw new Error("Reconnect to parse, validate or import. You can save an existing preview as an offline draft.");
     if (OFFLINE_MODE_ENABLED && reviewDraft.busy) throw new Error("Wait for the draft operation to finish.");
   };
 
@@ -176,12 +214,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
       requireLive();
-      const res = await fetch("/api/po-import/parse", { method: "POST", body: formData });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to parse file");
-      }
-      return await res.json();
+      return parsePOFile(formData);
     },
     onSuccess: (data) => {
       reviewDraft.forgetCurrentDraft();
@@ -208,7 +241,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: POImportPayload) => {
       requireLive();
-      const res = await apiRequest("POST", "/api/po-import/validate", data);
+      const res = await apiRequest("POST", erpEndpoints.poImportValidate, data);
       return await res.json();
     },
     onSuccess: (data: POValidationResult, payload: POImportPayload) => {
@@ -236,7 +269,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (payload: POImportPayload): Promise<POValidationResult> => {
       requireLive();
-      const res = await apiRequest("POST", "/api/po-import/validate", payload);
+      const res = await apiRequest("POST", erpEndpoints.poImportValidate, payload);
       return await res.json();
     },
     onSuccess: (data, payload) => {
@@ -255,17 +288,20 @@ export function useErpPOImportData() {
       requireLive();
       if (OFFLINE_MODE_ENABLED) {
         const scope = captureCompanyReadSnapshot();
-        if (!scope.companyId || scope.companyId !== selectedCompany?.id || previewCompanyId !== scope.companyId) throw new Error("PO preview company changed.");
+        if (!scope.companyId || scope.companyId !== selectedCompany?.id || previewCompanyId !== scope.companyId)
+          throw new Error("PO preview company changed.");
         assertCompanyReadSnapshot(scope);
         // Revalidate the exact current payload online before importing; saved validation is never authoritative.
-        const validation = await apiRequest("POST", "/api/po-import/validate", data);
-        if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot")) throw new Error("Live PO validation required.");
+        const validation = await apiRequest("POST", erpEndpoints.poImportValidate, data);
+        if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot"))
+          throw new Error("Live PO validation required.");
         const result: POValidationResult = await validation.json();
         assertCompanyReadSnapshot(scope);
-        if (!Array.isArray(result.errors) || result.errors.length > 0) throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
+        if (!Array.isArray(result.errors) || result.errors.length > 0)
+          throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
         requireLive();
       }
-      const res = await apiRequest("POST", "/api/po-import/import", data);
+      const res = await apiRequest("POST", erpEndpoints.poImportImport, data);
       return await res.json();
     },
     onSuccess: (data) => {

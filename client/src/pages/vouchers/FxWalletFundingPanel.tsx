@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useToast } from "@/hooks/use-toast";
 import { AccountAutocomplete, type CombinedAccount } from "@/components/AccountAutocomplete";
 import { Button } from "@/components/ui/button";
@@ -42,9 +43,9 @@ export function FxWalletFundingPanel({
   const [pending, setPending] = useState(false);
   const request = useRef<{ fingerprint: string; key: string } | null>(null);
   const { data } = useQuery<{ wallets: Wallet[] }>({
-    queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "funding"],
+    queryKey: [erpEndpoints.fxAgentWallets, selectedCompany?.id, "funding"],
     enabled: open && !!selectedCompany,
-    queryFn: async () => (await apiRequest("GET", "/api/factory/fx-agent-wallets")).json(),
+    queryFn: async () => (await apiRequest("GET", erpEndpoints.fxAgentWallets)).json(),
   });
   const wallet = data?.wallets.find((w) => String(w.wallet.id) === form.walletId);
   const sources = accounts.filter(
@@ -61,7 +62,7 @@ export function FxWalletFundingPanel({
     if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, key: crypto.randomUUID() };
     setPending(true);
     try {
-      const path = "/api/factory/fx-agent-wallets/" + form.walletId + "/fund-eur";
+      const path = erpEndpoints.fundEurWallet(form.walletId);
       const result = await (await apiRequest("POST", path, { ...body, requestKey: request.current.key })).json();
       toast({ title: "EUR wallet funded", description: "Payment voucher ID " + result.voucherId });
       await queryClient.invalidateQueries();

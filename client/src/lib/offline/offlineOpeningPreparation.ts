@@ -9,12 +9,55 @@ import {
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { openingStockCapture } from "./offlineOpeningCaptureChecks";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 export function derivedResponse(body: unknown, source: Response): Response {
   const headers = new Headers({ "Content-Type": "application/json" });
   const scope = source.headers.get("X-ERP-Offline-Read-Scope");
   if (scope) headers.set("X-ERP-Offline-Read-Scope", scope);
   return new Response(JSON.stringify(body), { status: 200, headers });
+}
+
+/** The opening-stock source read for the selected locations (all locations when none is selected). */
+function openingSourceUrl(selectedLocationIds: number[]): string {
+  const query = new URLSearchParams();
+  if (selectedLocationIds.length) query.set("locationIds", selectedLocationIds.join(","));
+  return `${offlineApi.offlineOpeningStock}${query.size ? `?${query}` : ""}`;
+}
+
+type OpeningCapture = ReturnType<typeof openingStockCapture>;
+
+/** One saved item read per stock group, all from the same capture. */
+function groupItemResponses(
+  capture: OpeningCapture,
+  offlineScope: object,
+  source: Response,
+  signal: AbortSignal | undefined,
+  company: ReturnType<typeof captureCompanyReadSnapshot>
+): AtomicPageResponse[] {
+  return capture.groups.map((group) => {
+    const url = `${offlineApi.openingStockSummary}/${group.id}/items`;
+    const context = pageReadContext(url, { signal }, company, `/opening-stock/${group.id}`);
+    if (!context) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
+    return {
+      context,
+      response: derivedResponse(
+        {
+          stockGroup: { id: group.id, code: group.code, name: group.name },
+          items: group.items.map((item) => ({
+            id: item.id,
+            code: item.code,
+            name: item.name,
+            uom: item.uom,
+            opening: item.opening,
+            closing: item.closing,
+          })),
+          offlineScope,
+        },
+        source
+      ),
+    };
+  });
 }
 
 export async function prepareOpeningStock(
@@ -25,12 +68,10 @@ export async function prepareOpeningStock(
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds;
   if (selected === null || selected === undefined) return false;
   const selectedLocationIds = [...selected].sort((a, b) => a - b);
-  const query = new URLSearchParams();
-  if (selectedLocationIds.length) query.set("locationIds", selectedLocationIds.join(","));
-  const sourceUrl = `/api/offline-reports/opening-stock${query.size ? `?${query}` : ""}`;
+  const sourceUrl = openingSourceUrl(selectedLocationIds);
   const transport = getOfflineBackgroundTransport();
   if (!transport) throw new Error("OFFLINE_PREP_LIVE_TRANSPORT_REQUIRED");
-  const summaryContext = pageReadContext("/api/reports/opening-stock-summary", { signal }, company, "/opening-stock");
+  const summaryContext = pageReadContext(offlineApi.openingStockSummary, { signal }, company, "/opening-stock");
   if (!summaryContext) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
   const source = await transport(sourceUrl, {
     credentials: "include",
@@ -66,29 +107,7 @@ export async function prepareOpeningStock(
       ),
     },
   ];
-  for (const group of capture.groups) {
-    const url = `/api/reports/opening-stock-summary/${group.id}/items`;
-    const context = pageReadContext(url, { signal }, company, `/opening-stock/${group.id}`);
-    if (!context) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_INVALID");
-    publication.push({
-      context,
-      response: derivedResponse(
-        {
-          stockGroup: { id: group.id, code: group.code, name: group.name },
-          items: group.items.map((item) => ({
-            id: item.id,
-            code: item.code,
-            name: item.name,
-            uom: item.uom,
-            opening: item.opening,
-            closing: item.closing,
-          })),
-          offlineScope,
-        },
-        source
-      ),
-    });
-  }
+  publication.push(...groupItemResponses(capture, offlineScope, source, signal, company));
   if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_OPENING_STOCK_NOT_PUBLISHED");
   return true;
 }

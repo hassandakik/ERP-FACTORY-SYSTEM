@@ -27,6 +27,7 @@ import { normalizeOfflineReadUrl } from "./offlineReadPolicy";
 import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
 import { buildPacks } from "../offlinePrepBuildPacks";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
+import { API_PATH_PREFIX, offlineApi } from "@/lib/api/offlineEndpoints";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -122,7 +123,7 @@ export async function refreshPreparedCore(
     let denied = false;
     const expected = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
     const fetchCore: typeof fetch = async (input, init) => {
-      if (typeof input !== "string" || !input.startsWith("/api/") || !current() || ++requests > MAX_REQUESTS) {
+      if (typeof input !== "string" || !input.startsWith(API_PATH_PREFIX) || !current() || ++requests > MAX_REQUESTS) {
         throw new Error("OFFLINE_REFRESH_REQUEST_LIMIT");
       }
       const response = await transport(input, {
@@ -157,7 +158,7 @@ export async function refreshPreparedCore(
         const body = sanitizeOfflineSnapshotBody(row.url, await downloadCompleteOfflineDataset(row.url, fetchCore));
         // A changed page-permission set invalidates the old broad page cache.
         // Require new explicit preparation instead of preserving old access.
-        if (row.url === "/api/my-erp-pages") {
+        if (row.url === offlineApi.myErpPages) {
           const before = await openOfflineVaultBody(row.body, vault.vault, row);
           if (JSON.stringify(JSON.parse(before)) !== JSON.stringify(JSON.parse(body))) {
             await revoke();

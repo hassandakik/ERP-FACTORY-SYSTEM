@@ -40,6 +40,7 @@ function LastPreparedInfo({
 }
 import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
 import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
+import { formatDateTime } from "@/lib/format";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -173,8 +174,8 @@ export function OfflinePrepPanelContent() {
           <div>
             <h4 className="text-sm font-semibold">Prepared offline scopes</h4>
             <p className="text-xs text-muted-foreground">
-              Captured {new Date(preparationLedger.capturedAt).toLocaleString()} · expires{" "}
-              {new Date(preparationLedger.expiresAt).toLocaleString()}
+              Captured {formatDateTime(preparationLedger.capturedAt)} · expires{" "}
+              {formatDateTime(preparationLedger.expiresAt)}
             </p>
           </div>
           <div className="max-h-48 overflow-y-auto space-y-1">

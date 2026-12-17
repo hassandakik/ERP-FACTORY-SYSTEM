@@ -29,30 +29,31 @@ import {
   sanitizePosPriceList,
   sanitizeStockTransferList,
 } from "./sanitizeOfflineGoodsSnapshots";
+import { offlineApi } from "@/lib/api/offlineEndpoints";
 
 /** Each saved endpoint (an exact path or a path pattern) and the sanitizer that minimizes its response. */
 const SANITIZERS: ReadonlyArray<readonly [string | RegExp, OfflineSnapshotSanitizer]> = [
-  ["/api/offline-reports/account-balances", sanitizeAccountBalances],
-  ["/api/offline-reports/customer-balances", sanitizePartyBalances],
-  ["/api/offline-reports/supplier-balances", sanitizePartyBalances],
-  ["/api/offline-reports/voucher-history", sanitizeVoucherHistory],
-  ["/api/dashboard/sales-report-comparison", sanitizeSalesComparison],
-  ["/api/offline-reports/net-position-summary", sanitizeNetPositionSummary],
-  ["/api/reports/net-profit-statement", sanitizeNetProfitStatement],
-  ["/api/supplier-profit-reconciliation/report", sanitizeSupplierProfit],
-  ["/api/offline-reports/combined-inventory", sanitizeCombinedInventory],
-  ["/api/stock-transfers/list", sanitizeStockTransferList],
-  ["/api/reports/item-market-analysis", sanitizeItemMarketAnalysis],
-  ["/api/offload-item-search", sanitizeOffloadItemSearch],
-  ["/api/pos/customers", sanitizePosCustomers],
-  ["/api/pos/price-list", sanitizePosPriceList],
-  ["/api/vouchers", sanitizePosDaybook],
-  ["/api/reports/opening-stock-summary", sanitizeOpeningStockSummary],
+  [offlineApi.offlineAccountBalances, sanitizeAccountBalances],
+  [offlineApi.offlineCustomerBalances, sanitizePartyBalances],
+  [offlineApi.offlineSupplierBalances, sanitizePartyBalances],
+  [offlineApi.offlineVoucherHistory, sanitizeVoucherHistory],
+  [offlineApi.salesComparison, sanitizeSalesComparison],
+  [offlineApi.offlineNetPositionSummary, sanitizeNetPositionSummary],
+  [offlineApi.netProfitStatement, sanitizeNetProfitStatement],
+  [offlineApi.supplierProfitReport, sanitizeSupplierProfit],
+  [offlineApi.offlineCombinedInventory, sanitizeCombinedInventory],
+  [offlineApi.stockTransferList, sanitizeStockTransferList],
+  [offlineApi.itemMarketAnalysis, sanitizeItemMarketAnalysis],
+  [offlineApi.offloadItemSearch, sanitizeOffloadItemSearch],
+  [offlineApi.posCustomers, sanitizePosCustomers],
+  [offlineApi.posPriceList, sanitizePosPriceList],
+  [offlineApi.vouchers, sanitizePosDaybook],
+  [offlineApi.openingStockSummary, sanitizeOpeningStockSummary],
   [/^\/api\/reports\/opening-stock-summary\/\d+\/items$/, sanitizeOpeningStockDetail],
-  ["/api/sales-report/summary", sanitizeSalesSummary],
-  ["/api/offline-reports/sales-summary", sanitizeSalesSummary],
-  ["/api/reports/stock-in-sales", sanitizeStockInSales],
-  ["/api/reports/stock-in-sales/detail", sanitizeSalesDetail],
+  [offlineApi.salesSummary, sanitizeSalesSummary],
+  [offlineApi.offlineSalesSummary, sanitizeSalesSummary],
+  [offlineApi.stockInSales, sanitizeStockInSales],
+  [offlineApi.stockInSalesDetail, sanitizeSalesDetail],
   [/^\/api\/reports\/ledger-vouchers\/\d+\/\d{4}\/(?:[1-9]|1[0-2])$/, sanitizeLedgerPeriod],
   [/^\/api\/reports\/ledger-monthly-summary\/\d+$/, sanitizeLedgerMonthly],
   [/^\/api\/locations\/\d+\/stock-items\/\d+\/vouchers\/\d{4}\/(?:[1-9]|1[0-2])$/, sanitizeLocationMovements],
@@ -61,7 +62,7 @@ const SANITIZERS: ReadonlyArray<readonly [string | RegExp, OfflineSnapshotSaniti
 /** Fields kept from the prepared master-data directories. */
 const DIRECTORY_KEYS = new Map<string, string[]>([
   [
-    "/api/inventory",
+    offlineApi.inventory,
     [
       "inventoryId",
       "locationId",
@@ -76,15 +77,15 @@ const DIRECTORY_KEYS = new Map<string, string[]>([
       "categoryName",
     ],
   ],
-  ["/api/locations", ["id", "code", "name", "city", "state", "country"]],
-  ["/api/ledger-accounts", ["id", "code", "name", "active"]],
-  ["/api/suppliers", ["id", "code", "legalName", "active"]],
-  ["/api/customers", ["id", "code", "legalName", "active"]],
-  ["/api/containers/active", ["id", "containerNumber", "status", "importDate", "eta", "itemName"]],
+  [offlineApi.locations, ["id", "code", "name", "city", "state", "country"]],
+  [offlineApi.ledgerAccounts, ["id", "code", "name", "active"]],
+  [offlineApi.suppliers, ["id", "code", "legalName", "active"]],
+  [offlineApi.customers, ["id", "code", "legalName", "active"]],
+  [offlineApi.containersActive, ["id", "containerNumber", "status", "importDate", "eta", "itemName"]],
 ]);
 
 const inventoryValue = (path: string, value: unknown, fallback: number) =>
-  path === "/api/inventory" && Number.isSafeInteger(value) ? value : fallback;
+  path === offlineApi.inventory && Number.isSafeInteger(value) ? value : fallback;
 
 /** Directory lists keep only their listed fields; any other response is saved unchanged. */
 function sanitizeDirectory(path: string, parsed: unknown, body: string): string {
