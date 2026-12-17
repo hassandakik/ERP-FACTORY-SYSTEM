@@ -1,9 +1,12 @@
-import test from "node:test";
+// Moved from a node:test file: the module imports through the @/ alias, which plain node cannot resolve.
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { voucherValue, paymentDisplay } from "../client/src/pages/factory/factory-suppliers/supplierPaymentDisplay.ts";
+import { voucherValue, paymentDisplay } from "../client/src/pages/factory/factory-suppliers/supplierPaymentDisplay";
 
-const format = (value) => Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const eur = { currency: "EUR", debitAmount: "14959.87", exchangeRate: "1.1155" };
+const format = (value: string) =>
+  Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const voucher = { id: 1, voucherDate: "2026-12-01", voucherNumber: "PV" };
+const eur = { ...voucher, currency: "EUR", debitAmount: "14959.87", exchangeRate: "1.1155" };
 
 test("supplier reference uses the system quote independently of the posted debit", () => {
   const { currency, usdAmount } = voucherValue({
@@ -31,5 +34,5 @@ test("legacy foreign vouchers follow ledger conversion and exclude unknown rates
 test("line currency wins over voucher header and USD references stay plain", () => {
   const line = voucherValue({ ...eur, transactionCurrency: "USD", baseDebitAmount: "100", baseCreditAmount: "0" });
   assert.equal(paymentDisplay("PV", line.currency, line.usdAmount, new Map(), format).ref, "PV");
-  assert.equal(voucherValue({ currency: "USD", debitAmount: "100" }).usdAmount, 100);
+  assert.equal(voucherValue({ ...voucher, currency: "USD", debitAmount: "100" }).usdAmount, 100);
 });
