@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EmployeeLedgerAmounts } from "../server/services/accounting/employeeLedgerAmounts";
 
 const fake = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   currentRows: [] as Array<{ id: number; firstName: string; lastName: string; code: string; currentBalance?: string }>,
-  ledgerAmounts: new Map<number, { currentBalance: string }>(),
+  ledgerAmounts: new Map<number, EmployeeLedgerAmounts>(),
   querySql: "",
   params: [] as unknown[],
 }));
@@ -64,11 +65,11 @@ describe("Factory Net Position dated employees", () => {
       { id: 2, firstName: "Hadi", lastName: "Dakik", code: "HADDAK", currentBalance: "10000.00" },
     ];
     fake.ledgerAmounts = new Map([
-      [1, { currentBalance: "0.00" }],
-      [2, { currentBalance: "0.00" }],
+      [1, { currentBalance: "0.00", totalDeposits: "0.00", totalWithdrawals: "0.00" }],
+      [2, { currentBalance: "0.00", totalDeposits: "0.00", totalWithdrawals: "0.00" }],
     ]);
 
-    const loadLedgerAmounts = vi.fn(async () => fake.ledgerAmounts as never);
+    const loadLedgerAmounts = vi.fn(async () => fake.ledgerAmounts);
     const result = await loadFactoryNetPositionEmployees(12, current, loadLedgerAmounts);
     expect(loadLedgerAmounts).toHaveBeenCalledWith(12);
     expect(result).toEqual([
