@@ -94,6 +94,16 @@ function hold(
   };
 }
 
+function skipNoSalary(employee: EmployeeSalaryRecord): MonthlyPayrollCalculationSkipped {
+  return {
+    employeeId: employee.id,
+    joinDate: employee.joinDate,
+    employeeCode: employee.code,
+    employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+    reason: "NO_SALARY_CONFIGURED",
+  };
+}
+
 function buildSalaryRow(
   employee: EmployeeSalaryRecord,
   groupName: string | null,
@@ -143,6 +153,26 @@ export function calculateMonthlySalaryRows(input: {
   for (const employee of employeeRows) {
     if (employee.companyId !== companyId || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) continue;
     if (employee.joinDate > payrollDate) continue;
+
+    // No salary is an intentional exclusion, not a company-level payroll error.
+    // Apply this before group/proration checks so unpaid employees never block
+    // colleagues with valid monthly salaries.
+    if (employee.monthlySalaryZmw != null) {
+      const native = parseMoneyInput(employee.monthlySalaryZmw);
+      if (native?.eq(0)) {
+        skipped.push(skipNoSalary(employee));
+        continue;
+      }
+    } else if (employee.monthlySalary == null || employee.monthlySalary.trim() === "") {
+      skipped.push(skipNoSalary(employee));
+      continue;
+    } else {
+      const monthly = parseMoneyInput(employee.monthlySalary);
+      if (monthly?.eq(0)) {
+        skipped.push(skipNoSalary(employee));
+        continue;
+      }
+    }
     if (employee.joinDate > payrollStart && employee.joinDate <= payrollDate) {
       held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
       continue;
@@ -161,13 +191,7 @@ export function calculateMonthlySalaryRows(input: {
         continue;
       }
       if (native.eq(0)) {
-        skipped.push({
-          employeeId: employee.id,
-          joinDate: employee.joinDate,
-          employeeCode: employee.code,
-          employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
-          reason: "NO_SALARY_CONFIGURED",
-        });
+        skipped.push(skipNoSalary(employee));
         continue;
       }
       if (native.lt(0)) {
