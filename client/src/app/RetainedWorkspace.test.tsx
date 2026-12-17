@@ -49,7 +49,12 @@ function Inventory() {
         Toggle details
       </button>
       <div data-table-scroll-region="inventory" data-testid="grid">
-        <input type="checkbox" aria-label="Select row" checked={selected} onChange={(event) => setSelected(event.target.checked)} />
+        <input
+          type="checkbox"
+          aria-label="Select row"
+          checked={selected}
+          onChange={(event) => setSelected(event.target.checked)}
+        />
         <details open={expanded}>
           <summary>Details</summary>Row
         </details>
