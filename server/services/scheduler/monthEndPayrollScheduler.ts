@@ -115,8 +115,8 @@ export function monthEndPayrollPeriodAt(
 }
 
 /**
- * Discover active companies dynamically on every tick. There is deliberately
- * no company allowlist or one-time enrollment step: Companies created later
+ * Discover active ERP companies dynamically on every tick. There is deliberately
+ * no company allowlist or one-time enrollment step: ERP companies created later
  * are picked up automatically, and a missing company_settings row means UTC,
  * matching companyBusinessDate's existing fallback.
  *
@@ -131,6 +131,7 @@ export async function findMonthEndPayrollCandidates(now: Date = new Date()): Pro
        FROM companies c
        LEFT JOIN company_settings cs ON cs.company_id = c.id
       WHERE c.active = TRUE
+        AND c.company_type = 'erp'
       ORDER BY c.id`
   );
 
