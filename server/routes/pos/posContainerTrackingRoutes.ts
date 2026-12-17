@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { containers, locations, poLineItems, stockItems, userCompanyRoles } from "@shared/schema";
 import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
-import { ACTIVE_STATUSES, fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
+import { activeContainerScope, fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
 import { parseMoneyInput } from "../../lib/money";
 import { z } from "zod";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
@@ -183,17 +183,17 @@ export function registerPosContainerTrackingRoutes(app: Express): void {
           return res.status(404).json({ message: "Container not found for your location" });
         }
 
-        // Check company, original shop and active status in the UPDATE itself, to
-        // protect against another user moving/offloading the container after the read.
+        // Pin the physical owner and shop while rechecking POS company access at write time.
+        const scope = await activeContainerScope(context.companyId, containerId);
         const [updated] = await db
           .update(containers)
           .set({ portDepartureDate })
           .where(
             and(
               eq(containers.id, containerId),
-              eq(containers.companyId, context.companyId),
+              eq(containers.companyId, container.companyId),
               container.shopName === null ? isNull(containers.shopName) : eq(containers.shopName, container.shopName),
-              inArray(containers.status, [...ACTIVE_STATUSES])
+              scope
             )
           )
           .returning({ id: containers.id, portDepartureDate: containers.portDepartureDate });
