@@ -13,6 +13,9 @@ const APPROVED = [
   "security.yml",
   "domain-contracts.yml",
   "e2e.yml",
+  // Desktop responsive audit: all workspace routes at three desktop profiles,
+  // on PRs that change the audit itself. Too long for the Business CI verdict.
+  "responsive-desktop-audit.yml",
   "native-builds.yml",
   "main-certification.yml",
   "main-ci.yml",
