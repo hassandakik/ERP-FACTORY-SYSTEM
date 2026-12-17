@@ -6,6 +6,10 @@ import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secure
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewDevice";
+import { API } from "@/lib/api/endpoints";
+
+/** Identity reads saved with the workspace; they are not listed as saved pages. */
+const IDENTITY_ONLY_READS: readonly string[] = [API.companySettings.current.path, API.user.myErpPages.path];
 
 type SavedRead = SavedStockQueryRead;
 type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };
@@ -33,10 +37,10 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
   const opened = await openColdStartTicket(passphrase, ticket);
   if (!opened) return null;
   const identity = opened.identity;
-  const assignments = identity["/api/user/companies"];
+  const assignments = identity[API.user.companies.path];
   const facts = parseVerifiedIdentityResponses(
-    identity["/api/auth/me"],
-    identity["/api/auth/session-company"],
+    identity[API.auth.me.path],
+    identity[API.auth.sessionCompany.path],
     assignments,
     ticket.companyId
   );
@@ -87,7 +91,7 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
       } else if (
         row.cachedAt === grant.preparedAt &&
         row.expiresAt === grant.expiresAt &&
-        !["/api/company-settings", "/api/my-erp-pages"].includes(row.url)
+        !IDENTITY_ONLY_READS.includes(row.url)
       ) {
         reads.push({ label: row.url, body: plain, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
       }

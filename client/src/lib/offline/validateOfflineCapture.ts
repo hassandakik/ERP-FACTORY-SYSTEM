@@ -1,4 +1,5 @@
 import type { Spec } from "./offlineCaptureSpecs";
+import { offlineError } from "./offlineError";
 
 export function assertCompleteCapture(value: unknown, spec: Spec, response: Response, companyId: number) {
   if (spec.shape === "combined") {
@@ -15,7 +16,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !Array.isArray(record.rows) ||
       record.rows.length > spec.maxRows
     )
-      throw new Error("OFFLINE_COMBINED_INVENTORY_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_COMBINED_INVENTORY_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "netPosition") {
@@ -33,7 +34,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       typeof record.capturedAt !== "string" ||
       !Number.isFinite(Date.parse(record.capturedAt))
     )
-      throw new Error("OFFLINE_NET_POSITION_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_NET_POSITION_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "netProfit") {
@@ -55,7 +56,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       typeof record.rightPane !== "object" ||
       Array.isArray(record.rightPane)
     )
-      throw new Error("OFFLINE_NET_PROFIT_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_NET_PROFIT_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "supplierProfit") {
@@ -70,7 +71,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !Array.isArray(record.items) ||
       record.items.length > spec.maxRows
     )
-      throw new Error("OFFLINE_SUPPLIER_PROFIT_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_SUPPLIER_PROFIT_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "salesComparison") {
@@ -92,7 +93,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       record.startDate !== url.searchParams.get("startDate") ||
       record.endDate !== url.searchParams.get("endDate")
     )
-      throw new Error("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "salesSummary") {
@@ -121,7 +122,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !record.totals ||
       typeof record.totals !== "object"
     )
-      throw new Error("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "transferHistory") {
@@ -152,7 +153,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
           !Number.isFinite(Date.parse(row.createdAt))
       )
     )
-      throw new Error("OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "stockInSales") {
@@ -192,7 +193,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
         );
       })
     )
-      throw new Error("OFFLINE_STOCK_IN_SALES_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_STOCK_IN_SALES_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "itemMarket") {
@@ -210,7 +211,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !record.summary ||
       typeof record.summary !== "object"
     )
-      throw new Error("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "stockQueryPage") {
@@ -236,7 +237,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       record.totalPages !== Math.ceil(Number(record.total) / Number(record.pageSize)) ||
       Number(record.page) > Math.max(1, Number(record.totalPages))
     )
-      throw new Error("OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "offloadSearch") {
@@ -251,7 +252,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !Array.isArray(record.rows) ||
       record.rows.length > spec.maxRows
     )
-      throw new Error("OFFLINE_OFFLOAD_SEARCH_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_OFFLOAD_SEARCH_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "locationStockMovements") {
@@ -282,7 +283,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !Array.isArray(data.transactions) ||
       data.transactions.length > spec.maxRows
     )
-      throw new Error("OFFLINE_LOCATION_STOCK_MOVEMENTS_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_LOCATION_STOCK_MOVEMENTS_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "ledgerMonthly") {
@@ -305,7 +306,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       !Array.isArray(data.months) ||
       data.months.length !== 12
     )
-      throw new Error("OFFLINE_LEDGER_MONTHLY_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_LEDGER_MONTHLY_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "ledgerPeriod") {
@@ -327,7 +328,7 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
       data.companyId !== companyId ||
       Array.isArray((data as Record<string, unknown>).vouchers)
     )
-      throw new Error("OFFLINE_LEDGER_PERIOD_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_LEDGER_PERIOD_CAPTURE_INVALID");
     return;
   }
   if (spec.shape === "posDaybook") {
@@ -354,12 +355,12 @@ export function assertCompleteCapture(value: unknown, spec: Spec, response: Resp
           (value as Record<string, unknown>).voucherDate !== scope.date
       )
     )
-      throw new Error("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
+      throw offlineError("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
     return;
   }
   if (!Array.isArray(value) || value.length > spec.maxRows)
-    throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
+    throw offlineError(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
   const pages = Number(response.headers.get("X-Total-Pages") ?? "1");
   const total = Number(response.headers.get("X-Total-Count") ?? value.length);
-  if (pages !== 1 || total !== value.length) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INCOMPLETE`);
+  if (pages !== 1 || total !== value.length) throw offlineError(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INCOMPLETE`);
 }

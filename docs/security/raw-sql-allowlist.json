@@ -3922,7 +3922,7 @@
       "reason": "Day-profile Daily Scan read: the only interpolation is the code-owned bag/toy visibility constant; company id and date are bound as $1/$2."
     },
     {
-      "id": "c3d7b6ff2490cd1d14e8",
+      "id": "baf5cbd908a7a51def75",
       "path": "server/routes/voucher/daybookPaginationQueries.ts",
       "kind": "indirect-query-text",
       "context": "runOfflineDaybookPagesQuery",

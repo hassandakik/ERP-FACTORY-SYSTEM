@@ -133,11 +133,7 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
 | [factory-lan-phase4-checkpoint-transfer.md](operations/factory-lan-phase4-checkpoint-transfer.md) | Phase 4 cloud write fence and encrypted staging; remaining sync blockers |
 | [factory-lan-phase6-certification.md](operations/factory-lan-phase6-certification.md) | Phase 6 independent release gate; not yet certified |
-| [offline-phase2-route-matrix.md](offline-phase2-route-matrix.md) | Offline route matrix |
 | [browser-offline-page-rollout.md](operations/browser-offline-page-rollout.md) | Browser offline rollout |
-| [browser-offline-phase2-page-coverage.md](operations/browser-offline-phase2-page-coverage.md) | Browser offline page coverage |
-| [browser-offline-phase3-automatic-preparation.md](operations/browser-offline-phase3-automatic-preparation.md) | Automatic preparation |
-| [browser-offline-phase5-transactions.md](operations/browser-offline-phase5-transactions.md) | Offline transactions |
 | [online-retail-orders-phase2.md](online-retail-orders-phase2.md) | Retail checkout |
 | [online-retail-orders-phase3.md](online-retail-orders-phase3.md) | Staff WhatsApp notifications |
 | [online-retail-orders-phase4.md](online-retail-orders-phase4.md) | Phone verification |

@@ -53,9 +53,9 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
         >
           <TableHeader>
             <TableRow>
-              <TableHead className="p-2 text-left">Item</TableHead>
+              <TableHead className="p-2 text-start">Item</TableHead>
               {codes.map((code) => (
-                <TableHead key={code} className="p-2 text-right">
+                <TableHead key={code} className="p-2 text-end">
                   {code} sales / profit
                 </TableHead>
               ))}
@@ -71,7 +71,7 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
                 {codes.map((code) => {
                   const value = item.values.get(code);
                   return (
-                    <TableCell key={code} className="p-2 text-right">
+                    <TableCell key={code} className="p-2 text-end">
                       {money(value?.sales ?? 0)} / {money(value?.profit ?? 0)}
                       <span className="block text-xs text-muted-foreground">Qty {value?.qty ?? 0}</span>
                     </TableCell>
