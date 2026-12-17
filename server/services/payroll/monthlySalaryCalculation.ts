@@ -126,7 +126,7 @@ export function calculateMonthlySalaryRows(input: {
   const held: MonthlyPayrollCalculationHold[] = [];
 
   for (const employee of employeeRows) {
-    if (employee.companyId !== companyId || !employee.active || employee.deletedAt) continue;
+    if (employee.companyId !== companyId || employee.employeeType !== "Employee" || !employee.active || employee.deletedAt) continue;
     if (employee.joinDate > payrollDate) continue;
     if (employee.joinDate > payrollStart && employee.joinDate <= payrollDate) {
       held.push(hold(employee, "MID_MONTH_START_REQUIRES_PRORATION_POLICY"));
@@ -194,7 +194,7 @@ export function calculateMonthlySalaryRows(input: {
     held,
     totalEmployees: employeeRows.filter(
       (employee) =>
-        employee.companyId === companyId && employee.active && !employee.deletedAt && employee.joinDate <= payrollDate
+        employee.companyId === companyId && employee.employeeType === "Employee" && employee.active && !employee.deletedAt && employee.joinDate <= payrollDate
     ).length,
     calculatedEmployees: rows.length,
     heldEmployees: held.length,
