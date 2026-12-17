@@ -131,6 +131,19 @@ describe("Sales Report detail by sale", () => {
     expect(screen.queryByTestId(/^row-vitem-/)).toBeNull();
   });
 
+  it("expands and collapses a sale from its phone card", async () => {
+    const page = open();
+    await page.user.click(await screen.findByTestId("button-view-by-sale"));
+    const card = screen.getByTestId("card-voucher-41");
+    expect(card).toHaveTextContent("Downtown Store");
+    await page.user.click(card);
+    expect(screen.getByTestId("row-vitem-2")).toHaveTextContent("Slim Jeans");
+    expect(screen.getAllByText("Slim Jeans")).toHaveLength(2);
+    await page.user.click(card);
+    expect(screen.queryByTestId(/^row-vitem-/)).toBeNull();
+    expect(screen.queryByText("Slim Jeans")).toBeNull();
+  });
+
   it("expands and collapses every item at once", async () => {
     const page = open();
     await screen.findByTestId("row-item-101");

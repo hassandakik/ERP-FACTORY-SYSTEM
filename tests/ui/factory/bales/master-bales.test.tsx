@@ -258,4 +258,52 @@ describe("Master bales", () => {
     await waitFor(() => expect(page.api.callsTo("GET", `${LIST}/5/ref-sacs`).length).toBeGreaterThan(0));
     expect(screen.queryByTestId("factory-master-bales")).not.toBeInTheDocument();
   });
+
+  it("retries the product and location options after a failure", async () => {
+    let calls = 0;
+    const page = open({
+      api: (api) =>
+        api.get(OPTIONS, () => {
+          calls += 1;
+          return calls === 1 ? respond(500, { message: "Options down" }) : options;
+        }),
+    });
+    expect(await screen.findByText("Could not load factory products and locations")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "Add Master Bale" })).toBeInTheDocument();
+    expect(screen.queryByText("Could not load factory products and locations")).not.toBeInTheDocument();
+  });
+
+  it("returns from the REF SAC panel and keeps the last list when the reload fails", async () => {
+    let listCalls = 0;
+    const page = open({
+      api: (api) =>
+        api
+          .get(`${LIST}/:id/ref-sacs`, {
+            master: { id: 1, referenceNumber: "MB-0001", originalWeightKg: "500" },
+            allocatedWeightKg: "125.5",
+            remainingWeightKg: "374.5",
+            availableCount: 0,
+            soldCount: 0,
+            availableValue: [],
+            rows: [],
+            page: 1,
+            hasMore: false,
+            canManage: true,
+          })
+          .get(LIST, () => {
+            listCalls += 1;
+            return listCalls === 1 ? { rows, page: 1, hasMore: false } : respond(503, { message: "Busy" });
+          }),
+    });
+    const first = defined(
+      (await screen.findByText("MB-0001")).closest("tr"),
+      "....findByText('MB-0001')).closest('tr')"
+    );
+    await page.user.click(within(first).getByRole("button", { name: "REF SACs" }));
+    await page.user.click(await screen.findByRole("button", { name: "Back to master bales" }));
+    expect(await screen.findByText("Showing the last loaded master bales.")).toBeInTheDocument();
+    expect(screen.getByText("MB-0001")).toBeInTheDocument();
+    expect(listCalls).toBe(2);
+  });
 });
