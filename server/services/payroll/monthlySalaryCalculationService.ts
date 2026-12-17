@@ -36,9 +36,9 @@ export async function calculateCompanyMonthlyPayroll(
     const [company] = await db
       .select({ id: companies.id })
       .from(companies)
-      .where(and(eq(companies.id, companyId), eq(companies.active, true), eq(companies.companyType, "erp")))
+      .where(and(eq(companies.id, companyId), eq(companies.active, true)))
       .limit(1);
-    if (!company) throw new Error("Automatic monthly payroll only supports active ERP companies.");
+    if (!company) throw new Error("Automatic monthly payroll only supports active companies.");
 
     const employeeRows: EmployeeSalaryRecord[] = await db
       .select({
