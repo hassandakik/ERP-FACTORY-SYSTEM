@@ -1,4 +1,4 @@
-import { hasAnyOpenDialog } from "./escape-overlays";
+import { hasAnyOpenDialog, topOpenOverlay } from "./escape-overlays";
 import { hasUnsavedEdits, REQUEST_LEAVE } from "./escape-guards";
 import type { ErpHistoryMeta } from "./erp-navigation-history-meta";
 
@@ -16,23 +16,47 @@ export function topBackLayer() {
   return Array.from(layers).at(-1);
 }
 
-// Radix and custom controls own their own cancellation rules. Synthetic
-// Escape has no native default action, so request native dismissal separately.
-function dismissOverlay() {
-  const target = document.activeElement ?? document.body;
-  const dialog = target.closest("dialog[open]");
+// Radix and custom controls own their own cancellation rules. A browser Back
+// event has already moved the history cursor, so dispatch Escape to the top
+// visible overlay and return to the original entry before allowing it to close.
+export function dismissTopOpenOverlay() {
+  const overlay = topOpenOverlay();
+  if (!overlay) return;
+  const active = document.activeElement instanceof Element ? document.activeElement : null;
+  const target = active && (active === overlay || overlay.contains(active)) ? active : overlay;
   const event = new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true });
-  if (!target.dispatchEvent(event)) return;
-  if (dialog instanceof HTMLDialogElement && dialog.open) {
+  if (!target.dispatchEvent(event) || event.defaultPrevented) return;
+
+  // Synthetic keydown does not invoke the browser's native dialog/popover
+  // default action. Reproduce that action only if the component did not cancel it.
+  const popover =
+    target.closest<HTMLElement>(":popover-open") ??
+    overlay.closest<HTMLElement>(":popover-open") ??
+    (overlay.matches(":popover-open") ? (overlay as HTMLElement) : null);
+  if (popover?.hidePopover) {
+    popover.hidePopover();
+    return;
+  }
+
+  const dialog =
+    target.closest<HTMLDialogElement>("dialog[open]") ??
+    overlay.closest<HTMLDialogElement>("dialog[open]") ??
+    (overlay instanceof HTMLDialogElement ? overlay : null) ??
+    Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).at(-1) ??
+    null;
+  if (dialog?.open) {
     if (typeof dialog.requestClose === "function") dialog.requestClose();
     else if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
-  } else if (typeof CSS !== "undefined" && CSS.supports?.("selector(:popover-open)")) {
-    target.closest<HTMLElement>(":popover-open")?.hidePopover?.();
+    return;
   }
+
+  // Custom overlays may opt into a deterministic fallback when they do not
+  // implement a native Escape handler themselves.
+  overlay.querySelector<HTMLElement>("[data-escape-close]")?.click();
 }
 
 export function backInterruption(canLeave: boolean): Action | undefined {
-  if (hasAnyOpenDialog()) return dismissOverlay;
+  if (hasAnyOpenDialog()) return dismissTopOpenOverlay;
   const layer = topBackLayer();
   if (layer) return layer;
   if (canLeave && hasUnsavedEdits()) return () => window.dispatchEvent(new Event(REQUEST_LEAVE));
