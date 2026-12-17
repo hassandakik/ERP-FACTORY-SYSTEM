@@ -19,6 +19,22 @@ import {
 import { assertCreateOnlyRequestAllowed, queryClient, throwIfResNotOk } from "./queryClientGetQueryFn";
 import { API } from "@/lib/api/endpoints";
 
+/** Refuses writes while the saved offline workspace is open, as the fetch-level guard does. */
+function assertColdStartWriteAllowed(changing: boolean, url: string) {
+  if (!(SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) || !changing || !offlineWritesBlocked()) return;
+  if (["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) return;
+  // Same 423 contract as the fetch-level cold-start guard; the message stays the code.
+  throw Object.assign(offlineError(COLD_START_READ_ONLY_CODE), { status: 423, code: COLD_START_READ_ONLY_CODE });
+}
+
+/** With only offline POS cash enabled, the one offline write is a valid POS terminal cash sale. */
+function assertOfflinePosCashAllowed(posCashCapture: boolean, data: unknown) {
+  if (!OFFLINE_POS_CASH_ENABLED || OFFLINE_MODE_ENABLED) return;
+  const role = queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role;
+  if (posCashCapture && hasRolePermission(role, "pos.terminal") && isOfflinePosCashInput(data, getAppDate())) return;
+  throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
+}
+
 export async function apiRequest(
   method: string,
   url: string,
@@ -28,27 +44,11 @@ export async function apiRequest(
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
-  if (
-    (SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) &&
-    changing &&
-    offlineWritesBlocked() &&
-    !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)
-  ) {
-    // Same 423 contract as the fetch-level cold-start guard; the message stays the code.
-    throw Object.assign(offlineError(COLD_START_READ_ONLY_CODE), { status: 423, code: COLD_START_READ_ONLY_CODE });
-  }
+  assertColdStartWriteAllowed(changing, url);
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
   if (((OFFLINE_MODE_ENABLED && changing) || posCashCapture) && isKnownOffline()) {
-    if (
-      OFFLINE_POS_CASH_ENABLED &&
-      !OFFLINE_MODE_ENABLED &&
-      (!posCashCapture ||
-        !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
-        !isOfflinePosCashInput(data, getAppDate()))
-    ) {
-      throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
-    }
+    assertOfflinePosCashAllowed(posCashCapture, data);
     // Never convert a transport retry into a new offline transaction. Pin
     // identity before loading the module, even on a very slow connection.
     if (_isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");

@@ -8,6 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
 
+/** The posted payment to link when editing, else the USD source ledger to pay from. */
+function fundingTarget(editId: number | null, source: CombinedAccount | null) {
+  if (editId) return { voucherId: editId };
+  return source ? { sourceId: source.id } : null;
+}
+
 type Wallet = { wallet: { id: number; ledgerAccountId: number; accountName: string }; bookDifferenceUsd: string };
 export function FxWalletFundingPanel({
   accounts,
@@ -37,7 +43,7 @@ export function FxWalletFundingPanel({
     (a) => a.type === "ledger" && !data?.wallets.some((w) => w.wallet.ledgerAccountId === a.id)
   );
   async function save() {
-    const target = editId ? { voucherId: editId } : source ? { sourceId: source.id } : null;
+    const target = fundingTarget(editId, source);
     if (!wallet || !target || Number(usd) <= 0 || Number(eur) <= 0 || pending) return;
     if (!navigator.onLine)
       return toast({ title: "Wallet transfers require an online connection", variant: "destructive" });
@@ -90,66 +96,122 @@ export function FxWalletFundingPanel({
         {editId ? "Link existing payment to EUR wallet" : "USD → EUR Wallet Transfer"}
       </Button>
       {open && (
-        <>
-          <p className="text-sm">
-            {editId
-              ? "Link the posted USD payment without creating another voucher."
-              : "Post one USD payment and credit the actual EUR received."}
-          </p>
-          {!editId && (
-            <AccountAutocomplete
-              value={source}
-              allAccounts={sources}
-              placeholder="USD source ledger"
-              onChange={(_, id) => setSource(sources.find((a) => a.id === id) ?? null)}
-              disabled={pending}
-            />
-          )}
-          <label className="block text-sm">
-            Destination EUR wallet
-            <select
-              className="block w-full rounded-md border bg-background p-2"
-              value={walletId}
-              disabled={pending}
-              onChange={(e) => setWalletId(e.target.value)}
-            >
-              <option value="">Choose wallet</option>
-              {data?.wallets.map((w) => (
-                <option key={w.wallet.id} value={w.wallet.id}>
-                  {w.wallet.accountName}
-                </option>
-              ))}
-            </select>
-          </label>
-          {wallet && editId && <p className="text-sm">Unmatched USD ledger amount: {wallet.bookDifferenceUsd}</p>}
-          <label className="block text-sm">
-            USD paid
-            <Input
-              value={usd}
-              onChange={(e) => setUsd(e.target.value.replace(/,/g, ""))}
-              inputMode="decimal"
-              disabled={pending}
-            />
-          </label>
-          <label className="block text-sm">
-            EUR received
-            <Input
-              value={eur}
-              onChange={(e) => setEur(e.target.value.replace(/,/g, ""))}
-              inputMode="decimal"
-              disabled={pending}
-            />
-          </label>
-          {Number(eur) > 0 && Number(usd) > 0 && <p>Agreed USD/EUR rate: {(Number(usd) / Number(eur)).toFixed(6)}</p>}
-          <Button
-            type="button"
-            disabled={pending || !wallet || (!editId && !source) || !(Number(usd) > 0 && Number(eur) > 0)}
-            onClick={() => void save()}
-          >
-            {editId ? "Link payment" : "Post transfer"}
-          </Button>
-        </>
+        <FundingForm
+          {...{
+            editId,
+            source,
+            setSource,
+            sources,
+            walletId,
+            setWalletId,
+            wallet,
+            wallets: data?.wallets,
+            usd,
+            setUsd,
+            eur,
+            setEur,
+            pending,
+            save,
+          }}
+        />
       )}
     </div>
+  );
+}
+
+type FundingFormProps = {
+  editId: number | null;
+  source: CombinedAccount | null;
+  setSource: (account: CombinedAccount | null) => void;
+  sources: CombinedAccount[];
+  walletId: string;
+  setWalletId: (id: string) => void;
+  wallet: Wallet | undefined;
+  wallets: Wallet[] | undefined;
+  usd: string;
+  setUsd: (value: string) => void;
+  eur: string;
+  setEur: (value: string) => void;
+  pending: boolean;
+  save: () => Promise<unknown>;
+};
+
+function FundingForm(props: FundingFormProps) {
+  const {
+    editId,
+    source,
+    setSource,
+    sources,
+    walletId,
+    setWalletId,
+    wallet,
+    wallets,
+    usd,
+    setUsd,
+    eur,
+    setEur,
+    pending,
+    save,
+  } = props;
+  return (
+    <>
+      <p className="text-sm">
+        {editId
+          ? "Link the posted USD payment without creating another voucher."
+          : "Post one USD payment and credit the actual EUR received."}
+      </p>
+      {!editId && (
+        <AccountAutocomplete
+          value={source}
+          allAccounts={sources}
+          placeholder="USD source ledger"
+          onChange={(_, id) => setSource(sources.find((a) => a.id === id) ?? null)}
+          disabled={pending}
+        />
+      )}
+      <label className="block text-sm">
+        Destination EUR wallet
+        <select
+          className="block w-full rounded-md border bg-background p-2"
+          value={walletId}
+          disabled={pending}
+          onChange={(e) => setWalletId(e.target.value)}
+        >
+          <option value="">Choose wallet</option>
+          {wallets?.map((w) => (
+            <option key={w.wallet.id} value={w.wallet.id}>
+              {w.wallet.accountName}
+            </option>
+          ))}
+        </select>
+      </label>
+      {wallet && editId && <p className="text-sm">Unmatched USD ledger amount: {wallet.bookDifferenceUsd}</p>}
+      <label className="block text-sm">
+        USD paid
+        <Input
+          value={usd}
+          onChange={(e) => setUsd(e.target.value.replace(/,/g, ""))}
+          inputMode="decimal"
+          disabled={pending}
+        />
+      </label>
+      <label className="block text-sm">
+        EUR received
+        <Input
+          value={eur}
+          onChange={(e) => setEur(e.target.value.replace(/,/g, ""))}
+          inputMode="decimal"
+          disabled={pending}
+        />
+      </label>
+      {Number(eur) > 0 && Number(usd) > 0 && <p>Agreed USD/EUR rate: {(Number(usd) / Number(eur)).toFixed(6)}</p>}
+      <Button
+        type="button"
+        disabled={pending || !wallet || (!editId && !source) || !(Number(usd) > 0 && Number(eur) > 0)}
+        onClick={() => void save()}
+      >
+        {editId ? "Link payment" : "Post transfer"}
+      </Button>
+    </>
   );
 }
