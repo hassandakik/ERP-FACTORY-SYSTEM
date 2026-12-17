@@ -13,7 +13,9 @@ import { SearchField } from "@/components/ui/search-field";
 import { ErrorState } from "@/components/ui/page-state";
 import { voidAsync } from "@/lib/voidAsync";
 
-function CombinedInventoryLoading({ headerActions }: { headerActions: ReactNode }) {
+// A render helper rather than a component: the loading tree must share its root <div> and
+// PageHeader with the loaded tree, so the header actions (e.g. Back to Stock OTW) stay mounted.
+function renderCombinedInventoryLoading(headerActions: ReactNode) {
   return (
     <div className="space-y-4">
       <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
@@ -70,7 +72,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     viewMode,
   } = useCombinedInventoryState(props);
 
-  if (isLoading) return <CombinedInventoryLoading headerActions={headerActions} />;
+  if (isLoading) return renderCombinedInventoryLoading(headerActions);
   if (isInventoryError && !inventoryPage) {
     return (
       <div className="space-y-4">
