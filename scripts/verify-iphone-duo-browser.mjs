@@ -640,6 +640,7 @@ for (const language of LANGUAGES) {
                   companyCode: group.companyCode,
                   availableSeedKeys: Object.keys(ids).filter((key) => Number.isSafeInteger(ids[key]) && ids[key] > 0),
                   missingSeedKeys,
+                  requestFailures: ids.diagnostics || [],
                 });
                 for (const definition of SEEDED_ROUTES) {
                   const keys = SEED_KEYS[definition.key] || [definition.key];
