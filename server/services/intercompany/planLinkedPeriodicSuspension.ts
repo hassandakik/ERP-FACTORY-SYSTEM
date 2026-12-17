@@ -108,17 +108,13 @@ export function planLinkedPeriodicSuspension(
     const currentQty = new MoneyDecimal(row.current.quantity);
     const qty = currentQty.minus(row.quantity);
     const value = new MoneyDecimal(row.current.totalValue).minus(receivedValue);
-    if ((qty.isZero() && !value.isZero()) || (qty.gt(0) && value.lt(0)) || (qty.lt(0) && !value.lt(0))) {
-      throw new Error("The resulting stock quantity and value need separate reconciliation");
-    }
-    const unchangedSinceReceipt =
-      row.current.quantity === rebuilt.after.quantity &&
-      row.current.totalValue === rebuilt.after.totalValue &&
-      row.current.costMemory === rebuilt.after.costMemory;
-    const rate = unchangedSinceReceipt
-      ? rebuilt.before.costMemory
-      : qty.isZero() || value.isZero()
-        ? row.current.costMemory
+    // Removing the original receipt must not rewind later sales, transfers or
+    // adjustments. If that leaves negative on-hand, retain the pre-receipt cost
+    // memory while the incremental shortage is recorded in negative layers.
+    // For positive remaining stock, calculate its rate from the surviving value.
+    const rate =
+      qty.lte(0) || value.lte(0)
+        ? rebuilt.before.costMemory
         : value.div(qty).toFixed(7);
     return {
       stockItemId: row.stockItemId,
