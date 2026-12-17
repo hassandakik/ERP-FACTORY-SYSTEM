@@ -29,10 +29,13 @@ export function dismissTopOpenOverlay() {
 
   // Synthetic keydown does not invoke the browser's native dialog/popover
   // default action. Reproduce that action only if the component did not cancel it.
-  const popover =
-    target.closest<HTMLElement>(":popover-open") ??
-    overlay.closest<HTMLElement>(":popover-open") ??
-    (overlay.matches(":popover-open") ? (overlay as HTMLElement) : null);
+  const supportsPopover =
+    typeof CSS !== "undefined" && CSS.supports?.("selector(:popover-open)") === true;
+  const popover = supportsPopover
+    ? target.closest<HTMLElement>(":popover-open") ??
+      overlay.closest<HTMLElement>(":popover-open") ??
+      (overlay.matches(":popover-open") ? (overlay as HTMLElement) : null)
+    : null;
   if (popover?.hidePopover) {
     popover.hidePopover();
     return;

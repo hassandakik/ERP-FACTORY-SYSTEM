@@ -88,4 +88,25 @@ describe("Phase 4 edit guards", () => {
     fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
   });
+
+  it("fails closed when an editor's dirty checker throws", async () => {
+    function BrokenEditor() {
+      const { showLeaveConfirm, setShowLeaveConfirm, handleConfirmLeave } = useAppNavigation();
+      useUnsavedEdits(() => {
+        throw new Error("editor state unavailable");
+      });
+      return (
+        <main id="main-content">
+          <AppLeaveConfirmDialog
+            open={showLeaveConfirm}
+            onOpenChange={setShowLeaveConfirm}
+            onConfirm={handleConfirmLeave}
+          />
+        </main>
+      );
+    }
+    render(<BrokenEditor />);
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+  });
 });

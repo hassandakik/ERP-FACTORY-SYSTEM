@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.16.3",
+    "date": "2026-12-17",
+    "changes": [
+      "Fail closed when an editor dirty checker throws so an unknown edit state cannot bypass the leave confirmation.",
+      "Guard native popover dismissal for browsers that do not support the Popover API."
+    ]
+  },
+  {
     "version": "3.16.2",
     "date": "2026-12-17",
     "changes": [
