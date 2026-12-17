@@ -1,33 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { transport, publish, pageReadContext } = vi.hoisted(() => ({
-  transport: vi.fn(),
-  publish: vi.fn(),
-  pageReadContext: vi.fn((url: string, _init: unknown, _company: unknown, page: string) => ({ url, page })),
-}));
-
-vi.mock("@/lib/companyCacheScope", () => ({
-  captureCompanyReadSnapshot: () => ({ companyId: 7, transitioning: false }),
-}));
-vi.mock("@/lib/offline/offlineBackgroundTransport", () => ({ getOfflineBackgroundTransport: () => transport }));
-vi.mock("@/lib/offline/offlinePageSnapshots", () => ({
-  discardPageResponse: vi.fn(), pageReadContext, readPageResponse: vi.fn(), savePageResponsesAtomically: publish,
-}));
-vi.mock("@/lib/offline/offlinePreparationSelections", () => ({
-  loadOfflinePreparationSelections: () => ({
-    singleCapture: {
-      containers: false, accounts: false, parties: false, posCustomers: false,
-      priceListLocationId: null, combinedInventory: false, netPositionToDate: null,
-      netProfitStartDate: null, netProfitEndDate: null, supplierProfit: null,
-      salesComparison: null, salesSummary: null, openingStockLocationIds: null,
-      transferHistory: null, stockInSales: null, itemMarket: null, stockQueryPage: null,
-      offloadSearch: null, locationStockMovements: null,
-      ledgerMonthly: { accountId: 12, year: 2026 },
-      ledgerPeriod: { accountId: 12, year: 2026, month: 12 },
-      posDaybook: { locationId: 61, date: "2026-12-11" },
-    },
-  }),
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installPreparationHarness, jsonResponse, type PreparationHarness } from "./offlinePreparationHarness";
 
 import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
@@ -54,38 +26,44 @@ function responseFor(url: string) {
   };
 }
 
+let harness: PreparationHarness;
+
 describe("Account and POS Daybook exact preparation", () => {
   beforeEach(() => {
-    transport.mockReset(); publish.mockReset(); pageReadContext.mockClear();
-    publish.mockResolvedValue(true);
-    transport.mockImplementation(async (url: string) => new Response(JSON.stringify(responseFor(url)), { status: 200, headers: { "Content-Type": "application/json" } }));
+    harness = installPreparationHarness({
+      ledgerMonthly: { accountId: 12, year: 2026 },
+      ledgerPeriod: { accountId: 12, year: 2026, month: 12 },
+      posDaybook: { locationId: 61, date: "2026-12-11" },
+    });
+    harness.transport.mockImplementation(async (url) => jsonResponse(responseFor(String(url))));
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it("publishes only minimized exact normal-route variants", async () => {
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
       state: "complete", ready: ["ledgerMonthly", "ledgerPeriod", "posDaybook"],
     });
-    expect(transport.mock.calls.map(([url]) => url)).toEqual([
+    expect(harness.transport.mock.calls.map(([url]) => url)).toEqual([
       "/api/offline-reports/ledger-monthly-summary/12?startDate=2026-01-01&endDate=2026-12-31",
       "/api/offline-reports/ledger-period-summary/12/2026/12?startDate=2026-12-01&endDate=2026-12-31",
       "/api/offline-reports/pos-daybook?date=2026-12-11&locationId=61",
     ]);
-    expect(pageReadContext).toHaveBeenCalledWith(
+    expect(harness.pageReadContext).toHaveBeenCalledWith(
       "/api/vouchers?startDate=2026-12-11&endDate=2026-12-11&locationId=61",
       expect.anything(), expect.anything(), "/pos-daybook"
     );
-    const published = await Promise.all(publish.mock.calls.map(async ([rows]) => JSON.parse(await rows[0].response.text())));
+    const published = await Promise.all(harness.publish.mock.calls.map(async ([rows]) => JSON.parse(await rows[0].response.text())));
     expect(published[1]).not.toHaveProperty("vouchers");
     expect(published[2][0]).not.toHaveProperty("id");
   });
 
   it("rejects a mismatched POS location before publication", async () => {
-    transport.mockImplementation(async (url: string) => {
-      const body = responseFor(url);
-      if (url.includes("pos-daybook")) (body as { scope: { locationId: number } }).scope.locationId = 62;
-      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    harness.transport.mockImplementation(async (url) => {
+      const body = responseFor(String(url));
+      if (String(url).includes("pos-daybook")) (body as { scope: { locationId: number } }).scope.locationId = 62;
+      return jsonResponse(body);
     });
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
-    expect(publish).toHaveBeenCalledTimes(2);
+    expect(harness.publish).toHaveBeenCalledTimes(2);
   });
 });

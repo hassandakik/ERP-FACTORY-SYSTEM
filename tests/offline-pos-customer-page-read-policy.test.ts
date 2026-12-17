@@ -1,5 +1,20 @@
+import type { Request, Response } from "express";
 import { afterEach, describe, expect, it } from "vitest";
 import { markOfflinePageRead } from "../server/security/access/offlinePageReadPolicy";
+import type { EffectiveRouteAccess } from "../server/security/access/routeAccessManifestHelpers";
+import type { ActiveCompanyPermissionContext } from "../server/services/security/activeCompanyPermissionContext";
+import type { RequestDouble, ResponseDouble } from "./helpers/fakeRouteApp";
+
+const activeCompanyAccess: EffectiveRouteAccess = {
+  ruleIds: [],
+  companyScope: "active-company",
+  crossCompany: new Set(),
+  companyRoles: [],
+  permissions: [],
+  policies: [],
+  pathCompanyIds: [],
+  methodFallback: false,
+};
 
 const originalFlag = process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED;
 afterEach(() => {
@@ -13,7 +28,8 @@ function run(
 ) {
   process.env.OFFLINE_BROWSER_PAGE_READS_ENABLED = "1";
   const headers = new Map<string, string>();
-  const req = {
+  const offlineReadHeader = (name: string) => (name === "X-ERP-Offline-Read" ? "1" : undefined);
+  const req: RequestDouble = {
     method: "GET",
     path: "/api/pos/customers",
     query: {},
@@ -21,26 +37,30 @@ function run(
       currentCompanyId: options.sessionCompanyId ?? 7,
       userId: options.sessionUserId ?? options.userId ?? "reader",
     },
-    get(name: string) {
-      return name === "X-ERP-Offline-Read" ? "1" : undefined;
-    },
+    // Express overloads get(); the policy reads only request headers.
+    get: offlineReadHeader as Request["get"],
   };
-  const res = {
-    setHeader(name: string, value: string) {
-      headers.set(name, value);
-    },
-    vary() {},
+  const res: ResponseDouble = {};
+  res.setHeader = (name, value) => {
+    headers.set(name, String(value));
+    return res as Response;
   };
-  markOfflinePageRead(
-    req as never,
-    res as never,
-    { methodFallback: false, crossCompany: new Set(), companyScope: "active-company" } as never,
-    {
-      companyId: options.companyId ?? 7,
-      userId: options.userId ?? "reader",
-      role,
-    } as never
-  );
+  const vary: Pick<Response, "vary"> = { vary: () => res as Response };
+  const context: ActiveCompanyPermissionContext = {
+    companyId: options.companyId ?? 7,
+    userId: options.userId ?? "reader",
+    role,
+    developerBypass: false,
+    assignedLocationId: null,
+    cashAccountId: null,
+    posStation: null,
+    canSellNegativeStock: false,
+    posViewOnly: false,
+    daybookEditDays: 0,
+    canAccessCustomers: true,
+    canDeleteRecords: false,
+  };
+  markOfflinePageRead(req as Request, { ...res, ...vary } as Response, activeCompanyAccess, context);
   return headers;
 }
 

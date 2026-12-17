@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { LedgerAccount } from "@shared/schema";
 import {
   computeStats,
   type NetProfitSheetContext,
@@ -8,15 +9,21 @@ import {
   projectNetProfitStatement,
 } from "../server/services/reports/netProfitStatementProjection";
 
+/** The ledger-account columns the statement reads; the rest stay unset. */
+function account(fields: Pick<LedgerAccount, "id" | "name" | "code" | "accountType" | "subType">): LedgerAccount {
+  const partial: Partial<LedgerAccount> = fields;
+  return partial as LedgerAccount;
+}
+
 describe("net profit statement projection", () => {
   it("faithfully projects one canonical workbook result without raw voucher data", () => {
     const ctx: NetProfitSheetContext = {
       companyName: "Fixture",
       importChargesIds: new Set(),
       companyAccounts: [
-        { id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null } as never,
-        { id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null } as never,
-        { id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null } as never,
+        account({ id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null }),
+        account({ id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null }),
+        account({ id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null }),
       ],
     };
     const stats = computeStats(

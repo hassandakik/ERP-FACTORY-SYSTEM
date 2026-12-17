@@ -20,7 +20,7 @@ test("catalog photo zoom follows pinch, drag and wheel, and resets on close", t 
   Object.assign(stage, {
     style: {}, clientWidth: 400, clientHeight: 400,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
-    setPointerCapture() {},
+    setPointerCapture: () => undefined,
   });
   Object.assign(image, {
     naturalWidth: 800, naturalHeight: 800, style: {},

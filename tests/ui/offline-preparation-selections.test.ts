@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { defined } from "@shared/defined";
 import {
   loadOfflinePreparationSelections,
   preparationVariantKey,
@@ -53,7 +54,7 @@ describe("bounded offline preparation selections", () => {
   it("binds single captures to explicit choices and one exact Price List location", () => {
     const base = saveOfflinePreparationSelections(
       actor, selection, undefined, undefined, undefined,
-      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61, combinedInventory: true, netPositionToDate: "2026-12-11", netProfitStartDate: "2026-12-01", netProfitEndDate: "2026-12-11", supplierProfit: { supplierId: 2, groupId: null, startDate: "2026-12-01", endDate: "2026-12-11", grouping: "daily" }, salesComparison: { companyCodes: ["A", "B"], startDate: "2026-12-01", endDate: "2026-12-11" }, salesSummary: { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4] }, openingStockLocationIds: [61, 62], transferHistory: { startDate: "2026-12-02", endDate: "2026-12-09" } }
+      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61, combinedInventory: true, netPositionToDate: "2026-12-11", netProfitStartDate: "2026-12-01", netProfitEndDate: "2026-12-11", supplierProfit: { supplierId: 2, groupId: null, startDate: "2026-12-01", endDate: "2026-12-11", grouping: "daily" }, salesComparison: { companyCodes: ["A", "B"], startDate: "2026-12-01", endDate: "2026-12-11" }, salesSummary: { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4] }, openingStockLocationIds: [61, 62], transferHistory: { startDate: "2026-12-02", endDate: "2026-12-09" }, stockInSales: null, itemMarket: null, stockQueryPage: null, offloadSearch: null, locationStockMovements: null, ledgerMonthly: null, ledgerPeriod: null, posDaybook: null }
     );
     expect(base.singleCapture.priceListLocationId).toBe(61);
     expect(base.singleCapture.combinedInventory).toBe(true);
@@ -75,7 +76,7 @@ describe("bounded offline preparation selections", () => {
       ...base, singleCapture: { ...base.singleCapture, accounts: "yes" },
     })).toBeNull();
     expect(validatePreparationSelections(actor, {
-      ...base, singleCapture: { ...base.singleCapture, salesSummary: { ...base.singleCapture.salesSummary!, grouping: "weekly" } },
+      ...base, singleCapture: { ...base.singleCapture, salesSummary: { ...defined(base.singleCapture.salesSummary, "salesSummary"), grouping: "weekly" } },
     })).toBeNull();
     expect(validatePreparationSelections(actor, {
       ...base, singleCapture: { ...base.singleCapture, openingStockLocationIds: [61, 61] },
@@ -87,10 +88,11 @@ describe("bounded offline preparation selections", () => {
 
   it("keeps prior saved selections usable when Sales Summary was not yet selectable", () => {
     const current = saveOfflinePreparationSelections(actor, selection);
-    const prior = { ...current, singleCapture: { ...current.singleCapture } } as typeof current & {
-      singleCapture: Partial<typeof current.singleCapture>;
+    const prior = {
+      ...current,
+      singleCapture: Object.fromEntries(Object.entries(current.singleCapture).filter(([key]) => key !== "salesSummary")),
     };
-    delete prior.singleCapture.salesSummary;
+    expect(prior.singleCapture).not.toHaveProperty("salesSummary");
     expect(validatePreparationSelections(actor, prior)?.singleCapture.salesSummary).toBeNull();
   });
 
@@ -102,7 +104,7 @@ describe("bounded offline preparation selections", () => {
       { enabled: true, search: "cloth", active: "true", pageSize: 250 }
     );
     expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: true, search: "cloth", active: "true", pageSize: 250 });
-    const saved = loadOfflinePreparationSelections(actor)!;
+    const saved = defined(loadOfflinePreparationSelections(actor), "saved selection");
     expect(validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })).toBeNull();
   });
 
