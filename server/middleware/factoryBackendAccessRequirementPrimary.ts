@@ -41,7 +41,7 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/stock-entry", [
       hasPrefix(path, "/daily-bale-scans")
         ? "hide_tab_stockentry_daily_scan"
-        : hasPrefix(path, "/ground-scan")
+        : path.startsWith("/ground-scan")
           ? "hide_tab_stockentry_ground_scan"
           : "hide_tab_stockentry_history",
     ]);
