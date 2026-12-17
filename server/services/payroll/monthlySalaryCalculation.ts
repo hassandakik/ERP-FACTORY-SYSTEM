@@ -1,4 +1,4 @@
-import { MoneyDecimal, moneyString, parseMoneyInput, sumMoney } from "../../lib/money";
+import { moneyString, parseMoneyInput, sumMoney } from "../../lib/money";
 import { salaryExpenseAccountIdentity } from "../../routes/erp-payroll/payrollGroupExpenseHeads";
 import { nativePayrollAmounts } from "@shared/nativeEmployeeSalary";
 
@@ -204,7 +204,3 @@ export function calculateMonthlySalaryRows(input: {
   };
 }
 
-/** Small pure helper used by tests to prove money aggregation remains cents-exact. */
-export function monthlyPayrollBaseTotal(rows: MonthlyPayrollCalculationRow[]): string {
-  return moneyString(sumMoney(rows.map((row) => new MoneyDecimal(row.baseSalary))));
-}
