@@ -199,7 +199,21 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
 
   if (postingEnabled) {
     const { postMonthEndPayrollCalculations } = await import("../payroll/monthlyPayrollPostingService");
-    postingResults = await postMonthEndPayrollCalculations(result.calculations);
+    const invalidTimezoneSet = new Set(invalidTimezoneCompanies);
+    const safeCalculations = result.calculations.filter((calculation) => !invalidTimezoneSet.has(calculation.companyId));
+    postingResults = await postMonthEndPayrollCalculations(safeCalculations);
+    postingResults.push(
+      ...result.calculations
+        .filter((calculation) => invalidTimezoneSet.has(calculation.companyId))
+        .map((calculation) => ({
+          companyId: calculation.companyId,
+          payrollMonth: calculation.payrollMonth,
+          status: "held",
+          employeeCount: calculation.calculatedEmployees,
+          totalSalary: calculation.totalBaseSalary,
+          heldReasons: { INVALID_COMPANY_TIMEZONE: 1 },
+        }))
+    );
   }
 
   const postingByCompany = new Map(postingResults.map((item) => [item.companyId, item]));
