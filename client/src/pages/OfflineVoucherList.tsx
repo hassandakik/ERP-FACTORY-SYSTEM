@@ -1,3 +1,5 @@
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 type Voucher = {
@@ -84,32 +86,32 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
           <p>
             Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Number</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Location</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <ErpListTable pageKey="offline-voucher-list" scrollLabel="Saved vouchers" mobileLayout="cards">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Number</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {saved.rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.voucherNumber}</td>
-                  <td>{row.voucherDate}</td>
-                  <td>{row.voucherType}</td>
-                  <td>{row.locationName || "—"}</td>
-                  <td>
+                <TableRow key={row.id}>
+                  <TableCell>{row.voucherNumber}</TableCell>
+                  <TableCell>{row.voucherDate}</TableCell>
+                  <TableCell>{row.voucherType}</TableCell>
+                  <TableCell>{row.locationName || "—"}</TableCell>
+                  <TableCell>
                     {row.totalAmount} {row.currency}
-                  </td>
-                  <td>{row.optional ? "Optional" : "Posted"}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{row.optional ? "Optional" : "Posted"}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </ErpListTable>
         </>
       )}
     </section>

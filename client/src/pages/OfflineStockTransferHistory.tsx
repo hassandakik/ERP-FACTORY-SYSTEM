@@ -1,3 +1,5 @@
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 type Row = {
   voucherNumber: string;
@@ -55,30 +57,34 @@ export function OfflineStockTransferHistory({ reads, now }: { reads: readonly Sa
           <p>
             Saved range {saved.start} to {saved.end} · captured {new Date(saved.cachedAt).toLocaleString()} · read only
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Voucher</th>
-                <th>Date</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Items</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <ErpListTable
+            pageKey="offline-stock-transfer-history"
+            scrollLabel="Stock transfer history"
+            mobileLayout="cards"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Voucher</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Items</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {saved.rows.map((row, index) => (
-                <tr key={`${row.voucherNumber}-${index}`}>
-                  <td>{row.voucherNumber}</td>
-                  <td>{row.voucherDate}</td>
-                  <td>{row.sourceLocationName}</td>
-                  <td>{row.destinationLocationName}</td>
-                  <td>{row.stockItemNames?.join(", ") || row.itemCount}</td>
-                  <td>{row.inventoryApplied ? "Applied" : "Pending"}</td>
-                </tr>
+                <TableRow key={`${row.voucherNumber}-${index}`}>
+                  <TableCell>{row.voucherNumber}</TableCell>
+                  <TableCell>{row.voucherDate}</TableCell>
+                  <TableCell>{row.sourceLocationName}</TableCell>
+                  <TableCell>{row.destinationLocationName}</TableCell>
+                  <TableCell>{row.stockItemNames?.join(", ") || row.itemCount}</TableCell>
+                  <TableCell>{row.inventoryApplied ? "Applied" : "Pending"}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </ErpListTable>
         </>
       )}
     </section>

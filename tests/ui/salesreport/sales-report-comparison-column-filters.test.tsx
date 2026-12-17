@@ -54,11 +54,13 @@ it("filters comparison rows by group", async () => {
           { companyId: 2, companyCode: "B", companyName: "Beta", companyActive: true, role: "Admin" },
         ])
         .get("/api/stock-groups", [])
-        .get("/api/dashboard/sales-report-comparison", [
-          sale("S1", "Shirt", "Tops", "A", 100),
-          sale("S1", "Shirt", "Tops", "B", 80),
-          sale("J1", "Jeans", "Bottoms", "A", 60),
-        ]),
+        .get("/api/dashboard/sales-report-comparison", {
+          rows: [
+            sale("S1", "Shirt", "Tops", "A", 100),
+            sale("S1", "Shirt", "Tops", "B", 80),
+            sale("J1", "Jeans", "Bottoms", "A", 60),
+          ],
+        }),
   });
   await page.user.click(screen.getByRole("button", { name: "Compare A and B" }));
   const rows = screen.getByRole("list", { name: "Comparison rows" });

@@ -5,7 +5,7 @@ import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offli
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewAutoPreparation";
+import { syntheticPreviewDevicePassphrase } from "@/lib/offline/syntheticPreviewDevice";
 
 type SavedRead = SavedStockQueryRead;
 type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };

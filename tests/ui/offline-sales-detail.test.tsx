@@ -20,7 +20,7 @@ const read = {
       totalPages: 2,
     },
   }),
-} as never;
+};
 
 it("renders one exact bounded independent capture without reconciling it", () => {
   render(

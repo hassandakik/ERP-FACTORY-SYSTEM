@@ -44,7 +44,7 @@ let local: Client;
 
 type Cloud = {
   get(path: string, query?: Record<string, unknown>): Promise<{ status: number; body: unknown }>;
-  post(path: string, body?: unknown): Promise<{ status: number; body: unknown }>;
+  post(path: string, body?: unknown, headers?: Record<string, string>): Promise<{ status: number; body: unknown }>;
 };
 type NegativeStockFlag = { id: number; operationId: string } & Record<string, unknown>;
 const flagsOf = (response: { body: unknown }) => (response.body as { flags: NegativeStockFlag[] }).flags;
@@ -53,8 +53,8 @@ const cloud: Cloud = {
     const res = await agent.get(path).query(query ?? {});
     return { status: res.status, body: res.body };
   },
-  async post(path, body) {
-    const res = await agent.post(path).send((body ?? {}) as object);
+  async post(path, body, headers) {
+    const res = await agent.post(path).set(headers ?? {}).send((body ?? {}) as object);
     return { status: res.status, body: res.body };
   },
 };

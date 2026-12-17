@@ -294,7 +294,7 @@ async function saveInventoryScope(page) {
     netPositionDate.dispatchEvent(new Event("input", { bubbles: true }));
     netPositionDate.dispatchEvent(new Event("change", { bubbles: true }));
     const save = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Save preparation scope");
-    if (!(save instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_SCOPE_SAVE_MISSING");
+    if (!(save instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_SCOPE_SAVE_MISSING");
     save.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Exact preparation scope saved."));
@@ -325,7 +325,7 @@ async function prepareCompany(page, companyId, { expectFailure = false } = {}) {
   await page.waitForFunction(
     () => {
       const button = document.querySelector('[data-testid="button-prepare-offline"]');
-      return button instanceof HTMLButtonElement && !button.disabled && !button.textContent?.includes("Preparing");
+      return button instanceof window.HTMLButtonElement && !button.disabled && !button.textContent?.includes("Preparing");
     },
     { timeout: 30000 }
   );
@@ -389,7 +389,7 @@ async function switchOnlineCompany(page, companyId) {
       selectors: [...document.querySelectorAll('[data-testid="button-company-selector"]')].map((item) => ({
         text: item.textContent,
         title: item.getAttribute("title"),
-        disabled: item instanceof HTMLButtonElement ? item.disabled : null,
+        disabled: item instanceof window.HTMLButtonElement ? item.disabled : null,
         visible: item instanceof HTMLElement && item.offsetParent !== null,
       })),
       options: [...document.querySelectorAll('[data-testid^="company-option-"]')].map((item) => item.getAttribute("data-testid")),
@@ -424,7 +424,7 @@ async function prepareShell(page, origin) {
     const list = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
     if (!entry || !navigator.serviceWorker.controller) throw new Error("OFFLINE_PHASE3_SHELL_PREREQUISITES_MISSING");
     await new Promise((resolveReady, reject) => {
-      const channel = new MessageChannel();
+      const channel = new window.MessageChannel();
       const timeout = setTimeout(() => reject(new Error("OFFLINE_PHASE3_SHELL_TIMEOUT")), 30000);
       channel.port1.onmessage = (event) => {
         clearTimeout(timeout);
@@ -463,7 +463,7 @@ async function unlock(page, companyId, passphrase = passphrases.get(companyId)) 
   await page.type('input[type="password"]', passphrase);
   await page.waitForFunction(() => {
     const submit = document.querySelector('button[type="submit"]');
-    return submit instanceof HTMLButtonElement && !submit.disabled;
+    return submit instanceof window.HTMLButtonElement && !submit.disabled;
   });
   await page.click('button[type="submit"]');
 }
@@ -555,7 +555,7 @@ try {
   await prepareShell(page, origin);
 
   const ticketCount = await page.evaluate(() => new Promise((resolveCount, reject) => {
-    const open = indexedDB.open("ERPDatabase");
+    const open = window.indexedDB.open("ERPDatabase");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const request = open.result.transaction("offlineColdStartTickets", "readonly").objectStore("offlineColdStartTickets").count();
@@ -582,7 +582,7 @@ try {
   await assertCompany(page, 7, 1);
   await page.evaluate(() => {
     const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Lock / switch company"));
-    if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_SWITCH_BUTTON_MISSING");
+    if (!(button instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_SWITCH_BUTTON_MISSING");
     button.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"));
@@ -616,7 +616,7 @@ try {
   await assertCompany(page, 7, 1);
   await page.evaluate(() => {
     const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Lock / switch company"));
-    if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_MOBILE_SWITCH_MISSING");
+    if (!(button instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_MOBILE_SWITCH_MISSING");
     button.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"));
@@ -643,14 +643,14 @@ try {
   assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /ALPHA-G1-PAGE-2/);
   await page.evaluate(() => {
     const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Lock / switch company"));
-    if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_FINAL_SWITCH_MISSING");
+    if (!(button instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHASE3_FINAL_SWITCH_MISSING");
     button.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"));
   await assertCompany(page, 8, 1);
 
   await page.evaluate(() => new Promise((resolveUpdate, reject) => {
-    const open = indexedDB.open("ERPDatabase");
+    const open = window.indexedDB.open("ERPDatabase");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const tx = open.result.transaction("offlineColdStartTickets", "readwrite");
@@ -688,7 +688,7 @@ try {
     writesAttemptedOffline: 0,
   }));
 } finally {
-  if (browser) await browser.close().catch(() => {});
-  await closeServer().catch(() => {});
+  if (browser) await browser.close().catch((error) => console.warn("Browser fixture cleanup failed", error));
+  await closeServer().catch((error) => console.warn("Browser fixture cleanup failed", error));
   await rm(profile, { recursive: true, force: true });
 }

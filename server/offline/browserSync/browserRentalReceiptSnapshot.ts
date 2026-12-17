@@ -1,4 +1,4 @@
-import { and, eq, asc } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "../../db";
 import { propertyContracts, propertyUnits, propertyMonthlyLedger, propertyPayments } from "@shared/schema";
 import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";

@@ -57,7 +57,7 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
               AND (settlement.effective_date, settlement.id) > (op.effective_date, op.id)
           ) AS "hasLaterSettlement"
         FROM factory_fx_agent_wallet_operations op
-        WHERE op.company_id = ${cid} AND op.wallet_id = ${walletId} AND op.kind = 'USD_TO_EUR'
+        WHERE op.company_id = ${cid} AND op.wallet_id = ${walletId} AND op.kind = 'USD_TO_EUR' AND op.voucher_id IS NULL
         ORDER BY op.effective_date DESC, op.id DESC LIMIT 100
       `);
       // BIGINT ids arrive as strings from pg; the client and the reversal route use numbers.
@@ -126,7 +126,7 @@ export function registerFactoryFxAgentReversalRoutes(app: Express) {
               rate_usd_per_eur::text AS rate, effective_date::text AS date
             FROM factory_fx_agent_wallet_operations
             WHERE company_id = ${cid} AND wallet_id = ${walletId}
-              AND id = ${conversionId} AND kind = 'USD_TO_EUR'
+              AND id = ${conversionId} AND kind = 'USD_TO_EUR' AND voucher_id IS NULL
           `);
           if (!original.rows.length) throw new Error("Conversion does not belong to this FX wallet");
           const row = original.rows[0];

@@ -106,7 +106,7 @@ export function OfflineSavedWorkspace() {
   const salesComparison = path === "/sales-report/comparison";
   return (
     <main className="p-4 space-y-4 max-w-7xl mx-auto">
-      <div className="rounded border p-3 bg-amber-100 text-black">
+      <div className="rounded border p-3 bg-muted text-foreground">
         Offline saved workspace — read only. No transactions can be posted here.
       </div>
       <Button variant="outline" onClick={() => window.location.reload()}>

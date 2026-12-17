@@ -4,11 +4,12 @@
  * queue and delivery functions. Approval is offered only to Admin/Developer for
  * an overridable conflict; the cloud checks both again.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   online: true,
+  unlocked: true,
   role: "Admin",
   records: [] as Array<Record<string, unknown>>,
   paused: false,
@@ -19,7 +20,10 @@ vi.mock("@/contexts/ConnectivityContext", () => ({
   useConnectivity: () => ({ isOnline: state.online, refreshCounts: async () => undefined }),
 }));
 vi.mock("@/lib/offline/offlineReadCache", () => ({
-  getVerifiedOfflineReadScope: () => ({ companyId: 7, userId: "u-1" }),
+  isVerifiedOfflineReadVaultUnlocked: () => state.unlocked,
+}));
+vi.mock("@/lib/offline/browserTransactionScope", () => ({
+  verifiedBrowserActor: () => ({ companyId: 7, userId: "u-1" }),
 }));
 vi.mock("@/lib/queryClient", () => ({
   queryClient: { getQueryData: () => ({ id: "u-1", currentRole: state.role }) },
@@ -81,6 +85,7 @@ function record(id: string, extra: Record<string, unknown>) {
 beforeEach(() => {
   state.online = true;
   state.role = "Admin";
+  state.unlocked = true;
   state.paused = false;
   state.calls = [];
   state.records = [
@@ -96,6 +101,10 @@ beforeEach(() => {
     configurable: true,
     value: { estimate: async () => ({ usage: 2 * 1024 * 1024, quota: 100 * 1024 * 1024 }) },
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("Offline mode panel", () => {
@@ -117,8 +126,15 @@ describe("Offline mode panel", () => {
     await waitFor(() => expect(screen.getAllByTestId("offline-mode-record")).toHaveLength(3));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-sync-now")));
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-pause")));
-    await act(async () => fireEvent.click(screen.getByTestId("offline-mode-approve")));
-    await act(async () => fireEvent.click(screen.getByTestId("offline-mode-discard")));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    const approve = screen.getByTestId("offline-mode-approve");
+    const conflict = approve.closest("li");
+    if (!conflict) throw new Error("Missing conflict row");
+    await act(async () => fireEvent.click(approve));
+    expect(state.calls).toEqual(["sync", "pause"]);
+    await act(async () => fireEvent.click(approve));
+    await act(async () => fireEvent.click(within(conflict).getByTestId("offline-mode-discard")));
+    expect(confirm).toHaveBeenCalledTimes(3);
     await act(async () => fireEvent.click(screen.getByTestId("offline-mode-clear-synced")));
     expect(state.calls).toEqual([
       "sync",
@@ -127,6 +143,15 @@ describe("Offline mode panel", () => {
       "discard:aaaaaaaa-0000-4000-8000-000000000003",
       "clear",
     ]);
+  });
+
+  it("refuses a confirmed approval if the vault locked after render", async () => {
+    render(<OfflineModePanel />);
+    const approve = await screen.findByTestId("offline-mode-approve");
+    state.unlocked = false;
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await act(async () => fireEvent.click(approve));
+    expect(state.calls).toEqual([]);
   });
 
   it("offers approval only to Admin/Developer, and no sync while offline", async () => {

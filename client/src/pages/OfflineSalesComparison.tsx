@@ -1,3 +1,5 @@
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 type Row = Record<string, unknown>;
@@ -54,37 +56,42 @@ export function OfflineSalesComparison({ reads, now }: { reads: readonly SavedSt
         {String(saved.endDate)} · captured {new Date(String(saved.capturedAt)).toLocaleString()}
       </p>
       <div className="overflow-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr>
-              <th className="p-2 text-left">Item</th>
+        <ErpListTable
+          pageKey="offline-sales-comparison"
+          scrollLabel="Sales comparison"
+          mobileLayout="scroll"
+          className="w-full text-sm"
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead className="p-2 text-left">Item</TableHead>
               {codes.map((code) => (
-                <th key={code} className="p-2 text-right">
+                <TableHead key={code} className="p-2 text-right">
                   {code} sales / profit
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {[...byItem.entries()].map(([key, item]) => (
-              <tr key={key} className="border-t">
-                <td className="p-2">
+              <TableRow key={key} className="border-t">
+                <TableCell className="p-2">
                   {item.name}
                   <span className="block text-xs text-muted-foreground">{item.group}</span>
-                </td>
+                </TableCell>
                 {codes.map((code) => {
                   const value = item.values.get(code);
                   return (
-                    <td key={code} className="p-2 text-right">
+                    <TableCell key={code} className="p-2 text-right">
                       {money(value?.sales ?? 0)} / {money(value?.profit ?? 0)}
                       <span className="block text-xs text-muted-foreground">Qty {value?.qty ?? 0}</span>
-                    </td>
+                    </TableCell>
                   );
                 })}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </ErpListTable>
       </div>
       <p className="text-xs text-muted-foreground">
         One exact multi-company capture. Reconnect to refresh access or change companies, dates, or filters.

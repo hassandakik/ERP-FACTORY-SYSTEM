@@ -109,8 +109,8 @@ export function useNormalIntercompanyVoucher(options: {
     // A verified match is rechecked on posting by the server; avoid needless UI refetch churn.
     staleTime: 15_000,
   });
-  const localReceiptId = localPreview && shouldCheck && previewQuery.data?.matched === false
-    ? previewQuery.data.localReceiptId : undefined;
+  const localReceiptId =
+    localPreview && shouldCheck && previewQuery.data?.matched === false ? previewQuery.data.localReceiptId : undefined;
   const match = previewQuery.data?.matched ? previewQuery.data : null;
   const pairKey = match?.match.relationshipId ?? null;
   useEffect(() => {

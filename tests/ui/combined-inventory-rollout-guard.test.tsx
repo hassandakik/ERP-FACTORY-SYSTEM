@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   selectedCompany: { id: 7, role: "Admin" },
-  useQuery: vi.fn(() => ({
+  useQuery: vi.fn((_options: { queryKey: readonly unknown[]; enabled?: boolean }) => ({
     data: undefined,
     isLoading: false,
     isSuccess: false,
@@ -14,7 +14,8 @@ const harness = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: harness.useQuery,
   useQueries: () => [],
 }));
