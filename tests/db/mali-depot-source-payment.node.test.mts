@@ -46,21 +46,21 @@ before(async () => {
       [actor.userId]
     );
     await client.query("INSERT INTO user_company_roles(user_id,company_id,role) VALUES ($1,9,'Owner')", [actor.userId]);
-    const account = async (code: string, name: string, kind: string): Promise<number> =>
+    const account = async (code: string, name: string, kind: string, id: number | null = null): Promise<number> =>
       (
         await client.query(
-          "INSERT INTO ledger_accounts(company_id,code,name,account_type) VALUES (9,$1,$2,$3) RETURNING id",
-          [code, name, kind]
+          "INSERT INTO ledger_accounts(id,company_id,code,name,account_type) VALUES (coalesce($4::int,nextval(pg_get_serial_sequence('ledger_accounts','id'))::int),9,$1,$2,$3) RETURNING id",
+          [code, name, kind, id]
         )
       ).rows[0].id;
     const rent = await account("DEPOT-EXP", "Rent Depot", "Indirect Expense");
-    expenseAccountId = await account("MALI-REC-EXP", "Rental Expenses - Mali", "Indirect Expense");
+    expenseAccountId = await account("MALI-REC-EXP", "Rental Expenses - Mali", "Indirect Expense", 4921);
     const shop = await account("SHOP-EXP", "Fixture shop expense", "Indirect Expense");
-    const prepaid = await account("PREP-RENT", "Prepaid Rent – Mali", "Asset");
+    const prepaid = await account("PREP-RENT", "Prepaid Rent – Mali", "Asset", 4920);
     const cash = await account("MALI-CASH", "Mali Cash", "Cash");
     const unit = (
       await client.query(
-        "INSERT INTO property_units(company_id,module,unit_type,location_group,unit_number) VALUES (9,'ERP','SHOP','Synthetic','MALI DEPOT 1') RETURNING id"
+        "INSERT INTO property_units(id,company_id,module,unit_type,location_group,unit_number) VALUES (84,9,'ERP','SHOP','Synthetic','MALI DEPOT 1') RETURNING id"
       )
     ).rows[0].id;
     depotUnitId = unit;
@@ -201,7 +201,7 @@ test("Depot 1 draft stays separate from contract and scheduled posting state", a
   const url = "/api/erp/rental/admin/mali-depot-1-contract-draft";
   const draft = {
     unitId: depotUnitId,
-    tenantName: "Fixture lease party",
+    tenantName: process.env.DEPOT_TEST_TENANT ?? "Fixture lease party",
     prepaidAccountId: batch.prepaidAccountId,
     expenseAccountId,
   };
@@ -225,13 +225,28 @@ test("Depot 1 draft stays separate from contract and scheduled posting state", a
   assert.equal(created.body.draft.startDate, "2026-01-28");
   assert.equal((await api.post(url).send(draft)).status, 200);
   assert.equal((await api.post(url).send({ ...draft, tenantName: "Changed fixture party" })).status, 409);
-  assert.equal((await api.get(url)).body.draft.tenantName, draft.tenantName);
+  const readback = await api.get(url);
+  assert.equal(readback.status, 200);
+  const expectedDraft = {
+    unitId: 84,
+    tenantName: draft.tenantName,
+    prepaidAccountId: 4920,
+    expenseAccountId: 4921,
+    startDate: "2026-01-28",
+    rentalAmount: "750000.00",
+    openingAmount: "0.00",
+    currency: "CFA",
+    billingPolicy: "CALENDAR_MONTH",
+    status: "DRAFT",
+  };
+  assert.deepEqual(readback.body.draft, expectedDraft);
+  assert.equal((await api.post(`${url}/activate`).send(draft)).status, 404);
 
   await holder(async (client) => {
     assert.equal(
       (
         await client.query(
-          "SELECT has_table_privilege('erp_app','public.mali_depot_contract_drafts','UPDATE') AS permitted"
+          "SELECT has_table_privilege('erp_app','public.mali_depot_contract_drafts','UPDATE,DELETE') AS permitted"
         )
       ).rows[0].permitted,
       false
@@ -260,9 +275,20 @@ test("Depot 1 draft stays separate from contract and scheduled posting state", a
       assert.equal(count, expected, table);
     }
     const events = await client.query(
-      "SELECT id FROM audit_log WHERE company_id=9 AND table_name='mali_depot_contract_drafts' AND action='create'"
+      `SELECT a.record_id, a.user_id, a.username, a.created_at, a.reason, a.changes->'draft'->'new' AS draft,
+         d.company_id AS draft_id
+       FROM audit_log a JOIN mali_depot_contract_drafts d ON d.company_id=a.company_id
+       WHERE a.company_id=9 AND a.table_name='mali_depot_contract_drafts' AND a.action='create'`
     );
     assert.equal(events.rowCount, 1);
+    const event = events.rows[0];
+    assert.equal(event.record_id, event.draft_id, "Audit record ID must be the saved draft primary key");
+    assert.equal(event.record_id, 9);
+    assert.equal(event.user_id, actor.userId);
+    assert.equal(event.username, actor.username);
+    assert.ok(event.created_at instanceof Date && Number.isFinite(event.created_at.getTime()));
+    assert.equal(event.reason, "Prepare Depot 1 for review without starting a rental contract");
+    assert.deepEqual(event.draft, expectedDraft);
     batch.contractId = (
       await client.query(
         "INSERT INTO property_contracts(company_id,module,unit_id,tenant_name,rental_amount,start_date,currency,billing_policy,opening_amount) VALUES (9,'ERP',$1,'Synthetic',750000,'2026-01-28','CFA','CALENDAR_MONTH',0) RETURNING id",
