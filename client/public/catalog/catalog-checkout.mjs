@@ -1,4 +1,4 @@
-import { buildOrder, changeQuantity, countItems, itemLabel, reconcileCart, retryPayload, MAX_PIECES } from "./catalog-cart.mjs?v=3";
+import { buildOrder, changeQuantity, countItems, itemLabel, reconcileCart, retryPayload, availablePieces, MAX_PIECES } from "./catalog-cart.mjs?v=4";
 
 export function createCheckout({ key, refresh, renderCatalog }) {
   const find = id => document.getElementById(id);
@@ -37,7 +37,8 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     const row = document.createElement("div");
     row.className = "cart-row";
     const title = document.createElement("span");
-    title.textContent = itemLabel(item) + (item.available ? "" : " (currently unavailable)");
+    const available = availablePieces(item);
+    title.textContent = itemLabel(item) + " · " + available + " available" + (quantity > available ? " (reduce quantity)" : "");
     const controls = document.createElement("div");
     controls.className = "cart-controls";
     const count = document.createElement("span");
@@ -47,7 +48,7 @@ export function createCheckout({ key, refresh, renderCatalog }) {
       button("−", "Remove one " + itemLabel(item), () => change(item, -1), locked),
       count,
       button("+", "Add one " + itemLabel(item), () => change(item, 1),
-        locked || !item.available || countItems(cart) >= MAX_PIECES)
+        locked || quantity >= available || countItems(cart) >= MAX_PIECES)
     );
     row.append(title, controls);
     return row;
@@ -64,12 +65,14 @@ export function createCheckout({ key, refresh, renderCatalog }) {
     for (const field of form.elements) {
       if (field !== submit) field.disabled = locked;
     }
-    const unavailable = [...cart.values()].some(row => !row.item.available);
+    const unavailable = [...cart.values()].some(row => row.quantity > availablePieces(row.item));
     codeButton.disabled = locked || !enabled;
     submit.disabled = submitting || sendingCode || !enabled || !total || (!pending && (unavailable || !challenge));
     submit.textContent = submitting ? "Submitting…" : pending ? "Retry order" : "Place order";
     if (!submitting && !pending && unavailable && !completed) {
-      status.textContent = "Some selected items are unavailable. Remove them to continue.";
+      status.textContent = "Stock has changed. Reduce selected quantities to the available amount.";
+    } else if (!unavailable && status.textContent === "Stock has changed. Reduce selected quantities to the available amount.") {
+      status.textContent = "";
     }
   }
 
@@ -88,9 +91,11 @@ export function createCheckout({ key, refresh, renderCatalog }) {
   }
 
   function update(products, orderingEnabled) {
+    const previous = JSON.stringify([...cart.values()]);
+    const changed = enabled !== orderingEnabled;
     enabled = orderingEnabled;
     reconcileCart(cart, products);
-    renderCart();
+    if (changed || previous !== JSON.stringify([...cart.values()])) renderCart();
   }
 
   function finish(data) {
@@ -231,7 +236,7 @@ export function createCheckout({ key, refresh, renderCatalog }) {
 
   return {
     update,
-    canAdd: item => enabled && !submitting && !sendingCode && !pending && item.available && countItems(cart) < MAX_PIECES,
+    canAdd: item => enabled && !submitting && !sendingCode && !pending && (cart.get(item.variant)?.quantity || 0) < availablePieces(item) && countItems(cart) < MAX_PIECES,
     isEnabled: () => enabled,
     add: item => change(item, 1),
     quantity: variant => cart.get(variant)?.quantity || 0,

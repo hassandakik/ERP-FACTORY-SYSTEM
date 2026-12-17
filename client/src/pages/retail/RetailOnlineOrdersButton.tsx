@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
+import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
 
 const endpoint = "/api/retail/online-orders";
@@ -21,7 +23,17 @@ const statuses: StaffOrderQuery["status"][] = [
 
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
-  const [open, setOpen] = useState(false);
+  const searchParams = useSearch();
+  const linkedOrder = parseOnlineOrderLink(window.location.pathname, searchParams);
+  const targetId = linkedOrder?.companyId === companyId ? linkedOrder.id : "";
+  const [initialOrder, setInitialOrder] = useState(targetId);
+  const [open, setOpen] = useState(Boolean(targetId));
+  useEffect(() => {
+    if (targetId) {
+      setInitialOrder(targetId);
+      setOpen(true);
+    }
+  }, [targetId]);
   const allowed =
     selectedCompany?.id === companyId &&
     selectedCompany.companyType === "retail" &&
@@ -35,17 +47,26 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
         <ClipboardList className="h-4 w-4" />
         Online orders
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        {open && <RetailOnlineOrdersInbox key={companyId} companyId={companyId} />}
+      <Dialog open={open} onOpenChange={(next) => {
+        setOpen(next);
+        if (!next && initialOrder) {
+          setInitialOrder("");
+          const url = new URL(window.location.href);
+          url.searchParams.delete("onlineOrder");
+          url.searchParams.delete("orderCompany");
+          window.history.replaceState(window.history.state, "", url);
+        }
+      }}>
+        {open && <RetailOnlineOrdersInbox key={`${companyId}:${initialOrder}`} companyId={companyId} initialOrder={initialOrder} />}
       </Dialog>
     </>
   );
 }
 
-export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
-  const [status, setStatus] = useState<StaffOrderQuery["status"]>("pending");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+export function RetailOnlineOrdersInbox({ companyId, initialOrder = "" }: { companyId: number; initialOrder?: string }) {
+  const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
+  const [search, setSearch] = useState(initialOrder);
+  const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");

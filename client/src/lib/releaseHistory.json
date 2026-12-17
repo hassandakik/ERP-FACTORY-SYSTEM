@@ -1,6 +1,6 @@
 [
   {
-    "version": "3.14.6",
+    "version": "3.14.7",
     "date": "2026-12-17",
     "changes": [
       "Always use the signed-in company for worker and bale photo uploads, refuse another company's id sent in any upload form, and check that the bale belongs to your company.",
@@ -10,6 +10,11 @@
       "Stop bulk bale imports adding the same bale to a loading twice when they run at the same time.",
       "Fix the AI assistant's confirmed stock transfer, which the security check refused."
     ]
+  },
+  {
+    "version": "3.14.6",
+    "date": "2026-12-17",
+    "changes": ["Show posted USD amounts and the current system rate on Factory supplier payment references, and count each USD debit once."]
   },
   {
     "version": "3.14.5",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { otpConfiguration } from "./onlineOrderOtpConfiguration";
-import { baseUrl, greenApiRequestInit } from "../whatsappGreenApiTransport";
+import FormData from "form-data";
+import { baseUrl, greenApiRequestInit, requestGreenApiUpload } from "../whatsappGreenApiTransport";
 import type { WaSettings } from "../whatsappSettingsStore";
 
 const destinationSchema = z
@@ -48,7 +49,9 @@ export async function sendOrderNotification(
   settings: WaSettings,
   destination: Destination,
   message: string,
-  request: typeof fetch = fetch
+  request: typeof fetch = fetch,
+  photo: Buffer | null = null,
+  upload: typeof requestGreenApiUpload = requestGreenApiUpload
 ): Promise<DeliveryResult> {
   if (!settings.enabled || settings.instanceId !== destination.instanceId || !settings.apiToken) {
     return { state: "failed", code: "instance_unavailable" };
@@ -75,9 +78,19 @@ export async function sendOrderNotification(
     const receipt = z
       .object({ idMessage: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/) })
       .safeParse(await response.json());
-    return receipt.success
-      ? { state: "accepted", code: "provider_accepted", idMessage: receipt.data.idMessage }
-      : { state: "uncertain", code: "missing_provider_receipt" };
+    if (!receipt.success) return { state: "uncertain", code: "missing_provider_receipt" };
+    if (photo) {
+      // Text has already been accepted. Never retry the whole notification if media fails.
+      const form = new FormData();
+      form.append("chatId", destination.chatId);
+      form.append("caption", "Ordered items");
+      form.append("file", photo, { filename: "ordered-items.jpg", contentType: "image/jpeg" });
+      const media = await upload(settings, form.getBuffer(), form.getHeaders());
+      if (!media.ok || !z.object({ idMessage: z.string().regex(/^[A-Za-z0-9_.:-]{6,160}$/) }).safeParse(await media.json()).success) {
+        return { state: "uncertain", code: "photo_not_confirmed_after_text" };
+      }
+    }
+    return { state: "accepted", code: "provider_accepted", idMessage: receipt.data.idMessage };
   } catch {
     return { state: "uncertain", code: "provider_outcome_unknown" };
   }

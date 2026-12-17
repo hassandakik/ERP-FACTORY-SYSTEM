@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Product catalog</title>
-  <link rel="stylesheet" href="catalog.css?v=5">
-  <script type="module" src="catalog.js?v=5"></script>
+  <link rel="stylesheet" href="catalog.css?v=7">
+  <script type="module" src="catalog.js?v=6"></script>
 </head>
 <body>
   <main>
@@ -17,6 +18,9 @@
     </header>
     <section aria-label="Filters">
       <input id="search" type="search" aria-label="Search products" placeholder="Search by name, category, color or size">
+      <select id="category" aria-label="Filter by category"><option value="">All categories</option></select>
+      <select id="size" aria-label="Filter by size"><option value="">All sizes</option></select>
+      <select id="color" aria-label="Filter by color"><option value="">All colors</option></select>
     </section>
     <p id="count" aria-live="polite"></p>
     <div id="grid"></div>
