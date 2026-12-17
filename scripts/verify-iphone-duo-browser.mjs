@@ -567,7 +567,7 @@ for (const language of LANGUAGES) {
         { storageKey: STORAGE_KEY, nextLanguage: language.code }
       );
 
-      page.on("pageerror", (error) => browserErrors.push(`pageerror: ${error.message}`));
+      page.on("pageerror", (error) => browserErrors.push(`pageerror at ${page.url()}: ${error.message}`));
       page.on("requestfailed", (request) => {
         if (!["document", "script", "stylesheet"].includes(request.resourceType())) return;
         if (!request.url().startsWith(BASE_URL)) return;
