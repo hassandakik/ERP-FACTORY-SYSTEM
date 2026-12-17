@@ -43,10 +43,10 @@ afterAll(async () => {
 }, 60_000);
 
 describe("automatic monthly payroll journal posting", () => {
-  it("includes Employee-type records in every active company while Factory Workers remain excluded", async () => {
-    const calculation = await calculateCompanyMonthlyPayroll(factoryCompanyId, "2026-11");
-    expect(calculation.rows).toHaveLength(1);
-    expect(calculation.rows[0]).toMatchObject({ employeeId: factoryEmployeeId, baseSalary: "750.00" });
+  it("refuses non-ERP companies even when they contain Employee-type records", async () => {
+    await expect(calculateCompanyMonthlyPayroll(factoryCompanyId, "2026-11")).rejects.toThrow(
+      "Automatic monthly payroll only supports active ERP companies."
+    );
   });
 
   it("debits salary expense, credits the employee balance, and replays without a second credit", async () => {
