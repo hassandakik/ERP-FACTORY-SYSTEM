@@ -17,6 +17,7 @@ import { syncEmployeeBalancesFromEntries } from "../../routes/helpers/_helpers";
 import { createLedgerAccountTx } from "../../routes/ledger/ledgerAccountCreate";
 import { toMoney } from "../../lib/money";
 import type { MonthlyPayrollCalculation } from "./monthlySalaryCalculation";
+import { buildMonthlyPayrollVoucherLines } from "./monthlyPayrollPostingHelpers";
 
 export type MonthlyPayrollPostingResult = {
   companyId: number;
@@ -245,28 +246,10 @@ export async function postCompanyMonthlyPayroll(
                 accountIdsByCode.set(row.salaryExpenseAccountCode, created.id);
               }
 
-              const expenseTotals = new Map<string, { name: string; amount: ReturnType<typeof toMoney> }>();
-              for (const row of rows) {
-                const current = expenseTotals.get(row.salaryExpenseAccountCode);
-                const amount = toMoney(row.baseSalary);
-                expenseTotals.set(row.salaryExpenseAccountCode, {
-                  name: row.salaryExpenseAccountName,
-                  amount: (current?.amount ?? toMoney(0)).plus(amount),
-                });
-              }
-
-              const lines = [
-                ...[...expenseTotals.entries()].map(([code, group]) => ({
-                  ledgerAccountId: accountIdsByCode.get(code),
-                  debit: group.amount,
-                  narration: `Salary expense - ${group.name} - ${payrollMonth}`,
-                })),
-                ...rows.map((row) => ({
-                  employeeId: row.employeeId,
-                  credit: toMoney(row.baseSalary),
-                  narration: `Monthly salary - ${row.employeeName} - ${payrollMonth}`,
-                })),
-              ];
+              const lines = buildMonthlyPayrollVoucherLines(rows, accountIdsByCode).map((line) => ({
+                ...line,
+                narration: line.narration ? `${line.narration} - ${payrollMonth}` : null,
+              }));
 
               const posted = await postErpVoucherTx(tx, {
                 companyId,
@@ -329,7 +312,3 @@ export async function postMonthEndPayrollCalculations(
   return results;
 }
 
-/** Posting stays disabled unless production explicitly opts in during Phase 5. */
-export function automaticMonthlyPayrollPostingEnabled(value: string | undefined): boolean {
-  return value === "true";
-}
