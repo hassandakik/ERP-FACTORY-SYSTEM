@@ -129,6 +129,17 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
   if (guard.rows[0]?.ok !== true)
     refuse("Sales, prior cost revisions, or unsupported lifecycle activity prevent this reversal.");
 
+  // Match stock-writer lock order before reading movement history. This prevents
+  // a concurrent adjustment from slipping between the movement proof and hold.
+  await tx.execute(sql`
+    SELECT i.id FROM public.inventory i
+    JOIN public.intercompany_destination_receipt_items ri ON ri.stock_item_id=i.stock_item_id
+      AND ri.receipt_id=${receiptId}
+    WHERE i.company_id=${companyId} AND i.location_id=${current.locationId}
+    ORDER BY i.stock_item_id
+    FOR UPDATE OF i
+  `);
+
   // Lock and classify every canonical movement after each original receipt
   // movement. Only same-day, exact adjustment/reversal pairs are neutral;
   // transfers, sales, later receipts and unpaired adjustments remain blocked.
