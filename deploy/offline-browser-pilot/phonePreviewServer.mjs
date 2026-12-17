@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { readFile, stat } from "node:fs/promises";
@@ -167,19 +167,19 @@ function syntheticRead(url, companyId, session) {
     return exact(200, inventoryCapture(companyId, generation, pageSize));
   }
   if (url.pathname === "/api/stock-items" && url.searchParams.get("profile") === "offline-pages") {
-    const revision = `${prefix.toLowerCase()}-stock-items-revision`;
     const data = Array.from({ length: 101 }, (_, index) => ({ id: companyId * 10000 + index, code: index === 100 ? `${prefix}-STOCK-PAGE-2` : `${prefix}-STOCK-${index + 1}`, name: `${prefix} Stock ${index + 1}`, uom: "EA", active: true }));
+    const revision = createHash("sha256").update(JSON.stringify({ companyId, data })).digest("hex");
     return exact(200, { basisVersion: "offline-stock-items-pages-v1", companyId, capturedAt, revision, complete: true, pages: [{ page: 1, pageSize: 100, total: 101, totalPages: 2, revision, data: data.slice(0, 100) }, { page: 2, pageSize: 100, total: 101, totalPages: 2, revision, data: data.slice(100) }] });
   }
   if (url.pathname === "/api/reports/stock-in-sales/detail" && url.searchParams.get("profile") === "offline-pages") {
-    const revision = `${prefix.toLowerCase()}-sales-detail-revision`;
     const rows = Array.from({ length: 101 }, (_, index) => ({ id: companyId * 10000 + index, activityDate: BUSINESS_DATE, locationName: `${prefix} Warehouse`, stockItemName: index === 100 ? `${prefix}-SALES-DETAIL-PAGE-2` : `${prefix} Sales Detail ${index + 1}`, quantity: index + 1, totalValue: index + 10 }));
+    const revision = createHash("sha256").update(JSON.stringify({ companyId, rows })).digest("hex");
     const page = (number, kind) => ({ page: number, limit: 100, total: 101, totalPages: 2, truncated: false, rows: rows.slice((number - 1) * 100, number * 100).map((row) => kind === "out" ? { ...row, totalSales: row.totalValue, totalValue: undefined } : row) });
     return exact(200, { basisVersion: "offline-sales-detail-pages-v1", companyId, capturedAt, revision, complete: true, scope: { startDate: monthStart, endDate: BUSINESS_DATE, locationIds: [locationId], stockGroupIds: [], search: "", pageSize: 100 }, base: { generatedAt: capturedAt, period: { startDate: monthStart, endDate: BUSINESS_DATE }, filters: {}, summary: {}, adjustments: { rows: [], total: 0, page: 1, limit: 100, totalPages: 1, truncated: false } }, stockInPages: [page(1, "in"), page(2, "in")], stockOutPages: [page(1, "out"), page(2, "out")] });
   }
 
   if (url.pathname === "/api/offline-reports/combined-inventory") return exact(200, { basisVersion: "combined-inventory-atomic-v1", companyId, locationIds: [locationId], capturedAt, complete: true, rows: [{ stockItemId, stockItemCode: `${prefix}-ITEM`, stockItemName: `${prefix} Combined Item`, stockGroupName: `${prefix} Group`, inHandQty: companyId, otwQty: 3, totalQty: companyId + 3 }] });
-  if (url.pathname === "/api/offline-reports/net-position-summary") return exact(200, { basisVersion: "net-position-canonical-v3-3868", companyId, currency: "USD", asOf: BUSINESS_DATE, forUsTotal: companyId * 1000 + 100, onUsTotal: 93, netPosition: companyId * 1000 + 7, netPositionLabel: `${prefix} canonical position`, capturedAt });
+  if (url.pathname === "/api/offline-reports/net-position-summary") return exact(200, { basisVersion: "net-position-canonical-v3-3868", companyId, currency: "USD", asOf: url.searchParams.get("toDate") || BUSINESS_DATE, forUsTotal: companyId * 1000 + 100, onUsTotal: 93, netPosition: companyId * 1000 + 7, netPositionLabel: `${prefix} canonical position`, capturedAt });
   if (url.pathname === "/api/reports/net-profit-statement") return exact(200, { basisVersion: "net-profit-statement-canonical-v1", companyId, currency: "USD", startDate: monthStart, endDate: BUSINESS_DATE, capturedAt, netPosition: companyId * 100, leftPane: { openingStock: { value: 0 }, purchaseAccounts: { total: 22, count: 1, accounts: [] }, directExpenses: { total: 0, count: 0, accounts: [] }, tradingTotal: 22, grossProfit: companyId * 100, indirectExpenses: { total: 0, count: 0, accounts: [] }, netProfit: companyId * 100 }, rightPane: { salesAccounts: { total: companyId * 100 + 22, count: 1, accounts: [] }, directIncomes: { total: 0, count: 0, accounts: [] }, closingStock: { value: 0 }, tradingTotal: companyId * 100 + 22, grossProfitBf: companyId * 100, indirectIncomes: { total: 0, count: 0, accounts: [] }, total: companyId * 100 + 22 } });
   if (url.pathname === "/api/supplier-profit-reconciliation/report") return exact(200, { basisVersion: "supplier-profit-reconciliation-v1", companyId, capturedAt, complete: true, detailsTruncated: false, itemsTruncated: false, supplier: { id: supplierId, name: `${prefix} Supplier` }, groupId: null, dateRange: { from: monthStart, to: BUSINESS_DATE }, grouping: "daily", totals: { salesRevenue: companyId * 20, recordedCogs: companyId * 12, salesReportProfit: companyId * 8 }, periods: [], items: [], saleDetails: [], warnings: [] });
   if (url.pathname === "/api/dashboard/sales-report-comparison" && url.searchParams.get("offlineScope") === "exact-v1") return exact(200, { basisVersion: "sales-comparison-exact-v1", companyIds: [7, 8], companyCodes: ["BETA", "ZM"], companies: COMPANIES.map(({ companyId: id, companyCode: companyCode, companyName }) => ({ id, code: companyCode, name: companyName })), startDate: monthStart, endDate: BUSINESS_DATE, capturedAt, complete: true, rows: [{ stockItemId, stockItemCode: `${prefix}-ITEM`, stockItemName: `${prefix} Comparison Item`, stockGroupName: `${prefix} Group`, quantity: 2, totalSales: companyId * 10, costProfit: companyId, companyId, companyCode: code, companyName: `${prefix} Company` }] });
@@ -192,14 +192,14 @@ function syntheticRead(url, companyId, session) {
   if (url.pathname === "/api/offline-reports/offload-search") return exact(200, { basisVersion: "offline-offload-search-v1", companyId, capturedAt, complete: true, query: "synthetic", rows: [{ itemName: `${prefix} Offload`, quantity: "2", rate: "3", lineTotal: "6", containerNumber: `${prefix}-OFFLOAD`, offloadDate: BUSINESS_DATE }] });
   if (url.pathname === `/api/offline-reports/location-stock-movements/${locationId}/stock-items/${stockItemId}/vouchers/2026/12`) return exact(200, { basisVersion: "offline-location-stock-movements-v1", companyId, capturedAt, complete: true, scope: { locationId, stockItemId, year: 2026, month: 12 }, data: { stockItem: { id: stockItemId, code: `${prefix}-ITEM`, name: `${prefix} Movement Item`, uom: "EA" }, location: { id: locationId, code: `${prefix}-WH`, name: `${prefix} Warehouse` }, year: 2026, month: 12, monthName: "December", transactions: [{ date: BUSINESS_DATE, vchType: "Stock Transfer", inwardQty: 2, outwardQty: 0, closingQty: companyId * 2, isOpeningBalance: false }], totals: { inwardQty: 2, outwardQty: 0, closingQty: companyId * 2 } } });
   if (url.pathname === `/api/offline-reports/ledger-monthly-summary/${accountId}`) { const months = Array.from({ length: 12 }, (_, index) => ({ month: index + 1, monthName: new Date(2026, index, 1).toLocaleString("en", { month: "long" }), debit: index + companyId, credit: index, closingBalance: companyId * 10 + index })); return exact(200, { basisVersion: "offline-ledger-monthly-v1", companyId, capturedAt, complete: true, scope: { accountId, startDate: "2026-01-01", endDate: "2026-12-31" }, data: { account: { id: accountId, code: `${prefix}-CASH`, name: `${prefix} Cash` }, openingBalance: companyId, months, grandTotal: { debit: 78, credit: 66, closingBalance: companyId * 10 }, dateRange: { startDate: "2026-01-01", endDate: "2026-12-31" } } }); }
-  if (url.pathname === `/api/offline-reports/ledger-period-summary/${accountId}/2026/12`) return exact(200, { basisVersion: "offline-ledger-period-v1", companyId, capturedAt, complete: true, scope: { accountId, year: 2026, month: 12, startDate: monthStart, endDate: BUSINESS_DATE }, data: { companyId, account: { id: accountId, code: `${prefix}-CASH`, name: `${prefix} Cash` }, startDate: monthStart, endDate: BUSINESS_DATE, year: 2026, month: 12, monthName: "December", openingBalance: companyId, totals: { debit: companyId * 4, credit: companyId }, closingBalance: companyId * 4 } });
+  if (url.pathname === `/api/offline-reports/ledger-period-summary/${accountId}/2026/12`) return exact(200, { basisVersion: "offline-ledger-period-v1", companyId, capturedAt, complete: true, scope: { accountId, year: 2026, month: 12, startDate: monthStart, endDate: "2026-12-31" }, data: { companyId, account: { id: accountId, code: `${prefix}-CASH`, name: `${prefix} Cash` }, startDate: monthStart, endDate: "2026-12-31", year: 2026, month: 12, monthName: "December", openingBalance: companyId, totals: { debit: companyId * 4, credit: companyId }, closingBalance: companyId * 4 } });
   if (url.pathname === "/api/offline-reports/pos-daybook") return exact(200, { basisVersion: "offline-pos-daybook-v1", companyId, capturedAt, complete: true, scope: { date: BUSINESS_DATE, locationId }, rows: [{ voucherType: "Sales", voucherDate: BUSINESS_DATE, optional: false, totalAmount: String(companyId * 5), currency: "USD", nativeZmwTotal: null, locationId, locationName: `${prefix} Till`, createdAt: capturedAt }] });
   if (url.pathname === "/api/pos/price-list") return exact(200, [{ stockItemId, code: `${prefix}-PRICE`, name: `${prefix} Price Item`, stockGroupName: `${prefix} Group`, sellingPrice: String(companyId * 3), quantity: String(companyId) }]);
 
   return null;
 }
 
-export function createPhonePreviewServer({ publicRoot, accessHash, cookieSecret, now = Date.now, sessionTtlMs = 15 * 60_000, tls = null }) {
+export function createPhonePreviewServer({ manualPreparation = false, publicRoot, accessHash, cookieSecret, now = Date.now, sessionTtlMs = 15 * 60_000, tls = null }) {
   if (!publicRoot || !accessHash || typeof cookieSecret !== "string" || cookieSecret.length < 32) throw new Error("OFFLINE_PHONE_PREVIEW_CONFIG_INVALID");
   const root = resolve(publicRoot);
   const sessions = new Map();
@@ -226,7 +226,7 @@ export function createPhonePreviewServer({ publicRoot, accessHash, cookieSecret,
     if (url.pathname === "/api/health/ready" && method === "GET") return sendJson(response, 200, { ready: true, synthetic: true, version: PREVIEW_VERSION });
     if (url.pathname === "/pilot-access" && method === "GET") return accessPage(response);
     if (url.pathname === "/pilot-access" && method === "POST") {
-      let candidate = "";
+      let candidate;
       try { candidate = new URLSearchParams(await readBody(request)).get("password") || ""; }
       catch { return accessPage(response, 400); }
       if (!(await passwordMatches(candidate, accessHash))) return accessPage(response, 401);
@@ -259,12 +259,18 @@ export function createPhonePreviewServer({ publicRoot, accessHash, cookieSecret,
     }
 
     const companyId = session.activeCompanyId;
-    const scopeHeaders = { "X-ERP-Offline-Core-Scope": `${companyId}:synthetic-phone-user`, "X-ERP-Offline-Read-Scope": `${companyId}:synthetic-phone-user` };
+    if (url.pathname === "/api/health") return sendJson(response, 200, { status: "ok", synthetic: true });
     if (url.pathname === "/api/auth/me") return sendJson(response, 200, { id: "synthetic-phone-user", username: "synthetic-phone", role: "Developer", active: true });
     if (url.pathname === "/api/auth/session-company") return sendJson(response, 200, { companyId, companyRevision: `phone-preview-${companyId}` });
     if (url.pathname === "/api/user/companies") return sendJson(response, 200, COMPANIES);
     if (url.pathname === "/api/phone-preview/version") {
       const fixture = companyFixture(companyId);
+      const preparedSentinels = [...session.preparedSentinels.entries()]
+        .sort(([left], [right]) => left - right)
+        .map(([capturedCompanyId, sentinel]) => ({ companyId: capturedCompanyId, sentinel }));
+      if (manualPreparation) {
+        return sendJson(response, 200, { version: "offline-phone-preview-v1", syntheticOnly: true, preparedSentinels });
+      }
       return sendJson(response, 200, {
         version: PREVIEW_VERSION,
         syntheticOnly: true,
@@ -275,9 +281,7 @@ export function createPhonePreviewServer({ publicRoot, accessHash, cookieSecret,
         accountId: fixture.accountId,
         supplierId: fixture.supplierId,
         companyCodes: ["BETA", "ZM"],
-        preparedSentinels: [...session.preparedSentinels.entries()]
-          .sort(([left], [right]) => left - right)
-          .map(([capturedCompanyId, sentinel]) => ({ companyId: capturedCompanyId, sentinel })),
+        preparedSentinels,
       });
     }
     if (url.pathname.startsWith("/api/")) {

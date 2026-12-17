@@ -1,4 +1,5 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
+import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
 import { defined } from "@shared/defined";
 import { useCallback, useEffect, useState } from "react";
@@ -110,17 +111,7 @@ export function useOfflinePrepPanelState() {
     const controller = new AbortController();
     setPrepController(controller);
     setDetailsOpen(true);
-    setProgress({
-      phase: "sw",
-      currentLabel: "Initialising…",
-      totalDatasets: 0,
-      completedDatasets: 0,
-      failedDatasets: 0,
-      percent: 0,
-      results: [],
-      errors: [],
-    });
-
+    setProgress(initialProgress());
     try {
       const outcome = await runScopedOfflinePrep(
         companyId,
@@ -175,40 +166,7 @@ export function useOfflinePrepPanelState() {
   // Summarise readiness
   const statusBadge = () => {
     if (running) return renderBadge();
-    if (!readiness || readiness.preparedAt === null)
-      return (
-        <Badge variant="outline" className="gap-1 text-muted-foreground">
-          <WifiOff className="h-3 w-3" />
-          Not prepared
-        </Badge>
-      );
-    if (readiness.ready && protectedSnapshot && !vaultUnlocked)
-      return (
-        <Badge variant="outline" className="gap-1">
-          <Shield className="h-3 w-3" />
-          Prepared · Locked
-        </Badge>
-      );
-    if (readiness.ready)
-      return (
-        <Badge variant="success" className="gap-1">
-          <CheckCircle2 className="h-3 w-3" />
-          {t("offlineReads.readyLabel")}
-        </Badge>
-      );
-    if (readiness.partial)
-      return (
-        <Badge variant="warning" className="gap-1">
-          <AlertCircle className="h-3 w-3" />
-          Partially Ready
-        </Badge>
-      );
-    return (
-      <Badge variant="destructive" className="gap-1">
-        <XCircle className="h-3 w-3" />
-        Not Ready
-      </Badge>
-    );
+    return readinessBadge(readiness, protectedSnapshot, vaultUnlocked, t("offlineReads.readyLabel"));
   };
   return {
     isOnline,
@@ -237,6 +195,61 @@ function renderBadge() {
     <Badge variant="outline" className="gap-1">
       <Loader2 className="h-3 w-3 animate-spin" />
       Preparing…
+    </Badge>
+  );
+}
+
+function initialProgress(): PrepProgress {
+  return {
+    phase: "sw",
+    currentLabel: "Initialising…",
+    totalDatasets: 0,
+    completedDatasets: 0,
+    failedDatasets: 0,
+    percent: 0,
+    results: [],
+    errors: [],
+  };
+}
+
+function readinessBadge(
+  readiness: OfflineReadiness | null,
+  protectedSnapshot: boolean,
+  vaultUnlocked: boolean,
+  readyLabel: string
+) {
+  if (!readiness || readiness.preparedAt === null)
+    return (
+      <Badge variant="outline" className="gap-1 text-muted-foreground">
+        <WifiOff className="h-3 w-3" />
+        Not prepared
+      </Badge>
+    );
+  if (readiness.ready && protectedSnapshot && !vaultUnlocked)
+    return (
+      <Badge variant="outline" className="gap-1">
+        <Shield className="h-3 w-3" />
+        Prepared · Locked
+      </Badge>
+    );
+  if (readiness.ready)
+    return (
+      <Badge variant="success" className="gap-1">
+        <CheckCircle2 className="h-3 w-3" />
+        {readyLabel}
+      </Badge>
+    );
+  if (readiness.partial)
+    return (
+      <Badge variant="warning" className="gap-1">
+        <AlertCircle className="h-3 w-3" />
+        Partially Ready
+      </Badge>
+    );
+  return (
+    <Badge variant="destructive" className="gap-1">
+      <XCircle className="h-3 w-3" />
+      Not Ready
     </Badge>
   );
 }

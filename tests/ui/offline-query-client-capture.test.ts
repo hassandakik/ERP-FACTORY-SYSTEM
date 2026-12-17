@@ -43,6 +43,9 @@ describe("apiRequest while known to be offline", () => {
     const network = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({ ok: true }));
     window.fetch = network as typeof fetch;
     const { apiRequest, queryClient } = await import("@/lib/queryClient");
+    const scope = await import("@/lib/companyCacheScope");
+    scope.activateCompanyCacheScope(7);
+    scope.rememberVerifiedServerCompanyRevision(7, "test-version");
     (await import("@/lib/offline/connectivityState")).setKnownOffline(true);
     // Offline capture only takes writes for the active, server-verified company.
     const company = await import("@/lib/companyCacheScope");

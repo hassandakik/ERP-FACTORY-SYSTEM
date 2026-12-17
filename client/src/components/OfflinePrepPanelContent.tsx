@@ -184,7 +184,7 @@ export function OfflinePrepPanelContent() {
                 <span className="truncate">{scope.label}</span>
                 <span className="text-muted-foreground text-end">
                   {scope.completeness === "complete" ? `${scope.recordCount} records · complete` : "not authorized"}
-                  <span className="block font-mono text-[10px]">{scope.url}</span>
+                  <span className="block font-mono text-xs break-all">{scope.url}</span>
                 </span>
               </div>
             ))}

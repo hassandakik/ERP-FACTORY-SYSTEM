@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
+import { db, type DbTransaction } from "../../db";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@shared/schema";
-import { clientTransaction } from "../../lib/clientTransaction";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { BrowserRentalReceiptInput } from "@shared/browserTransactionInput";
 import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
@@ -44,38 +44,6 @@ async function authorize(client: PoolClient, event: Event) {
   if (found.rows.length !== 1 || found.rows[0].pos_view_only || !hasRolePermission(found.rows[0].role, "system.admin"))
     throw held("access_revoked");
 }
-type RentalAllocation = Parameters<typeof allocateRentalPaymentGroup>[0];
-function receiptAllocation(
-  p: BrowserRentalReceiptInput,
-  event: Event,
-  contract: RentalAllocation["contract"],
-  unit: RentalAllocation["unit"],
-  today: string
-): RentalAllocation {
-  return {
-    companyId: p.companyId,
-    contractCompanyId: p.companyId,
-    module: "PROPERTIES",
-    contract,
-    unit,
-    cashAccountId: p.cashAccountId,
-    amount: p.amount,
-    paymentDate: p.paymentDate,
-    clientDate: today,
-    scheduleFuturePayment: false,
-    clientRequestId: event.operationId,
-    currency: "USD",
-    exchangeRate: "1",
-    notes: p.notes,
-    shopExpenseAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.expense,
-    incomeAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.income,
-    isSharedPayment: false,
-    audit: {
-      actor: { userId: event.actorUserId, username: String(event.payload.actorUsername) },
-      trigger: "offline-browser",
-    },
-  };
-}
 async function apply(client: PoolClient, event: Event, _context?: unknown): Promise<Result> {
   const p = validateBrowserRentalReceiptEvent(event);
   const identity = groupIdentity(p);
@@ -92,7 +60,19 @@ async function apply(client: PoolClient, event: Event, _context?: unknown): Prom
   // browser entry. A normal lost offline response recovers the atomic receipt.
   if (previous.rows.length) throw held("payment_request_already_exists");
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`rental-contract:${p.companyId}:${p.contractId}`]);
-  const tx = clientTransaction(client);
+  // The pinned lease turns this nested transaction into a savepoint on the
+  // sync client's existing transaction. Only the receipt owner can commit it.
+  const groupId = identity.groupId;
+  return runWithPinnedDbClient(client, () => db.transaction((tx) => postReceipt(client, tx, event, p, groupId)));
+}
+
+async function postReceipt(
+  client: PoolClient,
+  tx: DbTransaction,
+  event: Event,
+  p: BrowserRentalReceiptInput,
+  groupId: string
+): Promise<Result> {
   const [contract] = await tx
     .select()
     .from(schema.propertyContracts)
@@ -119,15 +99,33 @@ async function apply(client: PoolClient, event: Event, _context?: unknown): Prom
   )
     throw held("payment_date_changed");
   try {
-    const result = await runWithPinnedDbClient(client, () =>
-      allocateRentalPaymentGroup(receiptAllocation(p, event, contract, unit, today), tx)
+    const result = await allocateRentalPaymentGroup(
+      {
+        companyId: p.companyId,
+        contractCompanyId: p.companyId,
+        module: "PROPERTIES",
+        contract,
+        unit,
+        cashAccountId: p.cashAccountId,
+        amount: p.amount,
+        paymentDate: p.paymentDate,
+        clientDate: today,
+        scheduleFuturePayment: false,
+        clientRequestId: event.operationId,
+        currency: "USD",
+        exchangeRate: "1",
+        notes: p.notes,
+        shopExpenseAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.expense,
+        incomeAccountName: RENTAL_MODULE_ACCOUNTS.PROPERTIES.income,
+        isSharedPayment: false,
+        audit: {
+          actor: { userId: event.actorUserId, username: String(event.payload.actorUsername) },
+          trigger: "offline-browser",
+        },
+      },
+      tx
     );
-    if (
-      result.replayed ||
-      !result.postedNow ||
-      result.paymentGroupId !== identity.groupId ||
-      !result.scheduledRows.length
-    )
+    if (result.replayed || !result.postedNow || result.paymentGroupId !== groupId || !result.scheduledRows.length)
       throw held("payment_not_posted");
     return { outcome: "cloud-applied", cloudRef: result.scheduledRows[0].id, businessDate: p.paymentDate };
   } catch (error) {

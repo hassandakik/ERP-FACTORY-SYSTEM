@@ -78,7 +78,6 @@ export function RetailOnlineOrdersInbox({
   initialOrder?: string;
 }) {
   const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
-  const [search, setSearch] = useState(initialOrder);
   const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -129,15 +128,14 @@ export function RetailOnlineOrdersInbox({
       </DialogHeader>
       <RetailOnlineOrdersFilters
         status={status}
-        search={search}
+        initialOrder={initialOrder}
         refreshing={result.isFetching}
         onStatusChange={(next) => {
           setStatus(next);
           setPage(1);
         }}
-        onSearchChange={setSearch}
-        onSearch={() => {
-          setQuery(search.trim());
+        onSearch={(term) => {
+          setQuery(term);
           setPage(1);
         }}
         onRefresh={() => void result.refetch()}

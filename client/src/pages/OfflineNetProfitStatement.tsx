@@ -1,3 +1,4 @@
+import { isSnapshotRow } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -13,9 +14,6 @@ type Statement = {
   rightPane: Row;
 };
 
-const isRow = (value: unknown): value is Row => !!value && typeof value === "object" && !Array.isArray(value);
-const optionalDate = (value: unknown) => (typeof value === "string" ? value : null);
-
 function number(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
@@ -25,26 +23,8 @@ function parseStatement(read: SavedStockQueryRead, companyId: number): Statement
   try {
     const url = new URL(read.label, "https://offline.invalid");
     if (url.pathname !== API.reports.netProfitStatement.path) return null;
-    const value = JSON.parse(read.body) as Row;
-    if (
-      value.basisVersion !== "net-profit-statement-canonical-v1" ||
-      value.companyId !== companyId ||
-      value.currency !== "USD" ||
-      typeof value.capturedAt !== "string" ||
-      !isRow(value.leftPane) ||
-      !isRow(value.rightPane)
-    )
-      return null;
-    const statement: Statement = {
-      companyId,
-      currency: "USD",
-      startDate: optionalDate(value.startDate),
-      endDate: optionalDate(value.endDate),
-      capturedAt: value.capturedAt,
-      leftPane: value.leftPane,
-      rightPane: value.rightPane,
-    };
-    return statement;
+    const value: unknown = JSON.parse(read.body);
+    return isSnapshotRow(value) ? statementForCompany(value, companyId) : null;
   } catch {
     return null;
   }
@@ -113,4 +93,34 @@ export function OfflineNetProfitStatement({
       </p>
     </section>
   );
+}
+
+function statementForCompany(value: Row, companyId: number): Statement | null {
+  if (
+    value.basisVersion !== "net-profit-statement-canonical-v1" ||
+    value.companyId !== companyId ||
+    value.currency !== "USD" ||
+    typeof value.capturedAt !== "string"
+  )
+    return null;
+  const { leftPane, rightPane, startDate, endDate } = value;
+  if (!isSnapshotRow(leftPane) || !isSnapshotRow(rightPane)) return null;
+  if (!isOptionalDate(startDate) || !isOptionalDate(endDate)) return null;
+  return {
+    companyId,
+    currency: value.currency,
+    capturedAt: value.capturedAt,
+    leftPane,
+    rightPane,
+    startDate: dateOrNull(startDate),
+    endDate: dateOrNull(endDate),
+  };
+}
+
+function isOptionalDate(value: unknown): value is string | null | undefined {
+  return value == null || typeof value === "string";
+}
+
+function dateOrNull(value: string | null | undefined) {
+  return value ?? null;
 }

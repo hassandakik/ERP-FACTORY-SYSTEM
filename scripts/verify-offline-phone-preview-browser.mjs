@@ -101,7 +101,7 @@ async function saveInventoryScope(page) {
     netPositionDate.dispatchEvent(new Event("input", { bubbles: true }));
     netPositionDate.dispatchEvent(new Event("change", { bubbles: true }));
     const save = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Save preparation scope");
-    if (!(save instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHONE_PREVIEW_SCOPE_SAVE_MISSING");
+    if (!(save instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHONE_PREVIEW_SCOPE_SAVE_MISSING");
     save.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Exact preparation scope saved."));
@@ -113,7 +113,7 @@ async function prepareCompany(page, companyId) {
   await page.click('[data-testid="button-prepare-offline"]');
   await page.waitForFunction(() => {
     const button = document.querySelector('[data-testid="button-prepare-offline"]');
-    return button instanceof HTMLButtonElement && !button.disabled && !button.textContent?.includes("Preparing");
+    return button instanceof window.HTMLButtonElement && !button.disabled && !button.textContent?.includes("Preparing");
   }, { timeout: 30_000 });
   const text = await page.evaluate(() => document.body.innerText);
   assert.doesNotMatch(text, /Preparation failed|capture invalid|not published/i, `OFFLINE_PHONE_PREVIEW_PREP_FAILED:${JSON.stringify(preparationTrace.slice(-20))}:${text.slice(-1200)}`);
@@ -153,7 +153,7 @@ async function prepareShell(page) {
     const list = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
     if (!entry || !navigator.serviceWorker.controller) throw new Error("OFFLINE_PHONE_PREVIEW_SHELL_PREREQUISITES_MISSING");
     await new Promise((resolveReady, reject) => {
-      const channel = new MessageChannel();
+      const channel = new window.MessageChannel();
       const timeout = setTimeout(() => reject(new Error("OFFLINE_PHONE_PREVIEW_SHELL_TIMEOUT")), 30_000);
       channel.port1.onmessage = (event) => {
         clearTimeout(timeout);
@@ -199,7 +199,7 @@ let browser;
 try {
   const tls = await generateTlsCertificate();
   const accessHash = await hashAccessPassword(accessPassword, Buffer.alloc(16, 11));
-  server = createPhonePreviewServer({ publicRoot, accessHash, cookieSecret, tls, sessionTtlMs: 15 * 60_000 });
+  server = createPhonePreviewServer({ manualPreparation: true, publicRoot, accessHash, cookieSecret, tls, sessionTtlMs: 15 * 60_000 });
   const origin = await listen(server);
   browser = await launch();
   let page = await browser.newPage();
@@ -229,7 +229,7 @@ try {
   });
   await prepareShell(page);
   const ticketCount = await page.evaluate(() => new Promise((resolveCount, reject) => {
-    const open = indexedDB.open("ERPDatabase");
+    const open = window.indexedDB.open("ERPDatabase");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const request = open.result.transaction("offlineColdStartTickets", "readonly").objectStore("offlineColdStartTickets").count();
@@ -251,7 +251,7 @@ try {
   await assertCompany(page, 7);
   await page.evaluate(() => {
     const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Lock / switch company"));
-    if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PHONE_PREVIEW_SWITCH_MISSING");
+    if (!(button instanceof window.HTMLButtonElement)) throw new Error("OFFLINE_PHONE_PREVIEW_SWITCH_MISSING");
     button.click();
   });
   await page.waitForFunction(() => document.body.innerText.includes("Open a prepared company"));
@@ -276,8 +276,8 @@ try {
     writesAttemptedOffline: writes.length,
   }));
 } finally {
-  if (browser) await browser.close().catch(() => undefined);
-  if (server) await closeServer(server).catch(() => undefined);
+  if (browser) await browser.close().catch((error) => console.warn("Browser fixture cleanup failed", error));
+  if (server) await closeServer(server).catch((error) => console.warn("Browser fixture cleanup failed", error));
   await rm(profile, { recursive: true, force: true });
   await rm(tlsDirectory, { recursive: true, force: true });
 }

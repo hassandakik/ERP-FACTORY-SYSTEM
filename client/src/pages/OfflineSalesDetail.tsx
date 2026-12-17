@@ -1,4 +1,5 @@
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
@@ -32,7 +33,8 @@ const locationScope = (url: URL) =>
 
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
-    if (!read.page || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
+    if (!isCurrentDefaultRead(read, now)) return null;
+    if (!read.page) return null;
     const savedPage = new URL(read.page, "https://offline.invalid");
     const requestedPage = new URL(
       `/sales-report/detail${query.startsWith("?") ? query : `?${query}`}`,

@@ -1,4 +1,5 @@
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
@@ -21,13 +22,7 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (
-      read.expiresAt <= now ||
-      read.cachedAt > now ||
-      savedReadHasVariants(read) ||
-      !read.page?.startsWith("/item-market-analysis")
-    )
-      return null;
+    if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/item-market-analysis")) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (
       url.origin !== "https://offline.invalid" ||

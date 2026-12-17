@@ -1,11 +1,12 @@
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 type Row = {
-  stockItemId: number | null;
+  stockItemId?: number | null;
   stockItemCode: string;
   stockItemName: string;
   stockGroupName: string;
@@ -20,6 +21,7 @@ function isRow(value: unknown): value is Row {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   return (
+    (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
     typeof row.stockItemName === "string" &&
     typeof row.stockItemCode === "string" &&
     typeof row.stockGroupName === "string" &&
@@ -32,8 +34,7 @@ function isRow(value: unknown): value is Row {
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read) || read.page !== "/inventory")
-      return null;
+    if (!isCurrentDefaultRead(read, now) || read.page !== "/inventory") return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.pathname !== API.offlineReports.combinedInventory.path || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;

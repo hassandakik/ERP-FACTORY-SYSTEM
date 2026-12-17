@@ -3,6 +3,7 @@
  * readable in new records. An authenticated envelope binds the device, actor,
  * operation id, local reference and payload before the server ever sees it.
  */
+import { defined } from "@shared/defined";
 import { db, type BrowserOperationRecord, type BrowserOperationState } from "../db";
 import { offlineError } from "./offlineError";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";

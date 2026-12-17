@@ -287,7 +287,7 @@ export async function runOfflineDaybookPagesQuery(input: DaybookQueryInput) {
         ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
       ) FROM bounded_rows), '[]'::jsonb) AS items
   `;
-  const result = await pool.query(query, values);
+  const result = await pool.query<{ total?: unknown; items?: unknown; summary?: unknown }>(query, values);
   const record = result.rows[0] ?? {};
   const total = Number(record.total ?? 0);
   if (!Number.isSafeInteger(total) || total < 0 || total > OFFLINE_DAYBOOK_MAX_ROWS)

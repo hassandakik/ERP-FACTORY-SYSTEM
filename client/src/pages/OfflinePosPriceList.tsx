@@ -1,4 +1,5 @@
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { API } from "@/lib/api/endpoints";
@@ -29,7 +30,7 @@ function isRow(value: unknown): value is Row {
 
 function parse(read: SavedStockQueryRead, now: number): Saved | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
+    if (!isCurrentDefaultRead(read, now)) return null;
     if (!read.page || !["/pos-price-list", "/price-list", "/sales-tools?tab=pricelist"].includes(read.page))
       return null;
     const url = new URL(read.label, "https://offline.invalid");

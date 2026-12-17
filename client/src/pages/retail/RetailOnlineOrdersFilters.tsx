@@ -1,6 +1,15 @@
 // Extracted from ./RetailOnlineOrdersButton.tsx
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
+import { SearchField } from "@/components/ui/search-field";
 import type { StaffOrderQuery } from "@shared/retailOnlineOrderStaffContract";
 
 const statuses: StaffOrderQuery["status"][] = [
@@ -16,59 +25,75 @@ const statuses: StaffOrderQuery["status"][] = [
 /** Status filter, customer search and refresh for the online-order inbox (a list browser, not a data-entry form). */
 export function RetailOnlineOrdersFilters({
   status,
-  search,
+  initialOrder,
   refreshing,
   onStatusChange,
-  onSearchChange,
   onSearch,
   onRefresh,
 }: {
   status: StaffOrderQuery["status"];
-  search: string;
+  initialOrder: string;
   refreshing: boolean;
   onStatusChange: (status: StaffOrderQuery["status"]) => void;
-  onSearchChange: (search: string) => void;
-  onSearch: () => void;
+  onSearch: (term: string) => void;
   onRefresh: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
-      <label className="text-sm">
-        Status
-        <select
-          className="block rounded-md border bg-background p-2"
-          value={status}
-          onChange={(event) => onStatusChange(event.target.value as StaffOrderQuery["status"])}
-        >
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {s[0].toUpperCase() + s.slice(1)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <form
-        className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSearch();
-        }}
-      >
-        <label className="min-w-0 flex-1 text-sm">
-          Customer, phone or reference
-          <input
-            className="block w-full rounded-md border bg-background p-2"
-            maxLength={120}
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-          />
-        </label>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </form>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" type="button">
+            Status · {status}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuRadioGroup
+            value={status}
+            onValueChange={(value) => {
+              const next = statuses.find((item) => item === value);
+              if (next) onStatusChange(next);
+            }}
+          >
+            {statuses.map((s) => (
+              <DropdownMenuRadioItem key={s} value={s}>
+                {s[0].toUpperCase() + s.slice(1)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <OrderSearch initialOrder={initialOrder} onSearch={onSearch} />
       <Button variant="outline" size="icon" aria-label="Refresh inbox" disabled={refreshing} onClick={onRefresh}>
         <RefreshCw className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
+function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearch: (term: string) => void }) {
+  const [search, setSearch] = useState(initialOrder);
+  const submit = () => onSearch(search.trim());
+  return (
+    <div role="search" className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+      <div className="min-w-0 flex-1 text-sm">
+        <label htmlFor="online-order-search">Customer, phone or reference</label>
+        <SearchField
+          id="online-order-search"
+          aria-label="Customer, phone or reference"
+          maxLength={120}
+          value={search}
+          onValueChange={setSearch}
+          propagateEscape
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+      </div>
+      <Button type="button" variant="outline" onClick={submit}>
+        Search
       </Button>
     </div>
   );

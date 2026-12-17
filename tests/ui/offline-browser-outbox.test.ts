@@ -491,7 +491,8 @@ describe("Browser offline delivery", () => {
   it("quarantines legacy entries, permitting only a known unsent local discard", async () => {
     const box = await outbox();
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);
-    store.ops.set(record.id, { ...record, sealed: "legacy" });
+    const legacyRecord = { ...record, sealed: "legacy" };
+    store.ops.set(record.id, legacyRecord);
     const fake = cloud([receipt(record)]);
     const engine = await sync();
     await engine.syncBrowserOperations(fake.transport);

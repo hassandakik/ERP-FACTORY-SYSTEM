@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defined } from "@shared/defined";
 import {
@@ -176,13 +177,9 @@ describe("bounded offline preparation selections", () => {
 
   it("keeps prior saved selections usable when Sales Summary was not yet selectable", () => {
     const current = saveOfflinePreparationSelections(actor, selection);
-    const prior = {
-      ...current,
-      singleCapture: Object.fromEntries(
-        Object.entries(current.singleCapture).filter(([key]) => key !== "salesSummary")
-      ),
-    };
-    expect(prior.singleCapture).not.toHaveProperty("salesSummary");
+    const singleCapture: Partial<typeof current.singleCapture> = { ...current.singleCapture };
+    delete singleCapture.salesSummary;
+    const prior = { ...current, singleCapture };
     expect(validatePreparationSelections(actor, prior)?.singleCapture.salesSummary).toBeNull();
   });
 

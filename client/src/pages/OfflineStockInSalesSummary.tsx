@@ -1,4 +1,5 @@
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { API } from "@/lib/api/endpoints";
@@ -16,7 +17,7 @@ type Metrics = {
 type Row = Metrics & { periodKey: string; periodStart: string; periodEnd: string };
 type Capture = { cachedAt: number; filters: string; rows: Row[]; summary: Metrics };
 const numeric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const validMetrics = (row: Record<string, unknown>) =>
+const validMetrics = (row: Record<string, unknown>): row is Metrics =>
   [
     "openingStockQty",
     "stockInQty",
@@ -41,13 +42,7 @@ function isRow(value: unknown): value is Row {
 
 function parse(read: SavedStockQueryRead, now: number): Capture | null {
   try {
-    if (
-      read.expiresAt <= now ||
-      read.cachedAt > now ||
-      savedReadHasVariants(read) ||
-      !read.page?.startsWith("/stock-in-sales-report")
-    )
-      return null;
+    if (!isCurrentDefaultRead(read, now) || !read.page?.startsWith("/stock-in-sales-report")) return null;
     const url = new URL(read.label, "https://offline.invalid");
     if (url.origin !== "https://offline.invalid" || url.pathname !== API.reports.stockInSales.path || url.hash)
       return null;

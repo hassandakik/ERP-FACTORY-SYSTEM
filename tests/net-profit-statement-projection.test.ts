@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { LedgerAccount } from "@shared/schema";
 import {
   computeStats,
   type NetProfitSheetContext,
@@ -9,21 +8,29 @@ import {
   projectNetProfitStatement,
 } from "../server/services/reports/netProfitStatementProjection";
 
-/** The ledger-account columns the statement reads; the rest stay unset. */
-function account(fields: Pick<LedgerAccount, "id" | "name" | "code" | "accountType" | "subType">): LedgerAccount {
-  const partial: Partial<LedgerAccount> = fields;
-  return partial as LedgerAccount;
-}
-
 describe("net profit statement projection", () => {
   it("faithfully projects one canonical workbook result without raw voucher data", () => {
+    const defaults = {
+      companyId: 7,
+      parentId: null,
+      openingBalance: "0",
+      openingBalanceSide: null,
+      openingBalanceNativeAmount: null,
+      openingBalanceCurrency: null,
+      openingBalanceHistoricalRate: null,
+      openingBalanceBaseAmount: null,
+      active: true,
+      isHidden: false,
+      deletedAt: null,
+      createdAt: new Date(0),
+    };
     const ctx: NetProfitSheetContext = {
       companyName: "Fixture",
       importChargesIds: new Set(),
       companyAccounts: [
-        account({ id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null }),
-        account({ id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null }),
-        account({ id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null }),
+        { ...defaults, id: 1, name: "Purchases", code: "PURCHASES", accountType: "Expense", subType: null },
+        { ...defaults, id: 2, name: "Direct", code: "DIRECT", accountType: "Direct Expense", subType: null },
+        { ...defaults, id: 3, name: "Other income", code: "OTHER", accountType: "Indirect Income", subType: null },
       ],
     };
     const stats = computeStats(

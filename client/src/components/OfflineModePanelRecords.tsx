@@ -69,28 +69,11 @@ type OfflineRecordActionsProps = {
 /** Retry, approve (reviewers, overridable conflicts) and discard for one record. */
 function OfflineRecordActions({ record, status, actor, t, busy, act, reviewer, setNotice }: OfflineRecordActionsProps) {
   if (status === "synced" || status === "discarded" || record.state === "sending") return null;
-  const review = record.state === "needs_review";
-  const code = record.lastError;
-  const retry = review
-    ? code === "OFFLINE_RECEIPT_UNVERIFIED" || code === "OFFLINE_DELIVERY_UNCERTAIN"
-    : record.state !== "saved";
-  const discard = review
-    ? code === "OFFLINE_DISCARD_PENDING" ||
-      (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
-    : status === "failed" || record.state === "saved";
-  const confirmed = (action: "approve" | "discard") =>
-    confirmAction({
-      title: browserText(action) + " · " + record.id.slice(0, 8),
-      tone: action === "discard" ? "destructive" : "default",
-    });
+  const { retry, discard, confirm } = recordActions(record, status);
   const run = (task: () => Promise<unknown>) =>
     void act(async () => {
       if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw offlineError("OFFLINE_ACTOR_NOT_PREPARED");
       await task();
-    });
-  const runConfirmed = (action: "approve" | "discard", task: () => Promise<unknown>) =>
-    voidAsync(async () => {
-      if (await confirmed(action)) run(task);
     });
   return (
     <div className="flex flex-wrap gap-2 pt-1">
@@ -109,7 +92,9 @@ function OfflineRecordActions({ record, status, actor, t, busy, act, reviewer, s
           size="sm"
           variant="ghost"
           disabled={busy}
-          onClick={runConfirmed("approve", () => approveBrowserOperation(actor, record.id, record))}
+          onClick={voidAsync(async () => {
+            if (await confirm("approve")) run(() => approveBrowserOperation(actor, record.id, record));
+          })}
           data-testid="offline-mode-approve"
         >
           {t("offlineMode.approve")}
@@ -121,12 +106,15 @@ function OfflineRecordActions({ record, status, actor, t, busy, act, reviewer, s
           variant="ghost"
           disabled={busy}
           data-testid="offline-mode-discard"
-          onClick={runConfirmed("discard", async () => {
-            const result = await discardBrowserOperation(actor, record.id, undefined, record);
-            if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
-            if (result === "already-applied") setNotice(browserText("posted"));
-            if (result === "needs-review") setNotice(browserText("review"));
-            if (result === "busy") setNotice(browserText("changed"));
+          onClick={voidAsync(async () => {
+            if (await confirm("discard"))
+              run(async () => {
+                const result = await discardBrowserOperation(actor, record.id, undefined, record);
+                if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
+                if (result === "already-applied") setNotice(browserText("posted"));
+                if (result === "needs-review") setNotice(browserText("review"));
+                if (result === "busy") setNotice(browserText("changed"));
+              });
           })}
         >
           {t("offlineMode.discard")}
@@ -269,4 +257,23 @@ export function OfflineCoverageList({ t, kindTitle }: { t: Translate; kindTitle:
       </ul>
     </div>
   );
+}
+
+function recordActions(record: BrowserOperationRecord, status: BrowserOperationStatus) {
+  const review = record.state === "needs_review";
+  const code = record.lastError;
+  const retry = review
+    ? code === "OFFLINE_RECEIPT_UNVERIFIED" || code === "OFFLINE_DELIVERY_UNCERTAIN"
+    : record.state !== "saved";
+  const discard = review
+    ? code === "OFFLINE_DISCARD_PENDING" ||
+      (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
+    : status === "failed" || record.state === "saved";
+  const confirm = (action: "approve" | "discard") =>
+    confirmAction({
+      title: browserText(action),
+      tone: action === "discard" ? "destructive" : "warning",
+      details: [{ label: "ID", value: record.id.slice(0, 8) }],
+    });
+  return { retry, discard, confirm };
 }

@@ -66,7 +66,7 @@ async function waitReady(page, companyId) {
     return Object.keys(localStorage).some((key) => key.startsWith(prefix));
   }, { timeout: 60_000 }, companyId);
   const ticket = await page.evaluate(async (id) => new Promise((resolveTicket, reject) => {
-    const open = indexedDB.open("ERPDatabase");
+    const open = window.indexedDB.open("ERPDatabase");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const request = open.result.transaction("offlineColdStartTickets", "readonly").objectStore("offlineColdStartTickets").getAll();
@@ -78,11 +78,10 @@ async function waitReady(page, companyId) {
 }
 
 async function switchOnline(page, companyId) {
-  const buttons = await page.$$('[data-testid="button-company-selector"]');
-  for (const button of buttons) {
-    const box = await button.boundingBox();
-    if (box?.width && box?.height) { await button.click(); break; }
-  }
+  const button = await page.waitForFunction(() =>
+    [...document.querySelectorAll('[data-testid="button-company-selector"]:enabled')]
+      .find((item) => item.getClientRects().length && item.getAttribute("aria-expanded") === "false"));
+  await button.asElement().click();
   await page.waitForSelector(`[data-testid="company-option-${companyId}"]`);
   await page.click(`[data-testid="company-option-${companyId}"]`);
   await page.waitForFunction((id) => localStorage.getItem("selectedCompanyId") === String(id), {}, companyId);
@@ -132,24 +131,38 @@ try {
   browser = await launch(true);
   page = await browser.newPage();
   await page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 PreviewEmulation");
+  const mutations = [];
+  page.on("request", (request) => {
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) mutations.push(request.method());
+  });
   await offline(page);
   await page.goto(`${origin}/inventory?locationId=71&page=2&pageSize=100`, { waitUntil: "domcontentloaded" });
   await assertOfflineCompany(page, "ALPHA");
   const switched = await page.evaluate(() => {
     const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Switch to Company 8"));
-    if (!(button instanceof HTMLButtonElement)) return false;
+    if (!(button instanceof window.HTMLButtonElement)) return false;
     button.click();
     return true;
   });
   assert.equal(switched, true);
+  // The original URL still targets Alpha's location. It must fail closed in Beta.
+  await page.waitForFunction(() => document.body.innerText.includes("Synthetic Beta") &&
+    document.body.innerText.includes("Stock rows weren’t saved"));
+  assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /ALPHA-G|BETA-G/);
+  // Request the exact saved Beta page without reloading or changing the selected company.
+  await page.evaluate(() => window.history.pushState(null, "", "/inventory?locationId=81&page=2&pageSize=100"));
   await assertOfflineCompany(page, "BETA");
+  await page.goBack();
+  await page.waitForFunction(() => document.body.innerText.includes("Stock rows weren’t saved"));
+  assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /ALPHA-G|BETA-G/);
   await page.goto(`${origin}/pos-customers`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => /unavailable|connection/i.test(document.body.innerText), { timeout: 20_000 });
-  const writes = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/api\//.test(entry.name)).length);
-  console.log(JSON.stringify({ result: "passed", applicationBase: marker.applicationBase, automaticPreparation: true, manualPrepareUsed: false, separateOfflinePasswordUsed: false, companies: [7, 8], coldRestart: true, mobile: "Chromium iPhone emulation; not physical iPhone", posCustomers: "online-only", observedApiResourcesAfterOutage: writes }));
+  assert.deepEqual(mutations, []);
+  const resources = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/api\//.test(entry.name)).length);
+  console.log(JSON.stringify({ result: "passed", applicationBase: marker.applicationBase, automaticPreparation: true, manualPrepareUsed: false, separateOfflinePasswordUsed: false, companies: [7, 8], coldRestart: true, mobile: "Chromium iPhone emulation; not physical iPhone", posCustomers: "online-only", observedApiResourcesAfterOutage: resources, writesAttemptedOffline: mutations.length }));
 } finally {
-  if (browser) await browser.close().catch(() => undefined);
-  if (server) await close(server).catch(() => undefined);
+  if (browser) await browser.close().catch((error) => console.warn("Browser fixture cleanup failed", error));
+  if (server) await close(server).catch((error) => console.warn("Browser fixture cleanup failed", error));
   await rm(profile, { recursive: true, force: true });
   await rm(tlsDirectory, { recursive: true, force: true });
 }

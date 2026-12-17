@@ -1,3 +1,4 @@
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
@@ -166,14 +167,7 @@ function groupsValid(groups: Array<Record<string, unknown>>, keyPattern: RegExp)
 }
 
 function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): Saved | null {
-  if (
-    read.page !== "/sales-report" ||
-    read.expiresAt <= now ||
-    read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length
-  )
-    return null;
+  if (read.page !== "/sales-report" || !isCurrentDefaultRead(read, now)) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
     const prepared = url.pathname === API.offlineReports.salesSummary.path;

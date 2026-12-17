@@ -1,5 +1,7 @@
-import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
-import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { isCurrentDefaultRead } from "@/lib/offline/offlineSnapshotFields";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { API } from "@/lib/api/endpoints";
 import { formatDateTime } from "@/lib/format";
 
@@ -15,18 +17,8 @@ type Voucher = {
   createdAt: string;
 };
 
-const voucherColumns: ReadonlyArray<DataTableColumnInput<Voucher>> = [
-  { id: "number", header: "Number", phone: "title", cell: (row) => row.voucherNumber },
-  { id: "date", header: "Date", cell: (row) => row.voucherDate },
-  { id: "type", header: "Type", cell: (row) => row.voucherType },
-  { id: "location", header: "Location", cell: (row) => row.locationName || "—" },
-  { id: "amount", header: "Amount", cell: (row) => `${row.totalAmount} ${row.currency ?? ""}` },
-  { id: "status", header: "Status", cell: (row) => (row.optional ? "Optional" : "Posted") },
-];
-
 function parse(read: SavedStockQueryRead, now: number) {
-  if (read.page !== "/vouchers" || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read))
-    return null;
+  if (read.page !== "/vouchers" || !isCurrentDefaultRead(read, now)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
     url.pathname !== API.offlineReports.voucherHistory.path ||
@@ -90,7 +82,32 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
           <p>
             Exact saved scope {saved.scope} · captured {formatDateTime(saved.cachedAt)}
           </p>
-          <DataTable columns={voucherColumns} rows={saved.rows} rowKey={(row) => row.id} scrollLabel="Saved vouchers" />
+          <ErpListTable pageKey="offline-voucher-list" scrollLabel="Saved vouchers" mobileLayout="cards">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Number</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>{row.voucherNumber}</TableCell>
+                  <TableCell>{row.voucherDate}</TableCell>
+                  <TableCell>{row.voucherType}</TableCell>
+                  <TableCell>{row.locationName || "—"}</TableCell>
+                  <TableCell>
+                    {row.totalAmount} {row.currency}
+                  </TableCell>
+                  <TableCell>{row.optional ? "Optional" : "Posted"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
         </>
       )}
     </section>
