@@ -81,8 +81,14 @@ export async function readDesktopSurface(page) {
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== "hidden";
     };
-    const tables = Array.from(main?.querySelectorAll("[data-table-scroll-region], [data-horizontal-scroll]") || [])
-      .filter(visible)
+    const tableRegions = Array.from(main?.querySelectorAll("[data-table-scroll-region], [data-horizontal-scroll]") || [])
+      .filter(visible);
+    // Measure the outermost scroll owner only. Some tables intentionally expose a
+    // nested data-horizontal-scroll element inside a wider table wrapper; counting
+    // both makes the inner content look like an overflowing workspace region even
+    // though its parent correctly owns horizontal scrolling.
+    const tables = tableRegions
+      .filter((el) => !el.parentElement?.closest("[data-table-scroll-region], [data-horizontal-scroll]"))
       .map((el) => {
         const rect = el.getBoundingClientRect();
         return {
