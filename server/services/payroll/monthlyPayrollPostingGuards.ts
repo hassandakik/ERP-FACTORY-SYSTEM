@@ -70,6 +70,7 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
     .where(
       and(
         eq(employeeGroups.companyId, companyId),
+        eq(employeeGroups.groupType, "Employee"),
         eq(employeeGroups.active, true),
         inArray(employeeGroupMembers.employeeId, employeeIds)
       )
