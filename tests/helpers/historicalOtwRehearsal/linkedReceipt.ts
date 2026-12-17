@@ -13,6 +13,9 @@ import { rehearseHistoricalLinkedReceiptTx } from "../../../server/services/inte
 import { assertOriginalVoucherEvidence } from "../../../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../../../server/services/security/transactionCompanyScope";
 import { readPostedStockMovements } from "../../../server/routes/inventory-movement/readPostedStockMovements";
+import { adjustInventory } from "../../../server/inventoryHelper";
+import { postStockMovementTx } from "../../../server/services/inventory/stockMovementIntegrityService";
+import { createDatabaseStockMovementAdapter } from "../../../server/services/inventory/databaseStockMovementAdapter";
 import type { HistoricalOtwOperation, RehearsalContext, RehearsalState } from "./context";
 
 /** Receipt request used by the shortage, receipt and reverse-receipt phases. */
@@ -289,10 +292,7 @@ export async function rehearseLinkedReceipt(
       receiptId: posted.receiptId,
     });
     const originalCostMemory = planBeforeConsumption.evidence[0].before.costMemory;
-    const [stockBeforeConsumption] = await tx
-      .select()
-      .from(inventory)
-      .where(eq(inventory.id, receivedStock.id));
+    const [stockBeforeConsumption] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
     const consumedQty = Number(expectedQty) + 2;
     await adjustInventory(tx, locationId, expectedStockItemId, -consumedQty, erp);
     const movement = await postStockMovementTx(
@@ -344,6 +344,10 @@ export async function rehearseLinkedReceipt(
     expect(
       reversedBooks.ledger.find((l) => l.kind === "ledger" && l.id === localAccount)?.historicalBaseClosing ?? "0.00"
     ).toBe("0.00");
+    // Return the consumed goods at the shortage's recorded cost, so the corrected receipt
+    // below is checked against the stock the original receipt left.
+    const shortageRate = Number(afterReverse[0].totalValue) / Number(afterReverse[0].quantity);
+    await adjustInventory(tx, locationId, expectedStockItemId, consumedQty, erp, shortageRate);
     // A fresh posting transaction checks receipt totals at commit; the checks above made them immediate.
     await tx.execute(sql`SET CONSTRAINTS ALL DEFERRED`);
     const replacement = await rehearseHistoricalLinkedReceiptTx(

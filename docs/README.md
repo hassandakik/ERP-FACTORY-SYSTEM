@@ -250,6 +250,7 @@ Shared UI contracts and the mobile verification checklists.
 
 | Doc | What it covers |
 |---|---|
+| [desktop-responsive-acceptance.md](ui/desktop-responsive-acceptance.md) | Desktop responsive audit: CI profiles, accounts and acceptance evidence |
 | [erp-mobile-program.md](ui/erp-mobile-program.md) | ERP phone contracts, route certification and phase status |
 | [mobile-audit-2026-12-round-2.md](ui/mobile-audit-2026-12-round-2.md) | Whole-system phone audit (round 2): remaining defects, page list and plan M1–M11 |
 | [mobile-audit-2026-12-round-3.md](ui/mobile-audit-2026-12-round-3.md) | Rendered phone audit (round 3, 360/320/Arabic): remaining defects per page and plan N1–N8 |
