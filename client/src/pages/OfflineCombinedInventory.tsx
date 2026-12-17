@@ -17,14 +17,14 @@ type Row = {
 type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
+const TEXT_FIELDS = ["stockItemName", "stockItemCode", "stockGroupName"] as const;
+
 function isRow(value: unknown): value is Row {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   return (
     (row.stockItemId == null || Number.isSafeInteger(row.stockItemId)) &&
-    typeof row.stockItemName === "string" &&
-    typeof row.stockItemCode === "string" &&
-    typeof row.stockGroupName === "string" &&
+    TEXT_FIELDS.every((field) => typeof row[field] === "string") &&
     number(row.inHandQty) &&
     number(row.otwQty) &&
     number(row.totalQty) &&

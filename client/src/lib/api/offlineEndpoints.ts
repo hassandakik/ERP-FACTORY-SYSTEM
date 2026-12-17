@@ -54,6 +54,8 @@ export const OFFLINE_API = {
   netProfitStockReconciled: "/api/stats/net-profit?stockAdjustments=1&reconcile=1",
   netProfitStatement: "/api/reports/net-profit-statement",
   netProfitStatementPage: (query: Query) => withQuery("/api/reports/net-profit-statement", query),
+  netProfitStatementRange: (startDate: string, endDate: string) =>
+    withQuery("/api/reports/net-profit-statement", `startDate=${startDate}&endDate=${endDate}`),
   salesComparison: "/api/dashboard/sales-report-comparison",
   salesComparisonPage: (query: Query) => withQuery("/api/dashboard/sales-report-comparison", query),
   supplierProfit: "/api/supplier-profit-reconciliation/report",

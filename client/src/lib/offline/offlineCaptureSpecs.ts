@@ -76,9 +76,7 @@ export function specs(actor: OfflineReadActor): Spec[][] {
       {
         key: "netProfit",
         page: "/net-profit-report",
-        url: OFFLINE_API.netProfitStatementPage(
-          `startDate=${selected.netProfitStartDate}&endDate=${selected.netProfitEndDate}`
-        ),
+        url: OFFLINE_API.netProfitStatementRange(selected.netProfitStartDate, selected.netProfitEndDate),
         maxRows: 1,
         shape: "netProfit",
       },
