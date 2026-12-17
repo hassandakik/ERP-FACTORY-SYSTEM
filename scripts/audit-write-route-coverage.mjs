@@ -145,6 +145,34 @@ function assertsAgainstFileContents(source) {
   return READS_FILE_CONTENTS.test(source) && TEXT_ASSERTION.test(source);
 }
 
+const API_PREFIX = "/api/";
+const MENTION_KEY_LENGTH = 12;
+
+/**
+ * Answers `text.includes(routePath)` for many "/api/" paths over one large
+ * text. Calling includes() per route rescanned the ~20 MB of joined test
+ * sources once for each of the ~1,350 write routes, about eleven seconds,
+ * which left the tests that run this audit twice brushing their 30-second
+ * timeout. Every mention of such a path begins at an occurrence of "/api/",
+ * so those offsets are indexed once by their first characters and each lookup
+ * checks only the offsets that share its route's prefix. The answer is the
+ * same as includes(): a path shorter than the key falls back to it.
+ */
+function pathMentionIndex(text) {
+  const offsetsByKey = new Map();
+  for (let index = text.indexOf(API_PREFIX); index !== -1; index = text.indexOf(API_PREFIX, index + 1)) {
+    const key = text.slice(index, index + MENTION_KEY_LENGTH);
+    const offsets = offsetsByKey.get(key);
+    if (offsets) offsets.push(index);
+    else offsetsByKey.set(key, [index]);
+  }
+  return (routePath) => {
+    if (!routePath.startsWith(API_PREFIX) || routePath.length < MENTION_KEY_LENGTH) return text.includes(routePath);
+    const offsets = offsetsByKey.get(routePath.slice(0, MENTION_KEY_LENGTH)) ?? [];
+    return offsets.some((offset) => text.startsWith(routePath, offset));
+  };
+}
+
 function walk(dir, extensions, out = []) {
   const absolute = path.join(projectRoot, dir);
   if (!fs.existsSync(absolute)) return out;
@@ -196,6 +224,7 @@ export function auditWriteRouteCoverage(options = {}) {
     .map(readTest)
     .filter((source) => !assertsAgainstFileContents(source))
     .join("\n");
+  const mentionedInOtherTests = pathMentionIndex(otherTestText);
 
   // Route path -> the file that registers it, built in one pass over the server
   // sources. The obvious shape — compile a regex per route and scan every file —
@@ -269,7 +298,7 @@ export function auditWriteRouteCoverage(options = {}) {
         break;
       }
     }
-    const namedElsewhere = otherTestText.includes(routePath);
+    const namedElsewhere = mentionedInOtherTests(routePath);
     const guardSweepReferenced = sweepText.includes(routePath);
     const referencedBeforeAuthenticatedSweep = namedElsewhere || guardSweepReferenced;
     const guardOnlyBeforeAuthenticatedSweep = referencedBeforeAuthenticatedSweep && !namedElsewhere;

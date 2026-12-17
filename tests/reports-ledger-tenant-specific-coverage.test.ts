@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
   ledgerFilters: [] as unknown[],
 }));
 
-vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
+vi.mock("../server/auth", () => ({ requireAuth: () => undefined, requireNonPOS: () => undefined }));
 vi.mock("../server/db", () => {
   const chain = (): Record<string, unknown> => {
     const q: Record<string, unknown> = {};
