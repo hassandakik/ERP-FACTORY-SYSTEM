@@ -87,8 +87,9 @@ export async function readDesktopSurface(page) {
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== "hidden";
     };
-    const tableRegions = Array.from(main?.querySelectorAll("[data-table-scroll-region], [data-horizontal-scroll]") || [])
-      .filter(visible);
+    const tableRegions = outermostTableRegions(
+      Array.from(main?.querySelectorAll(TABLE_REGION_SELECTOR) || []).filter(visible)
+    );
     // Measure the outermost scroll owner only; nested inner content is not a
     // separate workspace region when its parent already owns scrolling.
     const tables = tableRegions.map((el) => {
