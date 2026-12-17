@@ -1,3 +1,4 @@
+import type { EntryRow } from "./partyOpenItemServiceValidateOpenItemTarget";
 /**
  * Phase 3 — source-document matching for ERP customers, ERP suppliers, and
  * Factory suppliers. Matching is metadata: it NEVER posts journals, nets FX
@@ -43,22 +44,7 @@ export async function loadPartyOpenItemsTx(tx: DbTransaction, target: PartyOpenI
   await assertTransactionCompanyScope(tx, target.companyId);
   const party = await ensurePartyExistsTx(tx, target);
   const [entries, allocations] = await Promise.all([loadEntriesTx(tx, target), loadAllocationsTx(tx, target)]);
-  const allocated = new Map<number, Decimal>();
-  const links = new Map<number, Array<{ matchId: number; otherEntryId: number; amount: string }>>();
-  for (const m of allocations) {
-    const amount = money(m.amount);
-    for (const [id, other] of [
-      [m.charge_entry_id, m.settlement_entry_id],
-      [m.settlement_entry_id, m.charge_entry_id],
-    ]) {
-      const entryId = Number(id);
-      allocated.set(entryId, (allocated.get(entryId) ?? new Decimal(0)).plus(amount));
-      links.set(entryId, [
-        ...(links.get(entryId) ?? []),
-        { matchId: Number(m.id), otherEntryId: Number(other), amount: fmt(amount) },
-      ]);
-    }
-  }
+  const { allocated, links } = indexOpenItemAllocations(allocations);
   // Factory customer charge vouchers tied to unfinalized orders are held out
   // of operational customer balances: never offer them for invoice matching.
   const held =
@@ -80,27 +66,8 @@ export async function loadPartyOpenItemsTx(tx: DbTransaction, target: PartyOpenI
     const matched = allocated.get(Number(entry.entry_id)) ?? new Decimal(0);
     const outstanding = Decimal.max(new Decimal(0), original.minus(matched));
     const side = isCharge ? "charge" : "settlement";
-    const days = Number(party.payment_terms_days);
-    const invoiceLike = /^(sales?|invoice)$/i.test(String(entry.voucher_type).trim());
-    const dueDate =
-      isCharge &&
-      target.domain === "customer" &&
-      invoiceLike &&
-      party.payment_terms_days !== null &&
-      Number.isInteger(days) &&
-      days >= 0 &&
-      days <= 3650
-        ? new Date(Date.parse(String(entry.booked_on).slice(0, 10) + "T00:00:00Z") + days * 86400000)
-            .toISOString()
-            .slice(0, 10)
-        : null;
-    const overdueDays =
-      dueDate && outstanding.gt(0) && dueDate < asOfBusinessDate
-        ? Math.max(
-            0,
-            Math.round((Date.parse(asOfBusinessDate + "T00:00:00Z") - Date.parse(dueDate + "T00:00:00Z")) / 86400000)
-          )
-        : null;
+    const dueDate = invoiceDueDate(party, entry, isCharge, target);
+    const overdueDays = calculateOverdueDays(dueDate, outstanding, asOfBusinessDate);
     items.push({
       entryId: Number(entry.entry_id),
       voucherId: Number(entry.voucher_id),
@@ -130,8 +97,7 @@ export async function loadPartyOpenItemsTx(tx: DbTransaction, target: PartyOpenI
       unapplied: "0.000000",
       outstanding: "0.000000",
     };
-    c[isCharge ? "charges" : "settlements"] = fmt(money(c[isCharge ? "charges" : "settlements"]).plus(original));
-    c[isCharge ? "outstanding" : "unapplied"] = fmt(money(c[isCharge ? "outstanding" : "unapplied"]).plus(outstanding));
+    accumulateCurrencyTotals(c, isCharge, original, outstanding);
     currencies[value.currency] = c;
   }
   return {
@@ -257,4 +223,68 @@ export async function applyPartyOpenItemMatchTx(tx: DbTransaction, input: ApplyO
     tx
   );
   return { id: Number(inserted.id), replayed: false };
+}
+
+function accumulateCurrencyTotals(
+  c: { charges: string; settlements: string; unapplied: string; outstanding: string },
+  isCharge: boolean,
+  original: Decimal,
+  outstanding: Decimal
+) {
+  c[isCharge ? "charges" : "settlements"] = fmt(money(c[isCharge ? "charges" : "settlements"]).plus(original));
+  c[isCharge ? "outstanding" : "unapplied"] = fmt(money(c[isCharge ? "outstanding" : "unapplied"]).plus(outstanding));
+}
+
+function calculateOverdueDays(dueDate: string | null, outstanding: Decimal, asOfBusinessDate: string) {
+  const overdueDays =
+    dueDate && outstanding.gt(0) && dueDate < asOfBusinessDate
+      ? Math.max(
+          0,
+          Math.round((Date.parse(asOfBusinessDate + "T00:00:00Z") - Date.parse(dueDate + "T00:00:00Z")) / 86400000)
+        )
+      : null;
+  return overdueDays;
+}
+
+function invoiceDueDate(
+  party: { opening_balance: string | null; opening_balance_side: string | null; payment_terms_days: number | null },
+  entry: EntryRow,
+  isCharge: boolean,
+  target: PartyOpenItemTarget
+) {
+  const days = Number(party.payment_terms_days);
+  const invoiceLike = /^(sales?|invoice)$/i.test(String(entry.voucher_type).trim());
+  const dueDate =
+    isCharge &&
+    target.domain === "customer" &&
+    invoiceLike &&
+    party.payment_terms_days !== null &&
+    Number.isInteger(days) &&
+    days >= 0 &&
+    days <= 3650
+      ? new Date(Date.parse(String(entry.booked_on).slice(0, 10) + "T00:00:00Z") + days * 86400000)
+          .toISOString()
+          .slice(0, 10)
+      : null;
+  return dueDate;
+}
+
+function indexOpenItemAllocations(allocations: Awaited<ReturnType<typeof loadAllocationsTx>>) {
+  const allocated = new Map<number, Decimal>();
+  const links = new Map<number, Array<{ matchId: number; otherEntryId: number; amount: string }>>();
+  for (const m of allocations) {
+    const amount = money(m.amount);
+    for (const [id, other] of [
+      [m.charge_entry_id, m.settlement_entry_id],
+      [m.settlement_entry_id, m.charge_entry_id],
+    ]) {
+      const entryId = Number(id);
+      allocated.set(entryId, (allocated.get(entryId) ?? new Decimal(0)).plus(amount));
+      links.set(entryId, [
+        ...(links.get(entryId) ?? []),
+        { matchId: Number(m.id), otherEntryId: Number(other), amount: fmt(amount) },
+      ]);
+    }
+  }
+  return { allocated, links };
 }

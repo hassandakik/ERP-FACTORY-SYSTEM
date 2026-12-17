@@ -1,3 +1,4 @@
+import type { Offer } from "./productionBonusCheckoutRoutesCreditedCategories";
 // Extracted from ./productionBonusCheckoutRoutes.ts
 import type { Express, Request, Response } from "express";
 import { bonusServerText } from "../../../i18n/productionBonusCheckoutMessages";
@@ -133,11 +134,7 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
                 FOR UPDATE OF rv
               `)
               )[0];
-              if (!original) fail(409, "Previously approved bonus was paid or changed; refresh");
-              const oldAmount = usd(String(original.amount));
-              const oldLines = Array.isArray(original.breakdown) ? original.breakdown : null;
-              const newLines = JSON.stringify(quote.lines);
-              const oldLinesJson = oldLines === null ? null : JSON.stringify(oldLines);
+              const { oldAmount, newLines, oldLinesJson } = prepareBonusComparison(original, quote);
               const repricedRate =
                 quote.extra > 0
                   ? new Decimal(quote.amount).div(quote.extra).toDecimalPlaces(4, Decimal.ROUND_HALF_UP).toFixed(4)
@@ -200,4 +197,13 @@ export function registerProductionBonusCheckoutPayRoute(app: Express) {
       }
     }
   );
+}
+
+function prepareBonusComparison(original: Record<string, unknown> | undefined, quote: Offer) {
+  if (!original) fail(409, "Previously approved bonus was paid or changed; refresh");
+  const oldAmount = usd(String(original.amount));
+  const oldLines = Array.isArray(original.breakdown) ? original.breakdown : null;
+  const newLines = JSON.stringify(quote.lines);
+  const oldLinesJson = oldLines === null ? null : JSON.stringify(oldLines);
+  return { oldAmount, newLines, oldLinesJson };
 }
