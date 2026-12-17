@@ -159,7 +159,7 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
     return { candidateCount: 0, calculatedCompanyCount: 0, failedCompanyIds: [], candidates };
   }
 
-  const { calculateMonthEndPayrollCandidates } = await import("../payroll/monthlySalaryCalculation");
+  const { calculateMonthEndPayrollCandidates } = await import("../payroll/monthlySalaryCalculationService");
   const result = await calculateMonthEndPayrollCandidates(
     candidates.map(({ companyId, payrollMonth }) => ({ companyId, payrollMonth }))
   );
