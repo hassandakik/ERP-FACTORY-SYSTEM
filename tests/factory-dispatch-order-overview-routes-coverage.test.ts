@@ -98,12 +98,23 @@ describe("dispatch order overview routes: posted trip", () => {
 
       const { wb, disposition } = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx`);
       expect(disposition).toMatch(/Factory_Trip_Invoice/);
-      const ws = defined(wb.getWorksheet("Trip Invoice"), "Trip Invoice worksheet");
-      expect(ws.getCell("A1").value).toBe(w.tag);
-      expect(ws.getCell("B6").value).toBe(orderId);
+      expect(disposition).toMatch(/with_costs/);
+      const ws = defined(wb.getWorksheet("Commercial Invoice"), "Commercial Invoice worksheet");
+      expect(ws.getCell("A2").value).toBe(w.tag);
+      expect(ws.getCell("H9").value).toBe("Loading Order");
+      expect(ws.getCell("I9").value).toBe(String(orderId));
       const flat = ws.getSheetValues().flat().map(String);
-      expect(flat).toContain("GOODS SUBTOTAL");
-      expect(flat).toContain("TOTAL CUSTOMER RECEIVABLE (USD)");
+      expect(flat).toContain("Price/Bale");
+      expect(flat).toContain("Goods Subtotal");
+      expect(flat).toContain("Grand Total / Customer Receivable (USD)");
+
+      const withoutCosts = await sheet(w, `${overview(orderId)}/trips/${dispatchId}/invoice.xlsx?includeCosts=false`);
+      expect(withoutCosts.disposition).toMatch(/without_costs/);
+      const plain = defined(withoutCosts.wb.getWorksheet("Commercial Invoice"), "Commercial Invoice worksheet");
+      const plainFlat = plain.getSheetValues().flat().map(String);
+      expect(plainFlat).toContain("TOTALS");
+      expect(plainFlat).not.toContain("Price/Bale");
+      expect(plainFlat).not.toContain("Goods Subtotal");
 
       const history = await w.agent.get(
         `${overview(orderId)}/history?source=physical&limit=5&dispatchId=${dispatchId}`
