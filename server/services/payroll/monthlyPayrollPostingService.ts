@@ -88,6 +88,7 @@ export async function postCompanyMonthlyPayroll(
                   payrollMonth,
                   status: "held",
                   employeeCount: rows.length,
+                  skippedEmployeeCount: calculation.skippedEmployees,
                   totalSalary,
                   heldReasons: heldReasonCounts(calculation),
                 } satisfies MonthlyPayrollPostingResult;
@@ -195,6 +196,7 @@ export async function postCompanyMonthlyPayroll(
                 status: posted.replayed ? "already-posted" : "posted",
                 voucherId: posted.voucher.id,
                 employeeCount: rows.length,
+                skippedEmployeeCount: calculation.skippedEmployees,
                 totalSalary,
               } satisfies MonthlyPayrollPostingResult;
             })
