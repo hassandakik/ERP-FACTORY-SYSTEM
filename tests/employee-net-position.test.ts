@@ -150,7 +150,6 @@ type NetPositionBody = {
 type ResponseHarness = {
   statusCode: number;
   body?: NetPositionBody;
-  headers: Record<string, string>;
   status: (code: number) => ResponseHarness;
   json: (body: unknown) => ResponseHarness;
   setHeader: (name: string, value: number | string | readonly string[]) => ResponseHarness;
@@ -174,11 +173,7 @@ function resHarness() {
   const res: ResponseHarness = {
     statusCode: 200,
     body: undefined,
-    headers: {},
-    setHeader: vi.fn((name: string, value: number | string | readonly string[]) => {
-      res.headers[name.toLowerCase()] = String(value);
-      return res;
-    }),
+    setHeader: vi.fn(() => res),
     status: vi.fn((code: number) => {
       res.statusCode = code;
       return res;
@@ -309,7 +304,7 @@ describe("Phase 33D employee/factory net position", () => {
 
     expect(res.statusCode).toBe(200);
     // A current balance sheet is never served from a cache.
-    expect(res.headers["cache-control"]).toBe("private, no-store");
+    expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "private, no-store");
     expect(res.body).toMatchObject({
       asOf: "2026-09-17",
       forUsTotal: 0,
