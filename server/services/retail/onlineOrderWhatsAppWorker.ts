@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { buildOrderPhotoSheet } from "./onlineOrderPhotoSheet";
 import {
   configuredDestinations,
   sendOrderNotification,
@@ -64,6 +65,7 @@ export async function runOrderNotificationTick(
   dependencies: {
     settings: () => Promise<WaSettings | null>;
     send: typeof sendOrderNotification;
+    photo?: typeof buildOrderPhotoSheet;
   } = { settings: getWaSettings, send: sendOrderNotification }
 ) {
   const destinations = configuredDestinations(env);
@@ -77,8 +79,9 @@ export async function runOrderNotificationTick(
     // Bounded work per tick, no external call while a database transaction is held.
     const row = await claim(pool, company, destination);
     if (!row) continue;
+    const photo = await (dependencies.photo ?? buildOrderPhotoSheet)(pool, company, row.order_id).catch(() => null);
     const result = await dependencies
-      .send(settings, destination, row.message)
+      .send(settings, destination, row.message, undefined, photo)
       .catch((): DeliveryResult => ({ state: "uncertain", code: "worker_send_unknown" }));
     await recordOutcome(pool, row, result);
     count++;
