@@ -99,7 +99,8 @@ async function previewMarker(): Promise<PreviewMarker | null> {
       !Array.isArray(value.companyCodes) ||
       value.companyCodes.length !== 2 ||
       value.companyCodes.some((code) => typeof code !== "string" || !/^[A-Z0-9_-]+$/.test(code))
-    ) return null;
+    )
+      return null;
     return value as PreviewMarker;
   } catch {
     return null;
@@ -116,7 +117,15 @@ function installSelections(actor: BrowserActor, marker: PreviewMarker) {
     { enabled: true, startDate: date, endDate: date, sort: "desc", hideHistoricalOtw: false, pageSize: 100 },
     { enabled: true, locationId: marker.locationId, pageSize: 100 },
     { enabled: true, search: "", active: "all", pageSize: 100 },
-    { enabled: true, startDate: monthStart, endDate: date, locationIds: [marker.locationId], stockGroupIds: [], search: "", pageSize: 100 },
+    {
+      enabled: true,
+      startDate: monthStart,
+      endDate: date,
+      locationIds: [marker.locationId],
+      stockGroupIds: [],
+      search: "",
+      pageSize: 100,
+    },
     {
       containers: true,
       accounts: true,
@@ -127,12 +136,34 @@ function installSelections(actor: BrowserActor, marker: PreviewMarker) {
       netPositionToDate: date,
       netProfitStartDate: monthStart,
       netProfitEndDate: date,
-      supplierProfit: { supplierId: marker.supplierId, groupId: null, startDate: monthStart, endDate: date, grouping: "daily" },
+      supplierProfit: {
+        supplierId: marker.supplierId,
+        groupId: null,
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+      },
       salesComparison: { companyCodes: marker.companyCodes, startDate: monthStart, endDate: date },
-      salesSummary: { startDate: monthStart, endDate: date, grouping: "daily", mergeView: false, profitFilter: "all", search: "", locationIds: [marker.locationId], stockGroupIds: [] },
+      salesSummary: {
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+        mergeView: false,
+        profitFilter: "all",
+        search: "",
+        locationIds: [marker.locationId],
+        stockGroupIds: [],
+      },
       openingStockLocationIds: [marker.locationId],
       transferHistory: { startDate: monthStart, endDate: date },
-      stockInSales: { startDate: monthStart, endDate: date, grouping: "daily", locationIds: [marker.locationId], stockGroupIds: [], search: "" },
+      stockInSales: {
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+        locationIds: [marker.locationId],
+        stockGroupIds: [],
+        search: "",
+      },
       itemMarket: { startDate: monthStart, endDate: date, stockGroupNames: [], search: "" },
       stockQueryPage: { page: 1, pageSize: 100, search: "" },
       offloadSearch: "synthetic",
@@ -154,7 +185,7 @@ async function prepare(actor: BrowserActor, companyType: CompanyType): Promise<b
     localStorage.getItem(readyKey) &&
     prior?.status === "ready" &&
     prior.expiresAt > Date.now() &&
-    await unlockVerifiedOfflineReadVault(passphrase)
+    (await unlockVerifiedOfflineReadVault(passphrase))
   ) {
     window.dispatchEvent(new CustomEvent("erp:synthetic-preview-ready", { detail: { companyId: actor.companyId } }));
     return true;

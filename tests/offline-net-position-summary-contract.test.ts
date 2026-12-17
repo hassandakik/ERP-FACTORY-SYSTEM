@@ -21,20 +21,48 @@ describe("offline Net Position summary contract", () => {
   });
 
   it("accepts only one exact USD as-of query", () => {
-    expect(parseOfflineNetPositionSummaryQuery({ currency: "USD", toDate: "2026-12-11" })).toEqual({ currency: "USD", toDate: "2026-12-11" });
-    for (const query of [{}, { currency: "ZMW" }, { currency: "USD", toDate: "2026-02-30" }, { currency: "USD", fromDate: "2026-01-01" }])
+    expect(parseOfflineNetPositionSummaryQuery({ currency: "USD", toDate: "2026-12-11" })).toEqual({
+      currency: "USD",
+      toDate: "2026-12-11",
+    });
+    for (const query of [
+      {},
+      { currency: "ZMW" },
+      { currency: "USD", toDate: "2026-02-30" },
+      { currency: "USD", fromDate: "2026-01-01" },
+    ])
       expect(parseOfflineNetPositionSummaryQuery(query)).toBeNull();
   });
 
   it("projects canonical totals and rejects an older persisted basis", () => {
     const projected = projectOfflineNetPositionSummary(
-      { forUsTotal: 1500, onUsTotal: 400, netPosition: 1100, netPositionLabel: "Net Assets", forUs: [{ secret: true }] },
+      {
+        forUsTotal: 1500,
+        onUsTotal: 400,
+        netPosition: 1100,
+        netPositionLabel: "Net Assets",
+        forUs: [{ secret: true }],
+      },
       { companyId: 7, asOf: "2026-12-11" },
       "2026-12-11T09:00:00.000Z"
     );
     expect(projected).toMatchObject({ basisVersion: OFFLINE_NET_POSITION_BASIS, companyId: 7, netPosition: 1100 });
-    expect(JSON.parse(sanitizeOfflineSnapshotBody("/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11", JSON.stringify(projected), 7))).not.toHaveProperty("forUs");
+    expect(
+      JSON.parse(
+        sanitizeOfflineSnapshotBody(
+          "/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11",
+          JSON.stringify(projected),
+          7
+        )
+      )
+    ).not.toHaveProperty("forUs");
     for (const basisVersion of ["net-position-canonical-v2-3858", "legacy"])
-      expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/net-position-summary?currency=USD", JSON.stringify({ ...projected, basisVersion }), 7)).toThrow("OFFLINE_NET_POSITION_STALE_BASIS");
+      expect(() =>
+        sanitizeOfflineSnapshotBody(
+          "/api/offline-reports/net-position-summary?currency=USD",
+          JSON.stringify({ ...projected, basisVersion }),
+          7
+        )
+      ).toThrow("OFFLINE_NET_POSITION_STALE_BASIS");
   });
 });

@@ -1,6 +1,11 @@
 import { captureCompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
+import {
+  pageReadContext,
+  readPageResponse,
+  savePageResponsesAtomically,
+  type AtomicPageResponse,
+} from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
@@ -15,7 +20,10 @@ type DaybookPage = {
   items: unknown[];
 };
 
-function normalUrl(selection: NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["daybook"], page: number) {
+function normalUrl(
+  selection: NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["daybook"],
+  page: number
+) {
   const query = new URLSearchParams({
     profile: "page",
     page: String(page),
@@ -80,14 +88,17 @@ export async function prepareSelectedDaybookPages(actor: OfflineReadActor, signa
     const url = normalUrl(selection, page.page);
     const context = pageReadContext(url, { signal }, company, "/daybook");
     if (!context) throw offlineError("OFFLINE_DAYBOOK_SCOPE_INVALID");
-    publication.push({ context, response: new Response(JSON.stringify(page), {
+    publication.push({
+      context,
+      response: new Response(JSON.stringify(page), {
         status: 200,
         headers: {
           "Content-Type": "application/json",
           "X-ERP-Offline-Read-Scope": `${actor.companyId}:${encodeURIComponent(actor.userId)}`,
           "X-ERP-Offline-Dataset-Revision": page.revision,
         },
-      }) });
+      }),
+    });
   }
   if (!(await savePageResponsesAtomically(publication))) throw offlineError("OFFLINE_DAYBOOK_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };

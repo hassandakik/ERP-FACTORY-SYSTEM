@@ -72,7 +72,7 @@ function renderPanel() {
     <>
       <ConfirmHost />
       <OfflineModePanel />
-    </>,
+    </>
   );
 }
 
@@ -144,9 +144,10 @@ describe("Offline mode panel", () => {
     await confirmDialog();
     // Saved and failed records can both be discarded; act on the conflict.
     const conflict = defined(
-      screen.getAllByTestId("offline-mode-record").find((row) => row.textContent?.includes("aaaaaaaa")
-        && row.textContent.includes("less stock")),
-      "conflict record",
+      screen
+        .getAllByTestId("offline-mode-record")
+        .find((row) => row.textContent?.includes("aaaaaaaa") && row.textContent.includes("less stock")),
+      "conflict record"
     );
     await act(async () => fireEvent.click(within(conflict).getByTestId("offline-mode-discard")));
     await confirmDialog();

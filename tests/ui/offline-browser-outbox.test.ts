@@ -37,7 +37,9 @@ vi.mock("../../client/src/lib/db", () => {
       equals: ([companyId, userId]: [number, string]) => ({
         toArray: async () =>
           [...map.values()]
-            .filter((row) => "companyId" in row && row.companyId === companyId && "userId" in row && row.userId === userId)
+            .filter(
+              (row) => "companyId" in row && row.companyId === companyId && "userId" in row && row.userId === userId
+            )
             .map((row) => ({ ...row })),
       }),
     }),
@@ -103,9 +105,16 @@ function receipt(op: BrowserOperationRecord, extra: Record<string, unknown> = {}
   return {
     status: 200,
     body: {
-      operationId: op.id, kind: op.kind, userId: op.userId, companyId: op.companyId,
-      deviceId: op.deviceId, localRef: op.localRef, outcome: "cloud-applied", cloudRef: 91,
-      businessDate: "2026-12-10", ...extra,
+      operationId: op.id,
+      kind: op.kind,
+      userId: op.userId,
+      companyId: op.companyId,
+      deviceId: op.deviceId,
+      localRef: op.localRef,
+      outcome: "cloud-applied",
+      cloudRef: 91,
+      businessDate: "2026-12-10",
+      ...extra,
     },
   };
 }
@@ -282,9 +291,7 @@ describe("Browser offline delivery", () => {
 
     const other = (await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", { ...adjust, quantity: "2" })).record;
     await box.updateBrowserOperation(actor, other.id, { state: "rejected", attempts: 1 });
-    const discard = cloud([
-      receipt(other, { outcome: "rejected-conflict", cloudRef: null, businessDate: null }),
-    ]);
+    const discard = cloud([receipt(other, { outcome: "rejected-conflict", cloudRef: null, businessDate: null })]);
     expect(await engine.discardBrowserOperation(actor, other.id, discard.transport)).toBe("discarded");
     expect((await box.getBrowserOperation(actor, other.id))?.state).toBe("discarded");
     expect(discard.headers[0].get("X-Idempotency-Key")).toBe(other.id);
@@ -317,24 +324,36 @@ describe("Browser offline delivery", () => {
   });
 
   it.each([
-    { companyId: 8 }, { userId: "u-2" }, { deviceId: "another-device" }, { localRef: 2 },
-    { cloudRef: 0 }, { cloudRef: "91" }, { cloudRef: null }, { outcome: "rejected-conflict" },
-    { businessDate: undefined }, { businessDate: null }, { businessDate: "2026-02-30" },
-    { businessDate: "2026-12-10T00:00:00Z" }, { outcome: "rejected-conflict", cloudRef: null },
+    { companyId: 8 },
+    { userId: "u-2" },
+    { deviceId: "another-device" },
+    { localRef: 2 },
+    { cloudRef: 0 },
+    { cloudRef: "91" },
+    { cloudRef: null },
+    { outcome: "rejected-conflict" },
+    { businessDate: undefined },
+    { businessDate: null },
+    { businessDate: "2026-02-30" },
+    { businessDate: "2026-12-10T00:00:00Z" },
+    { outcome: "rejected-conflict", cloudRef: null },
   ])("requires the exact scoped receipt for %o", async (extra) => {
     const box = await outbox();
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);
     const fake = cloud([receipt(record, extra)]);
     await (await sync()).syncBrowserOperations(fake.transport);
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({
-      state: "needs_review", lastError: "OFFLINE_RECEIPT_UNVERIFIED", cloudRef: null,
+      state: "needs_review",
+      lastError: "OFFLINE_RECEIPT_UNVERIFIED",
+      cloudRef: null,
     });
   });
 
   it("holds a stream after a waiting response and after a malformed success", async () => {
     const box = await outbox();
     const first = (await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust, 1)).record;
-    const next = (await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", { ...adjust, quantity: "7" }, 2)).record;
+    const next = (await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", { ...adjust, quantity: "7" }, 2))
+      .record;
     const engine = await sync();
     const waiting = cloud([{ status: 202, body: { code: "PHASE9_STOCK_ITEM_NOT_YET_SYNCED" } }, receipt(next)]);
     await engine.syncBrowserOperations(waiting.transport);
@@ -369,7 +388,10 @@ describe("Browser offline delivery", () => {
     expect(await engine.discardBrowserOperation(actor, record.id, fake.transport)).toBe("needs-review");
     expect((await box.getBrowserOperation(actor, record.id))?.state).toBe("saved");
     await box.updateBrowserOperation(actor, record.id, {
-      state: "conflict", attempts: 1, conflictCode: "PHASE9_STOCK_WOULD_GO_NEGATIVE", conflictOverridable: true,
+      state: "conflict",
+      attempts: 1,
+      conflictCode: "PHASE9_STOCK_WOULD_GO_NEGATIVE",
+      conflictOverridable: true,
     });
     await engine.retryBrowserOperation(actor, record.id);
     await engine.approveBrowserOperation(actor, record.id);
@@ -383,7 +405,9 @@ describe("Browser offline delivery", () => {
     const fake = cloud([{ status: 409, body: { code: "OFFLINE_SCOPE_MISMATCH", overridable: true } }]);
     expect((await (await sync()).syncBrowserOperations(fake.transport)).stopped).toBe("signed-out");
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({
-      state: "pending", conflictCode: null, conflictOverridable: false,
+      state: "pending",
+      conflictCode: null,
+      conflictOverridable: false,
     });
   });
 
@@ -392,7 +416,9 @@ describe("Browser offline delivery", () => {
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);
     const company = await import("../../client/src/lib/companyCacheScope");
     const fake = cloud([receipt(record)]);
-    await (await sync()).syncBrowserOperations(async (url, init) => {
+    await (
+      await sync()
+    ).syncBrowserOperations(async (url, init) => {
       if (url === "/api/csrf-token") {
         company.activateCompanyCacheScope(8);
         company.activateCompanyCacheScope(7);
@@ -427,7 +453,10 @@ describe("Browser offline delivery", () => {
     const box = await outbox();
     const { record } = await box.saveBrowserOperation(actor, "stock.quick-adjust.v1", adjust);
     const held = await box.updateBrowserOperation(actor, record.id, {
-      state: "conflict", attempts: 1, conflictCode: "PHASE9_STOCK_WOULD_GO_NEGATIVE", conflictOverridable: true,
+      state: "conflict",
+      attempts: 1,
+      conflictCode: "PHASE9_STOCK_WOULD_GO_NEGATIVE",
+      conflictOverridable: true,
     });
     const newer = await box.updateBrowserOperation(actor, record.id, { attempts: 2 });
     const engine = await sync();
@@ -452,7 +481,8 @@ describe("Browser offline delivery", () => {
     expect(fake.sent).toHaveLength(1);
     expect(await engine.discardBrowserOperation(actor, record.id, fake.transport)).toBe("needs-review");
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({
-      state: "needs_review", lastError: "OFFLINE_DISCARD_PENDING",
+      state: "needs_review",
+      lastError: "OFFLINE_DISCARD_PENDING",
     });
     expect(await engine.discardBrowserOperation(actor, record.id, fake.transport)).toBe("already-applied");
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({ state: "synced", cloudRef: 91 });
@@ -467,7 +497,8 @@ describe("Browser offline delivery", () => {
     await engine.syncBrowserOperations(fake.transport);
     await engine.retryBrowserOperation(actor, record.id);
     expect(await box.getBrowserOperation(actor, record.id)).toMatchObject({
-      state: "needs_review", lastError: "OFFLINE_UNSENT_LEGACY",
+      state: "needs_review",
+      lastError: "OFFLINE_UNSENT_LEGACY",
     });
     expect(await engine.discardBrowserOperation(actor, record.id, fake.transport)).toBe("discarded");
     expect(fake.sent).toEqual([]);
@@ -524,7 +555,9 @@ describe("Capture when offline", () => {
       "/api/user/companies": [{ ...actor, role: "Admin", companyType: "erp", companyActive: true }],
     };
     const previous = globalThis.fetch;
-    const network = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => Response.json(responses[String(input)]));
+    const network = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(responses[String(input)])
+    );
     globalThis.fetch = network;
     try {
       company.activateCompanyCacheScope(actor.companyId);
@@ -535,22 +568,35 @@ describe("Capture when offline", () => {
       const preparedAt = Date.now();
       const expiresAt = preparedAt + 60_000;
       store.grant = {
-        ...actor, status: "ready", preparedAt, expiresAt, completed: 1, total: 1,
-        protection: encryption.OFFLINE_VAULT_SCHEME, vaultSalt: key.salt,
+        ...actor,
+        status: "ready",
+        preparedAt,
+        expiresAt,
+        completed: 1,
+        total: 1,
+        protection: encryption.OFFLINE_VAULT_SCHEME,
+        vaultSalt: key.salt,
         vaultCheck: await encryption.sealOfflineVaultBody(
-          policy.VAULT_CHECK_VALUE, key, encryption.vaultCheckScope(actor, preparedAt, expiresAt)
+          policy.VAULT_CHECK_VALUE,
+          key,
+          encryption.vaultCheckScope(actor, preparedAt, expiresAt)
         ),
       };
       expect(await cache.unlockVerifiedOfflineReadVault(secret)).toBe(true);
       connectivity.setKnownOffline(true);
       network.mockClear();
-      const captureAdjust = () => capture.captureOfflineWriteForSignedInUser(
-        user, "POST", "/api/inventory/quick-adjust", { ...adjust, targetCompanyId: undefined }
-      );
+      const captureAdjust = () =>
+        capture.captureOfflineWriteForSignedInUser(user, "POST", "/api/inventory/quick-adjust", {
+          ...adjust,
+          targetCompanyId: undefined,
+        });
       await expect(captureAdjust()).rejects.toMatchObject({ name: "OfflineQueued", duplicate: false });
       await expect(captureAdjust()).rejects.toMatchObject({ name: "OfflineQueued", duplicate: true });
       expect(capture.offlineCaptureActor({ id: "other" })).toBeNull();
-      for (const path of ["/api/inventory/quick-adjust?targetCompanyId=8", "https://example.org/api/inventory/quick-adjust"]) {
+      for (const path of [
+        "/api/inventory/quick-adjust?targetCompanyId=8",
+        "https://example.org/api/inventory/quick-adjust",
+      ]) {
         await expect(capture.captureOfflineWrite(actor, "POST", path, adjust)).rejects.toMatchObject({
           name: "OfflineUnavailable",
         });
@@ -559,7 +605,9 @@ describe("Capture when offline", () => {
       try {
         await expect(captureAdjust()).rejects.toThrow("OFFLINE_COLD_START_READ_ONLY");
         expect((await (await sync()).syncBrowserOperations()).stopped).toBe("signed-out");
-      } finally { exit(); }
+      } finally {
+        exit();
+      }
       const check = await transaction.prepareBrowserWrite(actor, "stock.quick-adjust.v1", adjust);
       company.beginCompanyCacheTransition();
       company.activateCompanyCacheScope(9);

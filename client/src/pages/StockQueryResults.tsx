@@ -40,7 +40,13 @@ export function StockQueryResults({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.length === 0 && <TableRow><TableCell colSpan={3} className="py-10 text-center text-muted-foreground">No items match the column filters.</TableCell></TableRow>}
+          {items.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
+                No items match the column filters.
+              </TableCell>
+            </TableRow>
+          )}
           {items.map((item) => (
             <TableRow
               key={item.id}

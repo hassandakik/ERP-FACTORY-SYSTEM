@@ -21,7 +21,17 @@ const source = (overrides: Record<string, unknown> = {}) => ({
       itemCount: 1,
       opening: { quantity: 2 },
       closing: { quantity: 5 },
-      items: [{ id: 41, code: "A", name: "Alpha", uom: "EA", opening: { quantity: 2 }, closing: { quantity: 5 }, openingRate: 999 }],
+      items: [
+        {
+          id: 41,
+          code: "A",
+          name: "Alpha",
+          uom: "EA",
+          opening: { quantity: 2 },
+          closing: { quantity: 5 },
+          openingRate: 999,
+        },
+      ],
     },
     {
       id: 5,
@@ -47,10 +57,12 @@ describe("Opening Stock preparation publication", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("publishes summary and every grouped detail together under one revision", async () => {
-    harness.transport.mockResolvedValue(new Response(JSON.stringify(source()), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(JSON.stringify(source()), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).resolves.toEqual({
       state: "complete",
@@ -78,10 +90,12 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes nothing when group and item counts are inconsistent", async () => {
-    harness.transport.mockResolvedValue(new Response(JSON.stringify(source({ totalItems: 3 })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(JSON.stringify(source({ totalItems: 3 })), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+      })
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
@@ -90,27 +104,38 @@ describe("Opening Stock preparation publication", () => {
   });
 
   it("publishes nothing when group or grand totals do not match the minimized items", async () => {
-    harness.transport.mockResolvedValue(new Response(JSON.stringify(source({
-      grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            grandTotal: { opening: { quantity: 999 }, closing: { quantity: 12 } },
+          })
+        ),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+        }
+      )
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
     );
     expect(harness.publish).not.toHaveBeenCalled();
 
-    harness.transport.mockResolvedValue(new Response(JSON.stringify(source({
-      groups: [
-        { ...source().groups[0], opening: { quantity: 99 } },
-        source().groups[1],
-      ],
-    })), {
-      status: 200,
-      headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
-    }));
+    harness.transport.mockResolvedValue(
+      new Response(
+        JSON.stringify(
+          source({
+            groups: [{ ...source().groups[0], opening: { quantity: 99 } }, source().groups[1]],
+          })
+        ),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:actor-a" },
+        }
+      )
+    );
 
     await expect(prepareSelectedSingleCaptures({ companyId: 7, userId: "actor-a" })).rejects.toThrow(
       "OFFLINE_OPENING_STOCK_CAPTURE_INVALID"
