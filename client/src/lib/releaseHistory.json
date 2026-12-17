@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.15.3",
+    "date": "2026-12-17",
+    "changes": ["Register EUR wallet funding in the route access manifest and accept pasted amounts with thousands separators."]
+  },
+  {
     "version": "3.15.2",
     "date": "2026-12-17",
     "changes": ["Allow exact posted USD payments to reconcile against fractional-cent historical FX book differences."]
