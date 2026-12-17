@@ -138,6 +138,17 @@ describe("attendance-free monthly salary calculation", () => {
     expect(result.held[0]?.reason).toBe("MULTIPLE_ACTIVE_EMPLOYEE_GROUPS");
   });
 
+  it("excludes Factory Worker records from ERP Employee payroll", () => {
+    const result = calculateMonthlySalaryRows({
+      companyId: 7,
+      payrollMonth: "2026-12",
+      employees: [employee({ id: 1, employeeType: "Worker" })],
+    });
+
+    expect(result.rows).toHaveLength(0);
+    expect(result.totalEmployees).toBe(0);
+  });
+
   it("excludes inactive, deleted and foreign-company employees", () => {
     const result = calculateMonthlySalaryRows({
       companyId: 7,
