@@ -40,7 +40,6 @@ function localDateTime(now: Date, configuredTimezone: string | null | undefined)
       minute: "2-digit",
       hourCycle: "h23",
     });
-    formatter.format(now);
   } catch {
     timezone = "UTC";
     timezoneFallback = true;
