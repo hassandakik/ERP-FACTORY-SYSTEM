@@ -1,3 +1,4 @@
+import type { PrepProgress } from "../lib/offlinePrepBuildPacksHelpers";
 // Extracted from ./OfflinePrepPanel.tsx to keep that module under the source-size cap.
 import { AlertCircle, CheckCircle2, ChevronDown, Clock, Download, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -174,26 +175,7 @@ export function OfflinePrepPanelContent() {
           </div>
 
           {/* Final status banner */}
-          {(progress.phase === "done" || progress.phase === "error") && (
-            <div
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
-                progress.phase === "done" && progress.failedDatasets === 0
-                  ? "bg-success-soft border border-success-soft-border text-success-soft-foreground"
-                  : "bg-warning-soft border border-warning-soft-border text-warning-soft-foreground"
-              }`}
-            >
-              {progress.phase === "done" && progress.failedDatasets === 0 ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-              ) : (
-                <AlertCircle className="h-4 w-4 shrink-0" />
-              )}
-              <span>
-                {progress.phase === "done" && progress.failedDatasets === 0
-                  ? t("offlineReads.preparedDetail")
-                  : t("offlineReads.incompleteDetail")}
-              </span>
-            </div>
-          )}
+          {(progress.phase === "done" || progress.phase === "error") && renderPreparationOutcome(progress, t)}
 
           {/* Dataset detail list */}
           {progress.results.length > 0 && (
@@ -252,6 +234,29 @@ export function OfflinePrepPanelContent() {
           </div>
         </CollapsibleContent>
       </Collapsible>
+    </div>
+  );
+}
+
+function renderPreparationOutcome(progress: PrepProgress, t: ReturnType<typeof useOfflinePrepPanelState>["t"]) {
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
+        progress.phase === "done" && progress.failedDatasets === 0
+          ? "bg-success-soft border border-success-soft-border text-success-soft-foreground"
+          : "bg-warning-soft border border-warning-soft-border text-warning-soft-foreground"
+      }`}
+    >
+      {progress.phase === "done" && progress.failedDatasets === 0 ? (
+        <CheckCircle2 className="h-4 w-4 shrink-0" />
+      ) : (
+        <AlertCircle className="h-4 w-4 shrink-0" />
+      )}
+      <span>
+        {progress.phase === "done" && progress.failedDatasets === 0
+          ? t("offlineReads.preparedDetail")
+          : t("offlineReads.incompleteDetail")}
+      </span>
     </div>
   );
 }

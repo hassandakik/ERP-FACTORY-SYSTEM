@@ -93,22 +93,7 @@ export default function BalanceRepair() {
       </Card>
 
       {/* Applied summary */}
-      {phase === "applied" && applied && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
-              Repair Applied
-            </CardTitle>
-            <CardDescription>
-              {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
-              {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
-              {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
-              {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
+      {renderRepairSummary(phase, applied)}
 
       {/* All clear */}
       {phase === "scanned" && scan && total === 0 && (
@@ -173,9 +158,7 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 2: Missing voucher entries */}
-      {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && (
-        <BalanceRepairMissingEntriesCard scan={scan} />
-      )}
+      {renderMissingVoucherEntries(phase, scan)}
 
       {/* Section 3: Orphaned transfer sides */}
       {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && (
@@ -224,9 +207,54 @@ export default function BalanceRepair() {
       )}
 
       {/* Section 4: Deposit flag mismatches */}
-      {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && (
-        <BalanceRepairDepositMismatchesCard scan={scan} />
-      )}
+      {renderDepositMismatches(phase, scan)}
     </div>
+  );
+}
+
+function renderDepositMismatches(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  scan: ReturnType<typeof useBalanceRepairState>["scan"]
+) {
+  return (
+    phase === "scanned" &&
+    scan &&
+    scan.depositFlagMismatches.length > 0 && <BalanceRepairDepositMismatchesCard scan={scan} />
+  );
+}
+
+function renderMissingVoucherEntries(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  scan: ReturnType<typeof useBalanceRepairState>["scan"]
+) {
+  return (
+    phase === "scanned" &&
+    scan &&
+    scan.voucherEntryMissing.length > 0 && <BalanceRepairMissingEntriesCard scan={scan} />
+  );
+}
+
+function renderRepairSummary(
+  phase: ReturnType<typeof useBalanceRepairState>["phase"],
+  applied: ReturnType<typeof useBalanceRepairState>["applied"]
+) {
+  return (
+    phase === "applied" &&
+    applied && (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
+            Repair Applied
+          </CardTitle>
+          <CardDescription>
+            {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
+            {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
+            {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
+            {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    )
   );
 }

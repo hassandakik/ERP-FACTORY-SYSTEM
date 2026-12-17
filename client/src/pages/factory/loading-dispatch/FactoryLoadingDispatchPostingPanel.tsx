@@ -28,9 +28,7 @@ import { formatNumber } from "@/lib/format/numbers";
 
 const dollars = (n: string | undefined) => {
   const value = Number(n ?? "");
-  return Number.isFinite(value)
-    ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : "—";
+  return Number.isFinite(value) ? formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 };
 export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId, companyId, status, role }: Props) {
   const dispatchPosting = useFactoryLoadingDispatchPosting(orderId, dispatchId, companyId, role, status);
@@ -57,32 +55,16 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
 
   return (
     <>
-      <Card
-        className="border-success-soft-border bg-white dark:bg-card"
-        data-testid="dispatch-trip-financial-posting"
-      >
+      <Card className="border-success-soft-border bg-white dark:bg-card" data-testid="dispatch-trip-financial-posting">
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Trip accounting</h3>
             <Badge variant="outline">{financialStatus}</Badge>
           </div>
           {!enabled && <p className="rounded-lg bg-muted p-3 text-xs">End Dispatch before financial finalization.</p>}
-          {enabled && preview.isError && (
-            <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-              {errorText(preview.error)}
-            </p>
-          )}
-          {enabled && preview.data?.sourceError && (
-            <p className="rounded-lg bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-              {preview.data.sourceError.message}
-            </p>
-          )}
-          {enabled && preview.data?.totals && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
-              <span>Customer receivable</span>
-              <span className="font-mono font-semibold">$ {dollars(preview.data.totals.customerTotal)}</span>
-            </div>
-          )}
+          {renderPreviewError(enabled, preview)}
+          {renderSourceError(enabled, preview)}
+          {renderCustomerTotal(enabled, preview)}
           {canPost && (
             <Button
               type="button"
@@ -243,5 +225,42 @@ export default function FactoryLoadingDispatchPostingPanel({ orderId, dispatchId
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function renderCustomerTotal(
+  enabled: boolean,
+  preview: ReturnType<typeof useFactoryLoadingDispatchPosting>["preview"]
+) {
+  return (
+    enabled &&
+    preview.data?.totals && (
+      <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+        <span>Customer receivable</span>
+        <span className="font-mono font-semibold">$ {dollars(preview.data.totals.customerTotal)}</span>
+      </div>
+    )
+  );
+}
+
+function renderSourceError(enabled: boolean, preview: ReturnType<typeof useFactoryLoadingDispatchPosting>["preview"]) {
+  return (
+    enabled &&
+    preview.data?.sourceError && (
+      <p className="rounded-lg bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+        {preview.data.sourceError.message}
+      </p>
+    )
+  );
+}
+
+function renderPreviewError(enabled: boolean, preview: ReturnType<typeof useFactoryLoadingDispatchPosting>["preview"]) {
+  return (
+    enabled &&
+    preview.isError && (
+      <p className="rounded-lg border border-warning-soft-border bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+        {errorText(preview.error)}
+      </p>
+    )
   );
 }

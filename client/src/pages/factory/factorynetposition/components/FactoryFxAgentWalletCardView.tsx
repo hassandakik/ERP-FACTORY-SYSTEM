@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./FactoryFxAgentWalletCard.tsx to keep that module under the source-size cap.
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,11 +64,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
               Native EUR held by an agent; Net Position values it at the dated Settings rate.
             </CardDescription>
           </div>
-          {scopeAccountId == null && (
-            <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
-              {open ? "Hide" : "Manage"}
-            </Button>
-          )}
+          {renderWalletToggle(scopeAccountId, setOpen, open)}
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -107,30 +104,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 write={write}
               />
             )}
-            {visibleWallets.length > 0 && (
-              <section className="space-y-2">
-                {scopeAccountId == null && <h4 className="text-sm font-semibold">Choose agent</h4>}
-                {scopeAccountId == null && (
-                  <UnifiedAccountPicker
-                    value={String(active?.wallet.id || "")}
-                    onChange={setWalletId}
-                    options={visibleWallets.map((item) => ({
-                      value: String(item.wallet.id),
-                      name: item.wallet.accountName,
-                    }))}
-                    placeholder="Choose agent"
-                    ariaLabel="Choose agent"
-                    className="h-10"
-                  />
-                )}
-                {!!active && (
-                  <p className="text-xs text-muted-foreground">
-                    EUR available: {fmt(active.state.eur)}. Historical USD basis: {fmt(active.state.eurBookUsd)}.
-                    Settings EUR rate: {active.currentRateUsdPerEur || "Not set"}.
-                  </p>
-                )}
-              </section>
-            )}
+            {visibleWallets.length > 0 && renderWalletSelector(scopeAccountId, active, setWalletId, visibleWallets)}
             {!!active && !active.synchronized && (
               <section
                 className="space-y-3 rounded-lg border border-destructive/50 p-3"
@@ -228,13 +202,7 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
                 write={write}
               />
             )}
-            {canEdit && !!active && (
-              <Input
-                placeholder="Optional transaction narration"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            )}
+            {renderWalletNotes(canEdit, active, notes, setNotes)}
             {!canEdit && (
               <p className="text-xs text-muted-foreground">
                 Read-only: historical mode or role without FX settlement permission.
@@ -244,5 +212,65 @@ export function FactoryFxAgentWalletCard(props: { asOf: string; readOnly: boolea
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function renderWalletNotes(
+  canEdit: boolean,
+  active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"],
+  notes: string,
+  setNotes: Dispatch<SetStateAction<string>>
+) {
+  return (
+    canEdit &&
+    !!active && (
+      <Input placeholder="Optional transaction narration" value={notes} onChange={(e) => setNotes(e.target.value)} />
+    )
+  );
+}
+
+function renderWalletSelector(
+  scopeAccountId: number | undefined,
+  active: ReturnType<typeof useFactoryFxAgentWalletCardState>["active"],
+  setWalletId: Dispatch<SetStateAction<string>>,
+  visibleWallets: ReturnType<typeof useFactoryFxAgentWalletCardState>["visibleWallets"]
+) {
+  return (
+    <section className="space-y-2">
+      {scopeAccountId == null && <h4 className="text-sm font-semibold">Choose agent</h4>}
+      {scopeAccountId == null && (
+        <UnifiedAccountPicker
+          value={String(active?.wallet.id || "")}
+          onChange={setWalletId}
+          options={visibleWallets.map((item) => ({
+            value: String(item.wallet.id),
+            name: item.wallet.accountName,
+          }))}
+          placeholder="Choose agent"
+          ariaLabel="Choose agent"
+          className="h-10"
+        />
+      )}
+      {!!active && (
+        <p className="text-xs text-muted-foreground">
+          EUR available: {fmt(active.state.eur)}. Historical USD basis: {fmt(active.state.eurBookUsd)}. Settings EUR
+          rate: {active.currentRateUsdPerEur || "Not set"}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function renderWalletToggle(
+  scopeAccountId: number | undefined,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+  open: boolean
+) {
+  return (
+    scopeAccountId == null && (
+      <Button size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide" : "Manage"}
+      </Button>
+    )
   );
 }
