@@ -62,7 +62,7 @@ describe("exact periodic linked suspension plans", () => {
   it("uses the current image so later consumption is never rolled back", () => {
     const current = { quantity: "2.000", totalValue: "212.07", costMemory: "106.0350000" };
     const [item] = planLinkedPeriodicSuspension({ ...request, rows: [{ ...row, current }] });
-    expect(item.after).toEqual({ quantity: "-2.000", totalValue: "-211.28", costMemory: "105.6400000" });
+    expect(item.after).toEqual({ quantity: "-2.000", totalValue: "-211.28", costMemory: "105.2400000" });
     expect(item.shortageAdded).toBe("2.000");
   });
   it("rejects changed settlement, duplicate rows and unrelated or reversed movements", () => {
@@ -75,12 +75,12 @@ describe("exact periodic linked suspension plans", () => {
       expect(() => planLinkedPeriodicSuspension({ ...request, rows: bad })).toThrow();
     expect(() => planLinkedPeriodicSuspension({ ...request, basis: "git" })).toThrow();
   });
-  it("rejects mismatched stock value sign rather than fabricating an adjustment", () => {
-    expect(() =>
-      planLinkedPeriodicSuspension({
-        ...request,
-        rows: [{ ...row, current: { quantity: "5.000", totalValue: "250.00", costMemory: "50.0000000" } }],
-      })
-    ).toThrow(/quantity and value/);
+  it("allows the exact receipt removal to create a negative quantity or value while restoring cost memory", () => {
+    const [item] = planLinkedPeriodicSuspension({
+      ...request,
+      rows: [{ ...row, current: { quantity: "5.000", totalValue: "250.00", costMemory: "50.0000000" } }],
+    });
+    expect(item.after).toEqual({ quantity: "1.000", totalValue: "-173.35", costMemory: "105.2400000" });
+    expect(item.shortageAdded).toBe("0.000");
   });
 });
