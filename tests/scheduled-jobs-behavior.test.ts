@@ -139,10 +139,12 @@ it("registers each job once, on its schedule", () => {
       "30 3 * * *",
       "0 9 * * *",
       "0 2 * * *",
+      // Month-end payroll discovery and calculation (posting stays behind its own flag).
+      "*/15 * * * *",
     ].sort()
   );
   // The second startScheduler() call registered nothing.
-  expect(registrations).toBe(10);
+  expect(registrations).toBe(11);
 });
 
 it("runs the always-on jobs straight through to their modules", async () => {
