@@ -225,17 +225,7 @@ function offlineDaybookRow(value: unknown): Record<string, unknown> | null {
     return {
       _type: "voucher",
       data: Object.fromEntries(
-        [
-          "id",
-          "voucherNumber",
-          "voucherDate",
-          "voucherType",
-          "description",
-          "optional",
-          "totalAmount",
-          "currency",
-          "locationName",
-        ]
+        ["id", "voucherNumber", "voucherDate", "voucherType", "description", "optional", "totalAmount", "currency", "locationName"]
           .filter((key) => data[key] !== undefined)
           .map((key) => [key, data[key]])
       ),
@@ -292,13 +282,14 @@ export async function runOfflineDaybookPagesQuery(input: DaybookQueryInput) {
   const total = Number(record.total ?? 0);
   if (!Number.isSafeInteger(total) || total < 0 || total > OFFLINE_DAYBOOK_MAX_ROWS)
     return res.status(413).json({ message: "Daybook scope exceeds the offline preparation limit" });
-  const rawItems: unknown[] = Array.isArray(record.items) ? record.items : [];
-  const items = rawItems.map(offlineDaybookRow);
+  const items = (Array.isArray(record.items) ? record.items : []).map(offlineDaybookRow);
   if (items.some((row) => row === null) || items.length !== total)
     return res.status(500).json({ message: "Daybook capture is incomplete" });
   const summary = record.summary ?? null;
   const capturedAt = new Date().toISOString();
-  const revision = createHash("sha256").update(JSON.stringify({ companyId, capturedAt, items, summary })).digest("hex");
+  const revision = createHash("sha256")
+    .update(JSON.stringify({ companyId, capturedAt, items, summary }))
+    .digest("hex");
   const totalPages = Math.ceil(total / pageSize);
   const pages = Array.from({ length: Math.max(1, totalPages) }, (_, index) => ({
     page: index + 1,
