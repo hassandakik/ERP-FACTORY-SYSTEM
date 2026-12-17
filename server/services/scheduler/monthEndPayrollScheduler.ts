@@ -184,7 +184,7 @@ export async function runMonthEndPayrollSchedulerTick(now: Date = new Date()): P
   const invalidTimezoneCompanies = candidates
     .filter((candidate) => candidate.timezoneFallback)
     .map((candidate) => candidate.companyId);
-  const { automaticMonthlyPayrollPostingEnabled } = await import("../payroll/monthlyPayrollPostingService");
+  const { automaticMonthlyPayrollPostingEnabled } = await import("../payroll/monthlyPayrollPostingHelpers");
   const postingEnabled = automaticMonthlyPayrollPostingEnabled(process.env.AUTO_MONTHLY_PAYROLL_POSTING_ENABLED);
   let postingResults: Array<{
     companyId: number;
