@@ -84,6 +84,7 @@ const report = {
   browserEnvironments: [],
   transitions: [],
   seededRouteEvidence: [],
+  factorySeedDiagnostics: [],
   cases: [],
   failures: [],
 };
