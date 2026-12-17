@@ -25,15 +25,23 @@ export function buildBrokerStatementLedger({
   brokerInputs: Extract<BrokerStatementStepResult, { done: false }>;
   brokerId: number;
 }) {
-  const { allContainers, supplierNameOf, allPayments, supplierNameMap, allVoucherPayments, allFx, allOffloadCharges } =
-    brokerInputs;
-
   const ledgerByCurrency: Record<string, LedgerRow[]> = {};
   const addRow = (cc: string, row: LedgerRow) => {
     if (!ledgerByCurrency[cc]) ledgerByCurrency[cc] = [];
     ledgerByCurrency[cc].push(row);
   };
 
+  appendContainers(brokerInputs, brokerId, addRow);
+  appendPayments(brokerInputs, addRow);
+  appendVoucherPayments(brokerInputs, addRow);
+  appendTransfers(brokerInputs, brokerId, addRow);
+  appendOffloadCharges(brokerInputs, addRow);
+  return { ledgerByCurrency, addRow };
+}
+
+type BrokerInputs = Extract<BrokerStatementStepResult, { done: false }>;
+type AddRow = (currency: string, row: LedgerRow) => void;
+function appendContainers({ allContainers, supplierNameOf }: BrokerInputs, brokerId: number, addRow: AddRow) {
   // Container rows
   // Always use totalKg (declared/agreed weight) — weight differences at offload affect inventory
   // only, not what is owed to the supplier. This matches computeBalance and computeStats.
@@ -46,7 +54,6 @@ export function buildBrokerStatementLedger({
     const freight = isSupplierPaidFreight(c) ? toMoney(c.freight) : toMoney(0);
     // Use freightCurrencyCode directly (DB default is "USD", so AUD containers correctly separate USD freight)
     const freightCc = c.freightCurrencyCode || cc;
-    const freightSameCcy = freightCc === cc;
     // Freight is always a separate row — container row shows goods only
     const mainAmt = kg.times(rate);
     const commAmt = toMoney(c.commissionAmount);
@@ -68,21 +75,9 @@ export function buildBrokerStatementLedger({
       isOtw: c.status === "PENDING" || c.status === "IN_TRANSIT",
     });
 
-    // Cross-currency freight: add as an individual ledger row in the freight currency section
-    if (freight.gt(0) && !freightSameCcy) {
+    // Freight is always a separate row in its own currency.
+    if (freight.gt(0)) {
       addRow(freightCc, {
-        date: dateVal,
-        type: "freight",
-        description: `Freight - ${c.containerNumber} (${supplierName})`,
-        ref: c.containerNumber,
-        amount: freight,
-        commissionAmount: null,
-        commissionCurrency: null,
-      });
-    }
-    // Same-currency freight: add a separate freight row in the container's currency section
-    if (freight.gt(0) && freightSameCcy) {
-      addRow(cc, {
         date: dateVal,
         type: "freight",
         description: `Freight - ${c.containerNumber} (${supplierName})`,
@@ -109,7 +104,8 @@ export function buildBrokerStatementLedger({
       });
     }
   }
-
+}
+function appendPayments({ allPayments, supplierNameMap }: BrokerInputs, addRow: AddRow) {
   // Payment rows
   for (const p of allPayments) {
     const supplierName = supplierNameMap[p.supplierId] || "Unknown";
@@ -124,7 +120,8 @@ export function buildBrokerStatementLedger({
       commissionCurrency: null,
     });
   }
-
+}
+function appendVoucherPayments({ allVoucherPayments, supplierNameMap }: BrokerInputs, addRow: AddRow) {
   // Voucher-based payment rows (general accounting payments linked to factory suppliers)
   // Skip optional vouchers — they are informational only and don't affect the balance.
   for (const p of allVoucherPayments) {
@@ -144,7 +141,8 @@ export function buildBrokerStatementLedger({
       commissionCurrency: null,
     });
   }
-
+}
+function appendTransfers({ allFx }: BrokerInputs, brokerId: number, addRow: AddRow) {
   // FX transfer rows — deduplicate by id to avoid counting same transfer twice
   // Key logic: Only affect the broker's USD pool for transfers TO/FROM the broker.
   // For internal pool transfers (linked supplier → linked supplier), only show the
@@ -204,7 +202,8 @@ export function buildBrokerStatementLedger({
       });
     }
   }
-
+}
+function appendOffloadCharges({ allOffloadCharges, supplierNameOf }: BrokerInputs, addRow: AddRow) {
   // Offload additional charge rows
   // NOTE: do NOT filter by filteredContainerIdSet here. These charges are explicitly assigned
   // to a supplier via supplierId (already filtered at query level), so they belong on that
@@ -225,6 +224,4 @@ export function buildBrokerStatementLedger({
       commissionCurrency: null,
     });
   }
-
-  return { ledgerByCurrency, addRow };
 }

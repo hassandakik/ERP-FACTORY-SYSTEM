@@ -1,3 +1,4 @@
+import { identifyFreightEntries } from "./identifyFreightEntries";
 // Extracted from ./containerFreightReadRoutes.ts to keep that module under the source-size cap.
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage, sendHttpError } from "../../lib/httpHandlers";
@@ -17,7 +18,7 @@ import {
 } from "@shared/schema";
 import { and, asc, eq, inArray, like, isNull } from "drizzle-orm";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
-import { calcPoAmountsExact, isCreditOnlyEntry, isDebitOnlyEntry, syncIntercoParentVoucher } from "./containerHelpers";
+import { calcPoAmountsExact, syncIntercoParentVoucher } from "./containerHelpers";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import {
   assertLegacyPurchasingRepairAllowed,
@@ -175,27 +176,11 @@ export function registerPurchaseOrderFreightRoutes(app: Express) {
             .select()
             .from(voucherEntries)
             .where(eq(voucherEntries.voucherId, poVoucherId));
-          let purchasesEntryId: number | null = null;
-          let freightCrEntryId: number | null = null;
-          let mainCrEntryId: number | null = null;
-          const toDeleteIds: number[] = [];
-          const freightCrCandidates: number[] = [];
-          for (const entry of existingEntries) {
-            const acctId = entry.ledgerAccountId as number | null;
-            const isDebit = isDebitOnlyEntry(entry);
-            const isCredit = isCreditOnlyEntry(entry);
-            if (isCredit && acctId === poFreightParentAcctId) {
-              freightCrCandidates.push(entry.id);
-            } else if (isDebit && purchasesEntryId === null) {
-              purchasesEntryId = entry.id;
-            } else if (isCredit && mainCrEntryId === null) {
-              mainCrEntryId = entry.id;
-            } else {
-              toDeleteIds.push(entry.id);
-            }
-          }
-          freightCrEntryId = freightCrCandidates[0] ?? null;
-          toDeleteIds.push(...freightCrCandidates.slice(1));
+
+          const { purchasesEntryId, freightCrEntryId, mainCrEntryId, toDeleteIds } = identifyFreightEntries(
+            existingEntries,
+            freightParentAcctId
+          );
           await db.transaction((tx) =>
             editPostedFactoryVoucherTx(
               tx,

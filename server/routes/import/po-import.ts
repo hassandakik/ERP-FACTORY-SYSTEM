@@ -1,3 +1,4 @@
+import { resolveImportStockItem } from "./poImportStockItem";
 import {
   infrastructurePostingIdentity,
   insertInfrastructureVoucherTx,
@@ -8,7 +9,7 @@ import {
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import type { Express } from "express";
+import type { Express, Response } from "express";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { getClientDate } from "../../lib/dateUtils";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
@@ -31,7 +32,6 @@ import { poImportStep, poImportChargePlan } from "./poImportStep";
 import { poImportPoStep } from "./poImportPoStep";
 import { postPoImportOtwVoucher } from "./postPoImportOtwVoucher";
 import { PropertiesPurchasingRequired } from "../../services/intercompany/propertiesPurchasingPolicy";
-import { getSessionCompanyId } from "../../lib/requestContext";
 
 type PoImportContext = Extract<Awaited<ReturnType<typeof poImportStep>>, { done: false }>;
 
@@ -84,7 +84,6 @@ export function registerPoImportRoutes(app: Express) {
         zambiaNative,
         resolvedFreightParentAccountId,
         factoryTripCheck,
-        freshStockItems,
         charges,
         fileName,
         fileHash,
@@ -173,34 +172,7 @@ export function registerPoImportRoutes(app: Express) {
         );
 
         for (const item of poItems) {
-          // Re-lookup stock item by code/alias or name to get fresh ID (not stale preview data)
-          let stockItemId = item.stockItemId;
-          let stockItem = null;
-
-          // Try code/alias first, then fall back to name
-          if (item.barcode) {
-            stockItem = await storage.getStockItemByCodeOrAlias(item.barcode, getSessionCompanyId(req));
-          }
-          if (!stockItem && item.itemName && !factoryTripCheck.identity) {
-            stockItem = freshStockItems.find((si) => si.name === item.itemName);
-          }
-          const pinnedFactoryItem = factoryTripCheck.identity
-            ? factoryTripCheck.resolvedItems.find((row) => containerPreview.items[row.index]?.barcode === item.barcode)
-            : undefined;
-          if (
-            factoryTripCheck.identity &&
-            (!stockItem || stockItem.deletedAt || stockItem.id !== pinnedFactoryItem?.stockItemId)
-          ) {
-            throw new FactoryTripPoReceiptError(
-              "FD_PO_ARTICLE_CHANGED",
-              "ERP article alias changed during import. Purchase may have partially posted; reconcile the pending receipt instead of retrying."
-            );
-          }
-
-          if (stockItem) {
-            stockItemId = stockItem.id;
-          }
-
+          const stockItemId = await resolveImportStockItem(req, s1, item);
           if (!stockItemId) {
             return res.status(400).json({
               message: `Stock item not found: ${item.barcode || item.itemName}. Please ensure all items exist before importing.`,
@@ -267,20 +239,24 @@ export function registerPoImportRoutes(app: Express) {
         ...factoryDispatchReceiptResponse(factoryTripCheck, factoryTripReceiptId, supplierId),
       });
     } catch (error: unknown) {
-      logger.error("PO Import error:", { error: error });
-      if (error instanceof PropertiesPurchasingRequired) {
-        res.status(409).json({ code: error.code, message: error.message });
-        return;
-      }
-      if (error instanceof FactoryTripPoReceiptError) {
-        res.status(error.status).json({ code: error.code, message: error.message });
-        return;
-      }
-      if (error instanceof ParentCompanyPostingScopeError) {
-        res.status(error.status).json({ code: error.code, message: error.message });
-        return;
-      }
-      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+      sendImportError(error, res);
     }
   });
+}
+
+function sendImportError(error: unknown, res: Response) {
+  logger.error("PO Import error:", { error: error });
+  if (error instanceof PropertiesPurchasingRequired) {
+    res.status(409).json({ code: error.code, message: error.message });
+    return;
+  }
+  if (error instanceof FactoryTripPoReceiptError) {
+    res.status(error.status).json({ code: error.code, message: error.message });
+    return;
+  }
+  if (error instanceof ParentCompanyPostingScopeError) {
+    res.status(error.status).json({ code: error.code, message: error.message });
+    return;
+  }
+  res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }

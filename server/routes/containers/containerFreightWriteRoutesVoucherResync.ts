@@ -125,25 +125,11 @@ export async function resyncPurchaseOrderVoucher({
             const childSettings = await storage.getCompanySettings(existingPO.companyId);
             const parentCreditAcctId = childSettings?.parentCreditAccountId ?? null;
 
-            let parentCreditEntryId: number | null = null;
-            let purchasesAcctId: number | null = null;
-            const toDeleteIds: number[] = [];
-
-            for (const entry of existingEntries) {
-              const acctId = entry.ledgerAccountId as number | null;
-              const isDebit = isDebitOnly(entry);
-              const isCredit = isCreditOnly(entry);
-
-              if (isCredit && acctId === parentCreditAcctId && parentCreditEntryId === null) {
-                parentCreditEntryId = entry.id;
-              } else {
-                toDeleteIds.push(entry.id);
-                if (isDebit && acctId !== newFreightParentAccountId && !purchasesAcctId) {
-                  purchasesAcctId = acctId;
-                }
-              }
-            }
-
+            const { parentCreditEntryId, purchasesAcctId, toDeleteIds } = classifyParentEntries(
+              existingEntries,
+              parentCreditAcctId,
+              newFreightParentAccountId
+            );
             if (toDeleteIds.length > 0) {
               await tx.delete(voucherEntries).where(inArray(voucherEntries.id, toDeleteIds));
             }
@@ -237,36 +223,71 @@ export async function resyncPurchaseOrderVoucher({
             ]);
           }
         } else {
-          // Standard: all entries to newLocalVoucherTotal (no embedded freight)
-          // If switching away from embedded freight, remove freight entries first
-          const freightEntryIds = existingEntries
-            .filter((e) => {
-              const acct = e.ledgerAccountId;
-              return (
-                acct === (existingPO.freightOwnAccountId ?? -1) || acct === (existingPO.freightParentAccountId ?? -1)
-              );
-            })
-            .map((e) => e.id);
-          if (freightEntryIds.length > 0) {
-            await tx.delete(voucherEntries).where(inArray(voucherEntries.id, freightEntryIds));
-          }
-          // Also remove the matching freight DR entries (identified by narration)
-          const remainingEntries = existingEntries.filter((e) => !freightEntryIds.includes(e.id));
-          for (const entry of remainingEntries) {
-            if (toMoney(entry.debitAmount).gt(0)) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(moneyString(newLocalVoucherTotal), 0))
-                .where(eq(voucherEntries.id, entry.id));
-            } else if (toMoney(entry.creditAmount).gt(0)) {
-              await tx
-                .update(voucherEntries)
-                .set(usdLineAmounts(0, moneyString(newLocalVoucherTotal)))
-                .where(eq(voucherEntries.id, entry.id));
-            }
-          }
+          await restoreStandardEntries(tx, existingEntries, existingPO, newLocalVoucherTotal);
         }
       }
     );
+  }
+}
+
+type ExistingEntries = Awaited<ReturnType<typeof updatePurchaseOrderVoucherTotal>>["existingEntries"];
+type FreightUpdate = Extract<ContainerFreightWriteRoutesStepResult, { done: false }>;
+function classifyParentEntries(
+  existingEntries: ExistingEntries,
+  parentCreditAcctId: number | null,
+  newFreightParentAccountId: number
+) {
+  let parentCreditEntryId: number | null = null;
+  let purchasesAcctId: number | null = null;
+  const toDeleteIds: number[] = [];
+
+  for (const entry of existingEntries) {
+    const acctId = entry.ledgerAccountId;
+    const isDebit = isDebitOnly(entry);
+    const isCredit = isCreditOnly(entry);
+
+    if (isCredit && acctId === parentCreditAcctId && parentCreditEntryId === null) {
+      parentCreditEntryId = entry.id;
+    } else {
+      toDeleteIds.push(entry.id);
+      if (isDebit && acctId !== newFreightParentAccountId && !purchasesAcctId) {
+        purchasesAcctId = acctId;
+      }
+    }
+  }
+
+  return { parentCreditEntryId, purchasesAcctId, toDeleteIds };
+}
+async function restoreStandardEntries(
+  tx: DbTransaction,
+  existingEntries: ExistingEntries,
+  existingPO: FreightUpdate["existingPO"],
+  newLocalVoucherTotal: FreightUpdate["newLocalVoucherTotal"]
+) {
+  // Standard: all entries to newLocalVoucherTotal (no embedded freight)
+  // If switching away from embedded freight, remove freight entries first
+  const freightEntryIds = existingEntries
+    .filter((e) => {
+      const acct = e.ledgerAccountId;
+      return acct === (existingPO.freightOwnAccountId ?? -1) || acct === (existingPO.freightParentAccountId ?? -1);
+    })
+    .map((e) => e.id);
+  if (freightEntryIds.length > 0) {
+    await tx.delete(voucherEntries).where(inArray(voucherEntries.id, freightEntryIds));
+  }
+  // Also remove the matching freight DR entries (identified by narration)
+  const remainingEntries = existingEntries.filter((e) => !freightEntryIds.includes(e.id));
+  for (const entry of remainingEntries) {
+    if (toMoney(entry.debitAmount).gt(0)) {
+      await tx
+        .update(voucherEntries)
+        .set(usdLineAmounts(moneyString(newLocalVoucherTotal), 0))
+        .where(eq(voucherEntries.id, entry.id));
+    } else if (toMoney(entry.creditAmount).gt(0)) {
+      await tx
+        .update(voucherEntries)
+        .set(usdLineAmounts(0, moneyString(newLocalVoucherTotal)))
+        .where(eq(voucherEntries.id, entry.id));
+    }
   }
 }

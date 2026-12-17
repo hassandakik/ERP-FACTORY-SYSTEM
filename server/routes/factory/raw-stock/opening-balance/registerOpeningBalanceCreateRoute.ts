@@ -42,16 +42,9 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
           commissionFxRateToUsd: reqCommFxRate,
         } = req.body;
 
-        if (!supplierName || !String(supplierName).trim())
-          return res.status(400).json({ message: "Supplier name is required" });
-        // A non-numeric value used to pass these checks (NaN <= 0 is false) and was stored as NaN.
-        const kgInput = receivedKg ? parseMoneyInput(receivedKg) : null;
-        if (kgInput === null || kgInput.lte(0))
-          return res.status(400).json({ message: "Received KG must be positive" });
-        const rateInput = costPerKg ? parseMoneyInput(costPerKg) : null;
-        if (rateInput === null || rateInput.lt(0))
-          return res.status(400).json({ message: "Cost per KG must be non-negative" });
-
+        const amounts = openingAmounts(supplierName, receivedKg, costPerKg);
+        if ("message" in amounts) return res.status(400).json({ message: amounts.message });
+        const { kgInput, rateInput } = amounts;
         const currencyCode = reqCurrency || "USD";
         const kgVal = kgInput.toNumber();
         const rateVal = rateInput.toNumber();
@@ -284,4 +277,14 @@ export function registerOpeningBalanceCreateRoute(app: Express) {
       }
     }
   );
+}
+
+function openingAmounts(supplierName: unknown, receivedKg: unknown, costPerKg: unknown) {
+  if (!supplierName || !String(supplierName).trim()) return { message: "Supplier name is required" };
+  // A non-numeric value used to pass these checks (NaN <= 0 is false) and was stored as NaN.
+  const kgInput = receivedKg ? parseMoneyInput(receivedKg) : null;
+  if (kgInput === null || kgInput.lte(0)) return { message: "Received KG must be positive" };
+  const rateInput = costPerKg ? parseMoneyInput(costPerKg) : null;
+  if (rateInput === null || rateInput.lt(0)) return { message: "Cost per KG must be non-negative" };
+  return { kgInput, rateInput };
 }

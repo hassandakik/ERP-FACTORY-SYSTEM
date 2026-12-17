@@ -1,3 +1,4 @@
+import { orderDetailFields } from "./orderDetailFields";
 import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../../services/security/factoryReportReadAccess";
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
@@ -20,7 +21,6 @@ import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapaci
 import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "../shared/proformaPlan";
 import { allocateRemainingProformaLines } from "../proformaCapacityEnforcement";
 import { readFinalizedDispatchInvoiceCharges } from "../../../../services/factory/finalizedDispatchInvoiceCharges";
-import { canViewBookingInfo } from "../bookingInfo";
 import { z } from "zod";
 import {
   emptyQuery,
@@ -62,36 +62,7 @@ export function registerOrderDetailRoutes(app: Express) {
       const rawOrderRows = resultRows(rawOrderRes);
       if (!rawOrderRows.length) return res.status(404).json({ message: "Order not found" });
       const r = rawOrderRows[0];
-      const order = {
-        id: r.id,
-        companyId: r.company_id,
-        customerId: r.customer_id,
-        invoiceNumber: r.invoice_number ?? null,
-        orderDate: r.order_date,
-        proformaIdUsed: r.proforma_id_used ?? null,
-        status: String(r.status ?? "DRAFT"),
-        subtotalBales: r.subtotal_bales ?? "0",
-        freightAmount: r.freight_amount ?? "0",
-        otherChargesTotal: r.other_charges_total ?? "0",
-        grandTotal: r.grand_total ?? "0",
-        totalQtyBales: r.total_qty_bales ?? 0,
-        containerNumber: r.container_number ?? null,
-        shippingCompany: r.shipping_company ?? null,
-        containerNotes: r.container_notes ?? null,
-        bookingInfo: canViewBookingInfo(req.session) ? (r.booking_info ?? null) : null,
-        agentName: canViewBookingInfo(req.session) ? (r.agent_name ?? null) : null,
-        destination: r.destination ?? null,
-        verifiedByUserId: r.verified_by_user_id ?? null,
-        verifiedAt: r.verified_at ?? null,
-        loadingStartedAt: r.loading_started_at ?? null,
-        loadingFinalizedAt: r.loading_finalized_at ?? null,
-        locationId: r.location_id ?? null,
-        createdAt: r.created_at as Date | string,
-        updatedAt: r.updated_at ?? r.created_at,
-        customerName: r.customer_name ?? null,
-        customerCode: r.customer_code ?? null,
-        dispatchBatchId: r.dispatch_batch_id ?? null,
-      };
+      const order = orderDetailFields(r, req.session);
       const orderProformaId = order.proformaIdUsed == null ? null : Number(order.proformaIdUsed);
 
       let proformaRemainingLines:

@@ -1,3 +1,4 @@
+import { resolveImportCompany, rejectOccupiedContainer, missingImportFields } from "./poImportPreflight";
 // Extracted from ./po-import.ts: a stage of the purchase-order import handler.
 import { storage } from "../../storage";
 import type { Container } from "@shared/schema";
@@ -7,7 +8,6 @@ import type { Request, Response } from "express";
 import { allocatePoCharges } from "./poChargeAllocation";
 import { poImportStepValidation } from "./poImportStepValidation";
 import { poImportStepAccounts } from "./poImportStepAccounts";
-import { purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { importEnrolledFactoryPurchase } from "./poImportEnrolledPurchase";
 import { defined } from "@shared/defined";
 
@@ -41,22 +41,20 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
   const resolvedFreightPaidBy: string = freightPaidBy || "supplier";
   const resolvedFreightParentAccountId: number | null = freightParentAccountId ? Number(freightParentAccountId) : null;
 
-  if (!fileHash || !containerNumber || !supplierId || !importDate || !preview) {
+  if (missingImportFields(req.body)) {
     return { done: true as const, value: res.status(400).json({ message: "Missing required fields" }) };
   }
 
   const currentCompanyId = companyId;
-  const currentCompanyLink = await storage.getCompanyById(currentCompanyId);
-  const enrollment = await purchasingEnrollment(currentCompanyId);
-  // An enrolled verified Factory purchase posts to its LOCAL supplier, not
-  // the new Properties parent. External containers use the linked importer.
-  const parentCompanyId = enrollment ? null : (currentCompanyLink?.parentCompanyId ?? null);
-  const isSubsidiary = parentCompanyId !== null;
-  const companyType = currentCompanyLink?.companyType ?? null;
-  const isSpCompany = companyType === "supplier_partner";
-  const configuredIntercompanyCreditAccount =
-    !enrollment && !isSpCompany ? await storage.getConfiguredIntercompanyCreditAccount(currentCompanyId) : undefined;
-  const configuredIntercompanyCreditAccountId = configuredIntercompanyCreditAccount?.id ?? null;
+  const {
+    currentCompanyLink,
+    enrollment,
+    parentCompanyId,
+    isSubsidiary,
+    companyType,
+    isSpCompany,
+    configuredIntercompanyCreditAccountId,
+  } = await resolveImportCompany(currentCompanyId);
 
   // Validate parent freight account when freightPaidBy=parent
   if (resolvedFreightPaidBy === "parent" && !resolvedFreightParentAccountId) {
@@ -145,23 +143,8 @@ export async function poImportStep({ req, res }: { req: Request; res: Response }
     : null;
   let container: Container;
   if (existingContainerCheck) {
-    const blockedMessage = {
-      message: `Container "${containerNumber}" already exists in the system. Each container number can only be imported once.`,
-    };
-    if (existingContainerCheck.companyId !== companyId) {
-      return { done: true as const, value: res.status(400).json(blockedMessage) };
-    }
-    if (existingContainerCheck.status !== "OTW") {
-      return { done: true as const, value: res.status(400).json(blockedMessage) };
-    }
-    const [existingPOs, existingCharges, existingSale] = await Promise.all([
-      storage.getPurchaseOrdersByContainer(existingContainerCheck.id),
-      storage.getChargesByContainer(existingContainerCheck.id),
-      storage.getContainerSaleByContainerId(existingContainerCheck.id, existingContainerCheck.companyId),
-    ]);
-    if (existingPOs.length > 0 || existingCharges.length > 0 || existingSale) {
-      return { done: true as const, value: res.status(400).json(blockedMessage) };
-    }
+    const blocked = await rejectOccupiedContainer(existingContainerCheck, companyId, containerNumber, res);
+    if (blocked) return blocked;
     // Merge into the existing placeholder container, preserving its tracking fields
     // (shopName, eta, transporter, etc.) that may have been filled in manually.
     container = await storage.updateContainer(existingContainerCheck.id, {

@@ -7,7 +7,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
@@ -84,63 +84,16 @@ export function registerVoucherUpdateRoutes(app: Express) {
       }
 
       const isPOS = hasRolePermission(req.session.currentRole, "pos.terminal");
-      if (isPOS) {
-        if (existingVoucher.voucherType !== "Stock Transfer") {
-          return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
-        }
-        const updates: VoucherUpdate = {};
-        if (req.body.voucherDate !== undefined) updates.voucherDate = req.body.voucherDate;
-        if (Object.keys(updates).length > 0) {
-          // Wave 12: the POS date edit is audited in its own transaction (it was unaudited).
-          await db.transaction(async (tx) => {
-            // Phase 22 A: a re-date is a financial edit (open period only).
-            const { before } = await assertVoucherEditableTx(tx, id, {
-              companyId: existingVoucher.companyId,
-              newVoucherDate: String(updates.voucherDate ?? ""),
-            });
-            await tx.update(vouchers).set(updates).where(eq(vouchers.id, id));
-            const after = await readVoucherAuditState(tx, id);
-            await writeVoucherAuditTx(tx, {
-              actor: {
-                userId: req.session.userId,
-                username: req.session.username,
-                companyId: existingVoucher.companyId,
-              },
-              action: "update",
-              voucherId: id,
-              before,
-              after,
-              extra: { posDateEdit: { new: true } },
-            });
-          });
-        }
-        return res.json({ id, ...updates });
-      }
 
-      const userRole = req.session.currentRole;
-      if (!userRole) return res.status(403).json({ message: "User role not found" });
-      if (!hasRolePermission(userRole, "company.privileged")) {
-        if (hasRolePermission(userRole, "company.manager")) {
-          const existingDate = new Date(existingVoucher.voucherDate);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          existingDate.setHours(0, 0, 0, 0);
-          if (existingDate.getTime() !== today.getTime()) {
-            return res.status(403).json({ message: "Managers can only edit today's vouchers" });
-          }
-        } else {
-          return res.status(403).json({ message: "Insufficient permissions to edit vouchers" });
-        }
-      }
-
+      if (isPOS) return await editPosDate(req, res, id, existingVoucher);
+      const refusal = checkVoucherEditor(req, res, existingVoucher);
+      if (refusal) return refusal;
       // Phase 19 C (MC-2): the date, lines or posted state of an intercompany
       // transfer leg are not changed here (409): the transfer is deleted (both
       // legs) and recorded again. A description-only edit is allowed.
-      if (
-        (req.body.voucherDate !== undefined && req.body.voucherDate !== existingVoucher.voucherDate) ||
-        Array.isArray(req.body.entries) ||
-        (req.body.optional !== undefined && req.body.optional !== existingVoucher.optional)
-      ) {
+
+      const financialEdit = changesPosting(req, existingVoucher);
+      if (financialEdit) {
         try {
           await assertNotIntercompanyTransferLeg(id);
         } catch (legError: unknown) {
@@ -182,10 +135,6 @@ export function registerVoucherUpdateRoutes(app: Express) {
       // closed period (409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, reverse
       // instead) and audited with the full before/after in an open one. A
       // description-only edit stays allowed.
-      const financialEdit =
-        (req.body.voucherDate !== undefined && req.body.voucherDate !== existingVoucher.voucherDate) ||
-        replacesEntries ||
-        (req.body.optional !== undefined && req.body.optional !== existingVoucher.optional);
       const { updated, newEntries } = await db.transaction(async (tx) => {
         const before = financialEdit
           ? (
@@ -234,12 +183,74 @@ export function registerVoucherUpdateRoutes(app: Express) {
 
       res.json({ ...updated, entries: newEntries });
     } catch (error: unknown) {
-      if (sendBaleMirrorMovementRefusal(res, error)) return;
-      if (sendVoucherCorrectionRefusal(res, error)) return;
-      if (error instanceof SaleDateCrossesCutoverError) {
-        return res.status(409).json({ code: error.code, message: error.message, effectiveFrom: error.effectiveFrom });
-      }
-      res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
+      return sendUpdateFailure(res, error);
     }
   });
+}
+
+type ExistingVoucher = NonNullable<Awaited<ReturnType<typeof storage.getVoucherById>>>;
+async function editPosDate(req: Request, res: Response, id: number, existingVoucher: ExistingVoucher) {
+  if (existingVoucher.voucherType !== "Stock Transfer") {
+    return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
+  }
+  const updates: VoucherUpdate = {};
+  if (req.body.voucherDate !== undefined) updates.voucherDate = req.body.voucherDate;
+  if (Object.keys(updates).length > 0) {
+    // Wave 12: the POS date edit is audited in its own transaction (it was unaudited).
+    await db.transaction(async (tx) => {
+      // Phase 22 A: a re-date is a financial edit (open period only).
+      const { before } = await assertVoucherEditableTx(tx, id, {
+        companyId: existingVoucher.companyId,
+        newVoucherDate: String(updates.voucherDate ?? ""),
+      });
+      await tx.update(vouchers).set(updates).where(eq(vouchers.id, id));
+      const after = await readVoucherAuditState(tx, id);
+      await writeVoucherAuditTx(tx, {
+        actor: {
+          userId: req.session.userId,
+          username: req.session.username,
+          companyId: existingVoucher.companyId,
+        },
+        action: "update",
+        voucherId: id,
+        before,
+        after,
+        extra: { posDateEdit: { new: true } },
+      });
+    });
+  }
+  return res.json({ id, ...updates });
+}
+
+function checkVoucherEditor(req: Request, res: Response, existingVoucher: ExistingVoucher) {
+  const userRole = req.session.currentRole;
+  if (!userRole) return res.status(403).json({ message: "User role not found" });
+  if (!hasRolePermission(userRole, "company.privileged")) {
+    if (hasRolePermission(userRole, "company.manager")) {
+      const existingDate = new Date(existingVoucher.voucherDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      existingDate.setHours(0, 0, 0, 0);
+      if (existingDate.getTime() !== today.getTime()) {
+        return res.status(403).json({ message: "Managers can only edit today's vouchers" });
+      }
+    } else {
+      return res.status(403).json({ message: "Insufficient permissions to edit vouchers" });
+    }
+  }
+}
+function changesPosting(req: Request, existingVoucher: ExistingVoucher) {
+  return (
+    (req.body.voucherDate !== undefined && req.body.voucherDate !== existingVoucher.voucherDate) ||
+    Array.isArray(req.body.entries) ||
+    (req.body.optional !== undefined && req.body.optional !== existingVoucher.optional)
+  );
+}
+function sendUpdateFailure(res: Response, error: unknown) {
+  if (sendBaleMirrorMovementRefusal(res, error)) return;
+  if (sendVoucherCorrectionRefusal(res, error)) return;
+  if (error instanceof SaleDateCrossesCutoverError) {
+    return res.status(409).json({ code: error.code, message: error.message, effectiveFrom: error.effectiveFrom });
+  }
+  res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
 }
