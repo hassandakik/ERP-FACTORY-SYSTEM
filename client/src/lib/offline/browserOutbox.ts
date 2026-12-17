@@ -9,7 +9,6 @@ import { offlineError } from "./offlineError";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import { supportedOfflineKind } from "./offlineCoverage";
-import { defined } from "@shared/defined";
 import {
   BROWSER_LOCAL_REF_BASE,
   UNSYNCED_STATES,

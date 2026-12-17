@@ -1,7 +1,6 @@
 // Extracted from ./OfflinePrepPanelContent.tsx
 import { defined } from "@shared/defined";
 import { getErrorDetails } from "@shared/errorUtils";
-import { defined } from "@shared/defined";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Shield, WifiOff, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

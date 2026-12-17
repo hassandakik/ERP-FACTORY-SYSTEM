@@ -1,7 +1,6 @@
 import { defined } from "@shared/defined";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { defined } from "@shared/defined";
 import {
   OfflineOpeningStockDetail,
   OfflineOpeningStockSummary,
