@@ -37,8 +37,8 @@ export async function reversePeriodicLinkedReceiptTx(tx: DbTransaction, input: I
   // are retired by the dedicated hold workflow.
   for (const item of proof.plan) {
     const archived = proof.evidence.find((row) => row.stockItemId === item.stockItemId);
-    if (!archived || !new MoneyDecimal(item.settlementVariance).isZero()) {
-      refuse("The original receipt cost or shortage settlement cannot be proven exactly. Nothing was reversed.");
+    if (!archived) {
+      refuse("The original receipt cost cannot be proven exactly. Nothing was reversed.");
     }
   }
   // The verifier refuses cash/bank payments, changed ledger legs, settlements,
