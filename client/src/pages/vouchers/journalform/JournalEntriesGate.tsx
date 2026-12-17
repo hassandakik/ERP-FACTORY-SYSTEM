@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { API } from "@/lib/api/endpoints";
+import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { JournalEntriesEditor } from "./JournalEntriesEditor";
 import type { JournalVoucherEntry, JournalVoucherToEdit } from "./types";
 import type { useJournalFormModel } from "./useJournalFormModel";
@@ -39,6 +41,9 @@ export function journalEditLoad(
 
 export function JournalEntriesGate({ model }: { model: Model }) {
   const { voucherIdToEdit, voucherToEdit, hydratedVoucherIdRef } = model;
+  const language = useOptionalApplicationLanguage();
+  const text = (key: "journal.editLoadFailed" | "journal.editLoading") =>
+    language?.t(key) ?? applicationEnglishTranslations[key];
   // Observes the form's voucher query (useJournalFormSetup) for its error; it never fetches itself.
   const { isError } = useQuery<JournalVoucherToEdit>({
     queryKey: [API.vouchers.root.path, voucherIdToEdit],
@@ -54,7 +59,7 @@ export function JournalEntriesGate({ model }: { model: Model }) {
         data-testid="journal-edit-load-failed"
       >
         <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground shrink-0" />
-        The saved journal could not be loaded. Go back and open it again.
+        {text("journal.editLoadFailed")}
       </div>
     );
   }
@@ -62,7 +67,7 @@ export function JournalEntriesGate({ model }: { model: Model }) {
     return (
       <div
         role="status"
-        aria-label="Loading the saved journal lines"
+        aria-label={text("journal.editLoading")}
         className="space-y-2"
         data-testid="journal-edit-loading"
       >
