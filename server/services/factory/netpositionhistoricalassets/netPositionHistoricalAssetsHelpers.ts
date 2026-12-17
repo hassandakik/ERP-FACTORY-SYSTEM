@@ -87,8 +87,10 @@ function rentalDueDateLookup(contracts: readonly RentalTermsContract[]) {
 
 /** Recorded property_contracts history row → the contract fields rent billing needs. */
 function historicalRentContract(r: HistoricalRow) {
+  const id = Number(r.id);
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error("HISTORICAL_RENT_CONTRACT_ID_INVALID");
   return {
-    id: Number(r.id),
+    id,
     startDate: String(r.start_date).slice(0, 10),
     billingPolicy: typeof r.billing_policy === "string" ? r.billing_policy : null,
     openingProration: typeof r.opening_proration === "string" ? r.opening_proration : null,
@@ -134,14 +136,7 @@ async function recordedFactoryRentalAsOf(
     )
     .map(historicalRentContract);
   if (!selected.length) return { prepaidRent: 0, rentPayable: 0, warnings: [] };
-  const sums = new Map<
-    number,
-    { expected: InstanceType<typeof MoneyDecimal>; paid: InstanceType<typeof MoneyDecimal> }
-  >();
-  for (const contract of selected) {
-    if (!Number.isSafeInteger(contract.id) || contract.id <= 0) throw new Error("HISTORICAL_RENT_CONTRACT_ID_INVALID");
-    sums.set(contract.id, { expected: new MoneyDecimal(0), paid: new MoneyDecimal(0) });
-  }
+  const sums = zeroRentalSums(selected.map((contract) => contract.id));
   const dueDate = rentalDueDateLookup(selected);
   for (const r of monthly.rows.values()) {
     if (r.module !== "FACTORY" || r.deleted_at != null) continue;
@@ -150,9 +145,7 @@ async function recordedFactoryRentalAsOf(
     if (!row) continue;
     const year = Number(r.year);
     const month = Number(r.month);
-    if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month) || month < 1 || month > 12) {
-      throw new Error("HISTORICAL_RENT_PERIOD_INVALID");
-    }
+    validateRentPeriod(year, month);
     if (dueDate(contractId, year, month) <= scope.asOf) {
       row.expected = row.expected.plus(value(r.expected_amount as string | number | null | undefined));
     }
@@ -297,4 +290,10 @@ export async function factoryRentalAsOf(companyId: number, scope: FactoryNetPosi
     }))
   );
   return { ...positions, warnings: [...warnings] };
+}
+
+function validateRentPeriod(year: number, month: number) {
+  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month) || month < 1 || month > 12) {
+    throw new Error("HISTORICAL_RENT_PERIOD_INVALID");
+  }
 }

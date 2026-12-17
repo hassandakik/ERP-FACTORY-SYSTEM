@@ -1,3 +1,5 @@
+import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraItemPolicy";
+
 /**
  * Extra expected article lines belonging to ONE loading/container only.
  * This is deliberately not a proforma editor and never updates its master.
@@ -56,10 +58,7 @@ export function ContainerExtraItemsDialog({
   const [selectedCode, setSelectedCode] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [priceInput, setPriceInput] = useState("");
-  const { data: user } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path], retry: false });
-  const authorized = recordChanges.allowed && ["Admin", "Owner", "Developer"].includes(user?.role ?? "");
-  const editable = ["DRAFT", "LOADING", "PENDING_VERIFICATION", "VERIFIED"].includes(status || "");
-  const enabled = open && authorized && !!orderId && !!customerId;
+  const { authorized, editable, enabled } = useExtraItemAccess(recordChanges, status, open, orderId, customerId);
   const endpoint = `/api/factory/customer-orders/${orderId}/container-extra-items`;
 
   const { data: extras = [] } = useQuery<ExtraItem[]>({
@@ -97,10 +96,7 @@ export function ContainerExtraItemsDialog({
   );
   const selectedProduct = products.find((p) => p.articleCode?.trim().toUpperCase() === selectedCode);
   const price = selectedCode ? priceByCode.get(selectedCode) : undefined;
-  const selling = Number(selectedProduct?.sellingPrice ?? 0);
-  const suggestedPrice = Number(price ?? 0) > 0 ? Number(price) : selling > 0 ? selling : 0;
-  const manualPriceValid =
-    !priceInput.trim() || (/^\d+(?:\.\d{1,4})?$/.test(priceInput.trim()) && Number(priceInput) <= 99999999);
+  const { selling, suggestedPrice, manualPriceValid } = evaluateExtraItemPrice(selectedProduct, price, priceInput);
   const matchingProducts = useMemo(() => {
     return products
       .filter((p) => p.articleCode && p.active !== false && searchAny(search, p.articleCode, p.name))

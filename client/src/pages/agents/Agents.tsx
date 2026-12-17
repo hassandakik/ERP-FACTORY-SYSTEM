@@ -1,3 +1,5 @@
+import { useSelectedAgentWallet } from "./useSelectedAgentWallet";
+
 import { searchAny } from "@shared/searchNormalization";
 /**
  * Agent Ledger page.
@@ -8,7 +10,7 @@ import { searchAny } from "@shared/searchNormalization";
  * pages/agents/agentStatementExcel.ts.
  */
 import { useState, useCallback, useMemo, Suspense, lazy } from "react";
-import { useQuery } from "@tanstack/react-query";
+
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -74,26 +76,7 @@ export default function Agents() {
 
   // Native FX-agent wallet is an independent denomination view; never
   // reinterpret historical USD journal columns as native EUR.
-  const { data: fxWalletData } = useQuery<{
-    wallets: Array<{
-      wallet: { ledgerAccountId: number };
-      state: { usd: string; eur: string; eurBookUsd: string };
-      currentUsd: string | null;
-      synchronized: boolean;
-    }>;
-  }>({
-    queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "agent-ledger"],
-    queryFn: async () => {
-      const response = await fetch("/api/factory/fx-agent-wallets", { credentials: "include" });
-      if (!response.ok) throw new Error("Cannot load native FX agent balance");
-      return response.json();
-    },
-    enabled: factoryMode && !!selectedAccount && !!selectedCompany,
-    staleTime: 30_000,
-  });
-  const selectedFxWallet = fxWalletData?.wallets?.find(
-    (item) => item.wallet.ledgerAccountId === Number(selectedAccount?.accountId)
-  );
+  const selectedFxWallet = useSelectedAgentWallet(selectedCompany, factoryMode, selectedAccount);
 
   const agentIds = useMemo(() => new Set(agentAccountRows.map((a) => a.accountId)), [agentAccountRows]);
 

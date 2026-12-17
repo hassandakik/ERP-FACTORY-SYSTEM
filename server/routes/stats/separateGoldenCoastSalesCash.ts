@@ -85,13 +85,7 @@ export function separateGoldenCoastSalesCash(input: {
   const roles = goldenCoastRoles(companyAccounts);
   if (!roles) return { done: true as const, value: body satisfies NetProfitResponse };
 
-  let forUsAccounts: DisplayAccount[] = Array.isArray(body.forUs.accounts)
-    ? body.forUs.accounts.map((account: DisplayAccount) => ({ ...account }))
-    : [];
-  let onUsAccounts: DisplayAccount[] = Array.isArray(body.onUs.accounts)
-    ? body.onUs.accounts.map((account: DisplayAccount) => ({ ...account }))
-    : [];
-  let forUsTotal = numberValue(body.forUs.total ?? body.forUsTotal);
+  let { forUsAccounts, onUsAccounts, forUsTotal } = copyPositionAccounts(body.forUs, body.onUs, body.forUsTotal);
   let onUsTotal = numberValue(body.onUs.total ?? body.onUsTotal);
 
   let gcSalesCashNetPositionValue = 0;
@@ -201,4 +195,15 @@ export function separateGoldenCoastSalesCash(input: {
     gcSalesCashNetPositionValue,
     gcSalesCashPayable,
   };
+}
+
+function copyPositionAccounts(assets: NetProfitSection, liabilities: NetProfitSection, fallbackTotal: unknown) {
+  const forUsAccounts: DisplayAccount[] = Array.isArray(assets.accounts)
+    ? assets.accounts.map((account: DisplayAccount) => ({ ...account }))
+    : [];
+  const onUsAccounts: DisplayAccount[] = Array.isArray(liabilities.accounts)
+    ? liabilities.accounts.map((account: DisplayAccount) => ({ ...account }))
+    : [];
+  const forUsTotal = numberValue(assets.total ?? fallbackTotal);
+  return { forUsAccounts, onUsAccounts, forUsTotal };
 }

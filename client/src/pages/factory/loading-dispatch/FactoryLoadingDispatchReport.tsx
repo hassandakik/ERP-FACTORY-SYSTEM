@@ -1,3 +1,4 @@
+import type { Report } from "./useFactoryLoadingDispatchReportStateTypes";
 import { AlertTriangle, Loader2, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,20 +96,7 @@ export default function FactoryLoadingDispatchReport() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-4">
-                {(
-                  [
-                    ["Customer", report.loading.customerName || "—"],
-                    ["Proforma", report.loading.proformaName || "—"],
-                    ["Loading Order", "#" + report.loading.orderId],
-                    ["Loading Status", report.loading.status],
-                    ["Trip Number", report.trip ? tripNumber(report.trip.dispatchNumber) : "All trips"],
-                    ["Trip Status", report.trip?.status || "Multiple trips"],
-                    ["Opened By", report.trip?.createdByUsername || "—"],
-                    ["Opened At", report.trip?.createdAt ? formatDisplayDateTime(report.trip.createdAt) : "—"],
-                    ["Closed By", report.closure?.closedByUsername || report.trip?.closedByUsername || "—"],
-                    ["Closed At", report.closure?.closedAt ? formatDisplayDateTime(report.closure.closedAt) : "—"],
-                  ] as const
-                ).map(([label, value]) => (
+                {dispatchReportDetails(report, formatDisplayDateTime).map(([label, value]) => (
                   <div key={label} className="min-w-0">
                     <p className="font-medium text-muted-foreground">{label}</p>
                     <p className="break-words font-semibold">{value}</p>
@@ -205,4 +193,19 @@ export default function FactoryLoadingDispatchReport() {
       </div>
     </div>
   );
+}
+
+function dispatchReportDetails(report: Report, formatDisplayDateTime: (date: Date | string) => string) {
+  return [
+    ["Customer", report.loading.customerName || "—"],
+    ["Proforma", report.loading.proformaName || "—"],
+    ["Loading Order", "#" + report.loading.orderId],
+    ["Loading Status", report.loading.status],
+    ["Trip Number", report.trip ? tripNumber(report.trip.dispatchNumber) : "All trips"],
+    ["Trip Status", report.trip?.status || "Multiple trips"],
+    ["Opened By", report.trip?.createdByUsername || "—"],
+    ["Opened At", report.trip?.createdAt ? formatDisplayDateTime(report.trip.createdAt) : "—"],
+    ["Closed By", report.closure?.closedByUsername || report.trip?.closedByUsername || "—"],
+    ["Closed At", report.closure?.closedAt ? formatDisplayDateTime(report.closure.closedAt) : "—"],
+  ] as const;
 }

@@ -1,3 +1,4 @@
+import { selectHighlightedAccount, commitPositiveAmount } from "./voucherEntryCommit";
 // Extracted from ./VoucherEntriesTable.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountSidebar";
@@ -131,10 +132,8 @@ export function useVoucherEntriesTableState({
     if (e.key === "Tab" && !e.shiftKey) {
       e.preventDefault();
       const hasAccount = (entries[index]?.accountId ?? 0) > 0;
-      if (!hasAccount && filteredSidebarAccounts.length > 0 && sidebarHighlightedIndex >= 0) {
-        const highlighted = filteredSidebarAccounts[sidebarHighlightedIndex];
-        if (highlighted) handleSidebarAccountSelect(highlighted);
-      }
+      const highlighted = filteredSidebarAccounts[sidebarHighlightedIndex];
+      selectHighlightedAccount(hasAccount, highlighted, handleSidebarAccountSelect);
       focusField("amount", index, true, anchor);
       return;
     }
@@ -172,7 +171,7 @@ export function useVoucherEntriesTableState({
     if (e.key === "Tab" && !e.shiftKey) {
       e.preventDefault();
       const amount = Number(entries[index]?.amount);
-      if (!isNaN(amount) && amount > 0 && onAmountCommit) onAmountCommit(index);
+      commitPositiveAmount(amount, onAmountCommit, index);
       const isLastRow = index === fields.length - 1;
       const rowHasContent = (entries[index]?.accountId ?? 0) > 0 || (!isNaN(amount) && amount > 0);
       if (isLastRow) {
