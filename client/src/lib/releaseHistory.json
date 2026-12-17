@@ -1,5 +1,10 @@
 [
   {
+    "version": "3.14.5",
+    "date": "2026-12-17",
+    "changes": ["Save a linked receivable in Properties without recording a cash payment in the other company."]
+  },
+  {
     "version": "3.14.4",
     "date": "2026-12-17",
     "changes": ["Recognize ordinary engine-posted receipts without a source-module marker when correcting the linked receivable."]

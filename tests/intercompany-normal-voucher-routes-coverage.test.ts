@@ -278,6 +278,37 @@ describe("paired posting refusals", () => {
 });
 
 describe("mirrored receipt", () => {
+  it("posts an Admin receipt once in Properties without paying from the linked company", () =>
+    inWorld(async (ctx) => {
+      await ctx.q("UPDATE user_company_roles SET role='Admin' WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.sourceCompanyId]);
+      const agent = await signIn(ctx, ctx.userId, ctx.sourceCompanyId);
+      const cash = await ctx.ledger(ctx.sourceCompanyId, "LOCALCASH", "Cash");
+      const input = receipt(ctx, {
+        paymentAccountType: "ledger", paymentAccountId: cash,
+        entries: [{ accountType: "ledger", accountId: ctx.accounts.sourceReceivableAccountId, amount: "6000" }],
+      });
+      const preview = await agent.post("/api/intercompany-container-trading/payments/voucher-preview")
+        .send({ ...input, propertiesReceiptOnly: true });
+      expect(preview.status, preview.text).toBe(200);
+      expect(preview.body.localReceiptId).toBeGreaterThan(0);
+      const body = { ...input, localReceiptId: preview.body.localReceiptId, clientRequestId: "local-" + ctx.tag };
+      const post = (data: object) => agent.post("/api/vouchers/payment-receipt").send(data);
+      const count = async (id: number) => Number((await ctx.q("SELECT count(*) AS n FROM vouchers WHERE company_id=$1", [id]))[0].n);
+      const before = await count(ctx.sourceCompanyId);
+      const other = await count(ctx.destinationCompanyId);
+      expect((await post({ ...body, clientRequestId: "stale-" + ctx.tag, localReceiptId: body.localReceiptId + 1 })).status).toBe(409);
+      expect((await post({ ...body, clientRequestId: "mixed-" + ctx.tag, intercompanyMirror: mirror(ctx) })).status).toBe(422);
+      expect((await post({ ...body, clientRequestId: "foreign-" + ctx.tag, paymentAccountId: ctx.counterpartCashId })).status).toBe(422);
+      const result = await post(body);
+      expect(result.status, result.text).toBe(200);
+      expect((await post(body)).body.replayed).toBe(true);
+      expect(await count(ctx.sourceCompanyId)).toBe(before + 1);
+      expect(await count(ctx.destinationCompanyId)).toBe(other);
+      const lines = await ctx.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY debit_amount DESC", [result.body.voucher.id]);
+      expect(lines.map((line) => [line.ledger_account_id, Number(line.debit_amount), Number(line.credit_amount)]))
+        .toEqual([[cash, 6000, 0], [ctx.accounts.sourceReceivableAccountId, 0, 6000]]);
+    }));
+
   it("posts both company vouchers once, replays the same request and blocks editing them", () =>
     inWorld(async (ctx) => {
       const body = receipt(ctx, { intercompanyMirror: mirror(ctx), clientRequestId: `req-${ctx.tag}` });
