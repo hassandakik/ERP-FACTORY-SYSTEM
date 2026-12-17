@@ -41,7 +41,9 @@ export function resolvePrimaryRequirement(req: Request, path: string): FactoryAp
     return requirement("factory/stock-entry", [
       hasPrefix(path, "/daily-bale-scans")
         ? "hide_tab_stockentry_daily_scan"
-        : hasPrefix(path, "/ground-scan") || hasPrefix(path, "/ground-scan-items")
+        : // A plain prefix: the guard above admits only /ground-scan and /ground-scan-items
+          // here, and hasPrefix would not match the second (it matches whole segments).
+          path.startsWith("/ground-scan")
           ? "hide_tab_stockentry_ground_scan"
           : "hide_tab_stockentry_history",
     ]);

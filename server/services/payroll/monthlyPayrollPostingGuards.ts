@@ -78,11 +78,14 @@ export async function assertMonthlyPayrollSnapshotUnchangedTx(
       const monthlyRaw = employee.monthlySalary;
       const monthly = monthlyRaw == null || monthlyRaw.trim() === "" ? null : parseMoneyInput(monthlyRaw);
       const monthlyIsBlank = monthlyRaw == null || monthlyRaw.trim() === "";
-      const stillUnpaid = employee.monthlySalaryZmw != null
-        ? native != null && native.eq(0)
-        : monthlyIsBlank || (monthly != null && monthly.eq(0));
+      const stillUnpaid =
+        employee.monthlySalaryZmw != null
+          ? native != null && native.eq(0)
+          : monthlyIsBlank || (monthly != null && monthly.eq(0));
       if (!stillUnpaid) {
-        throw new Error(`Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`);
+        throw new Error(
+          `Salary was added or changed for skipped employee ${skippedEmployee.employeeName}; no payroll was posted.`
+        );
       }
     }
   }

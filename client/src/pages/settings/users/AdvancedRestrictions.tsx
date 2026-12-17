@@ -135,22 +135,29 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
                     Pressing Operator access
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Factory-only access to Pressing Scan and Production Targets. Other Factory pages and ERP access are disabled.
+                    Factory-only access to Pressing Scan and Production Targets. Other Factory pages and ERP access are
+                    disabled.
                   </p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => {
-                    setHasErpAccess(false);
-                    setHasFactoryAccess(true);
-                    setPageAccess(new Set(["factory/stock-entry"]));
-                    setHiddenCostFields((prev) => {
-                      const next = new Set(prev);
-                      next.delete("hide_tab_stockentry_entry");
-                      next.delete("hide_tab_stockentry_production_targets");
-                      next.add("hide_tab_stockentry_history");
-                      next.add("hide_tab_stockentry_ground_scan");
-                      next.add("hide_tab_stockentry_daily_scan");
-                      return [...next];
-                    });
-                  }} data-testid="button-apply-pressing-operator-preset">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setHasErpAccess(false);
+                      setHasFactoryAccess(true);
+                      setPageAccess(new Set(["factory/stock-entry"]));
+                      setHiddenCostFields((prev) => {
+                        const next = new Set(prev);
+                        next.delete("hide_tab_stockentry_entry");
+                        next.delete("hide_tab_stockentry_production_targets");
+                        next.add("hide_tab_stockentry_history");
+                        next.add("hide_tab_stockentry_ground_scan");
+                        next.add("hide_tab_stockentry_daily_scan");
+                        return [...next];
+                      });
+                    }}
+                    data-testid="button-apply-pressing-operator-preset"
+                  >
                     <Factory className="h-3.5 w-3.5 me-1" />
                     Apply Pressing Operator access
                   </Button>
