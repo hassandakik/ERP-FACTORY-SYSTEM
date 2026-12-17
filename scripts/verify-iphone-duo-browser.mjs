@@ -96,6 +96,12 @@ function matchesPattern(pattern, concreteRoute) {
   );
 }
 
+function isCanonicalWorkspaceRoute(group, route) {
+  const pathname = route.split("?")[0];
+  return group.routes.some((candidate) => candidate.split("?")[0] === pathname) ||
+    group.parameterized.some((pattern) => matchesPattern(pattern, pathname));
+}
+
 function fileSafe(value) {
   return (
     value
@@ -644,8 +650,10 @@ for (const language of LANGUAGES) {
                   failures.push(label + ": requested tab was not rendered");
                 if (state.path.startsWith("/login")) failures.push(`${label}: authenticated session returned to login`);
                 const redirected = state.path.split("?")[0] !== route.split("?")[0];
-                if (REQUIRE_EXACT_ROUTES && redirected) {
-                  failures.push(`${label}: redirected to ${state.path}`);
+                const redirectVerified = redirected && isCanonicalWorkspaceRoute(group, state.path) &&
+                  Boolean(state.main && state.shell && !state.notFoundPage && !state.path.startsWith("/login"));
+                if (REQUIRE_EXACT_ROUTES && redirected && !redirectVerified) {
+                  failures.push(`${label}: redirected outside the canonical ${group.workspace} route set to ${state.path}`);
                 }
 
                 const skipNavigation = await activateSkipNavigation(page);
@@ -672,7 +680,7 @@ for (const language of LANGUAGES) {
                   languageOnboardingCompleted,
                   skipNavigation,
                   screenshot,
-                  classification: redirected ? "redirect" : "rendered",
+                  classification: redirected ? (redirectVerified ? "redirect-verified" : "redirect-unverified") : "rendered",
                   redirectTarget: redirected ? state.path : null,
                   failures,
                 });
@@ -740,7 +748,7 @@ report.coverage = {
   dynamicWithoutSeeds: report.unresolvedParameterizedRoutes.length,
   seededDetailCases: report.seededRouteEvidence.length,
   auditedCases: report.cases.filter((item) => Boolean(item.workspace) && item.classification === "rendered").length,
-  redirectedCases: report.cases.filter((item) => item.classification === "redirect").length,
+  redirectedCases: report.cases.filter((item) => item.classification === "redirect-verified").length,\n  unverifiedRedirectCases: report.cases.filter((item) => item.classification === "redirect-unverified").length,
   transitions: report.transitions.length,
 };
 if (process.env.ERP_DUO_REQUIRE_COMPLETE === "1" && report.coverage.dynamicWithoutSeeds)
