@@ -17,6 +17,56 @@ type OpeningStockRow = {
   closing_quantity: string;
 };
 
+type OpeningStockGroup = {
+  id: number;
+  code: string;
+  name: string;
+  itemCount: number;
+  opening: { quantity: number };
+  closing: { quantity: number };
+  items: Array<{
+    id: number;
+    code: string;
+    name: string;
+    uom: string;
+    opening: { quantity: number };
+    closing: { quantity: number };
+  }>;
+};
+
+function groupOpeningStockRows(rows: OpeningStockRow[]): OpeningStockGroup[] {
+  const groups = new Map<number, OpeningStockGroup>();
+  for (const row of rows) {
+    const opening = toInventoryDecimal(row.opening_quantity);
+    const closing = toInventoryDecimal(row.closing_quantity);
+    let group = groups.get(Number(row.group_id));
+    if (!group) {
+      group = {
+        id: Number(row.group_id),
+        code: String(row.group_code),
+        name: String(row.group_name),
+        itemCount: 0,
+        opening: { quantity: 0 },
+        closing: { quantity: 0 },
+        items: [],
+      };
+      groups.set(group.id, group);
+    }
+    group.items.push({
+      id: Number(row.item_id),
+      code: String(row.item_code),
+      name: String(row.item_name),
+      uom: String(row.item_uom),
+      opening: { quantity: opening.toNumber() },
+      closing: { quantity: closing.toNumber() },
+    });
+    group.itemCount += 1;
+    group.opening.quantity = addInventoryValues(group.opening.quantity, opening).toNumber();
+    group.closing.quantity = addInventoryValues(group.closing.quantity, closing).toNumber();
+  }
+  return [...groups.values()];
+}
+
 export async function readOfflineOpeningStock(companyId: number, locationIds: number[]) {
   if (
     !Number.isSafeInteger(companyId) ||
@@ -72,54 +122,7 @@ export async function readOfflineOpeningStock(companyId: number, locationIds: nu
       `);
       if (result.rows.length > MAX_ITEMS) throw new Error("OFFLINE_OPENING_STOCK_SCOPE_TOO_LARGE");
 
-      const groups = new Map<
-        number,
-        {
-          id: number;
-          code: string;
-          name: string;
-          itemCount: number;
-          opening: { quantity: number };
-          closing: { quantity: number };
-          items: Array<{
-            id: number;
-            code: string;
-            name: string;
-            uom: string;
-            opening: { quantity: number };
-            closing: { quantity: number };
-          }>;
-        }
-      >();
-      for (const row of result.rows) {
-        const opening = toInventoryDecimal(row.opening_quantity);
-        const closing = toInventoryDecimal(row.closing_quantity);
-        let group = groups.get(Number(row.group_id));
-        if (!group) {
-          group = {
-            id: Number(row.group_id),
-            code: String(row.group_code),
-            name: String(row.group_name),
-            itemCount: 0,
-            opening: { quantity: 0 },
-            closing: { quantity: 0 },
-            items: [],
-          };
-          groups.set(group.id, group);
-        }
-        group.items.push({
-          id: Number(row.item_id),
-          code: String(row.item_code),
-          name: String(row.item_name),
-          uom: String(row.item_uom),
-          opening: { quantity: opening.toNumber() },
-          closing: { quantity: closing.toNumber() },
-        });
-        group.itemCount += 1;
-        group.opening.quantity = addInventoryValues(group.opening.quantity, opening).toNumber();
-        group.closing.quantity = addInventoryValues(group.closing.quantity, closing).toNumber();
-      }
-      const groupRows = [...groups.values()];
+      const groupRows = groupOpeningStockRows(result.rows);
       return {
         basisVersion: OFFLINE_OPENING_STOCK_BASIS,
         companyId,

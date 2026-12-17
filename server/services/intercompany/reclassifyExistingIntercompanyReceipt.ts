@@ -9,7 +9,7 @@ import {
 } from "@shared/schema";
 import type { Request } from "express";
 import { defined } from "@shared/defined";
-import { db } from "../../db";
+import { db, type DbTransaction } from "../../db";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
@@ -38,6 +38,158 @@ function money(value: unknown): Decimal {
   return refuse();
 }
 
+type EditableVoucher = Awaited<ReturnType<typeof assertVoucherEditableTx>>["voucher"];
+type ReceiptLine = typeof voucherEntries.$inferSelect;
+
+function assertReclassifyRequest(
+  match: NormalVoucherMatch,
+  companyId: number,
+  role: Parameters<typeof isPrivilegedRole>[0],
+  body: Request["body"]
+): void {
+  if (
+    match.role !== "source-receipt" ||
+    companyId !== match.sourceCompanyId ||
+    !isPrivilegedRole(role) ||
+    phase9PaymentFollowUpCaptureActive() ||
+    body.intercompanyMirror != null ||
+    body.optional === true ||
+    body.voucherType !== "Receipt" ||
+    body.paymentAccountType !== "ledger" ||
+    body.entries?.length !== 1 ||
+    body.entries[0]?.accountType !== "ledger" ||
+    (body.currency || "USD") !== "USD"
+  )
+    refuse();
+}
+
+function assertReceiptHeaderUnchanged(voucher: EditableVoucher, body: Request["body"]): void {
+  const date = (value: unknown) => (value ? String(value).slice(0, 10) : null);
+  if (
+    voucherMutationBlockReason(voucher) ||
+    (voucher.sourceModule != null && voucher.sourceModule !== "ERP") ||
+    voucher.voucherType !== "Receipt" ||
+    voucher.optional ||
+    voucher.currency !== "USD" ||
+    date(body.voucherDate) !== date(voucher.voucherDate) ||
+    date(body.effectiveDate) !== date(voucher.effectiveDate) ||
+    String(body.notes ?? "").trim() !== String(voucher.description ?? "").trim()
+  )
+    refuse();
+}
+
+async function assertNotLinkedTransferTx(tx: DbTransaction, voucherId: number): Promise<void> {
+  const [transfer] = await tx
+    .select({ id: interCompanyTransfers.id })
+    .from(interCompanyTransfers)
+    .where(or(eq(interCompanyTransfers.fromVoucherId, voucherId), eq(interCompanyTransfers.toVoucherId, voucherId)))
+    .limit(1);
+  const [paired] = await tx
+    .select({ id: intercompanyContainerPayments.id })
+    .from(intercompanyContainerPayments)
+    .where(
+      or(
+        eq(intercompanyContainerPayments.sourceReceiptVoucherId, voucherId),
+        eq(intercompanyContainerPayments.destinationPaymentVoucherId, voucherId)
+      )
+    )
+    .limit(1);
+  if (transfer || paired) refuse();
+}
+
+async function lockTradePolicyTx(tx: DbTransaction, match: NormalVoucherMatch, companyId: number) {
+  const [policy] = await tx
+    .select()
+    .from(intercompanyRelationshipPolicies)
+    .where(
+      and(
+        eq(intercompanyRelationshipPolicies.id, match.relationshipId),
+        eq(intercompanyRelationshipPolicies.sourceCompanyId, companyId),
+        eq(intercompanyRelationshipPolicies.destinationCompanyId, match.destinationCompanyId),
+        eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
+        eq(intercompanyRelationshipPolicies.tradeEnabled, true)
+      )
+    )
+    .for("update");
+  return policy;
+}
+
+function receiptCashAndCreditLines(lines: ReceiptLine[], body: Request["body"], voucher: EditableVoucher) {
+  if (
+    lines.length !== 2 ||
+    lines.some(
+      (line) =>
+        !line.ledgerAccountId ||
+        line.bankAccountId ||
+        line.customerId ||
+        line.supplierId ||
+        line.factorySupplierId ||
+        line.employeeId ||
+        line.fixedAssetId
+    )
+  )
+    refuse();
+  const debit = lines.find((line) => money(line.debitAmount).gt(0) && money(line.creditAmount).isZero());
+  const credit = lines.find((line) => money(line.creditAmount).gt(0) && money(line.debitAmount).isZero());
+  if (
+    !debit ||
+    !credit ||
+    debit.ledgerAccountId !== Number(body.paymentAccountId) ||
+    !money(debit.debitAmount).eq(money(credit.creditAmount)) ||
+    !money(credit.creditAmount).eq(money(body.entries[0].amount)) ||
+    !money(credit.creditAmount).eq(money(voucher.totalAmount)) ||
+    lines.some((line) => line.transactionCurrency && line.transactionCurrency !== "USD")
+  )
+    refuse();
+  return { debit, credit };
+}
+
+async function assertReclassifyAccountsTx(
+  tx: DbTransaction,
+  companyId: number,
+  ids: number[],
+  cashId: number
+): Promise<void> {
+  const accounts = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(
+      and(
+        eq(ledgerAccounts.companyId, companyId),
+        inArray(ledgerAccounts.id, ids),
+        eq(ledgerAccounts.active, true),
+        ledgerPostingLeafCondition(companyId)
+      )
+    );
+  if (
+    accounts.length !== ids.length ||
+    accounts.some((account) => account.deletedAt) ||
+    accounts.find((account) => account.id === cashId)?.accountType !== "Cash" ||
+    accounts.some((account) => account.id !== cashId && ["Cash", "Bank"].includes(account.accountType))
+  )
+    refuse();
+}
+
+// Do not move an already mapped receipt between different relationships.
+async function assertNotMappedElsewhereTx(
+  tx: DbTransaction,
+  companyId: number,
+  oldId: number,
+  target: number
+): Promise<void> {
+  const [oldMapping] = await tx
+    .select({ id: intercompanyRelationshipPolicies.id })
+    .from(intercompanyRelationshipPolicies)
+    .where(
+      and(
+        eq(intercompanyRelationshipPolicies.sourceCompanyId, companyId),
+        eq(intercompanyRelationshipPolicies.sourceReceivableAccountId, oldId)
+      )
+    )
+    .limit(1);
+  if (oldMapping && oldId !== target) refuse();
+}
+
 /** Correct an already recorded local receipt, not a new or mirrored transfer.
  * The original cash line and header never change, and no voucher is inserted.
  */
@@ -49,20 +201,7 @@ export async function reclassifyExistingIntercompanyReceipt(
   const access = await getActiveCompanyPermissionContext(req);
   const companyId = access.companyId;
   const body = req.body;
-  if (
-    match.role !== "source-receipt" ||
-    companyId !== match.sourceCompanyId ||
-    !isPrivilegedRole(access.role) ||
-    phase9PaymentFollowUpCaptureActive() ||
-    body.intercompanyMirror != null ||
-    body.optional === true ||
-    body.voucherType !== "Receipt" ||
-    body.paymentAccountType !== "ledger" ||
-    body.entries?.length !== 1 ||
-    body.entries[0]?.accountType !== "ledger" ||
-    (body.currency || "USD") !== "USD"
-  )
-    refuse();
+  assertReclassifyRequest(match, companyId, access.role, body);
 
   const result = await db.transaction(async (tx) => {
     const edit = await assertVoucherEditableTx(tx, voucherId, {
@@ -70,112 +209,20 @@ export async function reclassifyExistingIntercompanyReceipt(
       versionCheck: { expectedVersion: expectedVoucherVersion(body), route: "PATCH /api/vouchers/:id/payment-receipt" },
     });
     const voucher = edit.voucher;
-    const date = (value: unknown) => (value ? String(value).slice(0, 10) : null);
-    if (
-      voucherMutationBlockReason(voucher) ||
-      (voucher.sourceModule != null && voucher.sourceModule !== "ERP") ||
-      voucher.voucherType !== "Receipt" ||
-      voucher.optional ||
-      voucher.currency !== "USD" ||
-      date(body.voucherDate) !== date(voucher.voucherDate) ||
-      date(body.effectiveDate) !== date(voucher.effectiveDate) ||
-      String(body.notes ?? "").trim() !== String(voucher.description ?? "").trim()
-    )
-      refuse();
-
-    const [transfer] = await tx
-      .select({ id: interCompanyTransfers.id })
-      .from(interCompanyTransfers)
-      .where(or(eq(interCompanyTransfers.fromVoucherId, voucherId), eq(interCompanyTransfers.toVoucherId, voucherId)))
-      .limit(1);
-    const [paired] = await tx
-      .select({ id: intercompanyContainerPayments.id })
-      .from(intercompanyContainerPayments)
-      .where(
-        or(
-          eq(intercompanyContainerPayments.sourceReceiptVoucherId, voucherId),
-          eq(intercompanyContainerPayments.destinationPaymentVoucherId, voucherId)
-        )
-      )
-      .limit(1);
-    if (transfer || paired) refuse();
-    const [policy] = await tx
-      .select()
-      .from(intercompanyRelationshipPolicies)
-      .where(
-        and(
-          eq(intercompanyRelationshipPolicies.id, match.relationshipId),
-          eq(intercompanyRelationshipPolicies.sourceCompanyId, companyId),
-          eq(intercompanyRelationshipPolicies.destinationCompanyId, match.destinationCompanyId),
-          eq(intercompanyRelationshipPolicies.relationshipType, "container_trade"),
-          eq(intercompanyRelationshipPolicies.tradeEnabled, true)
-        )
-      )
-      .for("update");
+    assertReceiptHeaderUnchanged(voucher, body);
+    await assertNotLinkedTransferTx(tx, voucherId);
+    const policy = await lockTradePolicyTx(tx, match, companyId);
     const target = Number(body.entries[0].accountId);
     if (!policy || target !== policy.sourceReceivableAccountId) refuse();
 
     const lines = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId)).for("update");
-    if (
-      lines.length !== 2 ||
-      lines.some(
-        (line) =>
-          !line.ledgerAccountId ||
-          line.bankAccountId ||
-          line.customerId ||
-          line.supplierId ||
-          line.factorySupplierId ||
-          line.employeeId ||
-          line.fixedAssetId
-      )
-    )
-      refuse();
-    const debit = lines.find((line) => money(line.debitAmount).gt(0) && money(line.creditAmount).isZero());
-    const credit = lines.find((line) => money(line.creditAmount).gt(0) && money(line.debitAmount).isZero());
-    if (
-      !debit ||
-      !credit ||
-      debit.ledgerAccountId !== Number(body.paymentAccountId) ||
-      !money(debit.debitAmount).eq(money(credit.creditAmount)) ||
-      !money(credit.creditAmount).eq(money(body.entries[0].amount)) ||
-      !money(credit.creditAmount).eq(money(voucher.totalAmount)) ||
-      lines.some((line) => line.transactionCurrency && line.transactionCurrency !== "USD")
-    )
-      refuse();
+    const { debit, credit } = receiptCashAndCreditLines(lines, body, voucher);
     const oldId = defined(credit.ledgerAccountId, "receipt credit ledger account");
     const cashId = defined(debit.ledgerAccountId, "receipt debit ledger account");
     if (target === cashId || oldId === cashId) refuse();
     const ids = [...new Set([oldId, cashId, target])];
-    const accounts = await tx
-      .select()
-      .from(ledgerAccounts)
-      .where(
-        and(
-          eq(ledgerAccounts.companyId, companyId),
-          inArray(ledgerAccounts.id, ids),
-          eq(ledgerAccounts.active, true),
-          ledgerPostingLeafCondition(companyId)
-        )
-      );
-    if (
-      accounts.length !== ids.length ||
-      accounts.some((account) => account.deletedAt) ||
-      accounts.find((account) => account.id === cashId)?.accountType !== "Cash" ||
-      accounts.some((account) => account.id !== cashId && ["Cash", "Bank"].includes(account.accountType))
-    )
-      refuse();
-    // Do not move an already mapped receipt between different relationships.
-    const [oldMapping] = await tx
-      .select({ id: intercompanyRelationshipPolicies.id })
-      .from(intercompanyRelationshipPolicies)
-      .where(
-        and(
-          eq(intercompanyRelationshipPolicies.sourceCompanyId, companyId),
-          eq(intercompanyRelationshipPolicies.sourceReceivableAccountId, oldId)
-        )
-      )
-      .limit(1);
-    if (oldMapping && oldId !== target) refuse();
+    await assertReclassifyAccountsTx(tx, companyId, ids, cashId);
+    await assertNotMappedElsewhereTx(tx, companyId, oldId, target);
     if (oldId === target) return { voucher, entries: lines, whatsapp: { prompt: false } };
     await tx
       .update(voucherEntries)
