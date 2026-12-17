@@ -223,3 +223,127 @@ Raw live/non-optional voucher ledger net movement by account type (USD; debit po
 
 This is a raw account-type ledger movement extract, not a certified trial balance or official Net Position report. It must not be used as a substitute for the ERP's official financial reports.
 
+
+
+## 11. Owner-provided fresh backup status (2026-12-17 update)
+
+The owner reports that a fresh Render production backup/export is ready.
+
+At the time of this addendum:
+- Backup is reported ready by the owner.
+- Backup ID/name, exact source point-in-time, completion timestamp, checksum, and Render recovery metadata have not yet been supplied in this audit record or independently verified through the Render connector.
+- No restore has been verified.
+- The cloud workspace used for attempted restore lacks PostgreSQL 18 and sufficient persistent storage.
+- No paid database was created.
+- Existing `database-copy` was not overwritten.
+- No production accounting records were changed.
+
+Therefore, backup creation is reported as complete but remains **not independently evidenced in this report**, and isolated restore verification remains outstanding. The old `database-copy` must not be treated as the fresh backup.
+
+## 12. Official Trial Balance evidence — 2026-12-17
+
+The owner supplied the private XLSX export `Mali-Trial-Balance-2026-12-17`. It was inspected locally for this audit; the private workbook itself was not committed to GitHub.
+
+Recalculated directly from the workbook's account rows:
+
+| Trial Balance measure | Debit USD | Credit USD | Difference (Dr-Cr) |
+|---|---:|---:|---:|
+| Opening | 732,754.15 | 523,376.91 | 209,377.24 |
+| Period activity | 4,536,523.88 | 4,533,969.33 | 2,554.55 |
+| Closing | 1,996,033.72 | 1,784,101.93 | 211,931.79 |
+
+The report's closing imbalance is exactly the opening imbalance plus the period activity imbalance:
+209,377.24 + 2,554.55 = 211,931.79.
+
+### Period activity breakdown by report row kind
+
+| Kind | Activity debit | Activity credit | Net debit |
+|---|---:|---:|---:|
+| Ledger | 4,038,145.19 | 3,883,384.34 | 154,760.85 |
+| Customer | 433,547.69 | 396,038.97 | 37,508.72 |
+| Employee | 39,831.00 | 42,699.52 | -2,868.52 |
+| Supplier | 25,000.00 | 211,846.50 | -186,846.50 |
+| **Total** | **4,536,523.88** | **4,533,969.33** | **2,554.55** |
+
+### Opening imbalance composition
+
+Opening debit balances:
+- HADI L'SHI Credit (HADCRD): 704,860.15 USD
+- Mali Cash (CAS): 20,000.00 USD
+- Payroll Deposit Expense: 7,894.00 USD
+- Total opening debits: 732,754.15 USD
+
+Opening credit balances:
+- MALI GOODS CREDIT (PCT-SUP-13): 515,098.65 USD
+- Mohammad Khatoun (employee): 7,894.00 USD
+- Yousof NIANA customer account (CUST008): 384.26 USD
+- Total opening credits: 523,376.91 USD
+
+Opening difference: 209,377.24 USD debit.
+
+The employee opening credit of 7,894.00 USD is paired in the Trial Balance opening columns with a 7,894.00 USD debit opening balance in Payroll Deposit Expense. These two opening balances offset each other in the aggregate. The remaining 209,377.24 USD opening imbalance is unresolved. No balancing entry or adjustment is authorized by this audit.
+
+## 13. Exact trace of the preliminary 200,163.57 USD SQL figure
+
+A read-only SQL decomposition was performed against the primary database using company scope MALI (company_id=9), live non-optional vouchers, and the same period cutoff used by the Trial Balance.
+
+The earlier 200,163.57 USD figure is the net of ledger-account-linked voucher entries across all dates, not the complete Trial Balance activity total.
+
+The exact bridge is:
+
+| Component | Net debit USD |
+|---|---:|
+| Earlier all-time ledger-account-linked SQL result | 200,163.57 |
+| Less pre-2026 ledger-linked activity now represented in opening balances | -7,894.00 |
+| Less 2026 employee non-ledger activity (42,699.52 credit less 39,831.00 debit) | -2,868.52 |
+| Less 2026 supplier non-ledger activity (211,846.50 credit less 25,000.00 debit) | -186,846.50 |
+| **Complete 2026 Trial Balance activity imbalance** | **2,554.55** |
+
+The SQL date decomposition independently returned:
+- All-time ledger-account-linked net: 200,163.57 USD.
+- Pre-2026 ledger-account-linked net: 7,894.00 USD.
+- 2026 ledger-account-linked net: 192,269.57 USD.
+- 2026 non-ledger employee and supplier net: -189,715.02 USD.
+- 2026 full voucher-entry net: 2,554.55 USD.
+
+The 2025 employee-side counterpart to the 7,894.00 USD pre-2026 ledger-linked amount is recorded in the Trial Balance as an employee opening credit of 7,894.00 USD. The 2026 employee and supplier movements are held in non-ledger voucher-entry dimensions and are omitted by a query that joins only ledger-account-linked entries.
+
+This confirms the mathematical bridge and the precise query-scope reason for the difference. It does **not** resolve the separate 209,377.24 USD opening imbalance.
+
+## 14. Official Net Position — owner-captured figure
+
+The owner reports the official ERP Net Position snapshot for MALI as of 2026-12-17:
+
+| Measure | USD |
+|---|---:|
+| What We Have / Assets | 743,643.17 |
+| What We Owe / Liabilities | 713,716.94 |
+| **Net Position** | **29,926.23** |
+
+Arithmetic check: 743,643.17 - 713,716.94 = 29,926.23.
+
+The exact authenticated report response/screenshot and its history-completeness metadata have not been added to the GitHub evidence directory. Treat these as owner-reported official figures pending artifact capture, not independently certified from the private CSV.
+
+The separately supplied `Mali-Financial-Statements-2026-12-17` CSV explicitly labels itself **PROVISIONAL FINANCIAL STATEMENTS — NOT CERTIFIED** and reports an assets-minus-liabilities-and-equity residual of 211,931.79 USD. It is not interchangeable with the official Net Position snapshot above. The private CSV itself was not committed to GitHub.
+
+## 15. Updated Phase 1 status
+
+Completed or materially advanced:
+- Dedicated development branch and baseline audit committed.
+- Nine affected original payment vouchers and ten rent debit lines inventoried.
+- Existing rent accounts and balances inventoried.
+- Existing Mali ERP rental units and zero-contract/zero-payment state inspected.
+- Private official Trial Balance XLSX recalculated and its opening, activity, and closing differences independently checked.
+- 2,554.55 USD period activity imbalance reconciled to the Trial Balance rows.
+- 200,163.57 USD preliminary SQL figure traced to its ledger-only/all-time query scope and reconciled mathematically to the 2026 period activity gap.
+- 29,926.23 USD Net Position arithmetic checked against owner-provided assets and liabilities.
+
+Still outstanding:
+1. Record and independently verify the fresh Render backup identifier, source timestamp, completion metadata and recovery method.
+2. Restore the backup into an isolated environment without creating a paid database or overwriting the existing `database-copy`.
+3. Verify restored schema, data and all nine original rental vouchers against the backup source point.
+4. Capture the authenticated official Net Position response/screenshot and its completeness warnings as evidence.
+5. Investigate and resolve the 209,377.24 USD opening Trial Balance imbalance at source, without posting an unauthorized balancing entry.
+6. Complete the certified official Trial Balance evidence package and document any residual limitations.
+
+No production accounting records, vouchers, account balances or rental records were modified by these investigations. No merge or deployment was performed.
