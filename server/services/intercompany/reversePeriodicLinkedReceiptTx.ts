@@ -108,9 +108,7 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
   }
   await tx.execute(sql`SELECT public.erp_assert_accounting_date_open(${companyId},${businessDay}::date)`);
   const guard = await tx.execute<{ ok: boolean }>(sql`
-    SELECT NOT EXISTS(SELECT 1 FROM public.container_sales s WHERE s.company_id=${companyId} AND s.container_id=${current.containerId})
-      AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_key='ic-linked-container-sold:'||${current.tradeId})
-      AND NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
+    SELECT NOT EXISTS(SELECT 1 FROM public.erp_management_source_revisions a WHERE a.company_id=${companyId}
         AND a.source_kind IN ('container-charge','container-line') AND
         (a.payload->>'offloadId'=${String(-receiptId)} OR a.payload->'offloadIds' @> to_jsonb(${-receiptId}::int)))
       AND NOT EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_type='intercompany-linked-receipt-lifecycle'
@@ -119,7 +117,7 @@ async function verifyReversalTx(tx: DbTransaction, input: Input) {
           OR a.payload->>'stockDay' IS DISTINCT FROM ${businessDay}))
       AS ok`);
   if (guard.rows[0]?.ok !== true)
-    refuse("Sales, prior cost revisions, or unsupported lifecycle activity prevent this reversal.");
+    refuse("Prior cost revisions or unsupported lifecycle activity prevent this reversal.");
 
   return current;
 }

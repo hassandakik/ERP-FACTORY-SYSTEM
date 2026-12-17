@@ -2,7 +2,8 @@
 
 -- The original receipt quantity/value is still reversed exactly; downstream stock movements remain untouched.
 
--- Non-zero settlement variance, container sales, closed periods, perpetual cutover and payment guards remain protected.
+-- Preserve later sales and other stock activity; the receipt removal may create negative on-hand.
+-- Non-zero settlement variance, closed periods, perpetual cutover and payment guards remain protected.
 
 CREATE OR REPLACE FUNCTION public.ic_linked_receipt_reversal_event_guard()
  RETURNS trigger
@@ -39,7 +40,6 @@ BEGIN
     OR NOT public.erp_company_scope_matches(t.source_company_id)
     OR NOT public.erp_company_scope_matches(r.destination_company_id)
     OR NOT public.ic_linked_receipt_is_active(r.id)
-    OR EXISTS(SELECT 1 FROM public.container_sales s WHERE s.container_id=t.physical_container_id AND s.company_id=r.destination_company_id)
     OR EXISTS(SELECT 1 FROM public.fiscal_period_closures f WHERE f.company_id=r.destination_company_id AND f.status='CLOSED'
       AND f.period_start_date<=day_key AND f.period_end_date>=day_key)
     OR length(btrim(coalesce(NEW.payload->>'reason','')))<3
@@ -106,7 +106,6 @@ BEGIN
             JOIN public.inventory i ON i.company_id=m.company_id AND i.location_id=m.location_id AND i.stock_item_id=m.stock_item_id
             WHERE h->>'stockItemId'=ri.stock_item_id::text AND h->>'movementId'=ri.canonical_movement_id::text
               AND (h->>'inventoryValue')::numeric + (h->>'settlementVariance')::numeric = ri.value_moved
-              AND (h->>'inventoryValue')::numeric=ri.value_moved
               AND m.company_id=r.destination_company_id AND m.location_id=r.location_id AND m.stock_item_id=ri.stock_item_id
               AND m.source_type='intercompany-periodic-stock-hold' AND m.source_id=r.id::text
               AND m.movement_kind='adjustment' AND m.quantity_delta=-ri.quantity
@@ -117,7 +116,8 @@ BEGIN
                 WHERE v.company_id=r.destination_company_id AND v.location_id=r.location_id AND v.stock_item_id=ri.stock_item_id
                   AND v.source_type='intercompany-periodic-stock-hold' AND v.source_id=r.id::text
                   AND v.source_number='intercompany-periodic-stock-hold:'||r.id||':'||hold_version
-                  AND v.movement_date=day_key AND v.quantity_delta=-ri.quantity AND v.value_delta=-ri.value_moved)
+                  AND v.movement_date=day_key AND v.quantity_delta=-ri.quantity
+                  AND v.value_delta=-(h->>'inventoryValue')::numeric)
           )
           OR EXISTS (SELECT 1 FROM public.inventory_value_movements v
             WHERE v.company_id=r.destination_company_id AND v.location_id=r.location_id AND v.stock_item_id=ri.stock_item_id
