@@ -154,6 +154,7 @@ export async function postCompanyMonthlyPayroll(
               const currentGroupRows = await tx
                 .select({
                   employeeId: employeeGroupMembers.employeeId,
+                  groupId: employeeGroups.id,
                   groupName: employeeGroups.name,
                 })
                 .from(employeeGroupMembers)
@@ -165,15 +166,15 @@ export async function postCompanyMonthlyPayroll(
                     inArray(employeeGroupMembers.employeeId, employeeIds)
                   )
                 );
-              const groupsByEmployee = new Map<number, Set<string>>();
+              const groupsByEmployee = new Map<number, Map<number, string>>();
               for (const group of currentGroupRows) {
                 if (!group.groupName.trim()) continue;
-                const set = groupsByEmployee.get(group.employeeId) ?? new Set<string>();
-                set.add(group.groupName.trim());
-                groupsByEmployee.set(group.employeeId, set);
+                const memberships = groupsByEmployee.get(group.employeeId) ?? new Map<number, string>();
+                memberships.set(group.groupId, group.groupName.trim());
+                groupsByEmployee.set(group.employeeId, memberships);
               }
               for (const row of rows) {
-                const names = [...(groupsByEmployee.get(row.employeeId) ?? new Set<string>())].sort();
+                const names = [...(groupsByEmployee.get(row.employeeId)?.values() ?? [])].sort();
                 const currentGroupName = names.length === 0 ? null : names.length === 1 ? names[0] : "__multiple__";
                 if (currentGroupName !== row.groupName) {
                   throw new Error(`Employee group changed for ${row.employeeName}; no payroll was posted.`);
