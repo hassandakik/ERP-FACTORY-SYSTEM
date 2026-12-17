@@ -1,4 +1,5 @@
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "../companyCacheScope";
+import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 
 export async function prepareOfflinePageTransport(
   input: RequestInfo | URL,
@@ -6,7 +7,7 @@ export async function prepareOfflinePageTransport(
   readScope: CompanyReadSnapshot | null
 ) {
   const method = "GET";
-  const exactReadUrl = method === "GET" && typeof input === "string" && input.startsWith("/api/") ? input : null;
+  const exactReadUrl = method === "GET" && typeof input === "string" && input.startsWith(API_PATH_PREFIX) ? input : null;
   // Phase 2: the broad read cache is independently dormant with the existing
   // global flag. The request is still authorized by the normal server boundary.
   const pageModule = readScope ? await import("./offlinePageSnapshots") : null;

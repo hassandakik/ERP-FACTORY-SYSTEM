@@ -3,6 +3,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type Page = { page: number; limit: number; total: number; totalPages: number; truncated: false; rows: unknown[] };
 type Selection = NonNullable<ReturnType<typeof loadOfflinePreparationSelections>>["salesDetail"];
@@ -22,7 +23,7 @@ function normalUrl(selection: Selection, stockInPage: number, stockOutPage: numb
   query.set("stockInPage", String(stockInPage));
   query.set("stockOutPage", String(stockOutPage));
   query.sort();
-  return `/api/reports/stock-in-sales/detail?${query}`;
+  return OFFLINE_API.salesDetailPage(query);
 }
 
 function pagePath(selection: Selection) {
@@ -47,12 +48,12 @@ export async function prepareSelectedSalesDetailPages(actor: OfflineReadActor, s
   query.set("profile", "offline-pages");
   query.set("limit", String(selection.pageSize));
   query.sort();
-  const response = await transport(`/api/reports/stock-in-sales/detail?${query}`, {
+  const response = await transport(OFFLINE_API.salesDetailPage(query), {
     credentials: "include", cache: "no-store", redirect: "error", signal,
     headers: { "X-ERP-Offline-Read": "1" },
   });
   if (!response.ok) throw new Error(`OFFLINE_SALES_DETAIL_PREP_HTTP_${response.status}`);
-  const value = (await response.json()) as Record<string, any>;
+  const value = (await response.json()) as Record<string, unknown>;
   if (
     value.basisVersion !== "offline-sales-detail-pages-v1" || value.companyId !== actor.companyId || value.complete !== true ||
     typeof value.revision !== "string" || !/^[a-f0-9]{64}$/.test(value.revision) ||

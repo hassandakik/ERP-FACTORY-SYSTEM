@@ -13,6 +13,7 @@ import { unlockedVault, verificationVersion, verifiedTransactionIdentity } from 
 import { openOfflineVaultBody, vaultCheckScope } from "./secureSnapshotVault";
 import { offlineError } from "./offlineError";
 import { supportedOfflineKind } from "./offlineCoverage";
+import { OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 type Fields = Record<string, unknown>;
 function fields(value: unknown): Fields {
@@ -34,8 +35,8 @@ export function verifiedBrowserActor(signedInUser: unknown): BrowserActor | null
 
 export function requireBrowserKindAccess(actor: BrowserActor, kind: string, input: unknown): void {
   const identity = verifiedTransactionIdentity(actor);
-  const user = fields(identity?.["/api/auth/me"]);
-  const companies = identity?.["/api/user/companies"];
+  const user = fields(identity?.[OFFLINE_API.identity.me]);
+  const companies = identity?.[OFFLINE_API.identity.userCompanies];
   const assignment = Array.isArray(companies)
     ? companies.map(fields).find((item) => Number(item.companyId) === actor.companyId)
     : undefined;
@@ -106,7 +107,7 @@ export async function prepareBrowserWrite(
       }
       assertCompanyMutationSnapshot(snapshot);
       const identity = verifiedTransactionIdentity(actor);
-      const user = fields(identity?.["/api/auth/me"]);
+      const user = fields(identity?.[OFFLINE_API.identity.me]);
       if (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(input, getAppDate()) ||
           !hasRolePermission(user.currentRole ?? user.role, "pos.terminal")) {
         throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
@@ -127,14 +128,14 @@ export async function prepareBrowserReviewDraftScope(
 ): Promise<() => void> {
   if (kind !== "container-offload" && kind !== "po-import" && kind !== "factory-stock-entry") throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
   const factory = kind === "factory-stock-entry";
-  const path = kind === "container-offload" ? `/api/containers/${target}/offload` : factory ? "/api/factory/stock-entry" : "/api/po-import/import";
+  const path = kind === "container-offload" ? OFFLINE_API.containerOffload(target) : factory ? OFFLINE_API.factory.stockEntry : OFFLINE_API.poImport;
   if ((kind === "container-offload" && !/^[1-9]\d{0,9}$/.test(target)) ||
       (kind === "po-import" && target !== "preview") ||
       (factory && target !== "cart")) throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
   const authorize = () => {
     const identity = verifiedTransactionIdentity(actor);
-    const me = fields(identity?.["/api/auth/me"]);
-    const companies = identity?.["/api/user/companies"];
+    const me = fields(identity?.[OFFLINE_API.identity.me]);
+    const companies = identity?.[OFFLINE_API.identity.userCompanies];
     const assignment = Array.isArray(companies) ? companies.map(fields)
       .find((item) => Number(item.companyId) === actor.companyId) : undefined;
     if (!assignment || assignment.companyActive === false || (factory ? !["factory","factory_v2"].includes(String(assignment.companyType)) : assignment.companyType !== "erp") ||

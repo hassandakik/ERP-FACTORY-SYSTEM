@@ -27,6 +27,7 @@ import { normalizeOfflineReadUrl } from "./offlineReadPolicy";
 import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
 import { buildPacks } from "../offlinePrepBuildPacks";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
+import { API_PATH_PREFIX, OFFLINE_API } from "@/lib/api/offlineEndpoints";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -47,7 +48,7 @@ async function boundedJsonResponse(response: Response, limit: number): Promise<{
       if (done) break;
       size += value.byteLength;
       if (size > limit) {
-        void reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => undefined);
         throw new Error("OFFLINE_REFRESH_BUDGET");
       }
       text += decoder.decode(value, { stream: true });
@@ -122,7 +123,7 @@ export async function refreshPreparedCore(
     let denied = false;
     const expected = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
     const fetchCore: typeof fetch = async (input, init) => {
-      if (typeof input !== "string" || !input.startsWith("/api/") || !current() || ++requests > MAX_REQUESTS) {
+      if (typeof input !== "string" || !input.startsWith(API_PATH_PREFIX) || !current() || ++requests > MAX_REQUESTS) {
         throw new Error("OFFLINE_REFRESH_REQUEST_LIMIT");
       }
       const response = await transport(input, {
@@ -142,7 +143,7 @@ export async function refreshPreparedCore(
         response.headers.get("X-ERP-Offline-Core-Scope") !== expected ||
         !response.headers.get("content-type")?.toLowerCase().includes("application/json")
       ) {
-        void response.body?.cancel().catch(() => {});
+        void response.body?.cancel().catch(() => undefined);
         throw new Error("OFFLINE_REFRESH_SCOPE_OR_NETWORK");
       }
       const bounded = await boundedJsonResponse(response, Math.min(MAX_RESPONSE_BYTES, MAX_RUN_BYTES - totalBytes));
@@ -157,7 +158,7 @@ export async function refreshPreparedCore(
         const body = sanitizeOfflineSnapshotBody(row.url, await downloadCompleteOfflineDataset(row.url, fetchCore));
         // A changed page-permission set invalidates the old broad page cache.
         // Require new explicit preparation instead of preserving old access.
-        if (row.url === "/api/my-erp-pages") {
+        if (row.url === OFFLINE_API.myErpPages) {
           const before = await openOfflineVaultBody(row.body, vault.vault, row);
           if (JSON.stringify(JSON.parse(before)) !== JSON.stringify(JSON.parse(body))) {
             await revoke();
@@ -197,7 +198,7 @@ export async function refreshPreparedCore(
     const next = buildOfflineReadGrant(
       batch,
       rows,
-      { vault: vault.vault, vaultCheck },
+      { vault: vault.vault, vaultCheck, preparationLedger: undefined }, // No per-dataset scope re-verification: no ledger.
       startedAt,
       COLD_START_WINDOW_MS
     );

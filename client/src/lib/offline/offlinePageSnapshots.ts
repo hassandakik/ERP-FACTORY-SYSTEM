@@ -15,6 +15,7 @@ import {
 } from "./saveVerifiedOfflineReadBatch";
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from "./secureSnapshotVault";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
+import { API_PATH_PREFIX } from "@/lib/api/offlineEndpoints";
 
 const PREFIX = "page:v1:";
 const MAX_BODY = 2 * 1024 * 1024;
@@ -75,7 +76,7 @@ export function pageReadContext(
     const url = new URL(request?.url ?? String(input), window.location.origin);
     if (
       url.origin !== window.location.origin ||
-      !url.pathname.startsWith("/api/") ||
+      !url.pathname.startsWith(API_PATH_PREFIX) ||
       url.username ||
       url.password ||
       url.hash ||
@@ -152,7 +153,7 @@ async function readBoundedBody(response: Response): Promise<string | null> {
       if (done) break;
       size += value.byteLength;
       if (size > MAX_BODY) {
-        void reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => undefined);
         return null;
       }
       body += decoder.decode(value, { stream: true });
@@ -197,13 +198,12 @@ export interface AtomicPageResponse {
 export async function savePageResponsesAtomically(entries: readonly AtomicPageResponse[]): Promise<boolean> {
   if (entries.length < 1 || entries.length > MAX_ENTRIES) return false;
   const first = entries[0].context;
-  let state: Awaited<ReturnType<typeof matchingGrant>> = null;
   try {
     if (entries.some(({ context }) =>
       context.actor.companyId !== first.actor.companyId || context.actor.userId !== first.actor.userId ||
       context.version !== first.version || context.company.companyId !== first.company.companyId
     )) return false;
-    state = await matchingGrant(first);
+    const state = await matchingGrant(first);
     if (!state) return false;
     const rowsToPublish: OfflineReadSnapshot[] = [];
     const candidateRevisions = new Map<string, string | null>();
@@ -301,7 +301,7 @@ export async function savePageResponsesAtomically(entries: readonly AtomicPageRe
   } catch {
     return false; /* Offline storage must never fail a live business read. */
   } finally {
-    for (const { response } of entries) if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+    for (const { response } of entries) if (!response.bodyUsed) void response.body?.cancel().catch(() => undefined);
   }
 }
 
