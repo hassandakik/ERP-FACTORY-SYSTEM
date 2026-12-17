@@ -139,8 +139,33 @@ export async function findMonthEndPayrollCandidates(now: Date = new Date()): Pro
     if (!period) continue;
     candidates.push({ companyId: company.id, ...period });
   }
+  if (candidates.length === 0) return candidates;
 
-  return candidates;
+  // Once the company's source identity exists, do not recalculate the same
+  // payroll on every 15-minute catch-up tick. This includes retired vouchers:
+  // an existing monthly identity is never silently re-created.
+  const { rows: existingPostings } = await pool.query<{ company_id: number; source_id: string }>(
+    `SELECT company_id, source_id
+       FROM accounting_posting_requests
+      WHERE company_id = ANY($1::int[])
+        AND source_type = $2
+        AND source_id = ANY($3::text[])`,
+    [
+      [...new Set(candidates.map((candidate) => candidate.companyId))],
+      "automatic-monthly-payroll",
+      [...new Set(candidates.map((candidate) => candidate.payrollMonth))],
+    ]
+  );
+  const existingKeys = new Set(existingPostings.map((posting) => `${posting.company_id}:${posting.source_id}`));
+  const due = candidates.filter((candidate) => !existingKeys.has(`${candidate.companyId}:${candidate.payrollMonth}`));
+  if (due.length !== candidates.length) {
+    logger.info("Monthly payroll periods already have a durable posting identity; repeated calculation skipped", {
+      module: "scheduler",
+      action: "automaticMonthlyPayroll",
+      skippedCompanyMonths: candidates.length - due.length,
+    });
+  }
+  return due;
 }
 
 /**
