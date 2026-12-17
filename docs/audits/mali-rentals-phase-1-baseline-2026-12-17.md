@@ -514,3 +514,30 @@ Obtain one contemporaneous source that establishes the actual CFA settlement amo
 A contract amount of 2,250,000 CFA alone proves the obligation, not the actual settlement or exchange rate. A nearby Jan 30 rate is not acceptable.
 
 The owner has not supplied the January receipt/settlement evidence yet. Until it is supplied and independently reviewed, all four Depot 1 conversions remain on hold.
+
+
+## 22. Owner attestation of January CFA settlement and recheck of all ERP FX stores
+
+Owner has now explicitly confirmed that the January 28, 2026 Depot 1 rent settlement was **2,250,000 CFA**, covering February–April 2026. Record this as an owner attestation of the CFA settlement amount; do not misrepresent it as a receipt or contemporaneous voucher narration.
+
+A fresh read-only search of Mali's FX records was performed after the owner asked to check the system exchange rates:
+
+- `exchange_rates`, company_id=9, 2026-01-20 through 2026-02-05: rows exist for Jan 30 (570), Jan 31 (560), Feb 4 (595), Feb 5 (559); **no Jan 28 row**.
+- `fx_rate_quotes`, company_id=9, same date range: the same company-source quote rows only; **no Jan 28 row**.
+- `factory_fx_rates`, same date range: **no rows**.
+
+Thus the ERP system does not currently contain a January 28, 2026 rate in any of these inspected FX stores. The Jan 30 570 rate is a later effective-date rate and must not be substituted. Public market reference rates, if found, are not proof of the rate actually used in this private settlement and must not be inserted as transaction evidence.
+
+Current January evidence state:
+- CFA settlement amount: owner-attested 2,250,000 CFA.
+- Payment date: 2026-01-28.
+- USD book cost: 3,947.00.
+- Rental coverage: February–April 2026.
+- Same-day ERP historical FX rate: missing.
+- Original receipt/cashbook/settlement rate evidence: not supplied.
+
+The conversion verifier currently requires both a rent-specific source CFA amount and an exact same-day ERP exchange-rate row. It will therefore continue to refuse the January payment until a reviewed owner-attestation path is explicitly implemented or the original contemporaneous rate evidence is supplied. Do not fabricate a Jan 28 exchange_rates row or alter the historical rate table merely to make the preview pass.
+
+Owner attestation may be accepted as the source for the actual CFA obligation only if the implementation is explicitly revised to record the attestation type, attesting owner, timestamp, reason and supporting statement as evidence distinct from original documentary proof. The missing historical rate must remain null/unverified; the live conversion must not proceed while the required rate is missing. The owner may separately decide whether to authorize a controlled owner-attested rate exception, but no such exception has yet been approved.
+
+No production voucher, exchange-rate row, rental payment, contract, account or cash balance was changed during this investigation.
