@@ -1,5 +1,12 @@
 [
   {
+    "version": "3.17.0",
+    "date": "2026-12-17",
+    "changes": [
+      "Prepare backend month-end payroll scheduling across all active companies using each company's timezone, including future companies and first-day catch-up discovery."
+    ]
+  },
+  {
     "version": "3.16.1",
     "date": "2026-12-17",
     "changes": [
