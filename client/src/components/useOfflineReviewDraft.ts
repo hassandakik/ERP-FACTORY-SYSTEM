@@ -5,6 +5,7 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 import { saveBrowserReviewDraft, openBrowserReviewDraft, discardBrowserReviewDraft, type ReviewDraftKind,
   type ReviewDraftRef } from "@/lib/offline/browserReviewDrafts";
 import type { ReviewDraftControls } from "./OfflineReviewDraftControls";
+import { confirmAction } from "@/components/ConfirmHost";
 
 type Toast = (value: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
 
@@ -41,14 +42,14 @@ export function useOfflineReviewDraft<T>(options: {
     available, busy, canSave, currentDraft,
     forgetCurrentDraft: () => { if (last.current?.key === key) last.current = null; },
     save: () => run(async (guard) => {
-      if (!canSave || !window.confirm("Save these inputs as an offline draft, replacing the previous draft for this form?")) return;
+      if (!canSave || !(await confirmAction({ title: "Save these inputs as an offline draft, replacing the previous draft for this form?" }))) return;
       guard();
       const ref = await saveBrowserReviewDraft(kind, target, parse(snapshot()));
       guard(); last.current = { key, ref };
       toast({ title: "Draft saved on device", description: "Not posted. Restore and submit online after reviewing." });
     }),
     restore: () => run(async (guard) => {
-      if (!window.confirm("Replace the current form inputs with the saved draft?")) return;
+      if (!(await confirmAction({ title: "Replace the current form inputs with the saved draft?" }))) return;
       const draft = await openBrowserReviewDraft(kind, target);
       guard();
       if (!draft) { toast({ title: "No saved draft for this form" }); return; }
@@ -61,7 +62,7 @@ export function useOfflineReviewDraft<T>(options: {
       const draft = await openBrowserReviewDraft(kind, target);
       guard();
       if (!draft) { toast({ title: "No saved draft for this form" }); return; }
-      if (!window.confirm("Discard this device's saved draft? This will not change any posted record.")) return;
+      if (!(await confirmAction({ title: "Discard this device's saved draft? This will not change any posted record.", tone: "destructive" }))) return;
       draft.guard(); guard();
       const removed = await discardBrowserReviewDraft(kind, target, draft.ref);
       guard(); last.current = null;

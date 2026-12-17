@@ -123,7 +123,7 @@ export function useErpPOImportData() {
     isLoading: suppliersLoading,
     isError: suppliersError,
   } = useQuery<Supplier[]>({
-    queryKey: companyQueryKey("/api/suppliers?allowParentFallback=true", selectedCompany?.id),
+    queryKey: companyQueryKey(API.suppliers.withParentFallback.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     // Parent-company assignment can change while this page's company-scoped
     // supplier cache is still inside the normal 30-minute reference-data
@@ -135,7 +135,7 @@ export function useErpPOImportData() {
   });
 
   const { data: parentFreightAccounts = [] } = useQuery<{ id: number; name: string; code: string }[]>({
-    queryKey: companyQueryKey("/api/purchase-orders/parent-freight-accounts", selectedCompany?.id),
+    queryKey: companyQueryKey(API.purchaseOrders.parentFreightAccounts.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     retry: false,
   });
@@ -176,7 +176,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: FormData) => {
       requireLive();
-      const res = await fetch("/api/po-import/parse", { method: "POST", body: formData });
+      const res = await fetch(API.poImport.parse.path, { method: "POST", body: formData });
       if (!res.ok) {
         const error = await res.json();
         throw new Error(error.message || "Failed to parse file");
@@ -208,7 +208,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: POImportPayload) => {
       requireLive();
-      const res = await apiRequest("POST", "/api/po-import/validate", data);
+      const res = await apiRequest("POST", API.poImport.validate.path, data);
       return await res.json();
     },
     onSuccess: (data: POValidationResult, payload: POImportPayload) => {
@@ -236,7 +236,7 @@ export function useErpPOImportData() {
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (payload: POImportPayload): Promise<POValidationResult> => {
       requireLive();
-      const res = await apiRequest("POST", "/api/po-import/validate", payload);
+      const res = await apiRequest("POST", API.poImport.validate.path, payload);
       return await res.json();
     },
     onSuccess: (data, payload) => {
@@ -258,14 +258,14 @@ export function useErpPOImportData() {
         if (!scope.companyId || scope.companyId !== selectedCompany?.id || previewCompanyId !== scope.companyId) throw new Error("PO preview company changed.");
         assertCompanyReadSnapshot(scope);
         // Revalidate the exact current payload online before importing; saved validation is never authoritative.
-        const validation = await apiRequest("POST", "/api/po-import/validate", data);
+        const validation = await apiRequest("POST", API.poImport.validate.path, data);
         if (!validation.ok || validation.headers.has("X-ERP-Offline-Snapshot")) throw new Error("Live PO validation required.");
         const result: POValidationResult = await validation.json();
         assertCompanyReadSnapshot(scope);
         if (!Array.isArray(result.errors) || result.errors.length > 0) throw new Error("PO validation changed. Review the current stock and supplier mapping before importing.");
         requireLive();
       }
-      const res = await apiRequest("POST", "/api/po-import/import", data);
+      const res = await apiRequest("POST", API.poImport.import.path, data);
       return await res.json();
     },
     onSuccess: (data) => {

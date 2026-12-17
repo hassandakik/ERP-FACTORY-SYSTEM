@@ -67,7 +67,7 @@ export function PaymentForm({
   // Keep the same request ID for a retry of unchanged form data (for example
   // after a lost HTTP response). A changed form produces a new request ID.
   const paymentRequest = useRef<{ fingerprint: string; id: string; onlineAttempted: boolean } | null>(null);
-  const canQueue = Boolean(apiBase === "/api/properties/rental" && selectedCompany?.companyType === "properties" &&
+  const canQueue = Boolean(apiBase === API.properties.rental.path && selectedCompany?.companyType === "properties" &&
     selectedCompany.id === contract.companyId && contract.offlineReceiptFingerprint && contract.currency === "USD" &&
     contract.status === "ACTIVE" && !contract.isInternal && !contract.linkedCompanyId && form.currency === "USD" &&
     !scheduleFuturePayment && form.cashAccountId && cashAccounts.some(a => String(a.id) === form.cashAccountId && a.code === "PROP-RENT-CASH"));
@@ -93,7 +93,7 @@ export function PaymentForm({
           throw new Error("Prepare this ordinary Properties warehouse lease and its rent cashbox online first.");
         }
         paymentRequest.current = { fingerprint, id, onlineAttempted: false };
-        return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", "/api/offline/queue/properties-rent-receipt", {
+        return captureOfflineWriteForSignedInUser(queryClient.getQueryData([API.auth.me.path]), "POST", API.offlineQueue.propertiesRentReceipt.path, {
           companyId: contract.companyId, contractId: contract.id, unitId,
           cashAccountId: Number(form.cashAccountId), amount: form.amount, paymentDate: form.paymentDate,
           currency: "USD", notes: form.notes, contractFingerprint: contract.offlineReceiptFingerprint, clientRequestId: id,

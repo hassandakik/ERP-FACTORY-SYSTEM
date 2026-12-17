@@ -1,6 +1,7 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 
 type Customer = { id: number; legalName: string; balance: number; balanceSide: "Dr" | "Cr" };
 type Saved = { customers: Customer[]; cachedAt: number };
@@ -16,7 +17,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
     return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/pos/customers" || url.search || url.hash)
+    if (url.origin !== "https://offline.invalid" || url.pathname !== API.pos.customers.path || url.search || url.hash)
       return null;
     const customers = JSON.parse(read.body) as unknown;
     if (

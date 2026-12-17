@@ -1,4 +1,5 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 export type SafeBalanceRow = {
   id: number;
@@ -22,10 +23,10 @@ function side(value: unknown, rawBalance: unknown): "Dr" | "Cr" | null {
 export function parseSavedAccountBalances(read: SavedStockQueryRead, now: number, companyId: number) {
   if (
     read.page !== "/accounts" ||
-    read.label !== "/api/offline-reports/account-balances" ||
+    read.label !== API.offlineReports.accountBalances.path ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
-    read.variants.length
+    savedReadHasVariants(read)
   ) return null;
   try {
     const payload: unknown = JSON.parse(read.body);
@@ -58,9 +59,9 @@ export function parseSavedPartyBalances(
   read: SavedStockQueryRead,
   now: number,
   companyId: number,
-  label: "/api/offline-reports/customer-balances" | "/api/offline-reports/supplier-balances"
+  label: typeof API.offlineReports.customerBalances.path | typeof API.offlineReports.supplierBalances.path
 ) {
-  if (read.page !== "/parties" || read.label !== label || read.expiresAt <= now || read.cachedAt > now || read.variants.length)
+  if (read.page !== "/parties" || read.label !== label || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read))
     return null;
   try {
     const payload: unknown = JSON.parse(read.body);

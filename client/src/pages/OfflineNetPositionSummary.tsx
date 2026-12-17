@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 const BASIS = "net-position-canonical-v3-3868";
 type Summary = { basisVersion: string; companyId: number; currency: "USD"; asOf: string; forUsTotal: number; onUsTotal: number; netPosition: number; netPositionLabel: string; capturedAt: string };
@@ -6,7 +7,7 @@ type Summary = { basisVersion: string; companyId: number; currency: "USD"; asOf:
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Summary | null {
   if (read.page !== "/net-position-details" || read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length) return null;
   const url = new URL(read.label, "https://offline.invalid");
-  if (url.pathname !== "/api/offline-reports/net-position-summary" || url.searchParams.get("currency") !== "USD" || [...url.searchParams.keys()].some((key) => !["currency", "toDate"].includes(key))) return null;
+  if (url.pathname !== API.offlineReports.netPositionSummary.path || url.searchParams.get("currency") !== "USD" || [...url.searchParams.keys()].some((key) => !["currency", "toDate"].includes(key))) return null;
   try {
     const value = JSON.parse(read.body) as Partial<Summary>;
     const requestedDate = url.searchParams.get("toDate");

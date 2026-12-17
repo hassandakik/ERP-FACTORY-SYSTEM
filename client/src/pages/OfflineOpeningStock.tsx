@@ -1,6 +1,7 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
+import { API } from "@/lib/api/endpoints";
 
 type Quantity = { quantity: number };
 type Group = { id: number; code: string; name: string; itemCount: number; opening: Quantity; closing: Quantity };
@@ -41,6 +42,36 @@ function validQuantity(value: unknown): value is Quantity {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isGroup(row: unknown): row is Group {
+  return (
+    isRecord(row) &&
+    Number.isSafeInteger(row.id) &&
+    Number(row.id) > 0 &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    Number.isSafeInteger(row.itemCount) &&
+    validQuantity(row.opening) &&
+    validQuantity(row.closing)
+  );
+}
+
+function isItem(row: unknown): row is Item {
+  return (
+    isRecord(row) &&
+    Number.isSafeInteger(row.id) &&
+    Number(row.id) > 0 &&
+    typeof row.code === "string" &&
+    typeof row.name === "string" &&
+    typeof row.uom === "string" &&
+    validQuantity(row.opening) &&
+    validQuantity(row.closing)
+  );
+}
+
 function preparedScope(value: unknown, companyId: number): PreparedScope | null | false {
   if (value === undefined) return null;
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -60,27 +91,15 @@ function preparedScope(value: unknown, companyId: number): PreparedScope | null 
 
 function summary(read: SavedStockQueryRead, now: number, companyId: number) {
   try {
-    const value = common(read, "/opening-stock", "/api/reports/opening-stock-summary", now);
+    const value = common(read, "/opening-stock", API.reports.openingStockSummary.path, now);
     if (!value || !Array.isArray(value.stockGroups) || value.stockGroups.length > 100_000) return null;
-    const groups = value.stockGroups as Array<Record<string, unknown>>;
-    if (
-      !groups.every(
-        (row) =>
-          Number.isSafeInteger(row.id) &&
-          Number(row.id) > 0 &&
-          typeof row.code === "string" &&
-          typeof row.name === "string" &&
-          Number.isSafeInteger(row.itemCount) &&
-          validQuantity(row.opening) &&
-          validQuantity(row.closing)
-      )
-    )
-      return null;
+    const groups: unknown[] = value.stockGroups;
+    if (!groups.every(isGroup)) return null;
     const filters = value.filters as Record<string, unknown> | null;
     if (!filters || filters.locationId !== null) return null;
     const scope = preparedScope(value.offlineScope, companyId);
     if (scope === false) return null;
-    return { groups: groups as unknown as Group[], cachedAt: read.cachedAt, scope };
+    return { groups, cachedAt: read.cachedAt, scope };
   } catch {
     return null;
   }
@@ -89,7 +108,7 @@ function summary(read: SavedStockQueryRead, now: number, companyId: number) {
 function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, companyId: number, reads: readonly SavedStockQueryRead[]) {
   try {
     const page = `/opening-stock/${route.groupId}`;
-    const api = `/api/reports/opening-stock-summary/${route.groupId}/items`;
+    const api = `${API.reports.openingStockSummary.path}/${route.groupId}/items`;
     const value = common(read, page, api, now);
     const group = value?.stockGroup as Record<string, unknown> | null;
     if (
@@ -102,20 +121,8 @@ function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, comp
       value.items.length > 100_000
     )
       return null;
-    const items = value.items as Array<Record<string, unknown>>;
-    if (
-      !items.every(
-        (row) =>
-          Number.isSafeInteger(row.id) &&
-          Number(row.id) > 0 &&
-          typeof row.code === "string" &&
-          typeof row.name === "string" &&
-          typeof row.uom === "string" &&
-          validQuantity(row.opening) &&
-          validQuantity(row.closing)
-      )
-    )
-      return null;
+    const items: unknown[] = value.items;
+    if (!items.every(isItem)) return null;
     const scope = preparedScope(value.offlineScope, companyId);
     if (scope === false) return null;
     if (scope) {
@@ -127,7 +134,7 @@ function detail(read: SavedStockQueryRead, route: DetailRoute, now: number, comp
     }
     return {
       group: group as { id: number; code: string; name: string },
-      items: items as unknown as Item[],
+      items,
       cachedAt: read.cachedAt,
       scope,
     };

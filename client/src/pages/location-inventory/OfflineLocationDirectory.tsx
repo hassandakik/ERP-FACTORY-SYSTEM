@@ -2,6 +2,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedInventoryRows, parseSavedLocationDirectory } from "./savedLocationDirectory";
+import { API } from "@/lib/api/endpoints";
 
 export function OfflineLocationDirectory({
   companyId,
@@ -22,12 +23,12 @@ export function OfflineLocationDirectory({
     .filter((read) => {
       const requested = new URLSearchParams(window.location.search);
       requested.delete("tab");
-      if (![...requested.keys()].length) return read.label === "/api/inventory";
+      if (![...requested.keys()].length) return read.label === API.inventory.root.path;
       const expected = new URLSearchParams(requested);
       expected.sort();
       const actual = new URL(read.label, "https://offline.invalid");
       actual.searchParams.sort();
-      return actual.pathname === "/api/inventory" && actual.searchParams.toString() === expected.toString();
+      return actual.pathname === API.inventory.root.path && actual.searchParams.toString() === expected.toString();
     })
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (

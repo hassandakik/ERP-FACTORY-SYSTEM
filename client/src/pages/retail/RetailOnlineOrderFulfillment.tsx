@@ -10,6 +10,7 @@ import {
   RetailPaymentAccountPicker,
   type RetailPaymentAccounts,
 } from "../pos/RetailPaymentAccountSelect";
+import { API } from "@/lib/api/endpoints";
 
 export function RetailOnlineOrderFulfillment({
   order,
@@ -33,7 +34,7 @@ export function RetailOnlineOrderFulfillment({
     queryKey: ["retail-online-fulfillment-price", selectedCompany?.id, order.id, locationId],
     queryFn: async () =>
       (await (
-        await apiRequestPrivileged("POST", "/api/pos/retail/cart-preview", { locationId, items })
+        await apiRequestPrivileged("POST", API.posRetail.cartPreview.path, { locationId, items })
       ).json()) as RetailCartPreview,
     gcTime: 0,
     retry: false,
@@ -42,7 +43,7 @@ export function RetailOnlineOrderFulfillment({
   const accounts = useQuery({
     queryKey: ["retail-payment-accounts", selectedCompany?.id],
     queryFn: async () =>
-      (await (await apiRequestPrivileged("GET", "/api/pos/retail/payment-accounts")).json()) as RetailPaymentAccounts,
+      (await (await apiRequestPrivileged("GET", API.posRetail.paymentAccounts.path)).json()) as RetailPaymentAccounts,
   });
   const total = pricing.data?.pricing.totalAmount ?? 0;
   const payment = buildRetailCheckoutPayment(account, total, accounts.data, null);
@@ -51,7 +52,7 @@ export function RetailOnlineOrderFulfillment({
     setBusy(true);
     setError("");
     try {
-      await apiRequestPrivileged("POST", "/api/pos/retail/sales", {
+      await apiRequestPrivileged("POST", API.posRetail.sales.path, {
         onlineOrderId: order.id,
         locationId,
         idempotencyKey: key,

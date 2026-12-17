@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Row = Record<string, unknown>;
 
@@ -16,7 +17,7 @@ export function OfflineSupplierProfit({
       try {
         if (
           read.expiresAt <= now ||
-          new URL(read.label, "https://offline.invalid").pathname !== "/api/supplier-profit-reconciliation/report"
+          new URL(read.label, "https://offline.invalid").pathname !== API.supplierProfitReconciliation.report.path
         )
           return null;
         const value = JSON.parse(read.body) as Row;

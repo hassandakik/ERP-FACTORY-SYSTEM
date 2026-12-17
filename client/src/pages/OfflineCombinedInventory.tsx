@@ -1,6 +1,7 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
 
 type Row = {
   stockItemId: number | null;
@@ -14,11 +15,26 @@ type Row = {
 type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
+function isRow(value: unknown): value is Row {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.stockItemName === "string" &&
+    typeof row.stockItemCode === "string" &&
+    typeof row.stockGroupName === "string" &&
+    number(row.inHandQty) &&
+    number(row.otwQty) &&
+    number(row.totalQty) &&
+    Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
+  );
+}
+
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length || read.page !== "/inventory") return null;
+    if (read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read) || read.page !== "/inventory")
+      return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
+    if (url.pathname !== API.offlineReports.combinedInventory.path || url.search || url.hash) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
     if (
       value.basisVersion !== "combined-inventory-atomic-v1" ||
@@ -30,22 +46,9 @@ function parse(read: SavedStockQueryRead, companyId: number, now: number): Captu
     )
       return null;
     const locations = value.locationIds as unknown[];
-    const rows = value.rows as Array<Record<string, unknown>>;
-    if (
-      !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
-      !rows.every(
-        (row) =>
-          typeof row.stockItemName === "string" &&
-          typeof row.stockItemCode === "string" &&
-          typeof row.stockGroupName === "string" &&
-          number(row.inHandQty) &&
-          number(row.otwQty) &&
-          number(row.totalQty) &&
-          Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
-      )
-    )
-      return null;
-    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows: rows as unknown as Row[] };
+    const rows: unknown[] = value.rows;
+    if (!locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) || !rows.every(isRow)) return null;
+    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows };
   } catch {
     return null;
   }

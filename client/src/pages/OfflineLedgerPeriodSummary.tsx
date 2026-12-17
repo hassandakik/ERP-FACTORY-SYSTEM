@@ -1,4 +1,5 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 export type LedgerPeriodRoute = { accountId: number; year: number; month: number };
 type Saved = { account: { id: number; code: string; name: string }; monthName: string; opening: number; debit: number; credit: number; closing: number; cachedAt: number };
@@ -19,7 +20,7 @@ function parseSaved(read: SavedStockQueryRead, route: LedgerPeriodRoute, company
   if (read.page !== page || read.expiresAt <= now || read.cachedAt > now || !Array.isArray(read.variants) || read.variants.length) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    const api = `/api/reports/ledger-vouchers/${route.accountId}/${route.year}/${route.month}`;
+    const api = `${API.reports.ledgerVouchers.path}/${route.accountId}/${route.year}/${route.month}`;
     if (url.origin !== "https://offline.invalid" || url.pathname !== api || url.hash || [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))) return null;
     const startDate = url.searchParams.get("startDate"), endDate = url.searchParams.get("endDate");
     const monthStart = `${route.year}-${String(route.month).padStart(2, "0")}-01`;

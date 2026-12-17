@@ -1,6 +1,7 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Group = {
   dateKey: string;
@@ -40,8 +41,8 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
   ) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    const prepared = url.pathname === "/api/offline-reports/sales-summary";
-    if (url.origin !== "https://offline.invalid" || (!prepared && url.pathname !== "/api/sales-report/summary") || url.hash) return null;
+    const prepared = url.pathname === API.offlineReports.salesSummary.path;
+    if (url.origin !== "https://offline.invalid" || (!prepared && url.pathname !== API.salesReport.summary.path) || url.hash) return null;
     const allowed = new Set(["startDate", "endDate", "grouping", "mergeView", "profitFilter", "search", "locationIds", "stockGroupIds"]);
     if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
     const startDate = exactOne(url.searchParams, "startDate");
@@ -50,7 +51,7 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
     const mergeView = exactOne(url.searchParams, "mergeView");
     const profitFilter = exactOne(url.searchParams, "profitFilter");
     if (
-      !startDate || !endDate || !datePattern.test(startDate) || !datePattern.test(endDate) || startDate > endDate ||
+      !startDate || !endDate || !grouping || !datePattern.test(startDate) || !datePattern.test(endDate) || startDate > endDate ||
       !["daily", "monthly", "yearly"].includes(grouping ?? "") ||
       !["true", "false"].includes(mergeView ?? "") ||
       !["all", "positive", "negative"].includes(profitFilter ?? "") ||
@@ -83,7 +84,7 @@ function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): 
       [row.totalSales, row.totalCost, row.costProfit, row.itemCount, row.totalQty].every(finite) &&
       typeof row.isCreditSale === "boolean" && typeof row.hasMixedSales === "boolean"
     )) return null;
-    return { groups: groups as Group[], totals: totals as Totals, startDate, endDate, grouping: grouping!, cachedAt: read.cachedAt };
+    return { groups: groups as Group[], totals: totals as Totals, startDate, endDate, grouping, cachedAt: read.cachedAt };
   } catch { return null; }
 }
 

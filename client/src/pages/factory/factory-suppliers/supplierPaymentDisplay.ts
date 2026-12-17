@@ -31,6 +31,17 @@ export function voucherValue(payment: VoucherPayment) {
   return { payment, currency, usdAmount };
 }
 
+/** USD per unit of the foreign currency, with enough decimals for very small quotes. */
+function usdRate(rate: number) {
+  const digits = rate < 0.001 ? 8 : 4;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(rate);
+}
+
 export function paymentDisplay(
   filterRef: string,
   currency: string,
@@ -41,7 +52,7 @@ export function paymentDisplay(
   const amount = usdAmount == null ? "—" : format(String(usdAmount));
   if (currency === "USD") return { filterRef, ref: filterRef, amount };
   const rate = rates.get(currency);
-  const quote = rate ? `$${rate.toFixed(rate < 0.001 ? 8 : 4)}/${currency}` : `unavailable (${currency})`;
+  const quote = rate ? `${usdRate(rate)}/${currency}` : `unavailable (${currency})`;
   const value = usdAmount == null ? "USD unresolved" : `USD ${amount}`;
   return { filterRef, ref: `${filterRef} (${value} · System rate ${quote})`, amount };
 }

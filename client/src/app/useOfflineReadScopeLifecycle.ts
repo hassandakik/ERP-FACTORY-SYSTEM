@@ -20,14 +20,14 @@ export function useOfflineReadScopeLifecycle(
         if (stopped) return;
         revokeOfflineReadScope();
         if (selectedCompanyId && navigator.onLine) {
-          if (SHOW_BROWSER_OFFLINE_CONTROLS) void import("@/lib/offline/browserCapture").catch(() => {});
+          if (SHOW_BROWSER_OFFLINE_CONTROLS) void import("@/lib/offline/browserCapture").catch(() => undefined);
           const actor = await verifyOfflineReadScope(selectedCompanyId);
           if (actor && companyType) {
             void import("@/lib/offline/syntheticPreviewAutoPreparation")
               .then(({ startSyntheticPreviewAutoPreparation }) =>
                 startSyntheticPreviewAutoPreparation(actor, companyType)
               )
-              .catch(() => {});
+              .catch(() => undefined);
           }
         }
         if (!SHOW_ENCRYPTED_OFFLINE_READS) return;
@@ -40,7 +40,7 @@ export function useOfflineReadScopeLifecycle(
             role
           );
       })
-      .catch(() => {});
+      .catch(() => undefined);
 
     const restoreVerification = () => {
       if (stopped || !selectedCompanyId) return;
@@ -53,7 +53,7 @@ export function useOfflineReadScopeLifecycle(
           if (!isColdStartReadOnly() && isVerifiedOfflineReadVaultUnlocked(actor)) return;
           await verifyOfflineReadScope(selectedCompanyId);
         })
-        .catch(() => {});
+        .catch(() => undefined);
     };
     const permissionDenied = () => {
       if (stopped || !selectedCompanyId || !authenticatedUserId) return;
@@ -66,7 +66,7 @@ export function useOfflineReadScopeLifecycle(
           await wipeColdStartAccess(authenticatedUserId, selectedCompanyId);
           if (!stopped && navigator.onLine) await restoreVerification();
         })
-        .catch(() => {});
+        .catch(() => undefined);
     };
     const onOtherTabIdentityChanged = (event: StorageEvent) => {
       if (event.key === "erp:permissions-revalidate") {
@@ -78,7 +78,7 @@ export function useOfflineReadScopeLifecycle(
           .then(({ revokeOfflineReadScope }) => {
             if (!stopped) revokeOfflineReadScope();
           })
-          .catch(() => {});
+          .catch(() => undefined);
       }
     };
     window.addEventListener("online", restoreVerification);
@@ -95,7 +95,7 @@ export function useOfflineReadScopeLifecycle(
           const scope = getVerifiedOfflineReadScope();
           if (scope?.companyId === selectedCompanyId && scope.userId === authenticatedUserId) revokeOfflineReadScope();
         })
-        .catch(() => {});
+        .catch(() => undefined);
     };
   }, [selectedCompanyId, authenticatedUserId, companyType, role]);
 }

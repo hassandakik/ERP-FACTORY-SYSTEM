@@ -7,6 +7,7 @@ import { AccountAutocomplete, type CombinedAccount } from "@/components/AccountA
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmAction } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 type Wallet = { wallet: { id: number; ledgerAccountId: number; accountName: string }; bookDifferenceUsd: string };
 export function FxWalletFundingPanel({ accounts, editId, requestPickers }: { accounts: CombinedAccount[]; editId: number | null; requestPickers: () => void }) {
@@ -20,17 +21,18 @@ export function FxWalletFundingPanel({ accounts, editId, requestPickers }: { acc
   const [pending, setPending] = useState(false);
   const request = useRef<{ fingerprint: string; key: string } | null>(null);
   const { data } = useQuery<{ wallets: Wallet[] }>({
-    queryKey: ["/api/factory/fx-agent-wallets", selectedCompany?.id, "funding"],
+    queryKey: [API.factory.fxAgentWallets.path, selectedCompany?.id, "funding"],
     enabled: open && !!selectedCompany,
-    queryFn: async () => (await apiRequest("GET", "/api/factory/fx-agent-wallets")).json(),
+    queryFn: async () => (await apiRequest("GET", API.factory.fxAgentWallets.path)).json(),
   });
   const wallet = data?.wallets.find(w => String(w.wallet.id) === walletId);
   const sources = accounts.filter(a => a.type === "ledger" &&
     !data?.wallets.some(w => w.wallet.ledgerAccountId === a.id));
   async function save() {
-    if (!wallet || (!editId && !source) || Number(usd) <= 0 || Number(eur) <= 0 || pending) return;
+    const target = editId ? { voucherId: editId } : source ? { sourceId: source.id } : null;
+    if (!wallet || !target || Number(usd) <= 0 || Number(eur) <= 0 || pending) return;
     if (!navigator.onLine) return toast({ title: "Wallet transfers require an online connection", variant: "destructive" });
-    const body = { usd, eur, ...(editId ? { voucherId: editId } : { sourceId: source!.id }) };
+    const body = { usd, eur, ...target };
     const fingerprint = JSON.stringify([selectedCompany?.id, walletId, body]);
     if (!await confirmAction({
       title: editId ? "Link existing payment to EUR wallet" : "Post USD to EUR wallet transfer",
@@ -39,7 +41,7 @@ export function FxWalletFundingPanel({ accounts, editId, requestPickers }: { acc
     if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, key: crypto.randomUUID() };
     setPending(true);
     try {
-      const res = await apiRequest("POST", "/api/factory/fx-agent-wallets/" + walletId + "/fund-eur",
+      const res = await apiRequest("POST", `${API.factory.fxAgentWallets.path}/${walletId}/fund-eur`,
         { ...body, requestKey: request.current.key });
       const result = await res.json();
       toast({ title: "EUR wallet funded", description: "Payment voucher ID " + result.voucherId });

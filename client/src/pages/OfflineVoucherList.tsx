@@ -1,4 +1,6 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { API } from "@/lib/api/endpoints";
 
 type Voucher = {
   id: number;
@@ -12,11 +14,20 @@ type Voucher = {
   createdAt: string;
 };
 
+const voucherColumns: ReadonlyArray<DataTableColumnInput<Voucher>> = [
+  { id: "number", header: "Number", phone: "title", cell: (row) => row.voucherNumber },
+  { id: "date", header: "Date", cell: (row) => row.voucherDate },
+  { id: "type", header: "Type", cell: (row) => row.voucherType },
+  { id: "location", header: "Location", cell: (row) => row.locationName || "—" },
+  { id: "amount", header: "Amount", cell: (row) => `${row.totalAmount} ${row.currency ?? ""}` },
+  { id: "status", header: "Status", cell: (row) => (row.optional ? "Optional" : "Posted") },
+];
+
 function parse(read: SavedStockQueryRead, now: number) {
-  if (read.page !== "/vouchers" || read.expiresAt <= now || read.cachedAt > now || read.variants.length) return null;
+  if (read.page !== "/vouchers" || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
   const url = new URL(read.label, "https://offline.invalid");
   if (
-    url.pathname !== "/api/offline-reports/voucher-history" ||
+    url.pathname !== API.offlineReports.voucherHistory.path ||
     [...url.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key))
   ) return null;
   try {
@@ -62,10 +73,7 @@ export function OfflineVoucherList({ reads, now }: { reads: readonly SavedStockQ
       ) : (
         <>
           <p>Exact saved scope {saved.scope} · captured {new Date(saved.cachedAt).toLocaleString()}</p>
-          <table>
-            <thead><tr><th>Number</th><th>Date</th><th>Type</th><th>Location</th><th>Amount</th><th>Status</th></tr></thead>
-            <tbody>{saved.rows.map((row) => <tr key={row.id}><td>{row.voucherNumber}</td><td>{row.voucherDate}</td><td>{row.voucherType}</td><td>{row.locationName || "—"}</td><td>{row.totalAmount} {row.currency}</td><td>{row.optional ? "Optional" : "Posted"}</td></tr>)}</tbody>
-          </table>
+          <DataTable columns={voucherColumns} rows={saved.rows} rowKey={(row) => row.id} scrollLabel="Saved vouchers" />
         </>
       )}
     </section>

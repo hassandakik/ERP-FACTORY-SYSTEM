@@ -1,8 +1,10 @@
-import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { savedReadHasVariants, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { API } from "@/lib/api/endpoints";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
+type SavedSection = { rows?: unknown; page?: unknown; totalPages?: unknown };
 type Capture = { cachedAt: number; scope: string; stockIn: Row[]; stockOut: Row[]; pages: string; revision: string | null };
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const validRow = (value: unknown): value is Row =>
@@ -16,7 +18,7 @@ const validRow = (value: unknown): value is Row =>
 
 function parse(read: SavedStockQueryRead, now: number, query: string): Capture | null {
   try {
-    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length) return null;
+    if (!read.page || read.expiresAt <= now || read.cachedAt > now || savedReadHasVariants(read)) return null;
     const savedPage = new URL(read.page, "https://offline.invalid");
     const requestedPage = new URL(
       `/sales-report/detail${query.startsWith("?") ? query : `?${query}`}`,
@@ -26,7 +28,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
     requestedPage.searchParams.sort();
     if (savedPage.pathname !== requestedPage.pathname || savedPage.search !== requestedPage.search) return null;
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.pathname !== "/api/reports/stock-in-sales/detail" || url.searchParams.has("exportAll")) return null;
+    if (url.pathname !== API.reports.stockInSalesDetail.path || url.searchParams.has("exportAll")) return null;
     const allowed = new Set([
       "startDate",
       "endDate",
@@ -56,24 +58,28 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       outPage < 1
     )
       return null;
-    const value = JSON.parse(read.body) as Record<string, any>;
+    const value = JSON.parse(read.body) as { stockIn?: SavedSection; stockOut?: SavedSection; revision?: unknown };
+    const stockIn = value.stockIn;
+    const stockOut = value.stockOut;
+    const inRows: unknown = stockIn?.rows;
+    const outRows: unknown = stockOut?.rows;
     if (
-      !value.stockIn ||
-      !value.stockOut ||
-      !Array.isArray(value.stockIn.rows) ||
-      !Array.isArray(value.stockOut.rows) ||
-      value.stockIn.rows.length > limit ||
-      value.stockOut.rows.length > limit ||
-      !value.stockIn.rows.every(validRow) ||
-      !value.stockOut.rows.every(validRow)
+      !stockIn ||
+      !stockOut ||
+      !Array.isArray(inRows) ||
+      !Array.isArray(outRows) ||
+      inRows.length > limit ||
+      outRows.length > limit ||
+      !inRows.every(validRow) ||
+      !outRows.every(validRow)
     )
       return null;
     return {
       cachedAt: read.cachedAt,
       scope: `${start} to ${end}${url.searchParams.get("locationIds") ? ` · locations ${url.searchParams.get("locationIds")}` : " · authorized locations"}`,
-      stockIn: value.stockIn.rows,
-      stockOut: value.stockOut.rows,
-      pages: `Stock in page ${value.stockIn.page} of ${value.stockIn.totalPages}; sales page ${value.stockOut.page} of ${value.stockOut.totalPages}`,
+      stockIn: inRows,
+      stockOut: outRows,
+      pages: `Stock in page ${String(stockIn.page)} of ${String(stockIn.totalPages)}; sales page ${String(stockOut.page)} of ${String(stockOut.totalPages)}`,
       revision: typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision) ? value.revision : null,
     };
   } catch {

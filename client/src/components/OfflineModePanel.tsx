@@ -34,6 +34,7 @@ import { browserReason, browserText } from "@/lib/offline/browserTransactionMess
 import { verificationVersion, unlockedVault } from "@/lib/offline/saveVerifiedOfflineReadBatch";
 import { OfflineModePanelView } from "./OfflineModePanelView";
 import { API } from "@/lib/api/endpoints";
+import { confirmAction } from "@/components/ConfirmHost";
 
 const REVIEWER_ROLES = new Set(["Admin", "Developer"]);
 
@@ -93,6 +94,9 @@ export function OfflineModePanel() {
   }, []);
 
   useEffect(() => {
+    // The counter ref itself (not a snapshot of its value) is bumped on cleanup so
+    // any refresh still in flight sees that it is stale.
+    const refreshSequence = sequence;
     void refresh();
     const onChange = () => void refresh();
     const timer = window.setInterval(onChange, 15_000);
@@ -102,7 +106,7 @@ export function OfflineModePanel() {
     window.addEventListener("erp:browser-sync-changed", onChange);
     window.addEventListener("erp:sync", onChange);
     return () => {
-      sequence.current++;
+      refreshSequence.current++;
       window.clearInterval(timer);
       window.removeEventListener("erp:offline-vault-state-changed", onChange);
       window.removeEventListener("erp:offline-read-scope-verified", onChange);
@@ -166,7 +170,7 @@ export function OfflineModePanel() {
     const valid = () => generation === verificationVersion && vault === unlockedVault &&
       isSameOfflineReadActor(currentActor(), actor) && isVerifiedOfflineReadVaultUnlocked(actor);
     if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
-    if (!window.confirm(browserText("export"))) return;
+    if (!(await confirmAction({ title: browserText("export") }))) return;
     const rows = await exportUnsyncedBrowserOperations(actor);
     if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
     for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
