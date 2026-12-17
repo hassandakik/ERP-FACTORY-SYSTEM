@@ -1,14 +1,10 @@
 /**
- * Retail online orders: guest reservations, their stock holds, staff
- * decisions, POS fulfilment and the staff WhatsApp notification outbox.
- *
- * Created by migrations 0086 to 0090 (retail_order_reservations,
- * retail_order_whatsapp_outbox, retail_order_phone_verification,
- * retail_online_order_decisions, retail_online_fulfillment). The migrations own
- * the schema, including row level security, the company scope policies, the
- * retail_active_holds view and the inventory guard trigger; these declarations
- * give typed queries and drizzle-kit the same tables, column for column, with
- * the constraint names PostgreSQL gave them.
+ * Retail online orders: guest reservations, stock holds, staff decisions, POS
+ * fulfilment and the staff WhatsApp outbox, created by migrations 0086-0090.
+ * The migrations own the schema (also the retail_active_holds view and the
+ * inventory guard trigger); these declarations match their tables, constraint
+ * names, row level security and policies. Interval defaults and DESC NULLS
+ * FIRST index keys use PostgreSQL's spelling so drizzle-kit plans no change.
  */
 import {
   bigint,
@@ -92,8 +88,12 @@ export const retailOnlineOrders = pgTable(
     ),
     check("retail_online_orders_check", sql`expires_at > created_at`),
     check("retail_online_orders_check1", sql`fulfillment <> 'delivery' OR nullif(trim(address),'') IS NOT NULL`),
-    index("retail_online_expiry").on(t.expiresAt).where(sql`status='pending'`),
-    index("retail_online_phone").on(t.companyId, t.phone).where(sql`status='pending'`),
+    index("retail_online_expiry")
+      .on(t.expiresAt)
+      .where(sql`status='pending'`),
+    index("retail_online_phone")
+      .on(t.companyId, t.phone)
+      .where(sql`status='pending'`),
     index("retail_online_order_staff_inbox").on(t.companyId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
     companyScopePolicy("retail_order_scope"),
   ]
@@ -171,8 +171,12 @@ export const retailOnlineWhatsappOutbox = pgTable(
     check("retail_online_whatsapp_outbox_attempts_check", sql`attempts BETWEEN 0 AND 3`),
     check("retail_online_whatsapp_outbox_check", sql`(chat_id IS NULL) = (instance_id IS NULL)`),
     check("retail_online_whatsapp_outbox_check1", sql`state <> 'accepted' OR provider_message_id IS NOT NULL`),
-    index("retail_online_whatsapp_due").on(t.companyId, t.nextAttemptAt).where(sql`state='queued'`),
-    index("retail_online_whatsapp_stale").on(t.startedAt).where(sql`state='sending'`),
+    index("retail_online_whatsapp_due")
+      .on(t.companyId, t.nextAttemptAt)
+      .where(sql`state='queued'`),
+    index("retail_online_whatsapp_stale")
+      .on(t.startedAt)
+      .where(sql`state='sending'`),
     companyScopePolicy("retail_online_whatsapp_scope"),
   ]
 );
