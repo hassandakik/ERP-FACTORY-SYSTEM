@@ -195,3 +195,31 @@ Outstanding blockers:
 - Verify exact existing unit-to-rental mapping and capture full unit metadata.
 
 No production records, vouchers, account balances, or deployments were changed during Phase 1.
+
+
+## 10. Unit metadata and raw ledger baseline
+
+Existing Mali ERP unit records:
+| Unit ID | Module | Unit number | Unit type | Location group | Active |
+|---:|---|---|---|---|---|
+| 45 | ERP | MALI #1 | SHOP | MALI | true |
+| 46 | ERP | MALI DEPOT | SHOP | MALI | true |
+
+These generic unit labels do not establish a reliable mapping to all four owner-named rentals. Depot 1, Depot 2, Rent Shop and Zakaria House must not be attached to units by guesswork. Phase 2 must either verify the correct mapping with source evidence or create distinct units with appropriate unit types.
+
+Raw live/non-optional voucher ledger net movement by account type (USD; debit positive, credit negative), captured read-only:
+| Account type | Net debit movement |
+|---|---:|
+| Asset | 67,116.74 |
+| Bank | 1,754.00 |
+| Cash | 3,993.46 |
+| Direct Expense | 430,802.16 |
+| Expense | 1,168,511.11 |
+| Income | -1,069,266.65 |
+| Indirect Expense | 88,417.43 |
+| Intercompany | 209,761.50 |
+| Liability | -705,684.22 |
+| Loans | 4,758.04 |
+
+This is a raw account-type ledger movement extract, not a certified trial balance or official Net Position report. It must not be used as a substitute for the ERP's official financial reports.
+
