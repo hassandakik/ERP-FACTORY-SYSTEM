@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/ConfirmHost";
 /**
  * Standalone browser offline mode (Phase 16): the person's view of what this
  * laptop saved offline, and the controls for it.
@@ -62,6 +63,9 @@ export function OfflineModePanel() {
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
   const reviewer = REVIEWER_ROLES.has(currentRole());
   const sequence = useRef(0);
+  const invalidateRefresh = useCallback(() => {
+    sequence.current++;
+  }, []);
   const working = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -102,7 +106,7 @@ export function OfflineModePanel() {
     window.addEventListener("erp:browser-sync-changed", onChange);
     window.addEventListener("erp:sync", onChange);
     return () => {
-      sequence.current++;
+      invalidateRefresh();
       window.clearInterval(timer);
       window.removeEventListener("erp:offline-vault-state-changed", onChange);
       window.removeEventListener("erp:offline-read-scope-verified", onChange);
@@ -110,7 +114,7 @@ export function OfflineModePanel() {
       window.removeEventListener("erp:browser-sync-changed", onChange);
       window.removeEventListener("erp:sync", onChange);
     };
-  }, [refresh]);
+  }, [refresh, invalidateRefresh]);
 
   const counts = useMemo(() => {
     const result: Record<BrowserOperationStatus, number> = {
@@ -153,32 +157,11 @@ export function OfflineModePanel() {
     const key = `offlineMode.code.${code}` as ApplicationTranslationKey;
     return key in applicationEnglishTranslations
       ? t(key)
-      : record.state === "needs_review" ? browserText("review")
-      : record.state === "conflict" || record.state === "rejected"
-        ? t("offlineMode.code.unknown")
-        : null;
-  };
-
-  const download = async () => {
-    if (!actor) return;
-    const generation = verificationVersion;
-    const vault = unlockedVault;
-    const valid = () => generation === verificationVersion && vault === unlockedVault &&
-      isSameOfflineReadActor(currentActor(), actor) && isVerifiedOfflineReadVaultUnlocked(actor);
-    if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
-    if (!window.confirm(browserText("export"))) return;
-    const rows = await exportUnsyncedBrowserOperations(actor);
-    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
-    for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+      : record.state === "needs_review"
+        ? browserText("review")
+        : record.state === "conflict" || record.state === "rejected"
+          ? t("offlineMode.code.unknown")
+          : null;
   };
 
   return (
@@ -197,7 +180,40 @@ export function OfflineModePanel() {
       reviewer={reviewer}
       setNotice={setNotice}
       storage={storage}
-      download={() => act(download)}
+      download={() => act(() => downloadPending(actor))}
     />
   );
+}
+
+function downloadEntries(rows: Awaited<ReturnType<typeof exportUnsyncedBrowserOperations>>) {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: rows }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `offline-entries-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function downloadPending(actor: BrowserActor | null) {
+  if (!actor) return;
+  const generation = verificationVersion;
+  const vault = unlockedVault;
+  const valid = () =>
+    generation === verificationVersion &&
+    vault === unlockedVault &&
+    isSameOfflineReadActor(currentActor(), actor) &&
+    isVerifiedOfflineReadVaultUnlocked(actor);
+  const assertExportScope = () => {
+    if (!valid()) throw new Error("OFFLINE_SCOPE_MISMATCH");
+  };
+  if (!valid()) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+  if (!(await confirmAction({ title: browserText("export") }))) return;
+  assertExportScope();
+  const rows = await exportUnsyncedBrowserOperations(actor);
+  assertExportScope();
+  for (const row of rows) requireBrowserKindAccess(actor, row.kind, row.input);
+  downloadEntries(rows);
 }

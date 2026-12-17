@@ -1,7 +1,9 @@
+import { onlineOrderPath } from "../../../shared/retailOnlineOrderLink";
 import type { PoolClient } from "pg";
 
 type OrderDetails = {
   id: string;
+  company_id: number;
   customer_name: string;
   phone: string;
   area: string;
@@ -12,9 +14,7 @@ type OrderDetails = {
   company_name: string;
 };
 type OrderedItem = {
-  code: string;
-  name: string;
-  barcode: string;
+  category: string;
   size: string;
   color: string;
   quantity: string;
@@ -31,12 +31,11 @@ const field = (value: string, limit: number) =>
 export function renderOrderMessage(order: OrderDetails, items: OrderedItem[]) {
   const lines = items.map(
     (item) =>
-      `- ${field(item.code, 24)} | ${field(item.name, 48)} | ${field(item.color, 16)} / ${field(item.size, 16)} | ${field(item.barcode, 32)} | Qty ${item.quantity}`
+      `- Category: ${field(item.category, 48)} | Color: ${field(item.color, 32)} | Size: ${field(item.size, 32)} | Qty ${item.quantity}`
   );
   return [
     "NEW ONLINE RETAIL ORDER — pending review",
     `Store: ${field(order.company_name, 100)}`,
-    `Reference: ${order.id}`,
     `Customer: ${field(order.customer_name, 120)}`,
     `Phone: ${order.phone}`,
     `Area: ${field(order.area, 160)}`,
@@ -47,20 +46,20 @@ export function renderOrderMessage(order: OrderDetails, items: OrderedItem[]) {
     ...lines,
     `Total pieces: ${items.reduce((sum, i) => sum + Number(i.quantity), 0)}`,
     `Reserved until: ${order.expires_at.toISOString()} (UTC)`,
-    "Review in ERP. Prices and order acceptance must be confirmed by staff. This message does not approve the order.",
+    `View order: https://www.hmdinternationalgroup.com${onlineOrderPath(order.id, order.company_id)}`,
   ].join("\n");
 }
 
 /** Snapshot the committed basket's display data inside the reservation transaction. */
 export async function enqueueOrderNotification(client: PoolClient, company: number, orderId: string) {
   const order = await client.query<OrderDetails>(
-    `SELECT o.id,o.customer_name,o.phone,o.area,o.fulfillment,o.address,o.notes,o.expires_at,c.name AS company_name
+    `SELECT o.id,o.company_id,o.customer_name,o.phone,o.area,o.fulfillment,o.address,o.notes,o.expires_at,c.name AS company_name
      FROM retail_online_orders o JOIN companies c ON c.id=o.company_id
      WHERE o.company_id=$1 AND o.id=$2`,
     [company, orderId]
   );
   const items = await client.query<OrderedItem>(
-    `SELECT p.code,p.name,v.barcode,v.size,v.color,sum(a.quantity) AS quantity
+    `SELECT COALESCE(NULLIF(p.category,''),p.name) AS category,v.size,v.color,sum(a.quantity) AS quantity
      FROM retail_online_allocations a
      JOIN retail_product_variants v ON v.id=a.variant_id AND v.company_id=a.company_id
      JOIN retail_products p ON p.id=v.product_id AND p.company_id=v.company_id

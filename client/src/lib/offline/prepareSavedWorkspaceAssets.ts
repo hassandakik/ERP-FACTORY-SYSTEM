@@ -15,23 +15,18 @@ export async function prepareSavedWorkspaceAssets(): Promise<void> {
     .map((script) => path(script.src))
     .find(Boolean);
   if (!entry) throw new Error("The current app build couldn't be identified.");
-  // The viewer chunk may already be warm from an earlier preparation. Include
-  // loaded scripts/styles, with bootstrap preloads taking priority.
   await Promise.all([loadOfflineSavedWorkspace(), loadAppToaster()]);
-  const assets = [
-    ...new Set(
-      [
-        ...[...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"],link[rel="stylesheet"]')].map(
-          (link) => path(link.href)
-        ),
-        ...performance
-          .getEntriesByType("resource")
-          .slice()
-          .reverse()
-          .map((item) => path(item.name)),
-      ].filter((item): item is string => item !== null)
-    ),
-  ].slice(0, 139);
+  const manifest = document.querySelector<HTMLMetaElement>('meta[name="erp-offline-assets"]')?.content;
+  if (!manifest) throw new Error("Offline workspace assets are missing. Reload online and try again.");
+  const required = new Set<string>();
+  for (const asset of manifest.split(" ")) {
+    const safe = path(asset);
+    if (!safe || safe !== asset) throw new Error("Invalid offline workspace asset.");
+    required.add(safe);
+  }
+  if (!required.has(entry) || required.size > 140) throw new Error("Offline workspace build does not match this page.");
+  required.delete(entry);
+  const assets = [...required];
   await new Promise<void>((resolve, reject) => {
     const channel = new MessageChannel();
     const finish = (ready: boolean) => {

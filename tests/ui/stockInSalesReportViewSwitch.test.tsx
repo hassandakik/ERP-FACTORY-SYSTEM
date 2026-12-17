@@ -4,7 +4,7 @@
  * All three live at the same path and differ only by `?view=`. The dispatch used
  * to sit at the top of the summary component, ahead of its ~20 hooks, so
  * changing `?view=` on a mounted component changed how many hooks ran between
- * renders. It is now its own hook-free component.
+ * renders. The view dispatcher now subscribes to the router separately.
  *
  * What that defect actually did, measured rather than assumed: nothing visible.
  * React picks the mount dispatcher when the previous render had zero hooks
@@ -124,6 +124,15 @@ describe("StockInSalesReport view dispatch", () => {
       await screen.findByText("Daily stock movement and profitability · Click a day for that day's full details")
     ).toBeInTheDocument();
     expect(screen.getByText("Day", { selector: "th" })).toBeInTheDocument();
+  });
+
+  it("opens comparison from the summary without a document navigation", async () => {
+    setView(null);
+    const { default: StockInSalesReport } = await import("@/pages/stock-in-sales-report/StockInSalesReport");
+    renderReport(<StockInSalesReport />);
+    await userEvent.setup().click(await screen.findByTestId("button-stock-in-sales-compare"));
+    expect(await screen.findByTestId("stub-comparison-view")).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get("view")).toBe("comparison");
   });
 
   it("renders the detail view for ?view=detail", async () => {

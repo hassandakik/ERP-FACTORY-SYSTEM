@@ -72,7 +72,7 @@ export async function reclassifyExistingIntercompanyReceipt(
     const date = (value: unknown) => (value ? String(value).slice(0, 10) : null);
     if (
       voucherMutationBlockReason(voucher) ||
-      voucher.sourceModule !== "ERP" ||
+      (voucher.sourceModule != null && voucher.sourceModule !== "ERP") ||
       voucher.voucherType !== "Receipt" ||
       voucher.optional ||
       voucher.currency !== "USD" ||

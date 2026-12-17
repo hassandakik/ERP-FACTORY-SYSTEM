@@ -1,4 +1,14 @@
-import { useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
+import { SearchField } from "@/components/ui/search-field";
+import { readApiJson } from "@/lib/queryClientGetQueryFn";
+import { useEffect, useState } from "react";
+import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { StaffOrderPage, StaffOrderQuery, StaffOrderDecision } from "@shared/retailOnlineOrderStaffContract";
+import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
 import { RetailOnlineOrderCard } from "./RetailOnlineOrderCard";
 
 const endpoint = "/api/retail/online-orders";
@@ -21,7 +32,17 @@ const statuses: StaffOrderQuery["status"][] = [
 
 export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
   const { selectedCompany } = useCompany();
-  const [open, setOpen] = useState(false);
+  const searchParams = useSearch();
+  const linkedOrder = parseOnlineOrderLink(window.location.pathname, searchParams);
+  const targetId = linkedOrder?.companyId === companyId ? linkedOrder.id : "";
+  const [initialOrder, setInitialOrder] = useState(targetId);
+  const [open, setOpen] = useState(Boolean(targetId));
+  useEffect(() => {
+    if (targetId) {
+      setInitialOrder(targetId);
+      setOpen(true);
+    }
+  }, [targetId]);
   const allowed =
     selectedCompany?.id === companyId &&
     selectedCompany.companyType === "retail" &&
@@ -35,28 +56,47 @@ export function RetailOnlineOrdersButton({ companyId }: { companyId: number }) {
         <ClipboardList className="h-4 w-4" />
         Online orders
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        {open && <RetailOnlineOrdersInbox key={companyId} companyId={companyId} />}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next && initialOrder) {
+            setInitialOrder("");
+            const url = new URL(window.location.href);
+            url.searchParams.delete("onlineOrder");
+            url.searchParams.delete("orderCompany");
+            window.history.replaceState(window.history.state, "", url);
+          }
+        }}
+      >
+        {open && (
+          <RetailOnlineOrdersInbox
+            key={`${companyId}:${initialOrder}`}
+            companyId={companyId}
+            initialOrder={initialOrder}
+          />
+        )}
       </Dialog>
     </>
   );
 }
 
-export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
-  const [status, setStatus] = useState<StaffOrderQuery["status"]>("pending");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+export function RetailOnlineOrdersInbox({
+  companyId,
+  initialOrder = "",
+}: {
+  companyId: number;
+  initialOrder?: string;
+}) {
+  const [status, setStatus] = useState<StaffOrderQuery["status"]>(initialOrder ? "all" : "pending");
+  const [query, setQuery] = useState(initialOrder);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const params = new URLSearchParams({ status, search: query, page: String(page) });
   const result = useQuery<StaffOrderPage>({
     queryKey: ["retail-online-orders", companyId, status, query, page],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(endpoint + "?" + params, { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Inbox unavailable");
-      return response.json();
-    },
+    queryFn: ({ signal }) => readApiJson(endpoint + "?" + params, { signal, cache: "no-store", on401: "throw" }),
     gcTime: 0,
     staleTime: 0,
     refetchInterval: 30000,
@@ -105,44 +145,38 @@ export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-sm">
-          Status
-          <select
-            className="block rounded-md border bg-background p-2"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as StaffOrderQuery["status"]);
-              setPage(1);
-            }}
-          >
-            {statuses.map((s) => (
-              <option key={s} value={s}>
-                {s[0].toUpperCase() + s.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <form
-          className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setQuery(search.trim());
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" type="button">
+              Status · {status}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup
+              value={status}
+              onValueChange={(value) => {
+                const next = statuses.find((item) => item === value);
+                if (next) {
+                  setStatus(next);
+                  setPage(1);
+                }
+              }}
+            >
+              {statuses.map((s) => (
+                <DropdownMenuRadioItem key={s} value={s}>
+                  {s[0].toUpperCase() + s.slice(1)}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <OrderSearch
+          initialOrder={initialOrder}
+          onSearch={(term) => {
+            setQuery(term);
             setPage(1);
           }}
-        >
-          <label className="min-w-0 flex-1 text-sm">
-            Customer, phone or reference
-            <input
-              className="block w-full rounded-md border bg-background p-2"
-              maxLength={120}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <Button type="submit" variant="outline">
-            Search
-          </Button>
-        </form>
+        />
         <Button
           variant="outline"
           size="icon"
@@ -187,5 +221,34 @@ export function RetailOnlineOrdersInbox({ companyId }: { companyId: number }) {
         </Button>
       </div>
     </DialogContent>
+  );
+}
+
+function OrderSearch({ initialOrder, onSearch }: { initialOrder: string; onSearch: (term: string) => void }) {
+  const [search, setSearch] = useState(initialOrder);
+  const submit = () => onSearch(search.trim());
+  return (
+    <div role="search" className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+      <div className="min-w-0 flex-1 text-sm">
+        <label htmlFor="online-order-search">Customer, phone or reference</label>
+        <SearchField
+          id="online-order-search"
+          aria-label="Customer, phone or reference"
+          maxLength={120}
+          value={search}
+          onValueChange={setSearch}
+          propagateEscape
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+      </div>
+      <Button type="button" variant="outline" onClick={submit}>
+        Search
+      </Button>
+    </div>
   );
 }

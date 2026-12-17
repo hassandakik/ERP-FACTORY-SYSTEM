@@ -63,7 +63,7 @@ describe("exact offline Account and POS Daybook projections", () => {
       const customers = await w.agent.get("/api/offline-reports/customer-balances");
       expect(customers.status).toBe(200);
       expect(customers.body).toMatchObject({ basisVersion: "offline-customer-balances-v1", companyId: w.companyId, complete: true });
-      expect(customers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared customer")).toMatchObject({ balance: 5, balanceSide: "Dr" });
+      expect(customers.body.rows.find((row: { legalName: string }) => row.legalName === "Prepared customer")).toMatchObject({ balance: 5, balanceSide: "Dr", balanceBasis: "ledger" });
 
       const suppliers = await w.agent.get("/api/offline-reports/supplier-balances");
       expect(suppliers.status).toBe(200);

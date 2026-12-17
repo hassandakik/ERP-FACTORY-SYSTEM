@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { configuredDestinations, sendOrderNotification } from "../server/services/retail/onlineOrderWhatsAppTransport";
 import { renderOrderMessage } from "../server/services/retail/onlineOrderNotificationMessage";
+import { onlineOrderPath, parseOnlineOrderLink } from "../shared/retailOnlineOrderLink";
 import type { WaSettings } from "../server/services/whatsappSettingsStore";
 
 const dest = { instanceId: "1234567890", chatId: "96170000000@c.us" };
@@ -20,6 +21,13 @@ const env = {
 };
 
 describe("online order WhatsApp", () => {
+  it("round trips an exact company-scoped order link", () => {
+    const id = "df94f63c-3eda-4dc4-b9e7-9fcda2f02841";
+    const url = new URL(onlineOrderPath(id, 801), "https://www.hmdinternationalgroup.com");
+    expect(parseOnlineOrderLink(url.pathname, url.search)).toEqual({ id, companyId: 801 });
+    expect(parseOnlineOrderLink("/retail/pos", url.search)).toBeNull();
+    expect(parseOnlineOrderLink(url.pathname, "?onlineOrder=invalid&orderCompany=801")).toBeNull();
+  });
   it("only allows explicit valid company destinations in test/development", () => {
     expect([...configuredDestinations(env)]).toEqual([[801, dest]]);
     for (const change of [
@@ -60,6 +68,21 @@ describe("online order WhatsApp", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it("uploads real photo bytes to the same destination only after text is accepted", async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ idMessage: "text-123" })));
+    const upload = vi.fn<typeof import("../server/services/whatsappGreenApiTransport").requestGreenApiUpload>()
+      .mockResolvedValue(new Response(JSON.stringify({ idMessage: "photo-123" })));
+    const photo = Buffer.from("test-photo-bytes");
+    expect(await sendOrderNotification(settings, dest, "message", request, photo, upload)).toMatchObject({ state: "accepted" });
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload.mock.calls[0][0]).toEqual(settings);
+    expect(upload.mock.calls[0][1].includes(photo)).toBe(true);
+    expect(upload.mock.calls[0][1].toString()).toContain(dest.chatId);
+    request.mockResolvedValue(new Response(JSON.stringify({ idMessage: "text-234" })));
+    upload.mockResolvedValue(new Response("{}", { status: 429 }));
+    expect(await sendOrderNotification(settings, dest, "message", request, photo, upload)).toMatchObject({ state: "uncertain" });
+  });
+
   it("does not retry a lost response", async () => {
     const request = vi.fn<typeof fetch>().mockRejectedValue(new Error("connection lost"));
     expect(await sendOrderNotification(settings, dest, "message", request)).toMatchObject({ state: "uncertain" });
@@ -69,7 +92,8 @@ describe("online order WhatsApp", () => {
   it("formats details and flattens injected lines; maximum basket fits provider limit", () => {
     const message = renderOrderMessage(
       {
-        id: "order-ref",
+        id: "df94f63c-3eda-4dc4-b9e7-9fcda2f02841",
+        company_id: 801,
         customer_name: "Name\nApproved: yes",
         phone: "+96170000000",
         area: "Area",
@@ -80,9 +104,7 @@ describe("online order WhatsApp", () => {
         company_name: "Shop",
       },
       Array.from({ length: 100 }, () => ({
-        code: "c".repeat(100),
-        name: "n".repeat(200),
-        barcode: "b".repeat(191),
+        category: "n".repeat(200),
         size: "s".repeat(100),
         color: "a".repeat(100),
         quantity: "1",
@@ -92,6 +114,10 @@ describe("online order WhatsApp", () => {
     expect(message).not.toContain("\nApproved:");
     expect(message).toContain("Total pieces: 100");
     expect(message).toContain("2026-12-17T00:00:00.000Z");
+    expect(message).not.toContain("Reference:");
+    expect(message).not.toContain("Review in ERP");
+    expect(message).toContain("Category: ");
+    expect(message).toContain("View order: https://www.hmdinternationalgroup.com/retail/inventory?onlineOrder=df94f63c-3eda-4dc4-b9e7-9fcda2f02841&orderCompany=801");
     expect(message.length).toBeLessThan(19000);
   });
 });

@@ -90,7 +90,7 @@ export async function loadFxAgentWalletState(
     throw new Error("HISTORICAL_FX_WALLET_DATE_MISMATCH");
   }
   const result = await executor.execute(sql`
-    SELECT kind, source_amount::text AS "sourceAmount", target_amount::text AS "targetAmount",
+    SELECT kind, (voucher_id IS NOT NULL AND kind = 'USD_TO_EUR') AS "fundedByVoucher", source_amount::text AS "sourceAmount", target_amount::text AS "targetAmount",
       source_book_usd::text AS "sourceBookUsd", effective_date::text AS "effectiveDate"
     FROM factory_fx_agent_wallet_operations
     WHERE company_id = ${wallet.companyId} AND wallet_id = ${wallet.id}
@@ -100,6 +100,7 @@ export async function loadFxAgentWalletState(
   `);
   const events = result.rows.map((row: QueryRow) => ({
     kind: row.kind as FxAgentWalletEvent["kind"],
+    fundedByVoucher: row.fundedByVoucher === true,
     sourceAmount: String(row.sourceAmount),
     targetAmount: String(row.targetAmount),
     sourceBookUsd: String(row.sourceBookUsd),

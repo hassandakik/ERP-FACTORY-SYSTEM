@@ -43,6 +43,7 @@ vi.mock("@/components/OfflineColdStartGate", () => ({
 vi.mock("@/hooks/use-server-restart", () => ({ useServerRestart: () => undefined }));
 vi.mock("@/components/ConfirmHost", () => ({ ConfirmHost: () => null }));
 vi.mock("@/contexts/ConnectivityContext", () => ({
+  useConnectivity: () => ({ isOnline: true }),
   ConnectivityProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 const requested = vi.hoisted(() => [] as string[]);

@@ -1,3 +1,4 @@
+import { isSnapshotRow } from "@/lib/offline/offlineSnapshotFields";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 type Row = Record<string, unknown>;
@@ -30,17 +31,8 @@ export function OfflineNetProfitStatement({
       try {
         const url = new URL(read.label, "https://offline.invalid");
         if (url.pathname !== "/api/reports/net-profit-statement") return null;
-        const value = JSON.parse(read.body) as Row;
-        if (
-          value.basisVersion !== "net-profit-statement-canonical-v1" ||
-          value.companyId !== companyId ||
-          value.currency !== "USD" ||
-          typeof value.capturedAt !== "string" ||
-          !value.leftPane ||
-          !value.rightPane
-        )
-          return null;
-        return value as unknown as Statement;
+        const value: unknown = JSON.parse(read.body);
+        return isSnapshotRow(value) ? statementForCompany(value, companyId) : null;
       } catch {
         return null;
       }
@@ -96,4 +88,34 @@ export function OfflineNetProfitStatement({
       </p>
     </section>
   );
+}
+
+function statementForCompany(value: Row, companyId: number): Statement | null {
+  if (
+    value.basisVersion !== "net-profit-statement-canonical-v1" ||
+    value.companyId !== companyId ||
+    value.currency !== "USD" ||
+    typeof value.capturedAt !== "string"
+  )
+    return null;
+  const { leftPane, rightPane, startDate, endDate } = value;
+  if (!isSnapshotRow(leftPane) || !isSnapshotRow(rightPane)) return null;
+  if (!isOptionalDate(startDate) || !isOptionalDate(endDate)) return null;
+  return {
+    companyId,
+    currency: value.currency,
+    capturedAt: value.capturedAt,
+    leftPane,
+    rightPane,
+    startDate: dateOrNull(startDate),
+    endDate: dateOrNull(endDate),
+  };
+}
+
+function isOptionalDate(value: unknown): value is string | null | undefined {
+  return value == null || typeof value === "string";
+}
+
+function dateOrNull(value: string | null | undefined) {
+  return value ?? null;
 }

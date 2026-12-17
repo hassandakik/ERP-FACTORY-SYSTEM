@@ -63,6 +63,7 @@ export function CommandPalette({
   hasFactoryAccess = false,
   hasPropertiesAccess = false,
   isAdminOwner = false,
+  hotkeyEnabled = true,
   user,
 }: CommandPaletteProps) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -85,7 +86,7 @@ export function CommandPalette({
   );
 
   useEffect(() => {
-    if (!isAdminOwner) return;
+    if (!isAdminOwner || !hotkeyEnabled) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "/") {
         e.preventDefault();
@@ -94,7 +95,7 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, setOpen, isAdminOwner]);
+  }, [open, setOpen, isAdminOwner, hotkeyEnabled]);
 
   const navigate = useCallback(
     (path: string) => {

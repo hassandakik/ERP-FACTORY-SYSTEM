@@ -31,6 +31,7 @@ type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
 type VoucherSubmission = VoucherFormData & {
   intercompanyMirror?: IntercompanyVoucherMirror;
   localSupplierVoucher?: true;
+  localReceiptId?: number;
 };
 
 function invalidateVoucherSaveQueries(
@@ -107,8 +108,15 @@ export function useVoucherSaveMutation({
   return useMutation({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
-          (voucherIdToEdit || isWalletPayment || formData.intercompanyMirror || formData.localSupplierVoucher)) {
+      if (
+        OFFLINE_MODE_ENABLED &&
+        isKnownOffline() &&
+        (voucherIdToEdit ||
+          isWalletPayment ||
+          formData.intercompanyMirror ||
+          formData.localReceiptId ||
+          formData.localSupplierVoucher)
+      ) {
         throw new Error("Reconnect to edit a voucher or save a linked payment.");
       }
       const isFxEurDraft = isWalletPayment && formData.optional;
@@ -150,7 +158,7 @@ export function useVoucherSaveMutation({
         exchangeRate: isFxEurDraft ? draftRate : paymentPostingRate ? paymentPostingRate.toString() : undefined,
         effectiveDate: voucherEffectiveDate || null,
       };
-      if (formData.intercompanyMirror) {
+      if (formData.intercompanyMirror || formData.localReceiptId) {
         if (isEditMode)
           throw new Error("Paired vouchers must be reversed together; they cannot be edited individually.");
         // Do not queue the two-company bank/cash movement offline. Preserve a
@@ -159,6 +167,7 @@ export function useVoucherSaveMutation({
         const endpoint = "/api/vouchers/payment-receipt";
         const mirroredPayload = attachAccountingRequestIdentity("POST", endpoint, {
           ...payload,
+          ...(formData.localReceiptId ? { localReceiptId: formData.localReceiptId } : {}),
           intercompanyMirror: formData.intercompanyMirror,
         });
         const res = await apiRequestPrivileged("POST", endpoint, mirroredPayload);

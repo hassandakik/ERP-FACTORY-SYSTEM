@@ -6,11 +6,11 @@ import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
 
 /** The mobile card's reverse action, offered only on live USD→EUR conversions the user may change. */
 function MobileReverseButton(props: {
-  op: { kind: string; deleted?: boolean };
+  op: NonNullable<EurView["data"]>["rows"][number];
   allowed: boolean;
   onReverse: () => void;
 }) {
-  if (!props.allowed || props.op.kind !== "USD_TO_EUR" || props.op.deleted) return null;
+  if (!props.allowed || props.op.kind !== "USD_TO_EUR" || props.op.deleted || props.op.voucherId) return null;
   return (
     <Button size="sm" variant="outline" aria-label="Reverse conversion" onClick={props.onReverse}>
       <RotateCcw className="w-4 h-4" />

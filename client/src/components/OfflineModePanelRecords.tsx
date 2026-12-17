@@ -1,3 +1,4 @@
+import { confirmAction } from "@/components/ConfirmHost";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
 import { Download, Trash2 } from "lucide-react";
@@ -73,44 +74,57 @@ function OfflineRecordActions({
   setNotice: Dispatch<SetStateAction<string | null>>;
 }) {
   if (status === "synced" || status === "discarded" || record.state === "sending") return null;
-  const review = record.state === "needs_review";
-  const code = record.lastError;
-  const retry = review
-    ? code === "OFFLINE_RECEIPT_UNVERIFIED" || code === "OFFLINE_DELIVERY_UNCERTAIN"
-    : record.state !== "saved";
-  const discard = review
-    ? code === "OFFLINE_DISCARD_PENDING" ||
-      (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
-    : status === "failed" || record.state === "saved";
-  const confirm = (action: "approve" | "discard") =>
-    window.confirm(browserText(action) + " · " + record.id.slice(0, 8));
-  const run = (task: () => Promise<unknown>) => void act(async () => {
-    if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
-    await task();
-  });
+  const { retry, discard, confirm } = recordActions(record, status);
+  const run = (task: () => Promise<unknown>) =>
+    void act(async () => {
+      if (!isVerifiedOfflineReadVaultUnlocked(actor)) throw new Error("OFFLINE_ACTOR_NOT_PREPARED");
+      await task();
+    });
   return (
     <div className="flex flex-wrap gap-2 pt-1">
-      {retry && <Button size="sm" variant="ghost" disabled={busy}
-        onClick={() => run(() => retryBrowserOperation(actor, record.id, record))}>
-        {t("offlineMode.retry")}
-      </Button>}
+      {retry && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => run(() => retryBrowserOperation(actor, record.id, record))}
+        >
+          {t("offlineMode.retry")}
+        </Button>
+      )}
       {record.state === "conflict" && record.conflictOverridable && reviewer && (
-        <Button size="sm" variant="ghost" disabled={busy}
-          onClick={() => confirm("approve") && run(() => approveBrowserOperation(actor, record.id, record))}
-          data-testid="offline-mode-approve">
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={async () => {
+            if (await confirm("approve")) run(() => approveBrowserOperation(actor, record.id, record));
+          }}
+          data-testid="offline-mode-approve"
+        >
           {t("offlineMode.approve")}
         </Button>
       )}
-      {discard && <Button size="sm" variant="ghost" disabled={busy} data-testid="offline-mode-discard"
-        onClick={() => confirm("discard") && run(async () => {
-          const result = await discardBrowserOperation(actor, record.id, undefined, record);
-          if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
-          if (result === "already-applied") setNotice(browserText("posted"));
-          if (result === "needs-review") setNotice(browserText("review"));
-          if (result === "busy") setNotice(browserText("changed"));
-        })}>
-        {t("offlineMode.discard")}
-      </Button>}
+      {discard && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          data-testid="offline-mode-discard"
+          onClick={async () => {
+            if (await confirm("discard"))
+              run(async () => {
+                const result = await discardBrowserOperation(actor, record.id, undefined, record);
+                if (result === "needs-connection") setNotice(t("offlineMode.discardNeedsConnection"));
+                if (result === "already-applied") setNotice(browserText("posted"));
+                if (result === "needs-review") setNotice(browserText("review"));
+                if (result === "busy") setNotice(browserText("changed"));
+              });
+          }}
+        >
+          {t("offlineMode.discard")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -248,4 +262,23 @@ export function OfflineCoverageList({ t, kindTitle }: { t: Translate; kindTitle:
       </ul>
     </div>
   );
+}
+
+function recordActions(record: BrowserOperationRecord, status: BrowserOperationStatus) {
+  const review = record.state === "needs_review";
+  const code = record.lastError;
+  const retry = review
+    ? code === "OFFLINE_RECEIPT_UNVERIFIED" || code === "OFFLINE_DELIVERY_UNCERTAIN"
+    : record.state !== "saved";
+  const discard = review
+    ? code === "OFFLINE_DISCARD_PENDING" ||
+      (record.attempts === 0 && (code === "OFFLINE_UNSENT_LEGACY" || code === "OFFLINE_UNSENT_UNREADABLE"))
+    : status === "failed" || record.state === "saved";
+  const confirm = (action: "approve" | "discard") =>
+    confirmAction({
+      title: browserText(action),
+      tone: action === "discard" ? "destructive" : "warning",
+      details: [{ label: "ID", value: record.id.slice(0, 8) }],
+    });
+  return { retry, discard, confirm };
 }

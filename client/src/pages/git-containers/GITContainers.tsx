@@ -87,7 +87,8 @@ export default function GITContainers(props: { embedded?: boolean }) {
     supplierFilters,
     toast,
     totalCost,
-    totalTransportDuty,
+    totalTransport,
+    totalDuty,
     transporterFilters,
     truckFilters,
     undoImportMutation,
@@ -152,7 +153,7 @@ export default function GITContainers(props: { embedded?: boolean }) {
         </div>
       </div>
     );
-  if (!isAllowed) return <Redirect to="/" />;
+  if (!isAllowed) return <Redirect replace to="/" />;
 
   if (!user || isLoading) {
     return (
@@ -232,7 +233,8 @@ export default function GITContainers(props: { embedded?: boolean }) {
           leftDar={leftDar}
           offloadOverdue={offloadOverdue}
           totalCost={totalCost}
-          totalTransportDuty={totalTransportDuty}
+          totalTransport={totalTransport}
+          totalDuty={totalDuty}
         />
 
         {/* ── Search + Filters Toggle ── (narrow phones: search row, then paired controls) */}

@@ -1,9 +1,9 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode, useEffect, useState } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
@@ -17,6 +17,8 @@ import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
 import { voidAsync } from "@/lib/voidAsync";
+import { parseOnlineOrderLink } from "@shared/retailOnlineOrderLink";
+import { RetailOrderCompanySwitch } from "./RetailOrderCompanySwitch";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -27,14 +29,39 @@ const AuthenticatedAppOverlays = lazy(() =>
   import("./AuthenticatedAppOverlays").then((module) => ({ default: module.AuthenticatedAppOverlays }))
 );
 
-// Loading optional overlays must never suspend the workspace or its leave dialog.
+// Keep optional global decoration/support dependencies out of the critical
+// workspace startup path. Mount them once the browser has idle time.
+function useOptionalOverlaysReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let timer: number | null = null;
+    let idleCallback: number | null = null;
+    if (typeof window.requestIdleCallback === "function") {
+      idleCallback = window.requestIdleCallback(() => setReady(true), { timeout: 1200 });
+    } else {
+      timer = window.setTimeout(() => setReady(true), 500);
+    }
+    return () => {
+      if (idleCallback !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleCallback);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
+  return ready;
+}
+
+// Optional overlays must never suspend the workspace or its leave dialog.
 function WorkspaceFrame({ children }: { children: ReactNode }) {
+  const overlaysReady = useOptionalOverlaysReady();
   return (
     <>
       <Suspense fallback={<AppLoadingState />}>{children}</Suspense>
-      <Suspense fallback={null}>
-        <AuthenticatedAppOverlays />
-      </Suspense>
+      {overlaysReady && (
+        <Suspense fallback={null}>
+          <AuthenticatedAppOverlays />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -55,6 +82,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useMobilePerformanceLifecycle();
   useWsInvalidation();
   const [currentLocation] = useLocation();
+  const search = useSearch();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
   const isPOS = hasRolePermission(user.role, "pos.terminal");
@@ -68,6 +96,10 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   });
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
+  const onlineOrder = parseOnlineOrderLink(currentLocation, search);
+  if (onlineOrder && onlineOrder.companyId !== selectedCompany.id) {
+    return <RetailOrderCompanySwitch order={onlineOrder} />;
+  }
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
   const isAdminOwner = hasRolePermission(user.role, "company.privileged");
   const routeState = resolveAuthenticatedAppRoute({

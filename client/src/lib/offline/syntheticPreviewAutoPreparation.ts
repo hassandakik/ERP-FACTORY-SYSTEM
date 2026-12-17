@@ -1,6 +1,7 @@
 import type { CompanyType } from "@/contracts/sessionContracts";
 import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import { browserDeviceKey, type BrowserActor } from "./browserOutbox";
+import type { BrowserActor } from "./browserOutboxHelpers";
+import { actorKey, enrolledDevicePassphrase } from "./syntheticPreviewDevice";
 import { getOfflineReadGrant, getVerifiedOfflineReadScope, unlockVerifiedOfflineReadVault } from "./offlineReadCache";
 import { saveOfflinePreparationSelections } from "./offlinePreparationSelections";
 import { prepareSavedWorkspaceAssets } from "./prepareSavedWorkspaceAssets";
@@ -21,66 +22,7 @@ type PreviewMarker = {
   companyCodes: string[];
 };
 
-type SealedDevicePassphrase = { version: 1; iv: string; body: string };
 const running = new Map<string, Promise<boolean>>();
-
-function actorKey(actor: BrowserActor): string {
-  return JSON.stringify([actor.companyId, actor.userId]);
-}
-
-function storageKey(actor: BrowserActor): string {
-  return `erp:synthetic-preview-device-vault:${actorKey(actor)}`;
-}
-
-function bytes(value: string): Uint8Array {
-  const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
-}
-
-function encoded(value: ArrayBuffer | Uint8Array): string {
-  const data = value instanceof Uint8Array ? value : new Uint8Array(value);
-  let raw = "";
-  for (const byte of data) raw += String.fromCharCode(byte);
-  return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function additionalData(actor: BrowserActor): Uint8Array {
-  return new TextEncoder().encode(`synthetic-phone-preview-v1:${actorKey(actor)}`);
-}
-
-export async function syntheticPreviewDevicePassphrase(actor: BrowserActor): Promise<string | null> {
-  const saved = localStorage.getItem(storageKey(actor));
-  if (!saved) return null;
-  try {
-    const value = JSON.parse(saved) as SealedDevicePassphrase;
-    if (value.version !== 1 || typeof value.iv !== "string" || typeof value.body !== "string") return null;
-    const device = await browserDeviceKey(actor);
-    const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: bytes(value.iv), additionalData: additionalData(actor) },
-      device.key,
-      bytes(value.body)
-    );
-    const passphrase = new TextDecoder().decode(plain);
-    return passphrase.length >= 32 ? passphrase : null;
-  } catch {
-    return null;
-  }
-}
-
-async function enrolledDevicePassphrase(actor: BrowserActor): Promise<string> {
-  const current = await syntheticPreviewDevicePassphrase(actor);
-  if (current) return current;
-  const device = await browserDeviceKey(actor);
-  const passphrase = encoded(crypto.getRandomValues(new Uint8Array(32)));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const body = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: additionalData(actor) },
-    device.key,
-    new TextEncoder().encode(passphrase)
-  );
-  localStorage.setItem(storageKey(actor), JSON.stringify({ version: 1, iv: encoded(iv), body: encoded(body) }));
-  return passphrase;
-}
 
 async function previewMarker(): Promise<PreviewMarker | null> {
   try {
@@ -98,7 +40,8 @@ async function previewMarker(): Promise<PreviewMarker | null> {
       !Array.isArray(value.companyCodes) ||
       value.companyCodes.length !== 2 ||
       value.companyCodes.some((code) => typeof code !== "string" || !/^[A-Z0-9_-]+$/.test(code))
-    ) return null;
+    )
+      return null;
     return value as PreviewMarker;
   } catch {
     return null;
@@ -115,7 +58,15 @@ function installSelections(actor: BrowserActor, marker: PreviewMarker) {
     { enabled: true, startDate: date, endDate: date, sort: "desc", hideHistoricalOtw: false, pageSize: 100 },
     { enabled: true, locationId: marker.locationId, pageSize: 100 },
     { enabled: true, search: "", active: "all", pageSize: 100 },
-    { enabled: true, startDate: monthStart, endDate: date, locationIds: [marker.locationId], stockGroupIds: [], search: "", pageSize: 100 },
+    {
+      enabled: true,
+      startDate: monthStart,
+      endDate: date,
+      locationIds: [marker.locationId],
+      stockGroupIds: [],
+      search: "",
+      pageSize: 100,
+    },
     {
       containers: true,
       accounts: true,
@@ -126,12 +77,34 @@ function installSelections(actor: BrowserActor, marker: PreviewMarker) {
       netPositionToDate: date,
       netProfitStartDate: monthStart,
       netProfitEndDate: date,
-      supplierProfit: { supplierId: marker.supplierId, groupId: null, startDate: monthStart, endDate: date, grouping: "daily" },
+      supplierProfit: {
+        supplierId: marker.supplierId,
+        groupId: null,
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+      },
       salesComparison: { companyCodes: marker.companyCodes, startDate: monthStart, endDate: date },
-      salesSummary: { startDate: monthStart, endDate: date, grouping: "daily", mergeView: false, profitFilter: "all", search: "", locationIds: [marker.locationId], stockGroupIds: [] },
+      salesSummary: {
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+        mergeView: false,
+        profitFilter: "all",
+        search: "",
+        locationIds: [marker.locationId],
+        stockGroupIds: [],
+      },
       openingStockLocationIds: [marker.locationId],
       transferHistory: { startDate: monthStart, endDate: date },
-      stockInSales: { startDate: monthStart, endDate: date, grouping: "daily", locationIds: [marker.locationId], stockGroupIds: [], search: "" },
+      stockInSales: {
+        startDate: monthStart,
+        endDate: date,
+        grouping: "daily",
+        locationIds: [marker.locationId],
+        stockGroupIds: [],
+        search: "",
+      },
       itemMarket: { startDate: monthStart, endDate: date, stockGroupNames: [], search: "" },
       stockQueryPage: { page: 1, pageSize: 100, search: "" },
       offloadSearch: "synthetic",
@@ -153,13 +126,13 @@ async function prepare(actor: BrowserActor, companyType: CompanyType): Promise<b
     localStorage.getItem(readyKey) &&
     prior?.status === "ready" &&
     prior.expiresAt > Date.now() &&
-    await unlockVerifiedOfflineReadVault(passphrase)
+    (await unlockVerifiedOfflineReadVault(passphrase))
   ) {
     window.dispatchEvent(new CustomEvent("erp:synthetic-preview-ready", { detail: { companyId: actor.companyId } }));
     return true;
   }
   installSelections(actor, marker);
-  const result = await runScopedOfflinePrep(actor.companyId, () => {}, companyType, passphrase);
+  const result = await runScopedOfflinePrep(actor.companyId, () => undefined, companyType, passphrase);
   if (result.phase !== "done") return false;
   const current = getVerifiedOfflineReadScope();
   if (!current || current.companyId !== actor.companyId || current.userId !== actor.userId) return false;

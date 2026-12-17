@@ -1,4 +1,4 @@
-import { Suspense, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMainContentFocus } from "@/hooks/use-main-content-focus";
 import { useScrollOverflowProbe } from "@/hooks/use-scroll-overflow-probe";
@@ -98,6 +98,7 @@ export function FactoryShell({
   leaveConfirmDialog,
 }: FactoryShellProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
   const [currentLocation] = useLocation();
   const { selectedCompany } = useCompany();
   const { language, t } = useApplicationLanguage();
@@ -115,6 +116,25 @@ export function FactoryShell({
   useVisualViewportMetrics();
   const hasAdminSearch = canUseAdminSearch(user);
 
+  // The command palette is optional. Load its route catalogue only after the
+  // operator asks for it, while preserving Ctrl+/ and Cmd+/ from first paint.
+  useEffect(() => {
+    if (!hasAdminSearch) return;
+    const openFromShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "/") return;
+      event.preventDefault();
+      setPaletteLoaded(true);
+      setPaletteOpen((open) => !open);
+    };
+    window.addEventListener("keydown", openFromShortcut);
+    return () => window.removeEventListener("keydown", openFromShortcut);
+  }, [hasAdminSearch]);
+
+  const openPalette = () => {
+    setPaletteLoaded(true);
+    setPaletteOpen(true);
+  };
+
   return (
     <PhoneSheetDialogs>
       <AppModeProvider mode="factory">
@@ -130,7 +150,7 @@ export function FactoryShell({
                 accentColor={MODULE_ACCENT.factory}
                 user={{ username: user.username, role: user.role ?? "" }}
                 onLogout={handleLogout}
-                onSearchOpen={() => setPaletteOpen(true)}
+                onSearchOpen={openPalette}
               />
               <main
                 id="main-content"
@@ -168,16 +188,19 @@ export function FactoryShell({
             </div>
           </div>
         </SidebarProvider>
-        <Suspense fallback={null}>
-          <CommandPalette
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
-            hasErpAccess={false}
-            hasFactoryAccess={true}
-            isAdminOwner={hasAdminSearch}
-            user={user}
-          />
-        </Suspense>
+        {paletteLoaded && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={paletteOpen}
+              onOpenChange={setPaletteOpen}
+              hasErpAccess={false}
+              hasFactoryAccess={true}
+              isAdminOwner={hasAdminSearch}
+              hotkeyEnabled={false}
+              user={user}
+            />
+          </Suspense>
+        )}
         {leaveConfirmDialog}
       </AppModeProvider>
     </PhoneSheetDialogs>

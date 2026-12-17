@@ -68,7 +68,11 @@ describe("Phase 5 encrypted read-cache integration", () => {
     await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
     const firstSalt = [...store.grants.values()][0].vaultSalt;
     await cache.saveVerifiedOfflineReadBatch(
-      { ...actor, snapshots: [{ url: source, body: JSON.stringify({ data: [{ batch: "REFRESHED", kg: 101 }] }) }], total: 1 },
+      {
+        ...actor,
+        snapshots: [{ url: source, body: JSON.stringify({ data: [{ batch: "REFRESHED", kg: 101 }] }) }],
+        total: 1,
+      },
       passphrase
     );
     expect([...store.grants.values()][0].vaultSalt).toBe(firstSalt);

@@ -29,7 +29,7 @@ const MAX_PIXELS = 16_000_000;
 
 // Inspect raster headers before invoking the native decoder. Never decode SVG,
 // GIF, unknown formats, or images with unbounded declared dimensions here.
-function rasterSize(bytes: Buffer, type: string): [number, number] | undefined {
+export function rasterSize(bytes: Buffer, type: string): [number, number] | undefined {
   if (type === "image/png" && bytes.length >= 24 &&
     bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) &&
     bytes.toString("ascii", 12, 16) === "IHDR" && bytes.readUInt32BE(8) === 13) {

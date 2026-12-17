@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildOrder, changeQuantity, countItems, reconcileCart, retryPayload } from "../client/public/catalog/catalog-cart.mjs";
 
-const product = (variant, available = true) => ({ variant, available, name: "Top", size: "L", color: "Black" });
+const product = (variant, available = true, availableQuantity = available ? 100 : 0) => ({ variant, available, availableQuantity, name: "Top", size: "L", color: "Black" });
 const fields = { name: " Buyer ", phone: "+96170123456", area: " Beirut ", fulfillment: "pickup", address: "unused", notes: "" };
 
 test("cart counts whole variant quantities, limits totals and never adds unavailable products", () => {
@@ -41,4 +41,15 @@ test("payload is canonical, omits pickup address and retains the same uncertain 
   assert.equal(next.address, "Street");
   assert.equal(retryPayload(original, next), original);
   assert.equal(retryPayload(null, next), next);
+});
+
+test("cart caps each variant at the latest available quantity", () => {
+  const cart = new Map();
+  assert.equal(changeQuantity(cart, product(1, true, 2), 2), true);
+  assert.equal(changeQuantity(cart, product(1, true, 2), 1), false);
+  reconcileCart(cart, [product(1, true, 1)]);
+  assert.equal(changeQuantity(cart, cart.get(1).item, 1), false);
+  assert.equal(changeQuantity(cart, cart.get(1).item, -1), true);
+  assert.equal(cart.get(1).quantity, 1);
+  assert.equal(changeQuantity(cart, { variant: 2, available: true }, 1), false);
 });
