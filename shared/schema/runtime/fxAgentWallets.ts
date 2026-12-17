@@ -127,7 +127,7 @@ export const factoryFxAgentWalletOperations = pgTable(
     ),
     check(
       "fx_agent_operation_shape",
-      sql`(kind = 'USD_TO_EUR' AND source_currency = 'USD' AND target_currency = 'EUR' AND target_kind IS NULL AND target_id IS NULL AND voucher_id IS NULL AND reverses_operation_id IS NULL) OR (kind = 'EUR_SETTLEMENT' AND source_currency = 'EUR' AND target_currency = 'USD' AND target_kind IS NOT NULL AND target_id IS NOT NULL AND voucher_id IS NOT NULL AND reverses_operation_id IS NULL) OR (kind = 'EUR_TO_USD_REVERSAL' AND source_currency = 'EUR' AND target_currency = 'USD' AND target_kind IS NULL AND target_id IS NULL AND voucher_id IS NULL AND reverses_operation_id IS NOT NULL)`
+      sql`(kind = 'USD_TO_EUR' AND source_currency = 'USD' AND target_currency = 'EUR' AND target_kind IS NULL AND target_id IS NULL AND reverses_operation_id IS NULL) OR (kind = 'EUR_SETTLEMENT' AND source_currency = 'EUR' AND target_currency = 'USD' AND target_kind IS NOT NULL AND target_id IS NOT NULL AND voucher_id IS NOT NULL AND reverses_operation_id IS NULL) OR (kind = 'EUR_TO_USD_REVERSAL' AND source_currency = 'EUR' AND target_currency = 'USD' AND target_kind IS NULL AND target_id IS NULL AND voucher_id IS NULL AND reverses_operation_id IS NOT NULL)`
     ),
   ]
 );

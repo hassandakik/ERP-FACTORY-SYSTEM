@@ -160,7 +160,7 @@ export function FxAgentEurStatement(props: {
             {operations.map((op) => {
               const canDelete =
                 recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
-              const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.deleted;
+              const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
               return (
                 <TableRow
                   key={op.id}
