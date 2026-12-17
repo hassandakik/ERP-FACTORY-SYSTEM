@@ -3,8 +3,12 @@ import { pool } from "../db";
 
 export type ForceRefreshTarget = "regular" | "privileged";
 
+export function getGlobalForceRefreshTarget(role: unknown): ForceRefreshTarget {
+  return role === "Admin" || role === "Owner" ? "privileged" : "regular";
+}
+
 // Keep the legacy key for regular users so already-open clients can receive
-// regular-user commands. Privileged users have an independent signal.
+// regular-user commands. Admin and Owner users have an independent signal.
 const SETTING_KEYS: Record<ForceRefreshTarget, string> = {
   regular: "global_force_refresh_token",
   privileged: "global_force_refresh_privileged_token",
@@ -21,8 +25,8 @@ export async function readGlobalForceRefreshToken(target: ForceRefreshTarget = "
   const cache = caches[target];
   if (Date.now() < cache.expiresAt) return cache.token;
   if (!cache.pending) {
-    // Until the privileged token is first written, fall back to the legacy
-    // token. This prevents existing admin/owner/dev tabs reloading just because
+    // Until the Admin/Owner token is first written, fall back to the legacy
+    // token. This prevents existing admin/owner tabs reloading just because
     // the new scoped implementation was deployed.
     const query = target === "privileged"
       ? pool.query<{ value: string | null }>(
@@ -55,9 +59,9 @@ export async function issueGlobalForceRefresh(
   target: ForceRefreshTarget = "regular"
 ): Promise<{ token: string; issuedAt: Date } | null> {
   if (target === "regular") {
-    // Freeze the privileged baseline BEFORE changing the legacy token. Without
-    // this, the privileged fallback above would follow regular-user refreshes
-    // until the first privileged command, inadvertently refreshing admins.
+    // Freeze the Admin/Owner baseline BEFORE changing the legacy token. Without
+    // this, the Admin/Owner fallback above would follow regular-user refreshes
+    // until the first Admin/Owner command, inadvertently refreshing admins.
     await pool.query(
       `INSERT INTO system_settings (key, value, updated_at)
        VALUES (

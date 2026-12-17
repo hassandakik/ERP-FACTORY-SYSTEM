@@ -9,6 +9,16 @@ beforeEach(() => {
 });
 
 describe("role-scoped global force refresh", () => {
+  it.each([
+    ["Admin", "privileged"],
+    ["Owner", "privileged"],
+    ["Developer", "regular"],
+    ["Employee", "regular"],
+    ["POS", "regular"],
+  ] as const)("routes the %s role to the %s refresh audience", async (role, expected) => {
+    const { getGlobalForceRefreshTarget } = await import("./globalForceRefresh");
+    expect(getGlobalForceRefreshTarget(role)).toBe(expected);
+  });
   it("freezes the privileged baseline before issuing a regular-user refresh", async () => {
     const issuedAt = new Date("2026-10-28T13:00:00Z");
     query
@@ -30,7 +40,7 @@ describe("role-scoped global force refresh", () => {
     expect(query.mock.calls[1][0]).toContain("INTERVAL '30 seconds'");
   });
 
-  it("only changes the privileged key when refreshing admins/owners/developers", async () => {
+  it("only changes the privileged key when refreshing those accounts", async () => {
     query.mockResolvedValueOnce({
       rows: [{ value: "new-privileged", updated_at: new Date("2026-10-28T13:01:00Z") }],
     });
@@ -42,7 +52,7 @@ describe("role-scoped global force refresh", () => {
     expect(query.mock.calls[0][1][0]).toBe("global_force_refresh_privileged_token");
   });
 
-  it("reads separate tokens per role and safely falls back to the legacy token", async () => {
+  it("reads separate tokens per audience and safely falls back to the legacy token", async () => {
     query
       .mockResolvedValueOnce({ rows: [{ value: "regular-epoch" }] })
       .mockResolvedValueOnce({ rows: [{ value: "privileged-epoch" }] });
