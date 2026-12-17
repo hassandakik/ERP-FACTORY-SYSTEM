@@ -1,3 +1,4 @@
+import { printLabel, isPrintDisabled } from "./retailPrintStatus";
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -269,18 +270,10 @@ export function RetailLabelPrintDialog({
               type="button"
               className="min-w-0 whitespace-normal"
               onClick={() => (ready ? printPrepared() : void submit())}
-              disabled={busy || (!ready && (printing || !totalLabels || (receiptMode && !selectedPending)))}
+              disabled={busy || isPrintDisabled(ready, printing, totalLabels, receiptMode, selectedPending)}
             >
               <Printer className="me-2 h-4 w-4" />
-              {ready
-                ? "Print now"
-                : busy || printing
-                  ? "Preparing…"
-                  : receiptMode
-                    ? totalLabels
-                      ? `Print next batch (${totalLabels})`
-                      : "Select labels"
-                    : `Print labels (${totalLabels})`}
+              {printLabel(ready, busy, printing, receiptMode, totalLabels)}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,3 +1,4 @@
+import { indexCutoverTargets } from "./cutoverStockTargets";
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { assertNoInventoryCutoverTx } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
@@ -136,35 +137,7 @@ export async function buildExactInventoryPlan(sourceId: number, targetId: number
   }
 
   const targetRows = await loadTargetInventoryRows(targetId, Array.from(new Set(Array.from(stockItemMap.values()))));
-  const targetByKey = new Map();
-  for (const targetRow of targetRows) {
-    const key = `${pn(targetRow.stock_item_id)}:${pn(targetRow.location_id)}`;
-    if (targetByKey.has(key)) {
-      blockers.push({
-        code: "DUPLICATE_TARGET_INVENTORY",
-        message: `Target contains duplicate inventory rows for stock item ${targetRow.stock_item_id}, location ${targetRow.location_id}.`,
-        detail: { targetKey: key },
-      });
-      continue;
-    }
-    targetByKey.set(key, targetRow);
-  }
-
-  const entries: InventoryPlanEntry[] = [];
-  for (const [targetKey, entry] of plannedByTargetKey.entries()) {
-    const target = targetByKey.get(targetKey);
-    entry.targetInventoryId = target ? pn(target.id) : null;
-    entry.beforeQuantity = pn(target?.quantity);
-    entry.beforeAverageRate = pn(target?.average_rate);
-    entry.beforeTotalValue = exactInventoryValue(target?.quantity, target?.average_rate, target?.total_value);
-    entry.createdTargetInventory = !target;
-    entry.changed =
-      !target ||
-      numbersDiffer(entry.beforeQuantity, entry.afterQuantity, 0.0001) ||
-      numbersDiffer(entry.beforeAverageRate, entry.afterAverageRate, 0.000001) ||
-      numbersDiffer(entry.beforeTotalValue, entry.afterTotalValue, 0.01);
-    entries.push(entry);
-  }
+  const { targetByKey, entries } = indexCutoverTargets(targetRows, blockers, plannedByTargetKey);
 
   for (const [targetKey, target] of targetByKey.entries()) {
     if (plannedByTargetKey.has(targetKey)) continue;

@@ -1,3 +1,4 @@
+import { isUsablePrice, calculateProfitMetrics } from "./supplierProfitMetrics";
 import { pool } from "../../db";
 
 export interface ProfitSourceItem {
@@ -220,7 +221,7 @@ export async function buildSupplierProfitRows({
     );
     for (const row of groupPriceResult.rows) {
       const price = Number(row.selling_price);
-      if (Number.isFinite(price) && price > 0) groupPriceMap.set(Number(row.stock_item_id), price);
+      if (isUsablePrice(price)) groupPriceMap.set(Number(row.stock_item_id), price);
     }
   }
 
@@ -237,8 +238,7 @@ export async function buildSupplierProfitRows({
     const invAvgCost = inventoryData?.avgCost ?? 0;
     const offloadingCost = invAvgCost > 0 ? invAvgCost : (avgCostFallbackMap.get(id) ?? 0);
     const avgCostSource = invAvgCost > 0 ? "inventory" : avgCostFallbackMap.has(id) ? "po_fallback" : "missing";
-    const proformaPrice = finiteNumber(item.proforma_price);
-    const unresolvedProformaPrice = unresolved && proformaPrice != null && proformaPrice > 0 ? proformaPrice : null;
+    const unresolvedProformaPrice = readItemPrices(item, unresolved);
     const poPrice = nCostMap.get(id) ?? avgCostFallbackMap.get(id) ?? unresolvedProformaPrice;
     const poPriceSource = nCostMap.has(id)
       ? "selected_supplier_po"
@@ -250,18 +250,7 @@ export async function buildSupplierProfitRows({
     const groupSellingPrice = groupPriceMap.get(id) ?? null;
     const hassansProfit = configPrice - offloadingCost;
     const baseCostProfit = avgSellingPrice != null ? avgSellingPrice - offloadingCost : null;
-    const profitPercent =
-      avgSellingPrice != null && avgSellingPrice > 0 && baseCostProfit != null
-        ? (baseCostProfit / avgSellingPrice) * 100
-        : null;
-    const status =
-      avgSellingPrice == null
-        ? "no_sales_data"
-        : baseCostProfit != null && baseCostProfit > 0
-          ? "gaining"
-          : baseCostProfit != null && baseCostProfit < 0
-            ? "losing"
-            : "break_even";
+    const { profitPercent, status } = calculateProfitMetrics(avgSellingPrice, baseCostProfit);
 
     return {
       stockItemId: id,
@@ -290,4 +279,10 @@ export async function buildSupplierProfitRows({
       unresolved,
     };
   });
+}
+
+function readItemPrices(item: ProfitSourceItem, unresolved: boolean) {
+  const proformaPrice = finiteNumber(item.proforma_price);
+  const unresolvedProformaPrice = unresolved && proformaPrice != null && proformaPrice > 0 ? proformaPrice : null;
+  return unresolvedProformaPrice;
 }

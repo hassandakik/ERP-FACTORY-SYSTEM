@@ -1,6 +1,7 @@
+import { resolveDispatchRole, useDispatchRoute } from "./dispatchPageContext";
 // Extracted from ./useFactoryLoadingDispatchState.tsx
 import { useMemo, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation } from "wouter";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,11 +27,7 @@ import {
 import { API } from "@/lib/api/endpoints";
 
 export function useFactoryLoadingDispatchState() {
-  const { orderId: orderIdText, dispatchId: dispatchIdText } = useParams<{ orderId: string; dispatchId?: string }>();
-  const orderId = Number(orderIdText);
-  const dispatchId = dispatchIdText ? Number(dispatchIdText) : null;
-  const validOrder = Number.isSafeInteger(orderId) && orderId > 0;
-  const validDispatch = dispatchId === null || (Number.isSafeInteger(dispatchId) && dispatchId > 0);
+  const { orderId, dispatchId, validOrder, validDispatch } = useDispatchRoute();
 
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -79,10 +76,7 @@ export function useFactoryLoadingDispatchState() {
     refetchInterval: selectedUrl ? 15000 : false,
   });
 
-  const role = (user?.currentRole ?? user?.role ?? "").toLowerCase();
-  const canViewFinancialDashboard = ["admin", "owner", "developer"].includes(role);
-  const canDeleteDispatch = ["admin", "owner", "developer"].includes(role);
-  const canEdit = !["View Only", "Create Only"].includes(user?.currentRole ?? user?.role ?? "");
+  const { canViewFinancialDashboard, canDeleteDispatch, canEdit } = resolveDispatchRole(user);
   const canCreate = canEdit && activeOrderStatuses.has(orderQuery.data?.status ?? "");
 
   const trips = useMemo(() => tripsQuery.data?.dispatches ?? [], [tripsQuery.data?.dispatches]);

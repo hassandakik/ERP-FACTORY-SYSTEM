@@ -1,3 +1,4 @@
+import { renderQuantity, renderArabicName, renderArticleCode } from "./customerLoadingCells";
 // Extracted from ./CustomerLoading.tsx
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -151,21 +152,13 @@ export function CustomerLoadingProductList({
                       aria-label={`Select ${product.name}`}
                     />
                   </td>
-                  {isColumnVisible("articleCode") && (
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
-                      {product.articleCode || product.code}
-                    </td>
-                  )}
+                  {renderArticleCode(isColumnVisible, product)}
                   {isColumnVisible("product") && (
                     <td className="px-4 py-3 font-semibold text-foreground">
                       {mhd.nameFor(product.articleCode || product.code, product.name)}
                     </td>
                   )}
-                  {isColumnVisible("arabicName") && (
-                    <td className="px-4 py-3 text-end" dir="rtl">
-                      {product.nameAr || "—"}
-                    </td>
-                  )}
+                  {renderArabicName(isColumnVisible, product)}
                   {isColumnVisible("category") && (
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-200">
@@ -193,17 +186,7 @@ export function CustomerLoadingProductList({
                       )}
                     </td>
                   )}
-                  {isColumnVisible("availableStock") && (
-                    <td
-                      className={`px-4 py-3 text-end font-medium tabular-nums ${availableStock !== null && availableStock < 0 ? "text-destructive" : ""}`}
-                    >
-                      {stockAllocationQuery.isLoading
-                        ? "…"
-                        : availableStock === null
-                          ? "—"
-                          : formatNumber(availableStock)}
-                    </td>
-                  )}
+                  {isColumnVisible("availableStock") && renderQuantity(availableStock, stockAllocationQuery)}
                   {isColumnVisible("status") && (
                     <td className="px-4 py-3">
                       <button

@@ -1,3 +1,4 @@
+import { readScanActor } from "./priorityScanActor";
 import type { Express, Request, Response } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -89,8 +90,7 @@ function registerPriorityScanOrderConfigRoutes(app: Express) {
         }
         const enabled = req.body?.enabled !== false;
 
-        const actorId = req.session.userId == null ? null : String(req.session.userId);
-        const actorName = String(req.session.username ?? req.session.userId ?? "unknown");
+        const { actorId, actorName } = readScanActor(req);
 
         const saved = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock(${PRIORITY_SCAN_LOCK_NAMESPACE}, ${companyId})`);

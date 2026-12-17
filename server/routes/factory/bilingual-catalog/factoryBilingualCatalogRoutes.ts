@@ -1,3 +1,10 @@
+import {
+  normalizeArabicName,
+  hasArabicName,
+  matchesProductRoute,
+  applyArabicName,
+  applyEnglishName,
+} from "./productArabicPolicy";
 import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 import { punctuationInsensitiveSearch } from "../../../lib/searchNormalization";
@@ -187,14 +194,8 @@ function prepareMutation(
   let suppressFallbacks = false;
 
   if (req.body && method === "POST" && path === "/bale-products") {
-    if (typeof req.body.nameEn === "string" && req.body.nameEn.trim()) req.body.name = req.body.nameEn.trim();
-    if (Object.prototype.hasOwnProperty.call(req.body, "nameAr"))
-      productArabic.nameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
-    if (Object.prototype.hasOwnProperty.call(req.body, "descriptionAr"))
-      productArabic.descriptionAr =
-        typeof req.body.descriptionAr === "string" ? req.body.descriptionAr.trim() || null : null;
-    if (Object.prototype.hasOwnProperty.call(req.body, "descriptionEn"))
-      req.body.description = typeof req.body.descriptionEn === "string" ? req.body.descriptionEn.trim() || null : null;
+    applyEnglishName(req, productArabic);
+    applyArabicName(req);
     delete req.body.nameEn;
     delete req.body.nameAr;
     delete req.body.descriptionEn;
@@ -206,17 +207,12 @@ function prepareMutation(
     suppressFallbacks = language === "ar";
   }
 
-  if (
-    req.body &&
-    method === "POST" &&
-    path === "/categories" &&
-    Object.prototype.hasOwnProperty.call(req.body, "nameAr")
-  ) {
-    categoryNameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
+  if (matchesProductRoute(req, method, path) && Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
+    categoryNameAr = hasArabicName(req);
     delete req.body.nameAr;
   } else if (req.body && method === "PATCH" && /^\/categories\/\d+$/.test(path)) {
     if (Object.prototype.hasOwnProperty.call(req.body, "nameAr")) {
-      categoryNameAr = typeof req.body.nameAr === "string" ? req.body.nameAr.trim() || null : null;
+      categoryNameAr = normalizeArabicName(req);
       delete req.body.nameAr;
     } else if (language === "ar" && Object.prototype.hasOwnProperty.call(req.body, "name")) {
       categoryNameAr = typeof req.body.name === "string" ? req.body.name.trim() || null : null;

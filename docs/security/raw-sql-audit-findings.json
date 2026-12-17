@@ -1,9 +1,9 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8969,
+    "scannedFiles": 8985,
     "perRoot": {
-      "server": 4801,
+      "server": 4817,
       "shared": 325,
       "scripts": 365,
       "migrations": 182,
@@ -6131,7 +6131,7 @@
       "findingId": "RSQL-0263",
       "id": "b54bb2fee5253f9c1b7a",
       "path": "server/routes/factory/customer-orders/loading-dispatch-order-overview/loadingDispatchOrderOverviewData.ts",
-      "line": 18,
+      "line": 19,
       "category": "indirect-query-text",
       "sink": "tx.execute",
       "context": "rows",
@@ -9190,7 +9190,7 @@
       "findingId": "RSQL-0401",
       "id": "5e85a2567847d9e66f4c",
       "path": "server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory.ts",
-      "line": 28,
+      "line": 29,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "backfillLegacyCutoverStockDeltaKeys",
@@ -12236,7 +12236,7 @@
       "findingId": "RSQL-0535",
       "id": "641377fb04644cb6d387",
       "path": "server/services/accounting/cashLedgerAccountSummaryService.ts",
-      "line": 88,
+      "line": 95,
       "category": "query-text",
       "sink": "pool.query",
       "context": "loadLedgerAggregate",

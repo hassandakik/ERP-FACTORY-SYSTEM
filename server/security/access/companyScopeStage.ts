@@ -1,3 +1,4 @@
+import { determineExplicitScope, canSelectCompany, allowsOtherCompany, staleSessionRole } from "./companyScopePolicy";
 /**
  * Company-scope stage of the manifest access boundary.
  *
@@ -10,11 +11,10 @@
  * is declared per route in config/route-access-manifest.json (`companyScope`
  * and `crossCompany`) and arrives as the resolved EffectiveRouteAccess.
  */
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+
 import type { Request, Response } from "express";
 import { isCreateOnlyWriteBlocked } from "../../services/security/createOnlyWritePolicy";
 import { isViewOnlyWriteBlocked } from "../../services/security/viewOnlyWritePolicy";
-import { isErpTesterForbiddenApiPath } from "@shared/erpTestCompanyAccess";
 
 import {
   assertCompaniesAccess,
@@ -32,7 +32,7 @@ import {
 } from "../../services/security/companyIsolationPolicy";
 import { decideExplicitCompanyScope } from "../../services/security/companyRequestScopePolicy";
 import { isPinnedCompanyRoute } from "../../services/security/activeCompanyPermissionPolicy";
-import { classifyUserLocationConfigurationRoute } from "../../services/security/userLocationConfigurationPolicy";
+
 import { runWithCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
 import {
   createTenantDatabaseScope,
@@ -140,11 +140,7 @@ export async function establishCompanyScope(
     // whose role is current is left to the global guard and the route's own
     // checks, exactly as before.
     const sessionRoleIsStale = req.session?.currentRole !== context.role;
-    if (
-      sessionRoleIsStale &&
-      hasRolePermission(context.role, "restricted.erp_tester") &&
-      isErpTesterForbiddenApiPath(req.path)
-    ) {
+    if (staleSessionRole(sessionRoleIsStale, context, req)) {
       logIsolationDenial(req, context, "ERP_TESTER_SETTINGS_DENIED");
       res.status(403).json({
         code: "ERP_TESTER_SETTINGS_DENIED",
@@ -194,10 +190,7 @@ export async function establishCompanyScope(
       const otherCompany = decision.companyId !== context.companyId;
       // Settings -> Users is intentionally a global Developer administration
       // surface, narrowly limited to company-role assignments.
-      const developerRoleAdministration =
-        otherCompany &&
-        hasRolePermission(context.role, "system.developer") &&
-        access.crossCompany.has("developer-role-administration");
+      const developerRoleAdministration = allowsOtherCompany(otherCompany, context, access);
       if (developerRoleAdministration) {
         await assertCompaniesAccess(context.userId, [decision.companyId]);
         explicitAuthorizedCompanyId = decision.companyId;
@@ -213,10 +206,7 @@ export async function establishCompanyScope(
     // the route path rather than query/body. Authorize only that explicit
     // company for Developer; the route-level user/location ownership guards
     // still validate the target user, locations, and cash accounts.
-    const userLocationRoute =
-      hasRolePermission(context.role, "system.developer") && access.crossCompany.has("developer-user-location")
-        ? classifyUserLocationConfigurationRoute(req.path)
-        : null;
+    const userLocationRoute = canSelectCompany(context, access, req);
     if (userLocationRoute && userLocationRoute.companyId !== context.companyId) {
       await assertCompaniesAccess(context.userId, [userLocationRoute.companyId]);
       explicitAuthorizedCompanyId = userLocationRoute.companyId;
@@ -230,8 +220,10 @@ export async function establishCompanyScope(
     // Server-trusted cross-company surfaces stay bounded by the user's own
     // memberships, never by a client-supplied company ID.
     const useGlobalAuthorizedCompanyScope = access.crossCompany.has("authorized-companies");
-    const useExplicitAuthorizedCompanyScope = explicitAuthorizedCompanyId !== null;
-    const useAuthorizedCompanyScope = useGlobalAuthorizedCompanyScope || useExplicitAuthorizedCompanyScope;
+    const useAuthorizedCompanyScope = determineExplicitScope(
+      explicitAuthorizedCompanyId,
+      useGlobalAuthorizedCompanyScope
+    );
     const databaseAuthorizedCompanyIds = useGlobalAuthorizedCompanyScope
       ? [...(await getAccessibleCompanyIds(context.userId))]
       : explicitAuthorizedCompanyId !== null

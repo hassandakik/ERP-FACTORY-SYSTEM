@@ -1,3 +1,10 @@
+import {
+  canModifyVoucher,
+  renderVoucherAmount,
+  voucherDescription,
+  canExpandVoucher,
+  classifyPendingSync,
+} from "./daybookVoucherCells";
 // Extracted from ./DaybookTable.tsx: desktop table rows for the detailed Daybook view.
 import { ChevronRight, Eye, Lock, Pencil, EyeOff, Trash2 } from "lucide-react";
 import { parseISO } from "date-fns";
@@ -117,8 +124,7 @@ export function buildDaybookDesktopRows({
       );
     } else {
       const voucher = row.data as Voucher;
-      const isDvPendingSync = voucher.id < 0 && !voucher.retailTransferId && !voucher.retailPurchaseId;
-      const dvid = `voucher-${voucher.id}`;
+      const { isDvPendingSync, dvid } = classifyPendingSync(voucher);
       const isDvHidden = hiddenRowIds.has(dvid);
       const isExpanded = expandedVoucherId === voucher.id;
       const isLockedType = voucher.voucherType === "Sales" || voucher.voucherType === "Purchase";
@@ -136,7 +142,7 @@ export function buildDaybookDesktopRows({
             selectedRowId === dvid && "bg-accent/30",
             isDvHidden && showHidden && "opacity-50",
             isExpanded && "bg-accent/20",
-            !isDvPendingSync && !isExpanded && selectedRowId !== dvid && "hover:bg-muted/40"
+            canExpandVoucher(isDvPendingSync, isExpanded, selectedRowId, dvid)
           )}
           onClick={() => {
             if (isDvPendingSync) return;
@@ -183,21 +189,10 @@ export function buildDaybookDesktopRows({
               <ChevronRight
                 className={cn("w-3 h-3 text-muted-foreground shrink-0 transition-transform", isExpanded && "rotate-90")}
               />
-              <span className="truncate">
-                {voucher.description ||
-                  (voucher.voucherType === "Payment" ||
-                  voucher.voucherType === "Receipt" ||
-                  voucher.voucherType === "Journal"
-                    ? `${voucher.voucherType}${accountNameCache[voucher.id] ? ` (${accountNameCache[voucher.id]})` : ""}`
-                    : "-")}
-              </span>
+              <span className="truncate">{voucherDescription(voucher, accountNameCache)}</span>
             </div>
           </TableCell>
-          {!hideAmounts && (
-            <TableCell className="text-end font-mono font-medium">
-              {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
-            </TableCell>
-          )}
+          {renderVoucherAmount(hideAmounts, voucher, formatAmount)}
           <TableCell className="text-end">
             {isDvPendingSync ? (
               <span className="text-xs text-warning-soft-foreground italic">Pending sync</span>
@@ -216,27 +211,9 @@ export function buildDaybookDesktopRows({
                   <Button variant="ghost" size="icon" disabled title={`${lockLabel} — cannot be edited`}>
                     <Lock className="w-4 h-4 text-muted-foreground" />
                   </Button>
-                ) : isLockedType ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={stopThen(() => handleEdit(voucher))}
-                    data-testid={`button-edit-${voucher.id}`}
-                    title={`Edit in ${voucher.voucherType === "Sales" ? "Sales" : "Containers"}`}
-                  >
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  </Button>
-                ) : canEdit(voucher) ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={stopThen(() => handleEdit(voucher))}
-                    data-testid={`button-edit-${voucher.id}`}
-                    title="Edit voucher"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                ) : null}
+                ) : (
+                  renderVoucherAction(isLockedType, handleEdit, voucher, canEdit)
+                )}
                 <Button
                   variant="ghost"
                   size="icon"
@@ -253,20 +230,17 @@ export function buildDaybookDesktopRows({
                     <EyeOff className="w-4 h-4 text-muted-foreground" />
                   )}
                 </Button>
-                {!voucher.retailPurchaseId &&
-                  (voucher.retailTransferId
-                    ? canEdit(voucher) && voucher.retailTransferStatus === "received"
-                    : canDelete() && (!voucherLocked || linkedVoucherIds.has(voucher.id))) && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={stopThen(() => handleDelete(voucher))}
-                      data-testid={`button-delete-${voucher.id}`}
-                      title="Delete voucher"
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  )}
+                {canModifyVoucher(voucher, canEdit, canDelete, voucherLocked, linkedVoucherIds) && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={stopThen(() => handleDelete(voucher))}
+                    data-testid={`button-delete-${voucher.id}`}
+                    title="Delete voucher"
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                )}
               </div>
             )}
           </TableCell>
@@ -286,4 +260,33 @@ export function buildDaybookDesktopRows({
   }
 
   return appendDaybookBottomSpacer({ tableRows }, daybookDesktopWindow, hideAmounts);
+}
+
+function renderVoucherAction(
+  isLockedType: boolean,
+  handleEdit: (v: Voucher) => void,
+  voucher: Voucher,
+  canEdit: (v: Voucher) => boolean
+) {
+  return isLockedType ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={stopThen(() => handleEdit(voucher))}
+      data-testid={`button-edit-${voucher.id}`}
+      title={`Edit in ${voucher.voucherType === "Sales" ? "Sales" : "Containers"}`}
+    >
+      <Lock className="w-4 h-4 text-muted-foreground" />
+    </Button>
+  ) : canEdit(voucher) ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={stopThen(() => handleEdit(voucher))}
+      data-testid={`button-edit-${voucher.id}`}
+      title="Edit voucher"
+    >
+      <Pencil className="w-4 h-4" />
+    </Button>
+  ) : null;
 }

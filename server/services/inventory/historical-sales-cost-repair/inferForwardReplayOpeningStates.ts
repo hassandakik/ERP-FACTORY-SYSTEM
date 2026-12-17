@@ -1,3 +1,4 @@
+import { inferOpeningQuantity, calculateMovementDeltas } from "./replayOpeningQuantities";
 // Extracted from ./historicalSalesCostRepairForwardReplay.ts: a stage of historicalSalesCostRepairForwardReplay.
 import Decimal from "decimal.js";
 import {
@@ -14,11 +15,7 @@ import {
   type HistoricalSalesRepairProposal,
 } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import { historicalSaleProposalFromState } from "./historicalSalesCostRepairEngineReplay";
-import {
-  MONEY_TOLERANCE,
-  QTY_TOLERANCE,
-  d,
-} from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
+import { MONEY_TOLERANCE } from "../historical-sales-cost-repair-loaders/historicalSalesCostRepairTypes";
 import { movementKey } from "./historicalSalesCostRepairEvidence";
 import { historicalInventoryStatesEqual, stateForZeroOpening } from "./historicalSalesCostRepairRecovery";
 import { deriveForwardReplayFallbackOpening } from "./deriveForwardReplayFallbackOpening";
@@ -179,24 +176,10 @@ export function inferForwardReplayOpeningStates({
   ]);
   if (locationIds.size === 0) return { done: true as const, value: undefined };
 
-  const movementDeltaByLocation = new Map<number, Decimal>();
-  for (const movement of itemMovements) {
-    movementDeltaByLocation.set(
-      movement.locationId,
-      repairQuantity(
-        (movementDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
-      )
-    );
-  }
-  const normalizedMovementDeltaByLocation = new Map<number, Decimal>();
-  for (const movement of normalizedItemMovements) {
-    normalizedMovementDeltaByLocation.set(
-      movement.locationId,
-      repairQuantity(
-        (normalizedMovementDeltaByLocation.get(movement.locationId) ?? new Decimal(0)).plus(d(movement.quantityDelta))
-      )
-    );
-  }
+  const { movementDeltaByLocation, normalizedMovementDeltaByLocation } = calculateMovementDeltas(
+    itemMovements,
+    normalizedItemMovements
+  );
   const normalizedQuantityCompatible = [...locationIds].every((locationId) =>
     (normalizedMovementDeltaByLocation.get(locationId) ?? new Decimal(0)).eq(
       movementDeltaByLocation.get(locationId) ?? new Decimal(0)
@@ -217,10 +200,7 @@ export function inferForwardReplayOpeningStates({
   let hasNegativeInferredOpening = false;
   for (const locationId of locationIds) {
     const checkpointState = checkpointStates.get(historicalInventoryKey(companyId, locationId, stockItemId));
-    let inferred = repairQuantity(
-      (checkpointState?.quantity ?? new Decimal(0)).minus(movementDeltaByLocation.get(locationId) ?? new Decimal(0))
-    );
-    if (inferred.abs().lte(QTY_TOLERANCE)) inferred = new Decimal(0);
+    const inferred = inferOpeningQuantity(checkpointState, movementDeltaByLocation, locationId);
     if (inferred.lt(0)) hasNegativeInferredOpening = true;
     inferredOpeningQtyByLocation.set(locationId, inferred);
     inferredOpeningTotal = repairQuantity(inferredOpeningTotal.plus(inferred));

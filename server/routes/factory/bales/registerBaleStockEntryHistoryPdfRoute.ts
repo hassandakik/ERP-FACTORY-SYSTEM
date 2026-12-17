@@ -1,5 +1,13 @@
+import {
+  layoutHistoryTable,
+  pageLayout,
+  buildSearchFilter,
+  buildStatusFilter,
+  resolveDateRange,
+  readRole,
+} from "./baleHistoryPdfLayout";
 // Extracted from ./registerBaleBarcodeLookupRoute.ts
-import { normalizeSearchText } from "@shared/searchNormalization";
+
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
@@ -8,8 +16,6 @@ import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
 import { sql } from "drizzle-orm";
-import path from "path";
-import fs from "fs";
 
 export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
   // ── Stock Entry History: PDF Export ──────────────────────────────────────
@@ -18,34 +24,29 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const userRole = (req.session.currentRole as string) || (req.session.factoryRole as string) || "";
-      const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(userRole);
+      const isPrivileged = readRole(req);
 
       const { startDate, endDate, workerId, productId, locationId, status, search, includeUnassigned } =
         req.query as Record<string, string>;
 
       const today = getClientDate(req);
-      const effectiveStart = startDate || today;
-      const effectiveEnd = endDate || today;
-
-      const workerFilter = workerId ? sql`AND fb.finalized_by = ${parseInt(workerId)}` : sql``;
-      const productFilter = productId ? sql`AND fb.product_id = ${parseInt(productId)}` : sql``;
+      const { effectiveStart, effectiveEnd, workerFilter, productFilter } = resolveDateRange(
+        startDate,
+        today,
+        endDate,
+        workerId,
+        productId
+      );
       const locationFilter = locationId ? sql`AND fb.erp_location_id = ${parseInt(locationId)}` : sql``;
-      const statusFilter = status ? sql`AND fb.status = ${status}` : sql``;
-      const searchFilter = search
-        ? sql`AND (
-            LOWER(fb.reference_number) LIKE ${"%" + String(search).toLowerCase() + "%"}
-            OR regexp_replace(lower(coalesce(fb.reference_number, '')), '[^[:alnum:]]+', '', 'g') LIKE ${"%" + normalizeSearchText(search) + "%"}
-          )`
-        : sql``;
-      const unassignedFilter = includeUnassigned === "false" ? sql`AND fb.finalized_by IS NOT NULL` : sql``;
-      const deletedFilter = isPrivileged && search ? sql`` : sql`AND fb.status NOT IN ('DELETED', 'REMOVED')`;
+      const { statusFilter, searchFilter, unassignedFilter, deletedFilter } = buildStatusFilter(
+        status,
+        search,
+        includeUnassigned,
+        isPrivileged
+      );
       // Explicit date ranges always constrain reference searches; legacy search
       // without date parameters may still find historical references globally.
-      const dateFilter =
-        search && !startDate && !endDate
-          ? sql``
-          : sql`AND fb.stock_entry_date >= ${effectiveStart} AND fb.stock_entry_date <= ${effectiveEnd}`;
+      const dateFilter = buildSearchFilter(search, startDate, endDate, effectiveStart, effectiveEnd);
 
       const rows = await db.execute(sql`
         SELECT
@@ -140,33 +141,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
       const NAVY = "#1F3864";
       const STRIPE = "#F8F8F8";
       const GROUP_BG = "#E8ECF4";
-      const pageW = 515; // usable width with 40px margin each side
-
-      // ── Logo above header ────────────────────────────────────────────────
-      const sehLogoPath = path.join(process.cwd(), "server", "hmd-logo.png");
-      if (fs.existsSync(sehLogoPath)) {
-        try {
-          doc.image(sehLogoPath, (doc.page.width - 200) / 2, 10, { width: 200 });
-        } catch {
-          // Failure here is non-fatal and the surrounding flow continues deliberately.
-        }
-      }
-
-      // ── Header bar ──────────────────────────────────────────────────────
-      doc.rect(40, 100, pageW, 44).fill(NAVY);
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(13).text("Stock Entry History", 44, 105, { width: 340 });
-      doc.font("Helvetica").fontSize(8).text("Factory Bales Report", 44, 120, { width: 300 });
-      const generatedStr = `Generated: ${new Date().toLocaleDateString("en-GB")}`;
-      doc.fontSize(8).text(generatedStr, 400, 120, { width: 155, align: "right" });
-
-      // ── Sub-header: period & summary ─────────────────────────────────────
-      const subY = 154;
-      doc.fillColor("#000000").font("Helvetica").fontSize(9);
-      doc.text(
-        search ? "Period: All dates (reference search)" : `Period: ${effectiveStart}  →  ${effectiveEnd}`,
-        40,
-        subY
-      );
+      const { pageW, subY } = pageLayout(doc, NAVY, search, effectiveStart, effectiveEnd);
       doc
         .font("Helvetica-Bold")
         .text(
@@ -174,29 +149,7 @@ export function registerBaleStockEntryHistoryPdfRoute(app: Express) {
           40,
           subY + 13
         );
-      if (search)
-        doc
-          .font("Helvetica")
-          .fontSize(8)
-          .fillColor("#555555")
-          .text(`Search filter: "${search}"`, 40, subY + 26);
-      doc.fillColor("#000000");
-
-      // ── Column layout ────────────────────────────────────────────────────
-      // Date | Location | Worker | Product | Bales | Total KG | Avg KG
-      const colX = [40, 118, 218, 318, 420, 458, 500];
-      const colW = [78, 100, 100, 102, 38, 42, 55];
-      const colHdr = ["Date", "Location", "Worker", "Product", "Bales", "Total KG", "Avg KG"];
-      const colAln: Array<"left" | "right"> = ["left", "left", "left", "left", "right", "right", "right"];
-
-      const tableTop = subY + (search ? 44 : 32);
-
-      // header row
-      doc.rect(40, tableTop, pageW, 14).fill(NAVY);
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(7.5);
-      colHdr.forEach((h, i) => {
-        doc.text(h, colX[i] + 2, tableTop + 3, { width: colW[i] - 4, align: colAln[i] });
-      });
+      const { colX, colW, tableTop } = layoutHistoryTable(search, doc, subY, pageW, NAVY);
 
       doc.fillColor("#000000");
       let y = tableTop + 16;

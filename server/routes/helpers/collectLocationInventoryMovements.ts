@@ -1,3 +1,4 @@
+import { collectMovementItemIds } from "./locationEvidenceTotals";
 // Extracted from ./calculateHistoricalLocationInventory.ts
 import { type DatabaseOrTransaction } from "../../db";
 import {
@@ -130,9 +131,7 @@ export async function collectLocationInventoryMovements(
   const datedEvidence = await loadDatedEvidence(executor, companyId, locationId, cutoffDateStr);
   const linkedReceiptEvidence = await readLegacyLinkedReceiptMovementsAfter(executor, companyId, locationId, asOfDate);
   const evidenceAfterDate = [...datedEvidence, ...linkedReceiptEvidence];
-  for (const movement of evidenceAfterDate) {
-    if (movement.stockItemId !== null) seedStockItemIds.add(movement.stockItemId);
-  }
+  collectMovementItemIds(evidenceAfterDate, seedStockItemIds);
 
   // Posted supplier returns remove stock outside sales/credit-note documents.
   // Reverse the exact saved relief (not the supplier credit) for dated stock.

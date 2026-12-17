@@ -1,3 +1,4 @@
+import { checkSupplierCompany } from "./supplierContamination";
 /**
  * Expanded, read-only raw-material reconciliation report.
  *
@@ -164,17 +165,7 @@ export async function getRawMaterialReconciliation(companyId: number): Promise<R
     .innerJoin(factoryMixBatches, eq(factoryMixBatchSources.mixBatchId, factoryMixBatches.id))
     .where(and(sql`${factoryMixBatchSources.supplierId} IS NOT NULL`, isNull(factoryMixBatches.deletedAt)));
   for (const ms of allMixSourcesCheck) {
-    const supplierCompanyId = ms.supplierId ? supplierCompanyById.get(ms.supplierId) : undefined;
-    if (ms.supplierId && supplierCompanyId !== undefined && supplierCompanyId !== ms.batchCompanyId) {
-      crossCompanyContamination.push({
-        table: "factory_mix_batch_sources",
-        rowId: ms.id,
-        rowCompanyId: ms.batchCompanyId,
-        referencedEntity: `supplier #${ms.supplierId}`,
-        referencedCompanyId: supplierCompanyId,
-        detail: `Mix batch source #${ms.id} (batch company ${ms.batchCompanyId}) references supplier #${ms.supplierId} which belongs to company ${supplierCompanyId}`,
-      });
-    }
+    checkSupplierCompany(ms, supplierCompanyById, crossCompanyContamination);
   }
   // Restrict to rows visible from this company's own data (rowCompanyId === companyId),
   // avoiding a report about ANOTHER company's isolated contamination when scanning company A.

@@ -1,3 +1,4 @@
+import { readConsolidatedDetails, financialSchemaReady } from "./dispatchOverviewChecks";
 /**
  * Phase 9 — one read-only, company-scoped Factory dispatch order dashboard.
  * Physical scans, frozen POST amounts, order-level charges, export evidence,
@@ -44,11 +45,7 @@ export async function loadFactoryDispatchOrderOverviewTx(
            to_regclass('public.factory_dispatch_trip_charges') IS NOT NULL AS "charges"
   `
   );
-  const schemaReady =
-    schema?.financial === true &&
-    schema?.consolidations === true &&
-    schema?.exports === true &&
-    schema?.charges === true;
+  const schemaReady = financialSchemaReady(schema);
 
   const physical = await rows(
     tx,
@@ -197,10 +194,7 @@ export async function loadFactoryDispatchOrderOverviewTx(
     );
   }
   if (consolidated) {
-    const details =
-      consolidated.details && typeof consolidated.details === "object" && !Array.isArray(consolidated.details)
-        ? (consolidated.details as Record<string, unknown>)
-        : {};
+    const details = readConsolidatedDetails(consolidated);
     const finalized = consolidated.status === "FINALIZED";
     summary.signed = Boolean(consolidated.signedAt);
     summary.finalized = finalized;

@@ -1,3 +1,9 @@
+import {
+  describePaymentPeriod,
+  calculateMonthBalance,
+  validateSelectedMonths,
+  isSharedReceipt,
+} from "./rentalPostingChecks";
 // Extracted from ./rentalPaymentPostingService.ts to keep that module under the source-size cap.
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -5,13 +11,13 @@ import { logger } from "../../lib/logger";
 import { writeAuditEvent } from "../audit";
 import { propertyPayments, propertyContracts } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import Decimal from "decimal.js";
+
 import { sumMoney, toMoney } from "../../lib/money";
 import { maybeRunAutoTransfer, type RentalModule } from "../../routes/rental/shared";
 import { approvedLegacyNonCashBillingAdjustment } from "./rentalPaymentAllocationService";
-import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment, HADI_UNLINK_CONTRACT_IDS } from "./hadiRentalUnlinkPolicy";
+import { approvedDetachedHadiSourcePayment, inheritedRentalStatementPayment } from "./hadiRentalUnlinkPolicy";
 import { shouldRunRentalAutoTransfer } from "./rentalCashboxPolicy";
-import { appendRentalTenantName } from "./rentalVoucherTenantDescription";
+
 import { isValidRentalBusinessDate } from "./rentalPaymentClassification";
 import {
   hashGroupId,
@@ -63,10 +69,19 @@ export async function postScheduledGroup(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${contractCompanyId}:${contract.id}`}))`
     );
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${lockKey})`);
-    if (isSharedPayment && companyId === 1 && contractCompanyId === 13 && HADI_UNLINK_CONTRACT_IDS.some(id => id === contract.id)) {
-      const [current] = await tx.select({ linkedCompanyId: propertyContracts.linkedCompanyId })
-        .from(propertyContracts).where(and(eq(propertyContracts.id, contract.id), eq(propertyContracts.companyId, 13), eq(propertyContracts.status, "ACTIVE")));
-      if (current?.linkedCompanyId !== 1) throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
+    if (isSharedReceipt(isSharedPayment, companyId, contractCompanyId, contract)) {
+      const [current] = await tx
+        .select({ linkedCompanyId: propertyContracts.linkedCompanyId })
+        .from(propertyContracts)
+        .where(
+          and(
+            eq(propertyContracts.id, contract.id),
+            eq(propertyContracts.companyId, 13),
+            eq(propertyContracts.status, "ACTIVE")
+          )
+        );
+      if (current?.linkedCompanyId !== 1)
+        throw Object.assign(new Error("This rental has been unlinked. Refresh the Shops page."), { status: 409 });
     }
 
     // Lock the WHOLE group, not just rows still marked SCHEDULED. A mixed
@@ -116,11 +131,7 @@ export async function postScheduledGroup(
     // Re-evaluate CURRENT live posted vouchers under locked month rows.
     // Reject stale scheduled groups without touching cash, vouchers or flags.
     const monthIds = groupRows.map((r) => r.ledgerRowId as number);
-    if (new Set(monthIds).size !== monthIds.length) {
-      const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_DUPLICATE_MONTH");
-      error.status = 409;
-      throw error;
-    }
+    validateSelectedMonths(monthIds);
     const lockedMonths = (
       await tx.execute(sql`
       SELECT ml.id,ml.year,ml.month,ml.expected_amount
@@ -165,10 +176,7 @@ export async function postScheduledGroup(
         error.status = 409;
         throw error;
       }
-      const expected = toMoney(locked.expected_amount).gt(0)
-        ? toMoney(locked.expected_amount)
-        : toMoney(contract.rentalAmount);
-      const prior = paidByMonth.get(locked.id) ?? new Decimal(0);
+      const { expected, prior } = calculateMonthBalance(locked, contract, paidByMonth);
       if (prior.plus(toMoney(row.amount)).gt(expected.plus("0.005"))) {
         const error: RentalPostingError = new Error("RENTAL_SCHEDULED_PAYMENT_ALLOCATION_STALE");
         error.status = 409;
@@ -186,15 +194,7 @@ export async function postScheduledGroup(
     }));
 
     const unitLabel = unit ? `${unit.locationGroup}/${unit.unitNumber}` : `Unit#${groupRows[0].unitId}`;
-    const monthSpan =
-      allocs.length > 1
-        ? `${String(allocs[0].forMonth).padStart(2, "0")}/${allocs[0].forYear}–${String(allocs[allocs.length - 1].forMonth).padStart(2, "0")}/${allocs[allocs.length - 1].forYear}`
-        : `${String(allocs[0].forMonth).padStart(2, "0")}/${allocs[0].forYear}`;
-    const baseNarration = `Rent paid - ${unitLabel} - ${monthSpan}`;
-    const narration =
-      module === "PROPERTIES"
-        ? (appendRentalTenantName(baseNarration, contract.tenantName) ?? baseNarration)
-        : baseNarration;
+    const narration = describePaymentPeriod(allocs, unitLabel, module, contract);
 
     // Phase 19 (B), PE2: the caller resolved the recorded dated rate.
     const groupExchangeRate = exchangeRate;
