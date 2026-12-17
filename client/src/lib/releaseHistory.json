@@ -3,7 +3,8 @@
     "version": "3.17.0",
     "date": "2026-12-17",
     "changes": [
-      "Prepare backend month-end payroll scheduling across all active companies using each company's timezone, including future companies and first-day catch-up discovery."
+      "Schedule month-end payroll discovery across all active and future companies using each company's timezone, with first-day catch-up.",
+      "Calculate contractual monthly employee salaries automatically without attendance, using company salary groups and approved historical ZMW rates; hold incomplete or ambiguous employee records for review."
     ]
   },
   {
