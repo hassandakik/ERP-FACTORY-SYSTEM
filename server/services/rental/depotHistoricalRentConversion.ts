@@ -16,6 +16,8 @@ import {
   type DepotBatchInput,
 } from "./depotHistoricalRentReview";
 
+import { depotVoucherDigest } from "./depotHistoricalVoucherSnapshot";
+
 type ReviewedPayment = Awaited<ReturnType<typeof reviewDepotVoucher>>;
 
 async function makePlan(tx: DbTransaction, companyId: number, actor: DepotActor, input: DepotBatchInput) {
@@ -96,6 +98,11 @@ async function recordAllocations(
         sourceVoucherEntryId: i === 0 ? snapshot.target.id : null,
         sourceBookUsd: month.bookUsd,
         sourceCfaPerUsd: p.historicalCfaPerUsd,
+        sourceRoundingResidualCfa: i === 0 ? payment.pricing.roundingResidualCfa : null,
+        sourceOriginalRentAccountId: i === 0 ? accounts.rent.id : null,
+        sourcePrepaidAccountId: i === 0 ? accounts.prepaid.id : null,
+        sourceVoucherDigest: i === 0 ? depotVoucherDigest(snapshot.voucher, snapshot.entries) : null,
+        sourceMonthPreimage: { existed: !!existing },
         amount: month.cfa,
         currency: "CFA",
         exchangeRate: p.historicalCfaPerUsd,
@@ -189,7 +196,9 @@ async function applyReviewedPayment(
         cashCreditPreserved: { new: payment.snapshot.cash },
         rentalAllocation: { new: link },
         historicalCfaPerUsd: { new: payment.p.historicalCfaPerUsd },
-        historicalFxEvidence: { new: payment.p.fxEvidence },
+        historicalFxEvidence: { new: { operatorReference: payment.p.fxEvidence, ...payment.fx } },
+        settlementCfa: { new: payment.pricing.settlementCfa },
+        roundingResidualCfa: { new: payment.pricing.roundingResidualCfa },
         reviewedPlanHash: { new: plan.planHash },
       },
     },

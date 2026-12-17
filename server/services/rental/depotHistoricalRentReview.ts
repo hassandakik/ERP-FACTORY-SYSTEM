@@ -14,6 +14,8 @@ import { assertStandalone } from "../accounting/manualVoucherValidation";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { buildHistoricalRentAllocation, refuseHistoricalRentConversion as refuse } from "./historicalRentAllocation";
 
+import { verifyDepotHistoricalFx } from "./depotHistoricalFxEvidence";
+
 export const MALI_DEPOT_COMPANY = 9;
 export type DepotActor = { userId: string; username: string };
 export type DepotVoucherInput = {
@@ -22,6 +24,7 @@ export type DepotVoucherInput = {
   rentUsd: string;
   cashCreditUsd: string;
   historicalCfaPerUsd: string;
+  settlementCfa: string;
   fxEvidence: string;
   periods: string[];
 };
@@ -45,7 +48,11 @@ export async function assertDepotOwner(tx: DbTransaction, companyId: number, act
   if (membership.length !== 1 || membership[0].role !== "Owner") refuse("MALI_DEPOT_OWNER_REQUIRED");
 }
 
-export async function getDepotContract(tx: DbTransaction, companyId: number, input: DepotBatchInput) {
+export async function getDepotContract(
+  tx: DbTransaction,
+  companyId: number,
+  input: Pick<DepotBatchInput, "contractId">
+) {
   // Share the canonical Rentals allocation lock so a concurrent cash payment
   // cannot take any of the historical months between preview/validation and write.
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`rental-contract:${companyId}:${input.contractId}`}))`);
@@ -255,13 +262,23 @@ export async function reviewDepotVoucher(
     );
   if (reversal.length) refuse("HISTORICAL_PAYMENT_ALREADY_REVERSED");
   await assertStandalone(tx, companyId, p.voucherId);
-  const allocations = buildHistoricalRentAllocation({
+  const fx = await verifyDepotHistoricalFx(tx, {
+    companyId,
+    voucherNumber: snapshot.voucher.voucherNumber,
+    voucherDate: snapshot.voucher.voucherDate,
+    entryNarration: snapshot.target.narration,
+    voucherDescription: snapshot.voucher.description,
+    settlementCfa: p.settlementCfa,
+    historicalCfaPerUsd: p.historicalCfaPerUsd,
+  });
+  const pricing = buildHistoricalRentAllocation({
     bookUsd: p.rentUsd,
     historicalCfaPerUsd: p.historicalCfaPerUsd,
     monthlyCfa,
+    settlementCfa: p.settlementCfa,
     periods: p.periods,
   });
-  return { p, snapshot, allocations };
+  return { p, snapshot, fx, pricing, allocations: pricing.months };
 }
 
 export async function getPristineDepotMonths(tx: DbTransaction, companyId: number, input: DepotBatchInput) {

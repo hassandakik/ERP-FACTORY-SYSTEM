@@ -16,6 +16,7 @@ type Batch = import("../../server/services/rental/depotHistoricalRentReview").De
 let conversion: Conversion;
 let application: typeof import("../../server/db");
 let batch: Batch;
+let expenseAccountId: number;
 const oldRows = new Map<number, unknown>();
 const holder = async (work: (client: pg.PoolClient) => Promise<void>) => {
   const client = await pool.connect();
@@ -52,6 +53,7 @@ before(async () => {
         )
       ).rows[0].id;
     const rent = await account("DEPOT-EXP", "Rent Depot", "Indirect Expense");
+    expenseAccountId = await account("MALI-REC-EXP", "Rental Expenses - Mali", "Indirect Expense");
     const shop = await account("SHOP-EXP", "Fixture shop expense", "Indirect Expense");
     const prepaid = await account("PREP-RENT", "Prepaid Rent", "Asset");
     const cash = await account("MALI-CASH", "Mali Cash", "Cash");
@@ -78,6 +80,12 @@ before(async () => {
       const counter = amount + (i === 0 ? 5263 : 0);
       const date = ["2026-01-28", "2026-04-28", "2026-07-28", "2026-10-31"][i];
       const number = `DEPOT-SYNTHETIC-${i}`;
+      // January is synthetic only. Live January has neither evidence item.
+      const rate = [570, 560, 598, 612][i];
+      await client.query(
+        "INSERT INTO exchange_rates(company_id,from_currency,to_currency,effective_date,rate) VALUES(9,'USD','CFA',$1,$2)",
+        [date, rate]
+      );
       const v = (
         await client.query(
           "INSERT INTO vouchers(company_id,voucher_number,voucher_type,voucher_date,total_amount,currency) VALUES(9,$1,'Payment',$2,$3,'USD') RETURNING id",
@@ -90,8 +98,14 @@ before(async () => {
             `INSERT INTO voucher_entries(voucher_id,company_id,ledger_account_id,debit_amount,credit_amount,
            transaction_currency,transaction_debit_amount,transaction_credit_amount,base_debit_amount,base_credit_amount,
            historical_exchange_rate,rate_convention,narration)
-         VALUES($1,9,$2,$3,$4,'USD',$3,$4,$3,$4,1,'IDENTITY','Preserve this original fixture entry') RETURNING id`,
-            [v, acct, debit, credit]
+         VALUES($1,9,$2,$3,$4,'USD',$3,$4,$3,$4,1,'IDENTITY',$5) RETURNING id`,
+            [
+              v,
+              acct,
+              debit,
+              credit,
+              acct === rent ? "Loyer Depot (3 mois) 2,250,000 CFA" : "Preserve this original fixture entry",
+            ]
           )
         ).rows[0].id;
       const target = await entry(rent, amount, 0);
@@ -112,7 +126,8 @@ before(async () => {
         entryId: target,
         rentUsd: amount.toFixed(2),
         cashCreditUsd: counter.toFixed(2),
-        historicalCfaPerUsd: (2250000 / amount).toFixed(10),
+        historicalCfaPerUsd: String(rate),
+        settlementCfa: "2250000",
         fxEvidence: "Synthetic contemporaneous settlement document",
         periods,
       });
@@ -150,6 +165,13 @@ test("four original posted payments stay intact; denied, stale and failed batche
   const api = request(app);
   const endpoint = "/api/erp/rental/admin/mali-depot-1-source-payment";
   assert.equal((await api.post(`${endpoint}/preview`).set("x-test-company", "10").send(batch)).status, 403);
+  await pool.query("DELETE FROM exchange_rates WHERE company_id=9 AND effective_date='2026-01-28'");
+  const januaryBlocked = await api.post(`${endpoint}/preview`).send(batch);
+  assert.equal(januaryBlocked.status, 409);
+  assert.match(januaryBlocked.body.code, /HISTORICAL_CFA_SAME_DAY_RATE_UNVERIFIED.*DEPOT-SYNTHETIC-0/);
+  await pool.query(
+    "INSERT INTO exchange_rates(company_id,from_currency,to_currency,effective_date,rate) VALUES(9,'USD','CFA','2026-01-28',570)"
+  );
   const response = await api.post(`${endpoint}/preview`).send(batch);
   assert.equal(response.status, 200);
   assert.equal(response.body.payments.length, 4);
@@ -171,7 +193,7 @@ test("four original posted payments stay intact; denied, stale and failed batche
   };
   await assert.rejects(
     conversion.previewDepotHistoricalRent(companyId, actor, changed),
-    /HISTORICAL_FX_DOES_NOT_RECONCILE/
+    /HISTORICAL_CFA_SAME_DAY_RATE_UNVERIFIED/
   );
   const inactive = {
     ...batch,
@@ -243,6 +265,12 @@ test("four original posted payments stay intact; denied, stale and failed batche
       sum(source_book_usd)::text AS usd, sum(amount)::text AS cfa FROM property_payments WHERE company_id=9`)
     ).rows[0];
     assert.deepEqual(group, { allocations: 12, anchors: 4, payments: 4, usd: "15404.00", cfa: "9000000.00" });
+    const discrepancies = (
+      await client.query(`SELECT source_rounding_residual_cfa::text residual
+      FROM property_payments WHERE company_id=9 AND source_voucher_entry_id IS NOT NULL
+      ORDER BY payment_date`)
+    ).rows.map((row) => row.residual);
+    assert.deepEqual(discrepancies, ["-210.000000000000", "80.000000000000", "274.000000000000", "-288.000000000000"]);
     const ledger = (
       await client.query(`SELECT count(*)::int AS n FROM property_monthly_ledger
       WHERE company_id=9 AND paid_amount=expected_amount AND used_prepaid_account AND accrual_voucher_id IS NULL`)
@@ -294,4 +322,88 @@ test("four original posted payments stay intact; denied, stale and failed batche
     /HISTORICAL_RENT_SOURCE_PAYMENT_REQUIRES_REVIEWED_CORRECTION/
   );
   await assert.rejects(conversion.applyDepotHistoricalRent(companyId, actor, batch, plan.planHash));
+});
+
+test("recognizes original USD book cost; successful undo reverses recognition and restores source entries atomically", async () => {
+  const lifecycle = await import("../../server/services/rental/depotHistoricalRentLifecycle");
+  const input = {
+    contractId: batch.contractId,
+    expenseAccountId,
+    through: "2026-10-31",
+    reason: "Fixture month-end USD book cost and successful reversal",
+  };
+  const { planHash } = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "recognize");
+  const first = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "recognize", planHash);
+  assert.equal(first.recognized?.length, 9);
+  const repeated = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "recognize");
+  const second = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "recognize", repeated.planHash);
+  assert.equal(second.recognized?.length, 0);
+  const balance = async () => {
+    const result: Record<string, string> = {};
+    await holder(async (client) => {
+      const [row] = (
+        await client.query(
+          `SELECT
+        coalesce(sum(debit_amount-credit_amount) FILTER (WHERE ledger_account_id=$1),0)::text AS prepaid,
+        coalesce(sum(debit_amount-credit_amount) FILTER (WHERE ledger_account_id=$2),0)::text AS expense,
+        coalesce(sum(credit_amount) FILTER (WHERE ledger_account_id=$3),0)::text AS cash
+        FROM voucher_entries WHERE company_id=9`,
+          [batch.prepaidAccountId, expenseAccountId, batch.cashAccountId]
+        )
+      ).rows;
+      Object.assign(result, row);
+    });
+    return result;
+  };
+  assert.deepEqual(await balance(), { prepaid: "3676.00", expense: "11728.00", cash: "20667.00" });
+
+  const reverse = await lifecycle.previewDepotHistoricalLifecycle(9, actor, input, "reverse");
+  await pool.query(`CREATE FUNCTION test_depot_void_late() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN IF NEW.for_month=11 AND NEW.posting_status='VOID' THEN RAISE EXCEPTION 'fixture late undo failure'; END IF; RETURN NEW; END; $$;
+    CREATE TRIGGER test_depot_void_late BEFORE UPDATE ON property_payments FOR EACH ROW EXECUTE FUNCTION test_depot_void_late();`);
+  await assert.rejects(lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "reverse", reverse.planHash));
+  assert.deepEqual(await balance(), { prepaid: "3676.00", expense: "11728.00", cash: "20667.00" });
+  await holder(async (client) => {
+    const result = await client.query(
+      `SELECT count(*)::int n FROM property_payments WHERE company_id=9 AND posting_status='VOID'`
+    );
+    assert.equal(result.rows[0].n, 0);
+    assert.equal(
+      (
+        await client.query(
+          "SELECT count(*)::int n FROM vouchers WHERE company_id=9 AND reversal_of_voucher_id IS NOT NULL"
+        )
+      ).rows[0].n,
+      0
+    );
+  });
+  await pool.query("DROP TRIGGER test_depot_void_late ON property_payments; DROP FUNCTION test_depot_void_late()");
+  const undone = await lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "reverse", reverse.planHash);
+  assert.equal(undone.reversed?.length, 4);
+  assert.deepEqual(await balance(), { prepaid: "0.00", expense: "0.00", cash: "20667.00" });
+  await holder(async (client) => {
+    assert.equal(
+      (await client.query("SELECT count(*)::int n FROM property_payments WHERE company_id=9 AND posting_status='VOID'"))
+        .rows[0].n,
+      12
+    );
+    assert.equal(
+      (
+        await client.query(
+          "SELECT count(*)::int n FROM vouchers WHERE company_id=9 AND reversal_of_voucher_id IS NOT NULL"
+        )
+      ).rows[0].n,
+      9
+    );
+    for (const [v, original] of oldRows) {
+      assert.deepEqual(
+        (await client.query("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [v])).rows,
+        original
+      );
+    }
+  });
+  await assert.rejects(
+    lifecycle.applyDepotHistoricalLifecycle(9, actor, input, "reverse", reverse.planHash),
+    /DEPOT_HISTORICAL_GROUP_CHANGED_OR_VOIDED/
+  );
 });

@@ -8,6 +8,10 @@ import {
   applyDepotHistoricalRent,
   previewDepotHistoricalRent,
 } from "../../services/rental/depotHistoricalRentConversion";
+import {
+  applyDepotHistoricalLifecycle,
+  previewDepotHistoricalLifecycle,
+} from "../../services/rental/depotHistoricalRentLifecycle";
 import { MALI_DEPOT_COMPANY } from "../../services/rental/depotHistoricalRentReview";
 import { HistoricalRentConversionConflict } from "../../services/rental/historicalRentAllocation";
 import {
@@ -34,6 +38,7 @@ const batch = z
             rentUsd: money,
             cashCreditUsd: money,
             historicalCfaPerUsd: historicalRate,
+            settlementCfa: money,
             fxEvidence: z.string().trim().min(10).max(400),
             periods: z.array(z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)).length(3),
           })
@@ -46,6 +51,21 @@ const batch = z
 const preview = { body: batch };
 const apply = {
   body: z.object({ batch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) }).strict(),
+};
+
+const lifecycleBatch = z
+  .object({
+    contractId: id,
+    expenseAccountId: id,
+    through: z.iso.date(),
+    reason: z.string().trim().min(10).max(400),
+  })
+  .strict();
+const lifecyclePreview = { body: lifecycleBatch };
+const lifecycleApply = {
+  body: z
+    .object({ batch: lifecycleBatch, approvedHash: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) })
+    .strict(),
 };
 
 async function depotOwner(req: Request) {
@@ -99,4 +119,44 @@ export function registerDepotHistoricalRentRoutes(app: Express, prefix: string) 
       return failed(res, error);
     }
   });
+  for (const operation of ["recognize", "reverse"] as const) {
+    app.post(
+      `${route}/${operation}/preview`,
+      requireAuth,
+      validateRequest(lifecyclePreview),
+      async (req: Request, res: Response) => {
+        try {
+          const actor = await depotOwner(req);
+          const result = await previewDepotHistoricalLifecycle(
+            MALI_DEPOT_COMPANY,
+            actor,
+            validatedInput(req, lifecyclePreview).body,
+            operation
+          );
+          return res.json({ ...result, applyEnabled: process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION === "reviewed" });
+        } catch (error: unknown) {
+          return failed(res, error);
+        }
+      }
+    );
+    app.post(
+      `${route}/${operation}/apply`,
+      requireAuth,
+      validateRequest(lifecycleApply),
+      async (req: Request, res: Response) => {
+        try {
+          const actor = await depotOwner(req);
+          if (process.env.ERP_MALI_DEPOT_SOURCE_CONVERSION !== "reviewed") {
+            return res.status(409).json({ code: "MALI_DEPOT_CONVERSION_DISABLED" });
+          }
+          const data = validatedInput(req, lifecycleApply).body;
+          return res.json(
+            await applyDepotHistoricalLifecycle(MALI_DEPOT_COMPANY, actor, data.batch, operation, data.approvedHash)
+          );
+        } catch (error: unknown) {
+          return failed(res, error);
+        }
+      }
+    );
+  }
 }

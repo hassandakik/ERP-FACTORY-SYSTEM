@@ -1,5 +1,6 @@
 import {
   pgTable,
+  jsonb,
   text,
   serial,
   integer,
@@ -176,6 +177,15 @@ export const propertyPayments = pgTable(
     }),
     sourceBookUsd: decimal("source_book_usd", { precision: 20, scale: 2 }),
     sourceCfaPerUsd: decimal("source_cfa_per_usd", { precision: 20, scale: 10 }),
+    sourceRoundingResidualCfa: decimal("source_rounding_residual_cfa", { precision: 30, scale: 12 }),
+    sourceOriginalRentAccountId: integer("source_original_rent_account_id").references(() => ledgerAccounts.id, {
+      onDelete: "restrict",
+    }),
+    sourcePrepaidAccountId: integer("source_prepaid_account_id").references(() => ledgerAccounts.id, {
+      onDelete: "restrict",
+    }),
+    sourceVoucherDigest: text("source_voucher_digest"),
+    sourceMonthPreimage: jsonb("source_month_preimage").$type<{ existed: boolean }>(),
     amount: decimal("amount", { precision: 20, scale: 2 }).notNull(),
     paymentDate: date("payment_date").notNull(),
     forYear: integer("for_year").notNull(),
@@ -215,6 +225,11 @@ export const insertPropertyPaymentSchema = createInsertSchema(propertyPayments)
     sourceVoucherEntryId: true,
     sourceBookUsd: true,
     sourceCfaPerUsd: true,
+    sourceRoundingResidualCfa: true,
+    sourceOriginalRentAccountId: true,
+    sourcePrepaidAccountId: true,
+    sourceVoucherDigest: true,
+    sourceMonthPreimage: true,
   })
   .extend({
     amount: z.union([z.string(), z.number()]).transform((v) => String(v)),

@@ -18,6 +18,8 @@ type Review = {
   applyEnabled: boolean;
   payments: Array<{
     p: { historicalCfaPerUsd: string; fxEvidence: string };
+    pricing?: { settlementCfa: string; roundingResidualCfa: string };
+    fx?: { narration: string; effectiveDate: string; recordedRate: string };
     snapshot: {
       voucher: { voucherNumber: string; voucherDate: string; totalAmount: string };
       target: { id: number };
@@ -73,6 +75,13 @@ function VoucherReview({
       <p className="my-2 text-sm">
         Historical rate: {payment.p.historicalCfaPerUsd} CFA/USD. Evidence: {payment.p.fxEvidence}
       </p>
+      {payment.pricing && (
+        <p className="my-2 text-sm">
+          Evidenced settlement: CFA {payment.pricing.settlementCfa}; rounding residual: CFA{" "}
+          {payment.pricing.roundingResidualCfa}. No rounding entry will be posted.
+        </p>
+      )}
+      {payment.fx && <p className="my-2 text-sm">Voucher narration: {payment.fx.narration}</p>}
       <ul className="my-2 text-sm">
         {allocations.map((month) => (
           <li key={`${month.year}-${month.month}`}>

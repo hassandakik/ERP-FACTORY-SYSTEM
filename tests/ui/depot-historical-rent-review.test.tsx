@@ -23,6 +23,7 @@ it("requires an explicit review decision and sends back the exact plan digest an
         payments: [
           {
             p: { historicalCfaPerUsd: "600", fxEvidence: "Verified original sample" },
+            pricing: { settlementCfa: "5990.00", roundingResidualCfa: "10.000000000000" },
             snapshot: {
               voucher: { voucherNumber: "Synthetic source", voucherDate: "2026-01-28", totalAmount: "10.00" },
               cash: "10.00",
@@ -48,6 +49,7 @@ it("requires an explicit review decision and sends back the exact plan digest an
   const confirm = (await screen.findByRole("button", { name: "Convert reviewed batch" })) as HTMLButtonElement;
   expect(confirm.disabled).toBe(true);
   expect(await screen.findByText("Prepaid Rent (#23)")).toBeTruthy();
+  expect(screen.getByText(/rounding residual: CFA 10\.000000000000/)).toBeTruthy();
   fireEvent.click(
     screen.getByRole("checkbox", { name: "I approve converting these four exact original payment entries." })
   );
