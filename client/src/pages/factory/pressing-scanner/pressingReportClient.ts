@@ -1,4 +1,4 @@
-import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
@@ -138,60 +138,7 @@ export async function fetchCompletePressingReport(
   return { ...metadata, rows: items };
 }
 
-export function pressingDisplayDateTime(time: string | null | undefined, _recordedTimeZone?: string) {
-  if (!time) return "—";
-  const date = new Date(time);
-  if (!Number.isFinite(date.getTime())) return "—";
-  // Even older confirmations recorded as UTC must display in Beirut.
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-    timeZone: PRESSING_TIME_ZONE,
-  });
-}
-export function pressingCell(
-  row: PressingDetailRow | PressingCondensedRow,
-  key: PressingReportColumn
-): string | number {
-  const detailed = "id" in row;
-  switch (key) {
-    case "referenceNumber":
-      return detailed ? row.referenceNumber : "—";
-    case "articleCode":
-      return row.articleCode || "";
-    case "productName":
-      return row.productName || "";
-    case "weightKg":
-      return Number(row.weightKg);
-    case "machineName":
-      return row.machineName;
-    case "operatorName":
-      return row.operatorName?.trim() || "Display name not set";
-    case "shiftId":
-      return row.shiftId ?? "—";
-    case "productionDate":
-      return row.productionDate.split("-").reverse().join("/");
-    case "confirmedAt":
-      return detailed ? pressingDisplayDateTime(row.confirmedAt, row.timezoneName) : "—";
-    case "deviceCapturedAt":
-      return detailed ? pressingDisplayDateTime(row.deviceCapturedAt) : "—";
-    case "secondsSincePrevious":
-      return detailed && row.secondsSincePrevious !== null ? Number(row.secondsSincePrevious) : "";
-    case "status":
-      return (detailed ? row.voidedAt !== null : row.voided) ? "Voided" : "Confirmed";
-    case "bales":
-      return detailed ? 1 : row.bales;
-    case "firstScanAt":
-      return detailed ? "" : pressingDisplayDateTime(row.firstScanAt, row.timezoneName);
-    case "lastScanAt":
-      return detailed ? "" : pressingDisplayDateTime(row.lastScanAt, row.timezoneName);
-  }
-}
+export { pressingCell, pressingDisplayDateTime } from "./pressingReportCells";
 export const PRESSING_EXPORT_LIMIT = 30000;
 export async function exportPressingReport(
   filters: PressingReportFilters,

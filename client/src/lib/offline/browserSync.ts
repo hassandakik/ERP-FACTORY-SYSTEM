@@ -1,3 +1,4 @@
+import { handleUncommittedResponse } from "./browserSyncOutcomes";
 import { buildRequestHeaders } from "./buildRequestHeaders";
 /**
  * Standalone browser offline mode (Phase 14): delivers the operations this
@@ -152,16 +153,7 @@ export async function syncBrowserOperations(
           body.operationId === record.id && body.kind === record.kind && COMMITTED.has(String(body.outcome));
         if (matchesOperation()) {
           await markOperationSynced(actor, record, body);
-          if (record.kind === "pos.sale.v1") {
-            const locationId = Number(input.locationId);
-            if (Number.isSafeInteger(locationId) && locationId > 0) {
-              window.dispatchEvent(
-                new CustomEvent("erp:browser-pos-sale-synced", {
-                  detail: { companyId: actor.companyId, locationId },
-                })
-              );
-            }
-          }
+          notifySyncedSale(record, actor, input);
           summary.synced += 1;
         } else if (body.operationId === record.id && body.outcome === "rejected-conflict") {
           await updateBrowserOperation(actor, record.id, {
@@ -180,47 +172,9 @@ export async function syncBrowserOperations(
         }
         continue;
       }
-      if (res.status === 202) {
-        await updateBrowserOperation(actor, record.id, { ...backoff(record, code), state: "waiting" });
-        summary.waiting += 1;
-        continue;
-      }
-      if (res.status === 409) {
-        const diverged = code === "OFFLINE_BROWSER_DIVERGENT_REPLAY";
-        await updateBrowserOperation(actor, record.id, {
-          state: diverged ? "needs_review" : "conflict",
-          conflictCode: diverged ? null : code,
-          conflictOverridable: body.overridable === true,
-          overrideCode: null,
-          lastError: code,
-          attempts: record.attempts + 1,
-        });
-        summary.conflicts += 1;
-        blocked.add(record.stream);
-        continue;
-      }
-      if (res.status === 401) {
-        await updateBrowserOperation(actor, record.id, { state: "pending", lastError: "OFFLINE_SIGN_IN_REQUIRED" });
-        return { ...summary, stopped: "signed-out" };
-      }
-      if (res.status === 404 && code === "OFFLINE_BROWSER_SYNC_DISABLED") {
-        await updateBrowserOperation(actor, record.id, { state: "pending", lastError: code });
-        return { ...summary, stopped: "disabled" };
-      }
-      if (isRejectedSyncResponse(res)) {
-        await updateBrowserOperation(actor, record.id, {
-          state: code === "OFFLINE_BROWSER_DEVICE_BOUND" ? "needs_review" : "rejected",
-          lastError: code,
-          attempts: record.attempts + 1,
-        });
-        summary.rejected += 1;
-        blocked.add(record.stream);
-        continue;
-      }
-      // 408, 429, 5xx: the server could not decide now; try again later.
-      await updateBrowserOperation(actor, record.id, backoff(record, code));
-      summary.retried += 1;
-      blocked.add(record.stream);
+
+      const stopped = await handleUncommittedResponse(actor, record, res, code, { summary, blocked, body });
+      if (stopped) return stopped;
     }
     return summary;
   } finally {
@@ -241,10 +195,6 @@ async function loadRecords(actor: BrowserActor, posOnly: boolean) {
       "needs_review",
     ])
   ).filter((record) => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
-}
-
-function isRejectedSyncResponse(res: Response) {
-  return res.status === 403 || res.status === 422 || res.status === 400;
 }
 
 /** Try a record again now (after a fix, or when the user asks). */
@@ -292,4 +242,17 @@ async function markOperationSynced(
     lastError: null,
     attempts: record.attempts + 1,
   });
+}
+
+function notifySyncedSale(record: BrowserOperationRecord, actor: BrowserActor, input: Record<string, unknown>) {
+  if (record.kind === "pos.sale.v1") {
+    const locationId = Number(input.locationId);
+    if (Number.isSafeInteger(locationId) && locationId > 0) {
+      window.dispatchEvent(
+        new CustomEvent("erp:browser-pos-sale-synced", {
+          detail: { companyId: actor.companyId, locationId },
+        })
+      );
+    }
+  }
 }
