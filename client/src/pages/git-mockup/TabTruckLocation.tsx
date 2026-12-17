@@ -113,22 +113,7 @@ export function TabTruckLocation() {
           <SlidersHorizontal className="me-1.5 h-4 w-4" />
           Filters{m.activeFilterCount > 0 ? " (" + m.activeFilterCount + ")" : ""}
         </Button>
-        {!m.restrictedViewer && (
-          <Button
-            size="sm"
-            onClick={voidAsync(m.sendToWhatsApp)}
-            disabled={m.waSending || !m.hasData || m.withTruck.length === 0}
-            data-testid="button-send-wa-truck-location"
-            className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-          >
-            {m.waSending ? (
-              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <MessageCircle className="me-1.5 h-4 w-4" />
-            )}
-            {m.waSending ? "Sending…" : "Send full truck report to WhatsApp"}
-          </Button>
-        )}
+        {!m.restrictedViewer && <TruckReportButton m={m} />}
       </div>
 
       {m.showFilters && (
@@ -208,6 +193,35 @@ export function TabTruckLocation() {
         </div>
       )}
 
+      <TruckLocations m={m} />
+
+      {/* Hidden Full-HD print template for WhatsApp image capture */}
+      <TabTruckLocationPrintReport m={m} />
+    </div>
+  );
+}
+
+type TruckViewProps = { m: ReturnType<typeof useTabTruckLocationModel> };
+
+function TruckReportButton({ m }: TruckViewProps) {
+  return (
+    <Button
+      size="sm"
+      onClick={voidAsync(m.sendToWhatsApp)}
+      disabled={m.waSending || !m.hasData || m.withTruck.length === 0}
+      data-testid="button-send-wa-truck-location"
+      className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+    >
+      {m.waSending ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <MessageCircle className="me-1.5 h-4 w-4" />}
+      {m.waSending ? "Sending…" : "Send full truck report to WhatsApp"}
+    </Button>
+  );
+}
+
+function TruckLocations({ m }: TruckViewProps) {
+  return (
+    <>
+      {" "}
       {!m.isError && m.visibleRows.length === 0 && (
         <EmptyState
           title={
@@ -217,15 +231,10 @@ export function TabTruckLocation() {
           }
         />
       )}
-
       {/* Phones retain the concise cards, with the same live search, scope and filters. */}
       {m.isPhone && m.visibleRows.length > 0 && <TruckLocationCards m={m} />}
-
       {/* Center the shop names in full-width branded bars; keep the counts off to the right. */}
       {!m.isPhone && m.hasData && (m.visibleRows.length > 0 || m.columnMenus.active) && <TruckLocationTable m={m} />}
-
-      {/* Hidden Full-HD print template for WhatsApp image capture */}
-      <TabTruckLocationPrintReport m={m} />
-    </div>
+    </>
   );
 }
