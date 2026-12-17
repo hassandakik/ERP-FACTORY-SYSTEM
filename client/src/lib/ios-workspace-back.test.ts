@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { installIosWorkspaceBack } from "./ios-workspace-back";
 
@@ -72,7 +72,7 @@ describe("native iOS leading-edge Back gesture", () => {
 
   it("resets an in-progress gesture when the document becomes hidden", () => {
     begin(10);
-    fireEvent.visibilityChange(document);
+    document.dispatchEvent(new Event("visibilitychange"));
     end(120);
     expect(back).not.toHaveBeenCalled();
   });
